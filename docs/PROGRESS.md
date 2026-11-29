@@ -12,6 +12,6 @@ Last updated: 2026-11-29. Canonical project status.
 
 **Issues and blockers:** Docker and Flutter are unavailable; the Turbo binary download failed with a connection reset, so its configuration is not operational yet. See [issues](ISSUES.md) and [blockers](BLOCKERS.md). No external credentials are needed for the current work.
 
-**Test results:** `node scripts/check-foundation.mjs` and `pnpm run check` passed; generated tokens match their source. These checks do not test product functionality. Compose, CI, platform builds and visual accessibility have not been verified. Toolchain findings are in [TOOLCHAIN.md](development/TOOLCHAIN.md).
+**Test results:** `node scripts/check-foundation.mjs` and `pnpm run check` passed; generated tokens match their source. The PowerShell prerequisite check reports installed and missing tools and correctly fails when required commands are absent from PATH. These checks do not test product functionality. Compose, CI, platform builds and visual accessibility have not been verified. Toolchain findings are in [TOOLCHAIN.md](development/TOOLCHAIN.md).
 
 **Latest relevant commit:** See `git log -1` for the latest committed milestone; this file is maintained in the same commit as its changes.

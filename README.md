@@ -10,9 +10,10 @@ Node.js is required to run the current foundation check. From PowerShell in this
 
 ```powershell
 node scripts/check-foundation.mjs
+./scripts/check-prerequisites.ps1
 ```
 
-The workspace configuration reserves paths for future applications and packages; there are no installable application packages yet. Application startup, database migration, mobile and desktop build commands will be documented as they become available and verified. Local development must not require paid services.
+The prerequisite check reports tools found on PATH; it does not validate SDK configuration or service readiness. The workspace configuration reserves paths for future applications and packages; there are no installable application packages yet. Application startup, database migration, mobile and desktop build commands will be documented as they become available and verified. Local development must not require paid services.
 
 ## Status and contributing
 
