@@ -1,0 +1,8 @@
+# Completed work
+
+| ID | Work | Date | Files | Verification | Commit |
+| --- | --- | --- | --- | --- | --- |
+| FND-01 | Initialize Git, baseline workspace and tracking | 2026-11-29 | Root configuration, `docs/`, `scripts/` | Foundation check passed; no product feature is claimed | Initial foundation commit (see Git history) |
+| FND-02 | Establish initial architecture, security and design direction | 2026-11-29 | `docs/`, `assets/branding/`, `packages/design-tokens/` | Token drift check passed; visual and accessibility review pending | Initial foundation commit (see Git history) |
+
+Phase 0 as a whole remains in progress; individual entries do not imply its acceptance criteria are met.
