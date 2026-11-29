@@ -4,7 +4,7 @@ Last updated: 2026-11-29. Canonical project status.
 
 **Current milestone:** Phase 0 — foundation and architecture, in progress. No milestone completion percentage is claimed.
 
-**Product status:** Web, desktop, Android, backend and production infrastructure are not implemented or tested. Git, workspace configuration, architecture documents, initial branding and shared token generation are in place. Local PostgreSQL and Redis configuration is drafted but has not run.
+**Product status:** Web, desktop, Android, backend and production infrastructure are not implemented or tested. Git, workspace configuration, architecture and proposed database design, initial branding and shared token generation are in place. Local PostgreSQL and Redis configuration is drafted but has not run.
 
 **Current task:** Complete and verify the remaining foundation, then begin the API and web foundation.
 

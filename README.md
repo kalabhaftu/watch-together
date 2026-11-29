@@ -2,7 +2,7 @@
 
 A planned cross-platform private watch-party and social entertainment system. This repository is at the foundation stage: no end-user application, API, media service, or production deployment is implemented yet. The working name and identity can change.
 
-The intended clients are a Next.js web application, a locally packaged Tauri desktop application, and a Flutter Android application, all sharing a NestJS backend. See [architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md), and [feature matrix](docs/FEATURE_MATRIX.md). The original product brief is in [MASTER DEVELOPMENT PROMPT.md](MASTER%20DEVELOPMENT%20PROMPT.md).
+The intended clients are a Next.js web application, a locally packaged Tauri desktop application, and a Flutter Android application, all sharing a NestJS backend. See [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE.md), [roadmap](docs/ROADMAP.md), and [feature matrix](docs/FEATURE_MATRIX.md). The original product brief is in [MASTER DEVELOPMENT PROMPT.md](MASTER%20DEVELOPMENT%20PROMPT.md).
 
 ## Current setup
 
