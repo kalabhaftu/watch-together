@@ -17,9 +17,10 @@ import {
   type RegistrationInput,
 } from './auth.service.js';
 import { AccountSettingsService } from './account-settings.service.js';
-import type {
-  UpdateProfileInput,
-  UpdateSettingsInput,
+import {
+  isDataSaverMode,
+  type UpdateProfileInput,
+  type UpdateSettingsInput,
 } from './account-settings.contracts.js';
 
 type AuthRequest = {
@@ -85,13 +86,14 @@ function profileInput(value: unknown): UpdateProfileInput {
 
 function settingsInput(value: unknown): UpdateSettingsInput {
   const body = asObject(value);
-  const allowed = new Set(['showPresenceToFriends', 'customStatus']);
+  const allowed = new Set(['showPresenceToFriends', 'customStatus', 'dataSaverMode']);
   if (
     Object.keys(body).length === 0 ||
     Object.keys(body).some((key) => !allowed.has(key)) ||
-    (Object.hasOwn(body, 'showPresenceToFriends') && typeof body.showPresenceToFriends !== 'boolean')
+    (Object.hasOwn(body, 'showPresenceToFriends') && typeof body.showPresenceToFriends !== 'boolean') ||
+    (Object.hasOwn(body, 'dataSaverMode') && !isDataSaverMode(body.dataSaverMode))
   ) {
-    throw new BadRequestException('Provide a presence visibility or custom status setting.');
+    throw new BadRequestException('Provide a valid account setting.');
   }
   let customStatus: string | null | undefined;
   if (Object.hasOwn(body, 'customStatus')) {
@@ -110,6 +112,7 @@ function settingsInput(value: unknown): UpdateSettingsInput {
   return {
     ...(Object.hasOwn(body, 'showPresenceToFriends') ? { showPresenceToFriends: body.showPresenceToFriends as boolean } : {}),
     ...(Object.hasOwn(body, 'customStatus') ? { customStatus } : {}),
+    ...(Object.hasOwn(body, 'dataSaverMode') ? { dataSaverMode: body.dataSaverMode as UpdateSettingsInput['dataSaverMode'] } : {}),
   };
 }
 

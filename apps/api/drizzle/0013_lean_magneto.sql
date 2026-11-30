@@ -1,0 +1,2 @@
+CREATE TYPE "public"."data_saver_mode" AS ENUM('auto', 'high', 'balanced', 'data-saver', 'extreme');--> statement-breakpoint
+ALTER TABLE "profiles" ADD COLUMN "data_saver_mode" "data_saver_mode" DEFAULT 'auto' NOT NULL;

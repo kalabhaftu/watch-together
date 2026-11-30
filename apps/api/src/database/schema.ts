@@ -24,6 +24,13 @@ export const authChallengePurpose = pgEnum('auth_challenge_purpose', [
 ]);
 
 export const roomMemberRole = pgEnum('room_member_role', ['owner', 'member']);
+export const dataSaverModeEnum = pgEnum('data_saver_mode', [
+  'auto',
+  'high',
+  'balanced',
+  'data-saver',
+  'extreme',
+]);
 
 export const users = pgTable(
   'users',
@@ -50,6 +57,7 @@ export const profiles = pgTable(
     bio: varchar('bio', { length: 160 }),
     showPresenceToFriends: boolean('show_presence_to_friends').notNull().default(true),
     customStatus: varchar('custom_status', { length: 80 }),
+    dataSaverMode: dataSaverModeEnum('data_saver_mode').notNull().default('auto'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },

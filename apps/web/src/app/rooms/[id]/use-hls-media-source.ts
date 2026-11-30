@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { DataSaverMode } from '../../auth-client';
 
-export type HlsQualityMode = 'auto' | 'data-saver' | 'extreme' | `level:${number}`;
+export type HlsQualityMode = DataSaverMode | `level:${number}`;
+export type HlsQualitySelection = 'account' | HlsQualityMode;
 
 export type HlsQualityLevel = {
   id: number;
@@ -40,8 +42,14 @@ function applyQualityMode(
     return;
   }
 
-  if (mode === 'data-saver' || mode === 'extreme') {
-    const maxHeight = mode === 'data-saver' ? 480 : 240;
+  if (mode === 'high') {
+    player.autoLevelCapping = -1;
+    player.currentLevel = levels.at(-1)?.id ?? -1;
+    return;
+  }
+
+  if (mode === 'balanced' || mode === 'data-saver' || mode === 'extreme') {
+    const maxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 240;
     const cappedLevels = levels.filter((level) => level.height > 0 && level.height <= maxHeight);
     const capIndex = cappedLevels.at(-1)?.id ?? levels[0]?.id ?? -1;
     player.autoLevelCapping = capIndex;
@@ -68,41 +76,52 @@ export function useHlsMediaSource({
   sourceUrl,
   enabled,
   videoRef,
+  accountQualityMode,
   onPlaybackError,
 }: {
   sourceUrl: string | null;
   enabled: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
+  accountQualityMode: DataSaverMode;
   onPlaybackError(): void;
 }): {
   qualityLevels: HlsQualityLevel[];
-  qualityMode: HlsQualityMode;
+  qualityMode: HlsQualitySelection;
   qualitySupport: HlsQualitySupport;
-  setQualityMode(mode: HlsQualityMode): void;
+  setQualityMode(mode: HlsQualitySelection): void;
 } {
   const onPlaybackErrorRef = useRef(onPlaybackError);
   onPlaybackErrorRef.current = onPlaybackError;
+  const accountQualityModeRef = useRef(accountQualityMode);
+  accountQualityModeRef.current = accountQualityMode;
   const hlsPlayerRef = useRef<HlsQualityController | null>(null);
   const qualityLevelsRef = useRef<HlsQualityLevel[]>([]);
-  const qualityModeRef = useRef<HlsQualityMode>('auto');
+  const qualityModeRef = useRef<HlsQualitySelection>('account');
   const [qualityLevels, setQualityLevels] = useState<HlsQualityLevel[]>([]);
-  const [qualityMode, setQualityModeState] = useState<HlsQualityMode>('auto');
+  const [qualityMode, setQualityModeState] = useState<HlsQualitySelection>('account');
   const [qualitySupport, setQualitySupport] = useState<HlsQualitySupport>('idle');
 
-  const setQualityMode = useCallback((mode: HlsQualityMode) => {
+  const setQualityMode = useCallback((mode: HlsQualitySelection) => {
     qualityModeRef.current = mode;
     setQualityModeState(mode);
     const player = hlsPlayerRef.current;
-    if (player) applyQualityMode(player, qualityLevelsRef.current, mode);
+    const effectiveMode = mode === 'account' ? accountQualityModeRef.current : mode;
+    if (player) applyQualityMode(player, qualityLevelsRef.current, effectiveMode);
   }, []);
 
   useEffect(() => {
+    const player = hlsPlayerRef.current;
+    if (!player || qualityModeRef.current !== 'account' || !qualityLevelsRef.current.length) return;
+    applyQualityMode(player, qualityLevelsRef.current, accountQualityMode);
+  }, [accountQualityMode]);
+
+  useEffect(() => {
     const video = videoRef.current;
-    qualityModeRef.current = 'auto';
+    qualityModeRef.current = 'account';
     qualityLevelsRef.current = [];
     hlsPlayerRef.current = null;
     setQualityLevels([]);
-    setQualityModeState('auto');
+    setQualityModeState('account');
     if (!enabled || !sourceUrl || !video || !isHlsMediaSourceUrl(sourceUrl)) {
       setQualitySupport('idle');
       return;
@@ -144,9 +163,10 @@ export function useHlsMediaSource({
             qualityLevelsRef.current = levels;
             setQualityLevels(levels);
             setQualitySupport('hls');
-            if (qualityModeRef.current !== 'auto') {
-              applyQualityMode(player, levels, qualityModeRef.current);
-            }
+            const effectiveMode = qualityModeRef.current === 'account'
+              ? accountQualityModeRef.current
+              : qualityModeRef.current;
+            applyQualityMode(player, levels, effectiveMode);
           });
           player.on(Hls.Events.ERROR, (_event, error) => {
             if (!error.fatal) return;

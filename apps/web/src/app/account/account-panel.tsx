@@ -3,7 +3,14 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { AuthRequestError, authRequest, readPresenceSettings, readPublicUser, type PublicUser } from '../auth-client';
+import {
+  AuthRequestError,
+  authRequest,
+  readAccountSettings,
+  readPublicUser,
+  type DataSaverMode,
+  type PublicUser,
+} from '../auth-client';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 
@@ -21,6 +28,9 @@ export function AccountPanel() {
   const [savedCustomStatus, setSavedCustomStatus] = useState<string | null>(null);
   const [savingPresence, setSavingPresence] = useState(false);
   const [presenceMessage, setPresenceMessage] = useState('');
+  const [dataSaverMode, setDataSaverMode] = useState<DataSaverMode>('auto');
+  const [savingDataSaver, setSavingDataSaver] = useState(false);
+  const [dataSaverMessage, setDataSaverMessage] = useState('');
   const [savingStatus, setSavingStatus] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -33,7 +43,7 @@ export function AccountPanel() {
       const currentUser = readPublicUser(result);
       if (!currentUser) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       const settingsResult = await authRequest('settings', 'GET');
-      const settings = readPresenceSettings(settingsResult);
+      const settings = readAccountSettings(settingsResult);
       if (!settings) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       setUser(currentUser);
       setUsername(currentUser.profile.username);
@@ -41,10 +51,12 @@ export function AccountPanel() {
       setShowPresenceToFriends(settings.showPresenceToFriends);
       setCustomStatus(settings.customStatus ?? '');
       setSavedCustomStatus(settings.customStatus);
+      setDataSaverMode(settings.dataSaverMode);
       setState('signed-in');
     } catch (error) {
       setUser(null);
       setShowPresenceToFriends(null);
+      setDataSaverMode('auto');
       if (error instanceof AuthRequestError && error.status === 401) {
         setState('signed-out');
         return;
@@ -65,6 +77,7 @@ export function AccountPanel() {
       setShowPresenceToFriends(null);
       setCustomStatus('');
       setSavedCustomStatus(null);
+      setDataSaverMode('auto');
       setState('signed-out');
       router.refresh();
     } catch (error) {
@@ -108,7 +121,7 @@ export function AccountPanel() {
     setPresenceMessage('');
     try {
       const result = await authRequest('settings', 'PATCH', { showPresenceToFriends: showToFriends });
-      const settings = readPresenceSettings(result);
+      const settings = readAccountSettings(result);
       if (!settings) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       setShowPresenceToFriends(settings.showPresenceToFriends);
       setPresenceMessage('Presence visibility updated.');
@@ -116,6 +129,7 @@ export function AccountPanel() {
       if (error instanceof AuthRequestError && error.status === 401) {
         setUser(null);
         setShowPresenceToFriends(null);
+        setDataSaverMode('auto');
         setCustomStatus('');
         setSavedCustomStatus(null);
         setState('signed-out');
@@ -124,6 +138,35 @@ export function AccountPanel() {
       setPresenceMessage(error instanceof AuthRequestError ? error.message : 'Could not update this setting. Try again.');
     } finally {
       setSavingPresence(false);
+    }
+  }
+
+  async function saveDataSaverMode(mode: DataSaverMode) {
+    if (!user || savingDataSaver || mode === dataSaverMode) return;
+    const previousMode = dataSaverMode;
+    setDataSaverMode(mode);
+    setSavingDataSaver(true);
+    setDataSaverMessage('');
+    try {
+      const result = await authRequest('settings', 'PATCH', { dataSaverMode: mode });
+      const settings = readAccountSettings(result);
+      if (!settings) throw new AuthRequestError('The account service returned an unexpected response.', 502);
+      setDataSaverMode(settings.dataSaverMode);
+      setDataSaverMessage('Playback quality preference updated.');
+    } catch (error) {
+      setDataSaverMode(previousMode);
+      if (error instanceof AuthRequestError && error.status === 401) {
+        setUser(null);
+        setShowPresenceToFriends(null);
+        setCustomStatus('');
+        setSavedCustomStatus(null);
+        setDataSaverMode('auto');
+        setState('signed-out');
+        return;
+      }
+      setDataSaverMessage(error instanceof AuthRequestError ? error.message : 'Could not update this setting. Try again.');
+    } finally {
+      setSavingDataSaver(false);
     }
   }
 
@@ -138,7 +181,7 @@ export function AccountPanel() {
     setStatusMessage('');
     try {
       const result = await authRequest('settings', 'PATCH', { customStatus: value });
-      const settings = readPresenceSettings(result);
+      const settings = readAccountSettings(result);
       if (!settings) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       setCustomStatus(settings.customStatus ?? '');
       setSavedCustomStatus(settings.customStatus);
@@ -149,6 +192,7 @@ export function AccountPanel() {
         setShowPresenceToFriends(null);
         setCustomStatus('');
         setSavedCustomStatus(null);
+        setDataSaverMode('auto');
         setState('signed-out');
         return;
       }
@@ -280,6 +324,32 @@ export function AccountPanel() {
           </p>
         ) : null}
         {savingPresence ? <p className="fine-print" role="status">Saving presence setting…</p> : null}
+      </section>
+      <section className="account-edit-form" aria-labelledby="data-saver-title">
+        <h3 id="data-saver-title">Playback data use</h3>
+        <div className="form-field">
+          <label htmlFor="dataSaverMode">Default video quality</label>
+          <select
+            className="button-secondary"
+            id="dataSaverMode"
+            value={dataSaverMode}
+            disabled={savingDataSaver}
+            onChange={(event) => void saveDataSaverMode(event.currentTarget.value as DataSaverMode)}
+          >
+            <option value="auto">Automatic</option>
+            <option value="high">High quality · highest rendition</option>
+            <option value="balanced">Balanced · target 720p</option>
+            <option value="data-saver">Data Saver · target 480p</option>
+            <option value="extreme">Extreme Data Saver · target 240p</option>
+          </select>
+          <span className="field-hint">This account preference is applied to HLS.js streams and can be overridden per stream. High quality uses the highest rendition and may buffer on slow links. Native-HLS browsers manage quality themselves; target modes use the closest available rendition.</span>
+        </div>
+        {dataSaverMessage ? (
+          <p className={dataSaverMessage === 'Playback quality preference updated.' ? 'form-message' : 'form-message form-message-error'} role={dataSaverMessage === 'Playback quality preference updated.' ? 'status' : 'alert'}>
+            {dataSaverMessage}
+          </p>
+        ) : null}
+        {savingDataSaver ? <p className="fine-print" role="status">Saving playback preference…</p> : null}
       </section>
       <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}

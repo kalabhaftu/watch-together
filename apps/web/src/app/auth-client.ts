@@ -102,7 +102,17 @@ export function readPublicUser(value: unknown): PublicUser | null {
   };
 }
 
-export type PresenceSettings = { showPresenceToFriends: boolean; customStatus: string | null };
+export type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
+
+export type AccountSettings = {
+  showPresenceToFriends: boolean;
+  customStatus: string | null;
+  dataSaverMode: DataSaverMode;
+};
+
+function validDataSaverMode(value: unknown): value is DataSaverMode {
+  return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
+}
 
 function validCustomStatus(value: unknown): value is string | null {
   return value === null || (
@@ -114,7 +124,7 @@ function validCustomStatus(value: unknown): value is string | null {
   );
 }
 
-export function readPresenceSettings(value: unknown): PresenceSettings | null {
+export function readAccountSettings(value: unknown): AccountSettings | null {
   if (
     typeof value !== 'object' || value === null || Array.isArray(value) ||
     Object.keys(value).length !== 1 || !('settings' in value)
@@ -122,10 +132,19 @@ export function readPresenceSettings(value: unknown): PresenceSettings | null {
   const settings = value.settings;
   if (
     typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
-    Object.keys(settings).length !== 2 || !('showPresenceToFriends' in settings) || !('customStatus' in settings)
+    Object.keys(settings).length !== 3 ||
+    !('showPresenceToFriends' in settings) || !('customStatus' in settings) || !('dataSaverMode' in settings)
   ) return null;
-  if (typeof settings.showPresenceToFriends !== 'boolean' || !validCustomStatus(settings.customStatus)) return null;
-  return { showPresenceToFriends: settings.showPresenceToFriends, customStatus: settings.customStatus };
+  if (
+    typeof settings.showPresenceToFriends !== 'boolean' ||
+    !validCustomStatus(settings.customStatus) ||
+    !validDataSaverMode(settings.dataSaverMode)
+  ) return null;
+  return {
+    showPresenceToFriends: settings.showPresenceToFriends,
+    customStatus: settings.customStatus,
+    dataSaverMode: settings.dataSaverMode,
+  };
 }
 
 export function readVerificationUrl(value: unknown): string | null {

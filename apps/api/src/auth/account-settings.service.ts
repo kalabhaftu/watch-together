@@ -48,13 +48,18 @@ export class AccountSettingsService {
   async settings(sessionToken: string | null): Promise<UserSettings> {
     const currentUser = await this.auth.currentUser(sessionToken);
     const [profile] = await this.database.db
-      .select({ showPresenceToFriends: profiles.showPresenceToFriends, customStatus: profiles.customStatus })
+      .select({
+        showPresenceToFriends: profiles.showPresenceToFriends,
+        customStatus: profiles.customStatus,
+        dataSaverMode: profiles.dataSaverMode,
+      })
       .from(profiles)
       .where(eq(profiles.userId, currentUser.id))
       .limit(1);
     return {
       showPresenceToFriends: profile?.showPresenceToFriends ?? true,
       customStatus: profile?.customStatus ?? null,
+      dataSaverMode: profile?.dataSaverMode ?? 'auto',
     };
   }
 
@@ -68,10 +73,15 @@ export class AccountSettingsService {
       .update(profiles)
       .set({ ...input, updatedAt: new Date() })
       .where(eq(profiles.userId, currentUser.id))
-      .returning({ showPresenceToFriends: profiles.showPresenceToFriends, customStatus: profiles.customStatus });
+      .returning({
+        showPresenceToFriends: profiles.showPresenceToFriends,
+        customStatus: profiles.customStatus,
+        dataSaverMode: profiles.dataSaverMode,
+      });
     return {
       showPresenceToFriends: profile?.showPresenceToFriends ?? true,
       customStatus: profile?.customStatus ?? null,
+      dataSaverMode: profile?.dataSaverMode ?? 'auto',
     };
   }
 }

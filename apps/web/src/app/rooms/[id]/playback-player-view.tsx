@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../rooms-client';
 import { PlaybackQualityControl } from './playback-quality-control';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
+import { usePlaybackQualityPreference } from './use-playback-quality-preference';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -60,11 +61,13 @@ export function PlaybackPlayerView({
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.sourceUrl);
   const hlsMediaSource = Boolean(playback?.sourceUrl && isHlsMediaSourceUrl(playback.sourceUrl));
+  const accountQuality = usePlaybackQualityPreference(hlsMediaSource && localSourceLoaded);
 
   const hlsQuality = useHlsMediaSource({
     sourceUrl: playback?.sourceUrl ?? null,
-    enabled: localSourceLoaded,
+    enabled: localSourceLoaded && (!hlsMediaSource || accountQuality.ready),
     videoRef,
+    accountQualityMode: accountQuality.mode,
     onPlaybackError: onVideoError,
   });
 
@@ -189,10 +192,11 @@ export function PlaybackPlayerView({
       <PlaybackQualityControl
         roomId={roomId}
         isHlsMediaSource={hlsMediaSource}
-        enabled={localSourceLoaded}
+        enabled={localSourceLoaded && (!hlsMediaSource || accountQuality.ready)}
         qualityLevels={hlsQuality.qualityLevels}
         qualityMode={hlsQuality.qualityMode}
         qualitySupport={hlsQuality.qualitySupport}
+        accountQualityMode={accountQuality.mode}
         onQualityModeChange={hlsQuality.setQualityMode}
       />
     </div>

@@ -90,7 +90,17 @@ function validCustomStatus(value: unknown): value is string | null {
   );
 }
 
-function presenceSettings(value: unknown): { showPresenceToFriends: boolean; customStatus: string | null } | null {
+type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
+
+function validDataSaverMode(value: unknown): value is DataSaverMode {
+  return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
+}
+
+function accountSettings(value: unknown): {
+  showPresenceToFriends: boolean;
+  customStatus: string | null;
+  dataSaverMode: DataSaverMode;
+} | null {
   if (
     typeof value !== 'object' || value === null || Array.isArray(value) ||
     Object.keys(value).length !== 1 || !('settings' in value)
@@ -98,10 +108,19 @@ function presenceSettings(value: unknown): { showPresenceToFriends: boolean; cus
   const settings = value.settings;
   if (
     typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
-    Object.keys(settings).length !== 2 || !('showPresenceToFriends' in settings) || !('customStatus' in settings)
+    Object.keys(settings).length !== 3 ||
+    !('showPresenceToFriends' in settings) || !('customStatus' in settings) || !('dataSaverMode' in settings)
   ) return null;
-  if (typeof settings.showPresenceToFriends !== 'boolean' || !validCustomStatus(settings.customStatus)) return null;
-  return { showPresenceToFriends: settings.showPresenceToFriends, customStatus: settings.customStatus };
+  if (
+    typeof settings.showPresenceToFriends !== 'boolean' ||
+    !validCustomStatus(settings.customStatus) ||
+    !validDataSaverMode(settings.dataSaverMode)
+  ) return null;
+  return {
+    showPresenceToFriends: settings.showPresenceToFriends,
+    customStatus: settings.customStatus,
+    dataSaverMode: settings.dataSaverMode,
+  };
 }
 
 function safeVerificationUrl(value: unknown, request: NextRequest): string | null {
@@ -276,12 +295,15 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
         const fields = Object.keys(submitted);
         const hasPresence = Object.hasOwn(submitted, 'showPresenceToFriends');
         const hasStatus = Object.hasOwn(submitted, 'customStatus');
+        const hasDataSaverMode = Object.hasOwn(submitted, 'dataSaverMode');
         const settings = submitted as Record<string, unknown>;
         if (
-          fields.length === 0 || fields.length > 2 || fields.some((field) => field !== 'showPresenceToFriends' && field !== 'customStatus') ||
-          (!hasPresence && !hasStatus) ||
+          fields.length === 0 || fields.length > 3 ||
+          fields.some((field) => field !== 'showPresenceToFriends' && field !== 'customStatus' && field !== 'dataSaverMode') ||
+          (!hasPresence && !hasStatus && !hasDataSaverMode) ||
           (hasPresence && typeof settings.showPresenceToFriends !== 'boolean') ||
-          (hasStatus && !validCustomStatus(settings.customStatus))
+          (hasStatus && !validCustomStatus(settings.customStatus)) ||
+          (hasDataSaverMode && !validDataSaverMode(settings.dataSaverMode))
         ) {
           return json({ message: 'Check your account settings and try again.' }, 400);
         }
@@ -341,7 +363,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
   }
 
   if (action === 'settings') {
-    const settings = presenceSettings(payload);
+    const settings = accountSettings(payload);
     if (!settings) return genericFailure(502, action);
     const response = json({ settings }, upstream.status);
     appendCookies(upstream, response);

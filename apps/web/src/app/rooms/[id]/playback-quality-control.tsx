@@ -1,15 +1,25 @@
 'use client';
 
-import type { HlsQualityLevel, HlsQualityMode, HlsQualitySupport } from './use-hls-media-source';
+import type { HlsQualityLevel, HlsQualitySelection, HlsQualitySupport } from './use-hls-media-source';
+import type { DataSaverMode } from '../../auth-client';
 
 type PlaybackQualityControlProps = {
   roomId: string;
   isHlsMediaSource: boolean;
   enabled: boolean;
   qualityLevels: HlsQualityLevel[];
-  qualityMode: HlsQualityMode;
+  qualityMode: HlsQualitySelection;
   qualitySupport: HlsQualitySupport;
-  onQualityModeChange(mode: HlsQualityMode): void;
+  accountQualityMode: DataSaverMode;
+  onQualityModeChange(mode: HlsQualitySelection): void;
+};
+
+const accountModeLabel: Record<DataSaverMode, string> = {
+  auto: 'Automatic',
+  high: 'High quality',
+  balanced: 'Balanced',
+  'data-saver': 'Data Saver',
+  extreme: 'Extreme Data Saver',
 };
 
 export function PlaybackQualityControl({
@@ -19,6 +29,7 @@ export function PlaybackQualityControl({
   qualityLevels,
   qualityMode,
   qualitySupport,
+  accountQualityMode,
   onQualityModeChange,
 }: PlaybackQualityControlProps) {
   if (!isHlsMediaSource || !enabled || qualitySupport === 'idle' || qualitySupport === 'unavailable') return null;
@@ -42,9 +53,12 @@ export function PlaybackQualityControl({
         id={`quality-${roomId}`}
         value={qualityMode}
         disabled={qualitySupport !== 'hls'}
-        onChange={(event) => onQualityModeChange(event.currentTarget.value as HlsQualityMode)}
+        onChange={(event) => onQualityModeChange(event.currentTarget.value as HlsQualitySelection)}
       >
-        <option value="auto">Auto</option>
+        <option value="account">Account default · {accountModeLabel[accountQualityMode]}</option>
+        <option value="auto">Automatic</option>
+        <option value="high">High quality · highest rendition</option>
+        <option value="balanced">Balanced · target 720p</option>
         <option value="data-saver">Data Saver · target 480p</option>
         <option value="extreme">Extreme Data Saver · target 240p</option>
         {qualityLevels.map((level) => <option key={level.id} value={`level:${level.id}`}>{level.label}</option>)}
