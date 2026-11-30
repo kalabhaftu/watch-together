@@ -12,7 +12,11 @@ import {
   Req,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
-import { DirectMessagesService, type DirectMessagePageInput } from './direct-messages.service.js';
+import { DirectMessagesService } from './direct-messages.service.js';
+import {
+  validateDirectMessageContent,
+  type DirectMessagePageInput,
+} from './direct-message-validation.js';
 
 type DirectMessageRequest = {
   headers: {
@@ -64,9 +68,7 @@ function uuid(value: string, field: string): string {
 
 function messageContent(value: unknown): string {
   const content = exactStringField(value, 'content');
-  if (!content.trim() || content.includes('\u0000') || Array.from(content).length > 2_000) {
-    throw new BadRequestException('content must contain 1–2000 characters.');
-  }
+  validateDirectMessageContent(content);
   return content;
 }
 

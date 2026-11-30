@@ -9,6 +9,12 @@ import { alias } from 'drizzle-orm/pg-core';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import {
+  decodeDirectMessageCursor,
+  encodeDirectMessageCursor,
+  validateDirectMessageContent,
+  type DirectMessagePageInput,
+} from './direct-message-validation.js';
+import {
   directConversations,
   directMessages,
   friendships,
@@ -18,49 +24,10 @@ import {
 } from '../database/schema.js';
 
 const DIRECT_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
-const MAX_MESSAGE_LENGTH = 2_000;
 const MAX_SEQUENCE = Number.MAX_SAFE_INTEGER;
 const peerProfiles = alias(profiles, 'direct_message_peer_profiles');
 
-export type DirectMessagePageInput = { limit: number; cursor?: string; after?: string };
-
-type ConversationCursor = { conversationId: string; sequence: number };
 type ConversationQuery = Pick<ApplicationDatabase, 'select'>;
-
-function encodeCursor(conversationId: string, sequence: number): string {
-  return Buffer.from(JSON.stringify({ conversationId, sequence }), 'utf8').toString('base64url');
-}
-
-function decodeCursor(value: string, conversationId: string, allowStart: boolean): ConversationCursor {
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(value)) {
-    throw new BadRequestException('Message cursor is invalid.');
-  }
-
-  try {
-    const decoded = Buffer.from(value, 'base64url');
-    if (decoded.toString('base64url') !== value) throw new Error('non-canonical cursor');
-    const parsed: unknown = JSON.parse(decoded.toString('utf8'));
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      throw new Error('invalid cursor');
-    }
-    const cursor = parsed as { conversationId?: unknown; sequence?: unknown };
-    if (
-      Object.keys(cursor).length !== 2 ||
-      typeof cursor.conversationId !== 'string' ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cursor.conversationId) ||
-      cursor.conversationId.toLowerCase() !== conversationId ||
-      typeof cursor.sequence !== 'number' ||
-      !Number.isSafeInteger(cursor.sequence) ||
-      cursor.sequence < 0 ||
-      (!allowStart && cursor.sequence === 0)
-    ) {
-      throw new Error('invalid cursor fields');
-    }
-    return { conversationId: cursor.conversationId.toLowerCase(), sequence: cursor.sequence };
-  } catch {
-    throw new BadRequestException('Message cursor is invalid.');
-  }
-}
 
 function peerUserIdExpression(userId: string) {
   return sql<string>`CASE
@@ -195,13 +162,6 @@ function canonicalPair(left: string, right: string): [string, string] {
   return left < right ? [left, right] : [right, left];
 }
 
-function validateContent(content: string): void {
-  const count = Array.from(content).length;
-  if (!content.trim() || content.includes('\u0000') || count > MAX_MESSAGE_LENGTH) {
-    throw new BadRequestException(`content must contain 1–${MAX_MESSAGE_LENGTH} characters.`);
-  }
-}
-
 @Injectable()
 export class DirectMessagesService {
   constructor(
@@ -282,7 +242,9 @@ export class DirectMessagesService {
     }
     const isAfterPage = input.after !== undefined;
     const cursorValue = isAfterPage ? input.after : input.cursor;
-    const cursor = cursorValue === undefined ? undefined : decodeCursor(cursorValue, conversationId, isAfterPage);
+    const cursor = cursorValue === undefined
+      ? undefined
+      : decodeDirectMessageCursor(cursorValue, conversationId, isAfterPage);
 
     return this.database.db.transaction(async (tx) => {
       const [candidate] = await tx
@@ -371,14 +333,14 @@ export class DirectMessagesService {
       const lastRow = pageRows.at(-1);
       return {
         messages: pageRows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
-        nextCursor: hasMore && lastRow ? encodeCursor(conversationId, lastRow.sequence) : null,
-        latestCursor: encodeCursor(conversationId, conversation.messageSequence),
+        nextCursor: hasMore && lastRow ? encodeDirectMessageCursor(conversationId, lastRow.sequence) : null,
+        latestCursor: encodeDirectMessageCursor(conversationId, conversation.messageSequence),
       };
     });
   }
 
   async postMessage(conversationId: string, userId: string, content: string) {
-    validateContent(content);
+    validateDirectMessageContent(content);
     this.rateLimiter.consume(
       'direct-message-post',
       userId,

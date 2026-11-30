@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../rooms-client';
+import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -57,6 +58,14 @@ export function PlaybackPlayerView({
   const [cinemaError, setCinemaError] = useState('');
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.sourceUrl);
+  const hlsMediaSource = Boolean(playback?.sourceUrl && isHlsMediaSourceUrl(playback.sourceUrl));
+
+  useHlsMediaSource({
+    sourceUrl: playback?.sourceUrl ?? null,
+    enabled: localSourceLoaded,
+    videoRef,
+    onPlaybackError: onVideoError,
+  });
 
   useEffect(() => {
     const syncCinemaMode = () => setCinemaMode(document.fullscreenElement === stageRef.current);
@@ -87,7 +96,7 @@ export function PlaybackPlayerView({
         {playback?.sourceUrl && localSourceLoaded ? (
           <video
             ref={videoRef}
-            src={playback.sourceUrl}
+            src={hlsMediaSource ? undefined : playback.sourceUrl}
             playsInline
             preload="metadata"
             loop={playback.loop}

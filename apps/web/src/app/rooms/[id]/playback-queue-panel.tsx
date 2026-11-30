@@ -54,7 +54,7 @@ export function PlaybackQueuePanel({
             <button className="button-secondary" type="submit" disabled={busy}>Add to queue</button>
             <button className="button-primary" type="button" disabled={busy || !selectedItemId} onClick={onLoadSelected}>Load selected</button>
           </div>
-          <p className="fine-print">The queue URL is visible to room members. Direct URLs only; this does not play provider pages or bypass DRM.</p>
+          <p className="fine-print">Browser-playable direct URLs and .m3u8 HLS playlists only. HLS hosts must allow browser cross-origin requests; this does not play provider pages or bypass DRM.</p>
         </form>
       ) : null}
 

@@ -1,19 +1,15 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
 import { roomRequest, RoomRequestError } from '../../rooms-client';
 import { isRecord, readCreatedMessage, readPage, type ChatMessage } from './room-chat-contracts';
+import { ChatPanelView } from './room-chat-panel-view';
 
 const PAGE_SIZE = 30;
 const FALLBACK_POLL_INTERVAL_MS = 60_000;
 
 function compareMessages(a: ChatMessage, b: ChatMessage) {
   return a.sequence - b.sequence;
-}
-
-function messageTime(value: string) {
-  return new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 }
 
 export function ChatPanel({ roomId }: { roomId: string }) {
@@ -292,6 +288,12 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     setDraft(chars.length > 2_000 ? chars.slice(0, 2_000).join('') : event.currentTarget.value);
   }
 
+  function jumpToLatest() {
+    atBottomRef.current = true;
+    setUnreadCount(0);
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }
+
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const content = draft.trim();
@@ -332,94 +334,28 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     }
   }
 
-  const connectionLabel = loading
-    ? 'Connecting'
-    : !connected
-    ? 'Offline'
-    : streamState === 'live'
-      ? 'Live updates'
-      : streamState === 'paused'
-        ? 'Paused'
-        : streamState === 'fallback'
-          ? 'Checking every minute'
-          : streamState === 'connecting'
-            ? 'Connecting'
-            : 'Reconnecting';
-
   return (
-    <section className="room-chat" aria-labelledby="chat-title">
-      <div className="room-section-heading">
-        <div>
-          <h3 id="chat-title">Room chat</h3>
-          <p>Private to room members. New messages arrive live, with a quiet history check each minute to catch missed events.</p>
-        </div>
-        <span className={'chat-connection' + (connected && streamState === 'live' ? ' chat-connected' : '')} role="status">
-          <span className="badge-dot" aria-hidden="true" />
-          {connectionLabel}
-        </span>
-      </div>
-
-      <div className="chat-history" ref={scrollRef} onScroll={onScroll} role="region" aria-label="Room messages">
-        {olderCursor ? (
-          <button className="button-secondary chat-older-button" type="button" onClick={() => void loadOlder()} disabled={loadingOlder}>
-            {loadingOlder ? 'Loading…' : 'Load earlier messages'}
-          </button>
-        ) : null}
-        {loading ? <p className="room-empty">Loading chat…</p> : null}
-        {!loading && messages.length === 0 ? <p className="room-empty">No messages yet. Start the conversation.</p> : null}
-        <ol className="chat-message-list">
-          {messages.map((item) => (
-            <li className="chat-message" key={item.id}>
-              <span className="chat-avatar" aria-hidden="true">{item.sender.displayName.slice(0, 1).toUpperCase()}</span>
-              <div className="chat-message-body">
-                <div className="chat-message-heading">
-                  <strong>{item.sender.displayName}</strong>
-                  <span>@{item.sender.username}</span>
-                  <time dateTime={item.createdAt}>{messageTime(item.createdAt)}</time>
-                </div>
-                <p>{item.content}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        {unreadCount > 0 ? (
-          <button className="chat-new-messages" type="button" onClick={() => {
-            atBottomRef.current = true;
-            setUnreadCount(0);
-            if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-          }}>
-            {unreadCount} new {unreadCount === 1 ? 'message' : 'messages'} · Jump to latest
-          </button>
-        ) : null}
-      </div>
-
-      {message ? (
-        <p className="form-message" role="status">
-          {message}
-          {signedOut ? <> <Link href={'/login?next=' + encodeURIComponent('/rooms/' + roomId)}>Sign in</Link></> : null}
-          {accessRevoked ? <> <Link href="/rooms">Back to rooms</Link></> : null}
-          {!connected && !signedOut && !accessRevoked ? <> <button className="text-button" type="button" onClick={() => void refresh()}>Retry</button></> : null}
-        </p>
-      ) : null}
-
-      <form className="chat-compose" onSubmit={sendMessage}>
-        <label className="visually-hidden" htmlFor="roomChatDraft">Write a message</label>
-        <textarea
-          id="roomChatDraft"
-          value={draft}
-          onChange={onDraftChange}
-          placeholder="Message the room…"
-          rows={2}
-          maxLength={4_000}
-          disabled={sending || signedOut || accessRevoked}
-        />
-        <div className="chat-compose-footer">
-          <span className="field-hint">{Array.from(draft).length} / 2,000</span>
-          <button className="button-primary" type="submit" disabled={!draft.trim() || sending || signedOut || accessRevoked}>
-            {sending ? 'Sending…' : 'Send'}
-          </button>
-        </div>
-      </form>
-    </section>
+    <ChatPanelView
+      roomId={roomId}
+      messages={messages}
+      draft={draft}
+      olderCursor={olderCursor}
+      loading={loading}
+      loadingOlder={loadingOlder}
+      sending={sending}
+      unreadCount={unreadCount}
+      message={message}
+      signedOut={signedOut}
+      accessRevoked={accessRevoked}
+      connected={connected}
+      streamState={streamState}
+      scrollRef={scrollRef}
+      onLoadOlder={loadOlder}
+      onScroll={onScroll}
+      onJumpToLatest={jumpToLatest}
+      onDraftChange={onDraftChange}
+      onSendMessage={sendMessage}
+      onRetry={() => refresh()}
+    />
   );
 }

@@ -15,9 +15,10 @@ Run checks relevant to changes, update the progress and feature matrix, document
 - For Tauri, keep Rust HTTP commands and response validators grouped by domain (account, rooms, playback, social, watchlists) in separate modules. Keep `lib.rs` focused on shared transport/state and command registration.
 - For Next.js, keep route handlers focused on HTTP/proxy boundaries and put large feature interfaces in separate client components. Keep request/response parsers near the feature contract; share validators when multiple routes need the same rule.
 - For NestJS, keep controllers focused on input/auth/HTTP handling and put database behavior in a domain service. Keep unrelated feature queries out of broad services.
+- Apply single responsibility regardless of file size: when one file mixes unrelated product domains or layers (for example UI rendering, transport, authorization policy, and persistence), extract those responsibilities even if the file is short. A screen may compose feature modules, but should not own several unrelated workflows.
 - Treat roughly 500 lines as a review prompt, not a hard limit: before expanding a larger file, split distinct responsibilities; do not create tiny files solely to meet a line count. Avoid files that combine three or more unrelated product tasks.
 - Reuse shared contracts and validation where it clarifies ownership. Do not duplicate security checks or create generic abstractions that obscure domain rules.
-- When refactoring, preserve the public behavior and keep the change focused. Note any remaining oversized files in project tracking so they can be split incrementally alongside feature work.
+- When refactoring, preserve public behavior and keep the change focused. Apply modularization incrementally alongside feature work instead of pausing the roadmap for a broad split-only rewrite. Note remaining distinct candidates in project tracking.
 
 ## Delegated work and verification
 

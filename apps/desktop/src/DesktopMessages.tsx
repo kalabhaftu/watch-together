@@ -1,19 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { DesktopBlockedAccounts } from './DesktopBlockedAccounts';
-import { DesktopDirectThread, formatDirectMessageTime, type DirectMessageEntry, type DirectMessagePerson } from './DesktopDirectThread';
+import { DesktopDirectThread } from './DesktopDirectThread';
+import { DesktopMessageSidebar } from './DesktopMessageSidebar';
+import type { DirectMessageEntry, DirectMessageFriend, DirectMessagePage, DirectMessageSummary } from './desktop-direct-message-contracts';
+import { mergeDirectMessages } from './desktop-direct-message-utils';
 import type { BlockedAccount } from './desktop-social-contracts';
 import { useDesktopBlockActions } from './useDesktopBlockActions';
 
-type Person = DirectMessagePerson;
-type Friend = Person & { statusText: string | null };
-type DirectMessageSummary = {
-  id: string;
-  peer: Person;
-  lastMessage: null | { id: string; senderId: string; content: string; createdAt: string; sequence: number };
-};
-type DirectMessage = DirectMessageEntry;
-type MessagePage = { messages: DirectMessage[]; nextCursor: string | null; latestCursor: string };
 type WorkspaceState = 'loading' | 'ready' | 'unavailable';
 
 const INITIAL_PAGE_SIZE = 30;
@@ -21,16 +14,6 @@ const DELTA_PAGE_SIZE = 50;
 const MAX_DELTA_PAGES_PER_REFRESH = 3;
 const MESSAGE_REFRESH_MS = 20_000;
 const SIDEBAR_REFRESH_MS = 60_000;
-
-function mergeMessages(current: DirectMessage[], incoming: DirectMessage[]): DirectMessage[] {
-  const bySequence = new Map(current.map((message) => [message.sequence, message]));
-  let changed = false;
-  for (const message of incoming) {
-    if (bySequence.get(message.sequence)?.id !== message.id) changed = true;
-    bySequence.set(message.sequence, message);
-  }
-  return changed ? [...bySequence.values()].sort((left, right) => left.sequence - right.sequence) : current;
-}
 
 function readableError(error: unknown): string {
   if (typeof error === 'string') return error;
@@ -41,12 +24,12 @@ function readableError(error: unknown): string {
 
 export function DesktopMessages() {
   const [state, setState] = useState<WorkspaceState>('loading');
-  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friends, setFriends] = useState<DirectMessageFriend[]>([]);
   const [conversations, setConversations] = useState<DirectMessageSummary[]>([]);
   const [blocks, setBlocks] = useState<BlockedAccount[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [friendId, setFriendId] = useState('');
-  const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const [messages, setMessages] = useState<DirectMessageEntry[]>([]);
   const [draft, setDraft] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
   const [threadFeedback, setThreadFeedback] = useState('');
@@ -62,7 +45,7 @@ export function DesktopMessages() {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const selectedIdRef = useRef<string | null>(null);
-  const messagesRef = useRef<DirectMessage[]>([]);
+  const messagesRef = useRef<DirectMessageEntry[]>([]);
   const latestCursorRef = useRef<string | null>(null);
   const messageBusyRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
@@ -74,7 +57,7 @@ export function DesktopMessages() {
     setRefreshing(true);
     try {
       const [friendResult, conversationResult, blockResult] = await Promise.all([
-        invoke<{ friends: Array<Friend & { createdAt: string; presence: { status: 'online' | 'offline'; lastSeenAt: string | null } }> }>('desktop_list_friends'),
+        invoke<{ friends: Array<DirectMessageFriend & { createdAt: string; presence: { status: 'online' | 'offline'; lastSeenAt: string | null } }> }>('desktop_list_friends'),
         invoke<{ conversations: DirectMessageSummary[] }>('desktop_list_direct_conversations'),
         invoke<{ blocks: BlockedAccount[] }>('desktop_list_blocks'),
       ]);
@@ -176,7 +159,7 @@ export function DesktopMessages() {
     const loadInitial = async () => {
       messageBusyRef.current = conversationId;
       try {
-        const page = await invoke<MessagePage>('desktop_direct_message_page', {
+        const page = await invoke<DirectMessagePage>('desktop_direct_message_page', {
           conversationId,
           limit: INITIAL_PAGE_SIZE,
           cursor: null,
@@ -211,9 +194,9 @@ export function DesktopMessages() {
       try {
         let cursor: string | null = latestCursorRef.current;
         let latest = cursor;
-        let added: DirectMessage[] = [];
+        let added: DirectMessageEntry[] = [];
         for (let pageNumber = 0; pageNumber < MAX_DELTA_PAGES_PER_REFRESH && cursor; pageNumber += 1) {
-          const page = await invoke<MessagePage>('desktop_direct_message_page', {
+          const page = await invoke<DirectMessagePage>('desktop_direct_message_page', {
             conversationId,
             limit: DELTA_PAGE_SIZE,
             cursor: null,
@@ -232,7 +215,7 @@ export function DesktopMessages() {
         latestCursorRef.current = latest;
         const element = messageListRef.current;
         const wasAtBottom = !element || element.scrollHeight - element.scrollTop - element.clientHeight < 72;
-        const merged = mergeMessages(messagesRef.current, added);
+        const merged = mergeDirectMessages(messagesRef.current, added);
         messagesRef.current = merged;
         setMessages(merged);
         if (added.length && wasAtBottom) {
@@ -301,14 +284,14 @@ export function DesktopMessages() {
     const element = messageListRef.current;
     const oldHeight = element?.scrollHeight ?? 0;
     try {
-      const page = await invoke<MessagePage>('desktop_direct_message_page', {
+      const page = await invoke<DirectMessagePage>('desktop_direct_message_page', {
         conversationId,
         limit: INITIAL_PAGE_SIZE,
         cursor,
         after: null,
       });
       if (selectedIdRef.current !== conversationId) return;
-      const merged = mergeMessages(messagesRef.current, page.messages);
+      const merged = mergeDirectMessages(messagesRef.current, page.messages);
       messagesRef.current = merged;
       setMessages(merged);
       setOlderCursor(page.nextCursor);
@@ -332,10 +315,10 @@ export function DesktopMessages() {
     setSending(true);
     setThreadFeedback('');
     try {
-      const result = await invoke<{ message: DirectMessage }>('desktop_post_direct_message', { conversationId, content });
+      const result = await invoke<{ message: DirectMessageEntry }>('desktop_post_direct_message', { conversationId, content });
       if (selectedIdRef.current !== conversationId) return;
       const created = result.message;
-      const merged = mergeMessages(messagesRef.current, [created]);
+      const merged = mergeDirectMessages(messagesRef.current, [created]);
       messagesRef.current = merged;
       setMessages(merged);
       setDraft('');
@@ -371,7 +354,6 @@ export function DesktopMessages() {
     () => conversations.find((conversation) => conversation.id === selectedId) ?? null,
     [conversations, selectedId],
   );
-  const selectedFriend = friends.find((friend) => friend.id === friendId) ?? null;
   const isValidDraft = draft.trim().length > 0 && Array.from(draft).length <= 2_000 && !draft.includes('\0');
 
   if (state === 'loading') {
@@ -389,63 +371,24 @@ export function DesktopMessages() {
 
   return (
     <div className="desktop-messages">
-      <aside className="desktop-conversation-sidebar" aria-label="Direct messages">
-        <div className="desktop-dm-heading">
-          <div><p className="eyebrow">Private conversations</p><h2>Messages</h2></div>
-          <button className="text-button" type="button" onClick={() => void loadWorkspace(true)} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
-        </div>
-        <form className="desktop-dm-start-form" onSubmit={(event) => void startConversation(event)}>
-          <label htmlFor="desktop-message-friend">Message a friend</label>
-          <select id="desktop-message-friend" value={friendId} onChange={(event) => setFriendId(event.currentTarget.value)} disabled={friends.length === 0 || starting}>
-            <option value="">{friends.length ? 'Choose a friend' : 'No friends yet'}</option>
-            {friends.map((friend) => <option value={friend.id} key={friend.id}>{friend.displayName} · @{friend.username}{friend.statusText ? ` · ${friend.statusText}` : ''}</option>)}
-          </select>
-          <button className="primary-button full-width" type="submit" disabled={!selectedFriend || starting}>
-            {starting ? 'Opening…' : 'Open conversation'}
-          </button>
-          {selectedFriend ? (
-            <button className="quiet-danger-button desktop-block-action" type="button" onClick={() => void blockAccount(selectedFriend)} disabled={blockActionId !== null}>
-              {blockActionId === selectedFriend.id ? 'Blocking…' : `Block @${selectedFriend.username}`}
-            </button>
-          ) : null}
-          {friends.length === 0 ? <p className="field-hint">Only mutual friends can message. Add friends from the web friends page first.</p> : null}
-        </form>
-        {workspaceError ? <p className="desktop-dm-feedback" role="status">{workspaceError}</p> : null}
-        {blockFeedback ? <p className="desktop-dm-feedback desktop-block-feedback" role="status" aria-live="polite">{blockFeedback}</p> : null}
-        <div className="desktop-conversation-list-heading"><h3>Conversations</h3><span>{conversations.length}</span></div>
-        {conversations.length ? (
-          <ul className="desktop-conversation-list">
-            {conversations.map((conversation) => (
-              <li key={conversation.id}>
-                <button
-                  className={`desktop-conversation-item${selectedId === conversation.id ? ' is-selected' : ''}`}
-                  type="button"
-                  aria-current={selectedId === conversation.id ? 'page' : undefined}
-                  onClick={() => { setSelectedId(conversation.id); setThreadFeedback(''); }}
-                >
-                  <span className="avatar" aria-hidden="true">{conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
-                  <span className="desktop-conversation-copy">
-                    <strong>{conversation.peer.displayName}</strong>
-                    <span>@{conversation.peer.username}</span>
-                    {friends.find((friend) => friend.id === conversation.peer.id)?.statusText ? (
-                      <span className="desktop-conversation-status">{friends.find((friend) => friend.id === conversation.peer.id)?.statusText}</span>
-                    ) : null}
-                    <span className="desktop-conversation-preview">{conversation.lastMessage?.content ?? 'No messages yet'}</span>
-                  </span>
-                  {conversation.lastMessage ? <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="desktop-message-empty"><p>No conversations yet.</p><span>Choose a friend above to start one.</span></div>
-        )}
-        <DesktopBlockedAccounts
-          accounts={blocks}
-          actionId={blockActionId}
-          onUnblock={(account) => void unblockAccount(account)}
-        />
-      </aside>
+      <DesktopMessageSidebar
+        friends={friends}
+        conversations={conversations}
+        blocks={blocks}
+        selectedId={selectedId}
+        friendId={friendId}
+        refreshing={refreshing}
+        starting={starting}
+        workspaceError={workspaceError}
+        blockFeedback={blockFeedback}
+        blockActionId={blockActionId}
+        onRefresh={() => void loadWorkspace(true)}
+        onStartConversation={(event) => void startConversation(event)}
+        onFriendChange={setFriendId}
+        onBlockFriend={(friend) => void blockAccount(friend)}
+        onSelectConversation={(conversationId) => { setSelectedId(conversationId); setThreadFeedback(''); }}
+        onUnblock={(account) => void unblockAccount(account)}
+      />
 
       <DesktopDirectThread
         conversation={selectedConversation}

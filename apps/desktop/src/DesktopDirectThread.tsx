@@ -1,17 +1,8 @@
 import type { FormEvent, RefObject } from 'react';
+import type { DirectMessageEntry, DirectMessagePerson, DirectMessageSummary } from './desktop-direct-message-contracts';
+import { formatDirectMessageTime } from './desktop-direct-message-utils';
 
-export type DirectMessagePerson = { id: string; username: string; displayName: string };
-
-export type DirectMessageEntry = {
-  id: string;
-  conversationId: string;
-  sequence: number;
-  sender: { userId: string; username: string; displayName: string };
-  content: string;
-  createdAt: string;
-};
-
-type DirectConversation = { id: string; peer: DirectMessagePerson };
+type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
 type DesktopDirectThreadProps = {
   conversation: DirectConversation | null;
@@ -36,13 +27,6 @@ type DesktopDirectThreadProps = {
   onSend(event: FormEvent<HTMLFormElement>): void;
   onBlock(account: DirectMessagePerson): void;
 };
-
-export function formatDirectMessageTime(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Unknown time'
-    : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
-}
 
 export function DesktopDirectThread({
   conversation,
