@@ -1,6 +1,6 @@
 'use client';
 
-import type { RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../rooms-client';
 
 type PlaybackPlayerViewProps = {
@@ -52,11 +52,37 @@ export function PlaybackPlayerView({
   onRateChange,
   onLoopChange,
 }: PlaybackPlayerViewProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [cinemaMode, setCinemaMode] = useState(false);
+  const [cinemaError, setCinemaError] = useState('');
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.sourceUrl);
 
+  useEffect(() => {
+    const syncCinemaMode = () => setCinemaMode(document.fullscreenElement === stageRef.current);
+    document.addEventListener('fullscreenchange', syncCinemaMode);
+    return () => document.removeEventListener('fullscreenchange', syncCinemaMode);
+  }, []);
+
+  async function toggleCinemaMode() {
+    const stage = stageRef.current;
+    if (!stage) return;
+    setCinemaError('');
+    try {
+      if (document.fullscreenElement === stage) {
+        await document.exitFullscreen();
+      } else if (stage.requestFullscreen) {
+        await stage.requestFullscreen();
+      } else {
+        setCinemaError('Fullscreen mode is unavailable in this browser.');
+      }
+    } catch {
+      setCinemaError('Fullscreen mode could not start. Check your browser permissions and try again.');
+    }
+  }
+
   return (
-    <>
+    <div className="playback-cinema-stage" ref={stageRef}>
       <div className="video-frame">
         {playback?.sourceUrl && localSourceLoaded ? (
           <video
@@ -86,9 +112,21 @@ export function PlaybackPlayerView({
           <span className="field-hint">Now playing</span>
           <strong>{playback?.title || 'Nothing selected'}</strong>
         </div>
-        <span className="playback-revision">Revision {playback?.revision ?? 0}</span>
+        <span className="playback-now-playing-actions">
+          <span className="playback-revision">Revision {playback?.revision ?? 0}</span>
+          <button
+            className="button-secondary playback-cinema-toggle"
+            type="button"
+            aria-pressed={cinemaMode}
+            onClick={() => void toggleCinemaMode()}
+            disabled={!localSourceLoaded && !cinemaMode}
+          >
+            {cinemaMode ? 'Exit cinema mode' : 'Cinema mode'}
+          </button>
+        </span>
       </div>
 
+      {cinemaError ? <p className="playback-cinema-error" role="alert">{cinemaError}</p> : null}
       {localMessage ? (
         <div className="local-playback-message" role="status">
           <span>{localMessage}</span>
@@ -137,6 +175,6 @@ export function PlaybackPlayerView({
           Repeat
         </label>
       </div>
-    </>
+    </div>
   );
 }

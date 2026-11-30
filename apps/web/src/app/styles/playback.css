@@ -9,6 +9,13 @@
 .sync-reconnecting .badge-dot, .sync-connecting .badge-dot { background: var(--watch-color-warning); }
 .video-frame { display: grid; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; place-items: center; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #050505; }
 .video-frame video { display: block; width: 100%; height: 100%; background: #050505; object-fit: contain; }
+.playback-cinema-stage { display: grid; gap: 14px; min-width: 0; }
+.playback-cinema-stage:fullscreen, .playback-cinema-stage:-webkit-full-screen { box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: clamp(12px, 2vh, 24px); width: 100vw; height: 100vh; height: 100dvh; overflow: auto; padding: clamp(16px, 3vw, 42px); background: #050505; color: var(--watch-color-text-primary); }
+.playback-cinema-stage:fullscreen .video-frame, .playback-cinema-stage:-webkit-full-screen .video-frame { min-height: 0; height: 100%; aspect-ratio: auto; border: 0; }
+.playback-cinema-stage:fullscreen .video-frame video, .playback-cinema-stage:-webkit-full-screen .video-frame video { object-fit: contain; }
+.playback-now-playing-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.playback-cinema-toggle { padding: 7px 10px; font-size: 10px; }
+.playback-cinema-error { margin: 0; color: var(--watch-color-error); font-size: 11px; }
 .video-empty { display: grid; justify-items: center; gap: 9px; padding: 20px; color: var(--watch-color-text-muted); text-align: center; }
 .video-empty-mark { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--watch-color-border); border-radius: 50%; color: var(--watch-color-text-secondary); font-size: 11px; }
 .video-empty strong { color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 560; }
