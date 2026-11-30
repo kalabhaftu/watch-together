@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -18,6 +17,7 @@ import {
   verifyPassword,
 } from './crypto.js';
 import { isUniqueViolation } from './database-errors.js';
+import { EmailDeliveryService, type EmailDelivery } from './email-delivery.service.js';
 import { normalizeDisplayName, normalizeUsername } from './profile-validation.js';
 import { AuthRateLimiter } from './rate-limiter.js';
 
@@ -42,12 +42,6 @@ const DUMMY_PASSWORD_HASH = [
   Buffer.alloc(16).toString('base64url'),
   Buffer.alloc(64).toString('base64url'),
 ].join('$');
-
-type EmailDelivery =
-  | { kind: 'resend'; apiKey: string; from: string; webUrl: URL }
-  | { kind: 'development-link'; webUrl: URL };
-
-type EmailDeliveryFailure = { status: number | null };
 
 export type RegistrationInput = {
   email: string;
@@ -90,46 +84,17 @@ function validatePassword(password: string): void {
   }
 }
 
-function canonicalWebUrl(value: string | undefined): URL | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    const development = process.env.NODE_ENV === 'development';
-    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if (
-      (url.protocol !== 'https:' && !(development && localHost && url.protocol === 'http:')) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash
-    ) {
-      return null;
-    }
-    return url;
-  } catch {
-    return null;
-  }
-}
-
-function safeEmailFailure(error: unknown): EmailDeliveryFailure {
-  if (typeof error !== 'object' || error === null || !('status' in error)) return { status: null };
-  return typeof error.status === 'number' && Number.isInteger(error.status)
-    ? { status: error.status }
-    : { status: null };
-}
-
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
-
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
+    private readonly emailDelivery: EmailDeliveryService,
   ) {}
 
   async register(input: RegistrationInput, clientAddress: string): Promise<{ message: string; verificationUrl?: string }> {
     this.rateLimiter.consume('register-ip', clientAddress, 100, 60 * 60 * 1_000);
-    const delivery = this.getEmailDelivery();
+    const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(input.email);
     this.rateLimiter.consume('register-email', this.emailRateKey(email), 5, 60 * 60 * 1_000);
     const username = normalizeUsername(input.username);
@@ -192,7 +157,7 @@ export class AuthService {
 
   async resendVerification(emailValue: string, clientAddress: string): Promise<{ message: string; verificationUrl?: string }> {
     this.rateLimiter.consume('resend-ip', clientAddress, 100, 60 * 60 * 1_000);
-    const delivery = this.getEmailDelivery();
+    const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(emailValue);
     const emailKey = this.emailRateKey(email);
     this.rateLimiter.consume('resend-cooldown', emailKey, 1, 60 * 1_000);
@@ -391,18 +356,6 @@ export class AuthService {
     return cookie.join('; ');
   }
 
-  private getEmailDelivery(): EmailDelivery {
-    const apiKey = process.env.RESEND_API_KEY?.trim();
-    const from = process.env.EMAIL_FROM?.trim();
-    const webUrl = canonicalWebUrl(process.env.WEB_URL);
-
-    if (apiKey && from && webUrl) return { kind: 'resend', apiKey, from, webUrl };
-    if (process.env.NODE_ENV === 'development' && process.env.AUTH_DEV_EMAIL_LINKS === 'true' && webUrl) {
-      return { kind: 'development-link', webUrl };
-    }
-    throw new ServiceUnavailableException('Email verification is not configured.');
-  }
-
   private emailRateKey(email: string): string {
     return createHash('sha256').update(email).digest('hex');
   }
@@ -449,36 +402,7 @@ export class AuthService {
     const verificationUrl = new URL('/verify', delivery.webUrl);
     verificationUrl.hash = `token=${rawToken}`;
     if (delivery.kind === 'development-link') return { verificationUrl: verificationUrl.toString() };
-
-    try {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${delivery.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: delivery.from,
-          to: [email],
-          subject: 'Verify your Watch account',
-          text: `Use this link to verify your email address: ${verificationUrl.toString()}`,
-          html: `<p>Use the link below to verify your email address.</p><p><a href="${verificationUrl.toString()}">Verify email</a></p><p>This link expires in 30 minutes.</p>`,
-        }),
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (!response.ok) {
-        const status = response.status;
-        await response.body?.cancel().catch(() => undefined);
-        this.logger.warn(`Verification email delivery failed (HTTP ${status}).`);
-      } else {
-        await response.body?.cancel().catch(() => undefined);
-      }
-    } catch (error) {
-      const failure = safeEmailFailure(error);
-      this.logger.warn(
-        `Verification email delivery failed${failure.status ? ` (HTTP ${failure.status})` : ''}.`,
-      );
-    }
+    await this.emailDelivery.sendVerificationEmail(email, verificationUrl, delivery);
 
     // Keep registration/resend responses indistinguishable when delivery fails or an account exists.
     return null;
