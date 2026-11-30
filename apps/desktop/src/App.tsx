@@ -1,16 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { DesktopAccountSettings } from './DesktopAccountSettings';
+import { DesktopAuthenticatedWorkspace, type DesktopMainView } from './DesktopAuthenticatedWorkspace';
 import { DesktopAuthScreen } from './DesktopAuthScreen';
-import { DesktopMessages } from './DesktopMessages';
-import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
-import { DesktopRooms } from './DesktopRooms';
 import type { ApiStatus, AuthMode, DesktopAction, DesktopUser } from './desktop-contracts';
 import { useDesktopRooms } from './useDesktopRooms';
 import { useDesktopAccountSettings } from './useDesktopAccountSettings';
 
 type RegistrationResult = { message: string; verificationUrl?: string };
-type MainView = 'rooms' | 'messages' | 'watchlist' | 'account';
+type MainView = DesktopMainView;
 
 const DEVELOPMENT_API_ORIGIN = import.meta.env.DEV ? 'http://127.0.0.1:3001' : '';
 
@@ -312,163 +309,75 @@ export default function App() {
   }
 
   return (
-    <div className="desktop-shell">
-      <aside className="sidebar" aria-label="Main navigation">
-        <button className="brand" onClick={() => { setView('rooms'); clearSelectedRoom(); }} type="button" aria-label="Watch home">
-          <span className="brand-mark" aria-hidden="true">W</span>
-          <span>Watch</span>
-        </button>
-
-        <p className="nav-label">Workspace</p>
-        <nav className="navigation" aria-label="Workspace">
-          <button aria-current={view === 'rooms' ? 'page' : undefined} className={`nav-item${view === 'rooms' ? ' nav-item-active' : ''}`} onClick={() => { setView('rooms'); clearSelectedRoom(); setError(''); }} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Rooms
-          </button>
-          <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => { setView('watchlist'); setError(''); }} type="button">
-            <span className="nav-indicator" aria-hidden="true" />My watchlist
-          </button>
-          <button aria-current={view === 'messages' ? 'page' : undefined} className={`nav-item${view === 'messages' ? ' nav-item-active' : ''}`} onClick={() => { setView('messages'); clearSelectedRoom(); setError(''); }} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Messages
-          </button>
-          <button aria-current={view === 'account' ? 'page' : undefined} className={`nav-item${view === 'account' ? ' nav-item-active' : ''}`} onClick={() => { setView('account'); setError(''); }} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Account
-          </button>
-        </nav>
-
-        {view === 'rooms' && (
-          <section className="room-nav-section" aria-labelledby="room-nav-title">
-            <div className="room-nav-heading">
-              <p id="room-nav-title" className="nav-label">Your rooms</p>
-              <button className="icon-button" aria-label="Refresh room list" title="Refresh room list" type="button" onClick={() => void loadRooms()} disabled={roomsLoading}>
-                <span aria-hidden="true">↻</span>
-              </button>
-            </div>
-            {roomsLoading ? <p className="sidebar-muted" role="status">Loading rooms…</p> : roomList.length > 0 ? (
-              <div className="room-nav-list">
-                {roomList.map((room) => (
-                  <button className={`room-nav-item${selectedRoom?.id === room.id ? ' room-nav-item-active' : ''}`} type="button" key={room.id} onClick={() => void openRoom(room.id)} aria-current={selectedRoom?.id === room.id ? 'page' : undefined}>
-                    <span className="room-nav-symbol" aria-hidden="true">{getInitials(room.name)}</span>
-                    <span className="room-nav-name">{room.name}</span>
-                    <span className="room-nav-count" aria-label={`${room.memberCount} members`}>{room.memberCount}</span>
-                  </button>
-                ))}
-              </div>
-            ) : <p className="sidebar-muted">No rooms yet</p>}
-          </section>
-        )}
-
-        <div className="sidebar-account">
-          <span className="avatar" aria-hidden="true">{getInitials(user.profile.displayName)}</span>
-          <span className="sidebar-account-copy"><strong>{user.profile.displayName}</strong><small>@{user.profile.username}</small></span>
-          <button className="icon-button signout-button" type="button" onClick={() => void signOut()} disabled={action === 'logout'} aria-label="Sign out" title="Sign out">↗</button>
-        </div>
-      </aside>
-
-      <main className="main-content">
-        <header className="page-header">
-          <div>
-            <p className="eyebrow">Watch for Windows</p>
-            <p className="header-context">Private rooms and shared stories</p>
-          </div>
-          <span className="version-chip">Early development</span>
-        </header>
-
-        <section className="content-column" aria-live="off">
-          {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
-          {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
-
-          {view === 'watchlist' ? (
-            <section aria-labelledby="personal-watchlist-page-title">
-              <div className="section-heading">
-                <div><p className="eyebrow">Your saved media</p><h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1></div>
-              </div>
-              <DesktopPersonalWatchlist />
-            </section>
-          ) : view === 'messages' ? (
-            <section aria-labelledby="messages-title">
-              <div className="section-heading">
-                <div><p className="eyebrow">Stay in touch</p><h1 id="messages-title" className="section-title">Messages</h1></div>
-              </div>
-              <DesktopMessages />
-            </section>
-          ) : view === 'account' ? (
-            <section aria-labelledby="account-title">
-              <div className="section-heading">
-                <div><p className="eyebrow">Your Watch profile</p><h1 id="account-title" className="section-title">Account</h1></div>
-              </div>
-              <article className="profile-card">
-                <DesktopAccountSettings
-                  user={user}
-                  initials={getInitials(user.profile.displayName)}
-                  runtime={runtime}
-                  profileUsername={profileUsername}
-                  profileDisplayName={profileDisplayName}
-                  profileDisabled={action !== null}
-                  profileSaving={action === 'save-profile'}
-                  onProfileUsernameChange={setProfileUsername}
-                  onProfileDisplayNameChange={setProfileDisplayName}
-                  onSaveProfile={(event) => void saveProfile(event)}
-                  customStatus={customStatus}
-                  savedCustomStatus={savedCustomStatus}
-                  customStatusMessage={customStatusMessage}
-                  onCustomStatusChange={editCustomStatus}
-                  onSaveCustomStatus={saveCustomStatus}
-                  onClearCustomStatus={() => void updateCustomStatus(null)}
-                  showPresenceToFriends={showPresenceToFriends}
-                  presenceSettingsLoading={presenceSettingsLoading}
-                  presenceSettingsSaving={presenceSettingsSaving}
-                  presenceSettingsError={presenceSettingsError}
-                  onPresenceVisibilityChange={(value) => void updatePresenceVisibility(value)}
-                  onReloadPresenceSettings={reloadPresenceSettings}
-                />
-                <section className="account-api-settings" aria-labelledby="account-api-title">
-                  <div className="api-setup-heading">
-                    <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>
-                    <span className={`api-status api-status-${apiStatus}`}><span aria-hidden="true" />{apiStatus === 'ready' ? 'Ready' : apiStatus === 'checking' ? 'Checking' : apiStatus === 'unavailable' ? 'Unavailable' : 'Set up'}</span>
-                  </div>
-                  <form className="api-form" onSubmit={(event) => void applyApiOrigin(event)}>
-                    <label className="field-label" htmlFor="account-api-origin">API origin</label>
-                    <div className="api-input-row">
-                      <input id="account-api-origin" type="url" inputMode="url" placeholder={import.meta.env.DEV ? 'http://127.0.0.1:3001' : 'https://api.example.com'} required value={apiOriginDraft} onChange={(event) => setApiOriginDraft(event.target.value)} />
-                      <button className="secondary-button" type="submit" disabled={action === 'configure-api'}>{action === 'configure-api' ? 'Checking…' : 'Apply and check'}</button>
-                    </div>
-                    <p className="api-hint">{import.meta.env.DEV ? 'Local HTTP is allowed for development. Use HTTPS for deployed APIs.' : 'The desktop client requires an HTTPS API origin.'}</p>
-                  </form>
-                  {apiMessage && <p className={`api-message${apiStatus === 'unavailable' ? ' api-message-error' : ''}`} role="status">{apiMessage}</p>}
-                </section>
-                <button className="secondary-button account-signout" type="button" onClick={() => void signOut()} disabled={action === 'logout'}>
-                  {action === 'logout' ? 'Signing out…' : 'Sign out'}
-                </button>
-              </article>
-            </section>
-          ) : (
-            <DesktopRooms
-              rooms={roomList}
-              roomsLoading={roomsLoading}
-              roomsError={roomsError}
-              selectedRoom={selectedRoom}
-              roomLoading={roomLoading}
-              roomName={roomName}
-              inviteInput={inviteInput}
-              createdInvite={createdInvite}
-              copyState={copyState}
-              action={action}
-              userId={user.id}
-              getInitials={getInitials}
-              onRoomNameChange={setRoomName}
-              onInviteInputChange={setInviteInput}
-              onLoadRooms={() => void loadRooms()}
-              onOpenRoom={(roomId) => void openRoom(roomId)}
-              onCreateRoom={(event) => void createRoom(event)}
-              onJoinRoom={(event) => void joinRoom(event)}
-              onLeaveRoom={() => void leaveRoom()}
-              onCreateInvite={() => void createInvite()}
-              onCopyInvite={() => void copyInvite()}
-              onBackToRooms={backToRooms}
-            />
-          )}
-        </section>
-      </main>
-    </div>
+    <DesktopAuthenticatedWorkspace
+      user={user}
+      view={view}
+      action={action}
+      error={error}
+      notice={notice}
+      rooms={{
+        rooms: roomList,
+        roomsLoading,
+        roomsError,
+        selectedRoom,
+        roomLoading,
+        roomName,
+        inviteInput,
+        createdInvite,
+        copyState,
+        action,
+        userId: user.id,
+        getInitials,
+        onRoomNameChange: setRoomName,
+        onInviteInputChange: setInviteInput,
+        onLoadRooms: () => void loadRooms(),
+        onOpenRoom: (roomId) => void openRoom(roomId),
+        onCreateRoom: (event) => void createRoom(event),
+        onJoinRoom: (event) => void joinRoom(event),
+        onLeaveRoom: () => void leaveRoom(),
+        onCreateInvite: () => void createInvite(),
+        onCopyInvite: () => void copyInvite(),
+        onBackToRooms: backToRooms,
+      }}
+      accountSettings={{
+        user,
+        initials: getInitials(user.profile.displayName),
+        runtime,
+        profileUsername,
+        profileDisplayName,
+        profileDisabled: action !== null,
+        profileSaving: action === 'save-profile',
+        onProfileUsernameChange: setProfileUsername,
+        onProfileDisplayNameChange: setProfileDisplayName,
+        onSaveProfile: (event) => void saveProfile(event),
+        customStatus,
+        savedCustomStatus,
+        customStatusMessage,
+        onCustomStatusChange: editCustomStatus,
+        onSaveCustomStatus: (event) => void saveCustomStatus(event),
+        onClearCustomStatus: () => void updateCustomStatus(null),
+        showPresenceToFriends,
+        presenceSettingsLoading,
+        presenceSettingsSaving,
+        presenceSettingsError,
+        onPresenceVisibilityChange: (value) => void updatePresenceVisibility(value),
+        onReloadPresenceSettings: reloadPresenceSettings,
+      }}
+      apiConnection={{
+        status: apiStatus,
+        originDraft: apiOriginDraft,
+        message: apiMessage,
+        onOriginDraftChange: setApiOriginDraft,
+        onApply: (event) => void applyApiOrigin(event),
+      }}
+      getInitials={getInitials}
+      onHome={() => { setView('rooms'); clearSelectedRoom(); }}
+      onNavigate={(nextView) => {
+        setView(nextView);
+        if (nextView === 'rooms' || nextView === 'messages') clearSelectedRoom();
+        setError('');
+      }}
+      onSignOut={() => void signOut()}
+    />
   );
 }

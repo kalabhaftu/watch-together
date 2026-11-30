@@ -1,0 +1,161 @@
+import type { ComponentProps, FormEvent } from 'react';
+import type { ApiStatus, DesktopAction, DesktopUser } from './desktop-contracts';
+import { DesktopAccountSettings } from './DesktopAccountSettings';
+import { DesktopMessages } from './DesktopMessages';
+import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
+import { DesktopRooms } from './DesktopRooms';
+
+export type DesktopMainView = 'rooms' | 'messages' | 'watchlist' | 'account';
+
+type ApiConnectionSettings = {
+  status: ApiStatus;
+  originDraft: string;
+  message: string;
+  onOriginDraftChange(value: string): void;
+  onApply(event: FormEvent<HTMLFormElement>): void;
+};
+
+type DesktopAuthenticatedWorkspaceProps = {
+  user: DesktopUser;
+  view: DesktopMainView;
+  action: DesktopAction;
+  error: string;
+  notice: string;
+  rooms: ComponentProps<typeof DesktopRooms>;
+  accountSettings: ComponentProps<typeof DesktopAccountSettings>;
+  apiConnection: ApiConnectionSettings;
+  getInitials(value: string): string;
+  onHome(): void;
+  onNavigate(view: DesktopMainView): void;
+  onSignOut(): void;
+};
+
+export function DesktopAuthenticatedWorkspace({
+  user,
+  view,
+  action,
+  error,
+  notice,
+  rooms,
+  accountSettings,
+  apiConnection,
+  getInitials,
+  onHome,
+  onNavigate,
+  onSignOut,
+}: DesktopAuthenticatedWorkspaceProps) {
+  return (
+    <div className="desktop-shell">
+      <aside className="sidebar" aria-label="Main navigation">
+        <button className="brand" onClick={onHome} type="button" aria-label="Watch home">
+          <span className="brand-mark" aria-hidden="true">W</span>
+          <span>Watch</span>
+        </button>
+
+        <p className="nav-label">Workspace</p>
+        <nav className="navigation" aria-label="Workspace">
+          <button aria-current={view === 'rooms' ? 'page' : undefined} className={`nav-item${view === 'rooms' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('rooms')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Rooms
+          </button>
+          <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('watchlist')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />My watchlist
+          </button>
+          <button aria-current={view === 'messages' ? 'page' : undefined} className={`nav-item${view === 'messages' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('messages')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Messages
+          </button>
+          <button aria-current={view === 'account' ? 'page' : undefined} className={`nav-item${view === 'account' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('account')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Account
+          </button>
+        </nav>
+
+        {view === 'rooms' && (
+          <section className="room-nav-section" aria-labelledby="room-nav-title">
+            <div className="room-nav-heading">
+              <p id="room-nav-title" className="nav-label">Your rooms</p>
+              <button className="icon-button" aria-label="Refresh room list" title="Refresh room list" type="button" onClick={rooms.onLoadRooms} disabled={rooms.roomsLoading}>
+                <span aria-hidden="true">↻</span>
+              </button>
+            </div>
+            {rooms.roomsLoading ? <p className="sidebar-muted" role="status">Loading rooms…</p> : rooms.rooms.length > 0 ? (
+              <div className="room-nav-list">
+                {rooms.rooms.map((room) => (
+                  <button className={`room-nav-item${rooms.selectedRoom?.id === room.id ? ' room-nav-item-active' : ''}`} type="button" key={room.id} onClick={() => rooms.onOpenRoom(room.id)} aria-current={rooms.selectedRoom?.id === room.id ? 'page' : undefined}>
+                    <span className="room-nav-symbol" aria-hidden="true">{getInitials(room.name)}</span>
+                    <span className="room-nav-name">{room.name}</span>
+                    <span className="room-nav-count" aria-label={`${room.memberCount} members`}>{room.memberCount}</span>
+                  </button>
+                ))}
+              </div>
+            ) : <p className="sidebar-muted">No rooms yet</p>}
+          </section>
+        )}
+
+        <div className="sidebar-account">
+          <span className="avatar" aria-hidden="true">{getInitials(user.profile.displayName)}</span>
+          <span className="sidebar-account-copy"><strong>{user.profile.displayName}</strong><small>@{user.profile.username}</small></span>
+          <button className="icon-button signout-button" type="button" onClick={onSignOut} disabled={action === 'logout'} aria-label="Sign out" title="Sign out">↗</button>
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <header className="page-header">
+          <div>
+            <p className="eyebrow">Watch for Windows</p>
+            <p className="header-context">Private rooms and shared stories</p>
+          </div>
+          <span className="version-chip">Early development</span>
+        </header>
+
+        <section className="content-column" aria-live="off">
+          {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
+          {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
+
+          {view === 'watchlist' ? (
+            <section aria-labelledby="personal-watchlist-page-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Your saved media</p><h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1></div>
+              </div>
+              <DesktopPersonalWatchlist />
+            </section>
+          ) : view === 'messages' ? (
+            <section aria-labelledby="messages-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Stay in touch</p><h1 id="messages-title" className="section-title">Messages</h1></div>
+              </div>
+              <DesktopMessages />
+            </section>
+          ) : view === 'account' ? (
+            <section aria-labelledby="account-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Your Watch profile</p><h1 id="account-title" className="section-title">Account</h1></div>
+              </div>
+              <article className="profile-card">
+                <DesktopAccountSettings {...accountSettings} />
+                <section className="account-api-settings" aria-labelledby="account-api-title">
+                  <div className="api-setup-heading">
+                    <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>
+                    <span className={`api-status api-status-${apiConnection.status}`}><span aria-hidden="true" />{apiConnection.status === 'ready' ? 'Ready' : apiConnection.status === 'checking' ? 'Checking' : apiConnection.status === 'unavailable' ? 'Unavailable' : 'Set up'}</span>
+                  </div>
+                  <form className="api-form" onSubmit={apiConnection.onApply}>
+                    <label className="field-label" htmlFor="account-api-origin">API origin</label>
+                    <div className="api-input-row">
+                      <input id="account-api-origin" type="url" inputMode="url" placeholder={import.meta.env.DEV ? 'http://127.0.0.1:3001' : 'https://api.example.com'} required value={apiConnection.originDraft} onChange={(event) => apiConnection.onOriginDraftChange(event.target.value)} />
+                      <button className="secondary-button" type="submit" disabled={action === 'configure-api'}>{action === 'configure-api' ? 'Checking…' : 'Apply and check'}</button>
+                    </div>
+                    <p className="api-hint">{import.meta.env.DEV ? 'Local HTTP is allowed for development. Use HTTPS for deployed APIs.' : 'The desktop client requires an HTTPS API origin.'}</p>
+                  </form>
+                  {apiConnection.message && <p className={`api-message${apiConnection.status === 'unavailable' ? ' api-message-error' : ''}`} role="status">{apiConnection.message}</p>}
+                </section>
+                <button className="secondary-button account-signout" type="button" onClick={onSignOut} disabled={action === 'logout'}>
+                  {action === 'logout' ? 'Signing out…' : 'Sign out'}
+                </button>
+              </article>
+            </section>
+          ) : (
+            <DesktopRooms {...rooms} />
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}

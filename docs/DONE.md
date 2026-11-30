@@ -36,5 +36,6 @@
 | REFACTOR-10 | Extract desktop block/unblock mutations and their feedback state into a focused hook | 2026-12-01 | `apps/desktop/src/`, `docs/` | Diff check passed; no desktop UI typecheck/build because dependencies are not installed; behavior remains runtime-unverified | See Git history |
 | REFACTOR-11 | Move web room-chat response contracts and parsing out of the chat panel | 2026-12-01 | `apps/web/src/app/rooms/[id]/`, `docs/` | Web typecheck/build and diff check passed; no tests run; browser/API/PostgreSQL behavior remains unverified | See Git history |
 | REFACTOR-12 | Separate web direct-message conversation/thread rendering from request orchestration and message state | 2026-12-01 | `apps/web/src/app/messages/`, `docs/` | Web typecheck, production build and diff check passed; no tests run; browser/API/PostgreSQL behavior remains unverified | See Git history |
+| REFACTOR-13 | Extract the authenticated Tauri workspace shell from the root app's session and auth coordinator | 2026-12-01 | `apps/desktop/src/`, `docs/` | Diff check passed; desktop UI typecheck/build was unavailable because dependencies are not installed; runtime behavior remains unverified | See Git history |
 
 Phase 0 as a whole remains in progress; individual entries do not imply its acceptance criteria are met.
