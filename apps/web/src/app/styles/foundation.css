@@ -23,4 +23,3 @@ button:focus-visible, a:focus-visible {
   outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
   outline-offset: var(--watch-state-focus-offset);
 }
-

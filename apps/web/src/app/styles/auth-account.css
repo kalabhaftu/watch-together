@@ -138,4 +138,3 @@
 .profile-details dd { overflow-wrap: anywhere; margin: 0; color: var(--watch-color-text-primary); font-size: 11px; }
 .profile-bio { margin: 0; color: var(--watch-color-text-secondary); font-size: 12px; line-height: 1.6; }
 .auth-footer { grid-column: 1 / -1; color: var(--watch-color-text-muted); font-size: 11px; }
-

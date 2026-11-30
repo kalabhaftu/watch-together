@@ -48,4 +48,3 @@
 .queue-item-actions button { width: 30px; min-height: 32px; border: 0; border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 14px; }
 .queue-item-actions button:hover:not(:disabled) { background: var(--watch-color-hover); }
 .queue-item-actions button:disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }
-
