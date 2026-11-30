@@ -7,9 +7,10 @@ Independent Windows-first Tauri 2 application with its own React/Vite UI and Rus
 - Set and check the shared API origin; releases require HTTPS, while localhost HTTP is allowed in development.
 - Register, sign in, view the account, edit username/display name, and sign out.
 - List, create, and open private rooms; view members; create and copy invitations; join by token/link; leave as a member.
+- Read, paginate and send plain-text chat for the selected room. New messages are recovered through a visible-only 15-second delta poll, capped at eight pages per refresh.
 - Show the selected room's playback state honestly as not connected.
 
-All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. Chat and playback are not connected in this client yet.
+All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. The room chat consumes durable cursor history through validated commands; it does not use room SSE yet. Playback is not connected in this client.
 
 ## Session and API origin
 

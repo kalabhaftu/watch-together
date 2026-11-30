@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { RoomChat } from './RoomChat';
 
 type User = {
   id: string;
@@ -660,6 +661,8 @@ export default function App() {
                     </div>
                     <span className="not-connected-badge">Not connected</span>
                   </article>
+
+                  <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} />
 
                   <article className="members-card">
                     <div className="card-heading"><div><p className="eyebrow">Room access</p><h2>Members <span>{selectedRoom.members.length}</span></h2></div></div>
