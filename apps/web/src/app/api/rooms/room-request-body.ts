@@ -1,0 +1,43 @@
+import { parsePlaybackCommandBody } from './playback-proxy';
+import type { ProxyValidationResult } from './room-proxy-utils';
+import type { RoomRoute } from './room-route-shape';
+import { parseRoomCreateBody, parseRoomJoinBody } from './room-directory-proxy';
+import { parseChatSendBody } from './room-chat-proxy';
+import { parseInviteBody } from './room-invite-proxy';
+import { parseQueueMutationBody } from './queue-proxy';
+import { parseWatchlistCreateBody } from './watchlist-proxy';
+
+export function hasRoomJsonBody(route: RoomRoute): boolean {
+  return [
+    'create', 'join', 'invite', 'chat-send', 'playback-command',
+    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create',
+  ].includes(route.kind);
+}
+
+export function parseRoomRequestBody(route: RoomRoute, value: Record<string, unknown>): ProxyValidationResult<unknown> {
+  switch (route.kind) {
+    case 'create':
+      return parseRoomCreateBody(value);
+    case 'join':
+      return parseRoomJoinBody(value);
+    case 'invite':
+      return parseInviteBody(value);
+    case 'chat-send':
+      return parseChatSendBody(value);
+    case 'playback-command':
+      return parsePlaybackCommandBody(value);
+    case 'queue-create':
+    case 'queue-next':
+    case 'queue-remove':
+    case 'queue-move':
+      return parseQueueMutationBody(route.kind, value);
+    case 'watchlist-create': {
+      const input = parseWatchlistCreateBody(value);
+      return input
+        ? { ok: true, value: input }
+        : { ok: false, message: 'Use a valid HTTPS media URL and an optional plain-text title under 120 characters.' };
+    }
+    default:
+      return { ok: false, message: 'Send valid room information as JSON.' };
+  }
+}

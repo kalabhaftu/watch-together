@@ -1,6 +1,6 @@
 # Watch (working name)
 
-A cross-platform private watch-party and social entertainment app in early development. The working name and identity can change. Account, profile, private-room, friend, presence, chat, and playback flows are implemented in web/API source. Room chat uses authenticated SSE wake-ups with a 60-second delta recovery poll. The independent Tauri client has account, profile, and room flows in source. Database-backed behavior and browser/native runtime behavior still need verification; Android has not started.
+A cross-platform private watch-party and social entertainment app in early development. The working name and identity can change. Account registration, verification, password recovery, profile, private-room, friend, presence, chat, watchlist, and playback flows are implemented in web/API source. Room chat uses authenticated SSE wake-ups with a 60-second delta recovery poll. The independent Tauri client has account, profile, room, and shared playback-preference flows in source. Database-backed behavior and browser/native runtime behavior still need verification; Android has not started.
 
 The intended clients are a Next.js web application, a locally packaged Tauri desktop application, and a Flutter Android application, all sharing a NestJS backend. See [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE.md), [roadmap](docs/ROADMAP.md), and [feature matrix](docs/FEATURE_MATRIX.md). The original product brief is in [MASTER DEVELOPMENT PROMPT.md](MASTER%20DEVELOPMENT%20PROMPT.md).
 
@@ -31,7 +31,7 @@ In another PowerShell window, run:
 pnpm --filter @watch/web dev
 ```
 
-The API listens at `http://127.0.0.1:3001`, and the web app at `http://localhost:3000`. PostgreSQL is required for accounts, friends, presence, rooms, chat and playback; migrations have not been applied because Docker is unavailable in the current environment. Email verification can use the explicit development-link setting. The desktop app is not included in the workspace install yet and has no resolved `Cargo.lock`, so it is not build-verified. Local development must not require paid services. See [API setup](docs/API_SETUP.md), [testing](docs/TESTING.md), [blockers](docs/BLOCKERS.md), [performance](docs/PERFORMANCE.md), [costs](docs/COSTS.md), and [deployment](docs/DEPLOYMENT.md).
+The API listens at `http://127.0.0.1:3001`, and the web app at `http://localhost:3000`. PostgreSQL is required for accounts, friends, presence, rooms, chat and playback; migrations have not been applied because Docker is unavailable in the current environment. Email verification and password recovery can use the explicit development-link setting. The desktop app is not included in the workspace install yet and has no resolved `Cargo.lock`, so it is not build-verified. Local development must not require paid services. See [API setup](docs/API_SETUP.md), [testing](docs/TESTING.md), [blockers](docs/BLOCKERS.md), [performance](docs/PERFORMANCE.md), [costs](docs/COSTS.md), and [deployment](docs/DEPLOYMENT.md).
 
 ## Status and contributing
 

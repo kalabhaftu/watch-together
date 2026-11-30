@@ -9,6 +9,8 @@ const allowedMethods: Record<string, readonly string[]> = {
   logout: ['POST'],
   'verify-email': ['POST'],
   'resend-verification': ['POST'],
+  'request-password-reset': ['POST'],
+  'reset-password': ['POST'],
   me: ['GET'],
   profile: ['PATCH'],
   settings: ['GET', 'PATCH'],
@@ -143,6 +145,26 @@ function safeVerificationUrl(value: unknown, request: NextRequest): string | nul
   }
 }
 
+function safePasswordResetUrl(value: unknown, request: NextRequest): string | null {
+  if (typeof value !== 'object' || value === null || !('resetUrl' in value)) return null;
+  if (typeof value.resetUrl !== 'string') return null;
+
+  try {
+    const link = new URL(value.resetUrl, request.nextUrl.origin);
+    if (
+      link.origin !== request.nextUrl.origin ||
+      link.pathname !== '/reset-password' ||
+      link.search ||
+      !/^#token=[A-Za-z0-9_-]{43}$/.test(link.hash)
+    ) {
+      return null;
+    }
+    return `${link.pathname}${link.hash}`;
+  } catch {
+    return null;
+  }
+}
+
 function genericFailure(status: number, action: string, retryAfter: string | null = null) {
   if (status === 401) {
     const message = action === 'me'
@@ -153,6 +175,8 @@ function genericFailure(status: number, action: string, retryAfter: string | nul
         ? 'Your sign-in expired.'
       : action === 'verify-email'
         ? 'This verification link is invalid or expired.'
+        : action === 'reset-password'
+          ? 'This password reset link is invalid or expired.'
         : 'Email or password is incorrect.';
     return json({ message }, 401);
   }
@@ -308,6 +332,32 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
           return json({ message: 'Check your account settings and try again.' }, 400);
         }
       }
+      if (action === 'request-password-reset' || action === 'reset-password') {
+        let submitted: unknown;
+        try {
+          submitted = JSON.parse(body ?? '');
+        } catch {
+          return json({ message: 'Send valid JSON.' }, 400);
+        }
+        if (typeof submitted !== 'object' || submitted === null || Array.isArray(submitted)) {
+          return json({ message: 'Check the submitted information and try again.' }, 400);
+        }
+        const values = submitted as Record<string, unknown>;
+        const fields = Object.keys(values);
+        if (action === 'request-password-reset') {
+          if (
+            fields.length !== 1 || fields[0] !== 'email' || typeof values.email !== 'string' ||
+            values.email.length === 0 || values.email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)
+          ) return json({ message: 'Enter a valid email address.' }, 400);
+        } else {
+          if (
+            fields.length !== 2 || !Object.hasOwn(values, 'token') || !Object.hasOwn(values, 'password') ||
+            typeof values.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(values.token) ||
+            typeof values.password !== 'string' || Array.from(values.password).length < 12 ||
+            new TextEncoder().encode(values.password).byteLength > 1024
+          ) return json({ message: 'Choose a password with at least 12 characters and try again.' }, 400);
+        }
+      }
       headers.set('content-type', 'application/json');
     }
   }
@@ -358,6 +408,21 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
       message: 'If the address can be used, an email with next steps will arrive shortly.',
       ...(action === 'register' ? { verificationUrl: safeVerificationUrl(payload, request) } : {}),
     }, upstream.status);
+    appendCookies(upstream, response);
+    return response;
+  }
+
+  if (action === 'request-password-reset') {
+    const response = json({
+      message: 'If the address is associated with an account, password reset instructions will arrive shortly.',
+      resetUrl: safePasswordResetUrl(payload, request),
+    }, upstream.status);
+    appendCookies(upstream, response);
+    return response;
+  }
+
+  if (action === 'reset-password') {
+    const response = json({ message: 'Your password has been updated. Sign in with your new password.' }, upstream.status);
     appendCookies(upstream, response);
     return response;
   }

@@ -146,7 +146,28 @@ pub(super) async fn desktop_get_settings(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     let result = request_json(&current_config(&state)?, Method::GET, "auth/settings", None).await?;
-    validate_presence_settings(result)
+    validate_account_settings(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(super) async fn desktop_update_data_saver_mode(
+    data_saver_mode: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    if !matches!(
+        data_saver_mode.as_str(),
+        "auto" | "high" | "balanced" | "data-saver" | "extreme"
+    ) {
+        return Err(ApiError::validation("Choose a supported Data Saver mode."));
+    }
+    let result = request_json(
+        &current_config(&state)?,
+        Method::PATCH,
+        "auth/settings",
+        Some(json!({ "dataSaverMode": data_saver_mode })),
+    )
+    .await?;
+    validate_account_settings(result)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -161,7 +182,7 @@ pub(super) async fn desktop_update_settings(
         Some(json!({ "showPresenceToFriends": show_presence_to_friends })),
     )
     .await?;
-    validate_presence_settings(result)
+    validate_account_settings(result)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -187,7 +208,7 @@ pub(super) async fn desktop_update_custom_status(
         Some(json!({ "customStatus": custom_status })),
     )
     .await?;
-    validate_presence_settings(result)
+    validate_account_settings(result)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -196,7 +217,7 @@ pub(super) async fn desktop_logout(state: State<'_, DesktopApiState>) -> Result<
     Ok(Value::Null)
 }
 
-fn validate_presence_settings(value: Value) -> Result<Value, ApiError> {
+fn validate_account_settings(value: Value) -> Result<Value, ApiError> {
     let object = value.as_object().ok_or_else(ApiError::response)?;
     if object.len() != 1 {
         return Err(ApiError::response());
@@ -204,7 +225,7 @@ fn validate_presence_settings(value: Value) -> Result<Value, ApiError> {
     let settings = object
         .get("settings")
         .and_then(Value::as_object)
-        .filter(|settings| settings.len() == 2)
+        .filter(|settings| settings.len() == 3)
         .ok_or_else(ApiError::response)?;
     if settings
         .get("showPresenceToFriends")
@@ -222,6 +243,18 @@ fn validate_presence_settings(value: Value) -> Result<Value, ApiError> {
                 && value.trim() == value
                 && value.chars().count() <= 80
                 && !value.chars().any(char::is_control)
+        })
+    {
+        return Err(ApiError::response());
+    }
+    if !settings
+        .get("dataSaverMode")
+        .and_then(Value::as_str)
+        .is_some_and(|mode| {
+            matches!(
+                mode,
+                "auto" | "high" | "balanced" | "data-saver" | "extreme"
+            )
         })
     {
         return Err(ApiError::response());

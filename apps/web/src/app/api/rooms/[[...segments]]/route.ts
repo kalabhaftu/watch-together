@@ -1,25 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { playbackResponse, parsePlaybackCommandBody } from '../playback-proxy';
 import { buildApiUrl, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
-import { isRecord, type ProxyValidationResult } from '../room-proxy-utils';
-import { matchRoomRoute, type RoomRoute } from '../room-route-shape';
-import {
-  createdRoom,
-  parseRoomCreateBody,
-  parseRoomJoinBody,
-  roomDetail,
-  roomList,
-  roomPresence,
-} from '../room-directory-proxy';
-import { parseChatPagination, parseChatSendBody, readChatResponse } from '../room-chat-proxy';
-import { parseInviteBody, readInviteResponse } from '../room-invite-proxy';
-import { parseQueueMutationBody, queueCreateResponse, queueResponse } from '../queue-proxy';
-import {
-  parseWatchlistCreateBody,
-  readWatchlistCreate,
-  readWatchlistList,
-  readWatchlistRemove,
-} from '../watchlist-proxy';
+import { parseChatPagination } from '../room-chat-proxy';
+import { isRecord } from '../room-proxy-utils';
+import { matchRoomRoute } from '../room-route-shape';
+import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
+import { readRoomJsonResponse } from '../room-response-body';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -59,41 +44,6 @@ function genericError(status: number, retryAfter?: string | null) {
   return NextResponse.json({ message }, { status: status >= 400 && status < 500 ? status : 503, headers });
 }
 
-function hasJsonRequestBody(route: RoomRoute): boolean {
-  return [
-    'create', 'join', 'invite', 'chat-send', 'playback-command',
-    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create',
-  ].includes(route.kind);
-}
-
-function parseRequestBody(route: RoomRoute, value: Record<string, unknown>): ProxyValidationResult<unknown> {
-  switch (route.kind) {
-    case 'create':
-      return parseRoomCreateBody(value);
-    case 'join':
-      return parseRoomJoinBody(value);
-    case 'invite':
-      return parseInviteBody(value);
-    case 'chat-send':
-      return parseChatSendBody(value);
-    case 'playback-command':
-      return parsePlaybackCommandBody(value);
-    case 'queue-create':
-    case 'queue-next':
-    case 'queue-remove':
-    case 'queue-move':
-      return parseQueueMutationBody(route.kind, value);
-    case 'watchlist-create': {
-      const input = parseWatchlistCreateBody(value);
-      return input
-        ? { ok: true, value: input }
-        : { ok: false, message: 'Use a valid HTTPS media URL and an optional plain-text title under 120 characters.' };
-    }
-    default:
-      return { ok: false, message: 'Send valid room information as JSON.' };
-  }
-}
-
 async function proxy(request: NextRequest, context: RouteContext) {
   const { segments: routeSegments } = await context.params;
   const route = matchRoomRoute(request.method, routeSegments ?? []);
@@ -131,7 +81,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (cookie) headers.set('cookie', cookie);
 
   let body: string | undefined;
-  if (hasJsonRequestBody(route)) {
+  if (hasRoomJsonBody(route)) {
     let value: unknown;
     try {
       value = await readLimitedJson(request);
@@ -140,7 +90,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
       return json({ message: 'Send valid room information as JSON.' }, 400);
     }
     if (!isRecord(value)) return json({ message: 'Send valid room information as JSON.' }, 400);
-    const parsedBody = parseRequestBody(route, value);
+    const parsedBody = parseRoomRequestBody(route, value);
     if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
@@ -193,54 +143,6 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(502);
   }
 
-  if (route.kind === 'list') {
-    const rooms = roomList(payload);
-    return rooms ? json({ rooms }, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'detail') {
-    const detail = roomDetail(payload);
-    return detail ? json(detail, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'room-presence') {
-    const presence = roomPresence(payload);
-    return presence ? json(presence, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'create' || route.kind === 'join') {
-    const room = createdRoom(payload);
-    return room ? json(room, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'chat-list' || route.kind === 'chat-send') {
-    const chat = readChatResponse(payload, route.kind, route.roomId!);
-    return chat ? json(chat, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'invite') {
-    const invite = readInviteResponse(payload, request.nextUrl.origin);
-    return invite ? json(invite, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'playback' || route.kind === 'playback-command' || route.kind === 'queue-next') {
-    const playback = playbackResponse(payload, route.roomId!);
-    return playback ? json(playback, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'queue' || route.kind === 'queue-remove' || route.kind === 'queue-move') {
-    const queue = queueResponse(payload, route.roomId!);
-    return queue ? json(queue, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'queue-create') {
-    const created = queueCreateResponse(payload, route.roomId!);
-    return created ? json(created, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'watchlist-list') {
-    const list = readWatchlistList(payload, route.roomId!);
-    return list ? json(list, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'watchlist-create') {
-    const created = readWatchlistCreate(payload, route.roomId!);
-    return created ? json(created, upstream.status) : genericError(502);
-  }
-  if (route.kind === 'watchlist-remove') {
-    const removed = readWatchlistRemove(payload);
-    return removed ? json(removed, upstream.status) : genericError(502);
-  }
-
-  return genericError(502);
+  const normalizedPayload = readRoomJsonResponse(route, payload, request.nextUrl.origin);
+  return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

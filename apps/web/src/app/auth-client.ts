@@ -15,6 +15,8 @@ export type AuthAction =
   | 'logout'
   | 'verify-email'
   | 'resend-verification'
+  | 'request-password-reset'
+  | 'reset-password'
   | 'profile'
   | 'settings'
   | 'me';

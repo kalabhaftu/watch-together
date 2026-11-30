@@ -1,0 +1,30 @@
+import { playbackResponse } from './playback-proxy';
+import { queueCreateResponse, queueResponse } from './queue-proxy';
+import { readChatResponse } from './room-chat-proxy';
+import { readInviteResponse } from './room-invite-proxy';
+import { createdRoom, roomDetail, roomList, roomPresence } from './room-directory-proxy';
+import type { RoomRoute } from './room-route-shape';
+import { readWatchlistCreate, readWatchlistList, readWatchlistRemove } from './watchlist-proxy';
+
+export function readRoomJsonResponse(route: RoomRoute, payload: unknown, origin: string): unknown | null {
+  if (route.kind === 'list') {
+    const rooms = roomList(payload);
+    return rooms ? { rooms } : null;
+  }
+  if (route.kind === 'detail') return roomDetail(payload);
+  if (route.kind === 'room-presence') return roomPresence(payload);
+  if (route.kind === 'create' || route.kind === 'join') return createdRoom(payload);
+  if (route.kind === 'chat-list' || route.kind === 'chat-send') return readChatResponse(payload, route.kind, route.roomId!);
+  if (route.kind === 'invite') return readInviteResponse(payload, origin);
+  if (route.kind === 'playback' || route.kind === 'playback-command' || route.kind === 'queue-next') {
+    return playbackResponse(payload, route.roomId!);
+  }
+  if (route.kind === 'queue' || route.kind === 'queue-remove' || route.kind === 'queue-move') {
+    return queueResponse(payload, route.roomId!);
+  }
+  if (route.kind === 'queue-create') return queueCreateResponse(payload, route.roomId!);
+  if (route.kind === 'watchlist-list') return readWatchlistList(payload, route.roomId!);
+  if (route.kind === 'watchlist-create') return readWatchlistCreate(payload, route.roomId!);
+  if (route.kind === 'watchlist-remove') return readWatchlistRemove(payload);
+  return null;
+}

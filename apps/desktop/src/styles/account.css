@@ -29,6 +29,11 @@
 .desktop-custom-status-form .field-hint { margin: 0; }
 .desktop-custom-status-actions { display: flex; align-items: center; gap: 12px; margin-top: 3px; }
 .desktop-custom-status-actions .secondary-button { min-height: 34px; }
+.desktop-playback-settings { max-width: 680px; margin-top: 24px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: #080808; }
+.desktop-playback-settings h3 { margin: 5px 0 0; font-size: 14px; font-weight: 550; }
+.desktop-playback-settings .field-label { margin-top: 17px; }
+.desktop-playback-settings select { width: 100%; min-height: 38px; padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #050505; color: var(--watch-color-text-primary); font: inherit; font-size: 11px; }
+.desktop-playback-settings .field-hint { margin-top: 8px; }
 .account-api-settings { max-width: 680px; margin-top: 24px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: #080808; }
 .account-api-settings .api-setup-heading h3 { margin: 5px 0 0; font-size: 14px; font-weight: 550; }
 .account-signout { margin-top: 22px; }

@@ -17,6 +17,7 @@ import {
   type RegistrationInput,
 } from './auth.service.js';
 import { AccountSettingsService } from './account-settings.service.js';
+import { PasswordResetService } from './password-reset.service.js';
 import {
   isDataSaverMode,
   type UpdateProfileInput,
@@ -65,6 +66,29 @@ function loginInput(value: unknown): LoginInput {
   const body = asObject(value);
   return {
     email: requiredString(body, 'email', 320),
+    password: requiredString(body, 'password', 1_024),
+  };
+}
+
+function passwordResetRequestInput(value: unknown): { email: string } {
+  const body = asObject(value);
+  if (Object.keys(body).length !== 1 || !Object.hasOwn(body, 'email')) {
+    throw new BadRequestException('Provide an email address.');
+  }
+  return { email: requiredString(body, 'email', 320) };
+}
+
+function passwordResetInput(value: unknown): { token: string; password: string } {
+  const body = asObject(value);
+  if (
+    Object.keys(body).length !== 2 ||
+    !Object.hasOwn(body, 'token') ||
+    !Object.hasOwn(body, 'password')
+  ) {
+    throw new BadRequestException('Provide a reset token and new password.');
+  }
+  return {
+    token: requiredString(body, 'token', 128),
     password: requiredString(body, 'password', 1_024),
   };
 }
@@ -200,6 +224,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly accountSettings: AccountSettingsService,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   @Post('register')
@@ -216,6 +241,28 @@ export class AuthController {
     const body = asObject(value);
     const email = requiredString(body, 'email', 320);
     return this.auth.resendVerification(email, clientAddress(request));
+  }
+
+  @Post('request-password-reset')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async requestPasswordReset(@Body() value: unknown, @Req() request: AuthRequest) {
+    assertAllowedBrowserOrigin(request);
+    const { email } = passwordResetRequestInput(value);
+    return this.passwordReset.requestPasswordReset(email, clientAddress(request));
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(
+    @Body() value: unknown,
+    @Req() request: AuthRequest,
+    @Res({ passthrough: true }) response: AuthResponse,
+  ) {
+    assertAllowedBrowserOrigin(request);
+    const { token, password } = passwordResetInput(value);
+    const result = await this.passwordReset.resetPassword(token, password, clientAddress(request));
+    response.header('set-cookie', this.auth.buildSessionCookie('', true));
+    return result;
   }
 
   @Post('verify-email')

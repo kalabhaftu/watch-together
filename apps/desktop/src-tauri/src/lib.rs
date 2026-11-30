@@ -300,6 +300,7 @@ pub fn run() {
             account::desktop_me,
             account::desktop_get_settings,
             account::desktop_update_settings,
+            account::desktop_update_data_saver_mode,
             account::desktop_update_custom_status,
             account::desktop_logout,
             rooms::desktop_list_rooms,

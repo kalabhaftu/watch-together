@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, DesktopUser } from './desktop-contracts';
-
-type PresenceSettings = { showPresenceToFriends: boolean; customStatus: string | null };
+import { readAccountSettings } from './desktop-account-settings-contracts';
 
 type DesktopAccountSettingsOptions = {
   user: DesktopUser | null;
@@ -13,31 +12,6 @@ type DesktopAccountSettingsOptions = {
   setNotice: Dispatch<SetStateAction<string>>;
   readableError(error: unknown): string;
 };
-
-function readPresenceSettings(value: unknown): PresenceSettings | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const response = value as Record<string, unknown>;
-  if (Object.keys(response).length !== 1 || !('settings' in response)) return null;
-  const settings = response.settings;
-  if (typeof settings !== 'object' || settings === null || Array.isArray(settings)) return null;
-  const setting = settings as Record<string, unknown>;
-  const customStatus = setting.customStatus;
-  if (
-    Object.keys(setting).length !== 2 ||
-    typeof setting.showPresenceToFriends !== 'boolean' ||
-    (customStatus !== null && (
-      typeof customStatus !== 'string' ||
-      customStatus.length === 0 ||
-      customStatus !== customStatus.trim() ||
-      Array.from(customStatus).length > 80 ||
-      /[\u0000-\u001f\u007f-\u009f]/u.test(customStatus)
-    ))
-  ) return null;
-  return {
-    showPresenceToFriends: setting.showPresenceToFriends as boolean,
-    customStatus: customStatus as string | null,
-  };
-}
 
 export function useDesktopAccountSettings({
   user,
@@ -92,7 +66,7 @@ export function useDesktopAccountSettings({
     void invoke<unknown>('desktop_get_settings')
       .then((result) => {
         if (presenceSettingsGeneration.current !== generation) return;
-        const setting = readPresenceSettings(result);
+        const setting = readAccountSettings(result);
         if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
         setShowPresenceToFriends(setting.showPresenceToFriends);
         setCustomStatus(setting.customStatus ?? '');
@@ -117,7 +91,7 @@ export function useDesktopAccountSettings({
         showPresenceToFriends: showPresence,
       });
       if (presenceSettingsGeneration.current !== generation) return;
-      const setting = readPresenceSettings(result);
+      const setting = readAccountSettings(result);
       if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
       setShowPresenceToFriends(setting.showPresenceToFriends);
       setCustomStatus(setting.customStatus ?? '');
@@ -147,7 +121,7 @@ export function useDesktopAccountSettings({
     try {
       const result = await invoke<unknown>('desktop_update_custom_status', { customStatus: normalized });
       if (presenceSettingsGeneration.current !== generation) return;
-      const setting = readPresenceSettings(result);
+      const setting = readAccountSettings(result);
       if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
       setShowPresenceToFriends(setting.showPresenceToFriends);
       setCustomStatus(setting.customStatus ?? '');

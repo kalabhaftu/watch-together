@@ -365,6 +365,7 @@ export default function App() {
       }}
       apiConnection={{
         status: apiStatus,
+        origin: apiOrigin,
         originDraft: apiOriginDraft,
         message: apiMessage,
         onOriginDraftChange: setApiOriginDraft,

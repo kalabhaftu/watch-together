@@ -75,7 +75,7 @@ export function LoginForm() {
         <div className="form-field">
           <div className="label-row">
             <label htmlFor="password">Password</label>
-            <span className="field-hint">Password reset is not available yet.</span>
+            <Link className="text-button" href="/reset-password">Forgot password?</Link>
           </div>
           <input id="password" name="password" type="password" autoComplete="current-password" maxLength={1024} required />
         </div>

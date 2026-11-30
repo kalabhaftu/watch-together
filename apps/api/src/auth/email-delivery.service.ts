@@ -55,6 +55,39 @@ export class EmailDeliveryService {
     verificationUrl: URL,
     delivery: Extract<EmailDelivery, { kind: 'resend' }>,
   ): Promise<void> {
+    await this.sendLinkEmail(
+      email,
+      'Verify your Watch account',
+      'Use this link to verify your email address:',
+      'Verify email',
+      verificationUrl,
+      delivery,
+    );
+  }
+
+  async sendPasswordResetEmail(
+    email: string,
+    resetUrl: URL,
+    delivery: Extract<EmailDelivery, { kind: 'resend' }>,
+  ): Promise<void> {
+    await this.sendLinkEmail(
+      email,
+      'Reset your Watch account password',
+      'Use this link to choose a new password:',
+      'Reset password',
+      resetUrl,
+      delivery,
+    );
+  }
+
+  private async sendLinkEmail(
+    email: string,
+    subject: string,
+    message: string,
+    linkLabel: string,
+    linkUrl: URL,
+    delivery: Extract<EmailDelivery, { kind: 'resend' }>,
+  ): Promise<void> {
     try {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -65,23 +98,23 @@ export class EmailDeliveryService {
         body: JSON.stringify({
           from: delivery.from,
           to: [email],
-          subject: 'Verify your Watch account',
-          text: `Use this link to verify your email address: ${verificationUrl.toString()}`,
-          html: `<p>Use the link below to verify your email address.</p><p><a href="${verificationUrl.toString()}">Verify email</a></p><p>This link expires in 30 minutes.</p>`,
+          subject,
+          text: `${message} ${linkUrl.toString()} This link expires in 30 minutes.`,
+          html: `<p>${message}</p><p><a href="${linkUrl.toString()}">${linkLabel}</a></p><p>This link expires in 30 minutes.</p>`,
         }),
         signal: AbortSignal.timeout(8_000),
       });
       if (!response.ok) {
         const status = response.status;
         await response.body?.cancel().catch(() => undefined);
-        this.logger.warn(`Verification email delivery failed (HTTP ${status}).`);
+        this.logger.warn(`Account email delivery failed (HTTP ${status}).`);
       } else {
         await response.body?.cancel().catch(() => undefined);
       }
     } catch (error) {
       const failure = safeEmailFailure(error);
       this.logger.warn(
-        `Verification email delivery failed${failure.status ? ` (HTTP ${failure.status})` : ''}.`,
+        `Account email delivery failed${failure.status ? ` (HTTP ${failure.status})` : ''}.`,
       );
     }
   }

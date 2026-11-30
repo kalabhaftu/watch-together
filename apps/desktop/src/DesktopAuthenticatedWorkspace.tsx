@@ -3,12 +3,14 @@ import type { ApiStatus, DesktopAction, DesktopUser } from './desktop-contracts'
 import { DesktopAccountSettings } from './DesktopAccountSettings';
 import { DesktopMessages } from './DesktopMessages';
 import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
+import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 
 export type DesktopMainView = 'rooms' | 'messages' | 'watchlist' | 'account';
 
 type ApiConnectionSettings = {
   status: ApiStatus;
+  origin: string;
   originDraft: string;
   message: string;
   onOriginDraftChange(value: string): void;
@@ -131,6 +133,7 @@ export function DesktopAuthenticatedWorkspace({
               </div>
               <article className="profile-card">
                 <DesktopAccountSettings {...accountSettings} />
+                <DesktopPlaybackSettings apiOrigin={apiConnection.origin} userId={user.id} />
                 <section className="account-api-settings" aria-labelledby="account-api-title">
                   <div className="api-setup-heading">
                     <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>

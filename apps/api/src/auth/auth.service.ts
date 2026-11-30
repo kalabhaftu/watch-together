@@ -1,11 +1,9 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { createHash } from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { authChallenges, profiles, sessions, users } from '../database/schema.js';
@@ -20,11 +18,8 @@ import { isUniqueViolation } from './database-errors.js';
 import { EmailDeliveryService, type EmailDelivery } from './email-delivery.service.js';
 import { normalizeDisplayName, normalizeUsername } from './profile-validation.js';
 import { AuthRateLimiter } from './rate-limiter.js';
+import { emailRateLimitKey, normalizeEmail, validatePassword } from './auth-validation.js';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
-const PASSWORD_MIN_CHARACTERS = 12;
-const PASSWORD_MAX_BYTES = 1_024;
 const EMAIL_CHALLENGE_LIFETIME_MS = 30 * 60 * 1_000;
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1_000;
 const DEV_SESSION_COOKIE = 'watch_session';
@@ -67,23 +62,6 @@ export type PublicUser = {
 
 export type AuthResult = { user: PublicUser; sessionToken: string };
 
-function normalizeEmail(value: string): string {
-  const email = value.trim().toLowerCase();
-  if (email.length > 320 || !EMAIL_PATTERN.test(email)) {
-    throw new BadRequestException('Enter a valid email address.');
-  }
-  return email;
-}
-
-function validatePassword(password: string): void {
-  if (Array.from(password).length < PASSWORD_MIN_CHARACTERS) {
-    throw new BadRequestException(`Password must be at least ${PASSWORD_MIN_CHARACTERS} characters.`);
-  }
-  if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
-    throw new BadRequestException(`Password must not exceed ${PASSWORD_MAX_BYTES} UTF-8 bytes.`);
-  }
-}
-
 @Injectable()
 export class AuthService {
   constructor(
@@ -96,7 +74,7 @@ export class AuthService {
     this.rateLimiter.consume('register-ip', clientAddress, 100, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(input.email);
-    this.rateLimiter.consume('register-email', this.emailRateKey(email), 5, 60 * 60 * 1_000);
+    this.rateLimiter.consume('register-email', emailRateLimitKey(email), 5, 60 * 60 * 1_000);
     const username = normalizeUsername(input.username);
     const displayName = normalizeDisplayName(input.displayName);
     validatePassword(input.password);
@@ -159,7 +137,7 @@ export class AuthService {
     this.rateLimiter.consume('resend-ip', clientAddress, 100, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(emailValue);
-    const emailKey = this.emailRateKey(email);
+    const emailKey = emailRateLimitKey(email);
     this.rateLimiter.consume('resend-cooldown', emailKey, 1, 60 * 1_000);
     this.rateLimiter.consume('resend-email', emailKey, 5, 60 * 60 * 1_000);
     const [existing] = await this.database.db
@@ -262,7 +240,7 @@ export class AuthService {
   async login(input: LoginInput, clientAddress: string): Promise<AuthResult> {
     this.rateLimiter.consume('login-ip', clientAddress, 120, 15 * 60 * 1_000);
     const email = normalizeEmail(input.email);
-    this.rateLimiter.consume('login-email', this.emailRateKey(email), 10, 15 * 60 * 1_000);
+    this.rateLimiter.consume('login-email', emailRateLimitKey(email), 10, 15 * 60 * 1_000);
     validatePassword(input.password);
 
     const [account] = await this.database.db
@@ -287,9 +265,24 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + SESSION_LIFETIME_MS);
     const sessionHash = hashOpaqueToken(sessionToken);
     const user = await this.database.db.transaction(async (tx) => {
+      // Serialize session creation with password changes so an in-flight login cannot
+      // create a valid session using a password that a concurrent reset just replaced.
+      const [lockedAccount] = await tx
+        .select({ passwordHash: users.passwordHash, emailVerifiedAt: users.emailVerifiedAt })
+        .from(users)
+        .where(eq(users.id, account.id))
+        .for('update')
+        .limit(1);
+      if (
+        !lockedAccount ||
+        lockedAccount.passwordHash !== account.passwordHash ||
+        !lockedAccount.emailVerifiedAt
+      ) return null;
       await tx.insert(sessions).values({ userId: account.id, tokenHash: sessionHash, expiresAt });
       return this.getPublicUserWith(tx, account.id);
     });
+
+    if (!user) throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
 
     return { user, sessionToken };
   }
@@ -354,10 +347,6 @@ export class AuthService {
     if (production) cookie.push('Secure');
     if (clear) cookie.push('Expires=Thu, 01 Jan 1970 00:00:00 GMT');
     return cookie.join('; ');
-  }
-
-  private emailRateKey(email: string): string {
-    return createHash('sha256').update(email).digest('hex');
   }
 
   private async issueVerification(
