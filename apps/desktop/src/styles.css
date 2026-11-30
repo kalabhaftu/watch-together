@@ -262,6 +262,7 @@ input:hover { border-color: #3c3c3c; }
 .desktop-dm-start-form select { width: 100%; min-height: 38px; padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #050505; color: var(--watch-color-text-primary); font-size: 10px; }
 .desktop-dm-start-form .field-hint { margin: 0; font-size: 9px; }
 .desktop-dm-start-form .primary-button { min-height: 36px; }
+.desktop-block-action { justify-self: start; padding-left: 0; }
 .desktop-conversation-list-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 3px 8px; }
 .desktop-conversation-list-heading h3 { margin: 0; color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 600; }
 .desktop-conversation-list-heading > span { color: var(--watch-color-text-muted); font-size: 9px; }
@@ -276,10 +277,19 @@ input:hover { border-color: #3c3c3c; }
 .desktop-conversation-copy > span { color: var(--watch-color-text-muted); font-size: 9px; }
 .desktop-conversation-copy .desktop-conversation-preview { color: var(--watch-color-text-secondary); }
 .desktop-conversation-item time { flex: 0 0 auto; align-self: flex-start; color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-blocked-section { margin-top: 17px; padding-top: 14px; border-top: 1px solid #242424; }
+.desktop-blocked-description, .desktop-blocked-empty { margin: 0 3px 9px; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.5; }
+.desktop-blocked-list { display: grid; max-height: 180px; gap: 4px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.desktop-blocked-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 4px; }
+.desktop-blocked-account { display: grid; min-width: 0; gap: 3px; }
+.desktop-blocked-account strong, .desktop-blocked-account small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-blocked-account strong { color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 560; }
+.desktop-blocked-account small { color: var(--watch-color-text-muted); font-size: 8px; }
 .desktop-direct-thread { display: flex; min-width: 0; min-height: 590px; flex-direction: column; padding: 18px 20px 16px; }
 .desktop-direct-thread-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid #242424; }
 .desktop-direct-thread-heading h2 { margin: 0; font-size: 15px; font-weight: 570; }
 .desktop-direct-thread-heading p { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.45; }
+.desktop-thread-block { flex: 0 0 auto; padding: 4px; font-size: 9px; }
 .dm-sync-state { flex: 0 0 auto; padding-top: 3px; color: var(--watch-color-text-muted); font-size: 9px; }
 .dm-sync-state.is-syncing { color: var(--watch-color-warning); }
 .desktop-dm-load-older { align-self: center; margin: 10px 0; }
@@ -304,6 +314,7 @@ input:hover { border-color: #3c3c3c; }
 .desktop-dm-compose-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .desktop-dm-compose-footer > span { margin-right: auto; color: var(--watch-color-text-muted); font-size: 9px; }
 .desktop-dm-feedback { margin: 8px 0 0; color: var(--watch-color-error); font-size: 9px; line-height: 1.5; }
+.desktop-block-feedback { color: var(--watch-color-text-secondary); }
 .desktop-messages-unavailable { padding: 26px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
 .desktop-messages-unavailable h2 { margin: 0 0 8px; font-size: 17px; font-weight: 560; }
 .desktop-messages-unavailable p { margin: 0 0 15px; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.5; }
@@ -312,6 +323,9 @@ input:hover { border-color: #3c3c3c; }
   .desktop-messages { grid-template-columns: minmax(0, 1fr); }
   .desktop-conversation-sidebar { border-right: 0; border-bottom: 1px solid var(--watch-color-border); }
   .desktop-conversation-list { max-height: 210px; }
+  .desktop-direct-thread-heading { flex-wrap: wrap; }
+  .desktop-thread-block { margin-left: auto; }
+  .dm-sync-state { width: 100%; }
   .desktop-direct-thread { min-height: 510px; }
 }
 

@@ -1,5 +1,5 @@
 import { NotFoundException, Injectable } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, rooms, userPresence, users } from '../database/schema.js';
@@ -63,7 +63,16 @@ export class PresenceService {
         userPresence,
         and(eq(userPresence.userId, users.id), eq(userPresence.roomId, roomId)),
       )
-      .where(eq(roomMembers.roomId, roomId))
+      .where(
+        and(
+          eq(roomMembers.roomId, roomId),
+          sql`NOT EXISTS (
+            SELECT 1 FROM user_blocks hidden_pair
+            WHERE (hidden_pair.blocker_id = ${requestingUserId} AND hidden_pair.blocked_id = ${users.id})
+               OR (hidden_pair.blocker_id = ${users.id} AND hidden_pair.blocked_id = ${requestingUserId})
+          )`,
+        ),
+      )
       .orderBy(asc(roomMembers.joinedAt), asc(users.id));
 
     return {

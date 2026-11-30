@@ -96,6 +96,21 @@ export const friendships = pgTable(
   }),
 );
 
+export const userBlocks = pgTable(
+  'user_blocks',
+  {
+    blockerId: uuid('blocker_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    blockedId: uuid('blocked_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pairPrimaryKey: primaryKey({ columns: [table.blockerId, table.blockedId] }),
+    blockerCreated: index('user_blocks_blocker_created_idx').on(table.blockerId, table.createdAt),
+    blockedCreated: index('user_blocks_blocked_created_idx').on(table.blockedId, table.createdAt),
+    notSelf: check('user_blocks_not_self_check', sql`${table.blockerId} <> ${table.blockedId}`),
+  }),
+);
+
 export const directConversations = pgTable(
   'direct_conversations',
   {
@@ -345,6 +360,7 @@ export const schema = {
   profiles,
   friendRequests,
   friendships,
+  userBlocks,
   directConversations,
   directMessages,
   sessions,

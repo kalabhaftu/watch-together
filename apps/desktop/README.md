@@ -10,9 +10,10 @@ Independent Windows-first Tauri 2 application with its own React/Vite UI and Rus
 - List, create, and open private rooms; view members; create and copy invitations; join by token/link; leave as a member.
 - Read, paginate and send plain-text chat for the selected room. New messages are recovered through a visible-only 15-second delta poll, capped at eight pages per refresh.
 - Open direct conversations with mutual friends, page older history, send plain-text messages, and recover updates through a visible-only 20-second delta poll capped at three pages per refresh.
+- Block friends from the friend picker or an open direct conversation, and manage blocked accounts from the messages sidebar. Blocking removes the friendship and pending requests, disables direct messages and pairwise room presence/chat, and leaves shared-room membership intact; unblocking does not restore relationships.
 - Show the selected room's playback state honestly as not connected.
 
-All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. Room and direct chats consume durable cursor history through validated commands; neither client view uses SSE yet. Direct messages are only available to mutual friends. Playback is not connected in this client.
+All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. Room and direct chats consume durable cursor history through validated commands; neither client view uses SSE yet. Direct messages are only available to mutual friends and are revoked when either account blocks the other. Playback is not connected in this client.
 
 ## Session and API origin
 

@@ -5,10 +5,12 @@ import { PresenceService } from './presence.service.js';
 import { FriendsController, PresenceController } from './social.controller.js';
 import { DirectMessagesController } from './direct-messages.controller.js';
 import { DirectMessagesService } from './direct-messages.service.js';
+import { BlocksController } from './blocks.controller.js';
+import { BlocksService } from './blocks.service.js';
 
 @Module({
   imports: [AuthModule],
-  controllers: [FriendsController, PresenceController, DirectMessagesController],
-  providers: [FriendsService, PresenceService, DirectMessagesService],
+  controllers: [FriendsController, PresenceController, DirectMessagesController, BlocksController],
+  providers: [FriendsService, PresenceService, DirectMessagesService, BlocksService],
 })
 export class SocialModule {}

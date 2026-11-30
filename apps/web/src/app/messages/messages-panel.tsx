@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { BlocksRequestError, blocksRequest, readCreatedBlock } from '../blocks/blocks-client';
 import {
   DirectMessagesError,
   directMessagesRequest,
@@ -46,6 +47,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   const [historyError, setHistoryError] = useState('');
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const [sending, setSending] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [loadError, setLoadError] = useState('');
   const [conversationBusy, setConversationBusy] = useState(false);
@@ -339,6 +341,29 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     }
   }
 
+  async function blockSelectedUser() {
+    const conversation = selectedConversation;
+    if (!conversation || blocking) return;
+    setBlocking(true);
+    setFeedback('');
+    try {
+      const result = await blocksRequest('/api/blocks', 'POST', { userId: conversation.peer.id });
+      if (!readCreatedBlock(result)) throw new BlocksRequestError('The block settings service returned an unexpected response.', 502);
+      messagesRef.current = [];
+      latestCursorRef.current = null;
+      setConversations((current) => current.filter((entry) => entry.peer.id !== conversation.peer.id));
+      setMessages([]);
+      setSelectedId(null);
+      setFeedback(`Blocked @${conversation.peer.username}. Your friend links and direct messages are removed; shared room access may still be available.`);
+      void loadConversations(true);
+    } catch (error) {
+      if (error instanceof BlocksRequestError && error.status === 401) setState('signed-out');
+      setFeedback(error instanceof BlocksRequestError ? error.message : 'Could not block that account. Try again.');
+    } finally {
+      setBlocking(false);
+    }
+  }
+
   if (state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading messages…</p>;
   if (state === 'signed-out') {
     return (
@@ -403,6 +428,9 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
                 <h2>{selectedConversation.peer.displayName}</h2>
                 <p>@{selectedConversation.peer.username} · Private direct messages</p>
               </div>
+              <button className="friend-row-action" type="button" onClick={() => void blockSelectedUser()} disabled={blocking || sending} aria-label={`Block @${selectedConversation.peer.username}`}>
+                {blocking ? 'Blocking…' : 'Block'}
+              </button>
             </header>
             {olderCursor ? (
               <button className="text-action direct-message-older" type="button" onClick={() => void loadOlder()} disabled={loadingOlder}>

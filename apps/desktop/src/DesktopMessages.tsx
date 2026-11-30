@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 
 type Friend = { id: string; username: string; displayName: string };
+type BlockedAccount = { userId: string; username: string; displayName: string; blockedAt: string };
 type DirectMessageSummary = {
   id: string;
   peer: Friend;
@@ -52,14 +53,17 @@ export function DesktopMessages() {
   const [state, setState] = useState<WorkspaceState>('loading');
   const [friends, setFriends] = useState<Friend[]>([]);
   const [conversations, setConversations] = useState<DirectMessageSummary[]>([]);
+  const [blocks, setBlocks] = useState<BlockedAccount[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [friendId, setFriendId] = useState('');
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
+  const [blockFeedback, setBlockFeedback] = useState('');
   const [threadFeedback, setThreadFeedback] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [blockActionId, setBlockActionId] = useState<string | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [threadReload, setThreadReload] = useState(0);
@@ -81,16 +85,18 @@ export function DesktopMessages() {
     if (!silent) setState('loading');
     setRefreshing(true);
     try {
-      const [friendResult, conversationResult] = await Promise.all([
+      const [friendResult, conversationResult, blockResult] = await Promise.all([
         invoke<{ friends: Array<Friend & { createdAt: string; presence: { status: 'online' | 'offline'; lastSeenAt: string | null } }> }>('desktop_list_friends'),
         invoke<{ conversations: DirectMessageSummary[] }>('desktop_list_direct_conversations'),
+        invoke<{ blocks: BlockedAccount[] }>('desktop_list_blocks'),
       ]);
       if (!mountedRef.current) return false;
-      if (!Array.isArray(friendResult.friends) || !Array.isArray(conversationResult.conversations)) {
+      if (!Array.isArray(friendResult.friends) || !Array.isArray(conversationResult.conversations) || !Array.isArray(blockResult.blocks)) {
         throw new Error('The messages service returned an unexpected response.');
       }
       setFriends(friendResult.friends.map(({ id, username, displayName }) => ({ id, username, displayName })));
       setConversations(conversationResult.conversations);
+      setBlocks(blockResult.blocks);
       if (selectedIdRef.current && !conversationResult.conversations.some((conversation) => conversation.id === selectedIdRef.current)) {
         setSelectedId(null);
         setThreadFeedback('');
@@ -275,6 +281,45 @@ export function DesktopMessages() {
     }
   }
 
+  async function blockAccount(account: Friend) {
+    if (blockActionId) return;
+    setBlockActionId(account.id);
+    setBlockFeedback('');
+    try {
+      const result = await invoke<{ block: BlockedAccount }>('desktop_create_block', { userId: account.id });
+      setBlocks((current) => [result.block, ...current.filter((entry) => entry.userId !== account.id)]);
+      setFriends((current) => current.filter((friend) => friend.id !== account.id));
+      setConversations((current) => current.filter((conversation) => conversation.peer.id !== account.id));
+      if (conversations.some((conversation) => conversation.id === selectedId && conversation.peer.id === account.id)) {
+        setSelectedId(null);
+        setDraft('');
+      }
+      if (friendId === account.id) setFriendId('');
+      setBlockFeedback(`Blocked @${account.username}. The friendship and pending requests were removed; shared rooms remain unchanged.`);
+      await loadWorkspace(true);
+    } catch (error) {
+      setBlockFeedback(readableError(error));
+    } finally {
+      setBlockActionId(null);
+    }
+  }
+
+  async function unblockAccount(account: BlockedAccount) {
+    if (blockActionId) return;
+    setBlockActionId(account.userId);
+    setBlockFeedback('');
+    try {
+      await invoke<{ removed: true }>('desktop_remove_block', { userId: account.userId });
+      setBlocks((current) => current.filter((entry) => entry.userId !== account.userId));
+      setBlockFeedback(`Unblocked @${account.username}. Friendship and requests were not restored.`);
+      await loadWorkspace(true);
+    } catch (error) {
+      setBlockFeedback(readableError(error));
+    } finally {
+      setBlockActionId(null);
+    }
+  }
+
   async function loadOlder() {
     const conversationId = selectedId;
     const cursor = olderCursor;
@@ -387,9 +432,15 @@ export function DesktopMessages() {
           <button className="primary-button full-width" type="submit" disabled={!selectedFriend || starting}>
             {starting ? 'Opening…' : 'Open conversation'}
           </button>
+          {selectedFriend ? (
+            <button className="quiet-danger-button desktop-block-action" type="button" onClick={() => void blockAccount(selectedFriend)} disabled={blockActionId !== null}>
+              {blockActionId === selectedFriend.id ? 'Blocking…' : `Block @${selectedFriend.username}`}
+            </button>
+          ) : null}
           {friends.length === 0 ? <p className="field-hint">Only mutual friends can message. Add friends from the web friends page first.</p> : null}
         </form>
         {workspaceError ? <p className="desktop-dm-feedback" role="status">{workspaceError}</p> : null}
+        {blockFeedback ? <p className="desktop-dm-feedback desktop-block-feedback" role="status" aria-live="polite">{blockFeedback}</p> : null}
         <div className="desktop-conversation-list-heading"><h3>Conversations</h3><span>{conversations.length}</span></div>
         {conversations.length ? (
           <ul className="desktop-conversation-list">
@@ -415,6 +466,22 @@ export function DesktopMessages() {
         ) : (
           <div className="desktop-message-empty"><p>No conversations yet.</p><span>Choose a friend above to start one.</span></div>
         )}
+        <section className="desktop-blocked-section" aria-labelledby="desktop-blocked-title">
+          <div className="desktop-conversation-list-heading"><h3 id="desktop-blocked-title">Blocked accounts</h3><span>{blocks.length}</span></div>
+          <p className="desktop-blocked-description">Blocked accounts cannot message you or see your presence and shared-room chat. They remain in any rooms you share.</p>
+          {blocks.length ? (
+            <ul className="desktop-blocked-list">
+              {blocks.map((account) => (
+                <li key={account.userId}>
+                  <span className="desktop-blocked-account"><strong>{account.displayName}</strong><small>@{account.username}</small></span>
+                  <button className="text-button" type="button" onClick={() => void unblockAccount(account)} disabled={blockActionId !== null}>
+                    {blockActionId === account.userId ? 'Unblocking…' : 'Unblock'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="desktop-blocked-empty">No blocked accounts.</p>}
+        </section>
       </aside>
 
       <section className="desktop-direct-thread" aria-label={selectedConversation ? `Conversation with ${selectedConversation.peer.displayName}` : 'Direct message thread'}>
@@ -422,6 +489,9 @@ export function DesktopMessages() {
           <>
             <header className="desktop-direct-thread-heading">
               <div><h2>{selectedConversation.peer.displayName}</h2><p>@{selectedConversation.peer.username} · Direct messages are available to mutual friends.</p></div>
+              <button className="quiet-danger-button desktop-thread-block" type="button" onClick={() => void blockAccount(selectedConversation.peer)} disabled={blockActionId !== null}>
+                {blockActionId === selectedConversation.peer.id ? 'Blocking…' : 'Block account'}
+              </button>
               <span className={`dm-sync-state${syncing ? ' is-syncing' : ''}`} role="status" aria-live="polite">
                 {loadingMessages ? 'Loading' : syncing ? 'Refreshing' : lastUpdated ? `Updated ${timeLabel(lastUpdated)}` : 'Waiting'}
               </span>

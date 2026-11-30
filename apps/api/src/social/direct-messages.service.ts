@@ -13,6 +13,7 @@ import {
   directMessages,
   friendships,
   profiles,
+  userBlocks,
   users,
 } from '../database/schema.js';
 
@@ -138,6 +139,11 @@ async function conversationSummaryWith(query: ConversationQuery, conversationId:
       and(
         eq(directConversations.id, conversationId),
         or(eq(directConversations.userOneId, userId), eq(directConversations.userTwoId, userId)),
+        sql`NOT EXISTS (
+          SELECT 1 FROM ${userBlocks} blocked_pair
+          WHERE (blocked_pair.blocker_id = ${directConversations.userOneId} AND blocked_pair.blocked_id = ${directConversations.userTwoId})
+             OR (blocked_pair.blocker_id = ${directConversations.userTwoId} AND blocked_pair.blocked_id = ${directConversations.userOneId})
+        )`,
       ),
     )
     .limit(1);
@@ -171,7 +177,16 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
         eq(directMessages.sequence, directConversations.messageSequence),
       ),
     )
-    .where(or(eq(directConversations.userOneId, userId), eq(directConversations.userTwoId, userId)))
+    .where(
+      and(
+        or(eq(directConversations.userOneId, userId), eq(directConversations.userTwoId, userId)),
+        sql`NOT EXISTS (
+          SELECT 1 FROM ${userBlocks} blocked_pair
+          WHERE (blocked_pair.blocker_id = ${directConversations.userOneId} AND blocked_pair.blocked_id = ${directConversations.userTwoId})
+             OR (blocked_pair.blocker_id = ${directConversations.userTwoId} AND blocked_pair.blocked_id = ${directConversations.userOneId})
+        )`,
+      ),
+    )
     .orderBy(desc(directConversations.updatedAt), desc(directConversations.id));
   return rows.map(({ updatedAt: _updatedAt, ...row }) => mapConversation(row));
 }
@@ -228,7 +243,17 @@ export class DirectMessagesService {
       const [friendship] = await tx
         .select({ userOneId: friendships.userOneId })
         .from(friendships)
-        .where(and(eq(friendships.userOneId, userOneId), eq(friendships.userTwoId, userTwoId)))
+        .where(
+          and(
+            eq(friendships.userOneId, userOneId),
+            eq(friendships.userTwoId, userTwoId),
+            sql`NOT EXISTS (
+              SELECT 1 FROM ${userBlocks} blocked_pair
+              WHERE (blocked_pair.blocker_id = ${userOneId} AND blocked_pair.blocked_id = ${userTwoId})
+                 OR (blocked_pair.blocker_id = ${userTwoId} AND blocked_pair.blocked_id = ${userOneId})
+            )`,
+          ),
+        )
         .limit(1);
       if (!friendship) throw new NotFoundException('Conversation not found.');
 
@@ -304,7 +329,17 @@ export class DirectMessagesService {
       const [friendship] = await tx
         .select({ userOneId: friendships.userOneId })
         .from(friendships)
-        .where(and(eq(friendships.userOneId, firstUserId), eq(friendships.userTwoId, secondUserId)))
+        .where(
+          and(
+            eq(friendships.userOneId, firstUserId),
+            eq(friendships.userTwoId, secondUserId),
+            sql`NOT EXISTS (
+              SELECT 1 FROM ${userBlocks} blocked_pair
+              WHERE (blocked_pair.blocker_id = ${firstUserId} AND blocked_pair.blocked_id = ${secondUserId})
+                 OR (blocked_pair.blocker_id = ${secondUserId} AND blocked_pair.blocked_id = ${firstUserId})
+            )`,
+          ),
+        )
         .limit(1);
       if (!friendship) throw new NotFoundException('Conversation not found.');
 
@@ -376,7 +411,17 @@ export class DirectMessagesService {
       const [friendship] = await tx
         .select({ userOneId: friendships.userOneId })
         .from(friendships)
-        .where(and(eq(friendships.userOneId, firstUserId), eq(friendships.userTwoId, secondUserId)))
+        .where(
+          and(
+            eq(friendships.userOneId, firstUserId),
+            eq(friendships.userTwoId, secondUserId),
+            sql`NOT EXISTS (
+              SELECT 1 FROM ${userBlocks} blocked_pair
+              WHERE (blocked_pair.blocker_id = ${firstUserId} AND blocked_pair.blocked_id = ${secondUserId})
+                 OR (blocked_pair.blocker_id = ${secondUserId} AND blocked_pair.blocked_id = ${firstUserId})
+            )`,
+          ),
+        )
         .limit(1);
       if (!friendship) throw new NotFoundException('Conversation not found.');
 

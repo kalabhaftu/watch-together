@@ -6,7 +6,7 @@ import {
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { friendRequests, friendships, profiles, userPresence, users } from '../database/schema.js';
+import { friendRequests, friendships, profiles, userBlocks, userPresence, users } from '../database/schema.js';
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
 const PRESENCE_ONLINE_WINDOW_MS = 90_000;
@@ -143,6 +143,18 @@ export class FriendsService {
         if (lockedUsers.length !== 2) throw new NotFoundException('That account could not be found.');
 
         const [first, second] = canonicalPair(requesterId, recipient.id);
+        const [existingBlock] = await tx
+          .select({ blockerId: userBlocks.blockerId })
+          .from(userBlocks)
+          .where(
+            or(
+              and(eq(userBlocks.blockerId, requesterId), eq(userBlocks.blockedId, recipient.id)),
+              and(eq(userBlocks.blockerId, recipient.id), eq(userBlocks.blockedId, requesterId)),
+            ),
+          )
+          .limit(1);
+        if (existingBlock) throw new NotFoundException('That account could not be found.');
+
         const [existingFriendship] = await tx
           .select({ userOneId: friendships.userOneId })
           .from(friendships)
@@ -229,6 +241,18 @@ export class FriendsService {
         .for('update')
         .limit(1);
       if (!request || request.recipientId !== recipientId) throw new NotFoundException('Friend request could not be found.');
+
+      const [existingBlock] = await tx
+        .select({ blockerId: userBlocks.blockerId })
+        .from(userBlocks)
+        .where(
+          or(
+            and(eq(userBlocks.blockerId, request.requesterId), eq(userBlocks.blockedId, recipientId)),
+            and(eq(userBlocks.blockerId, recipientId), eq(userBlocks.blockedId, request.requesterId)),
+          ),
+        )
+        .limit(1);
+      if (existingBlock) throw new NotFoundException('Friend request could not be found.');
 
       const [recipientFriendCount] = await tx
         .select({ count: sql<number>`count(*)::int` })

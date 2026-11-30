@@ -203,7 +203,14 @@ export class RoomsService {
         ? encodeMessageCursor(roomId, latest.sequence)
         : encodeStartMessageCursor(roomId);
 
-      const predicates = [eq(roomMessages.roomId, roomId)];
+      const predicates = [
+        eq(roomMessages.roomId, roomId),
+        sql`NOT EXISTS (
+          SELECT 1 FROM user_blocks hidden_pair
+          WHERE (hidden_pair.blocker_id = ${userId} AND hidden_pair.blocked_id = ${roomMessages.userId})
+             OR (hidden_pair.blocker_id = ${roomMessages.userId} AND hidden_pair.blocked_id = ${userId})
+        )`,
+      ];
       if (cursor !== undefined && !(isAfterPage && cursor.sequence === 0)) {
         predicates.push(isAfterPage
           ? gt(roomMessages.sequence, cursor.sequence)
