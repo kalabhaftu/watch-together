@@ -3,23 +3,14 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { DesktopAccountSettings } from './DesktopAccountSettings';
 import { DesktopAuthScreen } from './DesktopAuthScreen';
 import { DesktopMessages } from './DesktopMessages';
+import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
 import { DesktopRooms } from './DesktopRooms';
-import type { ApiStatus, AuthMode, DesktopAction } from './desktop-contracts';
+import type { ApiStatus, AuthMode, DesktopAction, DesktopUser } from './desktop-contracts';
 import { useDesktopRooms } from './useDesktopRooms';
-
-type User = {
-  id: string;
-  email: string;
-  emailVerifiedAt: string | null;
-  profile: {
-    username: string;
-    displayName: string;
-    bio: string | null;
-  };
-};
+import { useDesktopAccountSettings } from './useDesktopAccountSettings';
 
 type RegistrationResult = { message: string; verificationUrl?: string };
-type MainView = 'rooms' | 'messages' | 'account';
+type MainView = 'rooms' | 'messages' | 'watchlist' | 'account';
 
 const DEVELOPMENT_API_ORIGIN = import.meta.env.DEV ? 'http://127.0.0.1:3001' : '';
 
@@ -34,35 +25,8 @@ function getInitials(value: string): string {
   return words.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('') || 'W';
 }
 
-type PresenceSettings = { showPresenceToFriends: boolean; customStatus: string | null };
-
-function readPresenceSettings(value: unknown): PresenceSettings | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const response = value as Record<string, unknown>;
-  if (Object.keys(response).length !== 1 || !('settings' in response)) return null;
-  const settings = response.settings;
-  if (typeof settings !== 'object' || settings === null || Array.isArray(settings)) return null;
-  const setting = settings as Record<string, unknown>;
-  const customStatus = setting.customStatus;
-  if (
-    Object.keys(setting).length !== 2 ||
-    typeof setting.showPresenceToFriends !== 'boolean' ||
-    (customStatus !== null && (
-      typeof customStatus !== 'string' ||
-      customStatus.length === 0 ||
-      customStatus !== customStatus.trim() ||
-      Array.from(customStatus).length > 80 ||
-      /[\u0000-\u001f\u007f-\u009f]/u.test(customStatus)
-    ))
-  ) return null;
-  return {
-    showPresenceToFriends: setting.showPresenceToFriends as boolean,
-    customStatus: customStatus as string | null,
-  };
-}
-
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<DesktopUser | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [sessionError, setSessionError] = useState('');
   const [apiOrigin, setApiOrigin] = useState(DEVELOPMENT_API_ORIGIN);
@@ -80,19 +44,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [view, setView] = useState<MainView>('rooms');
-  const [runtime, setRuntime] = useState('');
-  const [profileUsername, setProfileUsername] = useState('');
-  const [profileDisplayName, setProfileDisplayName] = useState('');
-  const [showPresenceToFriends, setShowPresenceToFriends] = useState<boolean | null>(null);
-  const [customStatus, setCustomStatus] = useState('');
-  const [savedCustomStatus, setSavedCustomStatus] = useState<string | null>(null);
-  const [customStatusMessage, setCustomStatusMessage] = useState('');
-  const [presenceSettingsLoading, setPresenceSettingsLoading] = useState(false);
-  const [presenceSettingsSaving, setPresenceSettingsSaving] = useState(false);
-  const [presenceSettingsError, setPresenceSettingsError] = useState('');
-  const [presenceSettingsReload, setPresenceSettingsReload] = useState(0);
   const bootstrapStarted = useRef(false);
-  const presenceSettingsGeneration = useRef(0);
 
   const showRoomsView = useCallback(() => setView('rooms'), []);
   const {
@@ -123,6 +75,35 @@ export default function App() {
     setError,
     setNotice,
     showRoomsView,
+    readableError,
+  });
+
+  const {
+    runtime,
+    profileUsername,
+    profileDisplayName,
+    setProfileUsername,
+    setProfileDisplayName,
+    saveProfile,
+    customStatus,
+    savedCustomStatus,
+    customStatusMessage,
+    editCustomStatus,
+    saveCustomStatus,
+    updateCustomStatus,
+    showPresenceToFriends,
+    presenceSettingsLoading,
+    presenceSettingsSaving,
+    presenceSettingsError,
+    updatePresenceVisibility,
+    reloadPresenceSettings,
+  } = useDesktopAccountSettings({
+    user,
+    apiOrigin,
+    setUser,
+    setAction,
+    setError,
+    setNotice,
     readableError,
   });
 
@@ -166,7 +147,7 @@ export default function App() {
     if (!health.ready) throw new Error('The API is running but is not ready yet. Check the database connection and try again.');
     setApiStatus('ready');
     setApiMessage('API is ready.');
-    const account = await invoke<{ user: User | null }>('desktop_me');
+    const account = await invoke<{ user: DesktopUser | null }>('desktop_me');
     setUser(account.user);
     if (account.user) setAuthEmail(account.user.email);
     return account.user;
@@ -198,52 +179,6 @@ export default function App() {
     // The API is selected once when this process starts; changing it goes through the settings form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    setProfileUsername(user.profile.username);
-    setProfileDisplayName(user.profile.displayName);
-    void invoke<string>('desktop_runtime_info').then(setRuntime).catch(() => setRuntime(''));
-  }, [user]);
-
-  const userId = user?.id;
-  useEffect(() => {
-    const generation = ++presenceSettingsGeneration.current;
-    if (!userId) {
-      setShowPresenceToFriends(null);
-      setCustomStatus('');
-      setSavedCustomStatus(null);
-      setCustomStatusMessage('');
-      setPresenceSettingsLoading(false);
-      setPresenceSettingsSaving(false);
-      setPresenceSettingsError('');
-      return () => { presenceSettingsGeneration.current += 1; };
-    }
-
-    setShowPresenceToFriends(null);
-    setCustomStatus('');
-    setSavedCustomStatus(null);
-    setCustomStatusMessage('');
-    setPresenceSettingsLoading(true);
-    setPresenceSettingsSaving(false);
-    setPresenceSettingsError('');
-    void invoke<unknown>('desktop_get_settings')
-      .then((result) => {
-        if (presenceSettingsGeneration.current !== generation) return;
-        const setting = readPresenceSettings(result);
-        if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-        setShowPresenceToFriends(setting.showPresenceToFriends);
-        setCustomStatus(setting.customStatus ?? '');
-        setSavedCustomStatus(setting.customStatus);
-      })
-      .catch((cause: unknown) => {
-        if (presenceSettingsGeneration.current === generation) setPresenceSettingsError(readableError(cause));
-      })
-      .finally(() => {
-        if (presenceSettingsGeneration.current === generation) setPresenceSettingsLoading(false);
-      });
-    return () => { presenceSettingsGeneration.current += 1; };
-  }, [userId, apiOrigin, presenceSettingsReload]);
 
   const applyApiOrigin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -291,7 +226,7 @@ export default function App() {
 
     setAction('login');
     try {
-      const result = await invoke<{ user: User }>('desktop_login', {
+      const result = await invoke<{ user: DesktopUser }>('desktop_login', {
         email: authEmail.trim(),
         password: authPassword,
       });
@@ -316,89 +251,6 @@ export default function App() {
       setUser(null);
       resetRooms();
       setNotice('You have signed out.');
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  };
-
-  const updatePresenceVisibility = async (showPresence: boolean) => {
-    if (presenceSettingsSaving || showPresenceToFriends === null || !userId) return;
-    const generation = presenceSettingsGeneration.current;
-    setPresenceSettingsSaving(true);
-    setPresenceSettingsError('');
-    try {
-      const result = await invoke<unknown>('desktop_update_settings', {
-        showPresenceToFriends: showPresence,
-      });
-      if (presenceSettingsGeneration.current !== generation) return;
-      const setting = readPresenceSettings(result);
-      if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-      setShowPresenceToFriends(setting.showPresenceToFriends);
-      setCustomStatus(setting.customStatus ?? '');
-      setSavedCustomStatus(setting.customStatus);
-    } catch (cause) {
-      if (presenceSettingsGeneration.current === generation) {
-        setPresenceSettingsError(readableError(cause));
-      }
-    } finally {
-      if (presenceSettingsGeneration.current === generation) setPresenceSettingsSaving(false);
-    }
-  };
-
-  const updateCustomStatus = async (value: string | null) => {
-    const normalized = value?.trim() || null;
-    if (
-      presenceSettingsSaving ||
-      presenceSettingsLoading ||
-      showPresenceToFriends === null ||
-      !userId ||
-      normalized === savedCustomStatus
-    ) return;
-    const generation = presenceSettingsGeneration.current;
-    setPresenceSettingsSaving(true);
-    setPresenceSettingsError('');
-    setCustomStatusMessage('');
-    try {
-      const result = await invoke<unknown>('desktop_update_custom_status', { customStatus: normalized });
-      if (presenceSettingsGeneration.current !== generation) return;
-      const setting = readPresenceSettings(result);
-      if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-      setShowPresenceToFriends(setting.showPresenceToFriends);
-      setCustomStatus(setting.customStatus ?? '');
-      setSavedCustomStatus(setting.customStatus);
-      setCustomStatusMessage(normalized === null ? 'Custom status cleared.' : 'Custom status updated.');
-    } catch (cause) {
-      if (presenceSettingsGeneration.current === generation) setPresenceSettingsError(readableError(cause));
-    } finally {
-      if (presenceSettingsGeneration.current === generation) setPresenceSettingsSaving(false);
-    }
-  };
-
-  const saveCustomStatus = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void updateCustomStatus(customStatus.trim() || null);
-  };
-
-  const editCustomStatus = (value: string) => {
-    const cleaned = value.replace(/[\u0000-\u001f\u007f-\u009f]/gu, '');
-    setCustomStatus(Array.from(cleaned).slice(0, 80).join(''));
-    setCustomStatusMessage('');
-  };
-
-  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setAction('save-profile');
-    setError('');
-    setNotice('');
-    try {
-      const result = await invoke<{ user: User }>('desktop_update_profile', {
-        username: profileUsername.trim(),
-        displayName: profileDisplayName.trim(),
-      });
-      setUser(result.user);
-      setNotice('Profile updated.');
     } catch (cause) {
       setError(readableError(cause));
     } finally {
@@ -472,6 +324,9 @@ export default function App() {
           <button aria-current={view === 'rooms' ? 'page' : undefined} className={`nav-item${view === 'rooms' ? ' nav-item-active' : ''}`} onClick={() => { setView('rooms'); clearSelectedRoom(); setError(''); }} type="button">
             <span className="nav-indicator" aria-hidden="true" />Rooms
           </button>
+          <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => { setView('watchlist'); setError(''); }} type="button">
+            <span className="nav-indicator" aria-hidden="true" />My watchlist
+          </button>
           <button aria-current={view === 'messages' ? 'page' : undefined} className={`nav-item${view === 'messages' ? ' nav-item-active' : ''}`} onClick={() => { setView('messages'); clearSelectedRoom(); setError(''); }} type="button">
             <span className="nav-indicator" aria-hidden="true" />Messages
           </button>
@@ -522,7 +377,14 @@ export default function App() {
           {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
           {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
 
-          {view === 'messages' ? (
+          {view === 'watchlist' ? (
+            <section aria-labelledby="personal-watchlist-page-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Your saved media</p><h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1></div>
+              </div>
+              <DesktopPersonalWatchlist />
+            </section>
+          ) : view === 'messages' ? (
             <section aria-labelledby="messages-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Stay in touch</p><h1 id="messages-title" className="section-title">Messages</h1></div>
@@ -557,7 +419,7 @@ export default function App() {
                   presenceSettingsSaving={presenceSettingsSaving}
                   presenceSettingsError={presenceSettingsError}
                   onPresenceVisibilityChange={(value) => void updatePresenceVisibility(value)}
-                  onReloadPresenceSettings={() => setPresenceSettingsReload((value) => value + 1)}
+                  onReloadPresenceSettings={reloadPresenceSettings}
                 />
                 <section className="account-api-settings" aria-labelledby="account-api-title">
                   <div className="api-setup-heading">

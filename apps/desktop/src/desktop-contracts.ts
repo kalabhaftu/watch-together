@@ -1,6 +1,17 @@
 export type AuthMode = 'login' | 'register';
 export type ApiStatus = 'unconfigured' | 'checking' | 'ready' | 'unavailable';
 
+export type DesktopUser = {
+  id: string;
+  email: string;
+  emailVerifiedAt: string | null;
+  profile: {
+    username: string;
+    displayName: string;
+    bio: string | null;
+  };
+};
+
 export type RoomSummary = {
   id: string;
   name: string;

@@ -14,6 +14,7 @@ Independent Windows-first Tauri 2 application with its own React/Vite UI and Rus
 - Load a shared HTTPS media source on this device only after a user action; codec, source availability and provider permissions remain device-dependent.
 - Control shared playback and queue as the room owner; members can load and control volume locally. Playback snapshots poll every 5 seconds while visible, and queue state refreshes every 15 seconds.
 - Share a room watchlist: members can add links, the author or room owner can remove them, and the owner can add an item to the playback queue. Watchlist refreshes only while the app is visible; links never load automatically.
+- Manage a private personal watchlist: list, add, remove, and copy source URLs. Opening a personal source in the system browser is not wired yet; copied links remain under the user's control.
 
 All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. Room and direct chats consume durable cursor history through validated commands; neither client view uses SSE yet. Direct messages are only available to mutual friends and are revoked when either account blocks the other. Playback and queue updates use visible-only polling rather than SSE. The API stores shared media URLs but never fetches them; each member explicitly loads a source on their device, and DRM or provider access controls are not bypassed.
 

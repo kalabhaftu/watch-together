@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { isPlainDesktopMediaTitle, normalizeDesktopMediaUrl } from './desktop-media-source';
 
 type WatchlistItem = {
   id: string;
@@ -18,21 +19,6 @@ function readableError(error: unknown): string {
   return 'The watchlist service could not be reached. Try again.';
 }
 
-function validMediaUrl(value: string): string | null {
-  if (value.length > 2_048) return null;
-  try {
-    const url = new URL(value.trim());
-    if (!url.hostname || url.username || url.password) return null;
-    if (url.protocol === 'https:') return url.toString();
-    if (import.meta.env.DEV && url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
-      return url.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 function hostLabel(sourceUrl: string): string {
   try { return new URL(sourceUrl).hostname; }
   catch { return 'Shared source'; }
@@ -45,8 +31,8 @@ function validItem(value: unknown, roomId: string): value is WatchlistItem {
     typeof item.id === 'string' && UUID_PATTERN.test(item.id) &&
     typeof item.roomId === 'string' && item.roomId.toLowerCase() === roomId.toLowerCase() &&
     typeof item.addedByUserId === 'string' && UUID_PATTERN.test(item.addedByUserId) &&
-    typeof item.sourceUrl === 'string' && validMediaUrl(item.sourceUrl) !== null &&
-    typeof item.title === 'string' && item.title.trim().length > 0 && Array.from(item.title).length <= 120 &&
+    typeof item.sourceUrl === 'string' && normalizeDesktopMediaUrl(item.sourceUrl) === item.sourceUrl &&
+    isPlainDesktopMediaTitle(item.title) &&
     typeof item.addedAt === 'string' && Number.isFinite(Date.parse(item.addedAt));
 }
 
@@ -106,7 +92,7 @@ export function DesktopWatchlist({ roomId, role, userId }: { roomId: string; rol
 
   async function addItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const validUrl = validMediaUrl(sourceUrl);
+    const validUrl = normalizeDesktopMediaUrl(sourceUrl);
     if (!validUrl) {
       setError('Use a valid HTTPS media URL. Local HTTP URLs work only in development.');
       return;
