@@ -1,4 +1,4 @@
-import { dateField, ID_PATTERN, isRecord, safeMediaUrl, stringField, titleField } from './room-proxy-utils';
+import { dateField, ID_PATTERN, isRecord, safeMediaUrl, stringField, titleField, type ProxyValidationResult } from './room-proxy-utils';
 
 export type PlaybackSnapshot = {
   roomId: string;
@@ -13,15 +13,41 @@ export type PlaybackSnapshot = {
   updatedAt: string;
 };
 
-export type QueueItem = {
-  id: string;
-  roomId: string;
-  sourceUrl: string;
-  title: string;
-  position: number;
-  addedAt: string;
-  addedByUserId: string;
-};
+export function parsePlaybackCommandBody(value: Record<string, unknown>): ProxyValidationResult<Record<string, unknown>> {
+  const expectedRevision = value.expectedRevision;
+  const command = value.command;
+  if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+    return { ok: false, message: 'Refresh playback and try again.' };
+  }
+  if (command === 'load') {
+    const sourceUrl = safeMediaUrl(value.sourceUrl);
+    const title = typeof value.title === 'string' ? value.title.trim() : '';
+    if (!sourceUrl || !title || title.length > 120) return { ok: false, message: 'Use a supported media URL and title.' };
+    return { ok: true, value: { expectedRevision, command, sourceUrl, title } };
+  }
+  if (command === 'seek') {
+    const positionMs = value.positionMs;
+    if (typeof positionMs !== 'number' || !Number.isSafeInteger(positionMs) || positionMs < 0 || positionMs > 7 * 24 * 60 * 60 * 1_000) {
+      return { ok: false, message: 'Choose a valid playback position.' };
+    }
+    return { ok: true, value: { expectedRevision, command, positionMs } };
+  }
+  if (command === 'rate') {
+    const playbackRate = value.playbackRate;
+    if (typeof playbackRate !== 'number' || !Number.isFinite(playbackRate) || playbackRate < 0.25 || playbackRate > 2) {
+      return { ok: false, message: 'Choose a playback rate from 0.25× to 2×.' };
+    }
+    return { ok: true, value: { expectedRevision, command, playbackRate } };
+  }
+  if (command === 'loop') {
+    if (typeof value.loop !== 'boolean') return { ok: false, message: 'Choose a valid repeat setting.' };
+    return { ok: true, value: { expectedRevision, command, loop: value.loop } };
+  }
+  if (command === 'play' || command === 'pause') {
+    return { ok: true, value: { expectedRevision, command } };
+  }
+  return { ok: false, message: 'Unknown playback command.' };
+}
 
 function playbackSnapshot(value: unknown, expectedRoomId: string): PlaybackSnapshot | null {
   if (!isRecord(value)) return null;
@@ -70,39 +96,4 @@ export function playbackResponse(value: unknown, expectedRoomId: string) {
   const playback = value.playback === null ? null : playbackSnapshot(value.playback, expectedRoomId);
   if (!serverTime || (value.playback !== null && !playback)) return null;
   return { playback, serverTime };
-}
-
-export function queueItem(value: unknown, expectedRoomId: string): QueueItem | null {
-  if (!isRecord(value)) return null;
-  const id = stringField(value, 'id', 36);
-  const roomId = stringField(value, 'roomId', 36);
-  const sourceUrl = safeMediaUrl(value.sourceUrl);
-  const title = titleField(value.title);
-  const position = value.position;
-  const addedAt = dateField(value, 'addedAt');
-  const addedByUserId = stringField(value, 'addedByUserId', 36);
-  if (
-    !id || !ID_PATTERN.test(id) || !roomId || roomId !== expectedRoomId || !ID_PATTERN.test(roomId) ||
-    !sourceUrl || !title || typeof position !== 'number' || !Number.isSafeInteger(position) || position < 0 ||
-    !addedAt || !addedByUserId || !ID_PATTERN.test(addedByUserId)
-  ) {
-    return null;
-  }
-  return { id, roomId, sourceUrl, title, position, addedAt, addedByUserId };
-}
-
-export function queueResponse(value: unknown, expectedRoomId: string) {
-  if (!isRecord(value) || !Array.isArray(value.items) || value.items.length > 100) return null;
-  const revision = value.revision;
-  const currentQueueItemId = value.currentQueueItemId;
-  if (
-    typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0 ||
-    (currentQueueItemId !== null && (typeof currentQueueItemId !== 'string' || !ID_PATTERN.test(currentQueueItemId)))
-  ) {
-    return null;
-  }
-  const items = value.items.map((item) => queueItem(item, expectedRoomId));
-  return items.every((item): item is QueueItem => item !== null)
-    ? { items, revision, currentQueueItemId }
-    : null;
 }

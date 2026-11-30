@@ -1,5 +1,9 @@
 import { isPlainMediaTitle, normalizeMediaUrl } from '../../media-source';
 
+export type ProxyValidationResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; message: string };
+
 export const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

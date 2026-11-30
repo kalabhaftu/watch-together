@@ -1,0 +1,93 @@
+import { ID_PATTERN } from './room-proxy-utils';
+import { matchWatchlistRoute } from './watchlist-proxy';
+
+export type RoomRouteKind =
+  | 'list'
+  | 'create'
+  | 'join'
+  | 'detail'
+  | 'room-presence'
+  | 'invite'
+  | 'leave'
+  | 'chat-list'
+  | 'chat-send'
+  | 'playback'
+  | 'playback-command'
+  | 'playback-events'
+  | 'queue'
+  | 'queue-create'
+  | 'queue-next'
+  | 'queue-remove'
+  | 'queue-move'
+  | 'watchlist-list'
+  | 'watchlist-create'
+  | 'watchlist-remove';
+
+export type RoomRoute = {
+  path: string;
+  kind: RoomRouteKind;
+  roomId?: string;
+  itemId?: string;
+};
+
+export function matchRoomRoute(method: string, segments: string[]): RoomRoute | null {
+  if (segments.length === 0) {
+    return method === 'GET' ? { path: '/rooms', kind: 'list' } : method === 'POST' ? { path: '/rooms', kind: 'create' } : null;
+  }
+  if (segments.length === 1 && segments[0] === 'join' && method === 'POST') {
+    return { path: '/rooms/join', kind: 'join' };
+  }
+  const watchlistRoute = matchWatchlistRoute(method, segments);
+  if (watchlistRoute) {
+    return {
+      path: watchlistRoute.kind === 'watchlist-remove'
+        ? `/rooms/${watchlistRoute.roomId}/watchlist/${watchlistRoute.itemId}`
+        : `/rooms/${watchlistRoute.roomId}/watchlist`,
+      kind: watchlistRoute.kind,
+      roomId: watchlistRoute.roomId,
+      ...(watchlistRoute.itemId ? { itemId: watchlistRoute.itemId } : {}),
+    };
+  }
+  if (segments.length === 1 && ID_PATTERN.test(segments[0] ?? '')) {
+    const roomId = segments[0]!.toLowerCase();
+    return method === 'GET' ? { path: `/rooms/${roomId}`, kind: 'detail', roomId } : null;
+  }
+  if (segments.length === 2 && ID_PATTERN.test(segments[0] ?? '')) {
+    const roomId = segments[0]!.toLowerCase();
+    if (segments[1] === 'presence' && method === 'GET') return { path: `/rooms/${roomId}/presence`, kind: 'room-presence', roomId };
+    if (segments[1] === 'invites' && method === 'POST') return { path: `/rooms/${roomId}/invites`, kind: 'invite', roomId };
+    if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };
+    if (segments[1] === 'messages' && method === 'GET') return { path: `/rooms/${roomId}/messages`, kind: 'chat-list', roomId };
+    if (segments[1] === 'messages' && method === 'POST') return { path: `/rooms/${roomId}/messages`, kind: 'chat-send', roomId };
+    if (segments[1] === 'playback' && method === 'GET') {
+      return { path: `/rooms/${roomId}/playback`, kind: 'playback', roomId };
+    }
+    if (segments[1] === 'queue') {
+      if (method === 'GET') return { path: `/rooms/${roomId}/queue`, kind: 'queue', roomId };
+      if (method === 'POST') return { path: `/rooms/${roomId}/queue`, kind: 'queue-create', roomId };
+    }
+  }
+  if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '')) {
+    const roomId = segments[0]!.toLowerCase();
+    if (segments[1] === 'playback' && segments[2] === 'command' && method === 'POST') {
+      return { path: `/rooms/${roomId}/playback/command`, kind: 'playback-command', roomId };
+    }
+    if (segments[1] === 'playback' && segments[2] === 'events' && method === 'GET') {
+      return { path: `/rooms/${roomId}/playback/events`, kind: 'playback-events', roomId };
+    }
+    if (segments[1] === 'queue' && segments[2] === 'next' && method === 'POST') {
+      return { path: `/rooms/${roomId}/queue/next`, kind: 'queue-next', roomId };
+    }
+  }
+  if (segments.length === 4 && ID_PATTERN.test(segments[0] ?? '') && ID_PATTERN.test(segments[2] ?? '') && segments[1] === 'queue') {
+    const roomId = segments[0]!.toLowerCase();
+    const itemId = segments[2]!.toLowerCase();
+    if (segments[3] === 'remove' && method === 'POST') {
+      return { path: `/rooms/${roomId}/queue/${itemId}/remove`, kind: 'queue-remove', roomId, itemId };
+    }
+    if (segments[3] === 'move' && method === 'POST') {
+      return { path: `/rooms/${roomId}/queue/${itemId}/move`, kind: 'queue-move', roomId, itemId };
+    }
+  }
+  return null;
+}
