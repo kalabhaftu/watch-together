@@ -71,6 +71,13 @@
       "when": 1796064611460,
       "tag": "0009_cold_forge",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796066057631,
+      "tag": "0010_dashing_vector",
+      "breakpoints": true
     }
   ]
 }

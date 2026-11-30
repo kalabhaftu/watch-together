@@ -44,6 +44,8 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
   const [memberPresence, setMemberPresence] = useState<Record<string, 'online' | 'offline'>>({});
+  const [memberStatusText, setMemberStatusText] = useState<Record<string, string>>({});
+  const [hiddenPresenceMembers, setHiddenPresenceMembers] = useState<Set<string>>(new Set());
   const [presenceState, setPresenceState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   const loadRoom = useCallback(async () => {
@@ -74,7 +76,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   useEffect(() => { void loadRoom(); }, [loadRoom]);
 
   useEffect(() => {
-    if (state !== 'ready' || !UUID_PATTERN.test(roomId)) return;
+    if (state !== 'ready' || !details || !UUID_PATTERN.test(roomId)) return;
     let disposed = false;
     let inFlight = false;
     const refresh = async () => {
@@ -86,6 +88,9 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         if (!members) throw new RoomRequestError('Presence returned an unexpected response.', 502);
         if (!disposed) {
           setMemberPresence(Object.fromEntries(members.map((member) => [member.id, member.presence.status])));
+          setMemberStatusText(Object.fromEntries(members.filter((member) => member.statusText).map((member) => [member.id, member.statusText!] as const)));
+          const visibleIds = new Set(members.map((member) => member.id));
+          setHiddenPresenceMembers(new Set(details.members.filter((member) => !visibleIds.has(member.userId)).map((member) => member.userId)));
           setPresenceState('ready');
         }
       } catch {
@@ -103,7 +108,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [roomId, state]);
+  }, [details, roomId, state]);
 
   async function createInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -199,11 +204,15 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           {details.members.map((member) => (
             <li key={member.userId}>
               <span className="member-avatar" aria-hidden="true">{member.displayName.slice(0, 1).toUpperCase()}</span>
-              <span className="member-copy"><strong>{member.displayName}</strong><span>@{member.username}</span></span>
+              <span className="member-copy">
+                <strong>{member.displayName}</strong>
+                <span>@{member.username}</span>
+                {memberStatusText[member.userId] ? <span className="custom-status-text">{memberStatusText[member.userId]}</span> : null}
+              </span>
               <span className="member-role">{member.role}</span>
               <span className={`room-member-presence ${memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
                 <span className="badge-dot" aria-hidden="true" />
-                {memberPresence[member.userId] === 'online' ? 'Here' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
+                {hiddenPresenceMembers.has(member.userId) ? 'Hidden' : memberPresence[member.userId] === 'online' ? 'Here' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
               </span>
             </li>
           ))}

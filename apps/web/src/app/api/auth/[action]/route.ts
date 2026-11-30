@@ -83,7 +83,14 @@ function publicUser(value: unknown): PublicUser | null {
   };
 }
 
-function presenceSettings(value: unknown): { showPresenceToFriends: boolean } | null {
+function validCustomStatus(value: unknown): value is string | null {
+  return value === null || (
+    typeof value === 'string' && value.length > 0 && value === value.trim() &&
+    Array.from(value).length <= 80 && !/[\u0000-\u001f\u007f]/u.test(value)
+  );
+}
+
+function presenceSettings(value: unknown): { showPresenceToFriends: boolean; customStatus: string | null } | null {
   if (
     typeof value !== 'object' || value === null || Array.isArray(value) ||
     Object.keys(value).length !== 1 || !('settings' in value)
@@ -91,10 +98,10 @@ function presenceSettings(value: unknown): { showPresenceToFriends: boolean } | 
   const settings = value.settings;
   if (
     typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
-    Object.keys(settings).length !== 1 || !('showPresenceToFriends' in settings)
+    Object.keys(settings).length !== 2 || !('showPresenceToFriends' in settings) || !('customStatus' in settings)
   ) return null;
-  if (typeof settings.showPresenceToFriends !== 'boolean') return null;
-  return { showPresenceToFriends: settings.showPresenceToFriends };
+  if (typeof settings.showPresenceToFriends !== 'boolean' || !validCustomStatus(settings.customStatus)) return null;
+  return { showPresenceToFriends: settings.showPresenceToFriends, customStatus: settings.customStatus };
 }
 
 function safeVerificationUrl(value: unknown, request: NextRequest): string | null {
@@ -263,13 +270,20 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
         } catch {
           return json({ message: 'Send valid JSON.' }, 400);
         }
+        if (typeof submitted !== 'object' || submitted === null || Array.isArray(submitted)) {
+          return json({ message: 'Check your account settings and try again.' }, 400);
+        }
+        const fields = Object.keys(submitted);
+        const hasPresence = Object.hasOwn(submitted, 'showPresenceToFriends');
+        const hasStatus = Object.hasOwn(submitted, 'customStatus');
+        const settings = submitted as Record<string, unknown>;
         if (
-          typeof submitted !== 'object' || submitted === null || Array.isArray(submitted) ||
-          Object.keys(submitted).length !== 1 ||
-          !('showPresenceToFriends' in submitted) ||
-          typeof submitted.showPresenceToFriends !== 'boolean'
+          fields.length === 0 || fields.length > 2 || fields.some((field) => field !== 'showPresenceToFriends' && field !== 'customStatus') ||
+          (!hasPresence && !hasStatus) ||
+          (hasPresence && typeof settings.showPresenceToFriends !== 'boolean') ||
+          (hasStatus && !validCustomStatus(settings.customStatus))
         ) {
-          return json({ message: 'Check the presence setting and try again.' }, 400);
+          return json({ message: 'Check your account settings and try again.' }, 400);
         }
       }
       headers.set('content-type', 'application/json');

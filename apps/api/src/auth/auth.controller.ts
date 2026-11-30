@@ -79,16 +79,34 @@ function profileInput(value: unknown): UpdateProfileInput {
   return input;
 }
 
-function settingsInput(value: unknown): { showPresenceToFriends: boolean } {
+function settingsInput(value: unknown): { showPresenceToFriends?: boolean; customStatus?: string | null } {
   const body = asObject(value);
+  const allowed = new Set(['showPresenceToFriends', 'customStatus']);
   if (
-    Object.keys(body).length !== 1 ||
-    !Object.hasOwn(body, 'showPresenceToFriends') ||
-    typeof body.showPresenceToFriends !== 'boolean'
+    Object.keys(body).length === 0 ||
+    Object.keys(body).some((key) => !allowed.has(key)) ||
+    (Object.hasOwn(body, 'showPresenceToFriends') && typeof body.showPresenceToFriends !== 'boolean')
   ) {
-    throw new BadRequestException('Provide only a boolean showPresenceToFriends setting.');
+    throw new BadRequestException('Provide a presence visibility or custom status setting.');
   }
-  return { showPresenceToFriends: body.showPresenceToFriends };
+  let customStatus: string | null | undefined;
+  if (Object.hasOwn(body, 'customStatus')) {
+    if (body.customStatus === null) {
+      customStatus = null;
+    } else if (typeof body.customStatus === 'string') {
+      customStatus = body.customStatus.trim();
+      if (/[\u0000-\u001f\u007f-\u009f]/.test(customStatus) || Array.from(customStatus).length > 80) {
+        throw new BadRequestException('Custom status must be plain text up to 80 characters.');
+      }
+      if (!customStatus) customStatus = null;
+    } else {
+      throw new BadRequestException('Custom status must be text or null.');
+    }
+  }
+  return {
+    ...(Object.hasOwn(body, 'showPresenceToFriends') ? { showPresenceToFriends: body.showPresenceToFriends as boolean } : {}),
+    ...(Object.hasOwn(body, 'customStatus') ? { customStatus } : {}),
+  };
 }
 
 function singleHeader(value: string | string[] | undefined): string | undefined {

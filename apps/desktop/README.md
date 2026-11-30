@@ -6,14 +6,15 @@ Independent Windows-first Tauri 2 application with its own React/Vite UI and Rus
 
 - Set and check the shared API origin; releases require HTTPS, while localhost HTTP is allowed in development.
 - Register, sign in, view the account, edit username/display name, and sign out.
-- Change presence visibility from the account screen; when disabled, friends and room members receive offline status without a last-seen timestamp.
+- Change presence visibility and edit/clear a custom status from the account screen. Custom status text appears for friends in the picker and conversation list only while presence sharing is enabled; disabling it hides online, last-seen and custom-status values.
 - List, create, and open private rooms; view members; create and copy invitations; join by token/link; leave as a member.
 - Read, paginate and send plain-text chat for the selected room. New messages are recovered through a visible-only 15-second delta poll, capped at eight pages per refresh.
 - Open direct conversations with mutual friends, page older history, send plain-text messages, and recover updates through a visible-only 20-second delta poll capped at three pages per refresh.
 - Block friends from the friend picker or an open direct conversation, and manage blocked accounts from the messages sidebar. Blocking removes the friendship and pending requests, disables direct messages and pairwise room presence/chat, and leaves shared-room membership intact; unblocking does not restore relationships.
-- Show the selected room's playback state honestly as not connected.
+- Load a shared HTTPS media source on this device only after a user action; codec, source availability and provider permissions remain device-dependent.
+- Control shared playback and queue as the room owner; members can load and control volume locally. Playback snapshots poll every 5 seconds while visible, and queue state refreshes every 15 seconds.
 
-All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. Room and direct chats consume durable cursor history through validated commands; neither client view uses SSE yet. Direct messages are only available to mutual friends and are revoked when either account blocks the other. Playback is not connected in this client.
+All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. Room and direct chats consume durable cursor history through validated commands; neither client view uses SSE yet. Direct messages are only available to mutual friends and are revoked when either account blocks the other. Playback and queue updates use visible-only polling rather than SSE. The API stores shared media URLs but never fetches them; each member explicitly loads a source on their device, and DRM or provider access controls are not bypassed.
 
 ## Session and API origin
 

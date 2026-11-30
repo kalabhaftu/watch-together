@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { DesktopMessages } from './DesktopMessages';
+import { DesktopPlayback } from './DesktopPlayback';
 import { RoomChat } from './RoomChat';
 
 type User = {
@@ -75,15 +76,31 @@ function getInitials(value: string): string {
   return words.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('') || 'W';
 }
 
-function readPresenceVisibility(value: unknown): boolean | null {
+type PresenceSettings = { showPresenceToFriends: boolean; customStatus: string | null };
+
+function readPresenceSettings(value: unknown): PresenceSettings | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const response = value as Record<string, unknown>;
   if (Object.keys(response).length !== 1 || !('settings' in response)) return null;
   const settings = response.settings;
   if (typeof settings !== 'object' || settings === null || Array.isArray(settings)) return null;
   const setting = settings as Record<string, unknown>;
-  if (Object.keys(setting).length !== 1 || typeof setting.showPresenceToFriends !== 'boolean') return null;
-  return setting.showPresenceToFriends;
+  const customStatus = setting.customStatus;
+  if (
+    Object.keys(setting).length !== 2 ||
+    typeof setting.showPresenceToFriends !== 'boolean' ||
+    (customStatus !== null && (
+      typeof customStatus !== 'string' ||
+      customStatus.length === 0 ||
+      customStatus !== customStatus.trim() ||
+      Array.from(customStatus).length > 80 ||
+      /[\u0000-\u001f\u007f-\u009f]/u.test(customStatus)
+    ))
+  ) return null;
+  return {
+    showPresenceToFriends: setting.showPresenceToFriends as boolean,
+    customStatus: customStatus as string | null,
+  };
 }
 
 export default function App() {
@@ -118,6 +135,9 @@ export default function App() {
   const [profileUsername, setProfileUsername] = useState('');
   const [profileDisplayName, setProfileDisplayName] = useState('');
   const [showPresenceToFriends, setShowPresenceToFriends] = useState<boolean | null>(null);
+  const [customStatus, setCustomStatus] = useState('');
+  const [savedCustomStatus, setSavedCustomStatus] = useState<string | null>(null);
+  const [customStatusMessage, setCustomStatusMessage] = useState('');
   const [presenceSettingsLoading, setPresenceSettingsLoading] = useState(false);
   const [presenceSettingsSaving, setPresenceSettingsSaving] = useState(false);
   const [presenceSettingsError, setPresenceSettingsError] = useState('');
@@ -246,6 +266,9 @@ export default function App() {
     const generation = ++presenceSettingsGeneration.current;
     if (!userId) {
       setShowPresenceToFriends(null);
+      setCustomStatus('');
+      setSavedCustomStatus(null);
+      setCustomStatusMessage('');
       setPresenceSettingsLoading(false);
       setPresenceSettingsSaving(false);
       setPresenceSettingsError('');
@@ -253,15 +276,20 @@ export default function App() {
     }
 
     setShowPresenceToFriends(null);
+    setCustomStatus('');
+    setSavedCustomStatus(null);
+    setCustomStatusMessage('');
     setPresenceSettingsLoading(true);
     setPresenceSettingsSaving(false);
     setPresenceSettingsError('');
     void invoke<unknown>('desktop_get_settings')
       .then((result) => {
         if (presenceSettingsGeneration.current !== generation) return;
-        const setting = readPresenceVisibility(result);
+        const setting = readPresenceSettings(result);
         if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-        setShowPresenceToFriends(setting);
+        setShowPresenceToFriends(setting.showPresenceToFriends);
+        setCustomStatus(setting.customStatus ?? '');
+        setSavedCustomStatus(setting.customStatus);
       })
       .catch((cause: unknown) => {
         if (presenceSettingsGeneration.current === generation) setPresenceSettingsError(readableError(cause));
@@ -367,9 +395,11 @@ export default function App() {
         showPresenceToFriends: showPresence,
       });
       if (presenceSettingsGeneration.current !== generation) return;
-      const setting = readPresenceVisibility(result);
+      const setting = readPresenceSettings(result);
       if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-      setShowPresenceToFriends(setting);
+      setShowPresenceToFriends(setting.showPresenceToFriends);
+      setCustomStatus(setting.customStatus ?? '');
+      setSavedCustomStatus(setting.customStatus);
     } catch (cause) {
       if (presenceSettingsGeneration.current === generation) {
         setPresenceSettingsError(readableError(cause));
@@ -377,6 +407,46 @@ export default function App() {
     } finally {
       if (presenceSettingsGeneration.current === generation) setPresenceSettingsSaving(false);
     }
+  };
+
+  const updateCustomStatus = async (value: string | null) => {
+    const normalized = value?.trim() || null;
+    if (
+      presenceSettingsSaving ||
+      presenceSettingsLoading ||
+      showPresenceToFriends === null ||
+      !userId ||
+      normalized === savedCustomStatus
+    ) return;
+    const generation = presenceSettingsGeneration.current;
+    setPresenceSettingsSaving(true);
+    setPresenceSettingsError('');
+    setCustomStatusMessage('');
+    try {
+      const result = await invoke<unknown>('desktop_update_custom_status', { customStatus: normalized });
+      if (presenceSettingsGeneration.current !== generation) return;
+      const setting = readPresenceSettings(result);
+      if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
+      setShowPresenceToFriends(setting.showPresenceToFriends);
+      setCustomStatus(setting.customStatus ?? '');
+      setSavedCustomStatus(setting.customStatus);
+      setCustomStatusMessage(normalized === null ? 'Custom status cleared.' : 'Custom status updated.');
+    } catch (cause) {
+      if (presenceSettingsGeneration.current === generation) setPresenceSettingsError(readableError(cause));
+    } finally {
+      if (presenceSettingsGeneration.current === generation) setPresenceSettingsSaving(false);
+    }
+  };
+
+  const saveCustomStatus = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void updateCustomStatus(customStatus.trim() || null);
+  };
+
+  const editCustomStatus = (value: string) => {
+    const cleaned = value.replace(/[\u0000-\u001f\u007f-\u009f]/gu, '');
+    setCustomStatus(Array.from(cleaned).slice(0, 80).join(''));
+    setCustomStatusMessage('');
   };
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
@@ -696,6 +766,35 @@ export default function App() {
                     {action === 'save-profile' ? 'Saving…' : 'Save profile'}
                   </button>
                 </form>
+                <section className="account-privacy-settings" aria-labelledby="custom-status-title">
+                  <div>
+                    <p className="eyebrow">Social</p>
+                    <h3 id="custom-status-title">Custom status</h3>
+                  </div>
+                  <form className="desktop-custom-status-form" onSubmit={saveCustomStatus}>
+                    <label className="field-label" htmlFor="desktop-custom-status">Status message</label>
+                    <input
+                      id="desktop-custom-status"
+                      autoComplete="off"
+                      maxLength={160}
+                      aria-describedby="desktop-custom-status-hint desktop-custom-status-count"
+                      value={customStatus}
+                      disabled={presenceSettingsLoading || presenceSettingsSaving || showPresenceToFriends === null}
+                      onChange={(event) => editCustomStatus(event.currentTarget.value)}
+                    />
+                    <p className="field-hint" id="desktop-custom-status-hint">Up to 80 characters. Friends and people in your current rooms can see it when presence visibility is on.</p>
+                    <p className="field-hint" id="desktop-custom-status-count" aria-live="polite">{Array.from(customStatus).length} / 80</p>
+                    {customStatusMessage ? <p className="presence-setting-status" role="status" aria-live="polite">{customStatusMessage}</p> : null}
+                    <div className="desktop-custom-status-actions">
+                      <button className="secondary-button" type="submit" disabled={presenceSettingsLoading || presenceSettingsSaving || showPresenceToFriends === null || customStatus.trim() === (savedCustomStatus ?? '')}>
+                        {presenceSettingsSaving ? 'Saving…' : 'Save status'}
+                      </button>
+                      <button className="text-button" type="button" onClick={() => void updateCustomStatus(null)} disabled={presenceSettingsLoading || presenceSettingsSaving || savedCustomStatus === null}>
+                        Clear status
+                      </button>
+                    </div>
+                  </form>
+                </section>
                 <section className="account-privacy-settings" aria-labelledby="presence-visibility-title">
                   <div>
                     <p className="eyebrow">Privacy</p>
@@ -712,11 +811,11 @@ export default function App() {
                     />
                     <div className="presence-setting-copy">
                       <label htmlFor="desktop-show-presence">Show when I’m online</label>
-                      <p>When off, friends and room members won’t see whether you’re online or when you were last seen. Your room access and membership stay the same.</p>
+                      <p>When off, friends and room members won’t see whether you’re online, when you were last seen, or your custom status. Your room access and membership stay the same.</p>
                     </div>
                   </div>
-                  {presenceSettingsLoading ? <p className="presence-setting-status" role="status">Loading privacy setting…</p> : null}
-                  {presenceSettingsSaving ? <p className="presence-setting-status" role="status">Saving privacy setting…</p> : null}
+                  {presenceSettingsLoading ? <p className="presence-setting-status" role="status">Loading account settings…</p> : null}
+                  {presenceSettingsSaving ? <p className="presence-setting-status" role="status">Saving account settings…</p> : null}
                   {presenceSettingsError ? (
                     <div className="presence-setting-error" role="alert">
                       <span>{presenceSettingsError}</span>
@@ -761,15 +860,7 @@ export default function App() {
 
               <div className="room-grid">
                 <div className="room-main-column">
-                  <article className="playback-card">
-                    <div className="playback-icon" aria-hidden="true">▶</div>
-                    <div>
-                      <p className="eyebrow">Shared playback</p>
-                      <h2>Playback is not connected in desktop yet.</h2>
-                      <p>Room membership and invites work here. Playback controls and media are still in development for this client.</p>
-                    </div>
-                    <span className="not-connected-badge">Not connected</span>
-                  </article>
+                  <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} />
 
                   <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} />
 

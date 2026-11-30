@@ -419,6 +419,7 @@ h1 span { color: var(--watch-color-text-secondary); }
 .account-profile { display: grid; justify-items: start; gap: 14px; }
 .account-edit-form { display: grid; width: 100%; gap: 14px; padding-top: 16px; border-top: 1px solid var(--watch-color-border); }
 .account-edit-form .button-primary { justify-self: start; }
+.account-setting-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .account-profile h3 { margin: 0; font-size: 14px; font-weight: 560; letter-spacing: -0.02em; }
 .presence-toggle-row { display: flex; align-items: center; gap: 10px; }
 .form-field .presence-toggle-checkbox { width: 16px; min-height: 16px; margin: 0; padding: 0; accent-color: var(--watch-color-focus); }
@@ -540,6 +541,7 @@ h1 span { color: var(--watch-color-text-secondary); }
 .friend-copy strong, .friend-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friend-copy strong { color: var(--watch-color-text-primary); font-size: 11px; font-weight: 560; }
 .friend-copy > span { color: var(--watch-color-text-muted); font-size: 9px; }
+.friend-copy > .custom-status-text, .member-copy > .custom-status-text { color: var(--watch-color-text-secondary); font-style: italic; }
 .friend-presence { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--watch-color-text-muted); font-size: 9px; }
 .friend-presence .badge-dot { width: 6px; height: 6px; }
 .friend-presence-online { color: var(--watch-color-success); }

@@ -5,6 +5,7 @@ export type Friend = {
   username: string;
   displayName: string;
   createdAt: string;
+  statusText: string | null;
   presence: Presence;
 };
 
@@ -70,6 +71,13 @@ function dateValue(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 }
 
+function statusTextValue(value: unknown): value is string | null {
+  return value === null || (
+    typeof value === 'string' && value.length > 0 && value === value.trim() &&
+    Array.from(value).length <= 80 && !/[\u0000-\u001f\u007f]/u.test(value)
+  );
+}
+
 function readPublicUser(value: unknown): FriendRequest['user'] | null {
   if (!isRecord(value)) return null;
   const { id, username, displayName } = value;
@@ -85,13 +93,15 @@ function readFriend(value: unknown): Friend | null {
   const { id, username, displayName, createdAt } = value;
   const status = value.presence.status;
   const lastSeenAt = value.presence.lastSeenAt;
+  const statusText = value.statusText;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
     typeof username !== 'string' || !/^[a-z0-9_]{3,24}$/.test(username) ||
     typeof displayName !== 'string' || displayName.length < 1 || displayName.length > 50 || !dateValue(createdAt) ||
-    (status !== 'online' && status !== 'offline') || (lastSeenAt !== null && !dateValue(lastSeenAt))
+    (status !== 'online' && status !== 'offline') || (lastSeenAt !== null && !dateValue(lastSeenAt)) ||
+    !statusTextValue(statusText)
   ) return null;
-  return { id, username, displayName, createdAt, presence: { status, lastSeenAt } };
+  return { id, username, displayName, createdAt, statusText, presence: { status, lastSeenAt } };
 }
 
 function readRequest(value: unknown): FriendRequest | null {

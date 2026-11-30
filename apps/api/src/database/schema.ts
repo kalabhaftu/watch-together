@@ -49,6 +49,7 @@ export const profiles = pgTable(
     displayName: varchar('display_name', { length: 50 }).notNull(),
     bio: varchar('bio', { length: 160 }),
     showPresenceToFriends: boolean('show_presence_to_friends').notNull().default(true),
+    customStatus: varchar('custom_status', { length: 80 }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
@@ -61,6 +62,10 @@ export const profiles = pgTable(
     displayNameNotBlank: check(
       'profiles_display_name_not_blank_check',
       sql`length(trim(${table.displayName})) > 0`,
+    ),
+    customStatusValid: check(
+      'profiles_custom_status_valid_check',
+      sql`${table.customStatus} IS NULL OR (length(trim(${table.customStatus})) > 0 AND ${table.customStatus} !~ '[[:cntrl:]]')`,
     ),
   }),
 );

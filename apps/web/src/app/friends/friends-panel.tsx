@@ -292,7 +292,7 @@ function FriendRow({ friend, busy, onRemove, onBlock }: { friend: Friend; busy: 
   return (
     <li className="friend-row">
       <span className="friend-avatar" aria-hidden="true">{friend.displayName.slice(0, 1).toUpperCase()}</span>
-      <span className="friend-copy"><strong>{friend.displayName}</strong><span>@{friend.username}</span></span>
+      <span className="friend-copy"><strong>{friend.displayName}</strong><span>@{friend.username}</span>{friend.statusText ? <span className="custom-status-text">{friend.statusText}</span> : null}</span>
       <span className={`friend-presence friend-presence-${friend.presence.status}`}>
         <span className="badge-dot" aria-hidden="true" />{friend.presence.status === 'online' ? 'Online' : 'Offline'}
       </span>

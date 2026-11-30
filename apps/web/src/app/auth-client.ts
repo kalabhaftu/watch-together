@@ -32,7 +32,7 @@ export class AuthRequestError extends Error {
 export async function authRequest(
   action: AuthAction,
   method: 'GET' | 'POST' | 'PATCH',
-  body?: Record<string, string | boolean>,
+  body?: Record<string, string | boolean | null>,
 ): Promise<unknown> {
   let response: Response;
   try {
@@ -102,7 +102,17 @@ export function readPublicUser(value: unknown): PublicUser | null {
   };
 }
 
-export type PresenceSettings = { showPresenceToFriends: boolean };
+export type PresenceSettings = { showPresenceToFriends: boolean; customStatus: string | null };
+
+function validCustomStatus(value: unknown): value is string | null {
+  return value === null || (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value === value.trim() &&
+    Array.from(value).length <= 80 &&
+    !/[\u0000-\u001f\u007f]/u.test(value)
+  );
+}
 
 export function readPresenceSettings(value: unknown): PresenceSettings | null {
   if (
@@ -112,10 +122,10 @@ export function readPresenceSettings(value: unknown): PresenceSettings | null {
   const settings = value.settings;
   if (
     typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
-    Object.keys(settings).length !== 1 || !('showPresenceToFriends' in settings)
+    Object.keys(settings).length !== 2 || !('showPresenceToFriends' in settings) || !('customStatus' in settings)
   ) return null;
-  if (typeof settings.showPresenceToFriends !== 'boolean') return null;
-  return { showPresenceToFriends: settings.showPresenceToFriends };
+  if (typeof settings.showPresenceToFriends !== 'boolean' || !validCustomStatus(settings.customStatus)) return null;
+  return { showPresenceToFriends: settings.showPresenceToFriends, customStatus: settings.customStatus };
 }
 
 export function readVerificationUrl(value: unknown): string | null {

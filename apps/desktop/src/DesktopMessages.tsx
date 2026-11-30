@@ -1,11 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 
-type Friend = { id: string; username: string; displayName: string };
+type Person = { id: string; username: string; displayName: string };
+type Friend = Person & { statusText: string | null };
 type BlockedAccount = { userId: string; username: string; displayName: string; blockedAt: string };
 type DirectMessageSummary = {
   id: string;
-  peer: Friend;
+  peer: Person;
   lastMessage: null | { id: string; senderId: string; content: string; createdAt: string; sequence: number };
 };
 type DirectMessage = {
@@ -94,7 +95,7 @@ export function DesktopMessages() {
       if (!Array.isArray(friendResult.friends) || !Array.isArray(conversationResult.conversations) || !Array.isArray(blockResult.blocks)) {
         throw new Error('The messages service returned an unexpected response.');
       }
-      setFriends(friendResult.friends.map(({ id, username, displayName }) => ({ id, username, displayName })));
+      setFriends(friendResult.friends.map(({ id, username, displayName, statusText }) => ({ id, username, displayName, statusText })));
       setConversations(conversationResult.conversations);
       setBlocks(blockResult.blocks);
       if (selectedIdRef.current && !conversationResult.conversations.some((conversation) => conversation.id === selectedIdRef.current)) {
@@ -281,7 +282,7 @@ export function DesktopMessages() {
     }
   }
 
-  async function blockAccount(account: Friend) {
+  async function blockAccount(account: Person) {
     if (blockActionId) return;
     setBlockActionId(account.id);
     setBlockFeedback('');
@@ -427,7 +428,7 @@ export function DesktopMessages() {
           <label htmlFor="desktop-message-friend">Message a friend</label>
           <select id="desktop-message-friend" value={friendId} onChange={(event) => setFriendId(event.currentTarget.value)} disabled={friends.length === 0 || starting}>
             <option value="">{friends.length ? 'Choose a friend' : 'No friends yet'}</option>
-            {friends.map((friend) => <option value={friend.id} key={friend.id}>{friend.displayName} · @{friend.username}</option>)}
+            {friends.map((friend) => <option value={friend.id} key={friend.id}>{friend.displayName} · @{friend.username}{friend.statusText ? ` · ${friend.statusText}` : ''}</option>)}
           </select>
           <button className="primary-button full-width" type="submit" disabled={!selectedFriend || starting}>
             {starting ? 'Opening…' : 'Open conversation'}
@@ -456,6 +457,9 @@ export function DesktopMessages() {
                   <span className="desktop-conversation-copy">
                     <strong>{conversation.peer.displayName}</strong>
                     <span>@{conversation.peer.username}</span>
+                    {friends.find((friend) => friend.id === conversation.peer.id)?.statusText ? (
+                      <span className="desktop-conversation-status">{friends.find((friend) => friend.id === conversation.peer.id)?.statusText}</span>
+                    ) : null}
                     <span className="desktop-conversation-preview">{conversation.lastMessage?.content ?? 'No messages yet'}</span>
                   </span>
                   {conversation.lastMessage ? <time dateTime={conversation.lastMessage.createdAt}>{timeLabel(conversation.lastMessage.createdAt)}</time> : null}

@@ -1,0 +1,2 @@
+ALTER TABLE "profiles" ADD COLUMN "custom_status" varchar(80);--> statement-breakpoint
+ALTER TABLE "profiles" ADD CONSTRAINT "profiles_custom_status_valid_check" CHECK ("profiles"."custom_status" IS NULL OR (length(trim("profiles"."custom_status")) > 0 AND "profiles"."custom_status" !~ '[[:cntrl:]]'));

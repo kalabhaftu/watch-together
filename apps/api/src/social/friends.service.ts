@@ -42,6 +42,7 @@ export class FriendsService {
           username: profiles.username,
           displayName: profiles.displayName,
           showPresenceToFriends: profiles.showPresenceToFriends,
+          customStatus: profiles.customStatus,
           createdAt: friendships.createdAt,
           lastSeenAt: userPresence.lastSeenAt,
         })
@@ -56,6 +57,7 @@ export class FriendsService {
           username: profiles.username,
           displayName: profiles.displayName,
           showPresenceToFriends: profiles.showPresenceToFriends,
+          customStatus: profiles.customStatus,
           createdAt: friendships.createdAt,
           lastSeenAt: userPresence.lastSeenAt,
         })
@@ -90,8 +92,9 @@ export class FriendsService {
 
     const friends = [...asFirst, ...asSecond]
       .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime() || left.id.localeCompare(right.id))
-      .map(({ lastSeenAt, showPresenceToFriends, ...friend }) => ({
+      .map(({ lastSeenAt, showPresenceToFriends, customStatus, ...friend }) => ({
         ...friend,
+        statusText: showPresenceToFriends ? customStatus : null,
         presence: {
           status: showPresenceToFriends && lastSeenAt && Date.now() - lastSeenAt.getTime() <= PRESENCE_ONLINE_WINDOW_MS ? 'online' : 'offline',
           lastSeenAt: showPresenceToFriends ? lastSeenAt?.toISOString() ?? null : null,
