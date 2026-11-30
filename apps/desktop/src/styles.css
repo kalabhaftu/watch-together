@@ -1,0 +1,78 @@
+@import "../../../packages/design-tokens/tokens.css";
+
+:root {
+  color-scheme: dark;
+  font-family: var(--watch-font-fallback);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--watch-color-text-primary);
+  background: var(--watch-color-background);
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { width: 100%; min-width: 960px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; }
+button, a { font: inherit; }
+
+button:focus-visible, a:focus-visible {
+  outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
+  outline-offset: var(--watch-state-focus-offset);
+}
+
+.desktop-shell { display: flex; min-height: 100vh; background: var(--watch-color-background); }
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: 244px;
+  flex-direction: column;
+  padding: 24px 16px 18px;
+  border-right: 1px solid var(--watch-color-border);
+  background: var(--watch-color-background);
+}
+.brand { display: inline-flex; align-items: center; gap: 11px; padding: 0 8px; border: 0; background: transparent; color: var(--watch-color-text-primary); cursor: pointer; text-align: left; font-size: 19px; font-weight: 650; letter-spacing: -0.045em; }
+.brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-surface); font-size: 13px; font-weight: 700; letter-spacing: -0.06em; }
+.nav-label { margin: 52px 8px 11px; color: var(--watch-color-text-muted); font-size: 10px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; }
+.navigation { display: grid; gap: 4px; }
+.nav-item { display: flex; min-height: 42px; align-items: center; gap: 11px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--watch-radius-medium); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; text-align: left; font-size: 13px; transition: background var(--watch-motion-fast) ease, color var(--watch-motion-fast) ease; }
+.nav-item:hover { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+.nav-item-active { border-color: var(--watch-color-border); background: var(--watch-color-surface); color: var(--watch-color-text-primary); }
+.nav-indicator { width: 5px; height: 5px; border: 1px solid currentColor; border-radius: 2px; opacity: 0.72; }
+.nav-item-active .nav-indicator { background: currentColor; opacity: 1; }
+.sidebar-footer { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 14px 9px 2px; border-top: 1px solid var(--watch-color-border); color: var(--watch-color-text-muted); font-size: 11px; }
+.status-light { width: 7px; height: 7px; border-radius: 50%; background: var(--watch-color-text-muted); }
+
+.main-content { width: calc(100% - 244px); min-height: 100vh; margin-left: 244px; }
+.page-header { display: flex; min-height: 77px; align-items: center; justify-content: space-between; gap: 18px; padding: 0 38px; border-bottom: 1px solid var(--watch-color-border); }
+.eyebrow { margin: 0; color: var(--watch-color-text-muted); font-size: 10px; font-weight: 650; letter-spacing: 0.13em; text-transform: uppercase; }
+.header-context { margin: 5px 0 0; color: var(--watch-color-text-secondary); font-size: 12px; }
+.version-chip { padding: 7px 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); color: var(--watch-color-text-muted); font-size: 10px; }
+.content-column { width: min(100% - 76px, 1020px); margin: 60px auto; }
+.hero-card, .about-card { padding: 48px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+h1 { max-width: 700px; margin: 25px 0 19px; font-size: clamp(46px, 6vw, 72px); font-weight: 530; letter-spacing: -0.075em; line-height: 0.98; }
+.hero-copy { max-width: 570px; margin: 0; color: var(--watch-color-text-secondary); font-size: 15px; line-height: 1.75; }
+.build-note { display: flex; align-items: center; gap: 10px; margin-top: 30px; padding-top: 17px; border-top: 1px solid var(--watch-color-border); color: var(--watch-color-text-muted); font-size: 11px; }
+.note-marker { width: 6px; height: 6px; border-radius: 50%; background: var(--watch-color-warning); }
+.runtime-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 16px; padding: 24px 26px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+.runtime-copy h2 { margin: 10px 0 5px; font-size: 16px; font-weight: 570; letter-spacing: -0.025em; }
+.runtime-value, .runtime-description { margin: 0; color: var(--watch-color-text-secondary); font-size: 12px; line-height: 1.6; }
+.secondary-button { display: inline-flex; min-height: 38px; flex: 0 0 auto; align-items: center; gap: 8px; padding: 0 13px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); cursor: pointer; font-size: 11px; transition: background var(--watch-motion-fast) ease; }
+.secondary-button:hover { background: var(--watch-color-hover); }
+.detail-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 36px 0 0; border-top: 1px solid var(--watch-color-border); }
+.detail-list div { display: grid; grid-template-columns: 130px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--watch-color-border); }
+.detail-list dt { color: var(--watch-color-text-muted); font-size: 11px; }
+.detail-list dd { margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; overflow-wrap: anywhere; }
+
+@media (max-width: 1080px) {
+  .content-column { width: min(100% - 48px, 900px); margin-top: 38px; }
+  .hero-card, .about-card { padding: 34px; }
+  .page-header { padding-inline: 24px; }
+  .detail-list { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

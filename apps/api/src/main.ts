@@ -1,5 +1,11 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { loadEnvFile } from 'node:process';
 import { createApp } from './app.js';
 import { apiPort } from './config.js';
+
+const rootEnvFile = resolve(__dirname, '../../../.env');
+if (existsSync(rootEnvFile)) loadEnvFile(rootEnvFile);
 
 async function bootstrap(): Promise<void> {
   const port = apiPort(process.env.API_PORT);

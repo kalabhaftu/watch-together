@@ -1,6 +1,8 @@
 # Database design
 
-Status: proposed, 2026-11-29. No schema or migrations are implemented. PostgreSQL is the planned durable source of truth; Redis holds only recoverable coordination, cache and presence. Validate each domain's exact columns, constraints, retention and migration against the implementation and security review before use.
+Status: initial identity schema and generated migration added 2026-11-30; not applied or runtime-verified because Docker is unavailable. PostgreSQL is the durable source of truth; Redis is for recoverable coordination, cache, jobs and presence. Validate each domain's exact columns, constraints, retention and migration against the implementation and security review before use.
+
+The current source schema in `apps/api/src/database/schema.ts` defines users, profiles, opaque sessions and one-time email/password challenges. Session and challenge token-hash columns are present, and bounded password/token crypto primitives exist, but no account flow issues or verifies these tokens yet. `apps/api/drizzle/0000_identity-foundation.sql` is generated from that schema. Generate future changes with Drizzle Kit and review the SQL; apply migrations explicitly with `db:migrate` after PostgreSQL is available. The API's `/health/ready` route checks the connection without returning database details. The API pool bounds connection establishment to 5 seconds and statement/query execution to 10 seconds. A successful TypeScript check does not verify the database or migration at runtime.
 
 ## Domain relationships
 

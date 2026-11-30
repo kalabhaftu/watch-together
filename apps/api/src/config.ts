@@ -7,3 +7,20 @@ export function apiPort(value: string | undefined): number {
   }
   return port;
 }
+
+export function databaseUrl(value: string | undefined): string | null {
+  if (value === undefined || value.trim() === '') return null;
+  const connectionString = value.trim();
+
+  let parsed: URL;
+  try {
+    parsed = new URL(connectionString);
+  } catch {
+    throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL');
+  }
+
+  if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname) {
+    throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL');
+  }
+  return connectionString;
+}

@@ -1,6 +1,6 @@
 # API setup
 
-The API is an early NestJS/Fastify application. Its current verified behavior is a liveness endpoint at `GET /health/live`; it does not use PostgreSQL, Redis, accounts, or other external services yet.
+The API is an early NestJS/Fastify application. It exposes process liveness at `GET /health/live` and database readiness at `GET /health/ready`. Drizzle schema and PostgreSQL connection code are present, but the initial migration has not been applied because Docker is unavailable. Redis and account endpoints are not connected yet.
 
 ## Prerequisites
 
@@ -23,6 +23,6 @@ The API listens on `127.0.0.1:3001`. Check it in another PowerShell window:
 Invoke-RestMethod -Uri 'http://127.0.0.1:3001/health/live' -Method Get
 ```
 
-Expected response: `status` is `ok`. This indicates the process responds; it does not indicate that future dependencies or product operations are ready. Set `API_PORT` to a decimal integer from 1 to 65535 to select another local port. The server intentionally binds to loopback for development. Container or production binding, CORS policy, authentication and readiness checks require their own implementation and tests.
+Expected response: `status` is `ok`. This indicates the process responds; it does not indicate that dependencies or product operations are ready. Set `API_PORT` to a decimal integer from 1 to 65535 to select another local port. The server intentionally binds to loopback for development. `GET /health/ready` checks PostgreSQL and responds with 503 when it is missing or unavailable. Container or production binding, CORS policy and authentication still require implementation and review.
 
-No API credentials or paid services are needed for this check. PostgreSQL and Redis configuration exists in the root Compose file but is not connected to the API yet. Docker is required to run that local infrastructure and is currently missing from the observed toolchain.
+No API credentials or paid services are needed for local development. PostgreSQL connection management and a Drizzle identity schema are now connected to the API; Redis remains unconnected. Docker is required to start the local PostgreSQL service and is currently missing from the observed toolchain. Apply migrations with `pnpm --filter @watch/api db:migrate` after setting `DATABASE_URL`; `/health/ready` reports unavailable until PostgreSQL responds.

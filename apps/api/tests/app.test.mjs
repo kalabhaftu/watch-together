@@ -4,12 +4,19 @@ import { apiPort } from '../dist/config.js';
 
 describe('API health', () => {
   let app;
+  let configuredDatabaseUrl;
   beforeAll(async () => {
+    configuredDatabaseUrl = process.env.DATABASE_URL;
+    delete process.env.DATABASE_URL;
     app = await createApp();
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
   });
-  afterAll(async () => { await app?.close(); });
+  afterAll(async () => {
+    await app?.close();
+    if (configuredDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = configuredDatabaseUrl;
+  });
 
   it('reports process liveness over Fastify', async () => {
     const response = await app.inject({ method: 'GET', url: '/health/live' });
@@ -17,9 +24,10 @@ describe('API health', () => {
     expect(response.json()).toEqual({ status: 'ok' });
   });
 
-  it('does not present a nonexistent readiness check as healthy', async () => {
+  it('reports the database as unavailable when readiness cannot be established', async () => {
     const response = await app.inject({ method: 'GET', url: '/health/ready' });
-    expect(response.statusCode).toBe(404);
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toMatchObject({ statusCode: 503, message: { status: 'unavailable' } });
   });
 });
 
