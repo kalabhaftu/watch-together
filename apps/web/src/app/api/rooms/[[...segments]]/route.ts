@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  matchWatchlistRoute,
+  parseWatchlistCreateBody,
+  readWatchlistCreate,
+  readWatchlistList,
+  readWatchlistRemove,
+} from '../watchlist-proxy';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -323,12 +330,27 @@ export async function POST(request: NextRequest, context: RouteContext) {
   return proxy(request, context);
 }
 
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  return proxy(request, context);
+}
+
 function routeShape(method: string, segments: string[]): { path: string; kind: string; roomId?: string; itemId?: string } | null {
   if (segments.length === 0) {
     return method === 'GET' ? { path: '/rooms', kind: 'list' } : method === 'POST' ? { path: '/rooms', kind: 'create' } : null;
   }
   if (segments.length === 1 && segments[0] === 'join' && method === 'POST') {
     return { path: '/rooms/join', kind: 'join' };
+  }
+  const watchlistRoute = matchWatchlistRoute(method, segments);
+  if (watchlistRoute) {
+    return {
+      path: watchlistRoute.kind === 'watchlist-remove'
+        ? `/rooms/${watchlistRoute.roomId}/watchlist/${watchlistRoute.itemId}`
+        : `/rooms/${watchlistRoute.roomId}/watchlist`,
+      kind: watchlistRoute.kind,
+      roomId: watchlistRoute.roomId,
+      ...(watchlistRoute.itemId ? { itemId: watchlistRoute.itemId } : {}),
+    };
   }
   if (segments.length === 1 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
@@ -379,6 +401,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const segments = routeSegments ?? [];
   const route = routeShape(request.method, segments);
   if (!route) return json({ message: 'Room route not found.' }, 404);
+  if (route.kind.startsWith('watchlist-') && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Watchlist routes do not accept query parameters.' }, 400);
+  }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
   }
@@ -438,7 +463,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (cookie) headers.set('cookie', cookie);
 
   let body: string | undefined;
-  if (['create', 'join', 'invite', 'chat-send', 'playback-command', 'queue-create', 'queue-next', 'queue-remove', 'queue-move'].includes(route.kind)) {
+  if (['create', 'join', 'invite', 'chat-send', 'playback-command', 'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create'].includes(route.kind)) {
     let value: unknown;
     try {
       value = await readLimitedJson(request);
@@ -521,6 +546,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
       const title = typeof value.title === 'string' ? value.title.trim() : '';
       if (!sourceUrl || (title && title.length > 120)) return json({ message: 'Use a supported media URL and a title under 120 characters.' }, 400);
       body = JSON.stringify({ sourceUrl, ...(title ? { title } : {}) });
+    } else if (route.kind === 'watchlist-create') {
+      const input = parseWatchlistCreateBody(value);
+      if (!input) return json({ message: 'Use a valid HTTPS media URL and an optional plain-text title under 120 characters.' }, 400);
+      body = JSON.stringify(input);
     } else if (route.kind === 'queue-next' || route.kind === 'queue-remove' || route.kind === 'queue-move') {
       const expectedRevision = value.expectedRevision;
       if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
@@ -539,9 +568,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
       body = JSON.stringify({ direction });
     }
     headers.set('content-type', 'application/json');
-  } else if (route.kind === 'leave') {
+  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove') {
     const contentType = request.headers.get('content-type');
-    if (contentType) return json({ message: 'This room action does not accept a request body.' }, 415);
+    if (contentType || request.body !== null) return json({ message: 'This room action does not accept a request body.' }, 415);
   } else if (request.method !== 'GET') {
     return json({ message: 'Send valid room information as JSON.' }, 415);
   }
@@ -699,6 +728,18 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const revision = payload.revision;
     if (!item || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) return genericError(502);
     return json({ item, revision }, upstream.status);
+  }
+  if (route.kind === 'watchlist-list') {
+    const list = readWatchlistList(payload, route.roomId!);
+    return list ? json(list, upstream.status) : genericError(502);
+  }
+  if (route.kind === 'watchlist-create') {
+    const created = readWatchlistCreate(payload, route.roomId!);
+    return created ? json(created, upstream.status) : genericError(502);
+  }
+  if (route.kind === 'watchlist-remove') {
+    const removed = readWatchlistRemove(payload);
+    return removed ? json(removed, upstream.status) : genericError(502);
   }
 
   return genericError(502);

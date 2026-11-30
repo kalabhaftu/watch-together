@@ -3,7 +3,6 @@ import {
   BadRequestException,
   Body,
   Controller,
-  ForbiddenException,
   Get,
   HttpCode,
   HttpException,
@@ -17,14 +16,7 @@ import { AuthService } from '../auth/auth.service.js';
 import type { PlaybackCommand, PlaybackService } from './playback.service.js';
 import { PlaybackService as PlaybackServiceImpl } from './playback.service.js';
 import { RoomEventHub, type RoomStreamEvent } from './room-event-hub.js';
-
-type PlaybackRequest = {
-  headers: {
-    cookie?: string | string[];
-    origin?: string | string[];
-    'sec-fetch-site'?: string | string[];
-  };
-};
+import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type RoomRequest } from './room-http.js';
 
 type PlaybackReply = {
   raw: ServerResponse;
@@ -34,17 +26,6 @@ type PlaybackReply = {
 };
 
 type JsonObject = Record<string, unknown>;
-
-function sessionFromCookieHeader(cookieHeader: string | string[] | undefined, name: string): string | null {
-  const header = typeof cookieHeader === 'string' ? cookieHeader : undefined;
-  if (!header) return null;
-  for (const part of header.split(';')) {
-    const separator = part.indexOf('=');
-    if (separator < 0 || part.slice(0, separator).trim() !== name) continue;
-    return part.slice(separator + 1).trim() || null;
-  }
-  return null;
-}
 
 function asObject(value: unknown): JsonObject {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -71,53 +52,6 @@ function roomId(value: string): string {
 
 function itemId(value: string): string {
   return roomId(value);
-}
-
-function assertAllowedBrowserOrigin(request: PlaybackRequest): void {
-  const originHeader = request.headers.origin;
-  const fetchSiteHeader = request.headers['sec-fetch-site'];
-  if (Array.isArray(originHeader) || Array.isArray(fetchSiteHeader)) {
-    throw new ForbiddenException('Request origin is not allowed.');
-  }
-  const origin = originHeader;
-  const fetchSite = fetchSiteHeader;
-  if (origin === undefined) {
-    if (fetchSite === 'cross-site') throw new ForbiddenException('Cross-site requests are not allowed.');
-    return;
-  }
-
-  const allowedOrigins = new Set<string>();
-  const configured = process.env.WEB_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000');
-  if (configured) {
-    try {
-      const parsed = new URL(configured);
-      const secureInProduction = process.env.NODE_ENV !== 'production' || parsed.protocol === 'https:';
-      if (
-        ['http:', 'https:'].includes(parsed.protocol) &&
-        secureInProduction &&
-        !parsed.username &&
-        !parsed.password
-      ) {
-        allowedOrigins.add(parsed.origin);
-      }
-    } catch {
-      // Invalid configuration fails closed for browser requests.
-    }
-  }
-  if (process.env.NODE_ENV === 'development') {
-    allowedOrigins.add('http://localhost:3000');
-    allowedOrigins.add('http://127.0.0.1:3000');
-  }
-
-  let parsedOrigin: URL;
-  try {
-    parsedOrigin = new URL(origin);
-  } catch {
-    throw new ForbiddenException('Request origin is not allowed.');
-  }
-  if (!allowedOrigins.has(parsedOrigin.origin) || origin !== parsedOrigin.origin || fetchSite === 'cross-site') {
-    throw new ForbiddenException('Request origin is not allowed.');
-  }
 }
 
 function parsePlaybackCommand(value: unknown): PlaybackCommand {
@@ -192,7 +126,7 @@ export class PlaybackController {
   ) {}
 
   @Get(':id/playback')
-  async getPlayback(@Param('id') id: string, @Req() request: PlaybackRequest) {
+  async getPlayback(@Param('id') id: string, @Req() request: RoomRequest) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
@@ -201,7 +135,7 @@ export class PlaybackController {
 
   @Post(':id/playback/command')
   @HttpCode(HttpStatus.OK)
-  async command(@Param('id') id: string, @Body() body: unknown, @Req() request: PlaybackRequest) {
+  async command(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -210,7 +144,7 @@ export class PlaybackController {
   }
 
   @Get(':id/queue')
-  async getQueue(@Param('id') id: string, @Req() request: PlaybackRequest) {
+  async getQueue(@Param('id') id: string, @Req() request: RoomRequest) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
@@ -219,7 +153,7 @@ export class PlaybackController {
 
   @Post(':id/queue')
   @HttpCode(HttpStatus.CREATED)
-  async addQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: PlaybackRequest) {
+  async addQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -230,7 +164,7 @@ export class PlaybackController {
 
   @Post(':id/queue/next')
   @HttpCode(HttpStatus.OK)
-  async nextQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: PlaybackRequest) {
+  async nextQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -244,7 +178,7 @@ export class PlaybackController {
     @Param('id') id: string,
     @Param('itemId') queueItemId: string,
     @Body() body: unknown,
-    @Req() request: PlaybackRequest,
+    @Req() request: RoomRequest,
   ) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
@@ -259,7 +193,7 @@ export class PlaybackController {
     @Param('id') id: string,
     @Param('itemId') queueItemId: string,
     @Body() body: unknown,
-    @Req() request: PlaybackRequest,
+    @Req() request: RoomRequest,
   ) {
     assertAllowedBrowserOrigin(request);
     const move = queueMoveInput(body);
@@ -272,7 +206,7 @@ export class PlaybackController {
   @Get(':id/playback/events')
   async events(
     @Param('id') id: string,
-    @Req() request: PlaybackRequest,
+    @Req() request: RoomRequest,
     @Res() response: PlaybackReply,
   ): Promise<void> {
     assertAllowedBrowserOrigin(request);

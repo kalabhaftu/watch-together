@@ -7,3 +7,21 @@ Work web-first through the roadmap. Web is Next.js; the independent desktop clie
 Enforce permissions server-side, protect secrets, keep browser session credentials out of localStorage, and never bypass DRM or platform permissions. Do not deploy, push, purchase services, rewrite history, or remove unrelated files without authorization.
 
 Run checks relevant to changes, update the progress and feature matrix, document decisions and limitations, and commit verified milestones with conventional commit messages. Keep documentation and commands aligned with what exists. Use PowerShell-compatible instructions for Windows.
+
+## Code organization and maintainability
+
+- Give each source file one clear primary responsibility. Split product features into focused API controllers/services, web components/clients, and desktop Rust modules instead of extending a catch-all file.
+- Keep framework entry points and screen/page components as thin composers. Put feature state, validation, transport calls, and substantial UI sections in feature-scoped modules with names that show their purpose.
+- For Tauri, keep Rust HTTP commands and response validators grouped by domain (account, rooms, playback, social, watchlists) in separate modules. Keep `lib.rs` focused on shared transport/state and command registration.
+- For Next.js, keep route handlers focused on HTTP/proxy boundaries and put large feature interfaces in separate client components. Keep request/response parsers near the feature contract; share validators when multiple routes need the same rule.
+- For NestJS, keep controllers focused on input/auth/HTTP handling and put database behavior in a domain service. Keep unrelated feature queries out of broad services.
+- Treat roughly 500 lines as a review prompt, not a hard limit: before expanding a larger file, split distinct responsibilities; do not create tiny files solely to meet a line count. Avoid files that combine three or more unrelated product tasks.
+- Reuse shared contracts and validation where it clarifies ownership. Do not duplicate security checks or create generic abstractions that obscure domain rules.
+- When refactoring, preserve the public behavior and keep the change focused. Note any remaining oversized files in project tracking so they can be split incrementally alongside feature work.
+
+## Delegated work and verification
+
+- Give each subagent a clear file/domain boundary and the agreed API contract. Avoid assigning concurrent edits to the same files; coordinate before changing shared contracts.
+- Subagents do not commit. The primary agent reviews and integrates their changes, updates canonical documentation, runs relevant lightweight checks, and commits the milestone.
+- Do not add or run tests unless the user asks. Use relevant typechecks, migration consistency, formatting, and production builds when they are available without unnecessary downloads; document runtime and build limits accurately.
+- Do not add dependencies or initialize platform packages unless needed for the feature and within the user's stated download limit.

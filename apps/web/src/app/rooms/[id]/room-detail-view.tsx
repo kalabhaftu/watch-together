@@ -14,6 +14,7 @@ import {
 } from '../../rooms-client';
 import { PlaybackPanel } from './playback-panel';
 import { ChatPanel } from './chat-panel';
+import { WatchlistPanel } from './watchlist-panel';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -190,6 +191,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       </div>
 
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
+      <WatchlistPanel key={details.room.id} roomId={details.room.id} role={details.room.role} members={details.members} />
       <ChatPanel key={details.room.id} roomId={details.room.id} />
 
       <section className="room-members" aria-labelledby="members-title">

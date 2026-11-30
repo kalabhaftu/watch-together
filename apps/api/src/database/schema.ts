@@ -299,6 +299,23 @@ export const roomQueueItems = pgTable(
   }),
 );
 
+export const roomWatchlistItems = pgTable(
+  'room_watchlist_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    sourceUrl: text('source_url').notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    addedByUserId: uuid('added_by_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    roomAdded: index('room_watchlist_items_room_added_idx').on(table.roomId, table.addedAt, table.id),
+    userAdded: index('room_watchlist_items_user_added_idx').on(table.addedByUserId, table.addedAt),
+    titleNotBlank: check('room_watchlist_items_title_not_blank_check', sql`length(trim(${table.title})) > 0`),
+  }),
+);
+
 export const roomPlayback = pgTable(
   'room_playback',
   {
@@ -376,5 +393,6 @@ export const schema = {
   roomMessages,
   roomInvites,
   roomQueueItems,
+  roomWatchlistItems,
   roomPlayback,
 };

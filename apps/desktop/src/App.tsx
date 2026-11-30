@@ -1,7 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DesktopAccountSettings } from './DesktopAccountSettings';
 import { DesktopMessages } from './DesktopMessages';
 import { DesktopPlayback } from './DesktopPlayback';
+import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
 
 type User = {
@@ -745,84 +747,30 @@ export default function App() {
                 <div><p className="eyebrow">Your Watch profile</p><h1 id="account-title" className="section-title">Account</h1></div>
               </div>
               <article className="profile-card">
-                <div className="profile-identity">
-                  <span className="avatar avatar-large" aria-hidden="true">{getInitials(user.profile.displayName)}</span>
-                  <div><h2>{user.profile.displayName}</h2><p>@{user.profile.username}</p></div>
-                </div>
-                <dl className="account-details">
-                  <div><dt>Email</dt><dd>{user.email}</dd></div>
-                  <div><dt>Email status</dt><dd>{user.emailVerifiedAt ? 'Verified' : 'Not verified'}</dd></div>
-                  <div><dt>Desktop runtime</dt><dd>{runtime || 'Runtime information unavailable in browser preview'}</dd></div>
-                  <div><dt>Session</dt><dd>Held in the app process memory; sign in again after restarting the app.</dd></div>
-                </dl>
-                <form className="profile-edit-form" onSubmit={(event) => void saveProfile(event)}>
-                  <h3>Edit profile</h3>
-                  <label className="field-label" htmlFor="desktop-profile-name">Display name</label>
-                  <input id="desktop-profile-name" autoComplete="name" maxLength={50} required value={profileDisplayName} onChange={(event) => setProfileDisplayName(event.target.value)} />
-                  <label className="field-label" htmlFor="desktop-profile-username">Username</label>
-                  <input id="desktop-profile-username" autoComplete="username" minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} />
-                  <p className="field-hint">3–24 letters, numbers, or underscores. Usernames are case-insensitive.</p>
-                  <button className="secondary-button" type="submit" disabled={action !== null || (profileUsername.trim() === user.profile.username && profileDisplayName.trim() === user.profile.displayName)}>
-                    {action === 'save-profile' ? 'Saving…' : 'Save profile'}
-                  </button>
-                </form>
-                <section className="account-privacy-settings" aria-labelledby="custom-status-title">
-                  <div>
-                    <p className="eyebrow">Social</p>
-                    <h3 id="custom-status-title">Custom status</h3>
-                  </div>
-                  <form className="desktop-custom-status-form" onSubmit={saveCustomStatus}>
-                    <label className="field-label" htmlFor="desktop-custom-status">Status message</label>
-                    <input
-                      id="desktop-custom-status"
-                      autoComplete="off"
-                      maxLength={160}
-                      aria-describedby="desktop-custom-status-hint desktop-custom-status-count"
-                      value={customStatus}
-                      disabled={presenceSettingsLoading || presenceSettingsSaving || showPresenceToFriends === null}
-                      onChange={(event) => editCustomStatus(event.currentTarget.value)}
-                    />
-                    <p className="field-hint" id="desktop-custom-status-hint">Up to 80 characters. Friends and people in your current rooms can see it when presence visibility is on.</p>
-                    <p className="field-hint" id="desktop-custom-status-count" aria-live="polite">{Array.from(customStatus).length} / 80</p>
-                    {customStatusMessage ? <p className="presence-setting-status" role="status" aria-live="polite">{customStatusMessage}</p> : null}
-                    <div className="desktop-custom-status-actions">
-                      <button className="secondary-button" type="submit" disabled={presenceSettingsLoading || presenceSettingsSaving || showPresenceToFriends === null || customStatus.trim() === (savedCustomStatus ?? '')}>
-                        {presenceSettingsSaving ? 'Saving…' : 'Save status'}
-                      </button>
-                      <button className="text-button" type="button" onClick={() => void updateCustomStatus(null)} disabled={presenceSettingsLoading || presenceSettingsSaving || savedCustomStatus === null}>
-                        Clear status
-                      </button>
-                    </div>
-                  </form>
-                </section>
-                <section className="account-privacy-settings" aria-labelledby="presence-visibility-title">
-                  <div>
-                    <p className="eyebrow">Privacy</p>
-                    <h3 id="presence-visibility-title">Presence visibility</h3>
-                  </div>
-                  <div className="presence-setting-row">
-                    <input
-                      className="presence-setting-checkbox"
-                      id="desktop-show-presence"
-                      type="checkbox"
-                      checked={showPresenceToFriends ?? false}
-                      disabled={presenceSettingsLoading || presenceSettingsSaving || showPresenceToFriends === null}
-                      onChange={(event) => void updatePresenceVisibility(event.currentTarget.checked)}
-                    />
-                    <div className="presence-setting-copy">
-                      <label htmlFor="desktop-show-presence">Show when I’m online</label>
-                      <p>When off, friends and room members won’t see whether you’re online, when you were last seen, or your custom status. Your room access and membership stay the same.</p>
-                    </div>
-                  </div>
-                  {presenceSettingsLoading ? <p className="presence-setting-status" role="status">Loading account settings…</p> : null}
-                  {presenceSettingsSaving ? <p className="presence-setting-status" role="status">Saving account settings…</p> : null}
-                  {presenceSettingsError ? (
-                    <div className="presence-setting-error" role="alert">
-                      <span>{presenceSettingsError}</span>
-                      <button className="text-button" type="button" disabled={presenceSettingsLoading || presenceSettingsSaving} onClick={() => setPresenceSettingsReload((value) => value + 1)}>Try again</button>
-                    </div>
-                  ) : null}
-                </section>
+                <DesktopAccountSettings
+                  user={user}
+                  initials={getInitials(user.profile.displayName)}
+                  runtime={runtime}
+                  profileUsername={profileUsername}
+                  profileDisplayName={profileDisplayName}
+                  profileDisabled={action !== null}
+                  profileSaving={action === 'save-profile'}
+                  onProfileUsernameChange={setProfileUsername}
+                  onProfileDisplayNameChange={setProfileDisplayName}
+                  onSaveProfile={(event) => void saveProfile(event)}
+                  customStatus={customStatus}
+                  savedCustomStatus={savedCustomStatus}
+                  customStatusMessage={customStatusMessage}
+                  onCustomStatusChange={editCustomStatus}
+                  onSaveCustomStatus={saveCustomStatus}
+                  onClearCustomStatus={() => void updateCustomStatus(null)}
+                  showPresenceToFriends={showPresenceToFriends}
+                  presenceSettingsLoading={presenceSettingsLoading}
+                  presenceSettingsSaving={presenceSettingsSaving}
+                  presenceSettingsError={presenceSettingsError}
+                  onPresenceVisibilityChange={(value) => void updatePresenceVisibility(value)}
+                  onReloadPresenceSettings={() => setPresenceSettingsReload((value) => value + 1)}
+                />
                 <section className="account-api-settings" aria-labelledby="account-api-title">
                   <div className="api-setup-heading">
                     <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>
@@ -861,6 +809,8 @@ export default function App() {
               <div className="room-grid">
                 <div className="room-main-column">
                   <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} />
+
+                  <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={user?.id ?? ''} />
 
                   <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} />
 

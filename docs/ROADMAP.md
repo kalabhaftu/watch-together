@@ -4,10 +4,10 @@ The complete acceptance criteria are in the master development prompt. Web/API i
 
 0. Foundation: repository, architecture, tools, branding, infrastructure and checks.
 1. API foundation and web accounts: database, authentication, profiles and responsive web.
-2. Private rooms, permissions, messaging, friends and presence. Room chat push, mutual-friend direct messages, presence privacy controls, account blocking and custom statuses across web/API/desktop are in source; PostgreSQL/runtime verification remains.
+2. Private rooms, permissions, messaging, friends and presence. Room chat push, mutual-friend direct messages, presence privacy controls, account blocking, custom statuses, and shared room watchlists across web/API/desktop are in source; PostgreSQL/runtime verification remains.
 3. Synchronized web playback, media communications and data saver.
 4. Media library, processing and safely isolated optional browser infrastructure.
-5. Windows Tauri client and web interoperability; account/profile/room/chat/direct-message/block/status flows and owner-controlled playback/queue are in source; native build verification remains.
+5. Windows Tauri client and web interoperability; account/profile/room/chat/direct-message/block/status/watchlist flows and owner-controlled playback/queue are in source; native build verification remains.
 6. Flutter Android client and cross-platform interoperability after database-backed API behavior is verified.
 7. Feature parity and advanced functionality.
 8. Security, accessibility, performance, deployment and release hardening.
