@@ -1,7 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { DesktopBlockedAccounts, type BlockedAccount } from './DesktopBlockedAccounts';
+import { DesktopBlockedAccounts } from './DesktopBlockedAccounts';
 import { DesktopDirectThread, formatDirectMessageTime, type DirectMessageEntry, type DirectMessagePerson } from './DesktopDirectThread';
+import type { BlockedAccount } from './desktop-social-contracts';
+import { useDesktopBlockActions } from './useDesktopBlockActions';
 
 type Person = DirectMessagePerson;
 type Friend = Person & { statusText: string | null };
@@ -47,11 +49,9 @@ export function DesktopMessages() {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
-  const [blockFeedback, setBlockFeedback] = useState('');
   const [threadFeedback, setThreadFeedback] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [blockActionId, setBlockActionId] = useState<string | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [threadReload, setThreadReload] = useState(0);
@@ -103,6 +103,28 @@ export function DesktopMessages() {
       if (mountedRef.current) setRefreshing(false);
     }
   }, []);
+
+  const onBlockCreated = useCallback((account: { id: string; username: string }, block: BlockedAccount) => {
+    setBlocks((current) => [block, ...current.filter((entry) => entry.userId !== account.id)]);
+    setFriends((current) => current.filter((friend) => friend.id !== account.id));
+    setConversations((current) => current.filter((conversation) => conversation.peer.id !== account.id));
+    if (conversations.some((conversation) => conversation.id === selectedId && conversation.peer.id === account.id)) {
+      setSelectedId(null);
+      setDraft('');
+    }
+    if (friendId === account.id) setFriendId('');
+  }, [conversations, friendId, selectedId]);
+
+  const onBlockRemoved = useCallback((userId: string) => {
+    setBlocks((current) => current.filter((entry) => entry.userId !== userId));
+  }, []);
+
+  const onRefreshWorkspace = useCallback(() => loadWorkspace(true), [loadWorkspace]);
+  const { blockActionId, blockFeedback, blockAccount, unblockAccount } = useDesktopBlockActions({
+    onBlockCreated,
+    onBlockRemoved,
+    onRefreshWorkspace,
+  });
 
   useEffect(() => {
     mountedRef.current = true;
@@ -266,45 +288,6 @@ export function DesktopMessages() {
       setThreadFeedback(readableError(error));
     } finally {
       setStarting(false);
-    }
-  }
-
-  async function blockAccount(account: Person) {
-    if (blockActionId) return;
-    setBlockActionId(account.id);
-    setBlockFeedback('');
-    try {
-      const result = await invoke<{ block: BlockedAccount }>('desktop_create_block', { userId: account.id });
-      setBlocks((current) => [result.block, ...current.filter((entry) => entry.userId !== account.id)]);
-      setFriends((current) => current.filter((friend) => friend.id !== account.id));
-      setConversations((current) => current.filter((conversation) => conversation.peer.id !== account.id));
-      if (conversations.some((conversation) => conversation.id === selectedId && conversation.peer.id === account.id)) {
-        setSelectedId(null);
-        setDraft('');
-      }
-      if (friendId === account.id) setFriendId('');
-      setBlockFeedback(`Blocked @${account.username}. The friendship and pending requests were removed; shared rooms remain unchanged.`);
-      await loadWorkspace(true);
-    } catch (error) {
-      setBlockFeedback(readableError(error));
-    } finally {
-      setBlockActionId(null);
-    }
-  }
-
-  async function unblockAccount(account: BlockedAccount) {
-    if (blockActionId) return;
-    setBlockActionId(account.userId);
-    setBlockFeedback('');
-    try {
-      await invoke<{ removed: true }>('desktop_remove_block', { userId: account.userId });
-      setBlocks((current) => current.filter((entry) => entry.userId !== account.userId));
-      setBlockFeedback(`Unblocked @${account.username}. Friendship and requests were not restored.`);
-      await loadWorkspace(true);
-    } catch (error) {
-      setBlockFeedback(readableError(error));
-    } finally {
-      setBlockActionId(null);
     }
   }
 

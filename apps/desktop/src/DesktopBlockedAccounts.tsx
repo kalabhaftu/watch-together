@@ -1,9 +1,4 @@
-export type BlockedAccount = {
-  userId: string;
-  username: string;
-  displayName: string;
-  blockedAt: string;
-};
+import type { BlockedAccount } from './desktop-social-contracts';
 
 type DesktopBlockedAccountsProps = {
   accounts: BlockedAccount[];

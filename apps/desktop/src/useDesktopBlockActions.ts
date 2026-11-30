@@ -1,0 +1,59 @@
+import { invoke } from '@tauri-apps/api/core';
+import { useCallback, useState } from 'react';
+import type { BlockedAccount } from './desktop-social-contracts';
+
+type BlockableAccount = { id: string; username: string };
+
+function readableError(error: unknown): string {
+  if (typeof error === 'string') return error;
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') return error.message;
+  return 'The messages service could not complete the request.';
+}
+
+export function useDesktopBlockActions({
+  onBlockCreated,
+  onBlockRemoved,
+  onRefreshWorkspace,
+}: {
+  onBlockCreated(account: BlockableAccount, block: BlockedAccount): void;
+  onBlockRemoved(userId: string): void;
+  onRefreshWorkspace(): Promise<unknown>;
+}) {
+  const [blockActionId, setBlockActionId] = useState<string | null>(null);
+  const [blockFeedback, setBlockFeedback] = useState('');
+
+  const blockAccount = useCallback(async (account: BlockableAccount) => {
+    if (blockActionId) return;
+    setBlockActionId(account.id);
+    setBlockFeedback('');
+    try {
+      const result = await invoke<{ block: BlockedAccount }>('desktop_create_block', { userId: account.id });
+      onBlockCreated(account, result.block);
+      setBlockFeedback(`Blocked @${account.username}. The friendship and pending requests were removed; shared rooms remain unchanged.`);
+      await onRefreshWorkspace();
+    } catch (error) {
+      setBlockFeedback(readableError(error));
+    } finally {
+      setBlockActionId(null);
+    }
+  }, [blockActionId, onBlockCreated, onRefreshWorkspace]);
+
+  const unblockAccount = useCallback(async (account: BlockedAccount) => {
+    if (blockActionId) return;
+    setBlockActionId(account.userId);
+    setBlockFeedback('');
+    try {
+      await invoke<{ removed: true }>('desktop_remove_block', { userId: account.userId });
+      onBlockRemoved(account.userId);
+      setBlockFeedback(`Unblocked @${account.username}. Friendship and requests were not restored.`);
+      await onRefreshWorkspace();
+    } catch (error) {
+      setBlockFeedback(readableError(error));
+    } finally {
+      setBlockActionId(null);
+    }
+  }, [blockActionId, onBlockRemoved, onRefreshWorkspace]);
+
+  return { blockActionId, blockFeedback, blockAccount, unblockAccount };
+}
