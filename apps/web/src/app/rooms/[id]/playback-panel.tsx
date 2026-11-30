@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { PlaybackPlayerView } from './playback-player-view';
+import { PlaybackQueuePanel } from './playback-queue-panel';
 import {
   readPlaybackResponse,
   readQueueItemResponse,
@@ -10,7 +12,6 @@ import {
   RoomRequestError,
   type PlaybackResponse,
   type PlaybackSnapshot,
-  type QueueItem,
   type RoomQueue,
 } from '../../rooms-client';
 
@@ -525,8 +526,6 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     }
   }
 
-  const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
-  const playbackActive = Boolean(playback?.sourceUrl);
   const connectionLabel = connection === 'connected'
     ? 'Live sync connected'
     : connection === 'reconnecting'
@@ -583,140 +582,57 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
         </span>
       </div>
 
-      <div className="video-frame">
-        {playback?.sourceUrl && localSourceLoaded ? (
-          <video
-            ref={videoRef}
-            src={playback.sourceUrl}
-            playsInline
-            preload="metadata"
-            loop={playback.loop}
-            onLoadedMetadata={onLoadedMetadata}
-            onDurationChange={onLoadedMetadata}
-            onTimeUpdate={onVideoTimeUpdate}
-            onError={() => setLocalMessage('This browser could not play the media URL or format.')}
-            aria-label={playback.title || 'Room media'}
-          />
-        ) : (
-          <div className="video-empty">
-            <span className="video-empty-mark" aria-hidden="true">▶</span>
-            <strong>{playback?.title || 'No media loaded'}</strong>
-            <span>{playback?.sourceUrl ? 'The shared URL stays unloaded until you choose to play it on this device.' : isOwner ? 'Add a direct media URL to the queue, then load it.' : 'The room owner can load an item from the queue.'}</span>
-            {playback?.sourceUrl ? <button className="button-secondary" type="button" onClick={loadOnThisDevice}>Load media on this device</button> : null}
-          </div>
-        )}
-      </div>
+      <PlaybackPlayerView
+        roomId={roomId}
+        playback={playback}
+        isOwner={isOwner}
+        busy={busy}
+        localSourceLoaded={localSourceLoaded}
+        localMessage={localMessage}
+        videoRef={videoRef}
+        currentTime={currentTime}
+        duration={duration}
+        rateInput={rateInput}
+        onLoadedMetadata={onLoadedMetadata}
+        onTimeUpdate={onVideoTimeUpdate}
+        onVideoError={() => setLocalMessage('This browser could not play the media URL or format.')}
+        onLoadOnThisDevice={loadOnThisDevice}
+        onPlayOnThisDevice={() => void startLocalPlayback()}
+        onUnloadOnThisDevice={unloadOnThisDevice}
+        onTogglePlayback={() => void runCommand({ command: playback?.isPlaying ? 'pause' : 'play' })}
+        onSeekChange={(time) => {
+          setCurrentTime(time);
+          if (videoRef.current) videoRef.current.currentTime = time;
+        }}
+        onSeekCommit={(time) => void seekTo(time)}
+        onSeekKeyUp={(time, key) => {
+          if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) void seekTo(time);
+        }}
+        onRateChange={(value) => {
+          const playbackRate = Number(value);
+          setRateInput(value);
+          void runCommand({ command: 'rate', playbackRate });
+        }}
+        onLoopChange={(loop) => void runCommand({ command: 'loop', loop })}
+      />
 
-      <div className="playback-now-playing">
-        <div>
-          <span className="field-hint">Now playing</span>
-          <strong>{playback?.title || 'Nothing selected'}</strong>
-        </div>
-        <span className="playback-revision">Revision {playback?.revision ?? 0}</span>
-      </div>
-
-      {localMessage ? (
-        <div className="local-playback-message" role="status">
-          <span>{localMessage}</span>
-          {playback?.isPlaying ? <button className="text-button" type="button" onClick={() => void startLocalPlayback()}>Play on this device</button> : null}
-        </div>
-      ) : null}
-      {localSourceLoaded ? <button className="text-button unload-media-button" type="button" onClick={unloadOnThisDevice}>Unload media on this device</button> : null}
-
-      <div className="playback-controls">
-        <button className="button-secondary" type="button" disabled={!isOwner || busy || !playbackActive} onClick={() => void runCommand({ command: playback?.isPlaying ? 'pause' : 'play' })}>
-          {playback?.isPlaying ? 'Pause' : 'Play'}
-        </button>
-        <label className="playback-seek-label" htmlFor={`seek-${roomId}`}>Position</label>
-        <input
-          id={`seek-${roomId}`}
-          className="playback-seek"
-          type="range"
-          min="0"
-          max={progressMax}
-          step="0.25"
-          value={Math.min(currentTime, progressMax)}
-          disabled={!isOwner || busy || !playbackActive}
-          onChange={(event) => {
-            const time = Number(event.currentTarget.value);
-            setCurrentTime(time);
-            if (videoRef.current) videoRef.current.currentTime = time;
-          }}
-          onPointerUp={(event) => void seekTo(Number(event.currentTarget.value))}
-          onKeyUp={(event) => {
-            if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) void seekTo(Number(event.currentTarget.value));
-          }}
-        />
-        <span className="playback-clock">{Math.floor(currentTime / 60)}:{String(Math.floor(currentTime % 60)).padStart(2, '0')} / {duration ? `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}` : '—:—'}</span>
-        <label className="playback-select-label" htmlFor={`rate-${roomId}`}>Speed</label>
-        <select
-          id={`rate-${roomId}`}
-          value={rateInput}
-          disabled={!isOwner || busy || !playbackActive}
-          onChange={(event) => {
-            const playbackRate = Number(event.currentTarget.value);
-            setRateInput(event.currentTarget.value);
-            void runCommand({ command: 'rate', playbackRate });
-          }}
-        >
-          <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option>
-          <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
-        </select>
-        <label className="loop-control" htmlFor={`loop-${roomId}`}>
-          <input
-            id={`loop-${roomId}`}
-            type="checkbox"
-            checked={playback?.loop ?? false}
-            disabled={!isOwner || busy || !playbackActive}
-            onChange={(event) => void runCommand({ command: 'loop', loop: event.currentTarget.checked })}
-          />
-          Repeat
-        </label>
-      </div>
-
-      {isOwner ? (
-        <form className="media-queue-add" onSubmit={addQueueItem}>
-          <div className="room-section-heading"><div><h4>Add direct media</h4><p>Only links you are allowed to share. Playback happens in each member’s browser.</p></div></div>
-          <label htmlFor={`source-${roomId}`}>HTTPS media URL</label>
-          <input id={`source-${roomId}`} type="url" value={sourceUrlInput} onChange={(event) => setSourceUrlInput(event.currentTarget.value)} placeholder="https://example.com/video.mp4" autoComplete="url" maxLength={2048} required />
-          <label htmlFor={`title-${roomId}`}>Title <span className="field-hint">Optional</span></label>
-          <input id={`title-${roomId}`} value={titleInput} onChange={(event) => setTitleInput(event.currentTarget.value)} maxLength={120} />
-          <div className="media-actions">
-            <button className="button-secondary" type="submit" disabled={busy}>Add to queue</button>
-            <button className="button-primary" type="button" disabled={busy || !selectedItemId} onClick={() => void loadSelected()}>Load selected</button>
-          </div>
-          <p className="fine-print">The queue URL is visible to room members. Direct URLs only; this does not play provider pages or bypass DRM.</p>
-        </form>
-      ) : null}
-
-      <section className="playback-queue" aria-labelledby={`queue-title-${roomId}`}>
-        <div className="room-section-heading">
-          <div><h4 id={`queue-title-${roomId}`}>Queue</h4><p>{queue.items.length} {queue.items.length === 1 ? 'item' : 'items'} · ordered by the room owner</p></div>
-          {isOwner ? <button className="button-secondary" type="button" onClick={() => void nextItem()} disabled={busy || queue.items.length === 0}>Next</button> : null}
-        </div>
-        {queue.items.length === 0 ? (
-          <p className="room-empty">The queue is empty.</p>
-        ) : (
-          <ol className="playback-queue-list">
-            {queue.items.map((item, index) => (
-              <li key={item.id} className={item.id === playback?.currentQueueItemId ? 'queue-current' : undefined}>
-                <button className="queue-select" type="button" onClick={() => setSelectedItemId(item.id)} aria-pressed={selectedItemId === item.id}>
-                  <span className="queue-index">{item.position + 1}</span>
-                  <span className="queue-item-copy"><strong>{item.title}</strong><span>{item.sourceUrl}</span></span>
-                  {item.id === playback?.currentQueueItemId ? <span className="queue-playing">Current</span> : null}
-                </button>
-                {isOwner ? (
-                  <div className="queue-item-actions" aria-label={`Actions for ${item.title}`}>
-                    <button type="button" aria-label={`Move ${item.title} up`} disabled={busy || index === 0} onClick={() => void changeQueueItem(item.id, 'move', 'up')}>↑</button>
-                    <button type="button" aria-label={`Move ${item.title} down`} disabled={busy || index === queue.items.length - 1} onClick={() => void changeQueueItem(item.id, 'move', 'down')}>↓</button>
-                    <button type="button" aria-label={`Remove ${item.title}`} disabled={busy} onClick={() => void changeQueueItem(item.id, 'remove')}>×</button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      <PlaybackQueuePanel
+        roomId={roomId}
+        isOwner={isOwner}
+        busy={busy}
+        queue={queue}
+        currentQueueItemId={playback?.currentQueueItemId ?? null}
+        selectedItemId={selectedItemId}
+        sourceUrlInput={sourceUrlInput}
+        titleInput={titleInput}
+        onSourceUrlChange={setSourceUrlInput}
+        onTitleChange={setTitleInput}
+        onAddQueueItem={addQueueItem}
+        onLoadSelected={() => void loadSelected()}
+        onNextItem={() => void nextItem()}
+        onSelectItem={setSelectedItemId}
+        onChangeQueueItem={(itemId, action, direction) => void changeQueueItem(itemId, action, direction)}
+      />
 
       {message ? <p className="form-message" role="status" aria-live="polite">{message}</p> : null}
     </section>

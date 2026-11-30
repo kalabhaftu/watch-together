@@ -4,6 +4,7 @@ import {
   RoomRequestError,
   type QueueItem,
 } from '../../rooms-client';
+import { isPlainMediaTitle, normalizeMediaUrl } from '../../media-source';
 
 export type RoomWatchlistItem = {
   id: string;
@@ -28,23 +29,8 @@ function isDateString(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 }
 
-function isPlainTitle(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value === value.trim() &&
-    Array.from(value).length <= 120 && new TextEncoder().encode(value).byteLength <= 480 &&
-    !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
-}
-
 export function isSafeWatchlistUrl(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > 2_048 || /[\u0000-\u001f\u007f-\u009f]/u.test(value)) return false;
-  try {
-    const url = new URL(value);
-    if (!url.hostname || url.username || url.password) return false;
-    if (url.protocol === 'https:') return true;
-    return process.env.NODE_ENV === 'development' && url.protocol === 'http:' &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  } catch {
-    return false;
-  }
+  return normalizeMediaUrl(value) !== null;
 }
 
 function readWatchlistItem(value: unknown, expectedRoomId: string): RoomWatchlistItem | null {
@@ -53,7 +39,7 @@ function readWatchlistItem(value: unknown, expectedRoomId: string): RoomWatchlis
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
     typeof roomId !== 'string' || !UUID_PATTERN.test(roomId) || roomId.toLowerCase() !== expectedRoomId.toLowerCase() ||
-    !isSafeWatchlistUrl(sourceUrl) || !isPlainTitle(title) ||
+    !isSafeWatchlistUrl(sourceUrl) || !isPlainMediaTitle(title) ||
     typeof addedByUserId !== 'string' || !UUID_PATTERN.test(addedByUserId) ||
     !isDateString(addedAt)
   ) return null;

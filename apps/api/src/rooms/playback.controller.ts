@@ -13,10 +13,10 @@ import {
   Res,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
+import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import type { PlaybackCommand, PlaybackService } from './playback.service.js';
 import { PlaybackService as PlaybackServiceImpl } from './playback.service.js';
 import { RoomEventHub, type RoomStreamEvent } from './room-event-hub.js';
-import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type RoomRequest } from './room-http.js';
 
 type PlaybackReply = {
   raw: ServerResponse;
@@ -126,7 +126,7 @@ export class PlaybackController {
   ) {}
 
   @Get(':id/playback')
-  async getPlayback(@Param('id') id: string, @Req() request: RoomRequest) {
+  async getPlayback(@Param('id') id: string, @Req() request: SessionRequest) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
@@ -135,7 +135,7 @@ export class PlaybackController {
 
   @Post(':id/playback/command')
   @HttpCode(HttpStatus.OK)
-  async command(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
+  async command(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -144,7 +144,7 @@ export class PlaybackController {
   }
 
   @Get(':id/queue')
-  async getQueue(@Param('id') id: string, @Req() request: RoomRequest) {
+  async getQueue(@Param('id') id: string, @Req() request: SessionRequest) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
@@ -153,7 +153,7 @@ export class PlaybackController {
 
   @Post(':id/queue')
   @HttpCode(HttpStatus.CREATED)
-  async addQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
+  async addQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -164,7 +164,7 @@ export class PlaybackController {
 
   @Post(':id/queue/next')
   @HttpCode(HttpStatus.OK)
-  async nextQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
+  async nextQueueItem(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -178,7 +178,7 @@ export class PlaybackController {
     @Param('id') id: string,
     @Param('itemId') queueItemId: string,
     @Body() body: unknown,
-    @Req() request: RoomRequest,
+    @Req() request: SessionRequest,
   ) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
@@ -193,7 +193,7 @@ export class PlaybackController {
     @Param('id') id: string,
     @Param('itemId') queueItemId: string,
     @Body() body: unknown,
-    @Req() request: RoomRequest,
+    @Req() request: SessionRequest,
   ) {
     assertAllowedBrowserOrigin(request);
     const move = queueMoveInput(body);
@@ -206,7 +206,7 @@ export class PlaybackController {
   @Get(':id/playback/events')
   async events(
     @Param('id') id: string,
-    @Req() request: RoomRequest,
+    @Req() request: SessionRequest,
     @Res() response: PlaybackReply,
   ): Promise<void> {
     assertAllowedBrowserOrigin(request);

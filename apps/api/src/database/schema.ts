@@ -316,6 +316,21 @@ export const roomWatchlistItems = pgTable(
   }),
 );
 
+export const userWatchlistItems = pgTable(
+  'user_watchlist_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    sourceUrl: text('source_url').notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    userAdded: index('user_watchlist_items_user_added_idx').on(table.userId, table.addedAt, table.id),
+    titleNotBlank: check('user_watchlist_items_title_not_blank_check', sql`length(trim(${table.title})) > 0`),
+  }),
+);
+
 export const roomPlayback = pgTable(
   'room_playback',
   {
@@ -394,5 +409,6 @@ export const schema = {
   roomInvites,
   roomQueueItems,
   roomWatchlistItems,
+  userWatchlistItems,
   roomPlayback,
 };

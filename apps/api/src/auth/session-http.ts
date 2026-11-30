@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 
-export type RoomRequest = {
+export type SessionRequest = {
   headers: {
     cookie?: string | string[];
     origin?: string | string[];
@@ -20,7 +20,7 @@ export function sessionFromCookieHeader(cookieHeader: string | string[] | undefi
   return null;
 }
 
-export function assertAllowedBrowserOrigin(request: RoomRequest): void {
+export function assertAllowedBrowserOrigin(request: SessionRequest): void {
   const originHeader = request.headers.origin;
   const fetchSiteHeader = request.headers['sec-fetch-site'];
   if (Array.isArray(originHeader) || Array.isArray(fetchSiteHeader)) {

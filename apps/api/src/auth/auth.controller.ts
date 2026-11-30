@@ -15,8 +15,12 @@ import {
   AuthService,
   type LoginInput,
   type RegistrationInput,
-  type UpdateProfileInput,
 } from './auth.service.js';
+import { AccountSettingsService } from './account-settings.service.js';
+import type {
+  UpdateProfileInput,
+  UpdateSettingsInput,
+} from './account-settings.contracts.js';
 
 type AuthRequest = {
   ip: string;
@@ -79,7 +83,7 @@ function profileInput(value: unknown): UpdateProfileInput {
   return input;
 }
 
-function settingsInput(value: unknown): { showPresenceToFriends?: boolean; customStatus?: string | null } {
+function settingsInput(value: unknown): UpdateSettingsInput {
   const body = asObject(value);
   const allowed = new Set(['showPresenceToFriends', 'customStatus']);
   if (
@@ -190,7 +194,10 @@ function assertAllowedBrowserOrigin(request: AuthRequest): void {
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly accountSettings: AccountSettingsService,
+  ) {}
 
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -266,7 +273,7 @@ export class AuthController {
       this.auth.getSessionCookieName(),
     );
     return {
-      user: await this.auth.updateProfile(
+      user: await this.accountSettings.updateProfile(
         sessionToken,
         profileInput(value),
       ),
@@ -279,7 +286,7 @@ export class AuthController {
       request.headers.cookie,
       this.auth.getSessionCookieName(),
     );
-    return { settings: await this.auth.settings(sessionToken) };
+    return { settings: await this.accountSettings.settings(sessionToken) };
   }
 
   @Patch('settings')
@@ -290,7 +297,7 @@ export class AuthController {
       this.auth.getSessionCookieName(),
     );
     return {
-      settings: await this.auth.updateSettings(sessionToken, settingsInput(value)),
+      settings: await this.accountSettings.updateSettings(sessionToken, settingsInput(value)),
     };
   }
 }

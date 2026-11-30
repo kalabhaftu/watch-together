@@ -11,14 +11,13 @@ import {
   Req,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
+import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import {
-  MAX_ROOM_MESSAGE_LENGTH,
   RoomsService,
   type CreateInviteInput,
   type CreateRoomInput,
-  type RoomMessagePageInput,
 } from './rooms.service.js';
-import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type RoomRequest } from './room-http.js';
+import { MAX_ROOM_MESSAGE_LENGTH, RoomMessagesService, type RoomMessagePageInput } from './room-messages.service.js';
 
 type JsonObject = Record<string, unknown>;
 
@@ -134,10 +133,11 @@ export class RoomsController {
   constructor(
     private readonly auth: AuthService,
     private readonly rooms: RoomsService,
+    private readonly messages: RoomMessagesService,
   ) {}
 
   @Get()
-  async list(@Req() request: RoomRequest) {
+  async list(@Req() request: SessionRequest) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
@@ -146,7 +146,7 @@ export class RoomsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() body: unknown, @Req() request: RoomRequest) {
+  async create(@Body() body: unknown, @Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -156,7 +156,7 @@ export class RoomsController {
 
   @Post('join')
   @HttpCode(HttpStatus.OK)
-  async join(@Body() body: unknown, @Req() request: RoomRequest) {
+  async join(@Body() body: unknown, @Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -165,7 +165,7 @@ export class RoomsController {
   }
 
   @Get(':id')
-  async get(@Param('id') id: string, @Req() request: RoomRequest) {
+  async get(@Param('id') id: string, @Req() request: SessionRequest) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
@@ -176,27 +176,27 @@ export class RoomsController {
   async listMessages(
     @Param('id') id: string,
     @Query() query: unknown,
-    @Req() request: RoomRequest,
+    @Req() request: SessionRequest,
   ) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.rooms.listMessages(roomId(id), user.id, messagePageInput(query));
+    return this.messages.listMessages(roomId(id), user.id, messagePageInput(query));
   }
 
   @Post(':id/messages')
   @HttpCode(HttpStatus.CREATED)
-  async postMessage(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
+  async postMessage(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return { message: await this.rooms.postMessage(roomId(id), user.id, messageContent(body)) };
+    return { message: await this.messages.postMessage(roomId(id), user.id, messageContent(body)) };
   }
 
   @Post(':id/invites')
   @HttpCode(HttpStatus.CREATED)
-  async createInvite(@Param('id') id: string, @Body() body: unknown, @Req() request: RoomRequest) {
+  async createInvite(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -206,7 +206,7 @@ export class RoomsController {
 
   @Post(':id/leave')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async leave(@Param('id') id: string, @Req() request: RoomRequest): Promise<void> {
+  async leave(@Param('id') id: string, @Req() request: SessionRequest): Promise<void> {
     assertAllowedBrowserOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),

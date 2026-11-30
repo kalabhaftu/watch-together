@@ -12,15 +12,9 @@ import {
   Req,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
-import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type RoomRequest } from './room-http.js';
-import { WatchlistService, type CreateWatchlistItemInput } from './watchlist.service.js';
-
-function asObject(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new BadRequestException('A JSON object is required.');
-  }
-  return value as Record<string, unknown>;
-}
+import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
+import { parseMediaSourceInput } from '../media/media-source.js';
+import { WatchlistService } from './watchlist.service.js';
 
 function roomId(value: string, label: string): string {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
@@ -35,42 +29,6 @@ function rejectQuery(value: unknown): void {
   }
 }
 
-function createWatchlistInput(value: unknown): CreateWatchlistItemInput {
-  const body = asObject(value);
-  const keys = Object.keys(body);
-  if (
-    !Object.hasOwn(body, 'sourceUrl') ||
-    keys.some((key) => key !== 'sourceUrl' && key !== 'title')
-  ) {
-    throw new BadRequestException('Provide a media URL and an optional title.');
-  }
-
-  const sourceUrl = body.sourceUrl;
-  if (
-    typeof sourceUrl !== 'string' ||
-    !sourceUrl.trim() ||
-    Buffer.byteLength(sourceUrl, 'utf8') > 2_048 ||
-    /[\u0000-\u001f\u007f-\u009f]/u.test(sourceUrl)
-  ) {
-    throw new BadRequestException('The media URL is invalid.');
-  }
-
-  let title: string | undefined;
-  if (Object.hasOwn(body, 'title')) {
-    if (typeof body.title !== 'string') throw new BadRequestException('Title must be text.');
-    title = body.title;
-    const trimmed = title.trim();
-    if (
-      trimmed &&
-      (Array.from(trimmed).length > 120 || Buffer.byteLength(trimmed, 'utf8') > 480 || /[\u0000-\u001f\u007f-\u009f]/u.test(trimmed))
-    ) {
-      throw new BadRequestException('Title must be plain text up to 120 characters.');
-    }
-  }
-
-  return { sourceUrl, ...(title === undefined ? {} : { title }) };
-}
-
 @Controller('rooms')
 export class WatchlistController {
   constructor(
@@ -79,7 +37,7 @@ export class WatchlistController {
   ) {}
 
   @Get(':id/watchlist')
-  async list(@Param('id') id: string, @Query() query: unknown, @Req() request: RoomRequest) {
+  async list(@Param('id') id: string, @Query() query: unknown, @Req() request: SessionRequest) {
     rejectQuery(query);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
@@ -93,14 +51,14 @@ export class WatchlistController {
     @Param('id') id: string,
     @Body() body: unknown,
     @Query() query: unknown,
-    @Req() request: RoomRequest,
+    @Req() request: SessionRequest,
   ) {
     assertAllowedBrowserOrigin(request);
     rejectQuery(query);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.watchlist.add(roomId(id, 'Room identifier'), user.id, createWatchlistInput(body));
+    return this.watchlist.add(roomId(id, 'Room identifier'), user.id, parseMediaSourceInput(body));
   }
 
   @Delete(':id/watchlist/:itemId')
@@ -110,7 +68,7 @@ export class WatchlistController {
     @Param('itemId') itemId: string,
     @Body() body: unknown,
     @Query() query: unknown,
-    @Req() request: RoomRequest,
+    @Req() request: SessionRequest,
   ) {
     assertAllowedBrowserOrigin(request);
     rejectQuery(query);

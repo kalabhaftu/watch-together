@@ -1,0 +1,88 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
+
+export class ProxyBodyTooLargeError extends Error {}
+export class ProxyInvalidJsonError extends Error {}
+
+export function proxyJson(body: unknown, status = 200, additionalHeaders?: HeadersInit): NextResponse {
+  const headers = new Headers({ 'Cache-Control': 'no-store', Vary: 'Cookie' });
+  new Headers(additionalHeaders).forEach((value, key) => headers.set(key, value));
+  return NextResponse.json(body, {
+    status,
+    headers,
+  });
+}
+
+export function readSessionCookie(request: NextRequest): string | null {
+  const header = request.headers.get('cookie');
+  if (!header) return null;
+  const selected = header
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => {
+      const separator = part.indexOf('=');
+      return separator > 0 && SESSION_COOKIE_NAMES.has(part.slice(0, separator));
+    });
+  return selected.length ? selected.join('; ') : null;
+}
+
+export async function readLimitedJson(request: NextRequest, maxBytes = 16 * 1024): Promise<unknown> {
+  const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+  if (contentType !== 'application/json' || !request.body) throw new ProxyInvalidJsonError();
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new ProxyBodyTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    throw new ProxyInvalidJsonError();
+  }
+}
+
+export function buildApiUrl(path: string): URL | null {
+  const baseValue = process.env.API_URL || 'http://127.0.0.1:3001';
+  try {
+    const base = new URL(baseValue);
+    if (
+      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
+      base.username || base.password || base.search || base.hash
+    ) return null;
+    return new URL(path, base);
+  } catch {
+    return null;
+  }
+}
+
+export function isSameOriginWrite(request: NextRequest): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin || request.headers.get('sec-fetch-site') === 'cross-site') return false;
+  try {
+    const parsed = new URL(origin);
+    return origin === parsed.origin && parsed.origin === request.nextUrl.origin;
+  } catch {
+    return false;
+  }
+}

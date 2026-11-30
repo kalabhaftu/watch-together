@@ -17,6 +17,8 @@ import {
   ScryptCapacityError,
   verifyPassword,
 } from './crypto.js';
+import { isUniqueViolation } from './database-errors.js';
+import { normalizeDisplayName, normalizeUsername } from './profile-validation.js';
 import { AuthRateLimiter } from './rate-limiter.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,10 +58,6 @@ export type RegistrationInput = {
 
 export type LoginInput = { email: string; password: string };
 
-export type UpdateProfileInput = { username?: string; displayName?: string };
-export type UpdateSettingsInput = { showPresenceToFriends?: boolean; customStatus?: string | null };
-export type UserSettings = { showPresenceToFriends: boolean; customStatus: string | null };
-
 export type UserProfile = {
   username: string;
   displayName: string;
@@ -81,22 +79,6 @@ function normalizeEmail(value: string): string {
     throw new BadRequestException('Enter a valid email address.');
   }
   return email;
-}
-
-function normalizeUsername(value: string): string {
-  const username = value.trim().toLowerCase();
-  if (!USERNAME_PATTERN.test(username)) {
-    throw new BadRequestException('Username must be 3–24 characters using letters, numbers, and underscores.');
-  }
-  return username;
-}
-
-function normalizeDisplayName(value: string): string {
-  const displayName = value.trim();
-  if (displayName.length < 1 || displayName.length > 50 || Buffer.byteLength(displayName, 'utf8') > 200) {
-    throw new BadRequestException('Display name must be 1–50 characters.');
-  }
-  return displayName;
 }
 
 function validatePassword(password: string): void {
@@ -127,13 +109,6 @@ function canonicalWebUrl(value: string | undefined): URL | null {
   } catch {
     return null;
   }
-}
-
-function isUniqueViolation(error: unknown, constraint: string): boolean {
-  if (typeof error !== 'object' || error === null || !('code' in error) || !('constraint' in error)) {
-    return false;
-  }
-  return error.code === '23505' && error.constraint === constraint;
 }
 
 function safeEmailFailure(error: unknown): EmailDeliveryFailure {
@@ -394,64 +369,6 @@ export class AuthService {
 
     if (!result) throw new UnauthorizedException('Authentication required.');
     return this.getPublicUserWith(this.database.db, result.userId);
-  }
-
-  async updateProfile(
-    sessionToken: string | null,
-    input: UpdateProfileInput,
-  ): Promise<PublicUser> {
-    const currentUser = await this.currentUser(sessionToken);
-    this.rateLimiter.consume('profile-update', currentUser.id, 20, 60 * 60 * 1_000);
-
-    const changes = {
-      ...(input.username === undefined ? {} : { username: normalizeUsername(input.username) }),
-      ...(input.displayName === undefined ? {} : { displayName: normalizeDisplayName(input.displayName) }),
-    };
-    if (!Object.keys(changes).length) throw new BadRequestException('Provide a username or display name to update.');
-
-    try {
-      await this.database.db
-        .update(profiles)
-        .set({ ...changes, updatedAt: new Date() })
-        .where(eq(profiles.userId, currentUser.id));
-    } catch (error) {
-      if (isUniqueViolation(error, 'profiles_username_lower_unique')) {
-        throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable.' });
-      }
-      throw error;
-    }
-
-    return this.getPublicUserWith(this.database.db, currentUser.id);
-  }
-
-  async settings(sessionToken: string | null): Promise<UserSettings> {
-    const currentUser = await this.currentUser(sessionToken);
-    const [profile] = await this.database.db
-      .select({ showPresenceToFriends: profiles.showPresenceToFriends, customStatus: profiles.customStatus })
-      .from(profiles)
-      .where(eq(profiles.userId, currentUser.id))
-      .limit(1);
-    return {
-      showPresenceToFriends: profile?.showPresenceToFriends ?? true,
-      customStatus: profile?.customStatus ?? null,
-    };
-  }
-
-  async updateSettings(
-    sessionToken: string | null,
-    input: UpdateSettingsInput,
-  ): Promise<UserSettings> {
-    const currentUser = await this.currentUser(sessionToken);
-    this.rateLimiter.consume('settings-update', currentUser.id, 20, 60 * 60 * 1_000);
-    const [profile] = await this.database.db
-      .update(profiles)
-      .set({ ...input, updatedAt: new Date() })
-      .where(eq(profiles.userId, currentUser.id))
-      .returning({ showPresenceToFriends: profiles.showPresenceToFriends, customStatus: profiles.customStatus });
-    return {
-      showPresenceToFriends: profile?.showPresenceToFriends ?? true,
-      customStatus: profile?.customStatus ?? null,
-    };
   }
 
   getSessionCookieName(): string {

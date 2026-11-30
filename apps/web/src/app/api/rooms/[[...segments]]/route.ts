@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { playbackResponse, queueItem, queueResponse } from '../playback-proxy';
+import { buildApiUrl, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
+import { dateField, ID_PATTERN, isRecord, safeMediaUrl, stringField } from '../room-proxy-utils';
 import {
   matchWatchlistRoute,
   parseWatchlistCreateBody,
@@ -10,9 +13,6 @@ import {
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
-const MAX_BODY_BYTES = 16 * 1024;
-const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 type SummaryRoom = {
@@ -31,214 +31,6 @@ type RoomMember = {
   role: string;
   joinedAt: string;
 };
-
-type PlaybackSnapshot = {
-  roomId: string;
-  revision: number;
-  sourceUrl: string | null;
-  title: string | null;
-  positionMs: number;
-  isPlaying: boolean;
-  playbackRate: number;
-  loop: boolean;
-  currentQueueItemId: string | null;
-  updatedAt: string;
-};
-
-type QueueItem = {
-  id: string;
-  roomId: string;
-  sourceUrl: string;
-  title: string;
-  position: number;
-  addedAt: string;
-  addedByUserId: string;
-};
-
-class BodyTooLargeError extends Error {}
-class InvalidJsonError extends Error {}
-
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, {
-    status,
-    headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' },
-  });
-}
-
-function readSessionCookie(request: NextRequest): string | null {
-  const header = request.headers.get('cookie');
-  if (!header) return null;
-  const selected = header
-    .split(';')
-    .map((part) => part.trim())
-    .filter((part) => {
-      const separator = part.indexOf('=');
-      return separator > 0 && SESSION_COOKIE_NAMES.has(part.slice(0, separator));
-    });
-  return selected.length ? selected.join('; ') : null;
-}
-
-async function readLimitedJson(request: NextRequest): Promise<unknown> {
-  const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
-  if (contentType !== 'application/json') throw new InvalidJsonError();
-  if (!request.body) throw new InvalidJsonError();
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_BODY_BYTES) {
-        await reader.cancel();
-        throw new BodyTooLargeError();
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
-  } catch {
-    throw new InvalidJsonError();
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function stringField(value: Record<string, unknown>, field: string, maxLength = 256): string | null {
-  const fieldValue = value[field];
-  return typeof fieldValue === 'string' && fieldValue.length > 0 && fieldValue.length <= maxLength
-    ? fieldValue
-    : null;
-}
-
-function titleField(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length === 0) return null;
-  if (Array.from(value).length > 120 || new TextEncoder().encode(value).byteLength > 480) return null;
-  return value;
-}
-
-function dateField(value: Record<string, unknown>, field: string): string | null {
-  const result = stringField(value, field, 40);
-  return result && Number.isFinite(Date.parse(result)) ? result : null;
-}
-
-function safeMediaUrl(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length > 2_048) return null;
-  try {
-    const url = new URL(value);
-    if (url.username || url.password) return null;
-    if (url.protocol === 'https:' && url.hostname) return url.toString();
-    const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
-    if (
-      process.env.NODE_ENV === 'development' &&
-      url.protocol === 'http:' &&
-      localHosts.has(url.hostname)
-    ) {
-      return url.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function playbackSnapshot(value: unknown, expectedRoomId: string): PlaybackSnapshot | null {
-  if (!isRecord(value)) return null;
-  const roomId = stringField(value, 'roomId', 36);
-  const revision = value.revision;
-  const sourceUrl = value.sourceUrl === null ? null : safeMediaUrl(value.sourceUrl);
-  const title = value.title === null ? null : titleField(value.title);
-  const positionMs = value.positionMs;
-  const isPlaying = value.isPlaying;
-  const playbackRate = value.playbackRate;
-  const loop = value.loop;
-  const currentQueueItemId = value.currentQueueItemId;
-  const updatedAt = dateField(value, 'updatedAt');
-
-  if (
-    !roomId || !ID_PATTERN.test(roomId) || roomId !== expectedRoomId ||
-    typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0 ||
-    (value.sourceUrl !== null && sourceUrl === null) ||
-    (value.title !== null && !title) ||
-    typeof positionMs !== 'number' || !Number.isSafeInteger(positionMs) || positionMs < 0 || positionMs > 7 * 24 * 60 * 60 * 1_000 ||
-    typeof isPlaying !== 'boolean' ||
-    typeof playbackRate !== 'number' || !Number.isFinite(playbackRate) || playbackRate < 0.25 || playbackRate > 2 ||
-    typeof loop !== 'boolean' ||
-    (currentQueueItemId !== null && (typeof currentQueueItemId !== 'string' || !ID_PATTERN.test(currentQueueItemId))) ||
-    !updatedAt
-  ) {
-    return null;
-  }
-  return {
-    roomId,
-    revision,
-    sourceUrl,
-    title,
-    positionMs,
-    isPlaying,
-    playbackRate,
-    loop,
-    currentQueueItemId,
-    updatedAt,
-  };
-}
-
-function playbackResponse(value: unknown, expectedRoomId: string) {
-  if (!isRecord(value)) return null;
-  const serverTime = dateField(value, 'serverTime');
-  const playback = value.playback === null ? null : playbackSnapshot(value.playback, expectedRoomId);
-  if (!serverTime || (value.playback !== null && !playback)) return null;
-  return { playback, serverTime };
-}
-
-function queueItem(value: unknown, expectedRoomId: string): QueueItem | null {
-  if (!isRecord(value)) return null;
-  const id = stringField(value, 'id', 36);
-  const roomId = stringField(value, 'roomId', 36);
-  const sourceUrl = safeMediaUrl(value.sourceUrl);
-  const title = titleField(value.title);
-  const position = value.position;
-  const addedAt = dateField(value, 'addedAt');
-  const addedByUserId = stringField(value, 'addedByUserId', 36);
-  if (
-    !id || !ID_PATTERN.test(id) || !roomId || roomId !== expectedRoomId || !ID_PATTERN.test(roomId) ||
-    !sourceUrl || !title || typeof position !== 'number' || !Number.isSafeInteger(position) || position < 0 ||
-    !addedAt || !addedByUserId || !ID_PATTERN.test(addedByUserId)
-  ) {
-    return null;
-  }
-  return { id, roomId, sourceUrl, title, position, addedAt, addedByUserId };
-}
-
-function queueResponse(value: unknown, expectedRoomId: string) {
-  if (!isRecord(value) || !Array.isArray(value.items) || value.items.length > 100) return null;
-  const revision = value.revision;
-  const currentQueueItemId = value.currentQueueItemId;
-  if (
-    typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0 ||
-    (currentQueueItemId !== null && (typeof currentQueueItemId !== 'string' || !ID_PATTERN.test(currentQueueItemId)))
-  ) {
-    return null;
-  }
-  const items = value.items.map((item) => queueItem(item, expectedRoomId));
-  return items.every((item): item is QueueItem => item !== null)
-    ? { items, revision, currentQueueItemId }
-    : null;
-}
 
 function roomSummary(value: unknown): SummaryRoom | null {
   if (!isRecord(value)) return null;
@@ -417,20 +209,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
   }
 
-  const baseValue = process.env.API_URL || 'http://127.0.0.1:3001';
-  let endpoint: URL;
-  try {
-    const base = new URL(baseValue);
-    if (
-      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username || base.password || base.search || base.hash
-    ) {
-      throw new Error('Invalid API URL');
-    }
-    endpoint = new URL(route.path, base);
-  } catch {
-    return genericError(503);
-  }
+  const endpoint = buildApiUrl(route.path);
+  if (!endpoint) return genericError(503);
 
   if (route.kind === 'chat-list') {
     const query = request.nextUrl.searchParams;
@@ -468,7 +248,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     try {
       value = await readLimitedJson(request);
     } catch (error) {
-      if (error instanceof BodyTooLargeError) return genericError(413);
+      if (error instanceof ProxyBodyTooLargeError) return genericError(413);
       return json({ message: 'Send valid room information as JSON.' }, 400);
     }
     if (!isRecord(value)) return json({ message: 'Send valid room information as JSON.' }, 400);

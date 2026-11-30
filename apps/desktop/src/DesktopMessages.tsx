@@ -1,22 +1,16 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DesktopBlockedAccounts, type BlockedAccount } from './DesktopBlockedAccounts';
+import { DesktopDirectThread, formatDirectMessageTime, type DirectMessageEntry, type DirectMessagePerson } from './DesktopDirectThread';
 
-type Person = { id: string; username: string; displayName: string };
+type Person = DirectMessagePerson;
 type Friend = Person & { statusText: string | null };
-type BlockedAccount = { userId: string; username: string; displayName: string; blockedAt: string };
 type DirectMessageSummary = {
   id: string;
   peer: Person;
   lastMessage: null | { id: string; senderId: string; content: string; createdAt: string; sequence: number };
 };
-type DirectMessage = {
-  id: string;
-  conversationId: string;
-  sequence: number;
-  sender: { userId: string; username: string; displayName: string };
-  content: string;
-  createdAt: string;
-};
+type DirectMessage = DirectMessageEntry;
 type MessagePage = { messages: DirectMessage[]; nextCursor: string | null; latestCursor: string };
 type WorkspaceState = 'loading' | 'ready' | 'unavailable';
 
@@ -34,13 +28,6 @@ function mergeMessages(current: DirectMessage[], incoming: DirectMessage[]): Dir
     bySequence.set(message.sequence, message);
   }
   return changed ? [...bySequence.values()].sort((left, right) => left.sequence - right.sequence) : current;
-}
-
-function timeLabel(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? 'Unknown time'
-    : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
 function readableError(error: unknown): string {
@@ -462,7 +449,7 @@ export function DesktopMessages() {
                     ) : null}
                     <span className="desktop-conversation-preview">{conversation.lastMessage?.content ?? 'No messages yet'}</span>
                   </span>
-                  {conversation.lastMessage ? <time dateTime={conversation.lastMessage.createdAt}>{timeLabel(conversation.lastMessage.createdAt)}</time> : null}
+                  {conversation.lastMessage ? <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time> : null}
                 </button>
               </li>
             ))}
@@ -470,74 +457,40 @@ export function DesktopMessages() {
         ) : (
           <div className="desktop-message-empty"><p>No conversations yet.</p><span>Choose a friend above to start one.</span></div>
         )}
-        <section className="desktop-blocked-section" aria-labelledby="desktop-blocked-title">
-          <div className="desktop-conversation-list-heading"><h3 id="desktop-blocked-title">Blocked accounts</h3><span>{blocks.length}</span></div>
-          <p className="desktop-blocked-description">Blocked accounts cannot message you or see your presence and shared-room chat. They remain in any rooms you share.</p>
-          {blocks.length ? (
-            <ul className="desktop-blocked-list">
-              {blocks.map((account) => (
-                <li key={account.userId}>
-                  <span className="desktop-blocked-account"><strong>{account.displayName}</strong><small>@{account.username}</small></span>
-                  <button className="text-button" type="button" onClick={() => void unblockAccount(account)} disabled={blockActionId !== null}>
-                    {blockActionId === account.userId ? 'Unblocking…' : 'Unblock'}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="desktop-blocked-empty">No blocked accounts.</p>}
-        </section>
+        <DesktopBlockedAccounts
+          accounts={blocks}
+          actionId={blockActionId}
+          onUnblock={(account) => void unblockAccount(account)}
+        />
       </aside>
 
-      <section className="desktop-direct-thread" aria-label={selectedConversation ? `Conversation with ${selectedConversation.peer.displayName}` : 'Direct message thread'}>
-        {selectedConversation ? (
-          <>
-            <header className="desktop-direct-thread-heading">
-              <div><h2>{selectedConversation.peer.displayName}</h2><p>@{selectedConversation.peer.username} · Direct messages are available to mutual friends.</p></div>
-              <button className="quiet-danger-button desktop-thread-block" type="button" onClick={() => void blockAccount(selectedConversation.peer)} disabled={blockActionId !== null}>
-                {blockActionId === selectedConversation.peer.id ? 'Blocking…' : 'Block account'}
-              </button>
-              <span className={`dm-sync-state${syncing ? ' is-syncing' : ''}`} role="status" aria-live="polite">
-                {loadingMessages ? 'Loading' : syncing ? 'Refreshing' : lastUpdated ? `Updated ${timeLabel(lastUpdated)}` : 'Waiting'}
-              </span>
-            </header>
-            {historyUnavailable ? <button className="text-button desktop-dm-load-older" type="button" onClick={() => setThreadReload((value) => value + 1)}>Try loading conversation again</button> : null}
-            {olderCursor ? <button className="text-button desktop-dm-load-older" type="button" onClick={() => void loadOlder()} disabled={loadingOlder || syncing}>{loadingOlder ? 'Loading earlier…' : 'Load earlier messages'}</button> : null}
-            <div className="desktop-dm-history" ref={messageListRef} role="log" aria-live="polite" aria-relevant="additions" aria-busy={loadingMessages} aria-label="Direct messages">
-              {loadingMessages ? <p className="desktop-message-state">Loading conversation…</p> : null}
-              {!loadingMessages && messages.length === 0 ? <p className="desktop-message-state">No messages yet. Say hello.</p> : null}
-              {messages.map((entry) => (
-                <article className={`desktop-dm-message${entry.sender.userId === selectedConversation.peer.id ? '' : ' is-mine'}`} key={entry.id}>
-                  <div className="desktop-dm-message-meta">
-                    <strong>{entry.sender.userId === selectedConversation.peer.id ? entry.sender.displayName : 'You'}</strong>
-                    <time dateTime={entry.createdAt}>{timeLabel(entry.createdAt)}</time>
-                  </div>
-                  <p>{entry.content}</p>
-                </article>
-              ))}
-            </div>
-            {newMessages ? <button className="text-button desktop-dm-jump" type="button" onClick={() => {
-              const element = messageListRef.current;
-              if (element) element.scrollTop = element.scrollHeight;
-              setNewMessages(false);
-            }}>Jump to latest messages</button> : null}
-            <form className="desktop-dm-compose" onSubmit={(event) => void sendMessage(event)}>
-              <label className="sr-only" htmlFor="desktop-direct-message-draft">Message</label>
-              <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => setDraft(Array.from(event.currentTarget.value).slice(0, 2_000).join(''))} maxLength={4_000} rows={3} placeholder={`Message @${selectedConversation.peer.username}`} disabled={sending} />
-              <div className="desktop-dm-compose-footer">
-                <span>{Array.from(draft).length}/2,000 · plain text</span>
-                <button className="primary-button" type="submit" disabled={!isValidDraft || sending || loadingMessages}>{sending ? 'Sending…' : 'Send'}</button>
-              </div>
-            </form>
-          </>
-        ) : (
-          <div className="desktop-message-empty desktop-message-prompt">
-            <span className="message-empty-mark" aria-hidden="true">✉</span>
-            <h2>Your conversations</h2>
-            <p>Select a conversation or choose a friend to start a private chat.</p>
-          </div>
-        )}
-        {threadFeedback ? <p className="desktop-dm-feedback" role="status" aria-live="polite">{threadFeedback}</p> : null}
-      </section>
+      <DesktopDirectThread
+        conversation={selectedConversation}
+        messages={messages}
+        draft={draft}
+        feedback={threadFeedback}
+        loadingMessages={loadingMessages}
+        loadingOlder={loadingOlder}
+        historyUnavailable={historyUnavailable}
+        olderCursor={olderCursor}
+        newMessages={newMessages}
+        syncing={syncing}
+        lastUpdated={lastUpdated}
+        sending={sending}
+        isValidDraft={isValidDraft}
+        blockActionId={blockActionId}
+        messageListRef={messageListRef}
+        onRetryHistory={() => setThreadReload((value) => value + 1)}
+        onLoadOlder={() => void loadOlder()}
+        onJumpToLatest={() => {
+          const element = messageListRef.current;
+          if (element) element.scrollTop = element.scrollHeight;
+          setNewMessages(false);
+        }}
+        onDraftChange={(value) => setDraft(Array.from(value).slice(0, 2_000).join(''))}
+        onSend={(event) => void sendMessage(event)}
+        onBlock={(account) => void blockAccount(account)}
+      />
     </div>
   );
 }

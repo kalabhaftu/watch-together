@@ -1,0 +1,34 @@
+export type AuthMode = 'login' | 'register';
+export type ApiStatus = 'unconfigured' | 'checking' | 'ready' | 'unavailable';
+
+export type RoomSummary = {
+  id: string;
+  name: string;
+  ownerId: string;
+  createdAt: string;
+  memberCount: number;
+  role: 'owner' | 'member';
+};
+
+export type RoomMember = {
+  userId: string;
+  username: string;
+  displayName: string;
+  role: 'owner' | 'member';
+  joinedAt: string;
+};
+
+export type RoomDetail = RoomSummary & { members: RoomMember[] };
+export type Invite = { id: string; expiresAt: string; maxUses: number; uses: number; inviteUrl: string };
+
+export type DesktopAction =
+  | 'login'
+  | 'register'
+  | 'logout'
+  | 'configure-api'
+  | 'save-profile'
+  | 'create-room'
+  | 'join-room'
+  | 'invite'
+  | 'leave-room'
+  | null;
