@@ -30,6 +30,11 @@
 .playback-seek { width: 100%; accent-color: var(--watch-color-text-primary); }
 .playback-clock { color: var(--watch-color-text-muted); font-variant-numeric: tabular-nums; font-size: 9px; white-space: nowrap; }
 .playback-controls select { min-height: 36px; padding: 0 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font: inherit; font-size: 10px; }
+.playback-quality-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.playback-quality-control label { color: var(--watch-color-text-muted); font-size: 10px; }
+.playback-quality-control select { min-height: 36px; max-width: 100%; padding: 0 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font: inherit; font-size: 10px; }
+.playback-quality-control .field-hint { flex: 1 1 100%; }
+.playback-quality-note { margin: 0; color: var(--watch-color-text-muted); font-size: 10px; }
 .loop-control { display: inline-flex; align-items: center; gap: 6px; color: var(--watch-color-text-secondary); font-size: 10px; white-space: nowrap; }
 .loop-control input { accent-color: var(--watch-color-text-primary); }
 .playback-controls :disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }

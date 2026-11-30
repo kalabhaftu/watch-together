@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../rooms-client';
+import { PlaybackQualityControl } from './playback-quality-control';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
 
 type PlaybackPlayerViewProps = {
@@ -60,7 +61,7 @@ export function PlaybackPlayerView({
   const playbackActive = Boolean(playback?.sourceUrl);
   const hlsMediaSource = Boolean(playback?.sourceUrl && isHlsMediaSourceUrl(playback.sourceUrl));
 
-  useHlsMediaSource({
+  const hlsQuality = useHlsMediaSource({
     sourceUrl: playback?.sourceUrl ?? null,
     enabled: localSourceLoaded,
     videoRef,
@@ -184,6 +185,16 @@ export function PlaybackPlayerView({
           Repeat
         </label>
       </div>
+
+      <PlaybackQualityControl
+        roomId={roomId}
+        isHlsMediaSource={hlsMediaSource}
+        enabled={localSourceLoaded}
+        qualityLevels={hlsQuality.qualityLevels}
+        qualityMode={hlsQuality.qualityMode}
+        qualitySupport={hlsQuality.qualitySupport}
+        onQualityModeChange={hlsQuality.setQualityMode}
+      />
     </div>
   );
 }
