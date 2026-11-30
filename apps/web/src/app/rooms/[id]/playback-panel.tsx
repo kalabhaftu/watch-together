@@ -14,7 +14,7 @@ import {
   type RoomQueue,
 } from '../../rooms-client';
 
-type ConnectionState = 'connecting' | 'connected' | 'reconnecting';
+type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'paused' | 'fallback';
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 type Command =
   | { command: 'load'; sourceUrl: string; title: string }
@@ -97,6 +97,10 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
   const serverOffsetRef = useRef(0);
   const selectedItemRef = useRef('');
   const eventSourceRef = useRef<EventSource | null>(null);
+  const streamDisabledRef = useRef(false);
+  const openStreamRef = useRef<() => void>(() => {});
+  const refreshInFlightRef = useRef(false);
+  const refreshPendingRef = useRef(false);
   const localMediaPermissionRef = useRef<string | null>(null);
   const sharedSourceRef = useRef<string | null>(null);
   const lastTimeDisplayRef = useRef(0);
@@ -167,28 +171,53 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
   }, [acceptQueue, roomId]);
 
   const refresh = useCallback(async () => {
-    setMessage('');
-    const results = await Promise.allSettled([loadPlayback(), loadQueue()]);
-    const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
-    const failure = failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 401)
-      ?? failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 404)
-      ?? failures[0];
-    if (failure) {
-      if (failure.reason instanceof RoomRequestError && failure.reason.status === 401) {
-        eventSourceRef.current?.close();
-        eventSourceRef.current = null;
-        setLoadState('signed-out');
-        return;
-      }
-      if (failure.reason instanceof RoomRequestError && failure.reason.status === 404) {
-        eventSourceRef.current?.close();
-        eventSourceRef.current = null;
-      }
-      setLoadState('unavailable');
-      setMessage(messageFor(failure.reason, 'Could not load room playback.'));
+    if (streamDisabledRef.current) return;
+    if (refreshInFlightRef.current) {
+      refreshPendingRef.current = true;
       return;
     }
-    setLoadState('ready');
+    refreshInFlightRef.current = true;
+    setMessage('');
+    try {
+      const results = await Promise.allSettled([loadPlayback(), loadQueue()]);
+      if (streamDisabledRef.current) return;
+      const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+      const failure = failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 401)
+        ?? failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 404)
+        ?? failures[0];
+      if (failure) {
+        if (failure.reason instanceof RoomRequestError && failure.reason.status === 401) {
+          streamDisabledRef.current = true;
+          refreshPendingRef.current = false;
+          eventSourceRef.current?.close();
+          eventSourceRef.current = null;
+          setLoadState('signed-out');
+          return;
+        }
+        if (failure.reason instanceof RoomRequestError && failure.reason.status === 404) {
+          streamDisabledRef.current = true;
+          refreshPendingRef.current = false;
+          eventSourceRef.current?.close();
+          eventSourceRef.current = null;
+          setLoadState('no-access');
+          setMessage('Your access to this room has ended.');
+          return;
+        }
+        setLoadState('unavailable');
+        setMessage(messageFor(failure.reason, 'Could not load room playback.'));
+        return;
+      }
+      setLoadState('ready');
+      openStreamRef.current();
+    } finally {
+      refreshInFlightRef.current = false;
+      if (refreshPendingRef.current && !streamDisabledRef.current) {
+        refreshPendingRef.current = false;
+        queueMicrotask(() => { void refresh(); });
+      } else {
+        refreshPendingRef.current = false;
+      }
+    }
   }, [loadPlayback, loadQueue]);
 
   useEffect(() => {
@@ -198,40 +227,83 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
       return;
     }
     void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 30_000);
-    const events = new EventSource(`/api/rooms/${encodeURIComponent(roomId)}/playback/events`, { withCredentials: true });
-    eventSourceRef.current = events;
-    let connectedOnce = false;
-    events.onopen = () => {
-      const reconnecting = connectedOnce;
-      connectedOnce = true;
-      setConnection('connected');
-      if (reconnecting) void refresh();
+    let disposed = false;
+    let events: EventSource | null = null;
+
+    const closeEvents = () => {
+      const current = eventSourceRef.current;
+      events = null;
+      current?.close();
+      if (eventSourceRef.current === current) eventSourceRef.current = null;
     };
-    events.onerror = () => setConnection('reconnecting');
-    events.addEventListener('snapshot', (event) => {
-      const payload = readEventData(event);
-      const parsed = readPlaybackResponse(payload, roomId);
-      if (parsed) acceptPlayback(parsed);
-    });
-    events.addEventListener('queue', (event) => {
-      const parsed = readRoomQueue(readEventData(event), roomId);
-      if (parsed) acceptQueue(parsed);
-    });
-    events.addEventListener('heartbeat', (event) => {
-      const serverTime = serverTimeFromEvent(readEventData(event));
-      if (serverTime !== null) serverOffsetRef.current = serverTime - Date.now();
-    });
-    events.addEventListener('access-revoked', () => {
-      events.close();
-      if (eventSourceRef.current === events) eventSourceRef.current = null;
-      setLoadState('no-access');
-      setMessage('Your access to this room has ended.');
-    });
+
+    const openEvents = () => {
+      if (disposed || streamDisabledRef.current || document.visibilityState !== 'visible' || eventSourceRef.current) return;
+      if (typeof EventSource === 'undefined') {
+        setConnection('fallback');
+        return;
+      }
+      try {
+        events = new EventSource(`/api/rooms/${encodeURIComponent(roomId)}/playback/events`, { withCredentials: true });
+      } catch {
+        setConnection('fallback');
+        return;
+      }
+      eventSourceRef.current = events;
+      const current = events;
+      current.onopen = () => {
+        if (disposed || eventSourceRef.current !== current) return;
+        setConnection('connected');
+      };
+      current.onerror = () => {
+        if (!disposed && eventSourceRef.current === current) setConnection('reconnecting');
+      };
+      current.addEventListener('snapshot', (event) => {
+        const payload = readEventData(event);
+        const parsed = readPlaybackResponse(payload, roomId);
+        if (parsed) acceptPlayback(parsed);
+      });
+      current.addEventListener('queue', (event) => {
+        const parsed = readRoomQueue(readEventData(event), roomId);
+        if (parsed) acceptQueue(parsed);
+      });
+      current.addEventListener('heartbeat', (event) => {
+        const serverTime = serverTimeFromEvent(readEventData(event));
+        if (serverTime !== null) serverOffsetRef.current = serverTime - Date.now();
+      });
+      current.addEventListener('access-revoked', () => {
+        if (eventSourceRef.current !== current) return;
+        streamDisabledRef.current = true;
+        refreshPendingRef.current = false;
+        closeEvents();
+        setLoadState('no-access');
+        setMessage('Your access to this room has ended.');
+      });
+    };
+
+    openStreamRef.current = openEvents;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        setConnection('connecting');
+        openEvents();
+        if (!streamDisabledRef.current) void refresh();
+      } else {
+        closeEvents();
+        setConnection('paused');
+      }
+    };
+
+    openEvents();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && !streamDisabledRef.current) void refresh();
+    }, 30_000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      disposed = true;
+      openStreamRef.current = () => {};
       window.clearInterval(timer);
-      events.close();
-      if (eventSourceRef.current === events) eventSourceRef.current = null;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      closeEvents();
     };
   }, [acceptPlayback, acceptQueue, refresh, roomId]);
 
@@ -266,9 +338,16 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
   }, [localSourceLoaded]);
 
   useEffect(() => {
-    const timer = window.setInterval(synchronizeLocalPlayer, 1_500);
-    synchronizeLocalPlayer();
-    return () => window.clearInterval(timer);
+    const syncWhenVisible = () => {
+      if (document.visibilityState === 'visible') synchronizeLocalPlayer();
+    };
+    const timer = window.setInterval(syncWhenVisible, 1_500);
+    syncWhenVisible();
+    document.addEventListener('visibilitychange', syncWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncWhenVisible);
+    };
   }, [synchronizeLocalPlayer, localSourceLoaded, playback?.revision, playback?.sourceUrl, playback?.isPlaying, playback?.positionMs, playback?.playbackRate, playback?.loop]);
 
   async function runCommand(command: Command) {
@@ -448,7 +527,15 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
 
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.sourceUrl);
-  const connectionLabel = connection === 'connected' ? 'Live sync connected' : connection === 'reconnecting' ? 'Reconnecting sync' : 'Connecting sync';
+  const connectionLabel = connection === 'connected'
+    ? 'Live sync connected'
+    : connection === 'reconnecting'
+      ? 'Reconnecting sync'
+      : connection === 'paused'
+        ? 'Sync paused while hidden'
+        : connection === 'fallback'
+          ? 'Periodic sync only'
+        : 'Connecting sync';
 
   if (loadState === 'loading') {
     return <section className="playback-panel"><p className="auth-status" role="status" aria-live="polite">Connecting to room playback…</p></section>;
@@ -476,7 +563,10 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
       <section className="playback-panel" aria-labelledby="playback-title">
         <div className="playback-section-heading"><h3 id="playback-title">Synchronized playback</h3><span className="sync-state">Unavailable</span></div>
         <p className="form-message" role="status">{message || 'Playback service is unavailable.'}</p>
-        <button className="button-secondary" type="button" onClick={() => void refresh()}>Try again</button>
+        <button className="button-secondary" type="button" onClick={() => {
+          streamDisabledRef.current = false;
+          void refresh();
+        }}>Try again</button>
       </section>
     );
   }

@@ -13,7 +13,7 @@ Statuses distinguish implemented source from runtime-verified behavior. PostgreS
 | Voice, video and screen sharing | Not started | Not started | Not started | Not started | Platform permissions required |
 | Media library and processing | Not started | Not started | Not started | Not started | No uploads, media workers, or storage integration |
 | Shared browser | Not started | Not started | Not started | Not started | Disabled until strong isolation, quotas and network controls exist |
-| Data saver and reconnection | Chat SSE with 60-second delta recovery and playback reconnect logic in source | Not connected | Not started | Message history is the recovery source; room event hub is process-local | Network behavior, multi-instance delivery and low-end device performance unverified |
+| Data saver and reconnection | Chat SSE with 60-second delta recovery; playback SSE and local drift checks pause while hidden and reconcile on return | Not connected | Not started | Message history is the recovery source; room event hub is process-local | Network behavior, multi-instance delivery and low-end device performance unverified |
 | Notifications and settings | Not started | API origin setting only | Not started | Not started | Desktop API origin is per-run; OS notifications are not implemented |
 | PostgreSQL readiness | Displayed through same-origin status route | Native liveness/readiness view in source | Not started | Readiness returns 503 when DB is missing/unreachable | Status paths implemented; database runtime unverified |
 | API liveness | Not applicable | Native client checks it in source | Not started | `GET /health/live` | Earlier API tests and loopback request passed; this only indicates process liveness |
