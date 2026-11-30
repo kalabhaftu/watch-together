@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   readInviteFromResponse,
   readRoomDetails,
+  readRoomPresence,
   roomRequest,
   RoomRequestError,
   type RoomDetails,
@@ -42,6 +43,8 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
+  const [memberPresence, setMemberPresence] = useState<Record<string, 'online' | 'offline'>>({});
+  const [presenceState, setPresenceState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   const loadRoom = useCallback(async () => {
     if (!UUID_PATTERN.test(roomId)) {
@@ -69,6 +72,38 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   }, [roomId]);
 
   useEffect(() => { void loadRoom(); }, [loadRoom]);
+
+  useEffect(() => {
+    if (state !== 'ready' || !UUID_PATTERN.test(roomId)) return;
+    let disposed = false;
+    let inFlight = false;
+    const refresh = async () => {
+      if (disposed || inFlight || document.visibilityState !== 'visible') return;
+      inFlight = true;
+      try {
+        const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/presence`, 'GET');
+        const members = readRoomPresence(result);
+        if (!members) throw new RoomRequestError('Presence returned an unexpected response.', 502);
+        if (!disposed) {
+          setMemberPresence(Object.fromEntries(members.map((member) => [member.id, member.presence.status])));
+          setPresenceState('ready');
+        }
+      } catch {
+        if (!disposed) setPresenceState((current) => current === 'ready' ? current : 'unavailable');
+      } finally {
+        inFlight = false;
+      }
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') void refresh(); };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30_000);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [roomId, state]);
 
   async function createInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -156,7 +191,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         <div className="room-section-heading">
           <div>
             <h3 id="members-title">Members</h3>
-            <p>People currently in this room.</p>
+            <p>{presenceState === 'ready' ? 'Room presence updates every 30 seconds.' : presenceState === 'unavailable' ? 'Live presence is unavailable right now.' : 'Checking who is here.'}</p>
           </div>
           <span className="member-count">{details.members.length} / {details.room.memberCount}</span>
         </div>
@@ -166,6 +201,10 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
               <span className="member-avatar" aria-hidden="true">{member.displayName.slice(0, 1).toUpperCase()}</span>
               <span className="member-copy"><strong>{member.displayName}</strong><span>@{member.username}</span></span>
               <span className="member-role">{member.role}</span>
+              <span className={`room-member-presence ${memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
+                <span className="badge-dot" aria-hidden="true" />
+                {memberPresence[member.userId] === 'online' ? 'Here' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
+              </span>
             </li>
           ))}
         </ul>

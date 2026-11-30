@@ -1,0 +1,80 @@
+import { NotFoundException, Injectable } from '@nestjs/common';
+import { and, asc, eq } from 'drizzle-orm';
+import { AuthRateLimiter } from '../auth/rate-limiter.js';
+import { DatabaseService } from '../database/database.service.js';
+import { profiles, roomMembers, rooms, userPresence, users } from '../database/schema.js';
+
+const PRESENCE_ONLINE_WINDOW_MS = 90_000;
+const HEARTBEATS_PER_USER_PER_MINUTE = 60;
+
+@Injectable()
+export class PresenceService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly rateLimiter: AuthRateLimiter,
+  ) {}
+
+  async heartbeat(userId: string, roomId: string | null): Promise<void> {
+    // Count every attempt, including invalid room IDs, before doing optional lookup work.
+    this.rateLimiter.consume('presence-heartbeat', userId, HEARTBEATS_PER_USER_PER_MINUTE, 60_000);
+    const db = this.database.db;
+    if (roomId) {
+      const [membership] = await db
+        .select({ userId: roomMembers.userId })
+        .from(roomMembers)
+        .innerJoin(rooms, eq(rooms.id, roomMembers.roomId))
+        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+        .limit(1);
+      if (!membership) throw new NotFoundException('Room could not be found.');
+    }
+
+    const now = new Date();
+    await db
+      .insert(userPresence)
+      .values({ userId, roomId, lastSeenAt: now })
+      .onConflictDoUpdate({
+        target: userPresence.userId,
+        set: { roomId, lastSeenAt: now },
+      });
+  }
+
+  async roomMembers(roomId: string, requestingUserId: string) {
+    const db = this.database.db;
+    const [membership] = await db
+      .select({ userId: roomMembers.userId })
+      .from(roomMembers)
+      .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, requestingUserId)))
+      .limit(1);
+    if (!membership) throw new NotFoundException('Room could not be found.');
+
+    const cutoff = new Date(Date.now() - PRESENCE_ONLINE_WINDOW_MS);
+    const members = await db
+      .select({
+        id: users.id,
+        username: profiles.username,
+        displayName: profiles.displayName,
+        lastSeenAt: userPresence.lastSeenAt,
+      })
+      .from(roomMembers)
+      .innerJoin(users, eq(users.id, roomMembers.userId))
+      .innerJoin(profiles, eq(profiles.userId, users.id))
+      .leftJoin(
+        userPresence,
+        and(eq(userPresence.userId, users.id), eq(userPresence.roomId, roomId)),
+      )
+      .where(eq(roomMembers.roomId, roomId))
+      .orderBy(asc(roomMembers.joinedAt), asc(users.id));
+
+    return {
+      members: members.map((member) => ({
+        id: member.id,
+        username: member.username,
+        displayName: member.displayName,
+        presence: {
+          status: member.lastSeenAt && member.lastSeenAt >= cutoff ? 'online' : 'offline',
+          lastSeenAt: member.lastSeenAt?.toISOString() ?? null,
+        },
+      })),
+    };
+  }
+}

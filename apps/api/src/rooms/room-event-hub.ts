@@ -4,7 +4,8 @@ import type { PlaybackSnapshot, QueueState } from './playback.service.js';
 
 export type RoomStreamEvent =
   | { event: 'snapshot'; sequence: number; revision: number; data: { playback: PlaybackSnapshot; serverTime: Date } }
-  | { event: 'queue'; sequence: number; revision: number; data: QueueState };
+  | { event: 'queue'; sequence: number; revision: number; data: QueueState }
+  | { event: 'messages'; sequence: number; revision: number; data: { latestMessageSequence: number } };
 
 type RoomStream = {
   events: Subject<RoomStreamEvent>;
@@ -12,10 +13,12 @@ type RoomStream = {
   sequence: number;
   latestPlaybackRevision: number;
   latestQueueRevision: number;
+  latestMessageSequence: number;
 };
 
 const MAX_TOTAL_STREAMS = 500;
-const MAX_STREAMS_PER_ROOM = 50;
+// Supports one playback and one chat SSE stream for each maximum-size room member.
+const MAX_STREAMS_PER_ROOM = 100;
 const MAX_STREAMS_PER_USER = 10;
 
 @Injectable()
@@ -47,6 +50,7 @@ export class RoomEventHub {
         sequence: 0,
         latestPlaybackRevision: 0,
         latestQueueRevision: 0,
+        latestMessageSequence: 0,
       };
       this.streams.set(roomId, stream);
     }
@@ -114,6 +118,19 @@ export class RoomEventHub {
       sequence: ++stream.sequence,
       revision: queue.revision,
       data: queue,
+    });
+  }
+
+  /** Publishes a transient wake-up; durable chat content remains in the message history endpoint. */
+  publishMessages(roomId: string, latestMessageSequence: number): void {
+    const stream = this.streams.get(roomId);
+    if (!stream || latestMessageSequence <= stream.latestMessageSequence) return;
+    stream.latestMessageSequence = latestMessageSequence;
+    stream.events.next({
+      event: 'messages',
+      sequence: ++stream.sequence,
+      revision: latestMessageSequence,
+      data: { latestMessageSequence },
     });
   }
 }

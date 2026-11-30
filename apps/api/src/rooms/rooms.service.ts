@@ -253,7 +253,7 @@ export class RoomsService {
       .limit(1);
     if (!precheckedMembership) throw new NotFoundException('Room not found.');
 
-    return this.database.db.transaction(async (tx) => {
+    const message = await this.database.db.transaction(async (tx) => {
       // The update is the first room lock: it serializes post order and conflicts with join/leave room locks.
       const [allocation] = await tx
         .update(rooms)
@@ -309,6 +309,8 @@ export class RoomsService {
 
       return { ...row, sender };
     });
+    this.events.publishMessages(roomId, message.sequence);
+    return message;
   }
 
   async listForUser(userId: string): Promise<RoomSummary[]> {

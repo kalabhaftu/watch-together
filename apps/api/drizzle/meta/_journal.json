@@ -43,6 +43,13 @@
       "when": 1796047900164,
       "tag": "0005_soft_jasper_sitwell",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796049594023,
+      "tag": "0006_faulty_switch",
+      "breakpoints": true
     }
   ]
 }

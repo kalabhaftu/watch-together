@@ -133,7 +133,7 @@ export function RoomDashboard() {
             ))}
           </ul>
         )}
-        <p className="fine-print">Open a room to manage its queue and shared playback. Room chat is still in development.</p>
+        <p className="fine-print">Rooms include plain-text chat and shared playback controls. Friends and room presence are in source; chat uses live wake-ups with periodic recovery, and browser/database behavior is not verified yet.</p>
       </section>
     </div>
   );

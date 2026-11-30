@@ -61,6 +61,10 @@ button:focus-visible, a:focus-visible {
   gap: 20px;
 }
 
+.app-nav { display: flex; align-items: center; gap: 18px; }
+.app-nav a { color: var(--watch-color-text-secondary); font-size: 12px; text-decoration: none; }
+.app-nav a:hover { color: var(--watch-color-text-primary); }
+
 .account-nav a, .auth-home-link {
   color: var(--watch-color-text-secondary);
   font-size: 12px;
@@ -455,6 +459,11 @@ h1 span { color: var(--watch-color-text-secondary); }
 .member-list li + li { border-top: 1px solid var(--watch-color-border); }
 .member-avatar { width: 32px; height: 32px; font-size: 11px; }
 .member-role { flex: 0 0 auto; color: var(--watch-color-text-muted); font-size: 10px; }
+.room-member-presence { display: inline-flex; min-width: 66px; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--watch-color-text-muted); font-size: 9px; }
+.room-member-presence .badge-dot { width: 6px; height: 6px; }
+.room-member-presence.friend-presence-online { color: var(--watch-color-success); }
+.room-member-presence.friend-presence-online .badge-dot { background: var(--watch-color-success); }
+.room-member-presence.friend-presence-offline .badge-dot { background: var(--watch-color-text-muted); }
 .room-invite-section { padding-top: 20px; border-top: 1px solid var(--watch-color-border); }
 .invite-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .invite-result { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); }
@@ -490,6 +499,47 @@ h1 span { color: var(--watch-color-text-secondary); }
 .room-leave-button { min-height: 42px; padding: 0 13px; border: 1px solid var(--watch-color-error); border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-error); cursor: pointer; font: inherit; font-size: 11px; }
 .room-leave-button:hover:not(:disabled) { background: color-mix(in srgb, var(--watch-color-error) 12%, transparent); }
 .room-leave-button:disabled { cursor: wait; opacity: var(--watch-state-disabled-opacity); }
+
+.friends-panel { display: grid; gap: 22px; }
+.friend-add-form { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); }
+.friend-add-form > label { color: var(--watch-color-text-primary); font-size: 12px; font-weight: 560; }
+.friend-add-form > p { margin: -3px 0 2px; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.friend-add-controls { display: flex; align-items: center; gap: 9px; }
+.friend-add-controls .button-primary { min-height: 40px; white-space: nowrap; }
+.friend-username-field { display: flex; min-width: 0; flex: 1; align-items: center; gap: 4px; padding: 0 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-surface); color: var(--watch-color-text-muted); }
+.friend-username-field:focus-within { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.friend-username-field input { width: 100%; min-width: 0; min-height: 40px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--watch-color-text-primary); font: inherit; font-size: 12px; }
+.friend-username-field input:focus { outline: 0; }
+.friend-add-form .field-hint { font-size: 9px; }
+.friend-section { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--watch-color-border); }
+.friend-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.friend-section-heading h2 { margin: 0; font-size: 15px; font-weight: 570; letter-spacing: -0.035em; }
+.friend-section-heading p { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.friend-count { display: grid; width: 25px; height: 25px; flex: 0 0 auto; place-items: center; border: 1px solid var(--watch-color-border); border-radius: 50%; color: var(--watch-color-text-secondary); font-size: 9px; }
+.text-action { border: 0; background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 10px; }
+.text-action:hover { color: var(--watch-color-text-primary); }
+.friend-search { display: grid; gap: 6px; color: var(--watch-color-text-muted); font-size: 10px; }
+.friend-search input { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: var(--watch-color-text-primary); font: inherit; font-size: 11px; }
+.friend-search input:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.friend-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.friend-row { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); }
+.friend-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 600; }
+.friend-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.friend-copy strong, .friend-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-copy strong { color: var(--watch-color-text-primary); font-size: 11px; font-weight: 560; }
+.friend-copy > span { color: var(--watch-color-text-muted); font-size: 9px; }
+.friend-presence { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--watch-color-text-muted); font-size: 9px; }
+.friend-presence .badge-dot { width: 6px; height: 6px; }
+.friend-presence-online { color: var(--watch-color-success); }
+.friend-presence-online .badge-dot { background: var(--watch-color-success); }
+.friend-presence-offline .badge-dot { background: var(--watch-color-text-muted); }
+.friend-row-action { min-height: 30px; padding: 0 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 9px; }
+.friend-row-action:hover:not(:disabled) { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+.friend-row-action:disabled { cursor: wait; opacity: var(--watch-state-disabled-opacity); }
+.request-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.friend-request-button { min-height: 30px; padding: 0 10px; font-size: 9px; }
+.friend-empty { margin: 0; padding: 12px; border: 1px dashed var(--watch-color-border); border-radius: var(--watch-radius-small); color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.6; }
+.friend-feedback { min-height: 16px; margin: -8px 0 0; color: var(--watch-color-text-secondary); font-size: 10px; line-height: 1.5; }
 
 .playback-panel { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-background); }
 .playback-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -555,11 +605,11 @@ h1 span { color: var(--watch-color-text-secondary); }
 }
 
 @media (max-width: 560px) {
-  .topbar { min-height: 72px; }
+  .topbar { min-height: 72px; flex-wrap: wrap; gap: 10px; padding: 12px 0; }
   .shell { padding: 0 20px; }
-  .account-nav { gap: 12px; }
+  .account-nav, .app-nav { gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .account-nav .account-create-link { min-height: 36px; padding: 0 10px; }
-  .account-nav a { font-size: 11px; }
+  .account-nav a, .app-nav a { font-size: 10px; }
   .home-grid { gap: 40px; padding: 64px 0; }
   h1 { margin-top: 24px; font-size: clamp(48px, 13vw, 66px); }
   .intro { font-size: 15px; }
@@ -577,6 +627,11 @@ h1 span { color: var(--watch-color-text-secondary); }
   .auth-footer { grid-column: 1; }
   .invite-options { grid-template-columns: 1fr; }
   .room-list-copy > span { max-width: 180px; }
+  .friend-row { gap: 7px; padding: 8px; }
+  .friend-avatar { width: 29px; height: 29px; font-size: 10px; }
+  .friend-presence { gap: 4px; font-size: 8px; }
+  .friend-row-action { padding: 0 6px; font-size: 8px; }
+  .room-member-presence { min-width: 50px; font-size: 8px; }
   .playback-panel { padding: 13px; }
   .room-chat { padding: 13px; }
   .room-chat > .room-section-heading { align-items: flex-start; }

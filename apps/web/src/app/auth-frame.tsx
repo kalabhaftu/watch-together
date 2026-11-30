@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { PresenceHeartbeat } from './presence-heartbeat';
 
 type AuthFrameProps = {
   eyebrow: string;
@@ -6,17 +8,25 @@ type AuthFrameProps = {
   description: string;
   children: ReactNode;
   footer?: ReactNode;
+  presence?: boolean;
+  roomId?: string;
 };
 
-export function AuthFrame({ eyebrow, title, description, children, footer }: AuthFrameProps) {
+export function AuthFrame({ eyebrow, title, description, children, footer, presence = false, roomId }: AuthFrameProps) {
   return (
     <main className="shell auth-shell">
+      {presence ? <PresenceHeartbeat roomId={roomId} /> : null}
       <header className="topbar">
         <a className="brand" href="/" aria-label="Watch home">
           <img src="/mark.svg" width="36" height="36" alt="" />
           <span>watch</span>
         </a>
-        <a className="auth-home-link" href="/">Back to home</a>
+        <nav className="app-nav" aria-label="Main navigation">
+          <Link href="/rooms">Rooms</Link>
+          <Link href="/friends">Friends</Link>
+          <Link href="/account">Account</Link>
+          <Link className="auth-home-link" href="/">Home</Link>
+        </nav>
       </header>
       <section className="auth-layout" aria-labelledby="auth-title">
         <div className="auth-intro">

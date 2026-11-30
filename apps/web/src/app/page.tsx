@@ -88,6 +88,7 @@ export default function HomePage() {
         </a>
         <nav className="account-nav" aria-label="Account actions">
           <a href="/rooms">Rooms</a>
+          <a href="/friends">Friends</a>
           <a href="/login">Sign in</a>
           <a className="account-create-link" href="/register">Create account</a>
         </nav>
@@ -101,7 +102,7 @@ export default function HomePage() {
             We’re building a private place to share a screen and spend time together, even when the connection is not perfect.
           </p>
           <p className="build-note">
-            Rooms, chat and synchronized playback are still in development. This page shows live service health while the web experience takes shape.
+            Source now includes private rooms, plain-text chat, shared playback, friends, and room presence. Database-backed behavior is still being verified.
           </p>
           <div className="platform-note" aria-label="Development order">
             <span className="platform-current">Web first</span>

@@ -385,6 +385,9 @@ export class PlaybackController {
       } else if (event.event === 'queue' && event.revision > queueRevision) {
         queueRevision = event.revision;
         writeEvent(event.event, event.data, event.sequence);
+      } else if (event.event === 'messages') {
+        // Chat is durable in the message API; this event only prompts clients to fetch the delta.
+        writeEvent(event.event, event.data, event.sequence);
       }
     }
     if (closed) return;

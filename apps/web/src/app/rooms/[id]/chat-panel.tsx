@@ -17,6 +17,7 @@ type ChatPage = { messages: ChatMessage[]; nextCursor: string | null; latestCurs
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PAGE_SIZE = 30;
+const FALLBACK_POLL_INTERVAL_MS = 60_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -86,15 +87,20 @@ export function ChatPanel({ roomId }: { roomId: string }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [message, setMessage] = useState('');
   const [signedOut, setSignedOut] = useState(false);
+  const [accessRevoked, setAccessRevoked] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [streamState, setStreamState] = useState<'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused'>('connecting');
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
   const atBottomRef = useRef(true);
   const initialPageRef = useRef(true);
   const latestCursorRef = useRef<string | null>(null);
   const signedOutRef = useRef(false);
+  const accessRevokedRef = useRef(false);
   const activeRef = useRef(true);
   const inFlightRef = useRef(false);
+  const pendingRefreshRef = useRef(false);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   const mergeMessages = useCallback((incoming: ChatMessage[], source: 'initial' | 'poll' | 'older' | 'send') => {
     const current = messagesRef.current;
@@ -114,7 +120,11 @@ export function ChatPanel({ roomId }: { roomId: string }) {
   }, []);
 
   const refresh = useCallback(async (initial = false) => {
-    if (inFlightRef.current || signedOutRef.current) return;
+    if (signedOutRef.current || accessRevokedRef.current) return;
+    if (inFlightRef.current) {
+      pendingRefreshRef.current = true;
+      return;
+    }
     inFlightRef.current = true;
     try {
       if (initialPageRef.current) {
@@ -159,23 +169,122 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       if (error instanceof RoomRequestError && error.status === 401) {
         signedOutRef.current = true;
         setSignedOut(true);
+        setConnected(false);
+        setStreamState('paused');
+        eventSourceRef.current?.close();
+        eventSourceRef.current = null;
         setMessage('Your sign-in expired.');
+      } else if (error instanceof RoomRequestError && error.status === 404) {
+        accessRevokedRef.current = true;
+        setAccessRevoked(true);
+        setConnected(false);
+        setStreamState('paused');
+        eventSourceRef.current?.close();
+        eventSourceRef.current = null;
+        setMessage('Your access to this room has ended.');
       } else {
         setMessage(error instanceof RoomRequestError ? error.message : 'Chat could not be reached.');
       }
     } finally {
       inFlightRef.current = false;
       if (activeRef.current && initial) setLoading(false);
+      if (activeRef.current && pendingRefreshRef.current && !signedOutRef.current && !accessRevokedRef.current) {
+        pendingRefreshRef.current = false;
+        queueMicrotask(() => { void refresh(); });
+      } else {
+        pendingRefreshRef.current = false;
+      }
     }
   }, [mergeMessages, roomId]);
 
   useEffect(() => {
     activeRef.current = true;
     void refresh(true);
-    const timer = window.setInterval(() => { void refresh(); }, 10_000);
+    let source: EventSource | null = null;
+    let disposed = false;
+
+    const closeStream = () => {
+      const stream = source ?? eventSourceRef.current;
+      source = null;
+      stream?.close();
+      if (eventSourceRef.current === stream) eventSourceRef.current = null;
+    };
+
+    const openStream = () => {
+      if (disposed || !activeRef.current || signedOutRef.current || accessRevokedRef.current) return;
+      if (document.visibilityState !== 'visible') {
+        setStreamState('paused');
+        return;
+      }
+      if (typeof EventSource === 'undefined') {
+        setStreamState('fallback');
+        return;
+      }
+      if (source) return;
+
+      setStreamState('connecting');
+      source = new EventSource(`/api/rooms/${encodeURIComponent(roomId)}/playback/events`, { withCredentials: true });
+      eventSourceRef.current = source;
+      const stream = source;
+      stream.onopen = () => {
+        if (disposed || source !== stream || signedOutRef.current || accessRevokedRef.current) return;
+        setStreamState('live');
+        // The database cursor is the recovery point; SSE event IDs are process-local.
+        void refresh();
+      };
+      stream.onerror = () => {
+        if (!disposed && source === stream && !signedOutRef.current && !accessRevokedRef.current) {
+          setStreamState('reconnecting');
+        }
+      };
+      stream.addEventListener('messages', (event) => {
+        if (disposed || source !== stream) return;
+        const data = (event as MessageEvent<string>).data;
+        if (typeof data !== 'string' || data.length > 256) return;
+        try {
+          const payload: unknown = JSON.parse(data);
+          if (
+            isRecord(payload) && typeof payload.latestMessageSequence === 'number' &&
+            Number.isSafeInteger(payload.latestMessageSequence) && payload.latestMessageSequence > 0
+          ) {
+            void refresh();
+          }
+        } catch {
+          // Ignore malformed transient notifications; the slow delta poll recovers messages.
+        }
+      });
+      stream.addEventListener('access-revoked', () => {
+        if (disposed || source !== stream) return;
+        accessRevokedRef.current = true;
+        setAccessRevoked(true);
+        setConnected(false);
+        setMessage('Your access to this room has ended.');
+        setStreamState('paused');
+        closeStream();
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        openStream();
+        void refresh();
+      } else {
+        closeStream();
+        setStreamState('paused');
+      }
+    };
+
+    openStream();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, FALLBACK_POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      disposed = true;
       activeRef.current = false;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      closeStream();
     };
   }, [refresh]);
 
@@ -208,7 +317,25 @@ export function ChatPanel({ roomId }: { roomId: string }) {
         }
       });
     } catch (error) {
-      setMessage(error instanceof RoomRequestError ? error.message : 'Older messages could not be loaded.');
+      if (error instanceof RoomRequestError && error.status === 401) {
+        signedOutRef.current = true;
+        setSignedOut(true);
+        setConnected(false);
+        setStreamState('paused');
+        eventSourceRef.current?.close();
+        eventSourceRef.current = null;
+        setMessage('Your sign-in expired.');
+      } else if (error instanceof RoomRequestError && error.status === 404) {
+        accessRevokedRef.current = true;
+        setAccessRevoked(true);
+        setConnected(false);
+        setStreamState('paused');
+        eventSourceRef.current?.close();
+        eventSourceRef.current = null;
+        setMessage('Your access to this room has ended.');
+      } else {
+        setMessage(error instanceof RoomRequestError ? error.message : 'Older messages could not be loaded.');
+      }
     } finally {
       setLoadingOlder(false);
     }
@@ -229,7 +356,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending) return;
+    if (!content || sending || signedOut || accessRevoked) return;
     setSending(true);
     setMessage('');
     try {
@@ -239,10 +366,25 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       mergeMessages([created], 'send');
       setDraft('');
       setConnected(true);
+      // The POST response has no opaque delta cursor, so reconcile it through message history.
+      void refresh();
     } catch (error) {
       if (error instanceof RoomRequestError && error.status === 401) {
+        signedOutRef.current = true;
         setSignedOut(true);
+        setConnected(false);
+        setStreamState('paused');
+        eventSourceRef.current?.close();
+        eventSourceRef.current = null;
         setMessage('Your sign-in expired.');
+      } else if (error instanceof RoomRequestError && error.status === 404) {
+        accessRevokedRef.current = true;
+        setAccessRevoked(true);
+        setConnected(false);
+        setStreamState('paused');
+        eventSourceRef.current?.close();
+        eventSourceRef.current = null;
+        setMessage('Your access to this room has ended.');
       } else {
         setMessage(error instanceof RoomRequestError ? error.message : 'Message could not be sent. Try again.');
       }
@@ -251,16 +393,30 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     }
   }
 
+  const connectionLabel = loading
+    ? 'Connecting'
+    : !connected
+    ? 'Offline'
+    : streamState === 'live'
+      ? 'Live updates'
+      : streamState === 'paused'
+        ? 'Paused'
+        : streamState === 'fallback'
+          ? 'Checking every minute'
+          : streamState === 'connecting'
+            ? 'Connecting'
+            : 'Reconnecting';
+
   return (
     <section className="room-chat" aria-labelledby="chat-title">
       <div className="room-section-heading">
         <div>
           <h3 id="chat-title">Room chat</h3>
-          <p>Private to room members. New messages refresh about every 10 seconds.</p>
+          <p>Private to room members. New messages arrive live, with a quiet history check each minute to catch missed events.</p>
         </div>
-        <span className={'chat-connection' + (connected ? ' chat-connected' : '')} role="status">
+        <span className={'chat-connection' + (connected && streamState === 'live' ? ' chat-connected' : '')} role="status">
           <span className="badge-dot" aria-hidden="true" />
-          {connected ? 'Polling' : 'Reconnecting'}
+          {connectionLabel}
         </span>
       </div>
 
@@ -302,7 +458,8 @@ export function ChatPanel({ roomId }: { roomId: string }) {
         <p className="form-message" role="status">
           {message}
           {signedOut ? <> <Link href={'/login?next=' + encodeURIComponent('/rooms/' + roomId)}>Sign in</Link></> : null}
-          {!connected && !signedOut ? <> <button className="text-button" type="button" onClick={() => void refresh()}>Retry</button></> : null}
+          {accessRevoked ? <> <Link href="/rooms">Back to rooms</Link></> : null}
+          {!connected && !signedOut && !accessRevoked ? <> <button className="text-button" type="button" onClick={() => void refresh()}>Retry</button></> : null}
         </p>
       ) : null}
 
@@ -315,11 +472,11 @@ export function ChatPanel({ roomId }: { roomId: string }) {
           placeholder="Message the room…"
           rows={2}
           maxLength={4_000}
-          disabled={sending || signedOut}
+          disabled={sending || signedOut || accessRevoked}
         />
         <div className="chat-compose-footer">
           <span className="field-hint">{Array.from(draft).length} / 2,000</span>
-          <button className="button-primary" type="submit" disabled={!draft.trim() || sending || signedOut}>
+          <button className="button-primary" type="submit" disabled={!draft.trim() || sending || signedOut || accessRevoked}>
             {sending ? 'Sending…' : 'Send'}
           </button>
         </div>

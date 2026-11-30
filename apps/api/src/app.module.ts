@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { DatabaseService } from './database/database.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
+import { SocialModule } from './social/social.module.js';
 
 @Controller('health')
 class HealthController {
@@ -28,5 +29,5 @@ class HealthController {
   }
 }
 
-@Module({ imports: [DatabaseModule, AuthModule, RoomsModule], controllers: [HealthController] })
+@Module({ imports: [DatabaseModule, AuthModule, RoomsModule, SocialModule], controllers: [HealthController] })
 export class AppModule {}

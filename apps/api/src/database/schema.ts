@@ -64,6 +64,37 @@ export const profiles = pgTable(
   }),
 );
 
+export const friendRequests = pgTable(
+  'friend_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    requesterId: uuid('requester_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    recipientId: uuid('recipient_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    directionUnique: uniqueIndex('friend_requests_direction_unique').on(table.requesterId, table.recipientId),
+    recipientCreated: index('friend_requests_recipient_created_idx').on(table.recipientId, table.createdAt),
+    requesterCreated: index('friend_requests_requester_created_idx').on(table.requesterId, table.createdAt),
+    notSelf: check('friend_requests_not_self_check', sql`${table.requesterId} <> ${table.recipientId}`),
+  }),
+);
+
+export const friendships = pgTable(
+  'friendships',
+  {
+    userOneId: uuid('user_one_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    userTwoId: uuid('user_two_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    pairPrimaryKey: primaryKey({ columns: [table.userOneId, table.userTwoId] }),
+    userOneCreated: index('friendships_user_one_created_idx').on(table.userOneId, table.createdAt),
+    userTwoCreated: index('friendships_user_two_created_idx').on(table.userTwoId, table.createdAt),
+    canonicalPair: check('friendships_canonical_pair_check', sql`${table.userOneId} < ${table.userTwoId}`),
+  }),
+);
+
 export const sessions = pgTable(
   'sessions',
   {
@@ -134,6 +165,19 @@ export const rooms = pgTable(
       'rooms_message_sequence_non_negative_check',
       sql`${table.messageSequence} >= 0`,
     ),
+  }),
+);
+
+export const userPresence = pgTable(
+  'user_presence',
+  {
+    userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+    roomId: uuid('room_id').references(() => rooms.id, { onDelete: 'set null' }),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    roomLastSeen: index('user_presence_room_last_seen_idx').on(table.roomId, table.lastSeenAt),
+    lastSeen: index('user_presence_last_seen_idx').on(table.lastSeenAt),
   }),
 );
 
@@ -258,9 +302,12 @@ export const roomInvites = pgTable(
 export const schema = {
   users,
   profiles,
+  friendRequests,
+  friendships,
   sessions,
   authChallenges,
   rooms,
+  userPresence,
   roomMembers,
   roomMessages,
   roomInvites,

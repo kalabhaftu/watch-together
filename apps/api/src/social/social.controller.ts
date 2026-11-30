@@ -1,0 +1,208 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Req,
+} from '@nestjs/common';
+import { AuthService } from '../auth/auth.service.js';
+import { FriendsService } from './friends.service.js';
+import { PresenceService } from './presence.service.js';
+
+type SocialRequest = {
+  headers: {
+    cookie?: string | string[];
+    origin?: string | string[];
+    'sec-fetch-site'?: string | string[];
+  };
+};
+
+type JsonObject = Record<string, unknown>;
+
+function sessionFromCookieHeader(cookieHeader: string | string[] | undefined, name: string): string | null {
+  const header = typeof cookieHeader === 'string' ? cookieHeader : undefined;
+  if (!header) return null;
+
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator < 0 || part.slice(0, separator).trim() !== name) continue;
+    return part.slice(separator + 1).trim() || null;
+  }
+  return null;
+}
+
+function asObject(value: unknown): JsonObject {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new BadRequestException('A JSON object is required.');
+  }
+  return value as JsonObject;
+}
+
+function requestUsername(value: unknown): string {
+  const body = asObject(value);
+  if (Object.keys(body).some((key) => key !== 'username')) {
+    throw new BadRequestException('Only a username can be provided.');
+  }
+  const username = body.username;
+  if (typeof username !== 'string' || Buffer.byteLength(username, 'utf8') > 24 || !username.trim()) {
+    throw new BadRequestException('username must be a valid account username.');
+  }
+  return username;
+}
+
+function heartbeatRoomId(value: unknown): string | null {
+  const body = asObject(value);
+  if (Object.keys(body).some((key) => key !== 'roomId')) {
+    throw new BadRequestException('Only roomId can be provided.');
+  }
+  if (body.roomId === undefined || body.roomId === null) return null;
+  if (
+    typeof body.roomId !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.roomId)
+  ) {
+    throw new BadRequestException('roomId must be a valid room identifier or null.');
+  }
+  return body.roomId.toLowerCase();
+}
+
+function uuidParam(value: string, field: string): string {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    throw new BadRequestException(`${field} is invalid.`);
+  }
+  return value.toLowerCase();
+}
+
+function assertAllowedBrowserOrigin(request: SocialRequest): void {
+  const originHeader = request.headers.origin;
+  const fetchSiteHeader = request.headers['sec-fetch-site'];
+  if (Array.isArray(originHeader) || Array.isArray(fetchSiteHeader)) {
+    throw new ForbiddenException('Request origin is not allowed.');
+  }
+  const origin = originHeader;
+  const fetchSite = fetchSiteHeader;
+  if (origin === undefined) {
+    if (fetchSite === 'cross-site') throw new ForbiddenException('Cross-site requests are not allowed.');
+    return;
+  }
+
+  const allowedOrigins = new Set<string>();
+  const configured = process.env.WEB_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000');
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      const secureInProduction = process.env.NODE_ENV !== 'production' || parsed.protocol === 'https:';
+      if (['http:', 'https:'].includes(parsed.protocol) && secureInProduction && !parsed.username && !parsed.password) {
+        allowedOrigins.add(parsed.origin);
+      }
+    } catch {
+      // Invalid configuration fails closed for browser requests.
+    }
+  }
+  if (process.env.NODE_ENV === 'development') {
+    allowedOrigins.add('http://localhost:3000');
+    allowedOrigins.add('http://127.0.0.1:3000');
+  }
+
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(origin);
+  } catch {
+    throw new ForbiddenException('Request origin is not allowed.');
+  }
+  if (
+    !allowedOrigins.has(parsedOrigin.origin) ||
+    origin !== parsedOrigin.origin ||
+    !['http:', 'https:'].includes(parsedOrigin.protocol) ||
+    fetchSite === 'cross-site'
+  ) {
+    throw new ForbiddenException('Request origin is not allowed.');
+  }
+}
+
+@Controller('friends')
+export class FriendsController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly friends: FriendsService,
+  ) {}
+
+  @Get()
+  async list(@Req() request: SocialRequest) {
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return this.friends.listForUser(user.id);
+  }
+
+  @Post('requests')
+  @HttpCode(HttpStatus.CREATED)
+  async createRequest(@Body() body: unknown, @Req() request: SocialRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return this.friends.sendRequest(user.id, requestUsername(body));
+  }
+
+  @Post('requests/:id/accept')
+  @HttpCode(HttpStatus.OK)
+  async acceptRequest(@Param('id') id: string, @Req() request: SocialRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return this.friends.acceptRequest(user.id, uuidParam(id, 'Request identifier'));
+  }
+
+  @Delete('requests/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteRequest(@Param('id') id: string, @Req() request: SocialRequest): Promise<void> {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    await this.friends.deleteRequest(user.id, uuidParam(id, 'Request identifier'));
+  }
+
+  @Delete(':friendId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteFriend(@Param('friendId') friendId: string, @Req() request: SocialRequest): Promise<void> {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    await this.friends.deleteFriend(user.id, uuidParam(friendId, 'Friend identifier'));
+  }
+}
+
+@Controller()
+export class PresenceController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly presence: PresenceService,
+  ) {}
+
+  @Post('presence/heartbeat')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async heartbeat(@Body() body: unknown, @Req() request: SocialRequest): Promise<void> {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    await this.presence.heartbeat(user.id, heartbeatRoomId(body));
+  }
+
+  @Get('rooms/:id/presence')
+  async roomPresence(@Param('id') id: string, @Req() request: SocialRequest) {
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return this.presence.roomMembers(uuidParam(id, 'Room identifier'), user.id);
+  }
+}

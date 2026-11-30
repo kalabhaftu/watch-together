@@ -17,6 +17,13 @@ export type RoomMember = {
 
 export type RoomDetails = { room: RoomSummary; members: RoomMember[] };
 
+export type RoomPresenceMember = {
+  id: string;
+  username: string;
+  displayName: string;
+  presence: { status: 'online' | 'offline'; lastSeenAt: string | null };
+};
+
 export type RoomInvite = {
   id: string;
   expiresAt: string;
@@ -193,6 +200,27 @@ export function readRoomDetails(value: unknown): RoomDetails | null {
     });
   }
   return { room, members };
+}
+
+export function readRoomPresence(value: unknown): RoomPresenceMember[] | null {
+  if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > 50) return null;
+  const members = value.members.map((entry): RoomPresenceMember | null => {
+    if (!isRecord(entry) || !isRecord(entry.presence)) return null;
+    const id = entry.id;
+    const username = entry.username;
+    const displayName = entry.displayName;
+    const status = entry.presence.status;
+    const lastSeenAt = entry.presence.lastSeenAt;
+    if (
+      !isString(id, 36) || !UUID_PATTERN.test(id) ||
+      !isString(username, 24) || !/^[a-z0-9_]{3,24}$/.test(username) ||
+      !isString(displayName, 50) ||
+      (status !== 'online' && status !== 'offline') ||
+      (lastSeenAt !== null && !isDateString(lastSeenAt))
+    ) return null;
+    return { id, username, displayName, presence: { status, lastSeenAt } };
+  });
+  return members.every((member): member is RoomPresenceMember => member !== null) ? members : null;
 }
 
 export function readRoomFromResponse(value: unknown): RoomSummary | null {

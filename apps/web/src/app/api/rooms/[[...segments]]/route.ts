@@ -336,6 +336,7 @@ function routeShape(method: string, segments: string[]): { path: string; kind: s
   }
   if (segments.length === 2 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
+    if (segments[1] === 'presence' && method === 'GET') return { path: `/rooms/${roomId}/presence`, kind: 'room-presence', roomId };
     if (segments[1] === 'invites' && method === 'POST') return { path: `/rooms/${roomId}/invites`, kind: 'invite', roomId };
     if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };
     if (segments[1] === 'messages' && method === 'GET') return { path: `/rooms/${roomId}/messages`, kind: 'chat-list', roomId };
@@ -378,6 +379,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const segments = routeSegments ?? [];
   const route = routeShape(request.method, segments);
   if (!route) return json({ message: 'Room route not found.' }, 404);
+  if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'This room presence route does not accept query parameters.' }, 400);
+  }
 
   const origin = request.headers.get('origin');
   if (origin) {
@@ -591,6 +595,23 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'detail') {
     const detail = roomDetail(payload);
     return detail ? json(detail, upstream.status) : genericError(502);
+  }
+  if (route.kind === 'room-presence') {
+    if (!isRecord(payload) || !Array.isArray(payload.members) || payload.members.length > 50) return genericError(502);
+    const members = payload.members.map((value) => {
+      if (!isRecord(value) || !isRecord(value.presence)) return null;
+      const id = stringField(value, 'id', 36);
+      const username = stringField(value, 'username', 24);
+      const displayName = stringField(value, 'displayName', 50);
+      const lastSeenAt = value.presence.lastSeenAt;
+      if (
+        !id || !ID_PATTERN.test(id) || !username || !/^[a-z0-9_]{3,24}$/.test(username) || !displayName ||
+        (value.presence.status !== 'online' && value.presence.status !== 'offline') ||
+        (lastSeenAt !== null && (typeof lastSeenAt !== 'string' || lastSeenAt.length > 40 || !Number.isFinite(Date.parse(lastSeenAt))))
+      ) return null;
+      return { id, username, displayName, presence: { status: value.presence.status, lastSeenAt } };
+    });
+    return members.every((member) => member !== null) ? json({ members }, upstream.status) : genericError(502);
   }
   if (route.kind === 'create' || route.kind === 'join') {
     if (!isRecord(payload)) return genericError(502);
