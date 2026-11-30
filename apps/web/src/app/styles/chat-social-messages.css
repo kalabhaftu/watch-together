@@ -1,0 +1,109 @@
+.room-chat { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+.chat-connection { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; color: var(--watch-color-warning); font-size: 10px; white-space: nowrap; }
+.chat-connection .badge-dot { width: 6px; height: 6px; background: var(--watch-color-warning); }
+.chat-connected { color: var(--watch-color-success); }
+.chat-connected .badge-dot { background: var(--watch-color-success); }
+.chat-history { display: grid; align-content: start; gap: 10px; min-height: 160px; max-height: 360px; overflow: auto; padding: 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); overscroll-behavior: contain; }
+.chat-older-button { justify-self: center; min-height: 34px; font-size: 10px; }
+.chat-message-list { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
+.chat-message { display: flex; min-width: 0; align-items: flex-start; gap: 9px; }
+.chat-avatar { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 600; }
+.chat-message-body { min-width: 0; flex: 1; }
+.chat-message-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.chat-message-heading strong { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 570; }
+.chat-message-heading > span, .chat-message-heading time { color: var(--watch-color-text-muted); font-size: 9px; }
+.chat-message-body p { overflow-wrap: anywhere; margin: 3px 0 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.55; white-space: pre-wrap; }
+.chat-compose { display: grid; gap: 7px; }
+.chat-compose textarea { width: 100%; min-height: 66px; padding: 10px 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: var(--watch-color-text-primary); font: inherit; font-size: 12px; line-height: 1.5; resize: vertical; }
+.chat-compose textarea:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.chat-compose textarea:disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }
+.chat-compose-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chat-compose-footer .button-primary { min-height: 38px; }
+.chat-new-messages { position: sticky; bottom: 4px; justify-self: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--watch-color-border); border-radius: 999px; background: var(--watch-color-elevated); color: var(--watch-color-text-primary); cursor: pointer; font: inherit; font-size: 10px; box-shadow: 0 4px 16px rgb(0 0 0 / 25%); }
+.visually-hidden { position: absolute; overflow: hidden; width: 1px; height: 1px; padding: 0; border: 0; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.room-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.room-leave-button { min-height: 42px; padding: 0 13px; border: 1px solid var(--watch-color-error); border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-error); cursor: pointer; font: inherit; font-size: 11px; }
+.room-leave-button:hover:not(:disabled) { background: color-mix(in srgb, var(--watch-color-error) 12%, transparent); }
+.room-leave-button:disabled { cursor: wait; opacity: var(--watch-state-disabled-opacity); }
+
+.friends-panel { display: grid; gap: 22px; }
+.friend-add-form { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); }
+.friend-add-form > label { color: var(--watch-color-text-primary); font-size: 12px; font-weight: 560; }
+.friend-add-form > p { margin: -3px 0 2px; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.friend-add-controls { display: flex; align-items: center; gap: 9px; }
+.friend-add-controls .button-primary { min-height: 40px; white-space: nowrap; }
+.friend-username-field { display: flex; min-width: 0; flex: 1; align-items: center; gap: 4px; padding: 0 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-surface); color: var(--watch-color-text-muted); }
+.friend-username-field:focus-within { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.friend-username-field input { width: 100%; min-width: 0; min-height: 40px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--watch-color-text-primary); font: inherit; font-size: 12px; }
+.friend-username-field input:focus { outline: 0; }
+.friend-add-form .field-hint { font-size: 9px; }
+.friend-section { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--watch-color-border); }
+.friend-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.friend-section-heading h2 { margin: 0; font-size: 15px; font-weight: 570; letter-spacing: -0.035em; }
+.friend-section-heading p { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.friend-count { display: grid; width: 25px; height: 25px; flex: 0 0 auto; place-items: center; border: 1px solid var(--watch-color-border); border-radius: 50%; color: var(--watch-color-text-secondary); font-size: 9px; }
+.text-action { border: 0; background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 10px; }
+.text-action:hover { color: var(--watch-color-text-primary); }
+.friend-search { display: grid; gap: 6px; color: var(--watch-color-text-muted); font-size: 10px; }
+.friend-search input { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: var(--watch-color-text-primary); font: inherit; font-size: 11px; }
+.friend-search input:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.friend-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.friend-row { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); }
+.friend-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 600; }
+.friend-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.friend-copy strong, .friend-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-copy strong { color: var(--watch-color-text-primary); font-size: 11px; font-weight: 560; }
+.friend-copy > span { color: var(--watch-color-text-muted); font-size: 9px; }
+.friend-copy > .custom-status-text, .member-copy > .custom-status-text { color: var(--watch-color-text-secondary); font-style: italic; }
+.friend-presence { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--watch-color-text-muted); font-size: 9px; }
+.friend-presence .badge-dot { width: 6px; height: 6px; }
+.friend-presence-online { color: var(--watch-color-success); }
+.friend-presence-online .badge-dot { background: var(--watch-color-success); }
+.friend-presence-offline .badge-dot { background: var(--watch-color-text-muted); }
+.friend-row-action { min-height: 30px; padding: 0 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 9px; }
+.friend-row-action:hover:not(:disabled) { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+.friend-row-action:disabled { cursor: wait; opacity: var(--watch-state-disabled-opacity); }
+.request-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.friend-request-button { min-height: 30px; padding: 0 10px; font-size: 9px; }
+.friend-empty { margin: 0; padding: 12px; border: 1px dashed var(--watch-color-border); border-radius: var(--watch-radius-small); color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.6; }
+.friend-feedback { min-height: 16px; margin: -8px 0 0; color: var(--watch-color-text-secondary); font-size: 10px; line-height: 1.5; }
+
+.direct-messages-panel { display: grid; grid-template-columns: minmax(155px, 0.72fr) minmax(0, 1.28fr); gap: 14px; min-width: 0; }
+.direct-message-conversations, .direct-message-thread { display: grid; min-width: 0; align-content: start; gap: 12px; }
+.direct-message-heading, .direct-message-thread-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.direct-message-heading h2, .direct-message-thread-heading h2, .direct-message-empty h2 { margin: 0; color: var(--watch-color-text-primary); font-size: 14px; font-weight: 570; letter-spacing: -0.03em; }
+.direct-message-list { display: grid; max-height: 500px; gap: 6px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.direct-message-conversation { display: flex; width: 100%; min-width: 0; align-items: center; gap: 8px; padding: 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: inherit; cursor: pointer; text-align: left; }
+.direct-message-conversation:hover, .direct-message-conversation.is-selected { border-color: var(--watch-color-focus); background: var(--watch-color-hover); }
+.direct-message-conversation .friend-avatar { width: 30px; height: 30px; font-size: 10px; }
+.direct-message-conversation-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.direct-message-conversation-copy strong, .direct-message-conversation-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.direct-message-conversation-copy strong { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 560; }
+.direct-message-conversation-copy > span { color: var(--watch-color-text-muted); font-size: 8px; }
+.direct-message-conversation time { flex: 0 0 auto; color: var(--watch-color-text-muted); font-size: 8px; }
+.direct-message-preview { color: var(--watch-color-text-secondary) !important; }
+.direct-message-thread { min-height: 410px; padding: 13px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); }
+.direct-message-thread-heading { padding-bottom: 10px; border-bottom: 1px solid var(--watch-color-border); }
+.direct-message-thread-heading p { margin: 4px 0 0; color: var(--watch-color-text-muted); font-size: 9px; }
+.direct-message-older { justify-self: center; min-height: 28px; }
+.direct-message-history { display: grid; align-content: start; gap: 9px; min-height: 200px; max-height: 380px; overflow: auto; margin: 0; padding: 6px 2px; list-style: none; overscroll-behavior: contain; }
+.direct-message-bubble { width: fit-content; max-width: 86%; min-width: 90px; padding: 8px 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-surface); }
+.direct-message-bubble.is-mine { justify-self: end; border-color: color-mix(in srgb, var(--watch-color-focus) 44%, var(--watch-color-border)); }
+.direct-message-meta { display: flex; align-items: baseline; gap: 8px; }
+.direct-message-meta strong { color: var(--watch-color-text-primary); font-size: 9px; font-weight: 560; }
+.direct-message-meta time { color: var(--watch-color-text-muted); font-size: 8px; }
+.direct-message-bubble p { overflow-wrap: anywhere; margin: 4px 0 0; color: var(--watch-color-text-secondary); font-size: 10px; line-height: 1.55; white-space: pre-wrap; }
+.direct-message-state { align-self: center; justify-self: center; padding: 20px 8px; color: var(--watch-color-text-muted); font-size: 10px; text-align: center; }
+.direct-message-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--watch-color-error); font-size: 9px; line-height: 1.4; }
+.direct-message-error .text-action { flex: 0 0 auto; color: var(--watch-color-text-primary); }
+.direct-message-compose { display: grid; gap: 7px; }
+.direct-message-compose > label { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 560; }
+.direct-message-compose textarea { width: 100%; min-height: 66px; padding: 9px 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-surface); color: var(--watch-color-text-primary); font: inherit; font-size: 10px; line-height: 1.5; resize: vertical; }
+.direct-message-compose textarea:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.direct-message-compose-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.direct-message-compose-footer .button-primary { min-height: 34px; padding: 0 12px; font-size: 10px; }
+.direct-message-empty { display: grid; align-content: start; gap: 8px; padding: 12px; border: 1px dashed var(--watch-color-border); border-radius: var(--watch-radius-small); color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.direct-message-empty p { margin: 0; }
+.direct-message-empty a { color: var(--watch-color-text-secondary); font-size: 10px; }
+.direct-message-select-prompt { align-self: center; justify-self: center; text-align: center; }
+

@@ -1,0 +1,26 @@
+:root {
+  color-scheme: dark;
+  font-family: var(--watch-font-fallback);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+
+html, body { min-height: 100%; margin: 0; }
+
+body {
+  min-height: 100vh;
+  background: var(--watch-color-background);
+  color: var(--watch-color-text-primary);
+}
+
+button, a { font: inherit; }
+
+button:focus-visible, a:focus-visible {
+  outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
+  outline-offset: var(--watch-state-focus-offset);
+}
+
