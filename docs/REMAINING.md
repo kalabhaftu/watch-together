@@ -10,7 +10,7 @@ Account, friend/presence privacy, private-room, profile-editing, chat, personal/
 | 3 | High | Verify chat push wake-ups and reconnect recovery; verify friends, presence and direct-message polling against PostgreSQL. The event hub is in-memory, so cross-instance push needs shared pub/sub or an outbox before scaling. |
 | 4 | High | Compile and verify the Tauri client when dependency resolution is available; playback, queue and custom-status source is implemented |
 | 5 | High | Verify web playback synchronization, queue, SSE, permissions, browser states and constrained-network behavior; desktop playback remains runtime-unverified |
-| 6 | Medium | Define media-library processing and isolated shared-browser infrastructure after access controls and quotas are clear; personal and shared room watchlists are implemented in web/API source |
+| 6 | Medium | Validate the proposed private media-library limits in [ADR 0005](decisions/0005-private-media-library-limits.md) against a storage/egress/transcoding cost model, then implement upload reservations, private object storage, processing jobs, and watch history. Keep isolated shared-browser infrastructure as a separate gated design; personal and shared room watchlists are implemented in web/API source |
 | 7 | High | Resolve Windows Tauri metadata and lockfiles within the user's download limit, then build and verify existing account, profile, room, chat, direct-message, privacy, blocking, status, room-watchlist and playback source; personal watchlist parity remains pending |
 | 8 | High | Start Flutter Android against stable, database-verified shared API contracts |
 | 9–10 | High | Cross-platform parity, operations, accessibility, security, performance, deployment and release hardening |
