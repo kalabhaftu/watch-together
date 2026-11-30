@@ -1,0 +1,119 @@
+import { Injectable } from '@nestjs/common';
+import { Subject } from 'rxjs';
+import type { PlaybackSnapshot, QueueState } from './playback.service.js';
+
+export type RoomStreamEvent =
+  | { event: 'snapshot'; sequence: number; revision: number; data: { playback: PlaybackSnapshot; serverTime: Date } }
+  | { event: 'queue'; sequence: number; revision: number; data: QueueState };
+
+type RoomStream = {
+  events: Subject<RoomStreamEvent>;
+  subscribers: number;
+  sequence: number;
+  latestPlaybackRevision: number;
+  latestQueueRevision: number;
+};
+
+const MAX_TOTAL_STREAMS = 500;
+const MAX_STREAMS_PER_ROOM = 50;
+const MAX_STREAMS_PER_USER = 10;
+
+@Injectable()
+export class RoomEventHub {
+  private readonly streams = new Map<string, RoomStream>();
+  private readonly subscribersByUser = new Map<string, number>();
+  private readonly revocationCallbacks = new Map<string, Map<string, Set<() => void>>>();
+  private totalSubscribers = 0;
+
+  subscribe(
+    roomId: string,
+    userId: string,
+    listener: (event: RoomStreamEvent) => void,
+    onRevoked: () => void,
+  ): (() => void) | null {
+    let stream = this.streams.get(roomId);
+    if (
+      this.totalSubscribers >= MAX_TOTAL_STREAMS ||
+      (stream?.subscribers ?? 0) >= MAX_STREAMS_PER_ROOM ||
+      (this.subscribersByUser.get(userId) ?? 0) >= MAX_STREAMS_PER_USER
+    ) {
+      return null;
+    }
+
+    if (!stream) {
+      stream = {
+        events: new Subject<RoomStreamEvent>(),
+        subscribers: 0,
+        sequence: 0,
+        latestPlaybackRevision: 0,
+        latestQueueRevision: 0,
+      };
+      this.streams.set(roomId, stream);
+    }
+
+    const subscription = stream.events.subscribe(listener);
+    stream.subscribers += 1;
+    this.totalSubscribers += 1;
+    this.subscribersByUser.set(userId, (this.subscribersByUser.get(userId) ?? 0) + 1);
+    let roomRevocations = this.revocationCallbacks.get(roomId);
+    if (!roomRevocations) {
+      roomRevocations = new Map();
+      this.revocationCallbacks.set(roomId, roomRevocations);
+    }
+    let userRevocations = roomRevocations.get(userId);
+    if (!userRevocations) {
+      userRevocations = new Set();
+      roomRevocations.set(userId, userRevocations);
+    }
+    userRevocations.add(onRevoked);
+    let released = false;
+
+    return () => {
+      if (released) return;
+      released = true;
+      subscription.unsubscribe();
+      stream!.subscribers -= 1;
+      this.totalSubscribers -= 1;
+      const userSubscribers = (this.subscribersByUser.get(userId) ?? 1) - 1;
+      if (userSubscribers === 0) this.subscribersByUser.delete(userId);
+      else this.subscribersByUser.set(userId, userSubscribers);
+      userRevocations!.delete(onRevoked);
+      if (userRevocations!.size === 0) roomRevocations!.delete(userId);
+      if (roomRevocations!.size === 0) this.revocationCallbacks.delete(roomId);
+      if (stream!.subscribers === 0) {
+        stream!.events.complete();
+        this.streams.delete(roomId);
+      }
+    };
+  }
+
+  revokeUser(roomId: string, userId: string): void {
+    const callbacks = this.revocationCallbacks.get(roomId)?.get(userId);
+    if (!callbacks) return;
+    for (const revoke of [...callbacks]) revoke();
+  }
+
+  publishSnapshot(roomId: string, playback: PlaybackSnapshot, serverTime: Date): void {
+    const stream = this.streams.get(roomId);
+    if (!stream || playback.revision <= stream.latestPlaybackRevision) return;
+    stream.latestPlaybackRevision = playback.revision;
+    stream.events.next({
+      event: 'snapshot',
+      sequence: ++stream.sequence,
+      revision: playback.revision,
+      data: { playback, serverTime },
+    });
+  }
+
+  publishQueue(roomId: string, queue: QueueState): void {
+    const stream = this.streams.get(roomId);
+    if (!stream || queue.revision <= stream.latestQueueRevision) return;
+    stream.latestQueueRevision = queue.revision;
+    stream.events.next({
+      event: 'queue',
+      sequence: ++stream.sequence,
+      revision: queue.revision,
+      data: queue,
+    });
+  }
+}

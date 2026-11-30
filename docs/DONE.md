@@ -11,5 +11,6 @@
 | WEB-01 | Add web home with API and database readiness view | 2026-11-30 | `apps/web/` | Direct TypeScript check and Next production build passed; browser behavior remains unverified | This commit |
 | API-02 | Add PostgreSQL/Drizzle identity schema, migration tooling and readiness foundation | 2026-11-30 | `apps/api/`, `.env.example`, `docs/DATABASE.md` | API typecheck and Drizzle generate/check passed; Docker is unavailable, so migration application and live readiness remain unverified; tests not rerun | This commit |
 | DESK-01 | Start independent Tauri 2/React/Vite desktop shell | 2026-11-30 | `apps/desktop/`, `pnpm-workspace.yaml` | Source includes a native runtime-info command; no dependency resolution or native build was run | This commit |
+| WEB-02 / API-03 | Add private rooms, invitations, account web flows, synchronized playback, ordered queue and bounded room events | 2026-11-30 | `apps/api/`, `apps/web/`, `docs/` | API/web TypeScript checks, Drizzle consistency check and Next production build passed; no tests run; PostgreSQL and browser runtime remain unverified | This commit |
 
 Phase 0 as a whole remains in progress; individual entries do not imply its acceptance criteria are met.

@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { DatabaseModule } from './database/database.module.js';
 import { DatabaseService } from './database/database.service.js';
+import { AuthModule } from './auth/auth.module.js';
+import { RoomsModule } from './rooms/rooms.module.js';
 
 @Controller('health')
 class HealthController {
@@ -26,5 +28,5 @@ class HealthController {
   }
 }
 
-@Module({ imports: [DatabaseModule], controllers: [HealthController] })
+@Module({ imports: [DatabaseModule, AuthModule, RoomsModule], controllers: [HealthController] })
 export class AppModule {}

@@ -1,7 +1,7 @@
 # Next steps
 
-1. When Docker is available, start PostgreSQL, apply the generated identity migration, and verify `/health/ready`; the API must remain live but not ready without a database.
-2. Implement registration, email verification, secure cookie sessions, login/logout and profiles with server-side validation and authorization; keep payment/subscription gates out of the product.
-3. Add private room creation, invite redemption, membership and presence; then port synchronized playback and queue behavior from the OSS project into the versioned API contract.
-4. Retry pinned Turbo 2.11.13 and verify the workspace pipeline (FND-001). Continue web-first; keep the desktop shell isolated until shared account and room contracts are stable. Rejoin `apps/desktop` to the pnpm workspace and generate its lockfiles when registry bandwidth allows.
-5. Update status and commit each verified milestone. Do not mark database-dependent behavior complete until PostgreSQL-backed checks pass.
+1. When Docker is available, apply the identity, room and playback migrations, then verify account, invitation, permission, queue and SSE behavior against PostgreSQL; the API must remain live but not ready without a database.
+2. Add web chat/presence and profile editing through the same server-authorized API; preserve private rooms, session-cookie protections, and resource limits.
+3. Connect the independent Tauri client to the stable account/room/playback API without importing Next.js server code. Resolve only the pinned packages needed and stay within the user's small-download limit.
+4. Start Android after shared API contracts are stable, then continue through the remaining feature roadmap.
+5. Keep moving through implementation; update status as behavior lands and commit verified slices. Do not describe database-dependent behavior as working until PostgreSQL validation is possible.

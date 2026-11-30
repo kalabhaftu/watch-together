@@ -4,7 +4,7 @@ Independent Windows-first Tauri 2 client. It has its own React/Vite UI and Rust 
 
 ## Package status
 
-Versions are pinned in `package.json` and `src-tauri/Cargo.toml`. No package install or Cargo dependency resolution has been run. The root pnpm workspace temporarily excludes `apps/desktop` so normal web/API commands do not resolve its packages; there is no lockfile importer or `Cargo.lock` yet, so this client is not build-verified. Rejoin it to the workspace and generate both lockfiles when registry bandwidth allows.
+Versions are pinned in `package.json` and `src-tauri/Cargo.toml`. Desktop dependency resolution/install has not completed. The root pnpm workspace temporarily excludes `apps/desktop` so normal web/API commands do not resolve its packages; there is no lockfile importer or `Cargo.lock` yet, so this client is not build-verified. Rejoin it to the workspace and generate both lockfiles when registry bandwidth allows.
 
 ## Backend connection status
 

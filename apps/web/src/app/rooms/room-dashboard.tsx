@@ -1,0 +1,140 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { RoomRequestError, readRoomFromResponse, readRoomList, roomRequest, type RoomSummary } from '../rooms-client';
+
+type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
+
+function formatCreatedAt(value: string) {
+  return new Date(value).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+export function RoomDashboard() {
+  const router = useRouter();
+  const [state, setState] = useState<State>('loading');
+  const [rooms, setRooms] = useState<RoomSummary[]>([]);
+  const [roomName, setRoomName] = useState('');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const loadRooms = useCallback(async () => {
+    setState('loading');
+    setMessage('');
+    try {
+      const result = await roomRequest('/api/rooms', 'GET');
+      const list = readRoomList(result);
+      if (!list) throw new RoomRequestError('The room service returned an unexpected response.', 502);
+      setRooms(list);
+      setState('ready');
+    } catch (error) {
+      setRooms([]);
+      if (error instanceof RoomRequestError && error.status === 401) {
+        setState('signed-out');
+        return;
+      }
+      setState('unavailable');
+      setMessage(error instanceof RoomRequestError ? error.message : 'Could not load rooms. Try again.');
+    }
+  }, []);
+
+  useEffect(() => { void loadRooms(); }, [loadRooms]);
+
+  async function createRoom(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = roomName.trim();
+    if (!name || name.length > 80) {
+      setMessage('Room name must be between 1 and 80 characters.');
+      return;
+    }
+    setLoading(true);
+    setMessage('');
+    try {
+      const result = await roomRequest('/api/rooms', 'POST', { name });
+      const room = readRoomFromResponse(result);
+      if (!room) throw new RoomRequestError('The room service returned an unexpected response.', 502);
+      router.push(`/rooms/${encodeURIComponent(room.id)}`);
+    } catch (error) {
+      setMessage(error instanceof RoomRequestError ? error.message : 'Could not create the room. Try again.');
+      setLoading(false);
+    }
+  }
+
+  if (state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading your rooms…</p>;
+
+  if (state === 'signed-out') {
+    return (
+      <div className="auth-result">
+        <h2>Sign in to view rooms</h2>
+        <p>Room access is tied to your account and checked by the service.</p>
+        <Link className="button-primary auth-action-link" href="/login?next=%2Frooms">Sign in</Link>
+        <Link href="/register">Create a free account</Link>
+      </div>
+    );
+  }
+
+  if (state === 'unavailable') {
+    return (
+      <div className="auth-result" role="status">
+        <h2>Rooms are unavailable</h2>
+        <p>{message}</p>
+        <button className="button-secondary" type="button" onClick={() => void loadRooms()}>Try again</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="room-dashboard">
+      <section className="room-create" aria-labelledby="create-room-title">
+        <h2 id="create-room-title">Create a room</h2>
+        <p>Choose a name. You can invite members after it is created.</p>
+        <form className="room-create-form" onSubmit={createRoom}>
+          <label htmlFor="roomName">Room name</label>
+          <input
+            id="roomName"
+            name="name"
+            value={roomName}
+            onChange={(event) => setRoomName(event.currentTarget.value)}
+            maxLength={80}
+            autoComplete="off"
+            required
+          />
+          {message ? <p className="form-message form-message-error" role="alert">{message}</p> : null}
+          <button className="button-primary" type="submit" disabled={loading}>
+            {loading ? 'Creating…' : 'Create private room'}
+          </button>
+        </form>
+      </section>
+
+      <section className="room-list-section" aria-labelledby="room-list-title">
+        <div className="room-section-heading">
+          <div>
+            <h2 id="room-list-title">Your rooms</h2>
+            <p>Only rooms you belong to appear here.</p>
+          </div>
+          <button className="text-button" type="button" onClick={() => void loadRooms()}>Refresh</button>
+        </div>
+        {rooms.length === 0 ? (
+          <p className="room-empty">No rooms yet. Create one above or open a member invitation.</p>
+        ) : (
+          <ul className="room-list">
+            {rooms.map((room) => (
+              <li key={room.id}>
+                <Link className="room-list-item" href={`/rooms/${encodeURIComponent(room.id)}`}>
+                  <span className="room-avatar" aria-hidden="true">{room.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="room-list-copy">
+                    <strong>{room.name}</strong>
+                    <span>{room.memberCount} {room.memberCount === 1 ? 'member' : 'members'} · {room.role} · created {formatCreatedAt(room.createdAt)}</span>
+                  </span>
+                  <span className="room-open-label">Open</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="fine-print">Open a room to manage its queue and shared playback. Room chat is still in development.</p>
+      </section>
+    </div>
+  );
+}

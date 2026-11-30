@@ -8,6 +8,27 @@
       "when": 1796038180955,
       "tag": "0000_identity-foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796042502137,
+      "tag": "0001_yellow_famine",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796043733201,
+      "tag": "0002_late_thunderball",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796044498446,
+      "tag": "0003_wealthy_young_avengers",
+      "breakpoints": true
     }
   ]
 }

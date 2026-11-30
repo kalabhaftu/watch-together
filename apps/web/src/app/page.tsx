@@ -86,7 +86,11 @@ export default function HomePage() {
           <img src="/mark.svg" width="36" height="36" alt="" />
           <span>watch</span>
         </a>
-        <span className="release-label"><span aria-hidden="true" />Early development</span>
+        <nav className="account-nav" aria-label="Account actions">
+          <a href="/rooms">Rooms</a>
+          <a href="/login">Sign in</a>
+          <a className="account-create-link" href="/register">Create account</a>
+        </nav>
       </header>
 
       <div className="home-grid">

@@ -1,9 +1,15 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  boolean,
+  doublePrecision,
+  foreignKey,
   index,
+  integer,
   pgEnum,
   pgTable,
+  primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -15,6 +21,8 @@ export const authChallengePurpose = pgEnum('auth_challenge_purpose', [
   'verify_email',
   'reset_password',
 ]);
+
+export const roomMemberRole = pgEnum('room_member_role', ['owner', 'member']);
 
 export const users = pgTable(
   'users',
@@ -106,4 +114,129 @@ export const authChallenges = pgTable(
   }),
 );
 
-export const schema = { users, profiles, sessions, authChallenges };
+export const rooms = pgTable(
+  'rooms',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 80 }).notNull(),
+    queueRevision: integer('queue_revision').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    ownerCreated: index('rooms_owner_created_idx').on(table.ownerId, table.createdAt),
+    nameNotBlank: check('rooms_name_not_blank_check', sql`length(trim(${table.name})) > 0`),
+    queueRevisionNonNegative: check('rooms_queue_revision_non_negative_check', sql`${table.queueRevision} >= 0`),
+  }),
+);
+
+export const roomMembers = pgTable(
+  'room_members',
+  {
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    role: roomMemberRole('role').notNull().default('member'),
+    joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    membershipPrimaryKey: primaryKey({ columns: [table.roomId, table.userId] }),
+    userJoined: index('room_members_user_joined_idx').on(table.userId, table.joinedAt),
+    roomJoined: index('room_members_room_joined_idx').on(table.roomId, table.joinedAt),
+    oneOwnerPerRoom: uniqueIndex('room_members_one_owner_unique')
+      .on(table.roomId)
+      .where(sql`${table.role} = 'owner'`),
+  }),
+);
+
+export const roomQueueItems = pgTable(
+  'room_queue_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    sourceUrl: text('source_url').notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    position: integer('position').notNull(),
+    addedByUserId: uuid('added_by_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    roomPositionUnique: uniqueIndex('room_queue_items_room_position_unique').on(table.roomId, table.position),
+    roomIdAndIdUnique: uniqueIndex('room_queue_items_room_id_id_unique').on(table.roomId, table.id),
+    positionNonNegative: check('room_queue_items_position_non_negative_check', sql`${table.position} >= 0`),
+    titleNotBlank: check('room_queue_items_title_not_blank_check', sql`length(trim(${table.title})) > 0`),
+  }),
+);
+
+export const roomPlayback = pgTable(
+  'room_playback',
+  {
+    roomId: uuid('room_id').primaryKey().references(() => rooms.id, { onDelete: 'cascade' }),
+    revision: integer('revision').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    positionMs: integer('position_ms').notNull().default(0),
+    isPlaying: boolean('is_playing').notNull().default(false),
+    playbackRate: doublePrecision('playback_rate').notNull().default(1),
+    loop: boolean('loop').notNull().default(false),
+    currentQueueItemId: uuid('current_queue_item_id'),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    currentItemBelongsToRoom: foreignKey({
+      name: 'room_playback_current_item_room_fk',
+      columns: [table.roomId, table.currentQueueItemId],
+      foreignColumns: [roomQueueItems.roomId, roomQueueItems.id],
+    }),
+    revisionPositive: check('room_playback_revision_positive_check', sql`${table.revision} > 0`),
+    positionRange: check(
+      'room_playback_position_range_check',
+      sql`${table.positionMs} BETWEEN 0 AND 604800000`,
+    ),
+    playbackRateRange: check(
+      'room_playback_rate_range_check',
+      sql`${table.playbackRate} BETWEEN 0.25 AND 2.0`,
+    ),
+    titleNotBlank: check('room_playback_title_not_blank_check', sql`length(trim(${table.title})) > 0`),
+  }),
+);
+
+export const roomInvites = pgTable(
+  'room_invites',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    createdBy: uuid('created_by').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    maxUses: smallint('max_uses').notNull(),
+    uses: integer('uses').notNull().default(0),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => ({
+    tokenHashUnique: uniqueIndex('room_invites_token_hash_unique').on(table.tokenHash),
+    tokenHashFormat: check(
+      'room_invites_token_hash_format_check',
+      sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    roomCreated: index('room_invites_room_created_idx').on(table.roomId, table.createdAt),
+    expiryAfterCreation: check('room_invites_expiry_after_creation_check', sql`${table.expiresAt} > ${table.createdAt}`),
+    usesWithinLimit: check(
+      'room_invites_uses_within_limit_check',
+      sql`${table.maxUses} BETWEEN 1 AND 50 AND ${table.uses} BETWEEN 0 AND ${table.maxUses}`,
+    ),
+  }),
+);
+
+export const schema = {
+  users,
+  profiles,
+  sessions,
+  authChallenges,
+  rooms,
+  roomMembers,
+  roomInvites,
+  roomQueueItems,
+  roomPlayback,
+};
