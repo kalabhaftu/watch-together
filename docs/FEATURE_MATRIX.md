@@ -1,20 +1,20 @@
 # Feature matrix
 
-Statuses reflect verified source and runtime behavior. Account, private-room and playback routes/UI exist in source but are not PostgreSQL/email/browser-runtime verified. API/web typechecks, Drizzle consistency and the Next production build passed. The desktop shell is source-only and unbuilt.
+Statuses distinguish implemented source from runtime-verified behavior. PostgreSQL migrations have not been applied because Docker is unavailable. API/web typechecks, migration consistency, and the Next production build passed; browser and desktop runtime behavior is unverified. No tests were run for the current feature slice.
 
 | Feature | Web | Desktop | Android | Backend | Verification / restrictions |
 | --- | --- | --- | --- | --- | --- |
-| Client shell | Next.js home/status view | Tauri/React shell implemented in source | Not started | N/A | Web typecheck and production build passed; desktop package and native build unverified |
-| Accounts and profiles | Registration, verification, sign-in, account view and sign-out in source | Not connected | Not started | Register/verify/login/logout/me routes in source | API and web typechecks/build pass; PostgreSQL migration and email flow not runtime-verified; profile editing/reset not implemented |
-| Rooms, invitations and permissions | Create/list/detail, owner invite links, invite redemption and leave in source | Not connected | Not started | Private member-scoped room and invite routes in source | Direct API/web checks and Next build passed; PostgreSQL runtime and browser behavior unverified |
-| Chat, friends and presence | Not started | Not started | Not started | Not started | Not tested |
-| Synchronized playback and queue | Implemented in source | Not connected | Not started | Implemented in source | Direct API/web checks and build passed; PostgreSQL/SSE browser runtime unverified; media compatibility varies; no provider/DRM bypass |
-| Voice, video and screen sharing | Not started | Not started | Not started | Not started | Not tested; platform permissions required |
-| Media library and processing | Not started | Not started | Not started | Not started | Not tested |
-| Shared browser | Not started | Not started | Not started | Not started | Not tested; requires strong isolation |
-| Data saver and reconnection | Not started | Not started | Not started | Not started | Not tested |
-| Notifications and settings | Not started | Not started | Not started | Not started | Not tested; platform restrictions apply |
-| Administration and observability | Not started | Not started | Not started | Not started | Not tested |
-| PostgreSQL readiness | Displayed through same-origin status route | Not connected | Not started | Implemented in source | `/health/ready` returns 503 when absent/unreachable; typecheck passed; database runtime not verified |
-| API liveness endpoint | Unsupported | Unsupported | Unsupported | Tested | `GET /health/live`; 10 API tests pass and loopback HTTP request returned `{"status":"ok"}`; no dependency readiness or product function |
-| API and database status page | Implemented | Not connected | Not started | Tested in source | Same-origin proxy probes liveness then readiness, refreshes every 30 seconds and supports manual retry; web typecheck/build passed; browser behavior not verified |
+| Client shell | Next.js home and service status | Independent Tauri/React/Vite app in source | Not started | N/A | Web production build passed; desktop package resolution and native build unverified |
+| Accounts and profiles | Register, verify, sign in/out, read and edit username/display name | Register, sign in/out, read and edit username/display name | Not started | Auth/session plus authenticated profile update in source | API/web typechecks passed; email and PostgreSQL runtime unverified; desktop uses process-memory HttpOnly cookie jar and is unbuilt |
+| Rooms, invitations and permissions | Create/list/detail, invite, join and leave in source | Create/list/detail, invite, join and leave in source | Not started | Member-scoped private rooms and invitations | API/web typechecks passed; database permissions and desktop commands not runtime-verified |
+| Room chat | Plain-text send, paginated history and 10-second delta polling in source | Not connected | Not started | Member-scoped message history and send; max 2,000 Unicode code points, process-local 30 posts/user/minute | API/web typechecks and Drizzle consistency passed; no chat events/presence, no PostgreSQL/browser runtime verification |
+| Friends and presence | Not started | Not started | Not started | Not started | Requires a later social/realtime slice |
+| Synchronized playback and queue | Controls, queue and explicit local media consent in source | Not connected | Not started | Owner-only revisioned playback, ordered queue and authenticated playback SSE | API/web checks and production build passed; PostgreSQL/SSE/browser runtime unverified; no provider or DRM bypass |
+| Voice, video and screen sharing | Not started | Not started | Not started | Not started | Platform permissions required |
+| Media library and processing | Not started | Not started | Not started | Not started | No uploads, media workers, or storage integration |
+| Shared browser | Not started | Not started | Not started | Not started | Disabled until strong isolation, quotas and network controls exist |
+| Data saver and reconnection | Chat delta polling and playback reconnect logic in source | Not connected | Not started | Playback SSE reconnect support; no chat push events | Network behavior and low-end device performance unverified |
+| Notifications and settings | Not started | API origin setting only | Not started | Not started | Desktop API origin is per-run; OS notifications are not implemented |
+| PostgreSQL readiness | Displayed through same-origin status route | Native liveness/readiness view in source | Not started | Readiness returns 503 when DB is missing/unreachable | Status paths implemented; database runtime unverified |
+| API liveness | Not applicable | Native client checks it in source | Not started | `GET /health/live` | Earlier API tests and loopback request passed; this only indicates process liveness |
+| Web service status | Liveness and DB readiness view | Not applicable | Not applicable | Health endpoints | Web typecheck/build passed; browser behavior unverified |

@@ -56,6 +56,8 @@ export type RegistrationInput = {
 
 export type LoginInput = { email: string; password: string };
 
+export type UpdateProfileInput = { username?: string; displayName?: string };
+
 export type UserProfile = {
   username: string;
   displayName: string;
@@ -390,6 +392,34 @@ export class AuthService {
 
     if (!result) throw new UnauthorizedException('Authentication required.');
     return this.getPublicUserWith(this.database.db, result.userId);
+  }
+
+  async updateProfile(
+    sessionToken: string | null,
+    input: UpdateProfileInput,
+  ): Promise<PublicUser> {
+    const currentUser = await this.currentUser(sessionToken);
+    this.rateLimiter.consume('profile-update', currentUser.id, 20, 60 * 60 * 1_000);
+
+    const changes = {
+      ...(input.username === undefined ? {} : { username: normalizeUsername(input.username) }),
+      ...(input.displayName === undefined ? {} : { displayName: normalizeDisplayName(input.displayName) }),
+    };
+    if (!Object.keys(changes).length) throw new BadRequestException('Provide a username or display name to update.');
+
+    try {
+      await this.database.db
+        .update(profiles)
+        .set({ ...changes, updatedAt: new Date() })
+        .where(eq(profiles.userId, currentUser.id));
+    } catch (error) {
+      if (isUniqueViolation(error, 'profiles_username_lower_unique')) {
+        throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable.' });
+      }
+      throw error;
+    }
+
+    return this.getPublicUserWith(this.database.db, currentUser.id);
   }
 
   getSessionCookieName(): string {

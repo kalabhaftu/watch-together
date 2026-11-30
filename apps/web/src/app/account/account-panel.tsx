@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AuthRequestError, authRequest, readPublicUser, type PublicUser } from '../auth-client';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
@@ -13,6 +13,9 @@ export function AccountPanel() {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [message, setMessage] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
 
   const loadAccount = useCallback(async () => {
     setState('loading');
@@ -22,6 +25,8 @@ export function AccountPanel() {
       const currentUser = readPublicUser(result);
       if (!currentUser) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       setUser(currentUser);
+      setUsername(currentUser.profile.username);
+      setDisplayName(currentUser.profile.displayName);
       setState('signed-in');
     } catch (error) {
       setUser(null);
@@ -48,6 +53,34 @@ export function AccountPanel() {
       setMessage(error instanceof AuthRequestError ? error.message : 'Could not sign out. Try again.');
     } finally {
       setSigningOut(false);
+    }
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || saving) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      const result = await authRequest('profile', 'PATCH', {
+        username: username.trim(),
+        displayName: displayName.trim(),
+      });
+      const updatedUser = readPublicUser(result);
+      if (!updatedUser) throw new AuthRequestError('The account service returned an unexpected response.', 502);
+      setUser(updatedUser);
+      setUsername(updatedUser.profile.username);
+      setDisplayName(updatedUser.profile.displayName);
+      setMessage('Profile updated.');
+    } catch (error) {
+      if (error instanceof AuthRequestError && error.status === 401) {
+        setUser(null);
+        setState('signed-out');
+        return;
+      }
+      setMessage(error instanceof AuthRequestError ? error.message : 'Could not update your profile. Try again.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -84,11 +117,40 @@ export function AccountPanel() {
         <div><dt>Verification</dt><dd>{user.emailVerifiedAt ? 'Verified' : 'Pending'}</dd></div>
       </dl>
       {user.profile.bio ? <p className="profile-bio">{user.profile.bio}</p> : null}
-      {message ? <p className="form-message form-message-error" role="alert">{message}</p> : null}
+      <form className="account-edit-form" onSubmit={saveProfile}>
+        <div className="form-field">
+          <label htmlFor="profileDisplayName">Display name</label>
+          <input
+            id="profileDisplayName"
+            autoComplete="name"
+            maxLength={50}
+            required
+            value={displayName}
+            onChange={(event) => setDisplayName(event.currentTarget.value)}
+          />
+        </div>
+        <div className="form-field">
+          <label htmlFor="profileUsername">Username</label>
+          <input
+            id="profileUsername"
+            autoComplete="username"
+            minLength={3}
+            maxLength={24}
+            pattern="[A-Za-z0-9_]{3,24}"
+            required
+            value={username}
+            onChange={(event) => setUsername(event.currentTarget.value)}
+          />
+          <span className="field-hint">3–24 letters, numbers, or underscores. Usernames are case-insensitive.</span>
+        </div>
+        {message ? <p className={message === 'Profile updated.' ? 'form-message' : 'form-message form-message-error'} role={message === 'Profile updated.' ? 'status' : 'alert'}>{message}</p> : null}
+        <button className="button-primary" type="submit" disabled={saving || (username.trim() === user.profile.username && displayName.trim() === user.profile.displayName)}>
+          {saving ? 'Saving…' : 'Save profile'}
+        </button>
+      </form>
       <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}
       </button>
-      <p className="fine-print">Profile editing is not available yet. <Link href="/">See what is in development</Link>.</p>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   type RoomInvite,
 } from '../../rooms-client';
 import { PlaybackPanel } from './playback-panel';
+import { ChatPanel } from './chat-panel';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -149,6 +150,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       </div>
 
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
+      <ChatPanel key={details.room.id} roomId={details.room.id} />
 
       <section className="room-members" aria-labelledby="members-title">
         <div className="room-section-heading">
@@ -211,7 +213,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
 
       <div className="room-capability-note" role="status">
         <span className="note-marker" aria-hidden="true" />
-        <span>Room chat is not connected yet. Media loads directly in each member’s browser from the shared URL.</span>
+        <span>Media loads directly in each member’s browser from the shared URL.</span>
       </div>
       {message ? <p className="form-message" role="status">{message}</p> : null}
       <div className="room-actions">

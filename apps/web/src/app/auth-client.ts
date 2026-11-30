@@ -15,6 +15,7 @@ export type AuthAction =
   | 'logout'
   | 'verify-email'
   | 'resend-verification'
+  | 'profile'
   | 'me';
 
 export class AuthRequestError extends Error {
@@ -29,7 +30,7 @@ export class AuthRequestError extends Error {
 
 export async function authRequest(
   action: AuthAction,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH',
   body?: Record<string, string>,
 ): Promise<unknown> {
   let response: Response;

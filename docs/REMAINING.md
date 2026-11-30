@@ -1,14 +1,14 @@
 # Remaining work
 
-All product features remain to be implemented. Dependencies follow the order in [ROADMAP.md](ROADMAP.md).
+Account, private-room, profile-editing, chat, and web playback flows exist in source. Database/runtime verification and most of the broader product remain. Follow the web-first sequence in [ROADMAP.md](ROADMAP.md), with desktop source work proceeding against stable API contracts.
 
 | Milestone | Priority | Work and dependency |
 | --- | --- | --- |
-| 0 | High | Verify toolchain, local infrastructure, checks, branding and version compatibility |
-| 1 | High | Apply and verify the PostgreSQL/Drizzle identity migration and account/email flows; register, verify, login/logout and read-only profile UI exist in source but are not database/email runtime-verified |
-| 2 | High | Verify private room creation, membership, invite redemption and permissions against PostgreSQL; then add messaging and social features |
-| 3 | High | Verify web/API playback snapshots, synchronization and queue against PostgreSQL and browsers; media remains browser-direct and platform-permission bound |
-| 4 | Medium | Library, processing and isolated shared browser; depends on media foundation |
-| 5 | High | Windows Tauri client; source shell started, but package/native build and product features depend on lockfiles, shared backend and web-first capabilities |
-| 6 | High | Flutter Android client; depends on shared backend and web-first capabilities |
-| 7–8 | High | Parity, operational hardening, accessibility, testing and release; depends on preceding phases |
+| 0 | High | Complete toolchain, local infrastructure, workspace and CI checks; Docker, Flutter and Turbo are currently unavailable |
+| 1 | High | Apply identity, room, chat and playback migrations; verify account/email/profile, membership, invitations, chat, playback and queue behavior against PostgreSQL |
+| 2 | High | Add friends, room presence and chat push events; improve active-chat updates beyond 10-second delta polling |
+| 3 | High | Verify web playback synchronization, queue, SSE, permissions, browser states and constrained-network behavior |
+| 4 | Medium | Add media library, processing and isolated shared-browser infrastructure after access controls and quotas are defined |
+| 5 | High | Resolve desktop lockfiles within the download limit; build/verify Windows Tauri account, profile and room flows, then connect chat/playback |
+| 6 | High | Start Flutter Android against stable, database-verified shared API contracts |
+| 7–8 | High | Cross-platform parity, operations, accessibility, security, performance, deployment and release hardening |

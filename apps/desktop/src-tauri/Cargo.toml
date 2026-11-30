@@ -3,13 +3,17 @@ name = "watch-desktop"
 version = "0.1.0"
 description = "Watch desktop client"
 edition = "2021"
+rust-version = "1.92"
 
 [lib]
 name = "watch_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "=2.7.6" }
+tauri-build = { version = "=2.8.0" }
 
 [dependencies]
 tauri = { version = "=2.13.0" }
+reqwest = { version = "=0.12.28", default-features = false, features = ["cookies", "json", "rustls-tls", "stream"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"

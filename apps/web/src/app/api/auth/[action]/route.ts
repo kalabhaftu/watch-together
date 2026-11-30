@@ -10,6 +10,7 @@ const allowedMethods: Record<string, readonly string[]> = {
   'verify-email': ['POST'],
   'resend-verification': ['POST'],
   me: ['GET'],
+  profile: ['PATCH'],
 };
 
 const sessionCookieNames = new Set(['watch_session', '__Host-watch_session']);
@@ -105,6 +106,8 @@ function genericFailure(status: number, action: string, retryAfter: string | nul
   if (status === 401) {
     const message = action === 'me'
       ? 'You are not signed in.'
+      : action === 'profile'
+        ? 'Your sign-in expired.'
       : action === 'verify-email'
         ? 'This verification link is invalid or expired.'
         : 'Email or password is incorrect.';
@@ -113,7 +116,11 @@ function genericFailure(status: number, action: string, retryAfter: string | nul
   if (status === 400 || status === 422 || status === 413 || status === 415) {
     return json({ message: 'Check the information and try again.' }, status);
   }
-  if (status === 409) return json({ message: 'The request could not be completed.' }, 409);
+  if (status === 409) {
+    return json({
+      message: action === 'profile' ? 'That username is already in use.' : 'The request could not be completed.',
+    }, 409);
+  }
   if (status === 429) {
     const headers = new Headers({ 'Cache-Control': 'no-store', Vary: 'Cookie' });
     if (retryAfter && /^\d{1,4}$/.test(retryAfter) && Number(retryAfter) <= 3600) {
@@ -171,6 +178,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
   return proxy(request, context);
 }
 
+export async function PATCH(request: NextRequest, context: { params: Promise<{ action: string }> }) {
+  return proxy(request, context);
+}
+
 async function proxy(request: NextRequest, context: { params: Promise<{ action: string }> }) {
   const { action } = await context.params;
   const methods = allowedMethods[action];
@@ -204,13 +215,13 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
       return json({ message: 'This request is not allowed.' }, 403);
     }
   }
-  if (action === 'me' || action === 'logout') {
+  if (action === 'me' || action === 'logout' || action === 'profile') {
     const cookie = readSessionCookies(request);
     if (cookie) headers.set('cookie', cookie);
   }
 
   let body: string | undefined;
-  if (request.method === 'POST') {
+  if (request.method === 'POST' || request.method === 'PATCH') {
     const emptyLogout = action === 'logout' && request.body === null;
     if (!emptyLogout) {
       const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();

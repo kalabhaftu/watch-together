@@ -338,6 +338,8 @@ function routeShape(method: string, segments: string[]): { path: string; kind: s
     const roomId = segments[0]!.toLowerCase();
     if (segments[1] === 'invites' && method === 'POST') return { path: `/rooms/${roomId}/invites`, kind: 'invite', roomId };
     if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };
+    if (segments[1] === 'messages' && method === 'GET') return { path: `/rooms/${roomId}/messages`, kind: 'chat-list', roomId };
+    if (segments[1] === 'messages' && method === 'POST') return { path: `/rooms/${roomId}/messages`, kind: 'chat-send', roomId };
     if (segments[1] === 'playback' && method === 'GET') {
       return { path: `/rooms/${roomId}/playback`, kind: 'playback', roomId };
     }
@@ -401,13 +403,38 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(503);
   }
 
+  if (route.kind === 'chat-list') {
+    const query = request.nextUrl.searchParams;
+    const keys = [...query.keys()];
+    if (keys.some((key) => key !== 'limit' && key !== 'cursor' && key !== 'after') ||
+      query.getAll('limit').length > 1 || query.getAll('cursor').length > 1 || query.getAll('after').length > 1) {
+      return json({ message: 'Choose valid message pagination options.' }, 400);
+    }
+    const rawLimit = query.get('limit');
+    const limit = rawLimit === null ? 50 : Number(rawLimit);
+    const cursor = query.get('cursor');
+    const after = query.get('after');
+    if (
+      (rawLimit !== null && !/^[1-9][0-9]*$/.test(rawLimit)) ||
+      !Number.isSafeInteger(limit) || limit < 1 || limit > 50 ||
+      (cursor !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(cursor)) ||
+      (after !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(after)) ||
+      (cursor !== null && after !== null)
+    ) {
+      return json({ message: 'Choose valid message pagination options.' }, 400);
+    }
+    endpoint.searchParams.set('limit', String(limit));
+    if (cursor !== null) endpoint.searchParams.set('cursor', cursor);
+    if (after !== null) endpoint.searchParams.set('after', after);
+  }
+
   const headers = new Headers({ accept: 'application/json' });
   if (origin) headers.set('origin', origin);
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
 
   let body: string | undefined;
-  if (['create', 'join', 'invite', 'playback-command', 'queue-create', 'queue-next', 'queue-remove', 'queue-move'].includes(route.kind)) {
+  if (['create', 'join', 'invite', 'chat-send', 'playback-command', 'queue-create', 'queue-next', 'queue-remove', 'queue-move'].includes(route.kind)) {
     let value: unknown;
     try {
       value = await readLimitedJson(request);
@@ -442,6 +469,18 @@ async function proxy(request: NextRequest, context: RouteContext) {
         ...(expiresInMinutes === undefined ? {} : { expiresInMinutes }),
         ...(maxUses === undefined ? {} : { maxUses }),
       });
+    } else if (route.kind === 'chat-send') {
+      const content = value.content;
+      if (
+        typeof content !== 'string' ||
+        !content.trim() ||
+        content.includes('\u0000') ||
+        Array.from(content).length > 2_000 ||
+        new TextEncoder().encode(content).byteLength > 8_000
+      ) {
+        return json({ message: 'Message must contain 1 to 2,000 characters.' }, 400);
+      }
+      body = JSON.stringify({ content });
     } else if (route.kind === 'playback-command') {
       const expectedRevision = value.expectedRevision;
       const command = value.command;
@@ -557,6 +596,56 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (!isRecord(payload)) return genericError(502);
     const room = roomSummary(payload.room);
     return room ? json({ room }, upstream.status) : genericError(502);
+  }
+  if (route.kind === 'chat-list' || route.kind === 'chat-send') {
+    if (!isRecord(payload)) return genericError(502);
+    const readMessage = (value: unknown): {
+      id: string;
+      roomId: string;
+      sequence: number;
+      sender: { userId: string; username: string; displayName: string };
+      content: string;
+      createdAt: string;
+    } | null => {
+      if (!isRecord(value) || !isRecord(value.sender)) return null;
+      const id = stringField(value, 'id', 36);
+      const roomId = stringField(value, 'roomId', 36);
+      const sequence = value.sequence;
+      const userId = stringField(value.sender, 'userId', 36);
+      const username = stringField(value.sender, 'username', 24);
+      const displayName = stringField(value.sender, 'displayName', 50);
+      const content = value.content;
+      const createdAt = dateField(value, 'createdAt');
+      if (
+        !id || !ID_PATTERN.test(id) || roomId !== route.roomId ||
+        typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
+        !userId || !ID_PATTERN.test(userId) ||
+        !username || !displayName || typeof content !== 'string' || !content.trim() ||
+        content.includes('\u0000') || Array.from(content).length > 2_000 ||
+        new TextEncoder().encode(content).byteLength > 8_000 || !createdAt
+      ) {
+        return null;
+      }
+      return { id, roomId, sequence, sender: { userId, username, displayName }, content, createdAt };
+    };
+
+    if (route.kind === 'chat-send') {
+      const message = readMessage(payload.message);
+      return message ? json({ message }, upstream.status) : genericError(502);
+    }
+
+    if (!Array.isArray(payload.messages) || payload.messages.length > 50) return genericError(502);
+    const messages = payload.messages.map(readMessage);
+    const nextCursor = payload.nextCursor;
+    const latestCursor = payload.latestCursor;
+    if (
+      !messages.every((message): message is NonNullable<typeof message> => message !== null) ||
+      (nextCursor !== null && (typeof nextCursor !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(nextCursor))) ||
+      typeof latestCursor !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(latestCursor)
+    ) {
+      return genericError(502);
+    }
+    return json({ messages, nextCursor, latestCursor }, upstream.status);
   }
   if (route.kind === 'invite') {
     if (!isRecord(payload) || !isRecord(payload.invite)) return genericError(502);

@@ -1,6 +1,6 @@
 # Security and privacy design
 
-Status: requirements with partial source implementation, updated 2026-11-30. Account, room and playback controls exist in code, but PostgreSQL runtime behavior and adversarial testing are not verified; this document is not a security guarantee.
+Status: requirements with partial source implementation, updated 2026-11-30. Account/profile, room/chat and playback controls exist in code, but PostgreSQL runtime behavior and adversarial testing are not verified; this document is not a security guarantee.
 
 ## Threat model
 
@@ -22,7 +22,7 @@ Shared browsing is an advanced, disabled-by-default feature. Before exposure, es
 
 ## Current implementation limits
 
-Account/session, room membership and playback authorization have source implementations. Browser sessions use HttpOnly cookies with hashed tokens, room access is checked server-side, playback/queue mutations are owner-only, and shared media URLs are never fetched by the server. Each browser must explicitly load shared media on its own device. SSE stream and rate limits are process-local; same-process room leave closes streams immediately, while cross-process membership changes can take up to 30 seconds to reach an open stream. Database migration application and runtime authorization have not been verified. These controls still need production-safe shared coordination and adversarial review.
+Account/session, profile update, room membership, plain-text chat and playback authorization have source implementations. Browser sessions use HttpOnly cookies with hashed tokens; the desktop client keeps the same cookie in a Rust process-memory jar and exposes only narrow API commands to React. Production desktop API origins require HTTPS. Room and chat access is checked server-side, playback/queue mutations are owner-only, and shared media URLs are never fetched by the server. Chat is rendered as plain text, uses a room-bound monotonic sequence cursor, and currently polls for deltas every 10 seconds without push events. Each browser must explicitly load shared media on its own device. SSE stream and rate limits are process-local; same-process room leave closes streams immediately, while cross-process membership changes can take up to 30 seconds to reach an open stream. Database migration application and runtime authorization have not been verified. These controls still need production-safe shared coordination and adversarial review.
 
 ## Verification and limitations
 

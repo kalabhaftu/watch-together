@@ -1,14 +1,14 @@
 # Roadmap
 
-The complete acceptance criteria are in the master development prompt. Phases are sequential, with isolated risk prototypes allowed.
+The complete acceptance criteria are in the master development prompt. Web/API is the primary path. Once API contracts are stable, desktop source work may proceed alongside web work without depending on Next.js server code. Android remains after the shared contracts and core API behavior are stable.
 
 0. Foundation: repository, architecture, tools, branding, infrastructure and checks.
 1. API foundation and web accounts: database, authentication, profiles and responsive web.
 2. Private rooms, permissions, messaging, friends and presence.
 3. Synchronized web playback, media communications and data saver.
 4. Media library, processing and safely isolated optional browser infrastructure.
-5. Windows Tauri client and web interoperability.
-6. Flutter Android client and cross-platform interoperability.
+5. Windows Tauri client and web interoperability; selected account, profile and room work can proceed against stable API contracts while web work continues.
+6. Flutter Android client and cross-platform interoperability after database-backed API behavior is verified.
 7. Feature parity and advanced functionality.
 8. Security, accessibility, performance, deployment and release hardening.
 

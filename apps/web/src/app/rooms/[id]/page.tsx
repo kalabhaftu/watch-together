@@ -10,7 +10,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
     <AuthFrame
       eyebrow="Private room"
       title="Room details."
-      description="Membership and invitations are checked by the service. Direct browser playback is wired for compatible media URLs; chat is still in development."
+      description="Membership, chat and invitations are checked by the service. Media loads directly in each member’s browser from the shared URL."
     >
       <RoomDetailView roomId={id} />
     </AuthFrame>

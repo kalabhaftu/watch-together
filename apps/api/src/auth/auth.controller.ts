@@ -6,11 +6,17 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
 } from '@nestjs/common';
-import { AuthService, type LoginInput, type RegistrationInput } from './auth.service.js';
+import {
+  AuthService,
+  type LoginInput,
+  type RegistrationInput,
+  type UpdateProfileInput,
+} from './auth.service.js';
 
 type AuthRequest = {
   ip: string;
@@ -56,6 +62,21 @@ function loginInput(value: unknown): LoginInput {
     email: requiredString(body, 'email', 320),
     password: requiredString(body, 'password', 1_024),
   };
+}
+
+function profileInput(value: unknown): UpdateProfileInput {
+  const body = asObject(value);
+  if (Object.keys(body).some((key) => key !== 'username' && key !== 'displayName')) {
+    throw new BadRequestException('Only username and display name can be changed here.');
+  }
+  const input = {
+    ...(body.username === undefined ? {} : { username: requiredString(body, 'username', 24) }),
+    ...(body.displayName === undefined ? {} : { displayName: requiredString(body, 'displayName', 200) }),
+  };
+  if (input.username === undefined && input.displayName === undefined) {
+    throw new BadRequestException('Provide a username or display name to update.');
+  }
+  return input;
 }
 
 function singleHeader(value: string | string[] | undefined): string | undefined {
@@ -205,5 +226,20 @@ export class AuthController {
       this.auth.getSessionCookieName(),
     );
     return { user: await this.auth.currentUser(sessionToken) };
+  }
+
+  @Patch('profile')
+  async updateProfile(@Body() value: unknown, @Req() request: AuthRequest) {
+    assertAllowedBrowserOrigin(request);
+    const sessionToken = sessionFromCookieHeader(
+      request.headers.cookie,
+      this.auth.getSessionCookieName(),
+    );
+    return {
+      user: await this.auth.updateProfile(
+        sessionToken,
+        profileInput(value),
+      ),
+    };
   }
 }

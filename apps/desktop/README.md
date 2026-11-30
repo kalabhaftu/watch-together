@@ -1,26 +1,40 @@
 # Watch Desktop
 
-Independent Windows-first Tauri 2 client. It has its own React/Vite UI and Rust host; it does not open or depend on the Next.js web server. The current screen is an honest foundation view with a real native-runtime command. Accounts, rooms, playback, networking and desktop permissions are not connected yet.
+Independent Windows-first Tauri 2 application with its own React/Vite UI and Rust host. It does not open or depend on the Next.js app.
 
-## Package status
+## Implemented in source
 
-Versions are pinned in `package.json` and `src-tauri/Cargo.toml`. Desktop dependency resolution/install has not completed. The root pnpm workspace temporarily excludes `apps/desktop` so normal web/API commands do not resolve its packages; there is no lockfile importer or `Cargo.lock` yet, so this client is not build-verified. Rejoin it to the workspace and generate both lockfiles when registry bandwidth allows.
+- Set and check the shared API origin; releases require HTTPS, while localhost HTTP is allowed in development.
+- Register, sign in, view the account, edit username/display name, and sign out.
+- List, create, and open private rooms; view members; create and copy invitations; join by token/link; leave as a member.
+- Show the selected room's playback state honestly as not connected.
 
-## Backend connection status
+All backend calls go through named Tauri commands and Rust's native HTTP client. The React UI cannot select arbitrary paths or inspect session cookies. The API remains responsible for authentication and room permissions. Chat and playback are not connected in this client yet.
 
-The desktop client does not make backend requests yet. The current API does not enable CORS, and a direct webview request from a packaged Tauri origin would be blocked. Do not display a connected or ready state based on a webview `fetch`. A real connection check needs either a native HTTP client with an explicit URL scope and resolved lockfiles, or an API CORS policy that permits the intended desktop origins. This is deferred until dependency downloads or the API policy can be handled deliberately.
+## Session and API origin
+
+The HttpOnly API session cookie stays in a Rust cookie jar held in process memory. It is never returned to React or placed in browser storage. The initial client requires sign-in again after restarting the app or changing API origins; selecting the same origin preserves the current session. The API origin is selected again for each app run. No Next.js route or broad CORS exception is used.
+
+## Package and build status
+
+Versions are pinned in `package.json` and `src-tauri/Cargo.toml`. `apps/desktop` remains outside the root pnpm workspace, with no pnpm lockfile importer or `Cargo.lock`, so it is not build-verified. The direct Rust manifest is pinned, but offline lock generation currently stops at missing `psl-types` metadata pulled through reqwest's `cookie_store`; online registry resolution stalled. No Rust crates or desktop npm packages were installed for this slice.
+
+`cargo fmt --check` and `cargo metadata --no-deps --offline` pass. These checks do not compile the client. Windows native prerequisites, a native build, packaged behavior, cookie handling on Windows, and accessibility remain unverified.
 
 ## Windows prerequisites
 
 - Node.js 24 or newer and pnpm 11.25.0 from the repository root.
-- Rust stable and the Windows C++ build tools required by Tauri.
+- Rust 1.92 or newer and the Windows C++ build tools required by Tauri.
 - WebView2 Runtime.
 
-After rejoining the desktop package to the workspace and updating the lockfile, run from the repository root in separate PowerShell terminals:
+After dependency resolution and lockfiles are available, run these from separate PowerShell terminals at the repository root:
 
 ```powershell
 pnpm --filter @watch/desktop dev
+```
+
+```powershell
 pnpm --filter @watch/desktop tauri dev
 ```
 
-The first command serves the UI at `127.0.0.1:1420`. The second starts the local Tauri app and its Rust host. These commands have not been run; the native build is unverified.
+The first command serves the UI at `127.0.0.1:1420`; the second launches the local Tauri app. Neither command has been run.

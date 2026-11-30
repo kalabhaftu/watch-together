@@ -1,4 +1,131 @@
-#[tauri::command]
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use reqwest::{cookie::Jar, redirect::Policy, Client, Method, StatusCode, Url};
+use serde::Serialize;
+use serde_json::{json, Value};
+use tauri::State;
+
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(4);
+const MAX_RESPONSE_BYTES: usize = 1_048_576;
+
+#[derive(Clone)]
+struct ApiConfig {
+    base_url: Url,
+    client: Client,
+}
+
+#[derive(Default)]
+struct DesktopApiState {
+    config: Mutex<Option<ApiConfig>>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ApiError {
+    code: &'static str,
+    message: &'static str,
+    status: Option<u16>,
+}
+
+impl ApiError {
+    fn configuration_required() -> Self {
+        Self {
+            code: "api_not_configured",
+            message: "Set the API origin before making a request.",
+            status: None,
+        }
+    }
+
+    fn invalid_url() -> Self {
+        Self {
+            code: "invalid_api_origin",
+            message: "Use an HTTPS API origin without credentials, path, query, or fragment.",
+            status: None,
+        }
+    }
+
+    fn validation(message: &'static str) -> Self {
+        Self {
+            code: "invalid_argument",
+            message,
+            status: None,
+        }
+    }
+
+    fn network() -> Self {
+        Self {
+            code: "network_error",
+            message: "The API could not be reached.",
+            status: None,
+        }
+    }
+
+    fn timeout() -> Self {
+        Self {
+            code: "request_timeout",
+            message: "The API request timed out.",
+            status: None,
+        }
+    }
+
+    fn response() -> Self {
+        Self {
+            code: "invalid_api_response",
+            message: "The API returned an invalid or oversized response.",
+            status: None,
+        }
+    }
+
+    fn internal() -> Self {
+        Self {
+            code: "desktop_api_error",
+            message: "The desktop API client could not complete the request.",
+            status: None,
+        }
+    }
+
+    fn http(status: StatusCode) -> Self {
+        let code = match status {
+            StatusCode::BAD_REQUEST => "bad_request",
+            StatusCode::UNAUTHORIZED => "unauthorized",
+            StatusCode::FORBIDDEN => "forbidden",
+            StatusCode::NOT_FOUND => "not_found",
+            StatusCode::CONFLICT => "conflict",
+            StatusCode::TOO_MANY_REQUESTS => "rate_limited",
+            _ if status.is_server_error() => "api_unavailable",
+            _ => "api_error",
+        };
+        let message = match status {
+            StatusCode::BAD_REQUEST => "The API did not accept the request.",
+            StatusCode::UNAUTHORIZED => "The account session or credentials were not accepted.",
+            StatusCode::FORBIDDEN => "The API rejected this action.",
+            StatusCode::NOT_FOUND => "The requested account, room, or invite was not found.",
+            StatusCode::CONFLICT => "This action conflicts with current account or room limits.",
+            StatusCode::TOO_MANY_REQUESTS => "Too many requests. Try again later.",
+            _ if status.is_server_error() => "The API is temporarily unavailable.",
+            _ => "The API could not complete the request.",
+        };
+        Self {
+            code,
+            message,
+            status: Some(status.as_u16()),
+        }
+    }
+
+    fn username_unavailable() -> Self {
+        Self {
+            code: "username_unavailable",
+            message: "That username is unavailable.",
+            status: Some(StatusCode::CONFLICT.as_u16()),
+        }
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
 fn desktop_runtime_info(app: tauri::AppHandle) -> String {
     format!(
         "Version {} · {} / {}",
@@ -8,9 +135,461 @@ fn desktop_runtime_info(app: tauri::AppHandle) -> String {
     )
 }
 
+#[tauri::command(rename_all = "camelCase")]
+fn desktop_set_api_url(
+    base_url: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    let base_url = validate_api_origin(&base_url)?;
+    let display_origin = base_url.as_str().trim_end_matches('/').to_owned();
+    let mut config = state.config.lock().map_err(|_| ApiError::internal())?;
+    if config
+        .as_ref()
+        .is_some_and(|current| current.base_url == base_url)
+    {
+        return Ok(json!({ "baseUrl": display_origin }));
+    }
+
+    let jar = Arc::new(Jar::default());
+    let client = Client::builder()
+        .cookie_provider(jar)
+        .redirect(Policy::none())
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(REQUEST_TIMEOUT)
+        .build()
+        .map_err(|_| ApiError::internal())?;
+
+    // Replacing the client also drops its in-memory cookie jar and any prior session.
+    *config = Some(ApiConfig { base_url, client });
+    Ok(json!({ "baseUrl": display_origin }))
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_check_api(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
+    let config = current_config(&state)?;
+    request_json(&config, Method::GET, "health/live", None).await?;
+
+    let ready = match request_json(&config, Method::GET, "health/ready", None).await {
+        Ok(_) => true,
+        Err(error) if error.status == Some(StatusCode::SERVICE_UNAVAILABLE.as_u16()) => false,
+        Err(error) => return Err(error),
+    };
+
+    Ok(json!({ "live": true, "ready": ready }))
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_login(
+    email: String,
+    password: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_text(
+        &email,
+        1,
+        320,
+        "Email is required and must be at most 320 UTF-8 bytes.",
+    )?;
+    validate_text(
+        &password,
+        1,
+        1_024,
+        "Password is required and must be at most 1,024 UTF-8 bytes.",
+    )?;
+    request_json(
+        &current_config(&state)?,
+        Method::POST,
+        "auth/login",
+        Some(json!({ "email": email, "password": password })),
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_register(
+    email: String,
+    password: String,
+    username: String,
+    display_name: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_text(
+        &email,
+        1,
+        320,
+        "Email is required and must be at most 320 UTF-8 bytes.",
+    )?;
+    validate_text(
+        &password,
+        1,
+        1_024,
+        "Password is required and must be at most 1,024 UTF-8 bytes.",
+    )?;
+    validate_text(
+        &username,
+        1,
+        24,
+        "Username is required and must be at most 24 UTF-8 bytes.",
+    )?;
+    validate_text(
+        &display_name,
+        1,
+        200,
+        "Display name is required and must be at most 200 UTF-8 bytes.",
+    )?;
+    request_json(
+        &current_config(&state)?,
+        Method::POST,
+        "auth/register",
+        Some(json!({
+            "email": email,
+            "password": password,
+            "username": username,
+            "displayName": display_name,
+        })),
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_update_profile(
+    username: Option<String>,
+    display_name: Option<String>,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    if username.is_none() && display_name.is_none() {
+        return Err(ApiError::validation(
+            "Provide a username or display name to update.",
+        ));
+    }
+    if let Some(username) = &username {
+        validate_text(
+            username,
+            1,
+            24,
+            "Username is required and must be at most 24 UTF-8 bytes.",
+        )?;
+    }
+    if let Some(display_name) = &display_name {
+        validate_text(
+            display_name,
+            1,
+            200,
+            "Display name is required and must be at most 200 UTF-8 bytes.",
+        )?;
+    }
+
+    let mut body = serde_json::Map::new();
+    if let Some(username) = username {
+        body.insert("username".into(), json!(username));
+    }
+    if let Some(display_name) = display_name {
+        body.insert("displayName".into(), json!(display_name));
+    }
+    let result = request_json(
+        &current_config(&state)?,
+        Method::PATCH,
+        "auth/profile",
+        Some(Value::Object(body)),
+    )
+    .await;
+    match result {
+        Err(error) if error.status == Some(StatusCode::CONFLICT.as_u16()) => {
+            Err(ApiError::username_unavailable())
+        }
+        response => response,
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_me(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
+    let config = current_config(&state)?;
+    match request_json(&config, Method::GET, "auth/me", None).await {
+        Ok(user) => Ok(user),
+        Err(error) if error.status == Some(StatusCode::UNAUTHORIZED.as_u16()) => {
+            Ok(json!({ "user": null }))
+        }
+        Err(error) => Err(error),
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_logout(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
+    request_empty(&current_config(&state)?, Method::POST, "auth/logout").await?;
+    Ok(Value::Null)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_list_rooms(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
+    request_json(&current_config(&state)?, Method::GET, "rooms", None).await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_create_room(
+    name: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_text(
+        &name,
+        1,
+        320,
+        "Room name is required and must be at most 320 UTF-8 bytes.",
+    )?;
+    request_json(
+        &current_config(&state)?,
+        Method::POST,
+        "rooms",
+        Some(json!({ "name": name })),
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_room_detail(
+    room_id: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&room_id)?;
+    request_json(
+        &current_config(&state)?,
+        Method::GET,
+        &format!("rooms/{room_id}"),
+        None,
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_create_invite(
+    room_id: String,
+    expires_in_minutes: Option<u32>,
+    max_uses: Option<u32>,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&room_id)?;
+    if expires_in_minutes.is_some_and(|value| !(1..=10_080).contains(&value)) {
+        return Err(ApiError::validation(
+            "Invite expiry must be from 1 minute to 7 days.",
+        ));
+    }
+    if max_uses.is_some_and(|value| !(1..=50).contains(&value)) {
+        return Err(ApiError::validation(
+            "Invite use limit must be from 1 to 50.",
+        ));
+    }
+
+    let mut body = serde_json::Map::new();
+    if let Some(value) = expires_in_minutes {
+        body.insert("expiresInMinutes".into(), json!(value));
+    }
+    if let Some(value) = max_uses {
+        body.insert("maxUses".into(), json!(value));
+    }
+    request_json(
+        &current_config(&state)?,
+        Method::POST,
+        &format!("rooms/{room_id}/invites"),
+        Some(Value::Object(body)),
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_join_invite(
+    token: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    if token.len() != 43
+        || !token
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    {
+        return Err(ApiError::validation("Invite token is invalid."));
+    }
+    request_json(
+        &current_config(&state)?,
+        Method::POST,
+        "rooms/join",
+        Some(json!({ "token": token })),
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_leave_room(
+    room_id: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&room_id)?;
+    request_empty(
+        &current_config(&state)?,
+        Method::POST,
+        &format!("rooms/{room_id}/leave"),
+    )
+    .await?;
+    Ok(Value::Null)
+}
+
+fn validate_api_origin(value: &str) -> Result<Url, ApiError> {
+    if value.len() > 2_048 || value.trim() != value {
+        return Err(ApiError::invalid_url());
+    }
+    let url = Url::parse(value).map_err(|_| ApiError::invalid_url())?;
+    let after_scheme = value
+        .split_once("://")
+        .map(|(_, rest)| rest)
+        .ok_or_else(ApiError::invalid_url)?;
+    let suffix_start = after_scheme
+        .find(|character| matches!(character, '/' | '?' | '#'))
+        .unwrap_or(after_scheme.len());
+    let raw_suffix = &after_scheme[suffix_start..];
+    let is_local_http = cfg!(debug_assertions)
+        && url.scheme() == "http"
+        && matches!(
+            url.host_str(),
+            Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
+        );
+    if (url.scheme() != "https" && !is_local_http)
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !(raw_suffix.is_empty() || raw_suffix == "/")
+        || url.path() != "/"
+    {
+        return Err(ApiError::invalid_url());
+    }
+    Ok(url)
+}
+
+fn validate_text(
+    value: &str,
+    minimum: usize,
+    maximum: usize,
+    message: &'static str,
+) -> Result<(), ApiError> {
+    if value.len() < minimum || value.len() > maximum {
+        return Err(ApiError::validation(message));
+    }
+    Ok(())
+}
+
+fn validate_room_id(value: &str) -> Result<(), ApiError> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 36
+        || !bytes.iter().enumerate().all(|(index, byte)| match index {
+            8 | 13 | 18 | 23 => *byte == b'-',
+            _ => byte.is_ascii_hexdigit(),
+        })
+    {
+        return Err(ApiError::validation("Room identifier is invalid."));
+    }
+    Ok(())
+}
+
+fn current_config(state: &DesktopApiState) -> Result<ApiConfig, ApiError> {
+    state
+        .config
+        .lock()
+        .map_err(|_| ApiError::internal())?
+        .clone()
+        .ok_or_else(ApiError::configuration_required)
+}
+
+async fn request_json(
+    config: &ApiConfig,
+    method: Method,
+    path: &str,
+    body: Option<Value>,
+) -> Result<Value, ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let mut request = config
+        .client
+        .request(method, url)
+        .header(reqwest::header::ACCEPT, "application/json");
+    if let Some(body) = body {
+        request = request.json(&body);
+    }
+
+    let response = request.send().await.map_err(map_request_error)?;
+    if !response.status().is_success() {
+        return Err(ApiError::http(response.status()));
+    }
+    if response.status() == StatusCode::NO_CONTENT {
+        return Ok(Value::Null);
+    }
+    read_json_bounded(response).await
+}
+
+async fn request_empty(config: &ApiConfig, method: Method, path: &str) -> Result<(), ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .request(method, url)
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    if response.status().is_success() {
+        Ok(())
+    } else {
+        Err(ApiError::http(response.status()))
+    }
+}
+
+async fn read_json_bounded(mut response: reqwest::Response) -> Result<Value, ApiError> {
+    if response
+        .content_length()
+        .is_some_and(|length| length > MAX_RESPONSE_BYTES as u64)
+    {
+        return Err(ApiError::response());
+    }
+
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(map_request_error)? {
+        if bytes.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
+            return Err(ApiError::response());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&bytes).map_err(|_| ApiError::response())
+}
+
+fn map_request_error(error: reqwest::Error) -> ApiError {
+    if error.is_timeout() {
+        ApiError::timeout()
+    } else if error.is_connect() {
+        ApiError::network()
+    } else {
+        ApiError::response()
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![desktop_runtime_info])
+        .manage(DesktopApiState::default())
+        .invoke_handler(tauri::generate_handler![
+            desktop_runtime_info,
+            desktop_set_api_url,
+            desktop_check_api,
+            desktop_login,
+            desktop_register,
+            desktop_update_profile,
+            desktop_me,
+            desktop_logout,
+            desktop_list_rooms,
+            desktop_create_room,
+            desktop_room_detail,
+            desktop_create_invite,
+            desktop_join_invite,
+            desktop_leave_room,
+        ])
         .run(tauri::generate_context!())
         .expect("failed to run the Watch desktop client");
 }
