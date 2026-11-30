@@ -7,128 +7,26 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
-import { profiles, roomMembers, roomPlayback, roomQueueItems, rooms } from '../database/schema.js';
+import { roomMembers, roomPlayback, roomQueueItems, rooms } from '../database/schema.js';
+import type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 import { RoomEventHub } from './room-event-hub.js';
+import {
+  MAX_PLAYBACK_RATE,
+  MAX_POSITION_MS,
+  MAX_QUEUE_LENGTH,
+  MAX_REVISION,
+  MIN_PLAYBACK_RATE,
+  assertExpectedQueueRevision,
+  assertExpectedRevision,
+  cleanTitle,
+  nextRevision,
+  validateRevision,
+  validateSourceUrl,
+} from './playback-validation.js';
 
-const MAX_REVISION = 2_147_483_646;
-const MAX_QUEUE_LENGTH = 100;
-const MAX_POSITION_MS = 7 * 24 * 60 * 60 * 1_000;
-const MIN_PLAYBACK_RATE = 0.25;
-const MAX_PLAYBACK_RATE = 2;
-const MAX_SOURCE_URL_BYTES = 2_048;
-const MAX_TITLE_BYTES = 480;
-
-export type PlaybackSnapshot = {
-  roomId: string;
-  revision: number;
-  sourceUrl: string;
-  title: string;
-  positionMs: number;
-  isPlaying: boolean;
-  playbackRate: number;
-  loop: boolean;
-  currentQueueItemId: string | null;
-  updatedAt: Date;
-};
-
-export type QueueItemView = {
-  id: string;
-  roomId: string;
-  sourceUrl: string;
-  title: string;
-  position: number;
-  addedAt: Date;
-  addedByUserId: string;
-};
-
-export type QueueState = {
-  items: QueueItemView[];
-  revision: number;
-  currentQueueItemId: string | null;
-};
-
-export type PlaybackCommand =
-  | { expectedRevision: number; command: 'load'; sourceUrl: string; title: string }
-  | { expectedRevision: number; command: 'play' }
-  | { expectedRevision: number; command: 'pause' }
-  | { expectedRevision: number; command: 'seek'; positionMs: number }
-  | { expectedRevision: number; command: 'rate'; playbackRate: number }
-  | { expectedRevision: number; command: 'loop'; loop: boolean };
+export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
 type RoomLock = { id: string; ownerId: string; queueRevision: number };
-
-function validateSourceUrl(value: string): string {
-  if (Buffer.byteLength(value, 'utf8') > MAX_SOURCE_URL_BYTES || /[\u0000-\u001f\u007f]/.test(value)) {
-    throw new BadRequestException('Source URL is invalid.');
-  }
-
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new BadRequestException('Source URL must be an absolute HTTPS URL.');
-  }
-
-  const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  const allowedProtocol = url.protocol === 'https:' ||
-    (process.env.NODE_ENV === 'development' && localHost && url.protocol === 'http:');
-  if (!allowedProtocol || !url.hostname || url.username || url.password) {
-    throw new BadRequestException('Source URL must use HTTPS. Local HTTP URLs are allowed only in development.');
-  }
-  return url.toString();
-}
-
-function cleanTitle(value: string | undefined, url: URL): string {
-  let title = value?.replace(/[\u0000-\u001f\u007f]/g, '').trim() ?? '';
-  if (!title) {
-    const finalPathPart = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
-    try {
-      title = decodeURIComponent(finalPathPart).replace(/\.[a-z0-9]{1,8}$/i, '').replace(/[-_]+/g, ' ').trim();
-    } catch {
-      title = '';
-    }
-    if (!title) title = url.hostname;
-  }
-  if (Array.from(title).length > 120 || Buffer.byteLength(title, 'utf8') > MAX_TITLE_BYTES) {
-    throw new BadRequestException('Title must not exceed 120 characters.');
-  }
-  return title;
-}
-
-function validateRevision(value: number): void {
-  if (!Number.isSafeInteger(value) || value < 0 || value > MAX_REVISION) {
-    throw new BadRequestException('expectedRevision must be a non-negative integer.');
-  }
-}
-
-function nextRevision(currentRevision: number): number {
-  if (currentRevision >= MAX_REVISION) {
-    throw new ConflictException({ code: 'REVISION_LIMIT_REACHED', message: 'This room needs a new playback session.' });
-  }
-  return currentRevision + 1;
-}
-
-function assertExpectedRevision(expected: number, actual: number): void {
-  validateRevision(expected);
-  if (expected !== actual) {
-    throw new ConflictException({
-      code: 'REVISION_CONFLICT',
-      message: 'Playback changed. Refresh the room and try again.',
-      currentRevision: actual,
-    });
-  }
-}
-
-function assertExpectedQueueRevision(expected: number, actual: number): void {
-  validateRevision(expected);
-  if (expected !== actual) {
-    throw new ConflictException({
-      code: 'QUEUE_REVISION_CONFLICT',
-      message: 'The queue changed. Refresh it and try again.',
-      currentRevision: actual,
-    });
-  }
-}
 
 function playbackView(row: typeof roomPlayback.$inferSelect): PlaybackSnapshot {
   return {

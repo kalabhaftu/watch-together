@@ -1,0 +1,21 @@
+:root {
+  color-scheme: dark;
+  font-family: var(--watch-font-fallback);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--watch-color-text-primary);
+  background: var(--watch-color-background);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; }
+button, input, textarea { font: inherit; }
+button { color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
+  outline-offset: var(--watch-state-focus-offset);
+}
+button:disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }

@@ -1,0 +1,125 @@
+import type { RefObject, SyntheticEvent } from 'react';
+import type { PlaybackSnapshot } from './desktop-playback-contracts';
+
+function timeLabel(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainder = total % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+    : `${minutes}:${String(remainder).padStart(2, '0')}`;
+}
+
+function hostLabel(sourceUrl: string): string {
+  try { return new URL(sourceUrl).hostname; }
+  catch { return 'Shared source'; }
+}
+
+type DesktopPlaybackPlayerProps = {
+  playback: PlaybackSnapshot | null;
+  isOwner: boolean;
+  busy: boolean;
+  localPlayerReady: boolean;
+  videoRef: RefObject<HTMLVideoElement | null>;
+  currentTime: number;
+  duration: number;
+  seekDraft: number | null;
+  localVolume: number;
+  onLoadOnThisDevice(sourceUrl: string): void;
+  onLocalPlay(): void;
+  onTimeUpdate(event: SyntheticEvent<HTMLVideoElement>): void;
+  onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>): void;
+  onVideoError(): void;
+  onEnded(): void;
+  onVolumeChange(value: number): void;
+  onSeekDraftChange(value: number): void;
+  onCommitSeek(): void;
+};
+
+export function DesktopPlaybackPlayer({
+  playback,
+  isOwner,
+  busy,
+  localPlayerReady,
+  videoRef,
+  currentTime,
+  duration,
+  seekDraft,
+  localVolume,
+  onLoadOnThisDevice,
+  onLocalPlay,
+  onTimeUpdate,
+  onLoadedMetadata,
+  onVideoError,
+  onEnded,
+  onVolumeChange,
+  onSeekDraftChange,
+  onCommitSeek,
+}: DesktopPlaybackPlayerProps) {
+  const timelineValue = seekDraft ?? currentTime;
+
+  return (
+    <>
+      <div className="desktop-playback-player">
+        {playback?.sourceUrl ? (
+          <>
+            {localPlayerReady ? (
+              <video
+                key={playback.sourceUrl}
+                ref={videoRef}
+                className="desktop-playback-video"
+                src={playback.sourceUrl}
+                preload="metadata"
+                playsInline
+                aria-label={playback.title}
+                onTimeUpdate={onTimeUpdate}
+                onLoadedMetadata={onLoadedMetadata}
+                onError={onVideoError}
+                onEnded={onEnded}
+              />
+            ) : (
+              <div className="desktop-playback-unloaded">
+                <span className="playback-icon" aria-hidden="true">▶</span>
+                <div>
+                  <strong>{playback.title}</strong>
+                  <p>{hostLabel(playback.sourceUrl)} · {playback.isPlaying ? 'Playing in the room' : 'Paused in the room'}</p>
+                </div>
+                <button className="primary-button" type="button" onClick={() => onLoadOnThisDevice(playback.sourceUrl)}>
+                  Load on this device
+                </button>
+              </div>
+            )}
+            <div className="desktop-local-playback-controls">
+              {localPlayerReady && playback.isPlaying ? <button className="secondary-button" type="button" onClick={onLocalPlay}>Play here</button> : null}
+              {localPlayerReady ? (
+                <label className="desktop-local-volume">
+                  <span>Volume</span>
+                  <input aria-label="Local volume" type="range" min="0" max="1" step="0.05" value={localVolume} onChange={(event) => onVolumeChange(Number(event.currentTarget.value))} />
+                </label>
+              ) : null}
+            </div>
+            {localPlayerReady && duration > 0 ? (
+              <div className="desktop-playback-timeline">
+                <span>{timeLabel(timelineValue)}</span>
+                {isOwner ? (
+                  <>
+                    <input aria-label="Shared playback position" type="range" min="0" max={Math.floor(duration)} step="1" value={Math.min(timelineValue, duration)} onChange={(event) => onSeekDraftChange(Number(event.currentTarget.value))} disabled={busy} />
+                    {seekDraft !== null ? <button className="text-button" type="button" onClick={onCommitSeek} disabled={busy}>Seek room</button> : null}
+                  </>
+                ) : <progress max={duration} value={Math.min(currentTime, duration)} aria-label="Shared playback progress" />}
+                <span>{timeLabel(duration)}</span>
+              </div>
+            ) : null}
+            <p className="desktop-media-note">Media loads directly from its shared URL on this device. Format and codec support depend on the source and device; protected content keeps its platform restrictions.</p>
+          </>
+        ) : (
+          <div className="desktop-playback-unloaded desktop-playback-empty">
+            <span className="playback-icon" aria-hidden="true">▶</span>
+            <div><strong>No media loaded</strong><p>The room owner can share an HTTPS media URL below.</p></div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,120 @@
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import type { PlaybackSnapshot } from './desktop-playback-contracts';
+
+function expectedPositionSeconds(playback: PlaybackSnapshot, serverOffsetMs: number, nowMs: number): number {
+  if (!playback.isPlaying) return playback.positionMs / 1_000;
+  const updatedAt = Date.parse(playback.updatedAt);
+  if (!Number.isFinite(updatedAt)) return playback.positionMs / 1_000;
+  const elapsed = Math.max(0, nowMs + serverOffsetMs - updatedAt) / 1_000;
+  return playback.positionMs / 1_000 + elapsed * playback.playbackRate;
+}
+
+function synchronizedPosition(playback: PlaybackSnapshot, serverOffsetMs: number, nowMs: number, duration: number): number {
+  let target = expectedPositionSeconds(playback, serverOffsetMs, nowMs);
+  if (Number.isFinite(duration) && duration > 0) {
+    target = playback.loop ? target % duration : Math.min(target, Math.max(0, duration - 0.05));
+  }
+  return target;
+}
+
+export function useDesktopLocalMedia({
+  playback,
+  getPlaybackSnapshot,
+  getServerOffsetMs,
+}: {
+  playback: PlaybackSnapshot | null;
+  getPlaybackSnapshot(): PlaybackSnapshot | null;
+  getServerOffsetMs(): number;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [localSource, setLocalSource] = useState<string | null>(null);
+  const [localMessage, setLocalMessage] = useState('');
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [localVolume, setLocalVolume] = useState(1);
+  const localPlayerReady = Boolean(playback?.sourceUrl && localSource === playback.sourceUrl);
+
+  useEffect(() => {
+    if (!playback?.isPlaying || !localPlayerReady || document.visibilityState !== 'visible') return;
+    const timer = window.setInterval(() => {
+      const video = videoRef.current;
+      const current = getPlaybackSnapshot();
+      if (document.visibilityState !== 'visible' || !video || !current || !current.isPlaying) return;
+      const target = synchronizedPosition(current, getServerOffsetMs(), Date.now(), video.duration);
+      if (Math.abs(video.currentTime - target) > 1.8) video.currentTime = target;
+    }, 2_000);
+    return () => window.clearInterval(timer);
+  }, [getPlaybackSnapshot, getServerOffsetMs, playback?.isPlaying, localPlayerReady]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !playback || !localPlayerReady) return;
+    video.playbackRate = playback.playbackRate;
+    video.loop = playback.loop;
+    const target = synchronizedPosition(playback, getServerOffsetMs(), Date.now(), video.duration);
+    if (Math.abs(video.currentTime - target) > 1.8) video.currentTime = target;
+    if (!playback.isPlaying) video.pause();
+  }, [getServerOffsetMs, playback, localPlayerReady]);
+
+  function loadOnThisDevice(sourceUrl: string) {
+    setLocalMessage('');
+    setLocalSource(sourceUrl);
+    setCurrentTime(0);
+    setDuration(0);
+  }
+
+  function handleLocalPlay() {
+    const video = videoRef.current;
+    if (!video) return;
+    setLocalMessage('');
+    void video.play().catch(() => setLocalMessage('Playback was blocked on this device. Press play again or check the source and device support.'));
+  }
+
+  function playForSharedCommand() {
+    const video = videoRef.current;
+    if (!video) return;
+    setLocalMessage('');
+    void video.play().catch(() => setLocalMessage('Shared playback started. Press “Play here” to start this device.'));
+  }
+
+  function onTimeUpdate(event: SyntheticEvent<HTMLVideoElement>) {
+    setCurrentTime(event.currentTarget.currentTime);
+  }
+
+  function onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>) {
+    setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
+    setCurrentTime(event.currentTarget.currentTime);
+    event.currentTarget.volume = localVolume;
+  }
+
+  function setVolume(value: number) {
+    setLocalVolume(value);
+    if (videoRef.current) videoRef.current.volume = value;
+  }
+
+  function seekLocalVideo(value: number) {
+    if (videoRef.current && localPlayerReady) videoRef.current.currentTime = value;
+  }
+
+  function pauseLocalVideo() {
+    videoRef.current?.pause();
+  }
+
+  return {
+    videoRef,
+    localPlayerReady,
+    localMessage,
+    currentTime,
+    duration,
+    localVolume,
+    loadOnThisDevice,
+    handleLocalPlay,
+    playForSharedCommand,
+    onTimeUpdate,
+    onLoadedMetadata,
+    onVideoError: () => setLocalMessage('This source could not be played on this device. Check the link, codec support, and your access to the media.'),
+    setVolume,
+    seekLocalVideo,
+    pauseLocalVideo,
+  };
+}
