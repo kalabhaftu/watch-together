@@ -89,6 +89,7 @@ export default function HomePage() {
         <nav className="account-nav" aria-label="Account actions">
           <a href="/rooms">Rooms</a>
           <a href="/friends">Friends</a>
+          <a href="/messages">Messages</a>
           <a href="/login">Sign in</a>
           <a className="account-create-link" href="/register">Create account</a>
         </nav>

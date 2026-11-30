@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DesktopMessages } from './DesktopMessages';
 import { RoomChat } from './RoomChat';
 
 type User = {
@@ -35,7 +36,7 @@ type Invite = { id: string; expiresAt: string; maxUses: number; uses: number; in
 type RegistrationResult = { message: string; verificationUrl?: string };
 type Action = 'login' | 'register' | 'logout' | 'configure-api' | 'save-profile' | 'create-room' | 'join-room' | 'invite' | 'leave-room' | null;
 type AuthMode = 'login' | 'register';
-type MainView = 'rooms' | 'account';
+type MainView = 'rooms' | 'messages' | 'account';
 type ApiStatus = 'unconfigured' | 'checking' | 'ready' | 'unavailable';
 
 const DEVELOPMENT_API_ORIGIN = import.meta.env.DEV ? 'http://127.0.0.1:3001' : '';
@@ -74,6 +75,17 @@ function getInitials(value: string): string {
   return words.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('') || 'W';
 }
 
+function readPresenceVisibility(value: unknown): boolean | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const response = value as Record<string, unknown>;
+  if (Object.keys(response).length !== 1 || !('settings' in response)) return null;
+  const settings = response.settings;
+  if (typeof settings !== 'object' || settings === null || Array.isArray(settings)) return null;
+  const setting = settings as Record<string, unknown>;
+  if (Object.keys(setting).length !== 1 || typeof setting.showPresenceToFriends !== 'boolean') return null;
+  return setting.showPresenceToFriends;
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
@@ -105,7 +117,13 @@ export default function App() {
   const [runtime, setRuntime] = useState('');
   const [profileUsername, setProfileUsername] = useState('');
   const [profileDisplayName, setProfileDisplayName] = useState('');
+  const [showPresenceToFriends, setShowPresenceToFriends] = useState<boolean | null>(null);
+  const [presenceSettingsLoading, setPresenceSettingsLoading] = useState(false);
+  const [presenceSettingsSaving, setPresenceSettingsSaving] = useState(false);
+  const [presenceSettingsError, setPresenceSettingsError] = useState('');
+  const [presenceSettingsReload, setPresenceSettingsReload] = useState(0);
   const bootstrapStarted = useRef(false);
+  const presenceSettingsGeneration = useRef(0);
 
   const connectToApi = useCallback(async (value: string) => {
     const trimmed = value.trim().replace(/\/$/, '');
@@ -223,6 +241,37 @@ export default function App() {
     void invoke<string>('desktop_runtime_info').then(setRuntime).catch(() => setRuntime(''));
   }, [user, loadRooms]);
 
+  const userId = user?.id;
+  useEffect(() => {
+    const generation = ++presenceSettingsGeneration.current;
+    if (!userId) {
+      setShowPresenceToFriends(null);
+      setPresenceSettingsLoading(false);
+      setPresenceSettingsSaving(false);
+      setPresenceSettingsError('');
+      return () => { presenceSettingsGeneration.current += 1; };
+    }
+
+    setShowPresenceToFriends(null);
+    setPresenceSettingsLoading(true);
+    setPresenceSettingsSaving(false);
+    setPresenceSettingsError('');
+    void invoke<unknown>('desktop_get_settings')
+      .then((result) => {
+        if (presenceSettingsGeneration.current !== generation) return;
+        const setting = readPresenceVisibility(result);
+        if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
+        setShowPresenceToFriends(setting);
+      })
+      .catch((cause: unknown) => {
+        if (presenceSettingsGeneration.current === generation) setPresenceSettingsError(readableError(cause));
+      })
+      .finally(() => {
+        if (presenceSettingsGeneration.current === generation) setPresenceSettingsLoading(false);
+      });
+    return () => { presenceSettingsGeneration.current += 1; };
+  }, [userId, apiOrigin, presenceSettingsReload]);
+
   const memberCountLabel = useMemo(() => {
     if (!selectedRoom) return '';
     return `${selectedRoom.memberCount} ${selectedRoom.memberCount === 1 ? 'member' : 'members'}`;
@@ -305,6 +354,28 @@ export default function App() {
       setError(readableError(cause));
     } finally {
       setAction(null);
+    }
+  };
+
+  const updatePresenceVisibility = async (showPresence: boolean) => {
+    if (presenceSettingsSaving || showPresenceToFriends === null || !userId) return;
+    const generation = presenceSettingsGeneration.current;
+    setPresenceSettingsSaving(true);
+    setPresenceSettingsError('');
+    try {
+      const result = await invoke<unknown>('desktop_update_settings', {
+        showPresenceToFriends: showPresence,
+      });
+      if (presenceSettingsGeneration.current !== generation) return;
+      const setting = readPresenceVisibility(result);
+      if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
+      setShowPresenceToFriends(setting);
+    } catch (cause) {
+      if (presenceSettingsGeneration.current === generation) {
+        setPresenceSettingsError(readableError(cause));
+      }
+    } finally {
+      if (presenceSettingsGeneration.current === generation) setPresenceSettingsSaving(false);
     }
   };
 
@@ -541,6 +612,9 @@ export default function App() {
           <button aria-current={view === 'rooms' ? 'page' : undefined} className={`nav-item${view === 'rooms' ? ' nav-item-active' : ''}`} onClick={() => { setView('rooms'); setSelectedRoom(null); setError(''); }} type="button">
             <span className="nav-indicator" aria-hidden="true" />Rooms
           </button>
+          <button aria-current={view === 'messages' ? 'page' : undefined} className={`nav-item${view === 'messages' ? ' nav-item-active' : ''}`} onClick={() => { setView('messages'); setSelectedRoom(null); setError(''); }} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Messages
+          </button>
           <button aria-current={view === 'account' ? 'page' : undefined} className={`nav-item${view === 'account' ? ' nav-item-active' : ''}`} onClick={() => { setView('account'); setError(''); }} type="button">
             <span className="nav-indicator" aria-hidden="true" />Account
           </button>
@@ -588,7 +662,14 @@ export default function App() {
           {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
           {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
 
-          {view === 'account' ? (
+          {view === 'messages' ? (
+            <section aria-labelledby="messages-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Stay in touch</p><h1 id="messages-title" className="section-title">Messages</h1></div>
+              </div>
+              <DesktopMessages />
+            </section>
+          ) : view === 'account' ? (
             <section aria-labelledby="account-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Your Watch profile</p><h1 id="account-title" className="section-title">Account</h1></div>
@@ -615,6 +696,34 @@ export default function App() {
                     {action === 'save-profile' ? 'Saving…' : 'Save profile'}
                   </button>
                 </form>
+                <section className="account-privacy-settings" aria-labelledby="presence-visibility-title">
+                  <div>
+                    <p className="eyebrow">Privacy</p>
+                    <h3 id="presence-visibility-title">Presence visibility</h3>
+                  </div>
+                  <div className="presence-setting-row">
+                    <input
+                      className="presence-setting-checkbox"
+                      id="desktop-show-presence"
+                      type="checkbox"
+                      checked={showPresenceToFriends ?? false}
+                      disabled={presenceSettingsLoading || presenceSettingsSaving || showPresenceToFriends === null}
+                      onChange={(event) => void updatePresenceVisibility(event.currentTarget.checked)}
+                    />
+                    <div className="presence-setting-copy">
+                      <label htmlFor="desktop-show-presence">Show when I’m online</label>
+                      <p>When off, friends and room members won’t see whether you’re online or when you were last seen. Your room access and membership stay the same.</p>
+                    </div>
+                  </div>
+                  {presenceSettingsLoading ? <p className="presence-setting-status" role="status">Loading privacy setting…</p> : null}
+                  {presenceSettingsSaving ? <p className="presence-setting-status" role="status">Saving privacy setting…</p> : null}
+                  {presenceSettingsError ? (
+                    <div className="presence-setting-error" role="alert">
+                      <span>{presenceSettingsError}</span>
+                      <button className="text-button" type="button" disabled={presenceSettingsLoading || presenceSettingsSaving} onClick={() => setPresenceSettingsReload((value) => value + 1)}>Try again</button>
+                    </div>
+                  ) : null}
+                </section>
                 <section className="account-api-settings" aria-labelledby="account-api-title">
                   <div className="api-setup-heading">
                     <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>

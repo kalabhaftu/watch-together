@@ -24,6 +24,7 @@ export function AuthFrame({ eyebrow, title, description, children, footer, prese
         <nav className="app-nav" aria-label="Main navigation">
           <Link href="/rooms">Rooms</Link>
           <Link href="/friends">Friends</Link>
+          <Link href="/messages">Messages</Link>
           <Link href="/account">Account</Link>
           <Link className="auth-home-link" href="/">Home</Link>
         </nav>

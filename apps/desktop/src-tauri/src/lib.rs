@@ -314,6 +314,27 @@ async fn desktop_me(state: State<'_, DesktopApiState>) -> Result<Value, ApiError
 }
 
 #[tauri::command(rename_all = "camelCase")]
+async fn desktop_get_settings(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
+    let result = request_json(&current_config(&state)?, Method::GET, "auth/settings", None).await?;
+    validate_presence_settings(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_update_settings(
+    show_presence_to_friends: bool,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    let result = request_json(
+        &current_config(&state)?,
+        Method::PATCH,
+        "auth/settings",
+        Some(json!({ "showPresenceToFriends": show_presence_to_friends })),
+    )
+    .await?;
+    validate_presence_settings(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
 async fn desktop_logout(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
     request_empty(&current_config(&state)?, Method::POST, "auth/logout").await?;
     Ok(Value::Null)
@@ -409,6 +430,101 @@ async fn desktop_post_room_message(
         .ok_or_else(ApiError::response)?;
     validate_room_message(&message, &room_id)?;
     Ok(json!({ "message": message }))
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_list_friends(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
+    let result = request_json(&current_config(&state)?, Method::GET, "friends", None).await?;
+    validate_friend_list(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_list_direct_conversations(
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    let result = request_json(
+        &current_config(&state)?,
+        Method::GET,
+        "direct-messages/conversations",
+        None,
+    )
+    .await?;
+    validate_conversation_list(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_open_direct_conversation(
+    user_id: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&user_id)?;
+    let result = request_json(
+        &current_config(&state)?,
+        Method::POST,
+        "direct-messages/conversations",
+        Some(json!({ "userId": user_id })),
+    )
+    .await?;
+    validate_conversation_response(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_direct_message_page(
+    conversation_id: String,
+    limit: u32,
+    cursor: Option<String>,
+    after: Option<String>,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&conversation_id)?;
+    if !(1..=50).contains(&limit) {
+        return Err(ApiError::validation(
+            "Message page size must be from 1 to 50.",
+        ));
+    }
+    if cursor.is_some() && after.is_some() {
+        return Err(ApiError::validation(
+            "Use either a history cursor or a message update cursor, not both.",
+        ));
+    }
+    let mut path =
+        format!("direct-messages/conversations/{conversation_id}/messages?limit={limit}");
+    if let Some(value) = cursor {
+        validate_message_cursor(&value)?;
+        path.push_str("&cursor=");
+        path.push_str(&value);
+    }
+    if let Some(value) = after {
+        validate_message_cursor(&value)?;
+        path.push_str("&after=");
+        path.push_str(&value);
+    }
+    let result = request_json(&current_config(&state)?, Method::GET, &path, None).await?;
+    validate_direct_message_page(result, &conversation_id)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn desktop_post_direct_message(
+    conversation_id: String,
+    content: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&conversation_id)?;
+    validate_message_content(&content)?;
+    let result = request_json(
+        &current_config(&state)?,
+        Method::POST,
+        &format!("direct-messages/conversations/{conversation_id}/messages"),
+        Some(json!({ "content": content })),
+    )
+    .await?;
+    let object = result.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 1 {
+        return Err(ApiError::response());
+    }
+    let message = object.get("message").ok_or_else(ApiError::response)?;
+    validate_direct_message(message, &conversation_id)?;
+    Ok(result)
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -573,6 +689,305 @@ fn validate_message_page(value: Value, room_id: &str) -> Result<Value, ApiError>
         validate_room_message(message, room_id)?;
     }
     Ok(value)
+}
+
+fn validate_presence_settings(value: Value) -> Result<Value, ApiError> {
+    let object = value.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 1 {
+        return Err(ApiError::response());
+    }
+    let settings = object
+        .get("settings")
+        .and_then(Value::as_object)
+        .filter(|settings| settings.len() == 1)
+        .ok_or_else(ApiError::response)?;
+    if settings
+        .get("showPresenceToFriends")
+        .and_then(Value::as_bool)
+        .is_none()
+    {
+        return Err(ApiError::response());
+    }
+    Ok(value)
+}
+
+fn validate_friend_list(value: Value) -> Result<Value, ApiError> {
+    let object = value.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 3 {
+        return Err(ApiError::response());
+    }
+    let friends = object
+        .get("friends")
+        .and_then(Value::as_array)
+        .filter(|friends| friends.len() <= 200)
+        .ok_or_else(ApiError::response)?;
+    let incoming = object
+        .get("incomingRequests")
+        .and_then(Value::as_array)
+        .filter(|requests| requests.len() <= 100)
+        .ok_or_else(ApiError::response)?;
+    let outgoing = object
+        .get("outgoingRequests")
+        .and_then(Value::as_array)
+        .filter(|requests| requests.len() <= 100)
+        .ok_or_else(ApiError::response)?;
+    for friend in friends {
+        validate_friend(friend)?;
+    }
+    for request in incoming.iter().chain(outgoing) {
+        validate_friend_request(request)?;
+    }
+    Ok(value)
+}
+
+fn validate_friend(value: &Value) -> Result<(), ApiError> {
+    let friend = value.as_object().ok_or_else(ApiError::response)?;
+    if friend.len() != 5 {
+        return Err(ApiError::response());
+    }
+    validate_profile_summary(&json!({
+        "id": friend.get("id").and_then(Value::as_str).ok_or_else(ApiError::response)?,
+        "username": friend.get("username").and_then(Value::as_str).ok_or_else(ApiError::response)?,
+        "displayName": friend.get("displayName").and_then(Value::as_str).ok_or_else(ApiError::response)?,
+    }))?;
+    let created_at = friend
+        .get("createdAt")
+        .and_then(Value::as_str)
+        .filter(|value| valid_utc_timestamp(value))
+        .ok_or_else(ApiError::response)?;
+    let _created_at = created_at;
+    let presence = friend
+        .get("presence")
+        .and_then(Value::as_object)
+        .filter(|presence| presence.len() == 2)
+        .ok_or_else(ApiError::response)?;
+    let status = presence.get("status").and_then(Value::as_str);
+    if !matches!(status, Some("online" | "offline")) {
+        return Err(ApiError::response());
+    }
+    let last_seen = presence.get("lastSeenAt").ok_or_else(ApiError::response)?;
+    if !last_seen.is_null() && !last_seen.as_str().is_some_and(valid_utc_timestamp) {
+        return Err(ApiError::response());
+    }
+    Ok(())
+}
+
+fn validate_friend_request(value: &Value) -> Result<(), ApiError> {
+    let request = value.as_object().ok_or_else(ApiError::response)?;
+    if request.len() != 3 {
+        return Err(ApiError::response());
+    }
+    let id = request
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(id).map_err(|_| ApiError::response())?;
+    if !request
+        .get("createdAt")
+        .and_then(Value::as_str)
+        .is_some_and(valid_utc_timestamp)
+    {
+        return Err(ApiError::response());
+    }
+    validate_profile_summary(request.get("user").ok_or_else(ApiError::response)?)
+}
+
+fn validate_profile_summary(value: &Value) -> Result<(), ApiError> {
+    let profile = value.as_object().ok_or_else(ApiError::response)?;
+    if profile.len() != 3 {
+        return Err(ApiError::response());
+    }
+    let id = profile
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(id).map_err(|_| ApiError::response())?;
+    let username = profile
+        .get("username")
+        .and_then(Value::as_str)
+        .filter(|value| {
+            (3..=24).contains(&value.len())
+                && value
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+        })
+        .ok_or_else(ApiError::response)?;
+    let _username = username;
+    let display_name = profile
+        .get("displayName")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty() && value.chars().count() <= 50)
+        .ok_or_else(ApiError::response)?;
+    let _display_name = display_name;
+    Ok(())
+}
+
+fn validate_conversation_list(value: Value) -> Result<Value, ApiError> {
+    let object = value.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 1 {
+        return Err(ApiError::response());
+    }
+    let conversations = object
+        .get("conversations")
+        .and_then(Value::as_array)
+        .filter(|conversations| conversations.len() <= 200)
+        .ok_or_else(ApiError::response)?;
+    for conversation in conversations {
+        validate_conversation(conversation)?;
+    }
+    Ok(value)
+}
+
+fn validate_conversation_response(value: Value) -> Result<Value, ApiError> {
+    let object = value.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 1 {
+        return Err(ApiError::response());
+    }
+    validate_conversation(object.get("conversation").ok_or_else(ApiError::response)?)?;
+    Ok(value)
+}
+
+fn validate_conversation(value: &Value) -> Result<(), ApiError> {
+    let conversation = value.as_object().ok_or_else(ApiError::response)?;
+    if conversation.len() != 3 {
+        return Err(ApiError::response());
+    }
+    let id = conversation
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(id).map_err(|_| ApiError::response())?;
+    validate_profile_summary(conversation.get("peer").ok_or_else(ApiError::response)?)?;
+    let last_message = conversation
+        .get("lastMessage")
+        .ok_or_else(ApiError::response)?;
+    if !last_message.is_null() {
+        validate_last_direct_message(last_message)?;
+    }
+    Ok(())
+}
+
+fn validate_last_direct_message(value: &Value) -> Result<(), ApiError> {
+    let message = value.as_object().ok_or_else(ApiError::response)?;
+    if message.len() != 5 {
+        return Err(ApiError::response());
+    }
+    let id = message
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(id).map_err(|_| ApiError::response())?;
+    let sender_id = message
+        .get("senderId")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(sender_id).map_err(|_| ApiError::response())?;
+    let content = message
+        .get("content")
+        .and_then(Value::as_str)
+        .filter(|content| {
+            !content.contains('\0') && content.chars().count() <= 240 && content.len() <= 960
+        })
+        .ok_or_else(ApiError::response)?;
+    let _content = content;
+    if !message
+        .get("createdAt")
+        .and_then(Value::as_str)
+        .is_some_and(valid_utc_timestamp)
+        || !message
+            .get("sequence")
+            .and_then(Value::as_u64)
+            .is_some_and(|sequence| sequence > 0 && sequence <= 9_007_199_254_740_991)
+    {
+        return Err(ApiError::response());
+    }
+    Ok(())
+}
+
+fn validate_direct_message_page(value: Value, conversation_id: &str) -> Result<Value, ApiError> {
+    let object = value.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 3 {
+        return Err(ApiError::response());
+    }
+    let messages = object
+        .get("messages")
+        .and_then(Value::as_array)
+        .filter(|messages| messages.len() <= 50)
+        .ok_or_else(ApiError::response)?;
+    let next_cursor = object.get("nextCursor").ok_or_else(ApiError::response)?;
+    if !next_cursor.is_null() {
+        validate_message_cursor(next_cursor.as_str().ok_or_else(ApiError::response)?)
+            .map_err(|_| ApiError::response())?;
+    }
+    validate_message_cursor(
+        object
+            .get("latestCursor")
+            .and_then(Value::as_str)
+            .ok_or_else(ApiError::response)?,
+    )
+    .map_err(|_| ApiError::response())?;
+    for message in messages {
+        validate_direct_message(message, conversation_id)?;
+    }
+    Ok(value)
+}
+
+fn validate_direct_message(value: &Value, expected_conversation_id: &str) -> Result<(), ApiError> {
+    let message = value.as_object().ok_or_else(ApiError::response)?;
+    if message.len() != 6 {
+        return Err(ApiError::response());
+    }
+    let id = message
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(id).map_err(|_| ApiError::response())?;
+    let conversation_id = message
+        .get("conversationId")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    if !conversation_id.eq_ignore_ascii_case(expected_conversation_id) {
+        return Err(ApiError::response());
+    }
+    validate_room_id(conversation_id).map_err(|_| ApiError::response())?;
+    if !message
+        .get("sequence")
+        .and_then(Value::as_u64)
+        .is_some_and(|sequence| sequence > 0 && sequence <= 9_007_199_254_740_991)
+        || !message
+            .get("createdAt")
+            .and_then(Value::as_str)
+            .is_some_and(valid_utc_timestamp)
+    {
+        return Err(ApiError::response());
+    }
+    validate_message_content(
+        message
+            .get("content")
+            .and_then(Value::as_str)
+            .ok_or_else(ApiError::response)?,
+    )
+    .map_err(|_| ApiError::response())?;
+    let sender = message
+        .get("sender")
+        .and_then(Value::as_object)
+        .filter(|sender| sender.len() == 3)
+        .ok_or_else(ApiError::response)?;
+    let user_id = sender
+        .get("userId")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(user_id).map_err(|_| ApiError::response())?;
+    validate_profile_summary(&json!({
+        "id": user_id,
+        "username": sender.get("username").and_then(Value::as_str).ok_or_else(ApiError::response)?,
+        "displayName": sender.get("displayName").and_then(Value::as_str).ok_or_else(ApiError::response)?,
+    }))?;
+    Ok(())
+}
+
+fn valid_utc_timestamp(value: &str) -> bool {
+    (20..=40).contains(&value.len()) && value.contains('T') && value.ends_with('Z')
 }
 
 fn validate_room_message(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
@@ -745,12 +1160,19 @@ pub fn run() {
             desktop_register,
             desktop_update_profile,
             desktop_me,
+            desktop_get_settings,
+            desktop_update_settings,
             desktop_logout,
             desktop_list_rooms,
             desktop_create_room,
             desktop_room_detail,
             desktop_room_messages,
             desktop_post_room_message,
+            desktop_list_friends,
+            desktop_list_direct_conversations,
+            desktop_open_direct_conversation,
+            desktop_direct_message_page,
+            desktop_post_direct_message,
             desktop_create_invite,
             desktop_join_invite,
             desktop_leave_room,

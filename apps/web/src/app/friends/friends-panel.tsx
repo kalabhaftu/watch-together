@@ -206,6 +206,7 @@ function FriendRow({ friend, busy, onRemove }: { friend: Friend; busy: boolean; 
       <span className={`friend-presence friend-presence-${friend.presence.status}`}>
         <span className="badge-dot" aria-hidden="true" />{friend.presence.status === 'online' ? 'Online' : 'Offline'}
       </span>
+      <Link className="friend-row-action" href={`/messages?userId=${encodeURIComponent(friend.id)}`} aria-label={`Message @${friend.username}`}>Message</Link>
       <button className="friend-row-action" type="button" onClick={onRemove} disabled={busy} aria-label={`Remove @${friend.username}`}>Remove</button>
     </li>
   );
