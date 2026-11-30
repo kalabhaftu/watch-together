@@ -53,6 +53,7 @@ export class PresenceService {
         id: users.id,
         username: profiles.username,
         displayName: profiles.displayName,
+        showPresenceToFriends: profiles.showPresenceToFriends,
         lastSeenAt: userPresence.lastSeenAt,
       })
       .from(roomMembers)
@@ -71,8 +72,8 @@ export class PresenceService {
         username: member.username,
         displayName: member.displayName,
         presence: {
-          status: member.lastSeenAt && member.lastSeenAt >= cutoff ? 'online' : 'offline',
-          lastSeenAt: member.lastSeenAt?.toISOString() ?? null,
+          status: member.showPresenceToFriends && member.lastSeenAt && member.lastSeenAt >= cutoff ? 'online' : 'offline',
+          lastSeenAt: member.showPresenceToFriends ? member.lastSeenAt?.toISOString() ?? null : null,
         },
       })),
     };

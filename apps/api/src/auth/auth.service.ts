@@ -57,6 +57,8 @@ export type RegistrationInput = {
 export type LoginInput = { email: string; password: string };
 
 export type UpdateProfileInput = { username?: string; displayName?: string };
+export type UpdateSettingsInput = { showPresenceToFriends: boolean };
+export type UserSettings = { showPresenceToFriends: boolean };
 
 export type UserProfile = {
   username: string;
@@ -420,6 +422,30 @@ export class AuthService {
     }
 
     return this.getPublicUserWith(this.database.db, currentUser.id);
+  }
+
+  async settings(sessionToken: string | null): Promise<UserSettings> {
+    const currentUser = await this.currentUser(sessionToken);
+    const [profile] = await this.database.db
+      .select({ showPresenceToFriends: profiles.showPresenceToFriends })
+      .from(profiles)
+      .where(eq(profiles.userId, currentUser.id))
+      .limit(1);
+    return { showPresenceToFriends: profile?.showPresenceToFriends ?? true };
+  }
+
+  async updateSettings(
+    sessionToken: string | null,
+    input: UpdateSettingsInput,
+  ): Promise<UserSettings> {
+    const currentUser = await this.currentUser(sessionToken);
+    this.rateLimiter.consume('settings-update', currentUser.id, 20, 60 * 60 * 1_000);
+    const [profile] = await this.database.db
+      .update(profiles)
+      .set({ showPresenceToFriends: input.showPresenceToFriends, updatedAt: new Date() })
+      .where(eq(profiles.userId, currentUser.id))
+      .returning({ showPresenceToFriends: profiles.showPresenceToFriends });
+    return { showPresenceToFriends: profile?.showPresenceToFriends ?? true };
   }
 
   getSessionCookieName(): string {

@@ -411,6 +411,10 @@ h1 span { color: var(--watch-color-text-secondary); }
 .account-profile { display: grid; justify-items: start; gap: 14px; }
 .account-edit-form { display: grid; width: 100%; gap: 14px; padding-top: 16px; border-top: 1px solid var(--watch-color-border); }
 .account-edit-form .button-primary { justify-self: start; }
+.account-profile h3 { margin: 0; font-size: 14px; font-weight: 560; letter-spacing: -0.02em; }
+.presence-toggle-row { display: flex; align-items: center; gap: 10px; }
+.form-field .presence-toggle-checkbox { width: 16px; min-height: 16px; margin: 0; padding: 0; accent-color: var(--watch-color-focus); }
+.presence-toggle-row label { cursor: pointer; }
 .profile-avatar { display: grid; width: 52px; height: 52px; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font-size: 19px; font-weight: 600; }
 .profile-handle { margin: -10px 0 4px; color: var(--watch-color-text-muted); font-size: 12px; }
 .profile-details { display: grid; width: 100%; gap: 0; margin: 0; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); }

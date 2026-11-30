@@ -16,6 +16,7 @@ export type AuthAction =
   | 'verify-email'
   | 'resend-verification'
   | 'profile'
+  | 'settings'
   | 'me';
 
 export class AuthRequestError extends Error {
@@ -31,7 +32,7 @@ export class AuthRequestError extends Error {
 export async function authRequest(
   action: AuthAction,
   method: 'GET' | 'POST' | 'PATCH',
-  body?: Record<string, string>,
+  body?: Record<string, string | boolean>,
 ): Promise<unknown> {
   let response: Response;
   try {
@@ -99,6 +100,22 @@ export function readPublicUser(value: unknown): PublicUser | null {
       bio: profile.bio,
     },
   };
+}
+
+export type PresenceSettings = { showPresenceToFriends: boolean };
+
+export function readPresenceSettings(value: unknown): PresenceSettings | null {
+  if (
+    typeof value !== 'object' || value === null || Array.isArray(value) ||
+    Object.keys(value).length !== 1 || !('settings' in value)
+  ) return null;
+  const settings = value.settings;
+  if (
+    typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
+    Object.keys(settings).length !== 1 || !('showPresenceToFriends' in settings)
+  ) return null;
+  if (typeof settings.showPresenceToFriends !== 'boolean') return null;
+  return { showPresenceToFriends: settings.showPresenceToFriends };
 }
 
 export function readVerificationUrl(value: unknown): string | null {

@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "show_presence_to_friends" boolean DEFAULT true NOT NULL;

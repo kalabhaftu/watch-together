@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { AuthRequestError, authRequest, readPublicUser, type PublicUser } from '../auth-client';
+import { AuthRequestError, authRequest, readPresenceSettings, readPublicUser, type PublicUser } from '../auth-client';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 
@@ -16,20 +16,29 @@ export function AccountPanel() {
   const [saving, setSaving] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [showPresenceToFriends, setShowPresenceToFriends] = useState<boolean | null>(null);
+  const [savingPresence, setSavingPresence] = useState(false);
+  const [presenceMessage, setPresenceMessage] = useState('');
 
   const loadAccount = useCallback(async () => {
     setState('loading');
     setMessage('');
+    setPresenceMessage('');
     try {
       const result = await authRequest('me', 'GET');
       const currentUser = readPublicUser(result);
       if (!currentUser) throw new AuthRequestError('The account service returned an unexpected response.', 502);
+      const settingsResult = await authRequest('settings', 'GET');
+      const settings = readPresenceSettings(settingsResult);
+      if (!settings) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       setUser(currentUser);
       setUsername(currentUser.profile.username);
       setDisplayName(currentUser.profile.displayName);
+      setShowPresenceToFriends(settings.showPresenceToFriends);
       setState('signed-in');
     } catch (error) {
       setUser(null);
+      setShowPresenceToFriends(null);
       if (error instanceof AuthRequestError && error.status === 401) {
         setState('signed-out');
         return;
@@ -47,6 +56,7 @@ export function AccountPanel() {
     try {
       await authRequest('logout', 'POST');
       setUser(null);
+      setShowPresenceToFriends(null);
       setState('signed-out');
       router.refresh();
     } catch (error) {
@@ -81,6 +91,29 @@ export function AccountPanel() {
       setMessage(error instanceof AuthRequestError ? error.message : 'Could not update your profile. Try again.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function savePresenceVisibility(showToFriends: boolean) {
+    if (!user || savingPresence || showPresenceToFriends === null || showToFriends === showPresenceToFriends) return;
+    setSavingPresence(true);
+    setPresenceMessage('');
+    try {
+      const result = await authRequest('settings', 'PATCH', { showPresenceToFriends: showToFriends });
+      const settings = readPresenceSettings(result);
+      if (!settings) throw new AuthRequestError('The account service returned an unexpected response.', 502);
+      setShowPresenceToFriends(settings.showPresenceToFriends);
+      setPresenceMessage('Presence visibility updated.');
+    } catch (error) {
+      if (error instanceof AuthRequestError && error.status === 401) {
+        setUser(null);
+        setShowPresenceToFriends(null);
+        setState('signed-out');
+        return;
+      }
+      setPresenceMessage(error instanceof AuthRequestError ? error.message : 'Could not update this setting. Try again.');
+    } finally {
+      setSavingPresence(false);
     }
   }
 
@@ -148,6 +181,29 @@ export function AccountPanel() {
           {saving ? 'Saving…' : 'Save profile'}
         </button>
       </form>
+      <section className="account-edit-form" aria-labelledby="presence-privacy-title">
+        <h3 id="presence-privacy-title">Presence privacy</h3>
+        <div className="form-field">
+          <div className="presence-toggle-row">
+            <input
+              className="presence-toggle-checkbox"
+              id="showPresenceToFriends"
+              type="checkbox"
+              checked={showPresenceToFriends ?? false}
+              disabled={savingPresence || showPresenceToFriends === null}
+              onChange={(event) => void savePresenceVisibility(event.currentTarget.checked)}
+            />
+            <label htmlFor="showPresenceToFriends">Show when I’m online</label>
+          </div>
+          <span className="field-hint">When off, friends and people in your rooms won’t see your online or last-seen status. Your account and room access are unchanged.</span>
+        </div>
+        {presenceMessage ? (
+          <p className={presenceMessage === 'Presence visibility updated.' ? 'form-message' : 'form-message form-message-error'} role={presenceMessage === 'Presence visibility updated.' ? 'status' : 'alert'}>
+            {presenceMessage}
+          </p>
+        ) : null}
+        {savingPresence ? <p className="fine-print" role="status">Saving presence setting…</p> : null}
+      </section>
       <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}
       </button>

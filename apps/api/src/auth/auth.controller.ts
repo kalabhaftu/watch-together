@@ -79,6 +79,18 @@ function profileInput(value: unknown): UpdateProfileInput {
   return input;
 }
 
+function settingsInput(value: unknown): { showPresenceToFriends: boolean } {
+  const body = asObject(value);
+  if (
+    Object.keys(body).length !== 1 ||
+    !Object.hasOwn(body, 'showPresenceToFriends') ||
+    typeof body.showPresenceToFriends !== 'boolean'
+  ) {
+    throw new BadRequestException('Provide only a boolean showPresenceToFriends setting.');
+  }
+  return { showPresenceToFriends: body.showPresenceToFriends };
+}
+
 function singleHeader(value: string | string[] | undefined): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
@@ -240,6 +252,27 @@ export class AuthController {
         sessionToken,
         profileInput(value),
       ),
+    };
+  }
+
+  @Get('settings')
+  async settings(@Req() request: AuthRequest) {
+    const sessionToken = sessionFromCookieHeader(
+      request.headers.cookie,
+      this.auth.getSessionCookieName(),
+    );
+    return { settings: await this.auth.settings(sessionToken) };
+  }
+
+  @Patch('settings')
+  async updateSettings(@Body() value: unknown, @Req() request: AuthRequest) {
+    assertAllowedBrowserOrigin(request);
+    const sessionToken = sessionFromCookieHeader(
+      request.headers.cookie,
+      this.auth.getSessionCookieName(),
+    );
+    return {
+      settings: await this.auth.updateSettings(sessionToken, settingsInput(value)),
     };
   }
 }

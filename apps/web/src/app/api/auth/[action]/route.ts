@@ -11,6 +11,7 @@ const allowedMethods: Record<string, readonly string[]> = {
   'resend-verification': ['POST'],
   me: ['GET'],
   profile: ['PATCH'],
+  settings: ['GET', 'PATCH'],
 };
 
 const sessionCookieNames = new Set(['watch_session', '__Host-watch_session']);
@@ -82,6 +83,20 @@ function publicUser(value: unknown): PublicUser | null {
   };
 }
 
+function presenceSettings(value: unknown): { showPresenceToFriends: boolean } | null {
+  if (
+    typeof value !== 'object' || value === null || Array.isArray(value) ||
+    Object.keys(value).length !== 1 || !('settings' in value)
+  ) return null;
+  const settings = value.settings;
+  if (
+    typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
+    Object.keys(settings).length !== 1 || !('showPresenceToFriends' in settings)
+  ) return null;
+  if (typeof settings.showPresenceToFriends !== 'boolean') return null;
+  return { showPresenceToFriends: settings.showPresenceToFriends };
+}
+
 function safeVerificationUrl(value: unknown, request: NextRequest): string | null {
   if (typeof value !== 'object' || value === null || !('verificationUrl' in value)) return null;
   if (typeof value.verificationUrl !== 'string') return null;
@@ -107,6 +122,8 @@ function genericFailure(status: number, action: string, retryAfter: string | nul
     const message = action === 'me'
       ? 'You are not signed in.'
       : action === 'profile'
+        ? 'Your sign-in expired.'
+      : action === 'settings'
         ? 'Your sign-in expired.'
       : action === 'verify-email'
         ? 'This verification link is invalid or expired.'
@@ -215,7 +232,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
       return json({ message: 'This request is not allowed.' }, 403);
     }
   }
-  if (action === 'me' || action === 'logout' || action === 'profile') {
+  if (action === 'me' || action === 'logout' || action === 'profile' || action === 'settings') {
     const cookie = readSessionCookies(request);
     if (cookie) headers.set('cookie', cookie);
   }
@@ -238,6 +255,22 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
           return json({ message: 'Send valid UTF-8 JSON.' }, 400);
         }
         return json({ message: 'The submitted information could not be read.' }, 400);
+      }
+      if (action === 'settings') {
+        let submitted: unknown;
+        try {
+          submitted = JSON.parse(body ?? '');
+        } catch {
+          return json({ message: 'Send valid JSON.' }, 400);
+        }
+        if (
+          typeof submitted !== 'object' || submitted === null || Array.isArray(submitted) ||
+          Object.keys(submitted).length !== 1 ||
+          !('showPresenceToFriends' in submitted) ||
+          typeof submitted.showPresenceToFriends !== 'boolean'
+        ) {
+          return json({ message: 'Check the presence setting and try again.' }, 400);
+        }
       }
       headers.set('content-type', 'application/json');
     }
@@ -289,6 +322,14 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
       message: 'If the address can be used, an email with next steps will arrive shortly.',
       ...(action === 'register' ? { verificationUrl: safeVerificationUrl(payload, request) } : {}),
     }, upstream.status);
+    appendCookies(upstream, response);
+    return response;
+  }
+
+  if (action === 'settings') {
+    const settings = presenceSettings(payload);
+    if (!settings) return genericFailure(502, action);
+    const response = json({ settings }, upstream.status);
     appendCookies(upstream, response);
     return response;
   }

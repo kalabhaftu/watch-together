@@ -48,6 +48,7 @@ export const profiles = pgTable(
     username: varchar('username', { length: 24 }).notNull(),
     displayName: varchar('display_name', { length: 50 }).notNull(),
     bio: varchar('bio', { length: 160 }),
+    showPresenceToFriends: boolean('show_presence_to_friends').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
