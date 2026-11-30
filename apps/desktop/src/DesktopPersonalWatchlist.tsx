@@ -195,6 +195,17 @@ export function DesktopPersonalWatchlist() {
     }
   }
 
+  async function openSource(item: PersonalWatchlistItem) {
+    setError('');
+    setFeedback('');
+    try {
+      await invoke('desktop_open_personal_watchlist_url', { sourceUrl: item.sourceUrl });
+      if (mountedRef.current) setFeedback(`Requested your default browser to open “${item.title}”.`);
+    } catch (cause) {
+      if (mountedRef.current) setError(readableError(cause));
+    }
+  }
+
   return (
     <article className="desktop-watchlist-card" aria-labelledby="desktop-personal-watchlist-title">
       <header className="desktop-watchlist-heading">
@@ -208,7 +219,7 @@ export function DesktopPersonalWatchlist() {
           </button>
         ) : null}
       </header>
-      <p className="desktop-watchlist-description">Your saved links are private to your account. Copying a link does not load media; open it in your browser only when you choose.</p>
+      <p className="desktop-watchlist-description">Your saved links are private to your account. Copying or opening a link does not load it in this app; each action is explicit.</p>
 
       {state === 'loading' ? <p className="desktop-watchlist-empty" role="status">Loading your watchlist…</p> : null}
       {state === 'signed-out' ? (
@@ -231,6 +242,7 @@ export function DesktopPersonalWatchlist() {
                     <strong>{item.title}</strong>
                     <small>{hostLabel(item.sourceUrl)} · Added {addedLabel(item.addedAt)}</small>
                   </span>
+                  <button className="secondary-button desktop-watchlist-action" type="button" onClick={() => void openSource(item)} disabled={busyAction !== null} aria-label={`Open ${item.title} in your default browser`}>Open</button>
                   <button className="secondary-button desktop-watchlist-action" type="button" onClick={() => void copySource(item)} disabled={busyAction !== null} aria-label={`Copy source URL for ${item.title}`}>Copy source</button>
                   <button className="text-button desktop-watchlist-action" type="button" onClick={() => void removeItem(item)} disabled={busyAction !== null} aria-label={`Remove ${item.title} from your personal watchlist`}>
                     {busyAction === `remove:${item.id}` ? 'Removing…' : 'Remove'}

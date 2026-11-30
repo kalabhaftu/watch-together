@@ -87,6 +87,14 @@ impl ApiError {
         }
     }
 
+    pub(crate) fn external_open() -> Self {
+        Self {
+            code: "external_open_failed",
+            message: "The default browser could not be opened.",
+            status: None,
+        }
+    }
+
     fn internal() -> Self {
         Self {
             code: "desktop_api_error",
@@ -380,6 +388,7 @@ pub fn run() {
             personal_watchlist::desktop_list_personal_watchlist,
             personal_watchlist::desktop_add_personal_watchlist_item,
             personal_watchlist::desktop_remove_personal_watchlist_item,
+            personal_watchlist::desktop_open_personal_watchlist_url,
             playback::desktop_get_playback,
             playback::desktop_get_queue,
             playback::desktop_control_playback,
