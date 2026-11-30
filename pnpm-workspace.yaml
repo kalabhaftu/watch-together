@@ -2,3 +2,7 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'services/*'
+
+# Allow esbuild to verify its platform binary; all other dependency scripts stay disabled.
+allowBuilds:
+  esbuild: true

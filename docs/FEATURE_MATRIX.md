@@ -1,6 +1,6 @@
 # Feature matrix
 
-Statuses reflect verified product behavior, not planned designs. No client or backend exists yet.
+Statuses reflect verified product behavior, not planned designs. No client or product backend domains exist yet. The API liveness route is a verified development foundation only.
 
 | Feature | Web | Desktop | Android | Backend | Verification / restrictions |
 | --- | --- | --- | --- | --- | --- |
@@ -14,3 +14,5 @@ Statuses reflect verified product behavior, not planned designs. No client or ba
 | Data saver and reconnection | Not started | Not started | Not started | Not started | Not tested |
 | Notifications and settings | Not started | Not started | Not started | Not started | Not tested; platform restrictions apply |
 | Administration and observability | Not started | Not started | Not started | Not started | Not tested |
+| API liveness endpoint | Unsupported | Unsupported | Unsupported | Tested | `GET /health/live`; 10 API tests pass and loopback HTTP request returned `{"status":"ok"}`; no dependency readiness or product function |
+| API connection status page | Implemented | Unsupported | Unsupported | Tested | Web source calls same-origin proxy with retry/poll; Next build and browser verification pending |
