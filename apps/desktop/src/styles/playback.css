@@ -63,4 +63,3 @@
   .desktop-playback-unloaded { grid-template-columns: auto minmax(0, 1fr); }
   .desktop-playback-unloaded .primary-button { grid-column: 1 / -1; }
 }
-

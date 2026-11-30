@@ -61,4 +61,3 @@
 .compact-details dt, .compact-details dd { font-size: 10px; }
 .compact-details dt { color: var(--watch-color-text-muted); }
 .compact-details dd { margin: 0; color: var(--watch-color-text-secondary); text-align: right; }
-

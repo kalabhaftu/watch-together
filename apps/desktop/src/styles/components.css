@@ -34,4 +34,3 @@ input:hover { border-color: #3c3c3c; }
 .page-alert { margin: -6px 0 20px; }
 .inline-alert { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 13px; border: 1px solid #4b2828; border-radius: var(--watch-radius-medium); background: #160d0d; color: var(--watch-color-error); font-size: 11px; line-height: 1.5; }
 .inline-alert .text-button { flex: 0 0 auto; }
-

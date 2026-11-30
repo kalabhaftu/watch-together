@@ -53,4 +53,3 @@
 .verification-box p { color: var(--watch-color-text-secondary); font-size: 10px; }
 .verification-box code { overflow-wrap: anywhere; color: var(--watch-color-text-primary); font-size: 10px; }
 .alert-hint { margin-top: 9px !important; color: var(--watch-color-text-secondary); font-size: 10px; }
-

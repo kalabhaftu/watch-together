@@ -26,4 +26,3 @@
 .empty-rooms p, .loading-inline { margin: 0; color: var(--watch-color-text-muted); font-size: 11px; line-height: 1.6; }
 .loading-inline { padding: 20px 0; }
 .room-load-alert { margin-bottom: 18px; }
-
