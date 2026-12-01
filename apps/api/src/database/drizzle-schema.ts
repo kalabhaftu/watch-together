@@ -1,0 +1,29 @@
+import { authChallenges, authEmailOutbox, sessions } from './auth.schema.js';
+import { directConversations, directMessages, friendRequests, friendships, userBlocks } from './social.schema.js';
+import { profiles, users } from './identity.schema.js';
+import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
+import { roomPlayback, roomQueueItems } from './playback.schema.js';
+import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watchlists.schema.js';
+
+export const schema = {
+  users,
+  profiles,
+  friendRequests,
+  friendships,
+  userBlocks,
+  directConversations,
+  directMessages,
+  sessions,
+  authChallenges,
+  authEmailOutbox,
+  rooms,
+  userPresence,
+  roomMembers,
+  roomMessages,
+  roomInvites,
+  roomQueueItems,
+  roomWatchlistItems,
+  userWatchlistItems,
+  userWatchHistory,
+  roomPlayback,
+};

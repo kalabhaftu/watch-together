@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Refresh01Icon } from '@hugeicons/core-free-icons';
+import { NotificationNavLink } from './notifications/notification-nav-link';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 type DatabaseStatus = 'checking' | 'ready' | 'unavailable' | 'unknown';
@@ -93,6 +94,7 @@ export default function HomePage() {
           <a href="/watch-history">History</a>
           <a href="/friends">Friends</a>
           <a href="/messages">Messages</a>
+          <NotificationNavLink />
           <a href="/login">Sign in</a>
           <a className="account-create-link" href="/register">Create account</a>
         </nav>

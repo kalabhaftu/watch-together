@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { PresenceHeartbeat } from './presence-heartbeat';
+import { NotificationNavLink } from './notifications/notification-nav-link';
 
 type AuthFrameProps = {
   eyebrow: string;
@@ -28,6 +29,7 @@ export function AuthFrame({ eyebrow, title, description, children, footer, prese
           <Link href="/watch-history">History</Link>
           <Link href="/friends">Friends</Link>
           <Link href="/messages">Messages</Link>
+          <NotificationNavLink />
           <Link href="/account">Account</Link>
           <Link className="auth-home-link" href="/">Home</Link>
         </nav>

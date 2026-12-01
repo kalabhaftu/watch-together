@@ -1,0 +1,127 @@
+'use client';
+
+import Link from 'next/link';
+import type { NotificationItem, NotificationPage } from './notifications-contract';
+
+function formatTime(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    : 'Recently';
+}
+
+function NotificationGroup({
+  title,
+  kind,
+  items,
+  onMarkRead,
+  action,
+}: {
+  title: string;
+  kind: NotificationItem['kind'];
+  items: NotificationItem[];
+  onMarkRead: (item: NotificationItem) => void;
+  action: string | null;
+}) {
+  if (!items.length) return null;
+  return (
+    <section className="notification-group" aria-labelledby={`notification-group-${kind}-${title.replace(/\W+/gu, '-').toLowerCase()}`}>
+      <div className="notification-group-heading">
+        <h3 id={`notification-group-${kind}-${title.replace(/\W+/gu, '-').toLowerCase()}`}>{title}</h3>
+        <span>{items.length}</span>
+      </div>
+      <ul className="notification-list">
+        {items.map((item) => {
+          const actor = item.actor?.displayName ?? 'Someone';
+          const href = item.kind === 'friend_request' ? '/friends' : '/messages';
+          const titleText = item.kind === 'friend_request'
+            ? `Friend request from ${actor}`
+            : item.unreadCount > 1 ? `${item.unreadCount} new messages from ${actor}` : `New message from ${actor}`;
+          return (
+            <li key={item.id} className={item.readAt === null ? 'is-unread' : 'is-read'}>
+              <span className="notification-kind-mark" aria-hidden="true">{item.kind === 'friend_request' ? 'F' : 'M'}</span>
+              <div className="notification-copy">
+                <strong>{titleText}</strong>
+                <span>{item.kind === 'friend_request' ? 'Friend request' : 'Direct message'} · <time dateTime={item.updatedAt}>{formatTime(item.updatedAt)}</time></span>
+                {item.readAt === null && item.unreadCount > 1 ? <small>{item.unreadCount} unread messages</small> : null}
+              </div>
+              <div className="notification-actions">
+                <Link className="button-secondary" href={href}>{item.kind === 'friend_request' ? 'Open friends' : 'Open messages'}</Link>
+                {item.readAt === null ? (
+                  <button className="text-action" type="button" onClick={() => onMarkRead(item)} disabled={action !== null} aria-label={`Mark ${titleText} as read`}>
+                    {action === item.id ? 'Saving…' : 'Mark read'}
+                  </button>
+                ) : <span className="notification-read-label">Read</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function NotificationFeed({
+  feed,
+  refreshing,
+  action,
+  error,
+  notice,
+  onRefresh,
+  onMarkRead,
+  onMarkAll,
+  onPage,
+}: {
+  feed: NotificationPage;
+  refreshing: boolean;
+  action: string | null;
+  error: string;
+  notice: string;
+  onRefresh: () => void;
+  onMarkRead: (item: NotificationItem) => void;
+  onMarkAll: () => void;
+  onPage: (page: number) => void;
+}) {
+  const friendUnread = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt === null);
+  const messageUnread = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt === null);
+  const friendRead = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt !== null);
+  const messageRead = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt !== null);
+  const hasAnyItems = feed.items.length > 0;
+
+  return (
+    <section className="notification-feed" aria-labelledby="notification-feed-title" aria-busy={refreshing}>
+      <div className="notification-feed-header">
+        <div>
+          <p className="eyebrow">Recent activity</p>
+          <h2 id="notification-feed-title">Notifications <span>{feed.unreadCount} unread</span></h2>
+        </div>
+        <div className="notification-feed-actions">
+          <button className="text-action" type="button" onClick={onRefresh} disabled={refreshing || action !== null}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+          <button className="button-secondary" type="button" onClick={onMarkAll} disabled={feed.unreadCount === 0 || action !== null}>
+            {action === 'all' ? 'Marking…' : 'Mark all read'}
+          </button>
+        </div>
+      </div>
+
+      {error ? <p className="notification-feedback is-error" role="alert">{error}</p> : null}
+      {notice ? <p className="notification-feedback" role="status" aria-live="polite">{notice}</p> : null}
+      {!hasAnyItems ? <p className="notification-empty">{feed.totalPages > 1 ? 'There are no notifications on this page.' : 'You do not have any notifications yet.'}</p> : null}
+      {hasAnyItems ? (
+        <div className="notification-groups">
+          <NotificationGroup title="Unread friend requests" kind="friend_request" items={friendUnread} onMarkRead={onMarkRead} action={action} />
+          <NotificationGroup title="Unread direct messages" kind="direct_message" items={messageUnread} onMarkRead={onMarkRead} action={action} />
+          <NotificationGroup title="Read friend requests" kind="friend_request" items={friendRead} onMarkRead={onMarkRead} action={action} />
+          <NotificationGroup title="Read direct messages" kind="direct_message" items={messageRead} onMarkRead={onMarkRead} action={action} />
+        </div>
+      ) : null}
+
+      {feed.totalPages > 1 ? (
+        <nav className="notification-pagination" aria-label="Notification pages">
+          <button className="button-secondary" type="button" onClick={() => onPage(feed.page - 1)} disabled={feed.page <= 1 || refreshing}>Previous</button>
+          <span>Page {feed.page} of {feed.totalPages}</span>
+          <button className="button-secondary" type="button" onClick={() => onPage(feed.page + 1)} disabled={feed.page >= feed.totalPages || refreshing}>Next</button>
+        </nav>
+      ) : null}
+    </section>
+  );
+}

@@ -22,6 +22,10 @@ import {
   userBlocks,
   users,
 } from '../database/schema.js';
+import {
+  createDirectMessageNotification,
+  markDirectMessageNotificationRead,
+} from '../notifications/notification-writer.js';
 
 const DIRECT_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
 const MAX_SEQUENCE = Number.MAX_SAFE_INTEGER;
@@ -305,6 +309,8 @@ export class DirectMessagesService {
         .limit(1);
       if (!friendship) throw new NotFoundException('Conversation not found.');
 
+      await markDirectMessageNotificationRead(tx, userId, conversationId);
+
       const predicates = [eq(directMessages.conversationId, conversationId)];
       if (cursor !== undefined && !(isAfterPage && cursor.sequence === 0)) {
         predicates.push(isAfterPage ? gt(directMessages.sequence, cursor.sequence) : lt(directMessages.sequence, cursor.sequence));
@@ -445,6 +451,7 @@ export class DirectMessagesService {
         .where(eq(profiles.userId, userId))
         .limit(1);
       if (!sender) throw new NotFoundException('Conversation not found.');
+      await createDirectMessageNotification(tx, peerId, conversationId, userId);
       return { message: { ...row, sender, createdAt: row.createdAt.toISOString() } };
     });
   }

@@ -1,0 +1,66 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+
+export const dataSaverModeEnum = pgEnum('data_saver_mode', [
+  'auto',
+  'high',
+  'balanced',
+  'data-saver',
+  'extreme',
+]);
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    email: varchar('email', { length: 320 }).notNull(),
+    passwordHash: text('password_hash').notNull(),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    emailUnique: uniqueIndex('users_email_lower_unique').on(sql`lower(${table.email})`),
+    emailLowercase: check('users_email_lowercase_check', sql`${table.email} = lower(${table.email})`),
+  }),
+);
+
+export const profiles = pgTable(
+  'profiles',
+  {
+    userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+    username: varchar('username', { length: 24 }).notNull(),
+    displayName: varchar('display_name', { length: 50 }).notNull(),
+    bio: varchar('bio', { length: 160 }),
+    showPresenceToFriends: boolean('show_presence_to_friends').notNull().default(true),
+    customStatus: varchar('custom_status', { length: 80 }),
+    dataSaverMode: dataSaverModeEnum('data_saver_mode').notNull().default('auto'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    usernameUnique: uniqueIndex('profiles_username_lower_unique').on(sql`lower(${table.username})`),
+    usernameFormat: check(
+      'profiles_username_format_check',
+      sql`${table.username} ~ '^[a-z0-9_]{3,24}$'`,
+    ),
+    displayNameNotBlank: check(
+      'profiles_display_name_not_blank_check',
+      sql`length(trim(${table.displayName})) > 0`,
+    ),
+    customStatusValid: check(
+      'profiles_custom_status_valid_check',
+      sql`${table.customStatus} IS NULL OR (length(trim(${table.customStatus})) > 0 AND ${table.customStatus} !~ '[[:cntrl:]]')`,
+    ),
+  }),
+);

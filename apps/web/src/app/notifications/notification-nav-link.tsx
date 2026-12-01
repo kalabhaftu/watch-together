@@ -1,0 +1,61 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { loadNotifications, NotificationRequestError } from './notifications-client';
+
+export function NotificationNavLink() {
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
+  const mountedRef = useRef(false);
+
+  const refreshCount = useCallback(async () => {
+    if (!mountedRef.current || document.visibilityState !== 'visible') return;
+    try {
+      const result = await loadNotifications(1);
+      if (mountedRef.current) setUnreadCount(result.unreadCount);
+    } catch (cause) {
+      if (mountedRef.current && cause instanceof NotificationRequestError && cause.status === 401) setUnreadCount(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const clearTimer = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+    };
+    const schedule = () => {
+      clearTimer();
+      if (document.visibilityState !== 'visible') return;
+      timer = setTimeout(() => {
+        void refreshCount().finally(schedule);
+      }, 30_000);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshCount();
+      schedule();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (document.visibilityState === 'visible') {
+      void refreshCount();
+      schedule();
+    }
+    return () => {
+      mountedRef.current = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      clearTimer();
+    };
+  }, [refreshCount]);
+
+  return (
+    <Link
+      className="notification-nav-link"
+      href="/notifications"
+      aria-label={unreadCount !== null && unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+    >
+      Notifications
+      {unreadCount !== null && unreadCount > 0 ? <span className="notification-nav-count">{unreadCount > 99 ? '99+' : unreadCount}</span> : null}
+    </Link>
+  );
+}

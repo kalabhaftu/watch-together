@@ -3,6 +3,10 @@ import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userBlocks, users } from '../database/schema.js';
+import {
+  deletePairDirectMessageNotifications,
+  markFriendRequestNotificationRead,
+} from '../notifications/notification-writer.js';
 
 const BLOCKS_PER_USER_PER_HOUR = 40;
 const MAX_BLOCKS_PER_USER = 500;
@@ -76,14 +80,19 @@ export class BlocksService {
       await tx
         .delete(friendships)
         .where(and(eq(friendships.userOneId, firstId), eq(friendships.userTwoId, secondId)));
-      await tx
+      const removedRequests = await tx
         .delete(friendRequests)
         .where(
           or(
             and(eq(friendRequests.requesterId, blockerId), eq(friendRequests.recipientId, blockedId)),
             and(eq(friendRequests.requesterId, blockedId), eq(friendRequests.recipientId, blockerId)),
           ),
-        );
+        )
+        .returning({ id: friendRequests.id, recipientId: friendRequests.recipientId });
+      for (const removed of removedRequests) {
+        await markFriendRequestNotificationRead(tx, removed.recipientId, removed.id);
+      }
+      await deletePairDirectMessageNotifications(tx, firstId, secondId);
 
       const [target] = await tx
         .select({ userId: users.id, username: profiles.username, displayName: profiles.displayName })

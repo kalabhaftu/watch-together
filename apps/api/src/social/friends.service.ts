@@ -7,6 +7,11 @@ import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userBlocks, userPresence, users } from '../database/schema.js';
+import {
+  createFriendRequestNotification,
+  deletePairDirectMessageNotifications,
+  markFriendRequestNotificationRead,
+} from '../notifications/notification-writer.js';
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
 const PRESENCE_ONLINE_WINDOW_MS = 90_000;
@@ -203,6 +208,7 @@ export class FriendsService {
           .values({ requesterId, recipientId: recipient.id })
           .returning({ id: friendRequests.id, createdAt: friendRequests.createdAt });
         if (!request) throw new Error('Friend request insert did not return a row.');
+        await createFriendRequestNotification(tx, recipient.id, request.id, requesterId);
         return {
           request: {
             ...request,
@@ -277,14 +283,18 @@ export class FriendsService {
         .insert(friendships)
         .values({ userOneId, userTwoId })
         .onConflictDoNothing({ target: [friendships.userOneId, friendships.userTwoId] });
-      await tx
+      const removedRequests = await tx
         .delete(friendRequests)
         .where(
           or(
             and(eq(friendRequests.requesterId, request.requesterId), eq(friendRequests.recipientId, recipientId)),
             and(eq(friendRequests.requesterId, recipientId), eq(friendRequests.recipientId, request.requesterId)),
           ),
-        );
+        )
+        .returning({ id: friendRequests.id, recipientId: friendRequests.recipientId });
+      for (const removed of removedRequests) {
+        await markFriendRequestNotificationRead(tx, removed.recipientId, removed.id);
+      }
 
       const [friend] = await tx
         .select({ id: users.id, username: profiles.username, displayName: profiles.displayName })
@@ -327,6 +337,7 @@ export class FriendsService {
         throw new NotFoundException('Friend request could not be found.');
       }
       await tx.delete(friendRequests).where(eq(friendRequests.id, requestId));
+      await markFriendRequestNotificationRead(tx, request.recipientId, requestId);
     });
   }
 
@@ -347,14 +358,21 @@ export class FriendsService {
         .where(and(eq(friendships.userOneId, userOneId), eq(friendships.userTwoId, userTwoId)))
         .returning({ userOneId: friendships.userOneId });
       if (!deleted.length) throw new NotFoundException('Friend could not be found.');
+      const requestPredicate = or(
+        and(eq(friendRequests.requesterId, userId), eq(friendRequests.recipientId, friendId)),
+        and(eq(friendRequests.requesterId, friendId), eq(friendRequests.recipientId, userId)),
+      );
+      const removedRequests = await tx
+        .select({ id: friendRequests.id, recipientId: friendRequests.recipientId })
+        .from(friendRequests)
+        .where(requestPredicate);
       await tx
         .delete(friendRequests)
-        .where(
-          or(
-            and(eq(friendRequests.requesterId, userId), eq(friendRequests.recipientId, friendId)),
-            and(eq(friendRequests.requesterId, friendId), eq(friendRequests.recipientId, userId)),
-          ),
-        );
+        .where(requestPredicate);
+      for (const removed of removedRequests) {
+        await markFriendRequestNotificationRead(tx, removed.recipientId, removed.id);
+      }
+      await deletePairDirectMessageNotifications(tx, userOneId, userTwoId);
     });
   }
 }

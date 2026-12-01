@@ -1,0 +1,149 @@
+import { NextRequest } from 'next/server';
+import {
+  readNotificationPage,
+  readNotificationPreferences,
+  readNotificationResponse,
+  readNotificationsReadAllResponse,
+  readNotificationPreferencesPatch,
+} from '../../notifications/notifications-contract';
+import {
+  buildApiUrl,
+  isSameOriginWrite,
+  ProxyBodyTooLargeError,
+  proxyJson,
+  readLimitedJson,
+  readSessionCookie,
+} from '../proxy-http';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+type NotificationRoute =
+  | { kind: 'list'; path: string }
+  | { kind: 'mark-one'; path: string }
+  | { kind: 'read-all'; path: string }
+  | { kind: 'preferences-read'; path: string }
+  | { kind: 'preferences-patch'; path: string };
+
+function pageNumber(value: string | null): number | null {
+  if (value === null || !/^[1-9]\d{0,2}$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed <= 100 ? parsed : null;
+}
+
+function hasOnlyUniqueParams(params: URLSearchParams, allowed: readonly string[]): boolean {
+  for (const key of params.keys()) {
+    if (!allowed.includes(key) || params.getAll(key).length !== 1) return false;
+  }
+  return true;
+}
+
+function routeFor(method: string, segments: string[], request: NextRequest): NotificationRoute | null {
+  const params = request.nextUrl.searchParams;
+  if (segments.length === 0 && method === 'GET') {
+    if (!hasOnlyUniqueParams(params, ['page'])) return null;
+    const page = pageNumber(params.get('page') ?? '1');
+    return page === null ? null : { kind: 'list', path: `/notifications?page=${page}` };
+  }
+  if (segments.length === 1 && segments[0] === 'preferences') {
+    if (params.size > 0) return null;
+    if (method === 'GET') return { kind: 'preferences-read', path: '/notifications/preferences' };
+    if (method === 'PATCH') return { kind: 'preferences-patch', path: '/notifications/preferences' };
+  }
+  if (segments.length === 1 && segments[0] === 'read-all' && method === 'POST' && params.size === 0) {
+    return { kind: 'read-all', path: '/notifications/read-all' };
+  }
+  if (
+    segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'read' &&
+    method === 'POST' && params.size === 0
+  ) {
+    return { kind: 'mark-one', path: `/notifications/${segments[0]!.toLowerCase()}/read` };
+  }
+  return null;
+}
+
+function errorResponse(status = 503, retryAfter?: string | null) {
+  const message = status === 401
+    ? 'Sign in to use notifications.'
+    : status === 403
+      ? 'You are not allowed to change these notification settings.'
+      : status === 404
+        ? 'That notification is no longer available.'
+        : status === 400 || status === 422
+          ? 'Check the notification request and try again.'
+          : status === 429
+            ? 'Too many notification changes. Try again shortly.'
+            : 'The notifications service is temporarily unavailable.';
+  const headers = new Headers();
+  if (status === 429 && retryAfter && /^\d{1,4}$/.test(retryAfter) && Number(retryAfter) <= 3_600) {
+    headers.set('Retry-After', retryAfter);
+  }
+  return proxyJson({ message }, status >= 400 && status < 500 ? status : 503, headers);
+}
+
+export async function proxyNotifications(request: NextRequest, rawSegments: string[] | undefined) {
+  const route = routeFor(request.method, rawSegments ?? [], request);
+  if (!route) return proxyJson({ message: 'Notifications route not found or invalid.' }, 404);
+
+  if (request.method !== 'GET' && !isSameOriginWrite(request)) return errorResponse(403);
+  const endpoint = buildApiUrl(route.path);
+  if (!endpoint) return errorResponse();
+
+  let body: string | undefined;
+  if (route.kind === 'preferences-patch') {
+    let value: unknown;
+    try {
+      value = await readLimitedJson(request, 2_048);
+    } catch (cause) {
+      return cause instanceof ProxyBodyTooLargeError
+        ? errorResponse(413)
+        : proxyJson({ message: 'Send valid notification preferences as JSON.' }, 400);
+    }
+    const patch = readNotificationPreferencesPatch(value);
+    if (!patch) return proxyJson({ message: 'Choose at least one valid notification preference.' }, 400);
+    body = JSON.stringify(patch);
+  } else if (request.method !== 'GET') {
+    if (request.headers.has('content-type') || request.body !== null) {
+      return proxyJson({ message: 'This notification action does not accept a request body.' }, 415);
+    }
+  } else if (request.body !== null || request.headers.has('content-type')) {
+    return proxyJson({ message: 'Notification reads do not accept a request body.' }, 415);
+  }
+
+  const headers = new Headers({ accept: 'application/json' });
+  const cookie = readSessionCookie(request);
+  if (cookie) headers.set('cookie', cookie);
+  const origin = request.headers.get('origin');
+  if (origin) headers.set('origin', origin);
+  if (body !== undefined) headers.set('content-type', 'application/json');
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(endpoint, {
+      method: request.method,
+      headers,
+      body,
+      cache: 'no-store',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    return errorResponse();
+  }
+  if (!upstream.ok) return errorResponse(upstream.status, upstream.headers.get('retry-after'));
+
+  let payload: unknown;
+  try {
+    payload = await upstream.json();
+  } catch {
+    return errorResponse(502);
+  }
+
+  const valid = route.kind === 'list'
+    ? readNotificationPage(payload)
+    : route.kind === 'mark-one'
+      ? readNotificationResponse(payload)
+      : route.kind === 'read-all'
+        ? readNotificationsReadAllResponse(payload)
+        : readNotificationPreferences(payload);
+  return valid ? proxyJson(valid, upstream.status) : errorResponse(502);
+}

@@ -1,0 +1,119 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+import { users } from './identity.schema.js';
+
+export const roomMemberRole = pgEnum('room_member_role', ['owner', 'member']);
+
+export const rooms = pgTable(
+  'rooms',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 80 }).notNull(),
+    queueRevision: integer('queue_revision').notNull().default(0),
+    messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    ownerCreated: index('rooms_owner_created_idx').on(table.ownerId, table.createdAt),
+    nameNotBlank: check('rooms_name_not_blank_check', sql`length(trim(${table.name})) > 0`),
+    queueRevisionNonNegative: check('rooms_queue_revision_non_negative_check', sql`${table.queueRevision} >= 0`),
+    messageSequenceNonNegative: check(
+      'rooms_message_sequence_non_negative_check',
+      sql`${table.messageSequence} >= 0`,
+    ),
+  }),
+);
+
+export const userPresence = pgTable(
+  'user_presence',
+  {
+    userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+    roomId: uuid('room_id').references(() => rooms.id, { onDelete: 'set null' }),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    roomLastSeen: index('user_presence_room_last_seen_idx').on(table.roomId, table.lastSeenAt),
+    lastSeen: index('user_presence_last_seen_idx').on(table.lastSeenAt),
+  }),
+);
+
+export const roomMembers = pgTable(
+  'room_members',
+  {
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    role: roomMemberRole('role').notNull().default('member'),
+    joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    membershipPrimaryKey: primaryKey({ columns: [table.roomId, table.userId] }),
+    userJoined: index('room_members_user_joined_idx').on(table.userId, table.joinedAt),
+    roomJoined: index('room_members_room_joined_idx').on(table.roomId, table.joinedAt),
+    oneOwnerPerRoom: uniqueIndex('room_members_one_owner_unique')
+      .on(table.roomId)
+      .where(sql`${table.role} = 'owner'`),
+  }),
+);
+
+export const roomMessages = pgTable(
+  'room_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    sequence: bigint('sequence', { mode: 'number' }).notNull(),
+    content: varchar('content', { length: 2_000 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    roomSequenceUnique: uniqueIndex('room_messages_room_sequence_unique').on(table.roomId, table.sequence),
+    sequencePositive: check('room_messages_sequence_positive_check', sql`${table.sequence} > 0`),
+    contentNotBlank: check(
+      'room_messages_content_not_blank_check',
+      sql`length(trim(${table.content})) > 0`,
+    ),
+  }),
+);
+
+export const roomInvites = pgTable(
+  'room_invites',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    createdBy: uuid('created_by').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+    maxUses: smallint('max_uses').notNull(),
+    uses: integer('uses').notNull().default(0),
+    revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+  },
+  (table) => ({
+    tokenHashUnique: uniqueIndex('room_invites_token_hash_unique').on(table.tokenHash),
+    tokenHashFormat: check(
+      'room_invites_token_hash_format_check',
+      sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    roomCreated: index('room_invites_room_created_idx').on(table.roomId, table.createdAt),
+    expiryAfterCreation: check('room_invites_expiry_after_creation_check', sql`${table.expiresAt} > ${table.createdAt}`),
+    usesWithinLimit: check(
+      'room_invites_uses_within_limit_check',
+      sql`${table.maxUses} BETWEEN 1 AND 50 AND ${table.uses} BETWEEN 0 AND ${table.maxUses}`,
+    ),
+  }),
+);

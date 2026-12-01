@@ -12,6 +12,7 @@ import { SocialModule } from './social/social.module.js';
 import { PersonalWatchlistModule } from './watchlist/personal-watchlist.module.js';
 import { WatchHistoryModule } from './media/watch-history.module.js';
 import { DiscoveryModule } from './discovery/discovery.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 @Controller('health')
 class HealthController {
@@ -41,6 +42,7 @@ class HealthController {
     PersonalWatchlistModule,
     WatchHistoryModule,
     DiscoveryModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
 })
