@@ -1,10 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { convertSubtitleToWebVtt, MAX_SUBTITLE_FILE_BYTES } from './subtitle-conversion';
+import {
+  convertSubtitleToWebVtt,
+  MAX_SUBTITLE_FILE_BYTES,
+  type SubtitleAppearance,
+  type SubtitleFontSize,
+} from '../../../../../../packages/contracts/subtitles';
 
-export type SubtitleFontSize = 'small' | 'medium' | 'large';
-export type SubtitleAppearance = 'standard' | 'high-contrast';
+export type { SubtitleAppearance, SubtitleFontSize } from '../../../../../../packages/contracts/subtitles';
 
 export function useLocalSubtitleTrack(mediaKey: string | null) {
   const [trackUrl, setTrackUrl] = useState<string | null>(null);

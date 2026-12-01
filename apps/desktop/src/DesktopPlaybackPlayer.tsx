@@ -1,6 +1,8 @@
 import type { RefObject, SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import { useDesktopCinemaMode } from './useDesktopCinemaMode';
+import { DesktopSubtitleControls } from './DesktopSubtitleControls';
+import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 
 function timeLabel(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
@@ -18,6 +20,7 @@ function hostLabel(sourceUrl: string): string {
 }
 
 type DesktopPlaybackPlayerProps = {
+  roomId: string;
   playback: PlaybackSnapshot | null;
   isOwner: boolean;
   busy: boolean;
@@ -36,9 +39,11 @@ type DesktopPlaybackPlayerProps = {
   onVolumeChange(value: number): void;
   onSeekDraftChange(value: number): void;
   onCommitSeek(): void;
+  subtitles: DesktopLocalSubtitleTrack;
 };
 
 export function DesktopPlaybackPlayer({
+  roomId,
   playback,
   isOwner,
   busy,
@@ -57,6 +62,7 @@ export function DesktopPlaybackPlayer({
   onVolumeChange,
   onSeekDraftChange,
   onCommitSeek,
+  subtitles,
 }: DesktopPlaybackPlayerProps) {
   const timelineValue = seekDraft ?? currentTime;
   const cinemaMode = useDesktopCinemaMode();
@@ -86,11 +92,25 @@ export function DesktopPlaybackPlayer({
                 preload="metadata"
                 playsInline
                 aria-label={playback.title}
+                data-subtitle-size={subtitles.fontSize}
+                data-subtitle-appearance={subtitles.appearance}
                 onTimeUpdate={onTimeUpdate}
                 onLoadedMetadata={onLoadedMetadata}
                 onError={onVideoError}
                 onEnded={onEnded}
-              />
+              >
+                {subtitles.trackUrl ? (
+                  <track
+                    key={subtitles.trackUrl}
+                    kind="subtitles"
+                    src={subtitles.trackUrl}
+                    srcLang="und"
+                    label={subtitles.fileName || 'Subtitles'}
+                    default={subtitles.enabled}
+                    onLoad={(event) => subtitles.setTextTrack(event.currentTarget.track)}
+                  />
+                ) : null}
+              </video>
             ) : (
               <div className="desktop-playback-unloaded">
                 <span className="playback-icon" aria-hidden="true">▶</span>
@@ -133,6 +153,9 @@ export function DesktopPlaybackPlayer({
           </div>
         )}
       </div>
+      {playback?.sourceUrl && localPlayerReady ? (
+        <DesktopSubtitleControls roomId={roomId} subtitles={subtitles} disabled={!localPlayerReady} />
+      ) : null}
       {cinemaMode.error ? <p className="desktop-cinema-error" role="alert">{cinemaMode.error}</p> : null}
     </div>
   );

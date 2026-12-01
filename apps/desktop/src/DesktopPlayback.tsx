@@ -4,10 +4,15 @@ import { DesktopPlaybackSourceForm } from './DesktopPlaybackSourceForm';
 import { useDesktopLocalMedia } from './useDesktopLocalMedia';
 import { useDesktopWatchHistoryRecording } from './useDesktopWatchHistoryRecording';
 import { useDesktopPlaybackController } from './useDesktopPlaybackController';
+import { useDesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import type { PlaybackCommand, PlaybackCommandFields } from './desktop-playback-contracts';
 
 export function DesktopPlayback({ roomId, role }: { roomId: string; role: string }) {
   const room = useDesktopPlaybackController({ roomId, role });
+  const subtitleMediaKey = room.playback
+    ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.sourceUrl ?? ''}`
+    : null;
+  const subtitles = useDesktopLocalSubtitleTrack(subtitleMediaKey);
   const media = useDesktopLocalMedia({
     playback: room.playback,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
@@ -69,6 +74,7 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
       </header>
 
       <DesktopPlaybackPlayer
+        roomId={roomId}
         playback={room.playback}
         isOwner={room.isOwner}
         busy={room.busy}
@@ -89,6 +95,7 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         onVolumeChange={media.setVolume}
         onSeekDraftChange={room.setSeekDraft}
         onCommitSeek={() => void commitSeek()}
+        subtitles={subtitles}
       />
 
       {room.playback ? (

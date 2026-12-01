@@ -2,6 +2,9 @@ const SUBTITLE_CUE_RANGE = /(?:^|\n)(?:\d+\s*\n)?(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3
 
 export const MAX_SUBTITLE_FILE_BYTES = 5 * 1024 * 1024;
 
+export type SubtitleFontSize = 'small' | 'medium' | 'large';
+export type SubtitleAppearance = 'standard' | 'high-contrast';
+
 export function convertSubtitleToWebVtt(fileName: string, input: string): string {
   const extension = fileName.trim().toLowerCase().split('.').pop();
   if (extension !== 'srt' && extension !== 'vtt') {
