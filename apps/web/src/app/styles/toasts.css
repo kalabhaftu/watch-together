@@ -1,0 +1,19 @@
+.watch-toast-viewport { position: fixed; z-index: 1200; top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: grid; width: min(380px, calc(100vw - 24px)); gap: 10px; pointer-events: none; }
+.watch-toast { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 14px; padding: 15px 14px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-elevated); box-shadow: var(--watch-shadow-elevated); color: var(--watch-color-text-primary); pointer-events: auto; }
+.watch-toast.is-success { border-color: color-mix(in srgb, var(--watch-color-success) 42%, var(--watch-color-border)); }
+.watch-toast.is-error { border-color: color-mix(in srgb, var(--watch-color-error) 48%, var(--watch-color-border)); }
+.watch-toast-copy { display: grid; gap: 4px; min-width: 0; }
+.watch-toast-copy strong { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.watch-toast-copy p { margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.5; }
+.watch-toast.is-success .watch-toast-copy strong { color: var(--watch-color-success); }
+.watch-toast.is-error .watch-toast-copy strong { color: var(--watch-color-error); }
+.watch-toast-dismiss { display: grid; width: 28px; height: 28px; place-items: center; margin: -5px -4px 0 0; border: 0; border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font-size: 21px; line-height: 1; }
+.watch-toast-dismiss:hover { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+.watch-toast-dismiss:focus-visible { outline: var(--watch-state-focus-width) solid var(--watch-color-focus); outline-offset: var(--watch-state-focus-offset); }
+@media (prefers-reduced-motion: no-preference) {
+  .watch-toast { animation: watch-toast-enter var(--watch-motion-normal) ease-out both; }
+  @keyframes watch-toast-enter { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+}
+@media (max-width: 480px) {
+  .watch-toast-viewport { top: max(8px, env(safe-area-inset-top, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); width: calc(100vw - 16px); }
+}

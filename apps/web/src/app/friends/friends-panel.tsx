@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { BlockedAccountsSection } from '../blocks/blocked-accounts-section';
 import { useBlockedAccounts } from '../blocks/use-blocked-accounts';
+import { useToast } from '../ui/toast-provider';
 import { FriendsRequestError, friendsRequest, readFriendBook, type Friend, type FriendBook, type FriendRequest } from './friends-client';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
@@ -17,6 +18,7 @@ export function FriendsPanel() {
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const showToast = useToast();
   const markSignedOut = useCallback(() => setState('signed-out'), []);
   const {
     users: blockedUsers,
@@ -89,7 +91,7 @@ export function FriendsPanel() {
     try {
       await friendsRequest(path, method, body);
       if (!await loadFriends(false)) return false;
-      setMessage(success);
+      showToast({ kind: 'success', title: success });
       return true;
     } catch (error) {
       if (error instanceof FriendsRequestError && error.status === 401) {
@@ -129,7 +131,11 @@ export function FriendsPanel() {
         incomingRequests: current.incomingRequests.filter((request) => request.user.id !== userId),
         outgoingRequests: current.outgoingRequests.filter((request) => request.user.id !== userId),
       } : current);
-      setMessage(`Blocked @${targetUsername}. Friend links and pending requests were removed. Shared room access may still be available.`);
+      showToast({
+        kind: 'success',
+        title: `Blocked @${targetUsername}`,
+        description: 'Friend links and pending requests were removed. Shared room access may still be available.',
+      });
       void Promise.all([loadFriends(false, true), loadBlockedUsers(true)]);
     } finally {
       setBusy(null);
@@ -146,7 +152,7 @@ export function FriendsPanel() {
         setMessage(result.message);
         return;
       }
-      setMessage(`Unblocked @${targetUsername}. This does not send a friend request.`);
+      showToast({ kind: 'success', title: `Unblocked @${targetUsername}`, description: 'This does not send a friend request.' });
     } finally {
       setBusy(null);
     }
