@@ -30,6 +30,7 @@ import { RoomMembersController } from './room-members.controller.js';
 import { RoomMembersService } from './room-members.service.js';
 import { RoomTargetedInvitationsController } from './room-targeted-invitations.controller.js';
 import { RoomTargetedInvitationsService } from './room-targeted-invitations.service.js';
+import { RoomTargetedInvitationResponseService } from './room-targeted-invitation-response.service.js';
 import { RoomMetadataController } from './room-metadata.controller.js';
 import { RoomMetadataService } from './room-metadata.service.js';
 import { RoomOwnershipController } from './room-ownership.controller.js';
@@ -68,6 +69,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomInvitationsService,
     RoomInviteManagementService,
     RoomTargetedInvitationsService,
+    RoomTargetedInvitationResponseService,
     RoomMetadataService,
     RoomOwnershipService,
     RoomActivityService,

@@ -18,6 +18,7 @@ import {
   type SessionRequest,
 } from '../auth/session-http.js';
 import { RoomTargetedInvitationsService } from './room-targeted-invitations.service.js';
+import { RoomTargetedInvitationResponseService } from './room-targeted-invitation-response.service.js';
 import { optionalRoomPassword } from './room-password-validation.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,6 +30,7 @@ export class RoomTargetedInvitationsController {
   constructor(
     private readonly auth: AuthService,
     private readonly invitations: RoomTargetedInvitationsService,
+    private readonly responses: RoomTargetedInvitationResponseService,
   ) {}
 
   @Get()
@@ -61,7 +63,7 @@ export class RoomTargetedInvitationsController {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
     rejectQuery(query);
-    return this.invitations.accept(user.id, invitationId(rawId), acceptedPassword(body));
+    return this.responses.accept(user.id, invitationId(rawId), acceptedPassword(body));
   }
 
   @Post(':id/decline')
@@ -76,7 +78,7 @@ export class RoomTargetedInvitationsController {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
     rejectEmptyRequestParts(body, query);
-    return this.invitations.decline(user.id, invitationId(rawId));
+    return this.responses.decline(user.id, invitationId(rawId));
   }
 
   private currentUser(request: SessionRequest) {
