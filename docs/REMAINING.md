@@ -10,6 +10,8 @@ Room owners can lock and unlock a room in web/API/Tauri source. Locking blocks n
 
 Room owners can transfer ownership to another current member through the web/API source. The transaction preserves room state, keeps the previous owner as a member, and enforces the 20-room ownership limit. No migration is required; PostgreSQL concurrency, browser interaction, and desktop UI remain unverified; see [ADR 0013](decisions/0013-room-ownership-transfer.md).
 
+Room owners can list active reusable-invitation metadata and revoke links from the web/API source. The raw bearer token and stored hash are never included in the list, and revocation is still available when the room is locked. No migration is required; PostgreSQL behavior, browser interaction, and desktop management remain unverified; see [ADR 0014](decisions/0014-reusable-invitation-management.md).
+
 | Milestone | Priority | Work and dependency |
 | --- | --- | --- |
 | 0 | High | Complete toolchain, local infrastructure, workspace and CI checks; Docker, Flutter and Turbo are currently unavailable |

@@ -3,6 +3,7 @@ import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as js
 import { parseChatPagination } from '../room-chat-proxy';
 import { isRecord } from '../room-proxy-utils';
 import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
+import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
 import { matchRoomRoute } from '../room-route-shape';
 import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
@@ -59,6 +60,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'member-remove' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room member routes do not accept query parameters.' }, 400);
   }
+  if ((route.kind === 'invite-list' || route.kind === 'invite-revoke') && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room invitation management routes do not accept query parameters.' }, 400);
+  }
   if (route.kind === 'member-remove' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'lock-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'lock-update' && request.nextUrl.searchParams.size > 0) {
@@ -68,6 +72,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'ownership-transfer' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room ownership routes do not accept query parameters.' }, 400);
   }
+  if (route.kind === 'invite-revoke' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
   }
@@ -115,7 +120,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
-  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove') {
+  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke') {
     const contentType = request.headers.get('content-type');
     const hasBody = route.kind === 'member-remove'
       ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
@@ -141,7 +146,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
 
   if (
     (route.kind === 'leave' && upstream.status === 204) ||
-    (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status))
+    (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status)) ||
+    (route.kind === 'invite-revoke' && isRoomInviteRevocationSuccess(upstream.status))
   ) {
     return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
   }

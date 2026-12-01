@@ -12,9 +12,11 @@ import { RoomMemberList } from './room-member-list';
 import { RoomAccessPanel } from './room-access-panel';
 import { RoomOwnershipTransferPanel } from './room-ownership-transfer-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
+import { RoomActiveInvitesPanel } from './room-active-invites-panel';
 import { useRoomDetails } from './use-room-details';
 import { useRoomPresence } from './use-room-presence';
 import { useRoomInviteLinks } from './use-room-invite-links';
+import { useRoomActiveInvites } from './use-room-active-invites';
 import { useRoomLeave } from './use-room-leave';
 
 export function RoomDetailView({ roomId }: { roomId: string }) {
@@ -24,6 +26,11 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const inviteLinks = useRoomInviteLinks({ roomId, onBusyChange: setBusy, onMessage: setMessage });
+  const activeInvites = useRoomActiveInvites(
+    roomId,
+    details?.room.role.toLowerCase() === 'owner',
+    inviteLinks.invite?.id ?? null,
+  );
   const leaveRoom = useRoomLeave({
     roomId,
     onBusyChange: setBusy,
@@ -151,6 +158,17 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         onCreate={inviteLinks.createInvite}
         onCopy={() => void inviteLinks.copyInvite()}
       />
+      {isOwner ? (
+        <RoomActiveInvitesPanel
+          invites={activeInvites.invites}
+          loading={activeInvites.loading}
+          error={activeInvites.error}
+          revokingId={activeInvites.revokingId}
+          onRefresh={() => void activeInvites.refresh()}
+          onRevoke={activeInvites.revoke}
+          onRevoked={inviteLinks.clearInviteIfRevoked}
+        />
+      ) : null}
 
       {isOwner && details.room.locked ? (
         <p className="fine-print" role="status">Direct invitations are paused while the room is locked. Pending invitations can be accepted after you unlock it.</p>

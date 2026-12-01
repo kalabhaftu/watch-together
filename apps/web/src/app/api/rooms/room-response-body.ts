@@ -8,6 +8,7 @@ import { readWatchlistCreate, readWatchlistList, readWatchlistRemove } from './w
 import { readRoomMetadataResponse } from './room-metadata-proxy';
 import { readRoomLockResponse } from './room-lock-proxy';
 import { readRoomOwnershipResponse } from './room-ownership-proxy';
+import { readRoomInviteManagementList } from './room-invite-management-proxy';
 
 export function readRoomJsonResponse(route: RoomRoute, payload: unknown, origin: string, ownershipTargetId?: string): unknown | null {
   if (route.kind === 'list') {
@@ -22,6 +23,7 @@ export function readRoomJsonResponse(route: RoomRoute, payload: unknown, origin:
       ? readRoomOwnershipResponse(payload, route.roomId, ownershipTargetId)
       : null;
   }
+  if (route.kind === 'invite-list') return readRoomInviteManagementList(payload);
   if (route.kind === 'room-presence') return roomPresence(payload);
   if (route.kind === 'create' || route.kind === 'join') return createdRoom(payload);
   if (route.kind === 'chat-list' || route.kind === 'chat-send') return readChatResponse(payload, route.kind, route.roomId!);

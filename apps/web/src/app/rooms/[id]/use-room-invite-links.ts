@@ -65,6 +65,12 @@ export function useRoomInviteLinks({
     }
   }
 
+  function clearInviteIfRevoked(inviteId: string) {
+    if (invite?.id !== inviteId) return;
+    setInvite(null);
+    setCopied(false);
+  }
+
   return {
     invite,
     expiryMinutes,
@@ -74,5 +80,6 @@ export function useRoomInviteLinks({
     setMaxUses,
     createInvite,
     copyInvite,
+    clearInviteIfRevoked,
   };
 }
