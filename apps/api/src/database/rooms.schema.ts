@@ -23,6 +23,7 @@ export const rooms = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: varchar('name', { length: 80 }).notNull(),
+    description: varchar('description', { length: 500 }).notNull().default(''),
     queueRevision: integer('queue_revision').notNull().default(0),
     messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),

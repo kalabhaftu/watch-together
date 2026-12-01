@@ -5,6 +5,7 @@
 @import "./styles/shell-home.css";
 @import "./styles/auth-account.css";
 @import "./styles/rooms-watchlists.css";
+@import "./styles/room-metadata.css";
 @import "./styles/discovery.css";
 @import "./styles/notifications.css";
 @import "./styles/chat-social-messages.css";

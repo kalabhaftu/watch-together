@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
+import type { RoomMetadataUpdate } from './desktop-room-metadata';
 
 type DesktopRoomsOptions = {
   userId: string | null;
@@ -195,6 +196,15 @@ export function useDesktopRooms({
     setError('');
   }, [setError]);
 
+  const onRoomMetadataSaved = useCallback((updated: RoomMetadataUpdate['room']) => {
+    setSelectedRoom((current) => current?.id === updated.id
+      ? { ...current, name: updated.name, description: updated.description }
+      : current);
+    setRooms((current) => current.map((room) => room.id === updated.id ? { ...room, name: updated.name } : room));
+    setError('');
+    setNotice('Room details saved.');
+  }, [setError, setNotice]);
+
   return {
     rooms,
     roomsLoading,
@@ -217,5 +227,6 @@ export function useDesktopRooms({
     resetRooms,
     clearSelectedRoom,
     backToRooms,
+    onRoomMetadataSaved,
   };
 }

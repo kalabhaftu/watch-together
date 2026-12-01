@@ -5,12 +5,11 @@ import {
   readPlaybackResponse,
   readQueueItemResponse,
   readRoomQueue,
-  roomRequest,
-  RoomRequestError,
   type PlaybackResponse,
   type PlaybackSnapshot,
   type RoomQueue,
-} from '../../rooms-client';
+} from '../../playback-contracts';
+import { roomRequest, RoomRequestError } from '../../room-request';
 import { useRoomPlaybackEvents } from './use-room-playback-events';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';

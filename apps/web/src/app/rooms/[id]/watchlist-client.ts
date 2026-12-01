@@ -1,9 +1,8 @@
 import {
   readQueueItemResponse,
-  roomRequest,
-  RoomRequestError,
   type QueueItem,
-} from '../../rooms-client';
+} from '../../playback-contracts';
+import { roomRequest, RoomRequestError } from '../../room-request';
 import { isPlainMediaTitle, normalizeMediaUrl } from '../../media-source';
 
 export type RoomWatchlistItem = {

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { readRoomList, roomRequest, RoomRequestError, type RoomSummary } from '../rooms-client';
+import { readRoomList, type RoomSummary } from '../room-contracts';
+import { roomRequest, RoomRequestError } from '../room-request';
 import { addRoomWatchlistItem } from '../rooms/[id]/watchlist-client';
 import { catalogWatchlistTitle } from './catalog-link';
 

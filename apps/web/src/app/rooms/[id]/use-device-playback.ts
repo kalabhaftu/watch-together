@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PlaybackSnapshot } from '../../rooms-client';
+import type { PlaybackSnapshot } from '../../playback-contracts';
 
 function expectedPositionSeconds(snapshot: PlaybackSnapshot, serverOffsetMs: number, nowMs: number): number {
   const base = snapshot.positionMs / 1_000;

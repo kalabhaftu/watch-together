@@ -6,6 +6,7 @@ export type RoomRouteKind =
   | 'create'
   | 'join'
   | 'detail'
+  | 'metadata-update'
   | 'room-presence'
   | 'invite'
   | 'leave'
@@ -54,6 +55,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   }
   if (segments.length === 2 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
+    if (segments[1] === 'metadata' && method === 'PATCH') {
+      return { path: `/rooms/${roomId}/metadata`, kind: 'metadata-update', roomId };
+    }
     if (segments[1] === 'presence' && method === 'GET') return { path: `/rooms/${roomId}/presence`, kind: 'room-presence', roomId };
     if (segments[1] === 'invites' && method === 'POST') return { path: `/rooms/${roomId}/invites`, kind: 'invite', roomId };
     if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };

@@ -7,15 +7,15 @@ import {
   readInviteFromResponse,
   readRoomDetails,
   readRoomPresence,
-  roomRequest,
-  RoomRequestError,
   type RoomDetails,
   type RoomInvite,
-} from '../../rooms-client';
+} from '../../room-contracts';
+import { roomRequest, RoomRequestError } from '../../room-request';
 import { PlaybackPanel } from './playback-panel';
 import { ChatPanel } from './chat-panel';
 import { WatchlistPanel } from './watchlist-panel';
 import { RoomTargetedInvitationPanel } from '../room-targeted-invitation-panel';
+import { RoomMetadataPanel } from './room-metadata-panel';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -184,13 +184,18 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   return (
     <div className="room-detail">
       <div className="room-detail-heading">
-        <div className="room-avatar room-avatar-large" aria-hidden="true">{details.room.name.slice(0, 1).toUpperCase()}</div>
+        <div className="room-avatar room-avatar-large" aria-hidden="true">{Array.from(details.room.name)[0]?.toUpperCase() ?? 'W'}</div>
         <div>
           <h2>{details.room.name}</h2>
           <p>{details.room.memberCount} {details.room.memberCount === 1 ? 'member' : 'members'} · You are {details.room.role}</p>
         </div>
       </div>
 
+      <RoomMetadataPanel
+        room={details.room}
+        canEdit={details.room.role === 'owner'}
+        onUpdated={(room) => setDetails((current) => current ? { ...current, room } : current)}
+      />
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
       <WatchlistPanel key={details.room.id} roomId={details.room.id} role={details.room.role} members={details.members} />
       <ChatPanel key={details.room.id} roomId={details.room.id} />
@@ -206,7 +211,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         <ul className="member-list">
           {details.members.map((member) => (
             <li key={member.userId}>
-              <span className="member-avatar" aria-hidden="true">{member.displayName.slice(0, 1).toUpperCase()}</span>
+              <span className="member-avatar" aria-hidden="true">{Array.from(member.displayName)[0]?.toUpperCase() ?? 'W'}</span>
               <span className="member-copy">
                 <strong>{member.displayName}</strong>
                 <span>@{member.username}</span>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { authRequest, readPublicUser } from '../../auth-client';
-import type { RoomMember } from '../../rooms-client';
+import type { RoomMember } from '../../room-contracts';
 import { readTmdbCatalogLink } from '../../discover/catalog-link';
 import {
   addRoomWatchlistItem,
@@ -13,7 +13,7 @@ import {
   removeRoomWatchlistItem,
   type RoomWatchlistItem,
 } from './watchlist-client';
-import { RoomRequestError } from '../../rooms-client';
+import { RoomRequestError } from '../../room-request';
 
 type LoadState = 'loading' | 'ready' | 'unavailable';
 

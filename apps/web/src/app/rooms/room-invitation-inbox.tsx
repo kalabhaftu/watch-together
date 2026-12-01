@@ -111,7 +111,7 @@ export function RoomInvitationInbox() {
         <ul className="room-invitation-list">
           {invitations.map((invitation) => (
             <li key={invitation.id}>
-              <span className="room-avatar" aria-hidden="true">{invitation.roomName.slice(0, 1).toUpperCase()}</span>
+              <span className="room-avatar" aria-hidden="true">{Array.from(invitation.roomName)[0]?.toUpperCase() ?? 'W'}</span>
               <span className="room-invitation-copy">
                 <strong>{invitation.roomName}</strong>
                 <span>{invitation.inviter.displayName} (@{invitation.inviter.username}) invited you</span>

@@ -36,7 +36,7 @@ export function DesktopRoomInvitations({ onOpenRoom }: { onOpenRoom(roomId: stri
         <ul className="room-invitation-list">
           {invitations.invitations.map((invitation) => (
             <li key={invitation.id} className="room-invitation-item">
-              <span className="room-invitation-art" aria-hidden="true">{invitation.roomName.slice(0, 1).toUpperCase()}</span>
+              <span className="room-invitation-art" aria-hidden="true">{Array.from(invitation.roomName)[0]?.toUpperCase() ?? 'W'}</span>
               <span className="room-invitation-copy">
                 <strong>{invitation.roomName}</strong>
                 <small>Invited by {invitation.inviter.displayName} (@{invitation.inviter.username})</small>

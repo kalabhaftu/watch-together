@@ -6,7 +6,7 @@ import {
   RoomInvitationRequestError,
   sendRoomInvitation,
 } from './room-targeted-invitations-client';
-import type { RoomMember } from '../rooms-client';
+import type { RoomMember } from '../room-contracts';
 
 type FriendState = 'loading' | 'ready' | 'unavailable';
 

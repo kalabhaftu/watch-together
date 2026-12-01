@@ -22,7 +22,7 @@ export type RoomMemberView = {
   joinedAt: Date;
 };
 
-export type RoomDetail = RoomSummary & { members: RoomMemberView[] };
+export type RoomDetail = RoomSummary & { description: string; members: RoomMemberView[] };
 
 export type CreateRoomInput = { name: string };
 
@@ -51,7 +51,7 @@ export class RoomsService {
 
   async create(userId: string, input: CreateRoomInput): Promise<RoomSummary> {
     const name = input.name.trim();
-    if (!name || Array.from(name).length > 80 || Buffer.byteLength(name, 'utf8') > 320) {
+    if (!name || Array.from(name).length > 80 || Buffer.byteLength(name, 'utf8') > 320 || /[\u0000-\u001f\u007f-\u009f]/u.test(name)) {
       throw new BadRequestException('Room name must be 1–80 characters.');
     }
     return this.database.db.transaction(async (tx) => {
@@ -112,6 +112,11 @@ export class RoomsService {
       if (!access) throw new NotFoundException('Room not found.');
 
       const summary = await roomSummaryWith(tx, roomId, access.role);
+      const [metadata] = await tx
+        .select({ description: rooms.description })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
+        .limit(1);
       const members = await tx
         .select({
           userId: roomMembers.userId,
@@ -125,7 +130,7 @@ export class RoomsService {
         .where(eq(roomMembers.roomId, roomId))
         .orderBy(roomMembers.joinedAt, roomMembers.userId);
 
-      return { ...summary, members };
+      return { ...summary, description: metadata?.description ?? '', members };
     });
   }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormEvent } from 'react';
-import type { RoomQueue } from '../../rooms-client';
+import type { RoomQueue } from '../../playback-contracts';
 
 type QueueItemAction = 'remove' | 'move';
 type MoveDirection = 'up' | 'down';

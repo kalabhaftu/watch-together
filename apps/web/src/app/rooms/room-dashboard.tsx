@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { RoomRequestError, readRoomFromResponse, readRoomList, roomRequest, type RoomSummary } from '../rooms-client';
+import { readRoomFromResponse, readRoomList, type RoomSummary } from '../room-contracts';
+import { RoomRequestError, roomRequest } from '../room-request';
+import { normalizeRoomName } from '../room-name';
 import { RoomInvitationInbox } from './room-invitation-inbox';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
@@ -44,8 +46,8 @@ export function RoomDashboard() {
 
   async function createRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = roomName.trim();
-    if (!name || name.length > 80) {
+    const name = normalizeRoomName(roomName);
+    if (!name) {
       setMessage('Room name must be between 1 and 80 characters.');
       return;
     }
@@ -96,8 +98,8 @@ export function RoomDashboard() {
             id="roomName"
             name="name"
             value={roomName}
-            onChange={(event) => setRoomName(event.currentTarget.value)}
-            maxLength={80}
+            onChange={(event) => setRoomName(Array.from(event.currentTarget.value).slice(0, 80).join(''))}
+            maxLength={160}
             autoComplete="off"
             required
           />
@@ -125,7 +127,7 @@ export function RoomDashboard() {
             {rooms.map((room) => (
               <li key={room.id}>
                 <Link className="room-list-item" href={`/rooms/${encodeURIComponent(room.id)}`}>
-                  <span className="room-avatar" aria-hidden="true">{room.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="room-avatar" aria-hidden="true">{Array.from(room.name)[0]?.toUpperCase() ?? 'W'}</span>
                   <span className="room-list-copy">
                     <strong>{room.name}</strong>
                     <span>{room.memberCount} {room.memberCount === 1 ? 'member' : 'members'} · {room.role} · created {formatCreatedAt(room.createdAt)}</span>

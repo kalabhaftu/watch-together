@@ -1,4 +1,5 @@
 import type { RoomSummary } from './desktop-contracts';
+import { isValidDesktopRoomName } from './desktop-room-name';
 
 export type DesktopRoomInvitation = {
   id: string;
@@ -47,7 +48,7 @@ function readInvitation(value: unknown): DesktopRoomInvitation | null {
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
     typeof value.roomId !== 'string' || !UUID_PATTERN.test(value.roomId) ||
-    !isDisplayName(value.roomName, 80) || !inviter ||
+    !isValidDesktopRoomName(value.roomName) || !inviter ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.expiresAt)
   ) return null;
   return {
@@ -76,7 +77,7 @@ export function readDesktopAcceptedRoom(value: unknown): RoomSummary | null {
   if (
     typeof room.id !== 'string' || !UUID_PATTERN.test(room.id) ||
     typeof room.ownerId !== 'string' || !UUID_PATTERN.test(room.ownerId) ||
-    !isDisplayName(room.name, 80) || !isTimestamp(room.createdAt) ||
+    !isValidDesktopRoomName(room.name) || !isTimestamp(room.createdAt) ||
     typeof room.memberCount !== 'number' || !Number.isSafeInteger(room.memberCount) || room.memberCount < 1 || room.memberCount > 100 ||
     (room.role !== 'owner' && room.role !== 'member')
   ) return null;

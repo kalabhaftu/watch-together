@@ -1,5 +1,7 @@
 import type { FormEvent } from 'react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
+import { DesktopRoomSettings } from './DesktopRoomSettings';
+import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
 import { DesktopWatchlist } from './DesktopWatchlist';
@@ -29,6 +31,7 @@ type DesktopRoomsProps = {
   onLeaveRoom: () => void;
   onCreateInvite: () => void;
   onCopyInvite: () => void;
+  onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
   onBackToRooms: () => void;
 };
 
@@ -60,6 +63,7 @@ export function DesktopRooms({
   onLeaveRoom,
   onCreateInvite,
   onCopyInvite,
+  onRoomMetadataSaved,
   onBackToRooms,
 }: DesktopRoomsProps) {
   if (selectedRoom) {
@@ -121,12 +125,20 @@ export function DesktopRooms({
             )}
             <article className="room-info-card">
               <p className="eyebrow">Room details</p>
+              {selectedRoom.description ? <p className="room-description">{selectedRoom.description}</p> : <p className="room-description room-description-empty">No description yet.</p>}
               <dl className="compact-details">
                 <div><dt>Created</dt><dd>{formatDate(selectedRoom.createdAt)}</dd></div>
                 <div><dt>Your role</dt><dd>{selectedRoom.role === 'owner' ? 'Owner' : 'Member'}</dd></div>
                 <div><dt>Access</dt><dd>Private to room members</dd></div>
               </dl>
             </article>
+            {selectedRoom.role === 'owner' && (
+              <DesktopRoomSettings
+                key={selectedRoom.id}
+                room={selectedRoom}
+                onSaved={onRoomMetadataSaved}
+              />
+            )}
           </aside>
         </div>
       </section>
@@ -150,7 +162,7 @@ export function DesktopRooms({
           <p>Make a private space and invite people with a link.</p>
           <form className="room-form" onSubmit={onCreateRoom}>
             <label className="field-label" htmlFor="new-room-name">Room name</label>
-            <input id="new-room-name" maxLength={80} required placeholder="Friday film night" value={roomName} onChange={(event) => onRoomNameChange(event.target.value)} />
+                <input id="new-room-name" maxLength={160} required placeholder="Friday film night" value={roomName} onChange={(event) => onRoomNameChange(Array.from(event.currentTarget.value).slice(0, 80).join(''))} />
             <button className="primary-button full-width" type="submit" disabled={action === 'create-room'}>{action === 'create-room' ? 'Creating room…' : 'Create room'}</button>
           </form>
         </article>

@@ -43,7 +43,7 @@ function roomId(value: string): string {
 function createRoomInput(value: unknown): CreateRoomInput {
   const body = asObject(value);
   const name = requiredString(body, 'name', 320).trim();
-  if (!name || Array.from(name).length > 80) {
+  if (!name || Array.from(name).length > 80 || /[\u0000-\u001f\u007f-\u009f]/u.test(name)) {
     throw new BadRequestException('Room name must be 1–80 characters.');
   }
   return { name };

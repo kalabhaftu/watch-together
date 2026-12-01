@@ -30,7 +30,7 @@ export type RoomMember = {
   joinedAt: string;
 };
 
-export type RoomDetail = RoomSummary & { members: RoomMember[] };
+export type RoomDetail = RoomSummary & { description: string; members: RoomMember[] };
 export type Invite = { id: string; expiresAt: string; maxUses: number; uses: number; inviteUrl: string };
 
 export type DesktopAction =

@@ -7,7 +7,7 @@ import {
   type CreatedRoomInvitation,
   type RoomInvitation,
 } from './room-invitations-contract';
-import type { RoomSummary } from '../rooms-client';
+import type { RoomSummary } from '../room-contracts';
 
 export class RoomInvitationRequestError extends Error {
   constructor(message: string, readonly status: number) {

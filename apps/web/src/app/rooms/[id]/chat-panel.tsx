@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
-import { roomRequest, RoomRequestError } from '../../rooms-client';
+import { roomRequest, RoomRequestError } from '../../room-request';
 import { isRecord, readCreatedMessage, readPage, type ChatMessage } from './room-chat-contracts';
 import { ChatPanelView } from './room-chat-panel-view';
 

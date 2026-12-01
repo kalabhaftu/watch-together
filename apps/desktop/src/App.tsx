@@ -19,7 +19,7 @@ function readableError(error: unknown): string {
 
 function getInitials(value: string): string {
   const words = value.trim().split(/\s+/).filter(Boolean);
-  return words.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? '').join('') || 'W';
+  return words.slice(0, 2).map((word) => Array.from(word)[0]?.toUpperCase() ?? '').join('') || 'W';
 }
 
 export default function App() {
@@ -66,6 +66,7 @@ export default function App() {
     resetRooms,
     clearSelectedRoom,
     backToRooms,
+    onRoomMetadataSaved,
   } = useDesktopRooms({
     userId: user?.id ?? null,
     setAction,
@@ -337,6 +338,7 @@ export default function App() {
         onLeaveRoom: () => void leaveRoom(),
         onCreateInvite: () => void createInvite(),
         onCopyInvite: () => void copyInvite(),
+        onRoomMetadataSaved,
         onBackToRooms: backToRooms,
       }}
       accountSettings={{

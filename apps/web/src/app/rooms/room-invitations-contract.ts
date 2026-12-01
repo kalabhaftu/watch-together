@@ -1,4 +1,5 @@
-import { readRoomSummary, type RoomSummary } from '../rooms-client';
+import { readRoomSummary, type RoomSummary } from '../room-contracts';
+import { isValidRoomName } from '../room-name';
 
 export type RoomInvitationPerson = {
   id: string;
@@ -53,7 +54,7 @@ function readRoomInvitation(value: unknown): RoomInvitation | null {
   const inviter = readPerson(value.inviter);
   return typeof value.id === 'string' && UUID_PATTERN.test(value.id) &&
     typeof value.roomId === 'string' && UUID_PATTERN.test(value.roomId) &&
-    typeof value.roomName === 'string' && value.roomName.length > 0 && value.roomName.length <= 80 &&
+    isValidRoomName(value.roomName) &&
     isTimestamp(value.createdAt) && isTimestamp(value.expiresAt) && inviter
     ? {
         id: value.id,
@@ -81,7 +82,7 @@ export function readCreatedRoomInvitation(value: unknown): CreatedRoomInvitation
   if (
     typeof invitation.id !== 'string' || !UUID_PATTERN.test(invitation.id) ||
     typeof invitation.roomId !== 'string' || !UUID_PATTERN.test(invitation.roomId) ||
-    typeof invitation.roomName !== 'string' || invitation.roomName.length < 1 || invitation.roomName.length > 80 ||
+    !isValidRoomName(invitation.roomName) ||
     typeof invitation.recipientId !== 'string' || !UUID_PATTERN.test(invitation.recipientId) ||
     !isTimestamp(invitation.expiresAt)
   ) return null;

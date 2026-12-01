@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { readRoomFromResponse, roomRequest, RoomRequestError } from '../rooms-client';
+import { readRoomFromResponse } from '../room-contracts';
+import { roomRequest, RoomRequestError } from '../room-request';
 
 type State = 'checking' | 'joined' | 'missing' | 'invalid' | 'signed-out' | 'unavailable';
 const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;

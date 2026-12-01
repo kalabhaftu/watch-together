@@ -1,4 +1,5 @@
 import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
+import { isValidRoomName, normalizeRoomName } from '../../room-name';
 
 const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -20,8 +21,8 @@ export type RoomMember = {
 };
 
 export function parseRoomCreateBody(value: Record<string, unknown>): ProxyValidationResult<{ name: string }> {
-  const name = typeof value.name === 'string' ? value.name.trim() : '';
-  if (!name || name.length > 80 || new TextEncoder().encode(name).byteLength > 240) {
+  const name = typeof value.name === 'string' ? normalizeRoomName(value.name) : null;
+  if (!name) {
     return { ok: false, message: 'Room name must be between 1 and 80 characters.' };
   }
   return { ok: true, value: { name } };
@@ -38,7 +39,7 @@ export function parseRoomJoinBody(value: Record<string, unknown>): ProxyValidati
 export function roomSummary(value: unknown): SummaryRoom | null {
   if (!isRecord(value)) return null;
   const id = stringField(value, 'id', 36);
-  const name = stringField(value, 'name', 80);
+  const name = isValidRoomName(value.name) ? value.name : null;
   const ownerId = stringField(value, 'ownerId', 36);
   const createdAt = dateField(value, 'createdAt');
   const memberCount = value.memberCount;
@@ -58,12 +59,15 @@ export function roomList(value: unknown): SummaryRoom[] | null {
   return rooms.every((room): room is SummaryRoom => room !== null) ? rooms : null;
 }
 
-export function roomDetail(value: unknown): { room: SummaryRoom; members: RoomMember[] } | null {
+export function roomDetail(value: unknown): { room: SummaryRoom & { description: string }; members: RoomMember[] } | null {
   if (!isRecord(value)) return null;
   const summary = roomSummary(value.room);
   if (!summary || !isRecord(value.room) || !Array.isArray(value.room.members) || value.room.members.length > 500) {
     return null;
   }
+  const description = value.room.description;
+  if (typeof description !== 'string' || Array.from(description).length > 500 ||
+    new TextEncoder().encode(description).byteLength > 2_000 || description.includes('\u0000')) return null;
 
   const members: RoomMember[] = [];
   for (const member of value.room.members) {
@@ -77,7 +81,7 @@ export function roomDetail(value: unknown): { room: SummaryRoom; members: RoomMe
     members.push({ userId, username, displayName, role, joinedAt });
   }
 
-  return { room: summary, members };
+  return { room: { ...summary, description }, members };
 }
 
 export function roomPresence(value: unknown): { members: Array<{

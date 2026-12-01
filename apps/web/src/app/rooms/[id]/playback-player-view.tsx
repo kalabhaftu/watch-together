@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { PlaybackSnapshot } from '../../rooms-client';
+import type { PlaybackSnapshot } from '../../playback-contracts';
 import { PlaybackQualityControl } from './playback-quality-control';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
 import { usePlaybackQualityPreference } from './use-playback-quality-preference';
