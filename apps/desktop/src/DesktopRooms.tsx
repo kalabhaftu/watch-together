@@ -4,6 +4,7 @@ import { DesktopRoomSettings } from './DesktopRoomSettings';
 import { DesktopRoomMembers } from './DesktopRoomMembers';
 import { DesktopRoomAccess } from './DesktopRoomAccess';
 import { DesktopRoomCapacity } from './DesktopRoomCapacity';
+import { DesktopRoomOwnershipTransfer } from './DesktopRoomOwnershipTransfer';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
@@ -38,6 +39,7 @@ type DesktopRoomsProps = {
   onRemoveRoomMember: (memberId: string) => Promise<void>;
   onSetRoomLocked: (locked: boolean) => Promise<void>;
   onSetRoomCapacity: (maxMembers: number) => Promise<void>;
+  onTransferRoomOwnership: (targetUserId: string) => Promise<void>;
   onBackToRooms: () => void;
 };
 
@@ -73,6 +75,7 @@ export function DesktopRooms({
   onRemoveRoomMember,
   onSetRoomLocked,
   onSetRoomCapacity,
+  onTransferRoomOwnership,
   onBackToRooms,
 }: DesktopRoomsProps) {
   if (selectedRoom) {
@@ -118,6 +121,16 @@ export function DesktopRooms({
                 room={selectedRoom}
                 saving={action === 'update-room-capacity'}
                 onSave={onSetRoomCapacity}
+              />
+            )}
+            {selectedRoom.role === 'owner' && (
+              <DesktopRoomOwnershipTransfer
+                key={selectedRoom.id}
+                room={selectedRoom}
+                userId={userId}
+                pending={action === 'transfer-room-ownership'}
+                disabled={action !== null}
+                onTransfer={onTransferRoomOwnership}
               />
             )}
             {selectedRoom.role === 'owner' && (

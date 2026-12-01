@@ -47,4 +47,5 @@ export type DesktopAction =
   | 'remove-room-member'
   | 'lock-room'
   | 'update-room-capacity'
+  | 'transfer-room-ownership'
   | null;

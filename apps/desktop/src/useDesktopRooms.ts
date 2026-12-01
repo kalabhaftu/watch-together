@@ -4,6 +4,7 @@ import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-c
 import { setDesktopRoomLocked } from './desktop-room-access';
 import { removeDesktopRoomMember } from './desktop-room-members';
 import { useDesktopRoomCapacity } from './useDesktopRoomCapacity';
+import { useDesktopRoomOwnership } from './useDesktopRoomOwnership';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 
 type DesktopRoomsOptions = {
@@ -53,6 +54,16 @@ export function useDesktopRooms({
   const roomDetailRequest = useRef(0);
   const memberRemovalRequests = useRef(new Set<string>());
   const setRoomCapacity = useDesktopRoomCapacity({
+    selectedRoom,
+    setSelectedRoom,
+    setRooms,
+    setAction,
+    setError,
+    setNotice,
+    readableError,
+  });
+  const transferRoomOwnership = useDesktopRoomOwnership({
+    userId,
     selectedRoom,
     setSelectedRoom,
     setRooms,
@@ -292,6 +303,7 @@ export function useDesktopRooms({
     removeRoomMember,
     setRoomLocked,
     setRoomCapacity,
+    transferRoomOwnership,
     resetRooms,
     clearSelectedRoom,
     backToRooms,

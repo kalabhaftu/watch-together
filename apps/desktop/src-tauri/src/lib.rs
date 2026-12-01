@@ -19,6 +19,7 @@ mod room_chat;
 mod room_invites;
 mod room_members;
 mod room_metadata;
+mod room_ownership;
 mod room_targeted_invitations;
 mod rooms;
 mod social;
@@ -381,6 +382,7 @@ pub fn run() {
             room_chat::desktop_post_room_message,
             room_access::desktop_set_room_locked,
             room_capacity::desktop_set_room_capacity,
+            room_ownership::desktop_transfer_room_ownership,
             social::friends::desktop_list_friends,
             social::friends::desktop_send_friend_request,
             social::friends::desktop_accept_friend_request,
