@@ -24,6 +24,8 @@ Testing is a release requirement. Record commands, environment and results; a co
 
 | Room activity timeline | API typecheck/build and Drizzle consistency through 0023; web typecheck/production build; `cargo fmt --check`; offline Cargo metadata; `git diff --check` | Passed on 2026-12-01 after adding the shared contract and member-only history across API/web/Tauri source | No tests or database migration were run. PostgreSQL permissions/retention, browser interaction, desktop TypeScript/native build and runtime remain unverified (ADR 0017) |
 | Personal room favorites | API typecheck/build and Drizzle consistency through 0024; web typecheck/production build; `cargo fmt --check`; offline Cargo metadata; root foundation check; `git diff --check` | Passed on 2026-12-01 after adding per-member favorites across API/web/Tauri source | No tests or database migration were run. PostgreSQL authorization/privacy/persistence, browser interaction, and desktop TypeScript/native build and runtime remain unverified (ADR 0018) |
+| API playback and queue responsibility split | API typecheck/build; Drizzle consistency; root foundation check; `git diff --check` | Passed on 2026-12-01 after separating playback and queue controllers/services | No tests or PostgreSQL migration were run; existing route/runtime behavior remains unverified |
+| Desktop session and room-chat state extraction | `git diff --check` | Passed on 2026-12-01 after moving session/bootstrap and chat transport/state into focused hooks | No tests were run; desktop React/native typecheck/build remains unavailable because dependencies are absent |
 
 ## Not yet verified
 

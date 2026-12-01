@@ -14,6 +14,8 @@ Room owners can transfer ownership to another current member through web/API/Tau
 
 Room owners can list active reusable-invitation metadata and revoke links from web/API/Tauri source. The raw bearer token and stored hash are never included in the list, revocation remains available when the room is locked, and the desktop clears a matching locally displayed invite URL after revocation. No migration is required; PostgreSQL behavior, browser interaction, and desktop build/runtime remain unverified; see [ADR 0014](decisions/0014-reusable-invitation-management.md).
 
+**Responsibility boundaries:** API playback snapshot work and queue CRUD now use separate controllers and services with shared access and data helpers. Tauri `App` composes `useDesktopSession`, and `RoomChat` composes `useDesktopRoomChat` for state, transport, and recovery. Desktop React/native compilation remains unverified because its dependencies are absent.
+
 **Room passwords are implemented in web/API/Tauri source:** owners can set/change/remove them, and both invitation joins require a password for new members. Migration 0022 is generated but unapplied; database authorization, browser behavior, and desktop build/runtime remain unverified (ADR 0016).
 
 **Room activity history is implemented in web/API/Tauri source:** current members can page through recent join, leave, removal, invitation, access, ownership, password, capacity, and room-detail events. The API checks membership on each request, uses a room-bound sequence cursor, stores no message or credential content, and retains at most 500 events per room. Migration 0023 is generated but unapplied; PostgreSQL authorization/retention, browser interaction, and desktop build/runtime remain unverified (ADR 0017).
