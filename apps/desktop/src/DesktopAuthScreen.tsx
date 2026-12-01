@@ -1,5 +1,6 @@
-import type { FormEventHandler } from 'react';
+import { useState, type FormEventHandler } from 'react';
 import type { ApiStatus, AuthMode, DesktopAction } from './desktop-contracts';
+import { DesktopPasswordResetRequest } from './DesktopPasswordResetRequest';
 
 type DesktopAuthScreenProps = {
   apiOriginDraft: string;
@@ -56,10 +57,13 @@ export function DesktopAuthScreen({
   verificationUrl,
   onCopyVerification,
 }: DesktopAuthScreenProps) {
+  const [requestingPasswordReset, setRequestingPasswordReset] = useState(false);
+  const showingPasswordReset = authMode === 'login' && requestingPasswordReset;
+
   return (
     <main className="auth-screen">
       <section className="auth-aside" aria-label="About Watch">
-        <button className="brand auth-brand" type="button" onClick={onBrandClick}>
+        <button className="brand auth-brand" type="button" onClick={() => { setRequestingPasswordReset(false); onBrandClick(); }}>
           <span className="brand-mark" aria-hidden="true">W</span>
           <span>Watch</span>
         </button>
@@ -74,12 +78,14 @@ export function DesktopAuthScreen({
       <section className="auth-main" aria-labelledby="auth-title">
         <div className="auth-panel">
           <p className="eyebrow">Your Watch account</p>
-          <h2 id="auth-title">{authMode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="auth-subtitle">
-            {authMode === 'login'
-              ? 'Use the account you share with Watch on the web.'
-              : 'Your account works across Watch clients.'}
-          </p>
+          <h2 id="auth-title">{showingPasswordReset ? 'Reset your password' : authMode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+          {!showingPasswordReset ? (
+            <p className="auth-subtitle">
+              {authMode === 'login'
+                ? 'Use the account you share with Watch on the web.'
+                : 'Your account works across Watch clients.'}
+            </p>
+          ) : null}
           <section className="api-setup" aria-labelledby="api-setup-title">
             <div className="api-setup-heading">
               <div><p className="eyebrow">Connection</p><h3 id="api-setup-title">Shared API</h3></div>
@@ -101,8 +107,8 @@ export function DesktopAuthScreen({
               <button className="text-button" type="button" onClick={onRetryApi}>Retry</button>
             </div>
           )}
-          {error && <p className="alert alert-error" role="alert">{error}</p>}
-          {authMessage && (
+          {!showingPasswordReset && error && <p className="alert alert-error" role="alert">{error}</p>}
+          {!showingPasswordReset && authMessage && (
             <div className="alert alert-success" role="status">
               <p>{authMessage}</p>
               {verificationUrl && (
@@ -115,29 +121,39 @@ export function DesktopAuthScreen({
               <p className="alert-hint">Verify your email from the link we sent, then sign in.</p>
             </div>
           )}
-          <form className="auth-form" onSubmit={onSubmitAuth}>
-            {authMode === 'register' && (
-              <>
-                <label className="field-label" htmlFor="display-name">Display name</label>
-                <input id="display-name" autoComplete="name" maxLength={50} required value={authDisplayName} onChange={(event) => onAuthDisplayNameChange(event.target.value)} />
-                <label className="field-label" htmlFor="username">Username</label>
-                <input id="username" autoComplete="username" minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required value={authUsername} onChange={(event) => onAuthUsernameChange(event.target.value)} />
-                <span className="field-hint">3–24 letters, numbers, or underscores.</span>
-              </>
-            )}
-            <label className="field-label" htmlFor="email">Email</label>
-            <input id="email" type="email" autoComplete="email" maxLength={320} required value={authEmail} onChange={(event) => onAuthEmailChange(event.target.value)} />
-            <label className="field-label" htmlFor="password">Password</label>
-            <input id="password" type="password" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={authMode === 'register' ? 12 : undefined} required value={authPassword} onChange={(event) => onAuthPasswordChange(event.target.value)} />
-            {authMode === 'register' && <span className="field-hint">Use at least 12 characters.</span>}
-            <button className="primary-button auth-submit" type="submit" disabled={action !== null}>
-              {action === 'login' ? 'Signing in…' : action === 'register' ? 'Creating account…' : authMode === 'login' ? 'Sign in' : 'Create account'}
-            </button>
-          </form>
-          <p className="auth-switch">
-            {authMode === 'login' ? 'New to Watch?' : 'Already have an account?'}{' '}
-            <button className="text-button" type="button" onClick={onToggleAuthMode}>{authMode === 'login' ? 'Create an account' : 'Sign in instead'}</button>
-          </p>
+          {showingPasswordReset ? (
+            <DesktopPasswordResetRequest
+              initialEmail={authEmail}
+              onBackToSignIn={() => setRequestingPasswordReset(false)}
+            />
+          ) : (
+            <>
+              <form className="auth-form" onSubmit={onSubmitAuth}>
+                {authMode === 'register' && (
+                  <>
+                    <label className="field-label" htmlFor="display-name">Display name</label>
+                    <input id="display-name" autoComplete="name" maxLength={50} required value={authDisplayName} onChange={(event) => onAuthDisplayNameChange(event.target.value)} />
+                    <label className="field-label" htmlFor="username">Username</label>
+                    <input id="username" autoComplete="username" minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required value={authUsername} onChange={(event) => onAuthUsernameChange(event.target.value)} />
+                    <span className="field-hint">3–24 letters, numbers, or underscores.</span>
+                  </>
+                )}
+                <label className="field-label" htmlFor="email">Email</label>
+                <input id="email" type="email" autoComplete="email" maxLength={320} required value={authEmail} onChange={(event) => onAuthEmailChange(event.target.value)} />
+                <label className="field-label" htmlFor="password">Password</label>
+                <input id="password" type="password" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={authMode === 'register' ? 12 : undefined} required value={authPassword} onChange={(event) => onAuthPasswordChange(event.target.value)} />
+                {authMode === 'register' && <span className="field-hint">Use at least 12 characters.</span>}
+                {authMode === 'login' ? <button className="text-button auth-reset-link" type="button" onClick={() => setRequestingPasswordReset(true)}>Forgot password?</button> : null}
+                <button className="primary-button auth-submit" type="submit" disabled={action !== null}>
+                  {action === 'login' ? 'Signing in…' : action === 'register' ? 'Creating account…' : authMode === 'login' ? 'Sign in' : 'Create account'}
+                </button>
+              </form>
+              <p className="auth-switch">
+                {authMode === 'login' ? 'New to Watch?' : 'Already have an account?'}{' '}
+                <button className="text-button" type="button" onClick={() => { setRequestingPasswordReset(false); onToggleAuthMode(); }}>{authMode === 'login' ? 'Create an account' : 'Sign in instead'}</button>
+              </p>
+            </>
+          )}
           {notice && <p className="sr-only" role="status">{notice}</p>}
         </div>
         <p className="auth-legal">By continuing, your account is protected by the shared Watch API.</p>

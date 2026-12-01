@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 mod account;
+mod password_recovery;
 mod personal_watchlist;
 mod playback;
 mod rooms;
@@ -297,6 +298,7 @@ pub fn run() {
             desktop_check_api,
             account::desktop_login,
             account::desktop_register,
+            password_recovery::desktop_request_password_reset,
             account::desktop_update_profile,
             account::desktop_me,
             account::desktop_get_settings,

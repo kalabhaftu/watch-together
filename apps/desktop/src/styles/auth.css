@@ -14,6 +14,16 @@
 .auth-form { display: grid; margin-top: 21px; }
 .auth-form .field-label { margin-top: 12px; }
 .auth-submit { min-height: 44px; margin-top: 21px; font-size: 12px; }
+.auth-reset-link { justify-self: end; margin-top: 11px; font-size: 10px; }
+.password-reset-request { margin-top: 20px; }
+.password-reset-form { margin-top: 0; }
+.password-reset-form .auth-submit { margin-top: 19px; }
+.password-reset-back { display: block; margin: 17px auto 0; font-size: 11px; }
+.password-reset-success { display: grid; gap: 15px; margin-top: 20px; padding: 15px; border: 1px solid #274030; border-radius: var(--watch-radius-medium); background: #0d140f; color: var(--watch-color-success); font-size: 11px; line-height: 1.6; }
+.password-reset-success > p { margin: 0; }
+.password-reset-development-link { margin-top: 0; }
+.password-reset-development-link small { color: var(--watch-color-text-secondary); font-size: 9px; }
+.password-reset-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .auth-switch { margin: 18px 0 0; color: var(--watch-color-text-secondary); font-size: 11px; text-align: center; }
 .auth-legal { width: min(100%, 440px); margin-top: 25px; text-align: center; }
 
