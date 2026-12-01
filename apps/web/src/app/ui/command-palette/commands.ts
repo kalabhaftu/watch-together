@@ -1,0 +1,35 @@
+export type WebCommandRoute =
+  | '/'
+  | '/discover'
+  | '/rooms'
+  | '/friends'
+  | '/messages'
+  | '/notifications'
+  | '/watchlist'
+  | '/watch-history'
+  | '/account'
+  | '/login'
+  | '/register'
+  | '/reset-password';
+
+export type NavigationCommand = {
+  id: string;
+  label: string;
+  href: WebCommandRoute;
+  keywords: string;
+};
+
+export const WEB_NAVIGATION_COMMANDS: readonly NavigationCommand[] = [
+  { id: 'home', label: 'Open home', href: '/', keywords: 'start status landing' },
+  { id: 'discover', label: 'Discover movies and shows', href: '/discover', keywords: 'search trending catalog tmdb' },
+  { id: 'rooms', label: 'Browse watch rooms', href: '/rooms', keywords: 'watch party create join' },
+  { id: 'friends', label: 'Open friends', href: '/friends', keywords: 'people requests presence social' },
+  { id: 'messages', label: 'Open messages', href: '/messages', keywords: 'direct chat inbox conversations' },
+  { id: 'notifications', label: 'Open notifications', href: '/notifications', keywords: 'alerts invitations activity unread' },
+  { id: 'watchlist', label: 'Open my watchlist', href: '/watchlist', keywords: 'saved media movies shows' },
+  { id: 'history', label: 'Open watch history', href: '/watch-history', keywords: 'recent resume progress played' },
+  { id: 'account', label: 'Open account settings', href: '/account', keywords: 'profile preferences password data saver' },
+  { id: 'login', label: 'Sign in', href: '/login', keywords: 'log in session' },
+  { id: 'register', label: 'Create account', href: '/register', keywords: 'join signup new user' },
+  { id: 'reset-password', label: 'Reset password', href: '/reset-password', keywords: 'recover forgotten login credentials' },
+];

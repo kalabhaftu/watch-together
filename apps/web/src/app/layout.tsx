@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { CommandPalette } from './ui/command-palette/command-palette';
 import { ServiceWorkerRegistration } from './service-worker-registration';
 import { ToastProvider } from './ui/toast-provider';
 import './globals.css';
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <CommandPalette />
         <ServiceWorkerRegistration />
       </body>
     </html>
