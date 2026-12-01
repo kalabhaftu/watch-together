@@ -5,6 +5,9 @@ import type { ChangeEvent, FormEvent, RefObject } from 'react';
 import type { ChatMessage } from './room-chat-contracts';
 import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../packages/contracts/room-reactions';
 import { RoomMessageReactions } from './room-message-reactions';
+import { RoomPendingMessages } from '../room-pending-messages';
+import type { RoomMessageOutboxItem } from '../room-message-outbox';
+import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
@@ -27,11 +30,15 @@ type ChatPanelViewProps = {
   connected: boolean;
   streamState: ChatStreamState;
   scrollRef: RefObject<HTMLDivElement | null>;
+  pendingMessages: readonly RoomMessageOutboxItem[];
+  pendingMessageIds: ReadonlySet<string>;
   onLoadOlder(): void | Promise<void>;
   onScroll(): void;
   onJumpToLatest(): void;
   onDraftChange(event: ChangeEvent<HTMLTextAreaElement>): void;
   onSendMessage(event: FormEvent<HTMLFormElement>): void | Promise<void>;
+  onRetryPending(clientMessageId: string): void | Promise<void>;
+  onRemovePending(clientMessageId: string): void | Promise<void>;
   onRetry(): void | Promise<void>;
   onToggleReaction(messageId: string, emoji: RoomReactionEmoji): void | Promise<void>;
 };
@@ -68,11 +75,15 @@ export function ChatPanelView({
   connected,
   streamState,
   scrollRef,
+  pendingMessages,
+  pendingMessageIds,
   onLoadOlder,
   onScroll,
   onJumpToLatest,
   onDraftChange,
   onSendMessage,
+  onRetryPending,
+  onRemovePending,
   onRetry,
   onToggleReaction,
 }: ChatPanelViewProps) {
@@ -136,6 +147,8 @@ export function ChatPanelView({
         </p>
       ) : null}
 
+      <RoomPendingMessages items={pendingMessages} sendingIds={pendingMessageIds} onRetry={onRetryPending} onRemove={onRemovePending} />
+
       <form className="chat-compose" onSubmit={onSendMessage}>
         <label className="visually-hidden" htmlFor="roomChatDraft">Write a message</label>
         <textarea
@@ -149,7 +162,7 @@ export function ChatPanelView({
         />
         <p className="chat-mention-hint">Use @username to mention a room member.</p>
         <div className="chat-compose-footer">
-          <span className="field-hint">{Array.from(draft).length} / 2,000</span>
+          <span className="field-hint">{Array.from(draft).length} / {MAX_ROOM_MESSAGE_LENGTH.toLocaleString()}</span>
           <button className="button-primary" type="submit" disabled={!draft.trim() || sending || signedOut || accessRevoked}>
             {sending ? 'Sending…' : 'Send'}
           </button>

@@ -6,6 +6,7 @@ import { useRoomMessageReactions } from './use-room-message-reactions';
 import { useRoomChatHistory } from './use-room-chat-history';
 import { useRoomChatLiveUpdates } from './use-room-chat-live-updates';
 import { useRoomChatSend } from './use-room-chat-send';
+import { useRoomChatMessageOutbox } from '../use-room-chat-message-outbox';
 
 export function ChatPanel({ roomId }: { roomId: string }) {
   const history = useRoomChatHistory(roomId);
@@ -23,13 +24,16 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     markAccessRevoked: history.markAccessRevoked,
     handleReactionEvent: reactions.handleReactionEvent,
   });
-  const composer = useRoomChatSend({
+  const outbox = useRoomChatMessageOutbox({
     roomId,
-    disabled: history.signedOut || history.accessRevoked,
     onMessageCreated: history.addSentMessage,
+    refresh: history.refresh,
+  });
+  const composer = useRoomChatSend({
+    disabled: history.signedOut || outbox.signedOut || history.accessRevoked,
+    enqueue: outbox.enqueue,
     onRequestError: history.handleRequestError,
     onClearMessage: () => history.setMessage(''),
-    refresh: history.refresh,
   });
 
   return (
@@ -39,24 +43,28 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       reactionsByMessage={reactions.reactionsByMessage}
       pendingReactions={reactions.pendingReactions}
       reactionError={reactions.error}
-      reactionsDisabled={history.signedOut || history.accessRevoked}
+      reactionsDisabled={history.signedOut || outbox.signedOut || history.accessRevoked}
       draft={composer.draft}
       olderCursor={history.olderCursor}
       loading={history.loading}
       loadingOlder={history.loadingOlder}
       sending={composer.sending}
       unreadCount={history.unreadCount}
-      message={history.message}
-      signedOut={history.signedOut}
+      message={history.message || outbox.message}
+      signedOut={history.signedOut || outbox.signedOut}
       accessRevoked={history.accessRevoked}
       connected={history.connected}
       streamState={streamState}
       scrollRef={history.scrollRef}
       onLoadOlder={() => void history.loadOlder()}
+      pendingMessages={outbox.items}
+      pendingMessageIds={outbox.sendingIds}
       onScroll={history.onScroll}
       onJumpToLatest={history.jumpToLatest}
       onDraftChange={composer.onDraftChange}
       onSendMessage={composer.sendMessage}
+      onRetryPending={outbox.retry}
+      onRemovePending={outbox.remove}
       onRetry={() => void history.refresh()}
       onToggleReaction={(messageId, emoji) => reactions.toggleReaction(messageId, emoji)}
     />

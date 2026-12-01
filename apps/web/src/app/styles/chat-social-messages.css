@@ -20,6 +20,14 @@
 .chat-mention-hint { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; }
 .chat-compose-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .chat-compose-footer .button-primary { min-height: 38px; }
+.chat-pending { display: grid; gap: 7px; padding: 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); }
+.chat-pending h4, .chat-pending > p { margin: 0; }
+.chat-pending h4 { color: var(--watch-color-text-primary); font-size: 11px; }
+.chat-pending-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.chat-pending-list > li { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--watch-color-border); }
+.chat-pending-list > li > p { overflow-wrap: anywhere; margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; white-space: pre-wrap; }
+.chat-pending-status { color: var(--watch-color-text-muted); font-size: 9px; }
+.chat-pending-actions { display: flex; gap: 12px; }
 .chat-new-messages { position: sticky; bottom: 4px; justify-self: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--watch-color-border); border-radius: 999px; background: var(--watch-color-elevated); color: var(--watch-color-text-primary); cursor: pointer; font: inherit; font-size: 10px; box-shadow: 0 4px 16px rgb(0 0 0 / 25%); }
 .visually-hidden { position: absolute; overflow: hidden; width: 1px; height: 1px; padding: 0; border: 0; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .room-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

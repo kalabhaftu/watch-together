@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ConflictException,
   Get,
   HttpCode,
   HttpStatus,
@@ -12,22 +13,9 @@ import {
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
-import { asRoomObject, roomId } from './room-route-input.js';
-import { MAX_ROOM_MESSAGE_LENGTH, RoomMessagesService, type RoomMessagePageInput } from './room-messages.service.js';
-
-function messageContent(value: unknown): string {
-  const body = asRoomObject(value);
-  const content = body.content;
-  if (
-    typeof content !== 'string' ||
-    !content.trim() ||
-    content.includes('\u0000') ||
-    Array.from(content).length > MAX_ROOM_MESSAGE_LENGTH
-  ) {
-    throw new BadRequestException(`content must contain 1–${MAX_ROOM_MESSAGE_LENGTH} characters.`);
-  }
-  return content;
-}
+import { readRoomMessageCreateRequest } from '../../../../packages/contracts/room-messages.js';
+import { roomId } from './room-route-input.js';
+import { RoomMessagesService, type RoomMessagePageInput } from './room-messages.service.js';
 
 function messagePageInput(value: unknown): RoomMessagePageInput {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -85,6 +73,16 @@ export class RoomMessagesController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return { message: await this.messages.postMessage(roomId(id), user.id, messageContent(body)) };
+    const input = readRoomMessageCreateRequest(body);
+    if (!input) throw new BadRequestException('Room message request is invalid.');
+    if (input.expectedAccountId !== undefined && input.expectedAccountId !== user.id) {
+      throw new ConflictException({
+        code: 'ROOM_MESSAGE_ACCOUNT_CHANGED',
+        message: 'The signed-in account changed. Review the pending message before retrying.',
+      });
+    }
+    return {
+      message: await this.messages.postMessage(roomId(id), user.id, input.content, input.clientMessageId),
+    };
   }
 }

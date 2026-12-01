@@ -1,0 +1,2 @@
+ALTER TABLE "room_messages" ADD COLUMN "client_message_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "room_messages_room_user_client_message_id_unique" ON "room_messages" USING btree ("room_id","user_id","client_message_id");

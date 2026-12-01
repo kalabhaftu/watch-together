@@ -1,4 +1,9 @@
 import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
+import {
+  MAX_ROOM_MESSAGE_LENGTH,
+  readRoomMessageCreateRequest,
+  type RoomMessageCreateRequest,
+} from '../../../../../../packages/contracts/room-messages';
 
 export type ChatPagination = { limit: number; cursor: string | null; after: string | null };
 
@@ -33,18 +38,12 @@ export function parseChatPagination(query: URLSearchParams): ProxyValidationResu
   return { ok: true, value: { limit, cursor, after } };
 }
 
-export function parseChatSendBody(value: Record<string, unknown>): ProxyValidationResult<{ content: string }> {
-  const content = value.content;
-  if (
-    typeof content !== 'string' ||
-    !content.trim() ||
-    content.includes('\u0000') ||
-    Array.from(content).length > 2_000 ||
-    new TextEncoder().encode(content).byteLength > 8_000
-  ) {
+export function parseChatSendBody(value: Record<string, unknown>): ProxyValidationResult<RoomMessageCreateRequest> {
+  const request = readRoomMessageCreateRequest(value);
+  if (!request) {
     return { ok: false, message: 'Message must contain 1 to 2,000 characters.' };
   }
-  return { ok: true, value: { content } };
+  return { ok: true, value: request };
 }
 
 function readMessage(value: unknown, expectedRoomId: string): RoomChatMessage | null {
@@ -62,8 +61,8 @@ function readMessage(value: unknown, expectedRoomId: string): RoomChatMessage | 
     typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
     !userId || !ID_PATTERN.test(userId) ||
     !username || !displayName || typeof content !== 'string' || !content.trim() ||
-    content.includes('\u0000') || Array.from(content).length > 2_000 ||
-    new TextEncoder().encode(content).byteLength > 8_000 || !createdAt
+    content.includes('\u0000') || Array.from(content).length > MAX_ROOM_MESSAGE_LENGTH ||
+    new TextEncoder().encode(content).byteLength > MAX_ROOM_MESSAGE_LENGTH * 4 || !createdAt
   ) {
     return null;
   }

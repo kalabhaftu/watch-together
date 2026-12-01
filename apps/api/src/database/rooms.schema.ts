@@ -123,12 +123,18 @@ export const roomMessages = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    clientMessageId: uuid('client_message_id'),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({
     roomSequenceUnique: uniqueIndex('room_messages_room_sequence_unique').on(table.roomId, table.sequence),
+    roomUserClientMessageUnique: uniqueIndex('room_messages_room_user_client_message_id_unique').on(
+      table.roomId,
+      table.userId,
+      table.clientMessageId,
+    ),
     sequencePositive: check('room_messages_sequence_positive_check', sql`${table.sequence} > 0`),
     contentNotBlank: check(
       'room_messages_content_not_blank_check',

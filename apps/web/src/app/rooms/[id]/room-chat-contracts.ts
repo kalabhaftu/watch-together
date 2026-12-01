@@ -1,3 +1,5 @@
+import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
+
 export type ChatMessage = {
   id: string;
   roomId: string;
@@ -26,7 +28,8 @@ function readMessage(value: unknown, roomId: string): ChatMessage | null {
     typeof sender.username !== 'string' || sender.username.length < 1 || sender.username.length > 24 ||
     typeof sender.displayName !== 'string' || sender.displayName.length < 1 || sender.displayName.length > 50 ||
     typeof value.content !== 'string' || Array.from(value.content).length < 1 ||
-    Array.from(value.content).length > 2_000 || new TextEncoder().encode(value.content).byteLength > 8_000 ||
+    Array.from(value.content).length > MAX_ROOM_MESSAGE_LENGTH ||
+    new TextEncoder().encode(value.content).byteLength > MAX_ROOM_MESSAGE_LENGTH * 4 ||
     typeof value.createdAt !== 'string' || value.createdAt.length > 40 || !Number.isFinite(Date.parse(value.createdAt))
   ) {
     return null;

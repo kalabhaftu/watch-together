@@ -1,30 +1,25 @@
 'use client';
 
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react';
-import { roomRequest, RoomRequestError } from '../../room-request';
-import { readCreatedMessage, type ChatMessage } from './room-chat-contracts';
+import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
 
 export function useRoomChatSend({
-  roomId,
   disabled,
-  onMessageCreated,
+  enqueue,
   onRequestError,
   onClearMessage,
-  refresh,
 }: {
-  roomId: string;
   disabled: boolean;
-  onMessageCreated(message: ChatMessage): void;
+  enqueue(content: string): Promise<void>;
   onRequestError(error: unknown, fallback: string): void;
   onClearMessage(): void;
-  refresh(): Promise<void>;
 }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
 
   const onDraftChange = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => {
     const chars = Array.from(event.currentTarget.value);
-    setDraft(chars.length > 2_000 ? chars.slice(0, 2_000).join('') : event.currentTarget.value);
+    setDraft(chars.length > MAX_ROOM_MESSAGE_LENGTH ? chars.slice(0, MAX_ROOM_MESSAGE_LENGTH).join('') : event.currentTarget.value);
   }, []);
 
   const sendMessage = useCallback(async (event: FormEvent<HTMLFormElement>) => {
@@ -32,21 +27,16 @@ export function useRoomChatSend({
     const content = draft.trim();
     if (!content || sending || disabled) return;
     setSending(true);
-    onClearMessage();
     try {
-      const result = await roomRequest('/api/rooms/' + encodeURIComponent(roomId) + '/messages', 'POST', { content });
-      const created = readCreatedMessage(result, roomId);
-      if (!created) throw new RoomRequestError('The chat service returned an unexpected response.', 502);
-      onMessageCreated(created);
+      await enqueue(content);
+      onClearMessage();
       setDraft('');
-      // The POST response has no opaque delta cursor, so reconcile it through message history.
-      void refresh();
     } catch (error) {
-      onRequestError(error, 'Message could not be sent. Try again.');
+      onRequestError(error, error instanceof Error ? error.message : 'Message could not be queued. Try again.');
     } finally {
       setSending(false);
     }
-  }, [disabled, draft, onClearMessage, onMessageCreated, onRequestError, refresh, roomId, sending]);
+  }, [disabled, draft, enqueue, onClearMessage, onRequestError, sending]);
 
   return { draft, sending, onDraftChange, sendMessage };
 }
