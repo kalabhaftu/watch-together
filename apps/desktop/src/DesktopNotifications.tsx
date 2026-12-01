@@ -1,12 +1,13 @@
 import { DesktopNotificationFeed } from './DesktopNotificationFeed';
 import { DesktopNotificationPreferences } from './DesktopNotificationPreferences';
-import type { DesktopNotificationKind } from './desktop-notification-contracts';
+import type { DesktopNotificationItem } from './desktop-notification-contracts';
 import { useDesktopNotificationFeed } from './useDesktopNotificationFeed';
 import { useDesktopNotificationPreferences } from './useDesktopNotificationPreferences';
 
-export function DesktopNotifications({ onOpenFriends, onOpenMessages }: {
+export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom }: {
   onOpenFriends(): void;
   onOpenMessages(): void;
+  onOpenRoom(roomId: string): void;
 }) {
   const preferences = useDesktopNotificationPreferences();
   const feed = useDesktopNotificationFeed();
@@ -36,7 +37,11 @@ export function DesktopNotifications({ onOpenFriends, onOpenMessages }: {
   }
 
   if (!feed.feed) return null;
-  const onOpen = (kind: DesktopNotificationKind) => kind === 'friend_request' ? onOpenFriends() : onOpenMessages();
+  const onOpen = (item: DesktopNotificationItem) => {
+    if (item.kind === 'friend_request') onOpenFriends();
+    else if (item.kind === 'direct_message') onOpenMessages();
+    else onOpenRoom(item.resourceId);
+  };
 
   return (
     <div className="desktop-notifications">

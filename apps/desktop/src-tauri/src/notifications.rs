@@ -78,6 +78,7 @@ pub(super) async fn desktop_get_notification_preferences(
 pub(super) async fn desktop_update_notification_preferences(
     friend_requests: Option<bool>,
     direct_messages: Option<bool>,
+    room_mentions: Option<bool>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     let mut body = Map::new();
@@ -86,6 +87,9 @@ pub(super) async fn desktop_update_notification_preferences(
     }
     if let Some(enabled) = direct_messages {
         body.insert("directMessages".to_owned(), Value::Bool(enabled));
+    }
+    if let Some(enabled) = room_mentions {
+        body.insert("roomMentions".to_owned(), Value::Bool(enabled));
     }
     if body.is_empty() {
         return Err(ApiError::validation(
@@ -146,7 +150,7 @@ fn validate_notification_item(value: &Value) -> Result<(), ApiError> {
     if item.len() != 8
         || !matches!(
             item.get("kind").and_then(Value::as_str),
-            Some("friend_request" | "direct_message")
+            Some("friend_request" | "direct_message" | "room_mention")
         )
         || item
             .get("unreadCount")
@@ -242,7 +246,7 @@ fn validate_preferences(value: Value) -> Result<Value, ApiError> {
     let preferences = response
         .get("preferences")
         .and_then(Value::as_object)
-        .filter(|preferences| preferences.len() == 2)
+        .filter(|preferences| preferences.len() == 3)
         .ok_or_else(ApiError::response)?;
     if preferences
         .get("friendRequests")
@@ -250,6 +254,10 @@ fn validate_preferences(value: Value) -> Result<Value, ApiError> {
         .is_none()
         || preferences
             .get("directMessages")
+            .and_then(Value::as_bool)
+            .is_none()
+        || preferences
+            .get("roomMentions")
             .and_then(Value::as_bool)
             .is_none()
     {

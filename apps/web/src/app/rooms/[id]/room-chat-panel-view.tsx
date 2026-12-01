@@ -127,6 +127,7 @@ export function ChatPanelView({
           maxLength={4_000}
           disabled={sending || signedOut || accessRevoked}
         />
+        <p className="chat-mention-hint">Use @username to mention a room member.</p>
         <div className="chat-compose-footer">
           <span className="field-hint">{Array.from(draft).length} / 2,000</span>
           <button className="button-primary" type="submit" disabled={!draft.trim() || sending || signedOut || accessRevoked}>

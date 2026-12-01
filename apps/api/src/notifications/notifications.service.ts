@@ -80,6 +80,7 @@ export class NotificationsService {
       .select({
         friendRequests: userNotificationPreferences.friendRequestsEnabled,
         directMessages: userNotificationPreferences.directMessagesEnabled,
+        roomMentions: userNotificationPreferences.roomMentionsEnabled,
       })
       .from(userNotificationPreferences)
       .where(eq(userNotificationPreferences.userId, userId))
@@ -88,6 +89,7 @@ export class NotificationsService {
       preferences: {
         friendRequests: row?.friendRequests ?? true,
         directMessages: row?.directMessages ?? true,
+        roomMentions: row?.roomMentions ?? true,
       },
     };
   }
@@ -102,15 +104,18 @@ export class NotificationsService {
       userId,
       friendRequestsEnabled: changes.friendRequests ?? true,
       directMessagesEnabled: changes.directMessages ?? true,
+      roomMentionsEnabled: changes.roomMentions ?? true,
       updatedAt: now,
     };
     const updateValues: {
       friendRequestsEnabled?: boolean;
       directMessagesEnabled?: boolean;
+      roomMentionsEnabled?: boolean;
       updatedAt: Date;
     } = { updatedAt: now };
     if (changes.friendRequests !== undefined) updateValues.friendRequestsEnabled = changes.friendRequests;
     if (changes.directMessages !== undefined) updateValues.directMessagesEnabled = changes.directMessages;
+    if (changes.roomMentions !== undefined) updateValues.roomMentionsEnabled = changes.roomMentions;
 
     await this.database.db
       .insert(userNotificationPreferences)

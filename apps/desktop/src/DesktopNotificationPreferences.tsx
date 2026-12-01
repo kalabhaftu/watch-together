@@ -41,6 +41,10 @@ export function DesktopNotificationPreferences({
             <span><strong>Direct messages</strong><small>Show alerts for new messages from your friends.</small></span>
             <input type="checkbox" checked={preferences.directMessages} onChange={(event) => onChange('directMessages', event.currentTarget.checked)} disabled={saving !== null} aria-label="Receive direct message notifications" />
           </label>
+          <label>
+            <span><strong>Room mentions</strong><small>Show alerts when someone mentions you in room chat.</small></span>
+            <input type="checkbox" checked={preferences.roomMentions} onChange={(event) => onChange('roomMentions', event.currentTarget.checked)} disabled={saving !== null} aria-label="Receive room mention notifications" />
+          </label>
           {saving ? <p className="desktop-notification-state" role="status">Saving preference…</p> : null}
           {error ? <p className="desktop-notification-error" role="alert">{error}</p> : null}
         </div>

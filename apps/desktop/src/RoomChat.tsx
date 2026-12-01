@@ -320,6 +320,7 @@ export function RoomChat({ roomId }: { roomId: string }) {
           rows={3}
           disabled={syncState === 'unavailable'}
         />
+        <p className="chat-mention-hint">Use @username to mention a room member.</p>
         <div className="chat-compose-footer">
           <span className={count > 2_000 ? 'chat-character-count chat-character-count-error' : 'chat-character-count'}>{count.toLocaleString()} / 2,000</span>
           <button className="primary-button" type="submit" disabled={!isValidDraft || sending || syncState === 'unavailable'}>

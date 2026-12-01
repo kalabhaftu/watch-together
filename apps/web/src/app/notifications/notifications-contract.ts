@@ -1,4 +1,4 @@
-export type NotificationKind = 'friend_request' | 'direct_message';
+export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention';
 
 export type NotificationActor = {
   id: string;
@@ -27,6 +27,7 @@ export type NotificationPage = {
 export type NotificationPreferences = {
   friendRequests: boolean;
   directMessages: boolean;
+  roomMentions: boolean;
 };
 
 export type NotificationPreferencesPatch = Partial<NotificationPreferences>;
@@ -79,7 +80,7 @@ export function readNotificationItem(value: unknown): NotificationItem | null {
   const actor = readActor(value.actor);
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
-    (value.kind !== 'friend_request' && value.kind !== 'direct_message') || actor === undefined ||
+    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention') || actor === undefined ||
     !isResourceId(value.resourceId) || !isItemUnreadCount(value.unreadCount) ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.updatedAt) ||
     (value.readAt !== null && !isTimestamp(value.readAt))
@@ -123,16 +124,21 @@ export function readNotificationsReadAllResponse(value: unknown): { updatedCount
 
 export function readNotificationPreferences(value: unknown): NotificationPreferences | null {
   if (!isRecord(value) || !hasExactKeys(value, ['preferences']) || !isRecord(value.preferences) ||
-    !hasExactKeys(value.preferences, ['friendRequests', 'directMessages'])) return null;
-  return typeof value.preferences.friendRequests === 'boolean' && typeof value.preferences.directMessages === 'boolean'
-    ? { friendRequests: value.preferences.friendRequests, directMessages: value.preferences.directMessages }
+    !hasExactKeys(value.preferences, ['friendRequests', 'directMessages', 'roomMentions'])) return null;
+  return typeof value.preferences.friendRequests === 'boolean' && typeof value.preferences.directMessages === 'boolean' &&
+    typeof value.preferences.roomMentions === 'boolean'
+    ? {
+        friendRequests: value.preferences.friendRequests,
+        directMessages: value.preferences.directMessages,
+        roomMentions: value.preferences.roomMentions,
+      }
     : null;
 }
 
 export function readNotificationPreferencesPatch(value: unknown): NotificationPreferencesPatch | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  if (keys.length === 0 || keys.some((key) => key !== 'friendRequests' && key !== 'directMessages')) return null;
+  if (keys.length === 0 || keys.some((key) => key !== 'friendRequests' && key !== 'directMessages' && key !== 'roomMentions')) return null;
   const patch: NotificationPreferencesPatch = {};
   if (Object.hasOwn(value, 'friendRequests')) {
     if (typeof value.friendRequests !== 'boolean') return null;
@@ -141,6 +147,10 @@ export function readNotificationPreferencesPatch(value: unknown): NotificationPr
   if (Object.hasOwn(value, 'directMessages')) {
     if (typeof value.directMessages !== 'boolean') return null;
     patch.directMessages = value.directMessages;
+  }
+  if (Object.hasOwn(value, 'roomMentions')) {
+    if (typeof value.roomMentions !== 'boolean') return null;
+    patch.roomMentions = value.roomMentions;
   }
   return patch;
 }

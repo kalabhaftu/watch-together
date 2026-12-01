@@ -12,7 +12,11 @@ import {
 } from 'drizzle-orm/pg-core';
 import { users } from './identity.schema.js';
 
-export const notificationKindEnum = pgEnum('notification_kind', ['friend_request', 'direct_message']);
+export const notificationKindEnum = pgEnum('notification_kind', [
+  'friend_request',
+  'direct_message',
+  'room_mention',
+]);
 
 export const userNotificationPreferences = pgTable(
   'user_notification_preferences',
@@ -20,6 +24,7 @@ export const userNotificationPreferences = pgTable(
     userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
     friendRequestsEnabled: boolean('friend_requests_enabled').notNull().default(true),
     directMessagesEnabled: boolean('direct_messages_enabled').notNull().default(true),
+    roomMentionsEnabled: boolean('room_mentions_enabled').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
 );

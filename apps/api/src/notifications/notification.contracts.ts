@@ -1,6 +1,6 @@
 import type { userNotifications } from '../database/schema.js';
 
-export type NotificationKind = 'friend_request' | 'direct_message';
+export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention';
 
 export type NotificationActor = { id: string; username: string; displayName: string } | null;
 
@@ -15,7 +15,11 @@ export type NotificationItem = {
   readAt: string | null;
 };
 
-export type NotificationPreferences = { friendRequests: boolean; directMessages: boolean };
+export type NotificationPreferences = {
+  friendRequests: boolean;
+  directMessages: boolean;
+  roomMentions: boolean;
+};
 
 export type NotificationRow = typeof userNotifications.$inferSelect;
 

@@ -6,7 +6,30 @@ import {
   userNotifications,
 } from '../database/schema.js';
 
-type NotificationTransaction = Pick<ApplicationDatabase, 'select' | 'insert' | 'update' | 'delete'>;
+export type NotificationTransaction = Pick<ApplicationDatabase, 'select' | 'insert' | 'update' | 'delete'>;
+
+type NotificationPreferenceColumn =
+  | 'friendRequestsEnabled'
+  | 'directMessagesEnabled'
+  | 'roomMentionsEnabled';
+
+async function preferenceEnabled(
+  tx: NotificationTransaction,
+  userId: string,
+  column: NotificationPreferenceColumn,
+): Promise<boolean> {
+  await tx
+    .insert(userNotificationPreferences)
+    .values({ userId })
+    .onConflictDoNothing({ target: userNotificationPreferences.userId });
+  const [preferences] = await tx
+    .select({ enabled: userNotificationPreferences[column] })
+    .from(userNotificationPreferences)
+    .where(eq(userNotificationPreferences.userId, userId))
+    .for('share')
+    .limit(1);
+  return preferences?.enabled ?? true;
+}
 
 export async function createFriendRequestNotification(
   tx: NotificationTransaction,
@@ -14,17 +37,7 @@ export async function createFriendRequestNotification(
   requestId: string,
   requesterId: string,
 ): Promise<void> {
-  await tx
-    .insert(userNotificationPreferences)
-    .values({ userId: recipientId })
-    .onConflictDoNothing({ target: userNotificationPreferences.userId });
-  const [preferences] = await tx
-    .select({ enabled: userNotificationPreferences.friendRequestsEnabled })
-    .from(userNotificationPreferences)
-    .where(eq(userNotificationPreferences.userId, recipientId))
-    .for('share')
-    .limit(1);
-  if (!(preferences?.enabled ?? true)) return;
+  if (!(await preferenceEnabled(tx, recipientId, 'friendRequestsEnabled'))) return;
 
   const now = new Date();
   await tx
@@ -50,17 +63,7 @@ export async function createDirectMessageNotification(
   conversationId: string,
   senderId: string,
 ): Promise<void> {
-  await tx
-    .insert(userNotificationPreferences)
-    .values({ userId: recipientId })
-    .onConflictDoNothing({ target: userNotificationPreferences.userId });
-  const [preferences] = await tx
-    .select({ enabled: userNotificationPreferences.directMessagesEnabled })
-    .from(userNotificationPreferences)
-    .where(eq(userNotificationPreferences.userId, recipientId))
-    .for('share')
-    .limit(1);
-  if (!(preferences?.enabled ?? true)) return;
+  if (!(await preferenceEnabled(tx, recipientId, 'directMessagesEnabled'))) return;
 
   const now = new Date();
   await tx
@@ -69,6 +72,37 @@ export async function createDirectMessageNotification(
       userId: recipientId,
       kind: 'direct_message',
       resourceId: conversationId,
+      actorId: senderId,
+      unreadCount: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: [userNotifications.userId, userNotifications.kind, userNotifications.resourceId],
+      set: {
+        actorId: senderId,
+        unreadCount: sql`LEAST(${userNotifications.unreadCount}::bigint + 1, 2147483647)::int`,
+        updatedAt: now,
+        readAt: null,
+      },
+    });
+}
+
+export async function createRoomMentionNotification(
+  tx: NotificationTransaction,
+  recipientId: string,
+  roomId: string,
+  senderId: string,
+): Promise<void> {
+  if (!(await preferenceEnabled(tx, recipientId, 'roomMentionsEnabled'))) return;
+
+  const now = new Date();
+  await tx
+    .insert(userNotifications)
+    .values({
+      userId: recipientId,
+      kind: 'room_mention',
+      resourceId: roomId,
       actorId: senderId,
       unreadCount: 1,
       createdAt: now,
@@ -114,6 +148,36 @@ export async function markDirectMessageNotificationRead(
       eq(userNotifications.kind, 'direct_message'),
       eq(userNotifications.resourceId, conversationId),
       isNull(userNotifications.readAt),
+    ));
+}
+
+export async function markRoomMentionNotificationRead(
+  tx: NotificationTransaction,
+  userId: string,
+  roomId: string,
+): Promise<void> {
+  await tx
+    .update(userNotifications)
+    .set({ readAt: sql<Date>`coalesce(${userNotifications.readAt}, now())`, unreadCount: 0 })
+    .where(and(
+      eq(userNotifications.userId, userId),
+      eq(userNotifications.kind, 'room_mention'),
+      eq(userNotifications.resourceId, roomId),
+      isNull(userNotifications.readAt),
+    ));
+}
+
+export async function deleteRoomMentionNotification(
+  tx: NotificationTransaction,
+  userId: string,
+  roomId: string,
+): Promise<void> {
+  await tx
+    .delete(userNotifications)
+    .where(and(
+      eq(userNotifications.userId, userId),
+      eq(userNotifications.kind, 'room_mention'),
+      eq(userNotifications.resourceId, roomId),
     ));
 }
 

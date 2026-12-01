@@ -138,7 +138,11 @@ export function DesktopAuthenticatedWorkspace({
               <div className="section-heading">
                 <div><p className="eyebrow">Stay in the loop</p><h1 id="notifications-page-title" className="section-title">Notifications</h1></div>
               </div>
-              <DesktopNotifications onOpenFriends={() => onNavigate('friends')} onOpenMessages={() => onNavigate('messages')} />
+              <DesktopNotifications
+                onOpenFriends={() => onNavigate('friends')}
+                onOpenMessages={() => onNavigate('messages')}
+                onOpenRoom={(roomId) => rooms.onOpenRoom(roomId)}
+              />
             </section>
           ) : view === 'watchlist' ? (
             <section aria-labelledby="personal-watchlist-page-title">

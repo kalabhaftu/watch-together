@@ -7,6 +7,7 @@ import {
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, rooms, users } from '../database/schema.js';
+import { deleteRoomMentionNotification } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
@@ -146,6 +147,7 @@ export class RoomsService {
         .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
         .returning({ userId: roomMembers.userId });
       if (!membership) throw new NotFoundException('Room not found.');
+      await deleteRoomMentionNotification(tx, userId, roomId);
       await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));
     });
     this.events.revokeUser(roomId, userId);

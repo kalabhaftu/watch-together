@@ -3,7 +3,9 @@ import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
+import { markRoomMentionNotificationRead } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
+import { notifyRoomMentions } from './room-mentions.js';
 
 export const MAX_ROOM_MESSAGE_LENGTH = 2_000;
 const ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
@@ -103,6 +105,8 @@ export class RoomMessagesService {
         .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
         .limit(1);
       if (!membership) throw new NotFoundException('Room not found.');
+
+      await markRoomMentionNotificationRead(tx, userId, roomId);
 
       const [latest] = await tx
         .select({ sequence: roomMessages.sequence })
@@ -222,6 +226,8 @@ export class RoomMessagesService {
         .where(eq(profiles.userId, userId))
         .limit(1);
       if (!sender) throw new NotFoundException('Room not found.');
+
+      await notifyRoomMentions(tx, roomId, userId, content);
 
       return { ...row, sender };
     });

@@ -55,6 +55,16 @@ export function NotificationPreferencesPanel({
               aria-label="Receive direct message notifications"
             />
           </label>
+          <label>
+            <span><strong>Room mentions</strong><small>Show alerts when someone mentions you in room chat.</small></span>
+            <input
+              type="checkbox"
+              checked={preferences.roomMentions}
+              onChange={(event) => onChange('roomMentions', event.currentTarget.checked)}
+              disabled={saving !== null}
+              aria-label="Receive room mention notifications"
+            />
+          </label>
           {saving ? <p className="notification-preference-saving" role="status">Saving preference…</p> : null}
           {error ? <p className="notification-feedback is-error" role="alert">{error}</p> : null}
         </div>

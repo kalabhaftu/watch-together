@@ -5,18 +5,18 @@
 
 ## Context
 
-The web client needs durable alerts for social events already enforced by the API. Direct-message content is private, and the existing room-invite links are reusable bearer links without a named recipient. Native OS and push infrastructure is not present.
+The web and desktop clients need durable alerts for social events already enforced by the API. Direct-message content is private, room mentions must not copy chat text into alert records, and the existing room-invite links are reusable bearer links without a named recipient. Native OS and push infrastructure is not present.
 
 ## Decision
 
 - Persist notifications with an authenticated owner, event kind, resource ID, optional actor, unread count, and creation/update/read timestamps.
-- Group incoming friend requests by request ID and direct messages by conversation ID. Store no message body or preview.
-- Create the notification in the same transaction as the friend request or direct message. Resolve friend-request alerts with the request lifecycle; clear DM alert rows when a conversation is opened, and remove the pair's DM alert rows when friendship is removed or either user blocks the other.
-- Store per-account preferences for friend-request and direct-message alerts, defaulting both to enabled. A disabled preference prevents new notifications of that kind; it does not erase existing rows.
-- Scope all reads and mutations to the authenticated account. Keep web and Tauri feeds on authenticated API routes and poll every 30 seconds while visible. Show a capped unread navigation count in each client.
-- Defer notifications for room invitations, mentions, and media processing until their recipient semantics exist. The Tauri client has an in-app feed/preferences screen in source; defer OS-level notifications and push until those integrations are implemented.
+- Group incoming friend requests by request ID and direct messages by conversation ID. Group room mentions by room ID and increment their unread count for each mentioning message. Store no message body or preview.
+- Create each notification in the same transaction as its friend request, direct message, or room message. Resolve friend-request alerts with the request lifecycle; clear DM alert rows when a conversation is opened, and remove the pair's DM alert rows when friendship is removed or either user blocks the other.
+- Store per-account preferences for friend-request, direct-message, and room-mention alerts, defaulting all to enabled. A room mention alerts only a current room member who is not blocked by the sender, and each message can notify at most ten distinct usernames. A disabled preference prevents new notifications of that kind; it does not erase existing rows.
+- Scope all reads and mutations to the authenticated account. Keep web and Tauri feeds on authenticated API routes and poll every 30 seconds while visible. Show a capped unread navigation count in each client. Opening room chat marks that room's mention alert read; leaving the room removes it.
+- Defer notifications for room invitations and media processing until their recipient semantics exist. The Tauri client has an in-app feed/preferences screen in source; defer OS-level notifications and push until those integrations are implemented.
 
-Migration 0016 defines the notification tables and grouping indexes. It is generated but has not been applied because local PostgreSQL/Docker verification is unavailable. API mutation limits use the existing process-local rate limiter and need a shared store before multi-instance deployment.
+Migration 0016 defines the notification tables and grouping indexes; migration 0017 adds the room-mention kind and preference. The migrations are generated but have not been applied because local PostgreSQL/Docker verification is unavailable. API mutation limits use the existing process-local rate limiter and need a shared store before multi-instance deployment.
 
 ## Consequences
 
