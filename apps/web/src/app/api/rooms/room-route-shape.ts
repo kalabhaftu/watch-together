@@ -20,6 +20,8 @@ export type RoomRouteKind =
   | 'chat-list'
   | 'activity-list'
   | 'chat-send'
+  | 'message-reactions-list'
+  | 'message-reaction-update'
   | 'playback'
   | 'playback-command'
   | 'playback-events'
@@ -46,6 +48,7 @@ export type RoomRoute = {
   roomId?: string;
   itemId?: string;
   memberId?: string;
+  messageId?: string;
 };
 
 export function matchRoomRoute(method: string, segments: string[]): RoomRoute | null {
@@ -102,6 +105,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
     if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };
     if (segments[1] === 'messages' && method === 'GET') return { path: `/rooms/${roomId}/messages`, kind: 'chat-list', roomId };
     if (segments[1] === 'messages' && method === 'POST') return { path: `/rooms/${roomId}/messages`, kind: 'chat-send', roomId };
+    if (segments[1] === 'message-reactions' && method === 'GET') {
+      return { path: `/rooms/${roomId}/message-reactions`, kind: 'message-reactions-list', roomId };
+    }
     if (segments[1] === 'playback' && method === 'GET') {
       return { path: `/rooms/${roomId}/playback`, kind: 'playback', roomId };
     }
@@ -109,6 +115,18 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
       if (method === 'GET') return { path: `/rooms/${roomId}/queue`, kind: 'queue', roomId };
       if (method === 'POST') return { path: `/rooms/${roomId}/queue`, kind: 'queue-create', roomId };
     }
+  }
+  if (segments.length === 4 && ID_PATTERN.test(segments[0] ?? '') &&
+    segments[1] === 'messages' && ID_PATTERN.test(segments[2] ?? '') &&
+    segments[3] === 'reaction' && method === 'PATCH') {
+    const roomId = segments[0]!.toLowerCase();
+    const messageId = segments[2]!.toLowerCase();
+    return {
+      path: `/rooms/${roomId}/messages/${messageId}/reaction`,
+      kind: 'message-reaction-update',
+      roomId,
+      messageId,
+    };
   }
   if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();

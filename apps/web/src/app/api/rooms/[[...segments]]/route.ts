@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
 import { parseChatPagination } from '../room-chat-proxy';
 import { parseRoomActivityPagination } from '../room-activity-proxy';
+import { parseRoomReactionMessageIds } from '../room-reactions-proxy';
 import { isRecord } from '../room-proxy-utils';
 import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
@@ -9,6 +10,7 @@ import { matchRoomRoute } from '../room-route-shape';
 import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
+import type { RoomReactionMutation } from '../../../../../../../packages/contracts/room-reactions';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -84,8 +86,18 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return json({ message: 'Room password routes do not accept query parameters.' }, 400);
   }
   if (route.kind === 'favorite-update' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'message-reaction-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'favorite-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room favorite routes do not accept query parameters.' }, 400);
+  }
+  if (route.kind === 'message-reaction-update' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Message reaction routes do not accept query parameters.' }, 400);
+  }
+  let reactionMessageIds: string[] | undefined;
+  if (route.kind === 'message-reactions-list') {
+    const parsed = parseRoomReactionMessageIds(request.nextUrl.searchParams);
+    if (!parsed.ok) return json({ message: parsed.message }, 400);
+    reactionMessageIds = parsed.value;
   }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
@@ -110,6 +122,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (pagination.value.cursor !== null) endpoint.searchParams.set('cursor', pagination.value.cursor);
     if (pagination.value.after !== null) endpoint.searchParams.set('after', pagination.value.after);
   }
+  if (route.kind === 'message-reactions-list' && reactionMessageIds) {
+    endpoint.searchParams.set('messageIds', reactionMessageIds.join(','));
+  }
 
   let activityPagination: { limit: number; before: string | null } | null = null;
   if (route.kind === 'activity-list') {
@@ -128,6 +143,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   let body: string | undefined;
   let ownershipTargetId: string | undefined;
   let favoriteExpected: boolean | undefined;
+  let reactionExpected: RoomReactionMutation | undefined;
   if (hasRoomJsonBody(route)) {
     let value: unknown;
     try {
@@ -144,6 +160,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     if (route.kind === 'favorite-update' && typeof value.favorite === 'boolean') {
       favoriteExpected = value.favorite;
+    }
+    if (route.kind === 'message-reaction-update') {
+      reactionExpected = parsedBody.value as RoomReactionMutation;
     }
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
@@ -220,6 +239,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
     ownershipTargetId,
     activityPagination,
     favoriteExpected,
+    reactionMessageIds,
+    reactionExpected,
   );
   return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

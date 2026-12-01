@@ -3,12 +3,18 @@
 import Link from 'next/link';
 import type { ChangeEvent, FormEvent, RefObject } from 'react';
 import type { ChatMessage } from './room-chat-contracts';
+import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../packages/contracts/room-reactions';
+import { RoomMessageReactions } from './room-message-reactions';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
 type ChatPanelViewProps = {
   roomId: string;
   messages: ChatMessage[];
+  reactionsByMessage: Readonly<Record<string, readonly RoomMessageReaction[]>>;
+  pendingReactions: Readonly<Record<string, boolean>>;
+  reactionError: string;
+  reactionsDisabled: boolean;
   draft: string;
   olderCursor: string | null;
   loading: boolean;
@@ -27,6 +33,7 @@ type ChatPanelViewProps = {
   onDraftChange(event: ChangeEvent<HTMLTextAreaElement>): void;
   onSendMessage(event: FormEvent<HTMLFormElement>): void | Promise<void>;
   onRetry(): void | Promise<void>;
+  onToggleReaction(messageId: string, emoji: RoomReactionEmoji): void | Promise<void>;
 };
 
 function messageTime(value: string) {
@@ -45,6 +52,10 @@ function connectionLabel(loading: boolean, connected: boolean, streamState: Chat
 export function ChatPanelView({
   roomId,
   messages,
+  reactionsByMessage,
+  pendingReactions,
+  reactionError,
+  reactionsDisabled,
   draft,
   olderCursor,
   loading,
@@ -63,6 +74,7 @@ export function ChatPanelView({
   onDraftChange,
   onSendMessage,
   onRetry,
+  onToggleReaction,
 }: ChatPanelViewProps) {
   return (
     <section className="room-chat" aria-labelledby="chat-title">
@@ -85,6 +97,7 @@ export function ChatPanelView({
         ) : null}
         {loading ? <p className="room-empty">Loading chat…</p> : null}
         {!loading && messages.length === 0 ? <p className="room-empty">No messages yet. Start the conversation.</p> : null}
+        {reactionError ? <p className="form-message" role="status">{reactionError}</p> : null}
         <ol className="chat-message-list">
           {messages.map((item) => (
             <li className="chat-message" key={item.id}>
@@ -96,6 +109,13 @@ export function ChatPanelView({
                   <time dateTime={item.createdAt}>{messageTime(item.createdAt)}</time>
                 </div>
                 <p>{item.content}</p>
+                <RoomMessageReactions
+                  messageId={item.id}
+                  reactions={reactionsByMessage[item.id] ?? []}
+                  pendingReactions={pendingReactions}
+                  disabled={reactionsDisabled}
+                  onToggle={(emoji) => onToggleReaction(item.id, emoji)}
+                />
               </div>
             </li>
           ))}

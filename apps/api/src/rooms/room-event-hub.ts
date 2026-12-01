@@ -5,7 +5,8 @@ import type { PlaybackSnapshot, QueueState } from './playback.service.js';
 export type RoomStreamEvent =
   | { event: 'snapshot'; sequence: number; revision: number; data: { playback: PlaybackSnapshot; serverTime: Date } }
   | { event: 'queue'; sequence: number; revision: number; data: QueueState }
-  | { event: 'messages'; sequence: number; revision: number; data: { latestMessageSequence: number } };
+  | { event: 'messages'; sequence: number; revision: number; data: { latestMessageSequence: number } }
+  | { event: 'message-reactions'; sequence: number; revision: number; data: { revision: number } };
 
 type RoomStream = {
   events: Subject<RoomStreamEvent>;
@@ -14,6 +15,7 @@ type RoomStream = {
   latestPlaybackRevision: number;
   latestQueueRevision: number;
   latestMessageSequence: number;
+  latestMessageReactionRevision: number;
 };
 
 const MAX_TOTAL_STREAMS = 500;
@@ -51,6 +53,7 @@ export class RoomEventHub {
         latestPlaybackRevision: 0,
         latestQueueRevision: 0,
         latestMessageSequence: 0,
+        latestMessageReactionRevision: 0,
       };
       this.streams.set(roomId, stream);
     }
@@ -131,6 +134,19 @@ export class RoomEventHub {
       sequence: ++stream.sequence,
       revision: latestMessageSequence,
       data: { latestMessageSequence },
+    });
+  }
+
+  /** Publishes a transient wake-up; reaction totals are fetched from the authorized API. */
+  publishMessageReactions(roomId: string): void {
+    const stream = this.streams.get(roomId);
+    if (!stream) return;
+    const revision = ++stream.latestMessageReactionRevision;
+    stream.events.next({
+      event: 'message-reactions',
+      sequence: ++stream.sequence,
+      revision,
+      data: { revision },
     });
   }
 }

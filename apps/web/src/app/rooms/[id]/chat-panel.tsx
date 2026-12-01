@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from 'react';
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { isRecord, readCreatedMessage, readPage, type ChatMessage } from './room-chat-contracts';
 import { ChatPanelView } from './room-chat-panel-view';
+import { useRoomMessageReactions } from './use-room-message-reactions';
 
 const PAGE_SIZE = 30;
 const FALLBACK_POLL_INTERVAL_MS = 60_000;
@@ -25,6 +26,8 @@ export function ChatPanel({ roomId }: { roomId: string }) {
   const [accessRevoked, setAccessRevoked] = useState(false);
   const [connected, setConnected] = useState(false);
   const [streamState, setStreamState] = useState<'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused'>('connecting');
+  const messageIds = useMemo(() => messages.map((item) => item.id), [messages]);
+  const reactions = useRoomMessageReactions({ roomId, messageIds, enabled: !signedOut && !accessRevoked });
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
   const atBottomRef = useRef(true);
@@ -188,6 +191,10 @@ export function ChatPanel({ roomId }: { roomId: string }) {
           // Ignore malformed transient notifications; the slow delta poll recovers messages.
         }
       });
+      stream.addEventListener('message-reactions', () => {
+        if (disposed || source !== stream) return;
+        reactions.handleReactionEvent();
+      });
       stream.addEventListener('access-revoked', () => {
         if (disposed || source !== stream) return;
         accessRevokedRef.current = true;
@@ -221,7 +228,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       closeStream();
     };
-  }, [refresh]);
+  }, [refresh, reactions.handleReactionEvent]);
 
   useEffect(() => {
     if (!atBottomRef.current) return;
@@ -338,6 +345,10 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     <ChatPanelView
       roomId={roomId}
       messages={messages}
+      reactionsByMessage={reactions.reactionsByMessage}
+      pendingReactions={reactions.pendingReactions}
+      reactionError={reactions.error}
+      reactionsDisabled={signedOut || accessRevoked}
       draft={draft}
       olderCursor={olderCursor}
       loading={loading}
@@ -356,6 +367,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       onDraftChange={onDraftChange}
       onSendMessage={sendMessage}
       onRetry={() => refresh()}
+      onToggleReaction={(messageId, emoji) => reactions.toggleReaction(messageId, emoji)}
     />
   );
 }

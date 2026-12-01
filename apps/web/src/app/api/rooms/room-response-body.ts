@@ -13,6 +13,8 @@ import { readRoomPasswordResponse } from './room-password-proxy';
 import { readRoomInviteManagementList } from './room-invite-management-proxy';
 import { readRoomActivityResponse } from './room-activity-proxy';
 import { readRoomFavoriteResponse } from './room-favorites-proxy';
+import { readRoomReactionMutationResult, readRoomReactionsResponse } from './room-reactions-proxy';
+import type { RoomReactionMutation } from '../../../../../../packages/contracts/room-reactions';
 
 export function readRoomJsonResponse(
   route: RoomRoute,
@@ -21,6 +23,8 @@ export function readRoomJsonResponse(
   ownershipTargetId?: string,
   activityPagination?: { limit: number; before: string | null } | null,
   favoriteExpected?: boolean,
+  reactionMessageIds?: readonly string[],
+  reactionMutation?: RoomReactionMutation,
 ): unknown | null {
   if (route.kind === 'list') {
     const rooms = roomList(payload);
@@ -40,6 +44,12 @@ export function readRoomJsonResponse(
   if (route.kind === 'room-presence') return roomPresence(payload);
   if (route.kind === 'create' || route.kind === 'join') return createdRoom(payload);
   if (route.kind === 'chat-list' || route.kind === 'chat-send') return readChatResponse(payload, route.kind, route.roomId!);
+  if (route.kind === 'message-reactions-list' && reactionMessageIds) {
+    return readRoomReactionsResponse(payload, reactionMessageIds);
+  }
+  if (route.kind === 'message-reaction-update' && route.messageId && reactionMutation) {
+    return readRoomReactionMutationResult(payload, route.messageId, reactionMutation);
+  }
   if (route.kind === 'activity-list' && activityPagination) {
     return readRoomActivityResponse(payload, activityPagination.limit, activityPagination.before);
   }

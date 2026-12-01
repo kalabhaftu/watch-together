@@ -11,6 +11,7 @@ Run checks relevant to changes, update the progress and feature matrix, document
 ## Code organization and maintainability
 
 - Give each source file one clear primary responsibility. Split product features into focused API controllers/services, web components/clients, and desktop Rust modules instead of extending a catch-all file.
+- Apply the same responsibility boundaries across Next.js, Tauri/React, Flutter, Rust, and backend code, including UI files: pages and screens compose focused feature components, state hooks, transport, and presentation; separate distinct workflows even when the file is short.
 - Keep framework entry points and screen/page components as thin composers. Put feature state, validation, transport calls, and substantial UI sections in feature-scoped modules with names that show their purpose.
 - For Tauri, keep Rust HTTP commands and response validators grouped by domain (account, rooms, playback, social, watchlists) in separate modules. Keep `lib.rs` focused on shared transport/state and command registration.
 - For Next.js, keep route handlers focused on HTTP/proxy boundaries and put large feature interfaces in separate client components. Keep request/response parsers near the feature contract; share validators when multiple routes need the same rule.
