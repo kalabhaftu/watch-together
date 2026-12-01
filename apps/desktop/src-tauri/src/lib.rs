@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 mod account;
+mod notifications;
 mod password_recovery;
 mod personal_watchlist;
 mod playback;
@@ -343,6 +344,11 @@ pub fn run() {
             personal_watchlist::desktop_add_personal_watchlist_item,
             personal_watchlist::desktop_remove_personal_watchlist_item,
             personal_watchlist::desktop_open_personal_watchlist_url,
+            notifications::desktop_list_notifications,
+            notifications::desktop_mark_notification_read,
+            notifications::desktop_mark_all_notifications_read,
+            notifications::desktop_get_notification_preferences,
+            notifications::desktop_update_notification_preferences,
             watch_history::desktop_list_watch_history,
             watch_history::desktop_record_watch_history,
             watch_history::desktop_remove_watch_history_item,

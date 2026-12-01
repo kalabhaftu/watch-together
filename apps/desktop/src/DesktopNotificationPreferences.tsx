@@ -1,0 +1,50 @@
+import type { DesktopNotificationPreferences as Preferences } from './desktop-notification-contracts';
+
+type LoadState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
+type PreferenceKey = keyof Preferences;
+
+export function DesktopNotificationPreferences({
+  state,
+  preferences,
+  saving,
+  error,
+  onChange,
+  onRetry,
+}: {
+  state: LoadState;
+  preferences: Preferences | null;
+  saving: PreferenceKey | null;
+  error: string;
+  onChange(key: PreferenceKey, value: boolean): void;
+  onRetry(): void;
+}) {
+  return (
+    <section className="desktop-notification-card" aria-labelledby="desktop-notification-preferences-title">
+      <header className="desktop-notification-heading">
+        <div><p className="eyebrow">Your choices</p><h2 id="desktop-notification-preferences-title">Notification preferences</h2></div>
+      </header>
+      <p className="desktop-notification-description">Choose which activity appears in your notification feed.</p>
+      {state === 'loading' ? <p className="desktop-notification-state" role="status">Loading preferences…</p> : null}
+      {state === 'unavailable' ? (
+        <div className="desktop-notification-state" role="status">
+          <p>{error || 'Notification preferences are unavailable.'}</p>
+          <button className="secondary-button" type="button" onClick={onRetry}>Try again</button>
+        </div>
+      ) : null}
+      {state === 'ready' && preferences ? (
+        <div className="desktop-notification-preference-list">
+          <label>
+            <span><strong>Friend requests</strong><small>Show alerts when someone sends you a friend request.</small></span>
+            <input type="checkbox" checked={preferences.friendRequests} onChange={(event) => onChange('friendRequests', event.currentTarget.checked)} disabled={saving !== null} aria-label="Receive friend request notifications" />
+          </label>
+          <label>
+            <span><strong>Direct messages</strong><small>Show alerts for new messages from your friends.</small></span>
+            <input type="checkbox" checked={preferences.directMessages} onChange={(event) => onChange('directMessages', event.currentTarget.checked)} disabled={saving !== null} aria-label="Receive direct message notifications" />
+          </label>
+          {saving ? <p className="desktop-notification-state" role="status">Saving preference…</p> : null}
+          {error ? <p className="desktop-notification-error" role="alert">{error}</p> : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}

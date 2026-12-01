@@ -2,13 +2,15 @@ import type { ComponentProps, FormEvent } from 'react';
 import type { ApiStatus, DesktopAction, DesktopUser } from './desktop-contracts';
 import { DesktopAccountSettings } from './DesktopAccountSettings';
 import { DesktopFriends } from './DesktopFriends';
+import { DesktopNotifications } from './DesktopNotifications';
+import { DesktopNotificationNavItem } from './DesktopNotificationNavItem';
 import { DesktopMessages } from './DesktopMessages';
 import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
 import { DesktopWatchHistory } from './DesktopWatchHistory';
 import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 
-export type DesktopMainView = 'rooms' | 'friends' | 'messages' | 'watchlist' | 'history' | 'account';
+export type DesktopMainView = 'rooms' | 'friends' | 'notifications' | 'messages' | 'watchlist' | 'history' | 'account';
 
 type ApiConnectionSettings = {
   status: ApiStatus;
@@ -64,6 +66,7 @@ export function DesktopAuthenticatedWorkspace({
           <button aria-current={view === 'friends' ? 'page' : undefined} className={`nav-item${view === 'friends' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('friends')} type="button">
             <span className="nav-indicator" aria-hidden="true" />Friends
           </button>
+          <DesktopNotificationNavItem active={view === 'notifications'} onClick={() => onNavigate('notifications')} />
           <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('watchlist')} type="button">
             <span className="nav-indicator" aria-hidden="true" />My watchlist
           </button>
@@ -126,6 +129,13 @@ export function DesktopAuthenticatedWorkspace({
                 <div><p className="eyebrow">Your social circle</p><h1 id="friends-page-title" className="section-title">Friends</h1></div>
               </div>
               <DesktopFriends />
+            </section>
+          ) : view === 'notifications' ? (
+            <section aria-labelledby="notifications-page-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Stay in the loop</p><h1 id="notifications-page-title" className="section-title">Notifications</h1></div>
+              </div>
+              <DesktopNotifications onOpenFriends={() => onNavigate('friends')} onOpenMessages={() => onNavigate('messages')} />
             </section>
           ) : view === 'watchlist' ? (
             <section aria-labelledby="personal-watchlist-page-title">

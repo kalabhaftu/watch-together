@@ -59,6 +59,19 @@ pub(crate) fn validate_room_id(value: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
+pub(crate) fn validate_notification_id(value: &str) -> Result<String, ApiError> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 36
+        || !bytes.iter().enumerate().all(|(index, byte)| match index {
+            8 | 13 | 18 | 23 => *byte == b'-',
+            _ => byte.is_ascii_hexdigit(),
+        })
+    {
+        return Err(ApiError::validation("Notification identifier is invalid."));
+    }
+    Ok(value.to_ascii_lowercase())
+}
+
 pub(crate) fn validate_message_content(value: &str) -> Result<(), ApiError> {
     let characters = value.chars().count();
     if value.trim().is_empty() || value.contains('\0') || characters > 2_000 || value.len() > 8_000
