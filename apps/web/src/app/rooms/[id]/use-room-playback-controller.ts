@@ -1,9 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   readPlaybackResponse,
-  readQueueItemResponse,
   readRoomQueue,
   type PlaybackResponse,
   type PlaybackSnapshot,
@@ -11,49 +10,10 @@ import {
 } from '../../playback-contracts';
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { useRoomPlaybackEvents } from './use-room-playback-events';
+import { useRoomPlaybackOwnerActions } from './use-room-playback-owner-actions';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
-type Command =
-  | { command: 'load'; sourceUrl: string; title: string }
-  | { command: 'play' | 'pause' }
-  | { command: 'seek'; positionMs: number }
-  | { command: 'rate'; playbackRate: number }
-  | { command: 'loop'; loop: boolean };
-
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function mediaUrl(value: string): string | null {
-  if (value.length > 2_048) return null;
-  try {
-    const url = new URL(value.trim());
-    if (url.username || url.password) return null;
-    if (url.protocol === 'https:' && url.hostname) return url.toString();
-    if (
-      process.env.NODE_ENV === 'development' &&
-      url.protocol === 'http:' &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-    ) {
-      return url.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function inferTitle(sourceUrl: string): string {
-  try {
-    const url = new URL(sourceUrl);
-    const tail = url.pathname.split('/').filter(Boolean).at(-1);
-    if (tail) {
-      const decoded = decodeURIComponent(tail).replace(/\.[a-z0-9]{1,8}$/i, '').trim();
-      if (decoded) return decoded.slice(0, 120);
-    }
-    return url.hostname;
-  } catch {
-    return 'Media';
-  }
-}
 
 function messageFor(error: unknown, fallback: string): string {
   return error instanceof RoomRequestError ? error.message : fallback;
@@ -71,20 +31,22 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [playback, setPlayback] = useState<PlaybackSnapshot | null>(null);
   const [queue, setQueue] = useState<RoomQueue | null>(null);
-  const [sourceUrlInput, setSourceUrlInput] = useState('');
-  const [titleInput, setTitleInput] = useState('');
   const [selectedItemId, setSelectedItemId] = useState('');
   const [rateInput, setRateInput] = useState('1');
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const isOwner = role === 'owner';
 
   const getPlaybackSnapshot = useCallback(() => playbackRef.current, []);
+  const getQueueSnapshot = useCallback(() => queueRef.current, []);
   const getServerOffsetMs = useCallback(() => serverOffsetRef.current, []);
   const getSelectedItem = useCallback(() => {
     const selectedId = selectedItemRef.current;
     return queueRef.current?.items.find((item) => item.id === selectedId) ?? null;
+  }, []);
+  const setSelectedQueueItemId = useCallback((value: string) => {
+    selectedItemRef.current = value;
+    setSelectedItemId(value);
   }, []);
 
   const acceptPlayback = useCallback((result: PlaybackResponse, receivedAt = Date.now()) => {
@@ -204,6 +166,21 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     }
   }, [closeEvents, loadPlayback, loadQueue, openEvents]);
 
+  const ownerActions = useRoomPlaybackOwnerActions({
+    roomId,
+    isOwner,
+    getPlaybackSnapshot,
+    getQueueSnapshot,
+    selectedItemId,
+    setSelectedItemId: setSelectedQueueItemId,
+    setRateInput,
+    acceptPlayback,
+    acceptQueue,
+    loadPlayback,
+    loadQueue,
+    setMessage,
+  });
+
   refreshRef.current = () => { void refresh(); };
 
   useEffect(() => {
@@ -222,119 +199,6 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     };
   }, [openEvents, refresh, roomId]);
 
-  async function runCommand(command: Command) {
-    if (!isOwner || busy) return false;
-    setBusy(true);
-    setMessage('');
-    const expectedRevision = playbackRef.current?.revision ?? 0;
-    try {
-      const result = await roomRequest(
-        `/api/rooms/${encodeURIComponent(roomId)}/playback/command`,
-        'POST',
-        { expectedRevision, ...command },
-      );
-      const parsed = readPlaybackResponse(result, roomId);
-      if (!parsed) throw new RoomRequestError('The playback service returned an unexpected response.', 502);
-      acceptPlayback(parsed);
-      return true;
-    } catch (error) {
-      if (error instanceof RoomRequestError && error.status === 409) {
-        await Promise.allSettled([loadPlayback(), loadQueue()]);
-        setMessage('Playback changed in the room. The latest state is shown; try your action again.');
-      } else {
-        setMessage(messageFor(error, 'Playback command could not be sent.'));
-      }
-      setRateInput(String(playbackRef.current?.playbackRate ?? 1));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function addQueueItem(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!isOwner || busy) return;
-    const sourceUrl = mediaUrl(sourceUrlInput.trim());
-    if (!sourceUrl) {
-      setMessage('Use a direct HTTPS media URL. HTTP is allowed only for localhost during development.');
-      return;
-    }
-    const title = titleInput.trim() || inferTitle(sourceUrl);
-    setBusy(true);
-    setMessage('');
-    try {
-      const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue`, 'POST', { sourceUrl, title });
-      const created = readQueueItemResponse(result, roomId);
-      if (!created) throw new RoomRequestError('The queue service returned an unexpected response.', 502);
-      setSourceUrlInput('');
-      setTitleInput('');
-      selectedItemRef.current = created.item.id;
-      setSelectedItemId(created.item.id);
-      await loadQueue();
-    } catch (error) {
-      setMessage(messageFor(error, 'Could not add this URL to the queue.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function nextItem() {
-    if (!isOwner || busy) return;
-    setBusy(true);
-    setMessage('');
-    try {
-      const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue/next`, 'POST', {
-        expectedRevision: playbackRef.current?.revision ?? 0,
-      });
-      const parsed = readPlaybackResponse(result, roomId);
-      if (!parsed) throw new RoomRequestError('The playback service returned an unexpected response.', 502);
-      acceptPlayback(parsed);
-      await loadQueue();
-    } catch (error) {
-      if (error instanceof RoomRequestError && error.status === 409) {
-        await Promise.allSettled([loadPlayback(), loadQueue()]);
-        setMessage('Playback changed in the room. The latest state is shown; try Next again.');
-      } else {
-        setMessage(messageFor(error, 'Could not advance the queue.'));
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function changeQueueItem(itemId: string, action: 'remove' | 'move', direction?: 'up' | 'down') {
-    if (!isOwner || busy || !UUID_PATTERN.test(itemId)) return;
-    setBusy(true);
-    setMessage('');
-    try {
-      const expectedRevision = queueRef.current?.revision ?? 0;
-      const body: Record<string, string | number | boolean> = action === 'move' && direction
-        ? { expectedRevision, direction }
-        : { expectedRevision };
-      const result = await roomRequest(
-        `/api/rooms/${encodeURIComponent(roomId)}/queue/${encodeURIComponent(itemId)}/${action}`,
-        'POST',
-        body,
-      );
-      const parsed = readRoomQueue(result, roomId);
-      if (!parsed) throw new RoomRequestError('The queue service returned an unexpected response.', 502);
-      acceptQueue(parsed);
-      if (selectedItemId === itemId && !parsed.items.some((item) => item.id === itemId)) {
-        selectedItemRef.current = '';
-        setSelectedItemId('');
-      }
-    } catch (error) {
-      if (error instanceof RoomRequestError && error.status === 409) {
-        await loadQueue();
-        setMessage('The queue changed in the room. The latest order is shown; try again.');
-      } else {
-        setMessage(messageFor(error, 'Could not update the queue.'));
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function retry() {
     streamDisabledRef.current = false;
     void refresh();
@@ -350,21 +214,21 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     isOwner,
     message,
     setMessage,
-    busy,
-    sourceUrlInput,
-    setSourceUrlInput,
-    titleInput,
-    setTitleInput,
     selectedItemId,
-    setSelectedItemId,
+    setSelectedItemId: setSelectedQueueItemId,
     getSelectedItem,
     rateInput,
     setRateInput,
+    busy: ownerActions.busy,
+    sourceUrlInput: ownerActions.sourceUrlInput,
+    setSourceUrlInput: ownerActions.setSourceUrlInput,
+    titleInput: ownerActions.titleInput,
+    setTitleInput: ownerActions.setTitleInput,
     refresh,
     retry,
-    runCommand,
-    addQueueItem,
-    nextItem,
-    changeQueueItem,
+    runCommand: ownerActions.runCommand,
+    addQueueItem: ownerActions.addQueueItem,
+    nextItem: ownerActions.nextItem,
+    changeQueueItem: ownerActions.changeQueueItem,
   };
 }
