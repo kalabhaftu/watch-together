@@ -41,6 +41,7 @@ export class RoomsService {
         ownerId: rooms.ownerId,
         createdAt: rooms.createdAt,
         maxMembers: rooms.maxMembers,
+        passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
         memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
         role: roomMembers.role,
       })

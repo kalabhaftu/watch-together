@@ -12,6 +12,7 @@ import { RoomMemberList } from './room-member-list';
 import { RoomAccessPanel } from './room-access-panel';
 import { RoomOwnershipTransferPanel } from './room-ownership-transfer-panel';
 import { RoomCapacityPanel } from './room-capacity-panel';
+import { RoomPasswordPanel } from './room-password-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
 import { RoomActiveInvitesPanel } from './room-active-invites-panel';
 import { useRoomDetails } from './use-room-details';
@@ -117,6 +118,15 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         <RoomCapacityPanel
           room={details.room}
           onUpdated={(maxMembers) => setDetails((current) => current ? { ...current, room: { ...current.room, maxMembers } } : current)}
+        />
+      ) : null}
+      {isOwner ? (
+        <RoomPasswordPanel
+          room={details.room}
+          onUpdated={(passwordProtected) => setDetails((current) => current ? {
+            ...current,
+            room: { ...current.room, passwordProtected },
+          } : current)}
         />
       ) : null}
       {isOwner ? (

@@ -9,6 +9,7 @@ import { readRoomMetadataResponse } from './room-metadata-proxy';
 import { readRoomLockResponse } from './room-lock-proxy';
 import { readRoomOwnershipResponse } from './room-ownership-proxy';
 import { readRoomCapacityResponse } from './room-capacity-proxy';
+import { readRoomPasswordResponse } from './room-password-proxy';
 import { readRoomInviteManagementList } from './room-invite-management-proxy';
 
 export function readRoomJsonResponse(route: RoomRoute, payload: unknown, origin: string, ownershipTargetId?: string): unknown | null {
@@ -20,6 +21,7 @@ export function readRoomJsonResponse(route: RoomRoute, payload: unknown, origin:
   if (route.kind === 'metadata-update') return readRoomMetadataResponse(payload);
   if (route.kind === 'lock-update') return route.roomId ? readRoomLockResponse(payload, route.roomId) : null;
   if (route.kind === 'capacity-update') return route.roomId ? readRoomCapacityResponse(payload, route.roomId) : null;
+  if (route.kind === 'password-update') return route.roomId ? readRoomPasswordResponse(payload, route.roomId) : null;
   if (route.kind === 'ownership-transfer') {
     return route.roomId && ownershipTargetId
       ? readRoomOwnershipResponse(payload, route.roomId, ownershipTargetId)

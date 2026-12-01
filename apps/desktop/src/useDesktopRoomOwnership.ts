@@ -48,6 +48,7 @@ export function useDesktopRoomOwnership({
           role: transferred.role,
           memberCount: transferred.memberCount,
           maxMembers: transferred.maxMembers,
+          passwordProtected: transferred.passwordProtected,
           members: current.members.map((member) => {
             if (member.userId.toLowerCase() === target.userId.toLowerCase()) return { ...member, role: 'owner' };
             if (member.userId.toLowerCase() === userId.toLowerCase()) return { ...member, role: 'member' };
@@ -62,6 +63,7 @@ export function useDesktopRoomOwnership({
           role: transferred.role,
           memberCount: transferred.memberCount,
           maxMembers: transferred.maxMembers,
+          passwordProtected: transferred.passwordProtected,
         }
         : room));
       setNotice(`Ownership transferred to @${target.username}. You remain a room member.`);

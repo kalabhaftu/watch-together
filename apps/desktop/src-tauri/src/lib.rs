@@ -21,6 +21,7 @@ mod room_invites;
 mod room_members;
 mod room_metadata;
 mod room_ownership;
+mod room_password;
 mod room_targeted_invitations;
 mod rooms;
 mod social;
@@ -79,6 +80,14 @@ impl ApiError {
             code: "invalid_argument",
             message,
             status: None,
+        }
+    }
+
+    pub(crate) fn room_password_invalid() -> Self {
+        Self {
+            code: "ROOM_PASSWORD_INVALID",
+            message: "Room password is required or incorrect.",
+            status: Some(StatusCode::FORBIDDEN.as_u16()),
         }
     }
 
@@ -401,6 +410,7 @@ pub fn run() {
             room_invite_management::desktop_list_active_room_invites,
             room_invite_management::desktop_revoke_room_invite,
             room_metadata::desktop_update_room_metadata,
+            room_password::desktop_set_room_password,
             room_targeted_invitations::desktop_list_room_invitations,
             room_targeted_invitations::desktop_accept_room_invitation,
             room_targeted_invitations::desktop_decline_room_invitation,

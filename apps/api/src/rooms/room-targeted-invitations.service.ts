@@ -22,6 +22,7 @@ import {
 } from '../notifications/notification-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
+import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 
 const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000;
 const MAX_ACTIVE_INVITATIONS_PER_ROOM = 50;
@@ -40,6 +41,7 @@ export type RoomTargetedInvitationView = {
   roomId: string;
   roomName: string;
   roomLocked: boolean;
+  passwordProtected: boolean;
   inviter: { id: string; username: string; displayName: string };
   createdAt: string;
   expiresAt: string;
@@ -60,6 +62,7 @@ export class RoomTargetedInvitationsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
+    private readonly passwords: RoomPasswordService,
   ) {}
 
   async create(
@@ -236,6 +239,7 @@ export class RoomTargetedInvitationsService {
           roomId: rooms.id,
           roomName: rooms.name,
           roomLocked: rooms.locked,
+          passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
           inviterId: users.id,
           inviterUsername: profiles.username,
           inviterDisplayName: profiles.displayName,
@@ -261,6 +265,7 @@ export class RoomTargetedInvitationsService {
         roomId: invitation.roomId,
         roomName: invitation.roomName,
         roomLocked: invitation.roomLocked,
+        passwordProtected: invitation.passwordProtected,
         inviter: {
           id: invitation.inviterId,
           username: invitation.inviterUsername,
@@ -272,23 +277,45 @@ export class RoomTargetedInvitationsService {
     };
   }
 
-  async accept(inviteeId: string, invitationId: string): Promise<{ room: RoomSummary }> {
+  async accept(inviteeId: string, invitationId: string, password?: string): Promise<{ room: RoomSummary }> {
     const [candidate] = await this.database.db
       .select({
         roomId: roomTargetedInvitations.roomId,
         inviterId: roomTargetedInvitations.inviterId,
+        status: roomTargetedInvitations.status,
+        expiresAt: roomTargetedInvitations.expiresAt,
+        locked: rooms.locked,
       })
       .from(roomTargetedInvitations)
-      .where(eq(roomTargetedInvitations.id, invitationId))
+      .innerJoin(rooms, eq(rooms.id, roomTargetedInvitations.roomId))
+      .where(and(eq(roomTargetedInvitations.id, invitationId), eq(roomTargetedInvitations.inviteeId, inviteeId)))
       .limit(1);
     if (!candidate) throw new NotFoundException('Room invitation not found or expired.');
+
+    let passwordProof: RoomPasswordProof = { hashSnapshot: null };
+    if (candidate.status === 'pending' && candidate.expiresAt > new Date() && !candidate.locked) {
+      const [blocked] = await this.database.db
+        .select({ blockerId: userBlocks.blockerId })
+        .from(userBlocks)
+        .where(or(
+          and(eq(userBlocks.blockerId, candidate.inviterId), eq(userBlocks.blockedId, inviteeId)),
+          and(eq(userBlocks.blockerId, inviteeId), eq(userBlocks.blockedId, candidate.inviterId)),
+        ))
+        .limit(1);
+      if (!blocked) passwordProof = await this.passwords.prepareJoin(inviteeId, candidate.roomId, password);
+    }
 
     const room = await this.database.db.transaction(async (tx) => {
       // Lock the room before the sorted account pair, then lock the invitation row.
       // BlocksService takes the account pair before revoking these rows, so keeping
       // users ahead of this invitation row avoids a user/invitation lock cycle.
       const [roomRow] = await tx
-        .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers })
+        .select({
+          id: rooms.id,
+          locked: rooms.locked,
+          maxMembers: rooms.maxMembers,
+          passwordHash: rooms.passwordHash,
+        })
         .from(rooms)
         .where(eq(rooms.id, candidate.roomId))
         .for('update')
@@ -365,6 +392,7 @@ export class RoomTargetedInvitationsService {
       if (roomRow.locked) {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
       }
+      this.passwords.assertPasswordUnchanged(roomRow.passwordHash, passwordProof);
 
       const [membershipCount] = await tx
         .select({ value: sql<number>`count(*)::int` })

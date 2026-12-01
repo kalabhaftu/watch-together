@@ -13,6 +13,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { roomInvites, roomMembers, rooms, users } from '../database/schema.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
+import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 
 const MAX_ACTIVE_INVITES_PER_ROOM = 50;
 const DEFAULT_INVITE_EXPIRY_MINUTES = 24 * 60;
@@ -53,7 +54,10 @@ function inviteWebUrl(): URL {
 export class RoomInvitationsService {
   private readonly inviteCreationBuckets = new Map<string, InviteCreationBucket>();
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly passwords: RoomPasswordService,
+  ) {}
 
   async createInvite(roomId: string, userId: string, input: CreateInviteInput) {
     const webUrl = inviteWebUrl();
@@ -135,7 +139,7 @@ export class RoomInvitationsService {
     };
   }
 
-  async joinWithInvite(userId: string, token: string): Promise<RoomSummary> {
+  async joinWithInvite(userId: string, token: string, password?: string): Promise<RoomSummary> {
     let tokenHash: string;
     try {
       tokenHash = hashOpaqueToken(token);
@@ -144,16 +148,35 @@ export class RoomInvitationsService {
     }
 
     const [candidate] = await this.database.db
-      .select({ roomId: roomInvites.roomId })
+      .select({
+        roomId: roomInvites.roomId,
+        revokedAt: roomInvites.revokedAt,
+        expiresAt: roomInvites.expiresAt,
+        maxUses: roomInvites.maxUses,
+        uses: roomInvites.uses,
+      })
       .from(roomInvites)
       .where(eq(roomInvites.tokenHash, tokenHash))
       .limit(1);
     if (!candidate) throw new NotFoundException('Invite not found or expired.');
 
+    const [existingMembership] = await this.database.db
+      .select({ userId: roomMembers.userId })
+      .from(roomMembers)
+      .where(and(eq(roomMembers.roomId, candidate.roomId), eq(roomMembers.userId, userId)))
+      .limit(1);
+    const now = new Date();
+    if (!existingMembership && (candidate.revokedAt || candidate.expiresAt <= now || candidate.uses >= candidate.maxUses)) {
+      throw new NotFoundException('Invite not found or expired.');
+    }
+    const passwordProof: RoomPasswordProof = existingMembership
+      ? { hashSnapshot: null }
+      : await this.passwords.prepareJoin(userId, candidate.roomId, password);
+
     return this.database.db.transaction(async (tx) => {
       // Room-first lock order matches invite creation/pruning and member leave.
       const [room] = await tx
-        .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers })
+        .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers, passwordHash: rooms.passwordHash })
         .from(rooms)
         .where(eq(rooms.id, candidate.roomId))
         .for('update')
@@ -197,6 +220,7 @@ export class RoomInvitationsService {
       if (room.locked) {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
       }
+      this.passwords.assertPasswordUnchanged(room.passwordHash, passwordProof);
 
       // Room→invite→user lock order serializes this quota without reversing room/invite locks.
       const [joiningUser] = await tx

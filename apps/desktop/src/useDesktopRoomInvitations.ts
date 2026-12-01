@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isDesktopRoomPasswordFailure } from './desktop-room-password-contract';
 import {
   isDesktopDeclinedRoomInvitation,
   readDesktopAcceptedRoom,
@@ -30,6 +31,7 @@ export function useDesktopRoomInvitations() {
   const [action, setAction] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [passwordPromptId, setPasswordPromptId] = useState<string | null>(null);
   const mountedRef = useRef(false);
   const loadingRef = useRef(false);
   const actionRef = useRef(false);
@@ -82,7 +84,7 @@ export function useDesktopRoomInvitations() {
     };
   }, [refresh]);
 
-  const accept = useCallback(async (invitation: DesktopRoomInvitation): Promise<string | null> => {
+  const accept = useCallback(async (invitation: DesktopRoomInvitation, password?: string): Promise<string | null> => {
     if (actionRef.current) return null;
     actionRef.current = true;
     requestVersionRef.current += 1;
@@ -91,16 +93,21 @@ export function useDesktopRoomInvitations() {
     setError('');
     setNotice('');
     try {
-      const response: unknown = await invoke('desktop_accept_room_invitation', { invitationId: invitation.id });
+      const response: unknown = await invoke('desktop_accept_room_invitation', {
+        invitationId: invitation.id,
+        password: password ?? null,
+      });
       const room = readDesktopAcceptedRoom(response);
       if (!room) throw new Error('The room service returned an unexpected response.');
       if (!mountedRef.current) return null;
       setInvitations((current) => current.filter((item) => item.id !== invitation.id));
+      setPasswordPromptId(null);
       setNotice(`Joined ${room.name}. Opening the room…`);
       return room.id;
     } catch (cause) {
       if (!mountedRef.current) return null;
       if (isUnauthorized(cause)) setState('signed-out');
+      if (isDesktopRoomPasswordFailure(cause)) setPasswordPromptId(invitation.id);
       setError(readableError(cause));
       return null;
     } finally {
@@ -122,6 +129,7 @@ export function useDesktopRoomInvitations() {
       if (!isDesktopDeclinedRoomInvitation(response)) throw new Error('The room invitations service returned an unexpected response.');
       if (!mountedRef.current) return false;
       setInvitations((current) => current.filter((item) => item.id !== invitation.id));
+      setPasswordPromptId((current) => current === invitation.id ? null : current);
       setNotice(`Declined the invitation to ${invitation.roomName}.`);
       return true;
     } catch (cause) {
@@ -135,5 +143,5 @@ export function useDesktopRoomInvitations() {
     }
   }, []);
 
-  return { state, invitations, refreshing, action, error, notice, refresh, accept, decline };
+  return { state, invitations, refreshing, action, error, notice, passwordPromptId, refresh, accept, decline };
 }

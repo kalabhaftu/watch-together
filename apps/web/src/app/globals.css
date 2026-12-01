@@ -8,6 +8,7 @@
 @import "./styles/room-metadata.css";
 @import "./styles/room-access.css";
 @import "./styles/room-capacity.css";
+@import "./styles/room-password.css";
 @import "./styles/room-ownership.css";
 @import "./styles/room-invite-management.css";
 @import "./styles/discovery.css";

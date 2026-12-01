@@ -7,6 +7,7 @@ export type RoomSummary = {
   createdAt: string;
   memberCount: number;
   maxMembers: number;
+  passwordProtected: boolean;
   role: string;
 };
 
@@ -58,6 +59,7 @@ export function readRoomSummary(value: unknown): RoomSummary | null {
   const createdAt = value.createdAt;
   const memberCount = value.memberCount;
   const maxMembers = value.maxMembers;
+  const passwordProtected = value.passwordProtected;
   const role = value.role;
   if (
     !isString(id, 36) ||
@@ -69,11 +71,12 @@ export function readRoomSummary(value: unknown): RoomSummary | null {
     typeof memberCount !== 'number' || !Number.isSafeInteger(memberCount) || memberCount < 1 ||
     typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50 ||
     memberCount > maxMembers ||
+    typeof passwordProtected !== 'boolean' ||
     !isString(role, 32)
   ) {
     return null;
   }
-  return { id, name, ownerId, createdAt, memberCount, maxMembers, role };
+  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, role };
 }
 
 export function readRoomList(value: unknown): RoomSummary[] | null {

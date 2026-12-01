@@ -18,6 +18,7 @@ import {
   type SessionRequest,
 } from '../auth/session-http.js';
 import { RoomTargetedInvitationsService } from './room-targeted-invitations.service.js';
+import { optionalRoomPassword } from './room-password-validation.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -59,8 +60,8 @@ export class RoomTargetedInvitationsController {
   ) {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
-    rejectEmptyRequestParts(body, query);
-    return this.invitations.accept(user.id, invitationId(rawId));
+    rejectQuery(query);
+    return this.invitations.accept(user.id, invitationId(rawId), acceptedPassword(body));
   }
 
   @Post(':id/decline')
@@ -121,6 +122,15 @@ function rejectEmptyRequestParts(body: unknown, query: unknown): void {
     throw new BadRequestException('This route does not accept a request body.');
   }
   rejectQuery(query);
+}
+
+function acceptedPassword(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  const body = asObject(value, 'A JSON object is required.');
+  if (Object.keys(body).some((key) => key !== 'password')) {
+    throw new BadRequestException('Only password is accepted.');
+  }
+  return optionalRoomPassword(body.password);
 }
 
 function asObject(value: unknown, message: string): JsonObject {

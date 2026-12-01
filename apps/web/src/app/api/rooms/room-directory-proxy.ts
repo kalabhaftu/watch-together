@@ -10,6 +10,7 @@ export type SummaryRoom = {
   createdAt: string;
   memberCount: number;
   maxMembers: number;
+  passwordProtected: boolean;
   role: string;
 };
 
@@ -29,12 +30,19 @@ export function parseRoomCreateBody(value: Record<string, unknown>): ProxyValida
   return { ok: true, value: { name } };
 }
 
-export function parseRoomJoinBody(value: Record<string, unknown>): ProxyValidationResult<{ token: string }> {
+export function parseRoomJoinBody(value: Record<string, unknown>): ProxyValidationResult<{ token: string; password?: string }> {
   const token = value.token;
-  if (typeof token !== 'string' || !INVITE_TOKEN_PATTERN.test(token)) {
+  const password = value.password;
+  if (
+    (Object.keys(value).length !== 1 && Object.keys(value).length !== 2) ||
+    !Object.hasOwn(value, 'token') ||
+    (Object.keys(value).length === 2 && !Object.hasOwn(value, 'password')) ||
+    typeof token !== 'string' || !INVITE_TOKEN_PATTERN.test(token) ||
+    (password !== undefined && (typeof password !== 'string' || Array.from(password).length < 8 || Array.from(password).length > 128))
+  ) {
     return { ok: false, message: 'This invitation link is invalid or expired.' };
   }
-  return { ok: true, value: { token } };
+  return { ok: true, value: { token, ...(typeof password === 'string' ? { password } : {}) } };
 }
 
 export function roomSummary(value: unknown): SummaryRoom | null {
@@ -45,16 +53,17 @@ export function roomSummary(value: unknown): SummaryRoom | null {
   const createdAt = dateField(value, 'createdAt');
   const memberCount = value.memberCount;
   const maxMembers = value.maxMembers;
+  const passwordProtected = value.passwordProtected;
   const role = stringField(value, 'role', 32);
   if (
     !id || !ID_PATTERN.test(id) || !name || !ownerId || !ID_PATTERN.test(ownerId) || !createdAt ||
     typeof memberCount !== 'number' || !Number.isSafeInteger(memberCount) || memberCount < 1 ||
     typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50 ||
-    memberCount > maxMembers || !role
+    memberCount > maxMembers || typeof passwordProtected !== 'boolean' || !role
   ) {
     return null;
   }
-  return { id, name, ownerId, createdAt, memberCount, maxMembers, role };
+  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, role };
 }
 
 export function roomList(value: unknown): SummaryRoom[] | null {

@@ -65,9 +65,13 @@ fn validate_transfer_response(
         .get("role")
         .and_then(Value::as_str)
         .ok_or_else(ApiError::response)?;
+    let _password_protected = room
+        .get("passwordProtected")
+        .and_then(Value::as_bool)
+        .ok_or_else(ApiError::response)?;
 
     if response.len() != 1
-        || room.len() != 7
+        || room.len() != 8
         || !id.eq_ignore_ascii_case(expected_room_id)
         || !owner_id.eq_ignore_ascii_case(expected_owner_id)
         || name.trim().is_empty()

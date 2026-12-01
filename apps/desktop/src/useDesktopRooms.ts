@@ -4,6 +4,7 @@ import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-c
 import { setDesktopRoomLocked } from './desktop-room-access';
 import { removeDesktopRoomMember } from './desktop-room-members';
 import { useDesktopRoomCapacity } from './useDesktopRoomCapacity';
+import { useDesktopRoomPassword } from './useDesktopRoomPassword';
 import { useDesktopRoomOwnership } from './useDesktopRoomOwnership';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 
@@ -15,23 +16,6 @@ type DesktopRoomsOptions = {
   showRoomsView: () => void;
   readableError(error: unknown): string;
 };
-
-function inviteTokenFrom(value: string): string | null {
-  const trimmed = value.trim();
-  if (/^[A-Za-z0-9_-]{43}$/.test(trimmed)) return trimmed;
-
-  try {
-    const url = new URL(trimmed);
-    const fragment = new URLSearchParams(url.hash.replace(/^#/, ''));
-    const query = new URLSearchParams(url.search);
-    const token = fragment.get('invite') ?? fragment.get('token') ?? query.get('invite') ?? query.get('token');
-    if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) return token;
-    const pathToken = url.pathname.match(/\/(?:join\/)?([A-Za-z0-9_-]{43})\/?$/)?.[1];
-    return pathToken ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export function useDesktopRooms({
   userId,
@@ -47,13 +31,21 @@ export function useDesktopRooms({
   const [selectedRoom, setSelectedRoom] = useState<RoomDetail | null>(null);
   const [roomLoading, setRoomLoading] = useState(false);
   const [roomName, setRoomName] = useState('');
-  const [inviteInput, setInviteInput] = useState('');
   const [createdInvite, setCreatedInvite] = useState<Invite | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const roomListRequest = useRef(0);
   const roomDetailRequest = useRef(0);
   const memberRemovalRequests = useRef(new Set<string>());
   const setRoomCapacity = useDesktopRoomCapacity({
+    selectedRoom,
+    setSelectedRoom,
+    setRooms,
+    setAction,
+    setError,
+    setNotice,
+    readableError,
+  });
+  const setRoomPassword = useDesktopRoomPassword({
     selectedRoom,
     setSelectedRoom,
     setRooms,
@@ -141,29 +133,6 @@ export function useDesktopRooms({
       setAction(null);
     }
   }, [loadRooms, openRoom, readableError, roomName, setAction, setError, setNotice]);
-
-  const joinRoom = useCallback(async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const token = inviteTokenFrom(inviteInput);
-    if (!token) {
-      setError('Enter a valid room invitation token or link.');
-      return;
-    }
-    setAction('join-room');
-    setError('');
-    setNotice('');
-    try {
-      const result = await invoke<{ room: RoomSummary }>('desktop_join_invite', { token });
-      setInviteInput('');
-      await loadRooms();
-      await openRoom(result.room.id);
-      setNotice(`Joined ${result.room.name}.`);
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  }, [inviteInput, loadRooms, openRoom, readableError, setAction, setError, setNotice]);
 
   const createInvite = useCallback(async () => {
     if (!selectedRoom) return;
@@ -294,21 +263,19 @@ export function useDesktopRooms({
     selectedRoom,
     roomLoading,
     roomName,
-    inviteInput,
     createdInvite,
     copyState,
     setRoomName,
-    setInviteInput,
     loadRooms,
     openRoom,
     createRoom,
-    joinRoom,
     createInvite,
     copyInvite,
     leaveRoom,
     removeRoomMember,
     setRoomLocked,
     setRoomCapacity,
+    setRoomPassword,
     transferRoomOwnership,
     onRoomInviteRevoked,
     resetRooms,

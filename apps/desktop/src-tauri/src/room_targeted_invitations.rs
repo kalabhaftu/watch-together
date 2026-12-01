@@ -24,16 +24,34 @@ pub(super) async fn desktop_list_room_invitations(
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_accept_room_invitation(
     invitation_id: String,
+    password: Option<String>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     let invitation_id = validate_notification_id(&invitation_id)?;
+    if password.as_ref().is_some_and(|value| {
+        let length = value.chars().count();
+        !(8..=128).contains(&length)
+    }) {
+        return Err(ApiError::validation(
+            "Room passwords must contain 8 to 128 characters.",
+        ));
+    }
+    let body = password.map(|password| serde_json::json!({ "password": password }));
     let response = request_json(
         &current_config(&state)?,
         Method::POST,
         &format!("room-invitations/{invitation_id}/accept"),
-        None,
+        body,
     )
-    .await?;
+    .await
+    .map_err(|error| {
+        // The targeted-invitation accept API reserves 403 for its generic password failure.
+        if error.status == Some(reqwest::StatusCode::FORBIDDEN.as_u16()) {
+            ApiError::room_password_invalid()
+        } else {
+            error
+        }
+    })?;
     validate_accepted_room(response)
 }
 
@@ -71,9 +89,13 @@ fn validate_invitation_list(value: Value) -> Result<Value, ApiError> {
 
 fn validate_invitation(value: &Value) -> Result<(), ApiError> {
     let invitation = value.as_object().ok_or_else(ApiError::response)?;
-    if invitation.len() != 7
+    if invitation.len() != 8
         || invitation
             .get("roomLocked")
+            .and_then(Value::as_bool)
+            .is_none()
+        || invitation
+            .get("passwordProtected")
             .and_then(Value::as_bool)
             .is_none()
     {
@@ -159,7 +181,7 @@ fn validate_accepted_room(value: Value) -> Result<Value, ApiError> {
         .get("room")
         .and_then(Value::as_object)
         .ok_or_else(ApiError::response)?;
-    if room.len() != 7
+    if room.len() != 8
         || !matches!(
             room.get("role").and_then(Value::as_str),
             Some("owner" | "member")
@@ -172,6 +194,10 @@ fn validate_accepted_room(value: Value) -> Result<Value, ApiError> {
             .get("maxMembers")
             .and_then(Value::as_u64)
             .is_none_or(|limit| !(2..=50).contains(&limit))
+        || room
+            .get("passwordProtected")
+            .and_then(Value::as_bool)
+            .is_none()
         || room.get("memberCount").and_then(Value::as_u64)
             > room.get("maxMembers").and_then(Value::as_u64)
         || !room

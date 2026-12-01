@@ -20,6 +20,7 @@ export type RoomSummary = {
   createdAt: string;
   memberCount: number;
   maxMembers: number;
+  passwordProtected: boolean;
   role: 'owner' | 'member';
 };
 
@@ -41,11 +42,11 @@ export type DesktopAction =
   | 'configure-api'
   | 'save-profile'
   | 'create-room'
-  | 'join-room'
   | 'invite'
   | 'leave-room'
   | 'remove-room-member'
   | 'lock-room'
   | 'update-room-capacity'
+  | 'update-room-password'
   | 'transfer-room-ownership'
   | null;

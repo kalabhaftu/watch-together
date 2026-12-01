@@ -1,4 +1,5 @@
 import { useDesktopRoomInvitations } from './useDesktopRoomInvitations';
+import { DesktopRoomPasswordPrompt } from './DesktopRoomPasswordPrompt';
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -41,21 +42,31 @@ export function DesktopRoomInvitations({ onOpenRoom }: { onOpenRoom(roomId: stri
                 <strong>{invitation.roomName}</strong>
                 <small>Invited by {invitation.inviter.displayName} (@{invitation.inviter.username})</small>
                 <small>Expires {formatDate(invitation.expiresAt)}</small>
+                {invitation.passwordProtected ? <small>This room requires a password to join.</small> : null}
                 {invitation.roomLocked ? (
                   <small className="room-invitation-locked-note">
                     This room is locked. You can accept after the owner unlocks it.
                   </small>
                 ) : null}
               </span>
-              <span className="room-invitation-actions">
-                <button
-                  className="primary-button"
-                  type="button"
-                  disabled={invitations.action !== null || invitation.roomLocked}
-                  onClick={() => void invitations.accept(invitation).then((roomId) => { if (roomId) onOpenRoom(roomId); })}
-                >
-                  {invitations.action === `${invitation.id}:accept` ? 'Joining…' : 'Accept'}
-                </button>
+              <div className={`room-invitation-actions${invitations.passwordPromptId === invitation.id ? ' is-password-prompt' : ''}`}>
+                {invitations.passwordPromptId === invitation.id ? (
+                  <DesktopRoomPasswordPrompt
+                    inputId={`desktop-invitation-password-${invitation.id}`}
+                    disabled={invitations.action !== null || invitation.roomLocked}
+                    submitLabel={invitations.action === `${invitation.id}:accept` ? 'Checking password…' : 'Join room'}
+                    onSubmit={(password) => invitations.accept(invitation, password).then((roomId) => { if (roomId) onOpenRoom(roomId); })}
+                  />
+                ) : (
+                  <button
+                    className="primary-button"
+                    type="button"
+                    disabled={invitations.action !== null || invitation.roomLocked}
+                    onClick={() => void invitations.accept(invitation).then((roomId) => { if (roomId) onOpenRoom(roomId); })}
+                  >
+                    {invitations.action === `${invitation.id}:accept` ? 'Joining…' : 'Accept'}
+                  </button>
+                )}
                 <button
                   className="text-button"
                   type="button"
@@ -64,7 +75,7 @@ export function DesktopRoomInvitations({ onOpenRoom }: { onOpenRoom(roomId: stri
                 >
                   {invitations.action === `${invitation.id}:decline` ? 'Declining…' : 'Decline'}
                 </button>
-              </span>
+              </div>
             </li>
           ))}
         </ul>

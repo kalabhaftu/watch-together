@@ -1,17 +1,21 @@
+import { ROOM_PASSWORD_INVALID_CODE } from './rooms/room-password-policy';
+
 export class RoomRequestError extends Error {
   readonly status: number;
+  readonly code: 'ROOM_PASSWORD_INVALID' | null;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code: 'ROOM_PASSWORD_INVALID' | null = null) {
     super(message);
     this.name = 'RoomRequestError';
     this.status = status;
+    this.code = code;
   }
 }
 
 export async function roomRequest(
   path: string,
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
-  body?: Record<string, string | number | boolean>,
+  body?: Record<string, string | number | boolean | null>,
 ): Promise<unknown> {
   let response: Response;
   try {
@@ -40,11 +44,15 @@ export async function roomRequest(
   }
 
   if (!response.ok) {
+    const code =
+      typeof payload === 'object' && payload !== null && 'code' in payload && payload.code === ROOM_PASSWORD_INVALID_CODE
+        ? ROOM_PASSWORD_INVALID_CODE
+        : null;
     const message =
       typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
         ? payload.message
         : 'The request could not be completed.';
-    throw new RoomRequestError(message, response.status);
+    throw new RoomRequestError(message, response.status, code);
   }
   return payload;
 }

@@ -8,11 +8,15 @@ import {
   type RoomInvitation,
 } from './room-invitations-contract';
 import type { RoomSummary } from '../room-contracts';
+import { ROOM_PASSWORD_INVALID_CODE } from './room-password-policy';
 
 export class RoomInvitationRequestError extends Error {
-  constructor(message: string, readonly status: number) {
+  readonly code: 'ROOM_PASSWORD_INVALID' | null;
+
+  constructor(message: string, readonly status: number, code: 'ROOM_PASSWORD_INVALID' | null = null) {
     super(message);
     this.name = 'RoomInvitationRequestError';
+    this.code = code;
   }
 }
 
@@ -42,6 +46,7 @@ async function request(path: string, method: 'GET' | 'POST', body?: Record<strin
     if (response.ok) throw new RoomInvitationRequestError('The room invitations service returned an unexpected response.', 502);
   }
   if (!response.ok) {
+    const code = isRecord(payload) && payload.code === ROOM_PASSWORD_INVALID_CODE ? ROOM_PASSWORD_INVALID_CODE : null;
     const message = isRecord(payload) && typeof payload.message === 'string' && payload.message.length > 0 && payload.message.length <= 240
       ? payload.message
       : response.status === 401
@@ -49,7 +54,7 @@ async function request(path: string, method: 'GET' | 'POST', body?: Record<strin
         : response.status === 429
           ? 'Too many invitation changes. Try again shortly.'
           : 'The room invitations service is temporarily unavailable.';
-    throw new RoomInvitationRequestError(message, response.status);
+    throw new RoomInvitationRequestError(message, response.status, code);
   }
   return payload;
 }
@@ -73,9 +78,13 @@ export async function sendRoomInvitation(roomId: string, recipientId: string): P
   return invitation;
 }
 
-export async function acceptRoomInvitation(id: string): Promise<RoomSummary> {
+export async function acceptRoomInvitation(id: string, password?: string): Promise<RoomSummary> {
   if (!isRoomInvitationId(id)) throw new RoomInvitationRequestError('This room invitation is invalid.', 400);
-  const payload = await request(`/api/room-invitations/${encodeURIComponent(id)}/accept`, 'POST');
+  const payload = await request(
+    `/api/room-invitations/${encodeURIComponent(id)}/accept`,
+    'POST',
+    password === undefined ? undefined : { password },
+  );
   const room = readAcceptedRoomInvitation(payload);
   if (!room) throw new RoomInvitationRequestError('The room invitations service returned an unexpected response.', 502);
   return room;

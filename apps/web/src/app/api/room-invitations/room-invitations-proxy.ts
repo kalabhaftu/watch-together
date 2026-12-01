@@ -13,6 +13,8 @@ import {
   readLimitedJson,
   readSessionCookie,
 } from '../proxy-http';
+import { isValidRoomPassword } from '../../rooms/room-password-policy';
+import { roomPasswordErrorResponse } from '../rooms/room-password-proxy';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -67,6 +69,15 @@ function createBody(value: unknown): { roomId: string; recipientId: string } | n
   return { roomId: body.roomId.toLowerCase(), recipientId: body.recipientId.toLowerCase() };
 }
 
+function acceptBody(value: unknown): { password: string } | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  return Object.keys(body).length === 1 && Object.hasOwn(body, 'password') &&
+    typeof body.password === 'string' && isValidRoomPassword(body.password)
+    ? { password: body.password }
+    : null;
+}
+
 export async function proxyRoomInvitations(request: NextRequest, rawSegments: string[] | undefined) {
   const route = routeFor(request.method, rawSegments ?? [], request);
   if (!route) return proxyJson({ message: 'Room invitation route not found or invalid.' }, 404);
@@ -87,6 +98,18 @@ export async function proxyRoomInvitations(request: NextRequest, rawSegments: st
     }
     const parsed = createBody(value);
     if (!parsed) return proxyJson({ message: 'Choose a valid room and friend to invite.' }, 400);
+    body = JSON.stringify(parsed);
+  } else if (route.kind === 'accept' && request.body !== null) {
+    let value: unknown;
+    try {
+      value = await readLimitedJson(request, 2_048);
+    } catch (cause) {
+      return cause instanceof ProxyBodyTooLargeError
+        ? errorResponse(413)
+        : proxyJson({ message: 'Send the room password as valid JSON.' }, 400);
+    }
+    const parsed = acceptBody(value);
+    if (!parsed) return proxyJson({ message: 'Room passwords must be 8 to 128 characters.' }, 400);
     body = JSON.stringify(parsed);
   } else if (request.method === 'GET') {
     if (request.body !== null || request.headers.has('content-type')) {
@@ -116,7 +139,13 @@ export async function proxyRoomInvitations(request: NextRequest, rawSegments: st
   } catch {
     return errorResponse();
   }
-  if (!upstream.ok) return errorResponse(upstream.status, upstream.headers.get('retry-after'));
+  if (!upstream.ok) {
+    if (route.kind === 'accept' && upstream.status === 403) {
+      const passwordError = await roomPasswordErrorResponse(upstream);
+      if (passwordError) return passwordError;
+    }
+    return errorResponse(upstream.status, upstream.headers.get('retry-after'));
+  }
 
   let payload: unknown;
   try {

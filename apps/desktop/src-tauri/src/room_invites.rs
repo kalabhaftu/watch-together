@@ -43,6 +43,7 @@ pub(super) async fn desktop_create_invite(
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_join_invite(
     token: String,
+    password: Option<String>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     if token.len() != 43
@@ -52,11 +53,31 @@ pub(super) async fn desktop_join_invite(
     {
         return Err(ApiError::validation("Invite token is invalid."));
     }
+    if password.as_ref().is_some_and(|value| {
+        let length = value.chars().count();
+        !(8..=128).contains(&length)
+    }) {
+        return Err(ApiError::validation(
+            "Room passwords must contain 8 to 128 characters.",
+        ));
+    }
+    let body = match password {
+        Some(password) => json!({ "token": token, "password": password }),
+        None => json!({ "token": token }),
+    };
     request_json(
         &current_config(&state)?,
         Method::POST,
         "rooms/join",
-        Some(json!({ "token": token })),
+        Some(body),
     )
     .await
+    .map_err(|error| {
+        // The reusable-invite join API reserves 403 for its generic password failure.
+        if error.status == Some(reqwest::StatusCode::FORBIDDEN.as_u16()) {
+            ApiError::room_password_invalid()
+        } else {
+            error
+        }
+    })
 }

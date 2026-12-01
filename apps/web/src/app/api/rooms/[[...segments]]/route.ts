@@ -7,6 +7,7 @@ import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
 import { matchRoomRoute } from '../room-route-shape';
 import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
+import { roomPasswordErrorResponse } from '../room-password-proxy';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -77,6 +78,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return json({ message: 'Room ownership routes do not accept query parameters.' }, 400);
   }
   if (route.kind === 'invite-revoke' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'password-update' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'password-update' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room password routes do not accept query parameters.' }, 400);
+  }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
   }
@@ -175,7 +180,13 @@ async function proxy(request: NextRequest, context: RouteContext) {
       },
     });
   }
-  if (!upstream.ok) return genericError(upstream.status, upstream.headers.get('retry-after'));
+  if (!upstream.ok) {
+    if (route.kind === 'join') {
+      const passwordError = await roomPasswordErrorResponse(upstream);
+      if (passwordError) return passwordError;
+    }
+    return genericError(upstream.status, upstream.headers.get('retry-after'));
+  }
 
   let payload: unknown;
   try {

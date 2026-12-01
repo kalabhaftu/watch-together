@@ -27,6 +27,7 @@ export const rooms = pgTable(
     description: varchar('description', { length: 500 }).notNull().default(''),
     locked: boolean('locked').notNull().default(false),
     maxMembers: integer('max_members').notNull().default(50),
+    passwordHash: varchar('password_hash', { length: 160 }),
     queueRevision: integer('queue_revision').notNull().default(0),
     messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),

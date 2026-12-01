@@ -10,11 +10,12 @@ import { parseRoomMetadataBody } from './room-metadata-proxy';
 import { parseRoomLockBody } from './room-lock-proxy';
 import { parseRoomOwnershipBody } from './room-ownership-proxy';
 import { parseRoomCapacityBody } from './room-capacity-proxy';
+import { parseRoomPasswordBody } from './room-password-proxy';
 
 export function hasRoomJsonBody(route: RoomRoute): boolean {
   return [
     'create', 'join', 'invite', 'metadata-update', 'chat-send', 'playback-command',
-    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create', 'lock-update', 'ownership-transfer', 'capacity-update',
+    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create', 'lock-update', 'ownership-transfer', 'capacity-update', 'password-update',
   ].includes(route.kind);
 }
 
@@ -34,6 +35,8 @@ export function parseRoomRequestBody(route: RoomRoute, value: Record<string, unk
       return parseRoomOwnershipBody(value);
     case 'capacity-update':
       return parseRoomCapacityBody(value);
+    case 'password-update':
+      return parseRoomPasswordBody(value);
     case 'chat-send':
       return parseChatSendBody(value);
     case 'playback-command':

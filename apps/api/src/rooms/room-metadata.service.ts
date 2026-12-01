@@ -14,6 +14,7 @@ export type RoomMetadata = {
   createdAt: Date;
   memberCount: number;
   maxMembers: number;
+  passwordProtected: boolean;
   role: RoomRole;
 };
 
@@ -29,6 +30,7 @@ export class RoomMetadataService {
           ownerId: rooms.ownerId,
           createdAt: rooms.createdAt,
           maxMembers: rooms.maxMembers,
+          passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
         })
         .from(rooms)
         .where(eq(rooms.id, roomId))
@@ -57,6 +59,7 @@ export class RoomMetadataService {
           ownerId: rooms.ownerId,
           createdAt: rooms.createdAt,
           maxMembers: rooms.maxMembers,
+          passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
         });
       if (!updated) throw new NotFoundException('Room not found.');
 

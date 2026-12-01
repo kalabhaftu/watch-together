@@ -9,6 +9,7 @@
 @import "./styles/room-settings.css";
 @import "./styles/room-access.css";
 @import "./styles/room-capacity.css";
+@import "./styles/room-password.css";
 @import "./styles/room-ownership.css";
 @import "./styles/room-members.css";
 @import "./styles/room-experience.css";

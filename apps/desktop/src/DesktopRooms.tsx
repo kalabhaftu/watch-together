@@ -4,7 +4,9 @@ import { DesktopRoomSettings } from './DesktopRoomSettings';
 import { DesktopRoomMembers } from './DesktopRoomMembers';
 import { DesktopRoomAccess } from './DesktopRoomAccess';
 import { DesktopRoomCapacity } from './DesktopRoomCapacity';
+import { DesktopRoomPassword } from './DesktopRoomPassword';
 import { DesktopRoomOwnershipTransfer } from './DesktopRoomOwnershipTransfer';
+import { DesktopRoomJoinCard } from './DesktopRoomJoinCard';
 import { DesktopRoomInviteCreation } from './DesktopRoomInviteCreation';
 import { DesktopRoomInviteManagement } from './DesktopRoomInviteManagement';
 import { useDesktopRoomInviteManagement } from './useDesktopRoomInviteManagement';
@@ -23,18 +25,16 @@ type DesktopRoomsProps = {
   selectedRoom: RoomDetail | null;
   roomLoading: boolean;
   roomName: string;
-  inviteInput: string;
   createdInvite: Invite | null;
   copyState: CopyState;
   action: DesktopAction;
   userId: string;
   getInitials: (value: string) => string;
   onRoomNameChange: (value: string) => void;
-  onInviteInputChange: (value: string) => void;
   onLoadRooms: () => void;
   onOpenRoom: (roomId: string) => void;
   onCreateRoom: (event: FormEvent<HTMLFormElement>) => void;
-  onJoinRoom: (event: FormEvent<HTMLFormElement>) => void;
+  onInviteJoined: (room: RoomSummary) => void | Promise<void>;
   onLeaveRoom: () => void;
   onCreateInvite: () => void;
   onCopyInvite: () => void;
@@ -42,6 +42,7 @@ type DesktopRoomsProps = {
   onRemoveRoomMember: (memberId: string) => Promise<void>;
   onSetRoomLocked: (locked: boolean) => Promise<void>;
   onSetRoomCapacity: (maxMembers: number) => Promise<void>;
+  onSetRoomPassword: (password: string | null) => Promise<boolean>;
   onTransferRoomOwnership: (targetUserId: string) => Promise<void>;
   onInviteRevoked: (inviteId: string) => void;
   onBackToRooms: () => void;
@@ -60,18 +61,16 @@ export function DesktopRooms({
   selectedRoom,
   roomLoading,
   roomName,
-  inviteInput,
   createdInvite,
   copyState,
   action,
   userId,
   getInitials,
   onRoomNameChange,
-  onInviteInputChange,
   onLoadRooms,
   onOpenRoom,
   onCreateRoom,
-  onJoinRoom,
+  onInviteJoined,
   onLeaveRoom,
   onCreateInvite,
   onCopyInvite,
@@ -79,6 +78,7 @@ export function DesktopRooms({
   onRemoveRoomMember,
   onSetRoomLocked,
   onSetRoomCapacity,
+  onSetRoomPassword,
   onTransferRoomOwnership,
   onInviteRevoked,
   onBackToRooms,
@@ -134,6 +134,14 @@ export function DesktopRooms({
               />
             )}
             {selectedRoom.role === 'owner' && (
+              <DesktopRoomPassword
+                key={`password-${selectedRoom.id}`}
+                room={selectedRoom}
+                disabled={action !== null}
+                onSave={onSetRoomPassword}
+              />
+            )}
+            {selectedRoom.role === 'owner' && (
               <DesktopRoomOwnershipTransfer
                 key={selectedRoom.id}
                 room={selectedRoom}
@@ -174,7 +182,7 @@ export function DesktopRooms({
               <dl className="compact-details">
                 <div><dt>Created</dt><dd>{formatDate(selectedRoom.createdAt)}</dd></div>
                 <div><dt>Your role</dt><dd>{selectedRoom.role === 'owner' ? 'Owner' : 'Member'}</dd></div>
-                <div><dt>Access</dt><dd>Private to room members</dd></div>
+                <div><dt>Access</dt><dd>{selectedRoom.passwordProtected ? 'Password protected' : 'Private to room members'}</dd></div>
               </dl>
             </article>
             {selectedRoom.role === 'owner' && (
@@ -211,17 +219,7 @@ export function DesktopRooms({
             <button className="primary-button full-width" type="submit" disabled={action === 'create-room'}>{action === 'create-room' ? 'Creating room…' : 'Create room'}</button>
           </form>
         </article>
-        <article className="action-card join-room-card">
-          <div className="action-card-symbol join-symbol" aria-hidden="true">↗</div>
-          <p className="eyebrow">Got an invite?</p>
-          <h2>Join a room</h2>
-          <p>Paste a room invite link or its 43 character token.</p>
-          <form className="room-form" onSubmit={onJoinRoom}>
-            <label className="field-label" htmlFor="invite-input">Invite link or token</label>
-            <input id="invite-input" autoComplete="off" required placeholder="https://…/join#invite=…" value={inviteInput} onChange={(event) => onInviteInputChange(event.target.value)} />
-            <button className="secondary-button full-width" type="submit" disabled={action === 'join-room'}>{action === 'join-room' ? 'Joining room…' : 'Join room'}</button>
-          </form>
-        </article>
+        <DesktopRoomJoinCard disabled={action !== null} onJoined={onInviteJoined} />
       </div>
 
       <div className="rooms-list-header"><div><p className="eyebrow">Private to you</p><h2>Your rooms <span>{rooms.length}</span></h2></div></div>
@@ -230,7 +228,7 @@ export function DesktopRooms({
           {rooms.map((room) => (
             <button className="room-card" key={room.id} type="button" onClick={() => onOpenRoom(room.id)}>
               <span className="room-card-art" aria-hidden="true">{getInitials(room.name)}</span>
-              <span className="room-card-copy"><span className="room-card-name">{room.name}</span><span className="room-card-meta">{room.role === 'owner' ? 'Owner' : 'Member'} · {room.memberCount}/{room.maxMembers} members</span></span>
+              <span className="room-card-copy"><span className="room-card-name">{room.name}</span><span className="room-card-meta">{room.role === 'owner' ? 'Owner' : 'Member'} · {room.memberCount}/{room.maxMembers} members{room.passwordProtected ? ' · Password protected' : ''}</span></span>
               <span className="room-card-arrow" aria-hidden="true">→</span>
             </button>
           ))}

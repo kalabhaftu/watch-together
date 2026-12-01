@@ -1,12 +1,13 @@
 import type { RoomSummary } from './desktop-contracts';
 import { isValidDesktopRoomName } from './desktop-room-name';
-import { isValidDesktopRoomCapacity } from './desktop-room-capacity-contract';
+import { readDesktopRoomSummaryResponse } from './desktop-room-summary-contract';
 
 export type DesktopRoomInvitation = {
   id: string;
   roomId: string;
   roomName: string;
   roomLocked: boolean;
+  passwordProtected: boolean;
   inviter: { id: string; username: string; displayName: string };
   createdAt: string;
   expiresAt: string;
@@ -44,13 +45,14 @@ function readInviter(value: unknown): DesktopRoomInvitation['inviter'] | null {
 
 function readInvitation(value: unknown): DesktopRoomInvitation | null {
   if (!isRecord(value) || !hasExactKeys(value, [
-    'id', 'roomId', 'roomName', 'roomLocked', 'inviter', 'createdAt', 'expiresAt',
+    'id', 'roomId', 'roomName', 'roomLocked', 'passwordProtected', 'inviter', 'createdAt', 'expiresAt',
   ])) return null;
   const inviter = readInviter(value.inviter);
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
     typeof value.roomId !== 'string' || !UUID_PATTERN.test(value.roomId) ||
-    !isValidDesktopRoomName(value.roomName) || typeof value.roomLocked !== 'boolean' || !inviter ||
+    !isValidDesktopRoomName(value.roomName) || typeof value.roomLocked !== 'boolean' ||
+    typeof value.passwordProtected !== 'boolean' || !inviter ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.expiresAt)
   ) return null;
   return {
@@ -58,6 +60,7 @@ function readInvitation(value: unknown): DesktopRoomInvitation | null {
     roomId: value.roomId,
     roomName: value.roomName,
     roomLocked: value.roomLocked,
+    passwordProtected: value.passwordProtected,
     inviter,
     createdAt: value.createdAt,
     expiresAt: value.expiresAt,
@@ -73,28 +76,7 @@ export function readDesktopRoomInvitations(value: unknown): DesktopRoomInvitatio
 }
 
 export function readDesktopAcceptedRoom(value: unknown): RoomSummary | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['room']) || !isRecord(value.room) || !hasExactKeys(value.room, [
-    'id', 'name', 'ownerId', 'createdAt', 'memberCount', 'maxMembers', 'role',
-  ])) return null;
-  const room = value.room;
-  if (
-    typeof room.id !== 'string' || !UUID_PATTERN.test(room.id) ||
-    typeof room.ownerId !== 'string' || !UUID_PATTERN.test(room.ownerId) ||
-    !isValidDesktopRoomName(room.name) || !isTimestamp(room.createdAt) ||
-    typeof room.memberCount !== 'number' || !Number.isSafeInteger(room.memberCount) || room.memberCount < 1 || room.memberCount > 100 ||
-    !isValidDesktopRoomCapacity(room.maxMembers) ||
-    room.memberCount > room.maxMembers ||
-    (room.role !== 'owner' && room.role !== 'member')
-  ) return null;
-  return {
-    id: room.id,
-    name: room.name,
-    ownerId: room.ownerId,
-    createdAt: room.createdAt,
-    memberCount: room.memberCount,
-    maxMembers: room.maxMembers,
-    role: room.role,
-  };
+  return readDesktopRoomSummaryResponse(value);
 }
 
 export function isDesktopDeclinedRoomInvitation(value: unknown): boolean {

@@ -10,6 +10,8 @@ import {
   RoomInvitationRequestError,
 } from './room-targeted-invitations-client';
 import type { RoomInvitation } from './room-invitations-contract';
+import { RoomPasswordPrompt } from './room-password-prompt';
+import { ROOM_PASSWORD_INVALID_CODE, ROOM_PASSWORD_INVALID_MESSAGE } from './room-password-policy';
 
 type InboxState = 'loading' | 'ready' | 'unavailable' | 'signed-out';
 
@@ -25,6 +27,8 @@ export function RoomInvitationInbox() {
   const [invitations, setInvitations] = useState<RoomInvitation[]>([]);
   const [state, setState] = useState<InboxState>('loading');
   const [action, setAction] = useState<string | null>(null);
+  const [passwordPromptId, setPasswordPromptId] = useState<string | null>(null);
+  const [passwordFeedback, setPasswordFeedback] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -33,6 +37,8 @@ export function RoomInvitationInbox() {
     setError('');
     try {
       setInvitations(await loadRoomInvitations());
+      setPasswordPromptId(null);
+      setPasswordFeedback('');
       setState('ready');
     } catch (cause) {
       setInvitations([]);
@@ -47,7 +53,7 @@ export function RoomInvitationInbox() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  async function accept(id: string) {
+  async function accept(id: string, password?: string) {
     const invitation = invitations.find((item) => item.id === id);
     if (invitation?.roomLocked) {
       setError('This room is locked. You can accept the invitation after the owner unlocks it.');
@@ -57,13 +63,23 @@ export function RoomInvitationInbox() {
     setError('');
     setNotice('');
     try {
-      const room = await acceptRoomInvitation(id);
+      const room = await acceptRoomInvitation(id, password);
       setInvitations((current) => current.filter((invitation) => invitation.id !== id));
+      setPasswordPromptId(null);
+      setPasswordFeedback('');
       setNotice(`Joined ${room.name}. Opening the room…`);
       router.push(`/rooms/${encodeURIComponent(room.id)}`);
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not accept this room invitation.');
+      if (cause instanceof RoomInvitationRequestError && cause.code === ROOM_PASSWORD_INVALID_CODE) {
+        setPasswordPromptId(id);
+        setPasswordFeedback(ROOM_PASSWORD_INVALID_MESSAGE);
+        setError('');
+      } else {
+        setPasswordPromptId(null);
+        setPasswordFeedback('');
+        setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not accept this room invitation.');
+      }
     } finally {
       setAction(null);
     }
@@ -117,16 +133,29 @@ export function RoomInvitationInbox() {
           {invitations.map((invitation) => (
             <li key={invitation.id}>
               <span className="room-avatar" aria-hidden="true">{Array.from(invitation.roomName)[0]?.toUpperCase() ?? 'W'}</span>
-              <span className="room-invitation-copy">
+              <div className="room-invitation-copy">
                 <strong>{invitation.roomName}</strong>
                 <span>{invitation.inviter.displayName} (@{invitation.inviter.username}) invited you</span>
                 <small>Expires {formatInvitationDate(invitation.expiresAt)}</small>
+                {invitation.passwordProtected ? <small className="room-password-badge">Password required</small> : null}
                 {invitation.roomLocked ? <small className="room-invitation-locked" role="status">This room is locked. Accept after the owner unlocks it.</small> : null}
-              </span>
+                {(invitation.passwordProtected || passwordPromptId === invitation.id) && !invitation.roomLocked ? (
+                  <div className="room-invitation-password">
+                    <RoomPasswordPrompt
+                      id={`roomInvitationPassword-${invitation.id}`}
+                      busy={state === 'loading' || action !== null}
+                      feedback={passwordPromptId === invitation.id ? passwordFeedback : undefined}
+                      onSubmit={(password) => accept(invitation.id, password)}
+                    />
+                  </div>
+                ) : null}
+              </div>
               <span className="room-invitation-actions">
-                <button className="button-primary" type="button" onClick={() => void accept(invitation.id)} disabled={invitation.roomLocked || state === 'loading' || action !== null}>
-                  {action === invitation.id ? 'Joining…' : 'Accept'}
-                </button>
+                {!invitation.passwordProtected && passwordPromptId !== invitation.id ? (
+                  <button className="button-primary" type="button" onClick={() => void accept(invitation.id)} disabled={invitation.roomLocked || state === 'loading' || action !== null}>
+                    {action === invitation.id ? 'Joining…' : 'Accept'}
+                  </button>
+                ) : null}
                 <button className="text-button" type="button" onClick={() => void decline(invitation.id)} disabled={state === 'loading' || action !== null}>
                   Decline
                 </button>

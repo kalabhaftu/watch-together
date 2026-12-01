@@ -4,6 +4,7 @@ import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionReques
 import { RoomInvitationsService } from './room-invitations.service.js';
 import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js';
 import { RoomsService, type CreateRoomInput } from './rooms.service.js';
+import { optionalRoomPassword } from './room-password-validation.js';
 
 function createRoomInput(value: unknown): CreateRoomInput {
   const body = asRoomObject(value);
@@ -14,13 +15,17 @@ function createRoomInput(value: unknown): CreateRoomInput {
   return { name };
 }
 
-function inviteToken(value: unknown): string {
+function inviteJoinInput(value: unknown): { token: string; password?: string } {
   const body = asRoomObject(value);
+  if (Object.keys(body).some((key) => key !== 'token' && key !== 'password')) {
+    throw new BadRequestException('Only token and password are accepted.');
+  }
   const token = requiredRoomString(body, 'token', 43);
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
     throw new BadRequestException('Invite token is invalid.');
   }
-  return token;
+  const password = optionalRoomPassword(body.password);
+  return password === undefined ? { token } : { token, password };
 }
 
 @Controller('rooms')
@@ -56,7 +61,8 @@ export class RoomsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return { room: await this.invitations.joinWithInvite(user.id, inviteToken(body)) };
+    const input = inviteJoinInput(body);
+    return { room: await this.invitations.joinWithInvite(user.id, input.token, input.password) };
   }
 
   @Get(':id')

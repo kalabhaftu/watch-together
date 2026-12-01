@@ -6,6 +6,9 @@ import { PlaybackService } from './playback.service.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { RoomCapacityController } from './room-capacity.controller.js';
 import { RoomCapacityService } from './room-capacity.service.js';
+import { RoomPasswordController } from './room-password.controller.js';
+import { RoomPasswordAttemptLimiter } from './room-password-attempt-limiter.js';
+import { RoomPasswordService } from './room-password.service.js';
 import { RoomLinksController } from './room-links.controller.js';
 import { RoomInviteManagementController } from './room-invite-management.controller.js';
 import { RoomInviteManagementService } from './room-invite-management.service.js';
@@ -32,6 +35,7 @@ import { WatchlistService } from './watchlist.service.js';
   controllers: [
     RoomsController,
     RoomCapacityController,
+    RoomPasswordController,
     RoomLinksController,
     RoomInviteManagementController,
     RoomMessagesController,
@@ -47,6 +51,8 @@ import { WatchlistService } from './watchlist.service.js';
   providers: [
     RoomsService,
     RoomCapacityService,
+    RoomPasswordService,
+    RoomPasswordAttemptLimiter,
     RoomInvitationsService,
     RoomInviteManagementService,
     RoomTargetedInvitationsService,

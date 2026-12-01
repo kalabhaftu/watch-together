@@ -16,6 +16,7 @@ export type RoomMetadataUpdate = {
     createdAt: string;
     memberCount: number;
     maxMembers: number;
+    passwordProtected: boolean;
     role: 'owner';
   };
 };
@@ -36,7 +37,7 @@ function isTimestamp(value: unknown): value is string {
 
 function readRoomMetadataUpdate(value: unknown): RoomMetadataUpdate | null {
   if (!isRecord(value) || !hasExactKeys(value, ['room']) || !isRecord(value.room) || !hasExactKeys(value.room, [
-    'id', 'name', 'description', 'ownerId', 'createdAt', 'memberCount', 'maxMembers', 'role',
+    'id', 'name', 'description', 'ownerId', 'createdAt', 'memberCount', 'maxMembers', 'passwordProtected', 'role',
   ])) return null;
   const room = value.room;
   if (
@@ -48,6 +49,7 @@ function readRoomMetadataUpdate(value: unknown): RoomMetadataUpdate | null {
     typeof room.memberCount !== 'number' || !Number.isSafeInteger(room.memberCount) || room.memberCount < 1 || room.memberCount > 100 ||
     !isValidDesktopRoomCapacity(room.maxMembers) ||
     room.memberCount > room.maxMembers ||
+    typeof room.passwordProtected !== 'boolean' ||
     room.role !== 'owner'
   ) return null;
   return { room: room as RoomMetadataUpdate['room'] };
