@@ -1,0 +1,62 @@
+use reqwest::Method;
+use serde_json::{json, Value};
+use tauri::State;
+
+use crate::validation::validate_room_id;
+use crate::{current_config, request_json, ApiError, DesktopApiState};
+
+#[tauri::command(rename_all = "camelCase")]
+pub(super) async fn desktop_create_invite(
+    room_id: String,
+    expires_in_minutes: Option<u32>,
+    max_uses: Option<u32>,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&room_id)?;
+    if expires_in_minutes.is_some_and(|value| !(1..=10_080).contains(&value)) {
+        return Err(ApiError::validation(
+            "Invite expiry must be from 1 minute to 7 days.",
+        ));
+    }
+    if max_uses.is_some_and(|value| !(1..=50).contains(&value)) {
+        return Err(ApiError::validation(
+            "Invite use limit must be from 1 to 50.",
+        ));
+    }
+
+    let mut body = serde_json::Map::new();
+    if let Some(value) = expires_in_minutes {
+        body.insert("expiresInMinutes".into(), json!(value));
+    }
+    if let Some(value) = max_uses {
+        body.insert("maxUses".into(), json!(value));
+    }
+    request_json(
+        &current_config(&state)?,
+        Method::POST,
+        &format!("rooms/{room_id}/invites"),
+        Some(Value::Object(body)),
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(super) async fn desktop_join_invite(
+    token: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    if token.len() != 43
+        || !token
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    {
+        return Err(ApiError::validation("Invite token is invalid."));
+    }
+    request_json(
+        &current_config(&state)?,
+        Method::POST,
+        "rooms/join",
+        Some(json!({ "token": token })),
+    )
+    .await
+}

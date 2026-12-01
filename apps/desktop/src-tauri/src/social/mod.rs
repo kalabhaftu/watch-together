@@ -2,7 +2,7 @@ pub(crate) mod blocks;
 pub(crate) mod direct_messages;
 pub(crate) mod friends;
 
-use crate::rooms::validate_room_id;
+use crate::validation::validate_room_id;
 use crate::ApiError;
 use serde_json::Value;
 

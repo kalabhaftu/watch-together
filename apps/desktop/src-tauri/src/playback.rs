@@ -2,7 +2,7 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
-use crate::rooms::validate_room_id;
+use crate::validation::validate_room_id;
 use crate::{
     current_config, request_json, valid_utc_timestamp, validate_media_title, validate_media_url,
     ApiError, DesktopApiState,

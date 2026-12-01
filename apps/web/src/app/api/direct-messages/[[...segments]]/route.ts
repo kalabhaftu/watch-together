@@ -1,26 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  isDirectMessageCursor,
+  isDirectMessageUserId,
+  isValidDirectMessageContent,
+  readConversationFromResponse,
+  readConversationList,
+  readCreatedMessage,
+  readMessagePage,
+} from '../../../messages/messages-contracts';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_MESSAGE_CHARS = 2_000;
-const MAX_MESSAGE_BYTES = 8_000;
-
-type Peer = { id: string; username: string; displayName: string };
-type MessageSummary = { id: string; senderId: string; content: string; createdAt: string; sequence: number };
-type Conversation = { id: string; peer: Peer; lastMessage: MessageSummary | null };
-type DirectMessage = {
-  id: string;
-  conversationId: string;
-  sequence: number;
-  sender: { userId: string; username: string; displayName: string };
-  content: string;
-  createdAt: string;
-};
 
 type Route =
   | { kind: 'conversation-list'; path: '/direct-messages/conversations' }
@@ -104,99 +97,6 @@ async function readLimitedJson(request: NextRequest): Promise<unknown> {
   catch { throw new InvalidBodyError(); }
 }
 
-function validDate(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
-}
-
-function validContent(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && !value.includes('\0') &&
-    Array.from(value).length >= 1 && Array.from(value).length <= MAX_MESSAGE_CHARS &&
-    new TextEncoder().encode(value).byteLength <= MAX_MESSAGE_BYTES;
-}
-
-function validPreview(value: unknown): value is string {
-  return typeof value === 'string' && !value.includes('\0') && Array.from(value).length <= 240 &&
-    new TextEncoder().encode(value).byteLength <= 960;
-}
-
-function readPeer(value: unknown): Peer | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'username', 'displayName'])) return null;
-  const { id, username, displayName } = value;
-  return typeof id === 'string' && UUID_PATTERN.test(id) &&
-    typeof username === 'string' && /^[a-z0-9_]{3,24}$/.test(username) &&
-    typeof displayName === 'string' && displayName.length >= 1 && displayName.length <= 50
-    ? { id, username, displayName }
-    : null;
-}
-
-function readMessageSummary(value: unknown): MessageSummary | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'senderId', 'content', 'createdAt', 'sequence'])) return null;
-  const { id, senderId, content, createdAt, sequence } = value;
-  return typeof id === 'string' && UUID_PATTERN.test(id) && typeof senderId === 'string' && UUID_PATTERN.test(senderId) &&
-    validPreview(content) && validDate(createdAt) && typeof sequence === 'number' && Number.isSafeInteger(sequence) && sequence >= 1
-    ? { id, senderId, content, createdAt, sequence }
-    : null;
-}
-
-function readConversation(value: unknown): Conversation | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'peer', 'lastMessage'])) return null;
-  const peer = readPeer(value.peer);
-  const lastMessage = value.lastMessage === null ? null : readMessageSummary(value.lastMessage);
-  if (typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) || !peer || (value.lastMessage !== null && !lastMessage)) return null;
-  return { id: value.id, peer, lastMessage };
-}
-
-function readConversationList(value: unknown) {
-  if (!isRecord(value) || !hasExactKeys(value, ['conversations']) || !Array.isArray(value.conversations) || value.conversations.length > 500) return null;
-  const conversations = value.conversations.map(readConversation);
-  return conversations.every((entry): entry is Conversation => entry !== null) ? { conversations } : null;
-}
-
-function readConversationResult(value: unknown) {
-  if (!isRecord(value) || !hasExactKeys(value, ['conversation'])) return null;
-  const conversation = readConversation(value.conversation);
-  return conversation ? { conversation } : null;
-}
-
-function readDirectMessage(value: unknown, expectedConversationId: string): DirectMessage | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'conversationId', 'sequence', 'sender', 'content', 'createdAt']) || !isRecord(value.sender) ||
-    !hasExactKeys(value.sender, ['userId', 'username', 'displayName'])) return null;
-  const sender = value.sender;
-  if (
-    typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) || value.conversationId !== expectedConversationId ||
-    typeof value.sequence !== 'number' || !Number.isSafeInteger(value.sequence) || value.sequence < 1 ||
-    typeof sender.userId !== 'string' || !UUID_PATTERN.test(sender.userId) ||
-    typeof sender.username !== 'string' || !/^[a-z0-9_]{3,24}$/.test(sender.username) ||
-    typeof sender.displayName !== 'string' || sender.displayName.length < 1 || sender.displayName.length > 50 ||
-    !validContent(value.content) || !validDate(value.createdAt)
-  ) return null;
-  return {
-    id: value.id,
-    conversationId: expectedConversationId,
-    sequence: value.sequence,
-    sender: { userId: sender.userId, username: sender.username, displayName: sender.displayName },
-    content: value.content,
-    createdAt: value.createdAt,
-  };
-}
-
-function readMessagePage(value: unknown, conversationId: string, limit: number) {
-  if (!isRecord(value) || !hasExactKeys(value, ['messages', 'nextCursor', 'latestCursor']) || !Array.isArray(value.messages) || value.messages.length > limit) return null;
-  const messages = value.messages.map((entry) => readDirectMessage(entry, conversationId));
-  if (
-    !messages.every((entry): entry is DirectMessage => entry !== null) ||
-    (value.nextCursor !== null && (typeof value.nextCursor !== 'string' || !CURSOR_PATTERN.test(value.nextCursor))) ||
-    typeof value.latestCursor !== 'string' || !CURSOR_PATTERN.test(value.latestCursor)
-  ) return null;
-  return { messages, nextCursor: value.nextCursor as string | null, latestCursor: value.latestCursor };
-}
-
-function readMessageResult(value: unknown, conversationId: string) {
-  if (!isRecord(value) || !hasExactKeys(value, ['message'])) return null;
-  const message = readDirectMessage(value.message, conversationId);
-  return message ? { message } : null;
-}
-
 function routeShape(method: string, segments: string[], request: NextRequest): Route | null {
   const query = request.nextUrl.searchParams;
   if (segments.length === 1 && segments[0] === 'conversations' && method === 'GET' && query.size === 0) {
@@ -205,7 +105,7 @@ function routeShape(method: string, segments: string[], request: NextRequest): R
   if (segments.length === 1 && segments[0] === 'conversations' && method === 'POST' && query.size === 0) {
     return { kind: 'conversation-create', path: '/direct-messages/conversations' };
   }
-  if (segments.length === 3 && segments[0] === 'conversations' && UUID_PATTERN.test(segments[1] ?? '') && segments[2] === 'messages') {
+  if (segments.length === 3 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages') {
     const conversationId = segments[1]!.toLowerCase();
     const path = `/direct-messages/conversations/${conversationId}/messages`;
     if (method === 'POST' && query.size === 0) return { kind: 'message-create', path, conversationId };
@@ -216,7 +116,7 @@ function routeShape(method: string, segments: string[], request: NextRequest): R
     const afters = query.getAll('after');
     if (limits.length !== 1 || cursors.length > 1 || afters.length > 1 || (cursors.length && afters.length)) return null;
     if (!/^(?:[1-9]|[1-4][0-9]|50)$/.test(limits[0] ?? '')) return null;
-    if ((cursors[0] !== undefined && !CURSOR_PATTERN.test(cursors[0])) || (afters[0] !== undefined && !CURSOR_PATTERN.test(afters[0]))) return null;
+    if ((cursors[0] !== undefined && !isDirectMessageCursor(cursors[0])) || (afters[0] !== undefined && !isDirectMessageCursor(afters[0]))) return null;
     const normalized = new URLSearchParams({ limit: limits[0]! });
     if (cursors[0] !== undefined) normalized.set('cursor', cursors[0]);
     if (afters[0] !== undefined) normalized.set('after', afters[0]);
@@ -235,7 +135,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (!route) {
     const validConversationPath = segments.length === 1 && segments[0] === 'conversations';
     const validMessagesPath = segments.length === 3 && segments[0] === 'conversations' &&
-      UUID_PATTERN.test(segments[1] ?? '') && segments[2] === 'messages';
+      isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages';
     if ((validConversationPath && request.nextUrl.searchParams.size > 0) ||
       (validMessagesPath && (request.method === 'GET' || request.method === 'POST'))) {
       return json({ message: 'Check the message pagination parameters and try again.' }, 400);
@@ -281,12 +181,12 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     if (!isRecord(value)) return json({ message: 'Check the request and try again.' }, 400);
     if (route.kind === 'conversation-create') {
-      if (Object.keys(value).length !== 1 || typeof value.userId !== 'string' || !UUID_PATTERN.test(value.userId)) {
+      if (Object.keys(value).length !== 1 || typeof value.userId !== 'string' || !isDirectMessageUserId(value.userId)) {
         return json({ message: 'Choose a valid friend to message.' }, 400);
       }
       body = JSON.stringify({ userId: value.userId.toLowerCase() });
     } else {
-      if (Object.keys(value).length !== 1 || !validContent(value.content)) {
+      if (Object.keys(value).length !== 1 || !isValidDirectMessageContent(value.content)) {
         return json({ message: 'Messages must be 1 to 2,000 characters.' }, 400);
       }
       body = JSON.stringify({ content: value.content });
@@ -314,18 +214,18 @@ async function proxy(request: NextRequest, context: RouteContext) {
   catch { return errorResponse(502); }
 
   if (route.kind === 'conversation-list') {
-    const list = readConversationList(payload);
-    return list ? json(list, upstream.status) : errorResponse(502);
+    const conversations = readConversationList(payload);
+    return conversations ? json({ conversations }, upstream.status) : errorResponse(502);
   }
   if (route.kind === 'conversation-create') {
-    const result = readConversationResult(payload);
-    return result ? json(result, upstream.status) : errorResponse(502);
+    const conversation = readConversationFromResponse(payload);
+    return conversation ? json({ conversation }, upstream.status) : errorResponse(502);
   }
   if (route.kind === 'message-list') {
     const limit = Number(route.query.get('limit'));
     const page = readMessagePage(payload, route.conversationId, limit);
     return page ? json(page, upstream.status) : errorResponse(502);
   }
-  const result = readMessageResult(payload, route.conversationId);
-  return result ? json(result, upstream.status) : errorResponse(502);
+  const message = readCreatedMessage(payload, route.conversationId);
+  return message ? json({ message }, upstream.status) : errorResponse(502);
 }

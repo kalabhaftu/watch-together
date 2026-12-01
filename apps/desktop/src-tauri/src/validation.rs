@@ -46,6 +46,42 @@ pub(crate) fn validate_text(
     Ok(())
 }
 
+pub(crate) fn validate_room_id(value: &str) -> Result<(), ApiError> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 36
+        || !bytes.iter().enumerate().all(|(index, byte)| match index {
+            8 | 13 | 18 | 23 => *byte == b'-',
+            _ => byte.is_ascii_hexdigit(),
+        })
+    {
+        return Err(ApiError::validation("Room identifier is invalid."));
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_message_content(value: &str) -> Result<(), ApiError> {
+    let characters = value.chars().count();
+    if value.trim().is_empty() || value.contains('\0') || characters > 2_000 || value.len() > 8_000
+    {
+        return Err(ApiError::validation(
+            "Messages must contain 1 to 2,000 characters.",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_message_cursor(value: &str) -> Result<(), ApiError> {
+    if value.is_empty()
+        || value.len() > 128
+        || !value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
+    {
+        return Err(ApiError::validation("Message cursor is invalid."));
+    }
+    Ok(())
+}
+
 pub(crate) fn validate_media_url(value: &str) -> Result<String, ApiError> {
     if value.is_empty() || value.len() > 2_048 || value.chars().any(char::is_control) {
         return Err(ApiError::validation("Media URL must be a valid HTTPS URL."));

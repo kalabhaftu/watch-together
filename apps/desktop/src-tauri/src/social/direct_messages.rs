@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use super::validate_profile_summary;
-use crate::rooms::{validate_message_content, validate_message_cursor, validate_room_id};
+use crate::validation::{validate_message_content, validate_message_cursor, validate_room_id};
 use crate::{current_config, request_json, valid_utc_timestamp, ApiError, DesktopApiState};
 
 #[tauri::command(rename_all = "camelCase")]

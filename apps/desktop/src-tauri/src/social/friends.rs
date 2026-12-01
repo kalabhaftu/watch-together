@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use super::validate_profile_summary;
-use crate::rooms::validate_room_id;
+use crate::validation::validate_room_id;
 use crate::{
     current_config, request_json, request_no_content, valid_utc_timestamp, ApiError,
     DesktopApiState,

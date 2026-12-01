@@ -12,6 +12,8 @@ mod account;
 mod password_recovery;
 mod personal_watchlist;
 mod playback;
+mod room_chat;
+mod room_invites;
 mod rooms;
 mod social;
 mod validation;
@@ -351,8 +353,8 @@ pub fn run() {
             playback::desktop_add_queue_item,
             playback::desktop_remove_queue_item,
             playback::desktop_next_queue_item,
-            rooms::desktop_room_messages,
-            rooms::desktop_post_room_message,
+            room_chat::desktop_room_messages,
+            room_chat::desktop_post_room_message,
             social::friends::desktop_list_friends,
             social::friends::desktop_send_friend_request,
             social::friends::desktop_accept_friend_request,
@@ -365,8 +367,8 @@ pub fn run() {
             social::direct_messages::desktop_open_direct_conversation,
             social::direct_messages::desktop_direct_message_page,
             social::direct_messages::desktop_post_direct_message,
-            rooms::desktop_create_invite,
-            rooms::desktop_join_invite,
+            room_invites::desktop_create_invite,
+            room_invites::desktop_join_invite,
             rooms::desktop_leave_room,
         ])
         .run(tauri::generate_context!())

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { BlocksRequestError, blocksRequest, readBlockList, readCreatedBlock, readRemovedBlock, type BlockedUser } from '../blocks/blocks-client';
+import { BlockedAccountsSection } from '../blocks/blocked-accounts-section';
+import { useBlockedAccounts } from '../blocks/use-blocked-accounts';
 import { FriendsRequestError, friendsRequest, readFriendBook, type Friend, type FriendBook, type FriendRequest } from './friends-client';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
@@ -15,10 +16,17 @@ export function FriendsPanel() {
   const [username, setUsername] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
-  const [blocksLoaded, setBlocksLoaded] = useState(false);
-  const [blocksError, setBlocksError] = useState('');
   const [message, setMessage] = useState('');
+  const markSignedOut = useCallback(() => setState('signed-out'), []);
+  const {
+    users: blockedUsers,
+    loaded: blocksLoaded,
+    error: blocksError,
+    mutatingUserId: unblockingUserId,
+    loadBlockedUsers,
+    blockAccount,
+    unblockAccount,
+  } = useBlockedAccounts({ enabled: state === 'ready', onSignedOut: markSignedOut });
 
   const loadFriends = useCallback(async (showLoading = true, silent = false): Promise<boolean> => {
     if (showLoading) setState('loading');
@@ -48,23 +56,7 @@ export function FriendsPanel() {
     }
   }, []);
 
-  const loadBlocks = useCallback(async (silent = false): Promise<boolean> => {
-    try {
-      const result = await blocksRequest('/api/blocks', 'GET');
-      const blocks = readBlockList(result);
-      if (!blocks) throw new BlocksRequestError('The block settings service returned an unexpected response.', 502);
-      setBlockedUsers(blocks);
-      setBlocksLoaded(true);
-      setBlocksError('');
-      return true;
-    } catch (error) {
-      if (error instanceof BlocksRequestError && error.status === 401) setState('signed-out');
-      if (!silent) setBlocksError(error instanceof BlocksRequestError ? error.message : 'Could not load blocked users. Try again.');
-      return false;
-    }
-  }, []);
-
-  useEffect(() => { void Promise.all([loadFriends(), loadBlocks()]); }, [loadBlocks, loadFriends]);
+  useEffect(() => { void loadFriends(); }, [loadFriends]);
 
   useEffect(() => {
     if (state !== 'ready') return;
@@ -72,7 +64,7 @@ export function FriendsPanel() {
     const refresh = async () => {
       if (inFlight || document.visibilityState !== 'visible') return;
       inFlight = true;
-      try { await Promise.all([loadFriends(false, true), loadBlocks(true)]); }
+      try { await loadFriends(false, true); }
       finally { inFlight = false; }
     };
     const onVisibility = () => { if (document.visibilityState === 'visible') void refresh(); };
@@ -82,7 +74,7 @@ export function FriendsPanel() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [loadBlocks, loadFriends, state]);
+  }, [loadFriends, state]);
 
   const visibleFriends = useMemo(() => {
     if (!data) return [];
@@ -126,21 +118,19 @@ export function FriendsPanel() {
     setBusy(key);
     setMessage('');
     try {
-      const result = await blocksRequest('/api/blocks', 'POST', { userId });
-      const blocked = readCreatedBlock(result);
-      if (!blocked) throw new BlocksRequestError('The block settings service returned an unexpected response.', 502);
+      const result = await blockAccount(userId);
+      if (!result.ok) {
+        setMessage(result.message);
+        return;
+      }
       setData((current) => current ? {
         ...current,
         friends: current.friends.filter((friend) => friend.id !== userId),
         incomingRequests: current.incomingRequests.filter((request) => request.user.id !== userId),
         outgoingRequests: current.outgoingRequests.filter((request) => request.user.id !== userId),
       } : current);
-      setBlockedUsers((current) => [blocked, ...current.filter((entry) => entry.userId !== userId)]);
       setMessage(`Blocked @${targetUsername}. Friend links and pending requests were removed. Shared room access may still be available.`);
-      void Promise.all([loadFriends(false, true), loadBlocks(true)]);
-    } catch (error) {
-      if (error instanceof BlocksRequestError && error.status === 401) setState('signed-out');
-      setMessage(error instanceof BlocksRequestError ? error.message : 'Could not block that account. Try again.');
+      void Promise.all([loadFriends(false, true), loadBlockedUsers(true)]);
     } finally {
       setBusy(null);
     }
@@ -151,14 +141,12 @@ export function FriendsPanel() {
     setBusy(key);
     setMessage('');
     try {
-      const result = await blocksRequest(`/api/blocks/${encodeURIComponent(userId)}`, 'DELETE');
-      if (!readRemovedBlock(result)) throw new BlocksRequestError('The block settings service returned an unexpected response.', 502);
-      setBlockedUsers((current) => current.filter((entry) => entry.userId !== userId));
+      const result = await unblockAccount(userId);
+      if (!result.ok) {
+        setMessage(result.message);
+        return;
+      }
       setMessage(`Unblocked @${targetUsername}. This does not send a friend request.`);
-      void loadBlocks(true);
-    } catch (error) {
-      if (error instanceof BlocksRequestError && error.status === 401) setState('signed-out');
-      setMessage(error instanceof BlocksRequestError ? error.message : 'Could not unblock that account. Try again.');
     } finally {
       setBusy(null);
     }
@@ -257,32 +245,15 @@ export function FriendsPanel() {
         ) : <p className="friend-empty">You have no pending requests.</p>}
       </section>
 
-      <section className="friend-section" aria-labelledby="blocked-users-title">
-        <div className="friend-section-heading">
-          <div><h2 id="blocked-users-title">Blocked users</h2><p>Blocked accounts cannot message or connect with you. Shared room access is handled separately.</p></div>
-          <button className="text-action" type="button" onClick={() => void loadBlocks()} disabled={busy !== null}>Refresh</button>
-        </div>
-        {blocksError ? (
-          <div className="friend-empty" role="status">
-            <p>{blocksError}</p>
-            <button className="text-action" type="button" onClick={() => void loadBlocks()}>Try again</button>
-          </div>
-        ) : !blocksLoaded ? (
-          <p className="friend-empty" role="status">Loading blocked users…</p>
-        ) : blockedUsers.length ? (
-          <ul className="friend-list">
-            {blockedUsers.map((blocked) => (
-              <li className="friend-row" key={blocked.userId}>
-                <span className="friend-avatar" aria-hidden="true">{blocked.displayName.slice(0, 1).toUpperCase()}</span>
-                <span className="friend-copy"><strong>{blocked.displayName}</strong><span>@{blocked.username}</span></span>
-                <button className="friend-row-action" type="button" onClick={() => void unblockUser(blocked.userId, blocked.username)} disabled={busy !== null}>
-                  {busy === `unblock:${blocked.userId}` ? 'Unblocking…' : 'Unblock'}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="friend-empty">You have not blocked anyone.</p>}
-      </section>
+      <BlockedAccountsSection
+        users={blockedUsers}
+        loaded={blocksLoaded}
+        error={blocksError}
+        busy={busy !== null}
+        unblockingUserId={unblockingUserId}
+        onRefresh={() => void loadBlockedUsers()}
+        onUnblock={(userId, targetUsername) => void unblockUser(userId, targetUsername)}
+      />
       <p className="friend-feedback" role="status" aria-live="polite">{message}</p>
     </div>
   );

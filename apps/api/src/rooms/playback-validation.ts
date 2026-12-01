@@ -9,6 +9,13 @@ export const MAX_PLAYBACK_RATE = 2;
 const MAX_SOURCE_URL_BYTES = 2_048;
 const MAX_TITLE_BYTES = 480;
 
+export function normalizeRoomId(value: string): string {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    throw new BadRequestException('Room identifier is invalid.');
+  }
+  return value.toLowerCase();
+}
+
 export function validateSourceUrl(value: string): string {
   if (Buffer.byteLength(value, 'utf8') > MAX_SOURCE_URL_BYTES || /[\u0000-\u001f\u007f]/.test(value)) {
     throw new BadRequestException('Source URL is invalid.');
