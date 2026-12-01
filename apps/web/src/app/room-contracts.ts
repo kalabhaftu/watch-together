@@ -1,15 +1,12 @@
-import { isValidRoomName } from './room-name';
+import {
+  readRoomFromResponse,
+  readRoomList,
+  readRoomSummary,
+  type RoomSummary,
+} from '../../../../packages/contracts/room-summary';
 
-export type RoomSummary = {
-  id: string;
-  name: string;
-  ownerId: string;
-  createdAt: string;
-  memberCount: number;
-  maxMembers: number;
-  passwordProtected: boolean;
-  role: string;
-};
+export { readRoomFromResponse, readRoomList, readRoomSummary };
+export type { RoomSummary };
 
 export type RoomMember = {
   userId: string;
@@ -49,40 +46,6 @@ function isString(value: unknown, maxLength: number): value is string {
 
 function isDateString(value: unknown): value is string {
   return isString(value, 40) && Number.isFinite(Date.parse(value));
-}
-
-export function readRoomSummary(value: unknown): RoomSummary | null {
-  if (!isRecord(value)) return null;
-  const id = value.id;
-  const name = value.name;
-  const ownerId = value.ownerId;
-  const createdAt = value.createdAt;
-  const memberCount = value.memberCount;
-  const maxMembers = value.maxMembers;
-  const passwordProtected = value.passwordProtected;
-  const role = value.role;
-  if (
-    !isString(id, 36) ||
-    !UUID_PATTERN.test(id) ||
-    !isValidRoomName(name) ||
-    !isString(ownerId, 36) ||
-    !UUID_PATTERN.test(ownerId) ||
-    !isDateString(createdAt) ||
-    typeof memberCount !== 'number' || !Number.isSafeInteger(memberCount) || memberCount < 1 ||
-    typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50 ||
-    memberCount > maxMembers ||
-    typeof passwordProtected !== 'boolean' ||
-    !isString(role, 32)
-  ) {
-    return null;
-  }
-  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, role };
-}
-
-export function readRoomList(value: unknown): RoomSummary[] | null {
-  if (!isRecord(value) || !Array.isArray(value.rooms) || value.rooms.length > 500) return null;
-  const rooms = value.rooms.map(readRoomSummary);
-  return rooms.every((room): room is RoomSummary => room !== null) ? rooms : null;
 }
 
 export function readRoomDetails(value: unknown): RoomDetails | null {
@@ -138,11 +101,6 @@ export function readRoomPresence(value: unknown): RoomPresenceMember[] | null {
     return { id, username, displayName, statusText: statusText as string | null, presence: { status, lastSeenAt } };
   });
   return members.every((member): member is RoomPresenceMember => member !== null) ? members : null;
-}
-
-export function readRoomFromResponse(value: unknown): RoomSummary | null {
-  if (!isRecord(value)) return null;
-  return readRoomSummary(value.room);
 }
 
 export function readInviteFromResponse(value: unknown): RoomInvite | null {

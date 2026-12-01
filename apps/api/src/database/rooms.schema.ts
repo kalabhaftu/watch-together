@@ -104,6 +104,7 @@ export const roomMembers = pgTable(
     roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     role: roomMemberRole('role').notNull().default('member'),
+    isFavorite: boolean('is_favorite').notNull().default(false),
     joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({

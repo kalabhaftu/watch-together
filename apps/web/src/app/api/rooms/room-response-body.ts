@@ -12,6 +12,7 @@ import { readRoomCapacityResponse } from './room-capacity-proxy';
 import { readRoomPasswordResponse } from './room-password-proxy';
 import { readRoomInviteManagementList } from './room-invite-management-proxy';
 import { readRoomActivityResponse } from './room-activity-proxy';
+import { readRoomFavoriteResponse } from './room-favorites-proxy';
 
 export function readRoomJsonResponse(
   route: RoomRoute,
@@ -19,6 +20,7 @@ export function readRoomJsonResponse(
   origin: string,
   ownershipTargetId?: string,
   activityPagination?: { limit: number; before: string | null } | null,
+  favoriteExpected?: boolean,
 ): unknown | null {
   if (route.kind === 'list') {
     const rooms = roomList(payload);
@@ -40,6 +42,9 @@ export function readRoomJsonResponse(
   if (route.kind === 'chat-list' || route.kind === 'chat-send') return readChatResponse(payload, route.kind, route.roomId!);
   if (route.kind === 'activity-list' && activityPagination) {
     return readRoomActivityResponse(payload, activityPagination.limit, activityPagination.before);
+  }
+  if (route.kind === 'favorite-update' && route.roomId && favoriteExpected !== undefined) {
+    return readRoomFavoriteResponse(payload, route.roomId, favoriteExpected);
   }
   if (route.kind === 'invite') return readInviteResponse(payload, origin);
   if (route.kind === 'playback' || route.kind === 'playback-command' || route.kind === 'queue-next') {

@@ -209,7 +209,7 @@ export class RoomInvitationsService {
         .from(roomMembers)
         .where(and(eq(roomMembers.roomId, invite.roomId), eq(roomMembers.userId, userId)))
         .limit(1);
-      if (existing) return roomSummaryWith(tx, invite.roomId, existing.role);
+      if (existing) return roomSummaryWith(tx, invite.roomId, userId);
 
       const now = new Date();
       if (
@@ -265,7 +265,7 @@ export class RoomInvitationsService {
           .where(and(eq(roomMembers.roomId, invite.roomId), eq(roomMembers.userId, userId)))
           .limit(1);
         if (!concurrentMembership) throw new NotFoundException('Invite not found or expired.');
-        return roomSummaryWith(tx, invite.roomId, concurrentMembership.role);
+        return roomSummaryWith(tx, invite.roomId, userId);
       }
 
       await recordRoomActivity(tx, { roomId: invite.roomId, type: 'member_joined', actorId: userId });
@@ -284,7 +284,7 @@ export class RoomInvitationsService {
         .returning({ id: roomInvites.id });
       if (!usedInvite) throw new NotFoundException('Invite not found or expired.');
       await tx.update(rooms).set({ updatedAt: now }).where(eq(rooms.id, invite.roomId));
-      return roomSummaryWith(tx, invite.roomId, 'member');
+      return roomSummaryWith(tx, invite.roomId, userId);
     });
   }
 

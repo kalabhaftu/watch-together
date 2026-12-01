@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use crate::room_access::room_locked_state;
+use crate::room_favorites::validate_room_list;
 use crate::validation::validate_room_id;
 use crate::{
     current_config, request_empty, request_json, validate_text, ApiError, DesktopApiState,
@@ -12,7 +13,9 @@ use crate::{
 pub(super) async fn desktop_list_rooms(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
-    request_json(&current_config(&state)?, Method::GET, "rooms", None).await
+    let rooms = request_json(&current_config(&state)?, Method::GET, "rooms", None).await?;
+    validate_room_list(&rooms)?;
+    Ok(rooms)
 }
 
 #[tauri::command(rename_all = "camelCase")]

@@ -16,6 +16,7 @@ import { DesktopRoomInvitations } from './DesktopRoomInvitations';
 import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
 import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
+import { DesktopRoomFavoriteButton } from './DesktopRoomFavoriteButton';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -40,6 +41,8 @@ type DesktopRoomsProps = {
   onCreateInvite: () => void;
   onCopyInvite: () => void;
   onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
+  pendingFavoriteRoomIds: ReadonlySet<string>;
+  setRoomFavorite: (roomId: string, favorite: boolean) => Promise<void>;
   onRemoveRoomMember: (memberId: string) => Promise<void>;
   onSetRoomLocked: (locked: boolean) => Promise<void>;
   onSetRoomCapacity: (maxMembers: number) => Promise<void>;
@@ -76,6 +79,8 @@ export function DesktopRooms({
   onCreateInvite,
   onCopyInvite,
   onRoomMetadataSaved,
+  pendingFavoriteRoomIds,
+  setRoomFavorite,
   onRemoveRoomMember,
   onSetRoomLocked,
   onSetRoomCapacity,
@@ -228,11 +233,19 @@ export function DesktopRooms({
       {roomsLoading && rooms.length === 0 ? <p className="loading-inline" role="status">Loading your rooms…</p> : rooms.length ? (
         <div className="room-card-list">
           {rooms.map((room) => (
-            <button className="room-card" key={room.id} type="button" onClick={() => onOpenRoom(room.id)}>
-              <span className="room-card-art" aria-hidden="true">{getInitials(room.name)}</span>
-              <span className="room-card-copy"><span className="room-card-name">{room.name}</span><span className="room-card-meta">{room.role === 'owner' ? 'Owner' : 'Member'} · {room.memberCount}/{room.maxMembers} members{room.passwordProtected ? ' · Password protected' : ''}</span></span>
-              <span className="room-card-arrow" aria-hidden="true">→</span>
-            </button>
+            <article className={`room-card${room.isFavorite ? ' room-card-favorited' : ''}`} key={room.id}>
+              <button className="room-card-open" type="button" onClick={() => onOpenRoom(room.id)}>
+                <span className="room-card-art" aria-hidden="true">{getInitials(room.name)}</span>
+                <span className="room-card-copy"><span className="room-card-name">{room.name}</span><span className="room-card-meta">{room.role === 'owner' ? 'Owner' : 'Member'} · {room.memberCount}/{room.maxMembers} members{room.passwordProtected ? ' · Password protected' : ''}</span></span>
+                <span className="room-card-arrow" aria-hidden="true">→</span>
+              </button>
+              <DesktopRoomFavoriteButton
+                roomName={room.name}
+                isFavorite={room.isFavorite}
+                pending={pendingFavoriteRoomIds.has(room.id)}
+                onToggle={() => void setRoomFavorite(room.id, !room.isFavorite)}
+              />
+            </article>
           ))}
         </div>
       ) : <div className="empty-rooms"><span className="empty-orbit" aria-hidden="true">✦</span><h3>Your next movie night starts here.</h3><p>Create a room or join one with an invite link.</p></div>}

@@ -1,0 +1,54 @@
+.room-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.room-list-item {
+  min-width: 0;
+}
+
+.room-favorite-control {
+  display: flex;
+  min-width: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.room-favorite-toggle {
+  display: grid;
+  width: 42px;
+  min-height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-surface);
+  color: var(--watch-color-text-secondary);
+  font-size: 19px;
+  cursor: pointer;
+}
+
+.room-favorite-toggle[aria-pressed="true"] {
+  border-color: var(--watch-color-focus);
+  color: var(--watch-color-focus);
+}
+
+.room-favorite-toggle:focus-visible {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+
+.room-favorite-toggle:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.room-favorite-error {
+  max-width: 150px;
+  color: var(--watch-color-error);
+  font-size: 10px;
+  line-height: 1.4;
+}

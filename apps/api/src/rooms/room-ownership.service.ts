@@ -81,7 +81,7 @@ export class RoomOwnershipService {
 
       await tx.update(rooms).set({ ownerId: targetId, updatedAt: new Date() }).where(eq(rooms.id, roomId));
       await recordRoomActivity(tx, { roomId, type: 'ownership_transferred', actorId, subjectId: targetId });
-      return roomSummaryWith(tx, roomId, 'member');
+      return roomSummaryWith(tx, roomId, actorId);
     });
   }
 }

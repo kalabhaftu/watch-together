@@ -1,3 +1,5 @@
+import type { RoomSummary } from '../../../packages/contracts/room-summary';
+
 export type AuthMode = 'login' | 'register';
 export type ApiStatus = 'unconfigured' | 'checking' | 'ready' | 'unavailable';
 export type DesktopMainView = 'rooms' | 'friends' | 'notifications' | 'messages' | 'watchlist' | 'history' | 'account';
@@ -13,16 +15,7 @@ export type DesktopUser = {
   };
 };
 
-export type RoomSummary = {
-  id: string;
-  name: string;
-  ownerId: string;
-  createdAt: string;
-  memberCount: number;
-  maxMembers: number;
-  passwordProtected: boolean;
-  role: 'owner' | 'member';
-};
+export type { RoomSummary };
 
 export type RoomMember = {
   userId: string;

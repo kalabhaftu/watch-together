@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { rooms } from '../database/schema.js';
+import { roomMembers, rooms } from '../database/schema.js';
 
 export type RoomRole = 'owner' | 'member';
 
@@ -13,13 +13,14 @@ export type RoomSummary = {
   memberCount: number;
   maxMembers: number;
   passwordProtected: boolean;
+  isFavorite: boolean;
   role: RoomRole;
 };
 
 export async function roomSummaryWith(
   query: Pick<ApplicationDatabase, 'select'>,
   roomId: string,
-  role: RoomRole,
+  userId: string,
 ): Promise<RoomSummary> {
   const [room] = await query
     .select({
@@ -29,12 +30,15 @@ export async function roomSummaryWith(
       createdAt: rooms.createdAt,
       maxMembers: rooms.maxMembers,
       passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
+      isFavorite: roomMembers.isFavorite,
+      role: roomMembers.role,
       memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
     })
     .from(rooms)
+    .innerJoin(roomMembers, and(eq(roomMembers.roomId, rooms.id), eq(roomMembers.userId, userId)))
     .where(eq(rooms.id, roomId))
     .limit(1);
 
   if (!room) throw new NotFoundException('Room not found.');
-  return { ...room, role };
+  return room;
 }

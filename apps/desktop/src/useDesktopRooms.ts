@@ -7,6 +7,8 @@ import { useDesktopRoomCapacity } from './useDesktopRoomCapacity';
 import { useDesktopRoomPassword } from './useDesktopRoomPassword';
 import { useDesktopRoomOwnership } from './useDesktopRoomOwnership';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
+import { listDesktopRooms } from './desktop-room-directory';
+import { useDesktopRoomFavorites } from './useDesktopRoomFavorites';
 
 type DesktopRoomsOptions = {
   userId: string | null;
@@ -36,6 +38,13 @@ export function useDesktopRooms({
   const roomListRequest = useRef(0);
   const roomDetailRequest = useRef(0);
   const memberRemovalRequests = useRef(new Set<string>());
+  const roomFavorites = useDesktopRoomFavorites({
+    setRooms,
+    setSelectedRoom,
+    setError,
+    setNotice,
+    readableError,
+  });
   const setRoomCapacity = useDesktopRoomCapacity({
     selectedRoom,
     setSelectedRoom,
@@ -81,8 +90,8 @@ export function useDesktopRooms({
     setRoomsLoading(true);
     setRoomsError('');
     try {
-      const result = await invoke<{ rooms: RoomSummary[] }>('desktop_list_rooms');
-      if (roomListRequest.current === requestVersion) setRooms(result.rooms);
+      const listedRooms = await listDesktopRooms();
+      if (roomListRequest.current === requestVersion) setRooms(listedRooms);
     } catch (cause) {
       if (roomListRequest.current === requestVersion) setRoomsError(readableError(cause));
     } finally {
@@ -282,5 +291,7 @@ export function useDesktopRooms({
     clearSelectedRoom,
     backToRooms,
     onRoomMetadataSaved,
+    pendingFavoriteRoomIds: roomFavorites.pendingRoomIds,
+    setRoomFavorite: roomFavorites.setRoomFavorite,
   };
 }

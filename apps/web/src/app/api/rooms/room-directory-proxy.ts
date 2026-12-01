@@ -1,18 +1,10 @@
+import { readRoomSummary, type RoomSummary } from '../../../../../../packages/contracts/room-summary';
 import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
-import { isValidRoomName, normalizeRoomName } from '../../room-name';
+import { normalizeRoomName } from '../../room-name';
 
 const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-export type SummaryRoom = {
-  id: string;
-  name: string;
-  ownerId: string;
-  createdAt: string;
-  memberCount: number;
-  maxMembers: number;
-  passwordProtected: boolean;
-  role: string;
-};
+export type SummaryRoom = RoomSummary;
 
 export type RoomMember = {
   userId: string;
@@ -46,24 +38,7 @@ export function parseRoomJoinBody(value: Record<string, unknown>): ProxyValidati
 }
 
 export function roomSummary(value: unknown): SummaryRoom | null {
-  if (!isRecord(value)) return null;
-  const id = stringField(value, 'id', 36);
-  const name = isValidRoomName(value.name) ? value.name : null;
-  const ownerId = stringField(value, 'ownerId', 36);
-  const createdAt = dateField(value, 'createdAt');
-  const memberCount = value.memberCount;
-  const maxMembers = value.maxMembers;
-  const passwordProtected = value.passwordProtected;
-  const role = stringField(value, 'role', 32);
-  if (
-    !id || !ID_PATTERN.test(id) || !name || !ownerId || !ID_PATTERN.test(ownerId) || !createdAt ||
-    typeof memberCount !== 'number' || !Number.isSafeInteger(memberCount) || memberCount < 1 ||
-    typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50 ||
-    memberCount > maxMembers || typeof passwordProtected !== 'boolean' || !role
-  ) {
-    return null;
-  }
-  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, role };
+  return readRoomSummary(value);
 }
 
 export function roomList(value: unknown): SummaryRoom[] | null {

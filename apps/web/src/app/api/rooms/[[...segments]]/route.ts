@@ -83,6 +83,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'password-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room password routes do not accept query parameters.' }, 400);
   }
+  if (route.kind === 'favorite-update' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'favorite-update' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room favorite routes do not accept query parameters.' }, 400);
+  }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
   }
@@ -123,6 +127,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
 
   let body: string | undefined;
   let ownershipTargetId: string | undefined;
+  let favoriteExpected: boolean | undefined;
   if (hasRoomJsonBody(route)) {
     let value: unknown;
     try {
@@ -136,6 +141,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
     if (route.kind === 'ownership-transfer' && typeof value.userId === 'string') {
       ownershipTargetId = value.userId.toLowerCase();
+    }
+    if (route.kind === 'favorite-update' && typeof value.favorite === 'boolean') {
+      favoriteExpected = value.favorite;
     }
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
@@ -205,6 +213,13 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(502);
   }
 
-  const normalizedPayload = readRoomJsonResponse(route, payload, request.nextUrl.origin, ownershipTargetId, activityPagination);
+  const normalizedPayload = readRoomJsonResponse(
+    route,
+    payload,
+    request.nextUrl.origin,
+    ownershipTargetId,
+    activityPagination,
+    favoriteExpected,
+  );
   return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

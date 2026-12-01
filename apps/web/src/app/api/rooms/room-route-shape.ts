@@ -5,6 +5,7 @@ import { matchRoomCapacityRoute } from './room-capacity-proxy';
 import { matchRoomPasswordRoute } from './room-password-proxy';
 import { matchRoomOwnershipRoute } from './room-ownership-proxy';
 import { matchRoomInviteManagementRoute } from './room-invite-management-proxy';
+import { matchRoomFavoriteRoute } from './room-favorites-proxy';
 import { matchWatchlistRoute } from './watchlist-proxy';
 
 export type RoomRouteKind =
@@ -34,6 +35,7 @@ export type RoomRouteKind =
   | 'lock-update'
   | 'capacity-update'
   | 'password-update'
+  | 'favorite-update'
   | 'ownership-transfer'
   | 'invite-list'
   | 'invite-revoke';
@@ -72,6 +74,8 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   if (capacityRoute) return capacityRoute;
   const passwordRoute = matchRoomPasswordRoute(method, segments);
   if (passwordRoute) return passwordRoute;
+  const favoriteRoute = matchRoomFavoriteRoute(method, segments);
+  if (favoriteRoute) return favoriteRoute;
   const ownershipRoute = matchRoomOwnershipRoute(method, segments);
   if (ownershipRoute) return ownershipRoute;
   const inviteManagementRoute = matchRoomInviteManagementRoute(method, segments);

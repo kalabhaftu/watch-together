@@ -43,13 +43,14 @@ export class RoomsService {
         createdAt: rooms.createdAt,
         maxMembers: rooms.maxMembers,
         passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
+        isFavorite: roomMembers.isFavorite,
         memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
         role: roomMembers.role,
       })
       .from(roomMembers)
       .innerJoin(rooms, eq(rooms.id, roomMembers.roomId))
       .where(eq(roomMembers.userId, userId))
-      .orderBy(desc(rooms.createdAt), desc(rooms.id));
+      .orderBy(desc(roomMembers.isFavorite), desc(rooms.createdAt), desc(rooms.id));
   }
 
   async create(userId: string, input: CreateRoomInput): Promise<RoomSummary> {
@@ -93,7 +94,7 @@ export class RoomsService {
 
       await tx.insert(roomMembers).values({ roomId: room.id, userId, role: 'owner' });
       await recordRoomActivity(tx, { roomId: room.id, type: 'room_created', actorId: userId });
-      return roomSummaryWith(tx, room.id, 'owner');
+      return roomSummaryWith(tx, room.id, userId);
     });
   }
 
@@ -115,7 +116,7 @@ export class RoomsService {
         .limit(1);
       if (!access) throw new NotFoundException('Room not found.');
 
-      const summary = await roomSummaryWith(tx, roomId, access.role);
+      const summary = await roomSummaryWith(tx, roomId, userId);
       const [metadata] = await tx
         .select({ description: rooms.description })
         .from(rooms)

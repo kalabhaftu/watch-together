@@ -6,6 +6,8 @@ import { PlaybackService } from './playback.service.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { RoomActivityController } from './room-activity.controller.js';
 import { RoomActivityService } from './room-activity.service.js';
+import { RoomFavoritesController } from './room-favorites.controller.js';
+import { RoomFavoritesService } from './room-favorites.service.js';
 import { RoomCapacityController } from './room-capacity.controller.js';
 import { RoomCapacityService } from './room-capacity.service.js';
 import { RoomPasswordController } from './room-password.controller.js';
@@ -47,6 +49,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomMetadataController,
     RoomOwnershipController,
     RoomActivityController,
+    RoomFavoritesController,
     PlaybackController,
     PlaybackEventsController,
     WatchlistController,
@@ -62,6 +65,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomMetadataService,
     RoomOwnershipService,
     RoomActivityService,
+    RoomFavoritesService,
     RoomMessagesService,
     RoomMembersService,
     RoomLockService,

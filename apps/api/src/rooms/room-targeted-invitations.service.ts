@@ -21,7 +21,7 @@ import {
   type NotificationTransaction,
 } from '../notifications/notification-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
-import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
+import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 
@@ -394,7 +394,7 @@ export class RoomTargetedInvitationsService {
         .limit(1);
       if (existingMembership) {
         await this.resolve(tx, invitation.id, inviteeId, 'accepted', now);
-        return roomSummaryWith(tx, invitation.roomId, existingMembership.role as RoomRole);
+        return roomSummaryWith(tx, invitation.roomId, inviteeId);
       }
       if (roomRow.locked) {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
@@ -430,7 +430,7 @@ export class RoomTargetedInvitationsService {
       await recordRoomActivity(tx, { roomId: invitation.roomId, type: 'member_joined', actorId: inviteeId });
       await tx.update(rooms).set({ updatedAt: now }).where(eq(rooms.id, invitation.roomId));
       await this.resolve(tx, invitation.id, inviteeId, 'accepted', now);
-      return roomSummaryWith(tx, invitation.roomId, 'member');
+      return roomSummaryWith(tx, invitation.roomId, inviteeId);
     });
 
     if (!room) throw new NotFoundException('Room invitation not found or expired.');

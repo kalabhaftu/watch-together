@@ -17,6 +17,7 @@ mod room_access;
 mod room_activity;
 mod room_capacity;
 mod room_chat;
+mod room_favorites;
 mod room_invite_management;
 mod room_invites;
 mod room_members;
@@ -394,6 +395,7 @@ pub fn run() {
             room_activity::desktop_list_room_activity,
             room_access::desktop_set_room_locked,
             room_capacity::desktop_set_room_capacity,
+            room_favorites::desktop_set_room_favorite,
             room_ownership::desktop_transfer_room_ownership,
             social::friends::desktop_list_friends,
             social::friends::desktop_send_friend_request,

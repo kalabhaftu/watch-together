@@ -7,11 +7,22 @@ import { readRoomFromResponse, readRoomList, type RoomSummary } from '../room-co
 import { RoomRequestError, roomRequest } from '../room-request';
 import { normalizeRoomName } from '../room-name';
 import { RoomInvitationInbox } from './room-invitation-inbox';
+import { RoomFavoriteButton } from './room-favorite-button';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 
 function formatCreatedAt(value: string) {
   return new Date(value).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function sortFavoriteRooms(rooms: RoomSummary[]): RoomSummary[] {
+  return [...rooms].sort((left, right) => {
+    const favoriteOrder = Number(right.isFavorite) - Number(left.isFavorite);
+    if (favoriteOrder !== 0) return favoriteOrder;
+    const createdOrder = Date.parse(right.createdAt) - Date.parse(left.createdAt);
+    if (createdOrder !== 0) return createdOrder;
+    return right.id < left.id ? -1 : right.id > left.id ? 1 : 0;
+  });
 }
 
 export function RoomDashboard() {
@@ -40,6 +51,12 @@ export function RoomDashboard() {
       setState('unavailable');
       setMessage(error instanceof RoomRequestError ? error.message : 'Could not load rooms. Try again.');
     }
+  }, []);
+
+  const updateFavoriteRoom = useCallback((updatedRoom: RoomSummary) => {
+    setRooms((current) => sortFavoriteRooms(
+      current.map((room) => room.id === updatedRoom.id ? updatedRoom : room),
+    ));
   }, []);
 
   useEffect(() => { void loadRooms(); }, [loadRooms]);
@@ -125,7 +142,7 @@ export function RoomDashboard() {
         ) : (
           <ul className="room-list">
             {rooms.map((room) => (
-              <li key={room.id}>
+              <li className="room-list-row" key={room.id}>
                 <Link className="room-list-item" href={`/rooms/${encodeURIComponent(room.id)}`}>
                   <span className="room-avatar" aria-hidden="true">{Array.from(room.name)[0]?.toUpperCase() ?? 'W'}</span>
                   <span className="room-list-copy">
@@ -134,6 +151,7 @@ export function RoomDashboard() {
                   </span>
                   <span className="room-open-label">Open</span>
                 </Link>
+                <RoomFavoriteButton room={room} onUpdated={updateFavoriteRoom} />
               </li>
             ))}
           </ul>

@@ -80,7 +80,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       };
     });
   }
-  function handleOwnershipTransferred(room: { id: string; ownerId: string; role: string }, recipient: { displayName: string }) {
+  function handleOwnershipTransferred(room: { id: string; ownerId: string; role: 'owner' | 'member' }, recipient: { displayName: string }) {
     setDetails((current) => current?.room.id.toLowerCase() === room.id.toLowerCase()
       ? {
           ...current,

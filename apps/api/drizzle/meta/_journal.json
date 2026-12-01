@@ -169,6 +169,13 @@
       "when": 1796140841147,
       "tag": "0023_redundant_puff_adder",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796143119384,
+      "tag": "0024_room_favorites",
+      "breakpoints": true
     }
   ]
 }
