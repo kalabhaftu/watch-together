@@ -8,11 +8,9 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import {
-  AuthService,
-  type LoginInput,
-  type RegistrationInput,
-} from './auth.service.js';
+import { AuthService } from './auth.service.js';
+import { AccountRegistrationService } from './account-registration.service.js';
+import type { LoginInput, RegistrationInput } from './auth.types.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from './session-http.js';
 import { asObject, requiredString, type JsonObject } from './request-validation.js';
@@ -72,6 +70,7 @@ function clientAddress(request: AuthRequest): string {
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly registration: AccountRegistrationService,
     private readonly passwordReset: PasswordResetService,
   ) {}
 
@@ -79,7 +78,7 @@ export class AuthController {
   @HttpCode(HttpStatus.ACCEPTED)
   async register(@Body() body: unknown, @Req() request: AuthRequest) {
     assertAllowedBrowserOrigin(request);
-    return this.auth.register(registrationInput(body), clientAddress(request));
+    return this.registration.register(registrationInput(body), clientAddress(request));
   }
 
   @Post('resend-verification')
@@ -88,7 +87,7 @@ export class AuthController {
     assertAllowedBrowserOrigin(request);
     const body = asObject(value);
     const email = requiredString(body, 'email', 320);
-    return this.auth.resendVerification(email, clientAddress(request));
+    return this.registration.resendVerification(email, clientAddress(request));
   }
 
   @Post('request-password-reset')
@@ -123,7 +122,7 @@ export class AuthController {
     assertAllowedBrowserOrigin(request);
     const body = asObject(value);
     const token = requiredString(body, 'token', 128);
-    const result = await this.auth.verifyEmail(token, clientAddress(request));
+    const result = await this.registration.verifyEmail(token, clientAddress(request));
     response.header('set-cookie', this.auth.buildSessionCookie(result.sessionToken));
     return { user: result.user };
   }

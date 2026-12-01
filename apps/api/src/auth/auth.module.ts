@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AccountController } from './account.controller.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { AccountRegistrationService } from './account-registration.service.js';
 import { AccountSettingsService } from './account-settings.service.js';
 import { EmailDeliveryService } from './email-delivery.service.js';
 import { AuthRateLimiter } from './rate-limiter.js';
@@ -12,6 +13,7 @@ import { EmailOutboxService } from './email-outbox.service.js';
   controllers: [AuthController, AccountController],
   providers: [
     AuthService,
+    AccountRegistrationService,
     AuthRateLimiter,
     AccountSettingsService,
     EmailDeliveryService,
