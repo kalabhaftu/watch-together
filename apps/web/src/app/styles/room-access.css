@@ -1,0 +1,10 @@
+.room-access { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--watch-color-border); }
+.room-access .room-section-heading { align-items: flex-start; }
+.room-access .room-section-heading > div { min-width: 0; }
+.room-access-message { margin: 0; color: var(--watch-color-success); font-size: 10px; line-height: 1.5; }
+.room-access-message.is-error { color: var(--watch-color-error); }
+
+@media (max-width: 520px) {
+  .room-access .room-section-heading { align-items: stretch; flex-direction: column; }
+  .room-access .room-section-heading > button { align-self: flex-start; }
+}

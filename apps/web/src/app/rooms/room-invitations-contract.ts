@@ -11,6 +11,7 @@ export type RoomInvitation = {
   id: string;
   roomId: string;
   roomName: string;
+  roomLocked: boolean;
   inviter: RoomInvitationPerson;
   createdAt: string;
   expiresAt: string;
@@ -50,16 +51,18 @@ function readPerson(value: unknown): RoomInvitationPerson | null {
 }
 
 function readRoomInvitation(value: unknown): RoomInvitation | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'roomId', 'roomName', 'inviter', 'createdAt', 'expiresAt'])) return null;
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'roomId', 'roomName', 'roomLocked', 'inviter', 'createdAt', 'expiresAt'])) return null;
   const inviter = readPerson(value.inviter);
   return typeof value.id === 'string' && UUID_PATTERN.test(value.id) &&
     typeof value.roomId === 'string' && UUID_PATTERN.test(value.roomId) &&
     isValidRoomName(value.roomName) &&
+    typeof value.roomLocked === 'boolean' &&
     isTimestamp(value.createdAt) && isTimestamp(value.expiresAt) && inviter
     ? {
         id: value.id,
         roomId: value.roomId,
         roomName: value.roomName,
+        roomLocked: value.roomLocked,
         inviter,
         createdAt: value.createdAt,
         expiresAt: value.expiresAt,

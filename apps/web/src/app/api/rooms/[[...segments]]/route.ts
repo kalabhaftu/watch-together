@@ -60,6 +60,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return json({ message: 'Room member routes do not accept query parameters.' }, 400);
   }
   if (route.kind === 'member-remove' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'lock-update' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'lock-update' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room lock routes do not accept query parameters.' }, 400);
+  }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
   }

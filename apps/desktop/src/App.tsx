@@ -68,6 +68,7 @@ export default function App() {
     backToRooms,
     onRoomMetadataSaved,
     removeRoomMember,
+    setRoomLocked,
   } = useDesktopRooms({
     userId: user?.id ?? null,
     setAction,
@@ -341,6 +342,7 @@ export default function App() {
         onCopyInvite: () => void copyInvite(),
         onRoomMetadataSaved,
         onRemoveRoomMember: removeRoomMember,
+        onSetRoomLocked: setRoomLocked,
         onBackToRooms: backToRooms,
       }}
       accountSettings={{

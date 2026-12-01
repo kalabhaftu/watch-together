@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -24,6 +25,7 @@ export const rooms = pgTable(
     ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: varchar('name', { length: 80 }).notNull(),
     description: varchar('description', { length: 500 }).notNull().default(''),
+    locked: boolean('locked').notNull().default(false),
     queueRevision: integer('queue_revision').notNull().default(0),
     messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),

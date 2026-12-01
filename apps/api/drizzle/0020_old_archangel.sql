@@ -1,0 +1,1 @@
+ALTER TABLE "rooms" ADD COLUMN "locked" boolean DEFAULT false NOT NULL;

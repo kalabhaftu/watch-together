@@ -89,6 +89,7 @@
 .room-invitation-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .room-invitation-copy strong { overflow-wrap: anywhere; color: var(--watch-color-text-primary); font-size: 10px; font-weight: 560; }
 .room-invitation-copy > span, .room-invitation-copy small { color: var(--watch-color-text-muted); font-size: 8px; line-height: 1.5; }
+.room-invitation-copy .room-invitation-locked { color: var(--watch-color-warning); }
 .room-invitation-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
 .room-invitation-actions .button-primary { min-height: 32px; padding-inline: 10px; font-size: 9px; }
 .room-invitation-actions .text-button { min-height: 32px; font-size: 9px; }

@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
 import { DesktopRoomSettings } from './DesktopRoomSettings';
 import { DesktopRoomMembers } from './DesktopRoomMembers';
+import { DesktopRoomAccess } from './DesktopRoomAccess';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
@@ -34,6 +35,7 @@ type DesktopRoomsProps = {
   onCopyInvite: () => void;
   onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
   onRemoveRoomMember: (memberId: string) => Promise<void>;
+  onSetRoomLocked: (locked: boolean) => Promise<void>;
   onBackToRooms: () => void;
 };
 
@@ -67,6 +69,7 @@ export function DesktopRooms({
   onCopyInvite,
   onRoomMetadataSaved,
   onRemoveRoomMember,
+  onSetRoomLocked,
   onBackToRooms,
 }: DesktopRoomsProps) {
   if (selectedRoom) {
@@ -102,11 +105,16 @@ export function DesktopRooms({
           </div>
 
           <aside className="room-side-column" aria-label="Room options">
+            <DesktopRoomAccess
+              room={selectedRoom}
+              pending={action === 'lock-room'}
+              onSetLocked={onSetRoomLocked}
+            />
             {selectedRoom.role === 'owner' && (
               <article className="invite-card">
                 <div className="card-heading"><div><p className="eyebrow">Bring your people</p><h2>Invite to room</h2></div><span className="invite-mark" aria-hidden="true">↗</span></div>
-                <p className="card-description">Create a private link that can be used up to 5 times and expires in 24 hours.</p>
-                <button className="primary-button full-width" type="button" onClick={onCreateInvite} disabled={action === 'invite'}>{action === 'invite' ? 'Creating invite…' : createdInvite ? 'Create another link' : 'Create invite link'}</button>
+                <p className="card-description">{selectedRoom.locked ? 'Unlock the room before creating invitations.' : 'Create a private link that can be used up to 5 times and expires in 24 hours.'}</p>
+                <button className="primary-button full-width" type="button" onClick={onCreateInvite} disabled={action === 'invite' || selectedRoom.locked}>{action === 'invite' ? 'Creating invite…' : createdInvite ? 'Create another link' : 'Create invite link'}</button>
                 {createdInvite && (
                   <div className="created-invite" aria-live="polite">
                     <p className="invite-expiry">Expires {formatDate(createdInvite.expiresAt)} · {createdInvite.maxUses} uses</p>

@@ -1,0 +1,5 @@
+.room-access-card { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+.room-access-card h2 { margin: 4px 0 0; font-size: 14px; font-weight: 570; }
+.room-lock-indicator { color: var(--watch-color-success); font-size: 18px; }
+.room-lock-indicator.is-locked { color: var(--watch-color-warning); }
+.room-access-note { margin: 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }

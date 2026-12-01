@@ -48,6 +48,11 @@ export function RoomInvitationInbox() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   async function accept(id: string) {
+    const invitation = invitations.find((item) => item.id === id);
+    if (invitation?.roomLocked) {
+      setError('This room is locked. You can accept the invitation after the owner unlocks it.');
+      return;
+    }
     setAction(id);
     setError('');
     setNotice('');
@@ -116,9 +121,10 @@ export function RoomInvitationInbox() {
                 <strong>{invitation.roomName}</strong>
                 <span>{invitation.inviter.displayName} (@{invitation.inviter.username}) invited you</span>
                 <small>Expires {formatInvitationDate(invitation.expiresAt)}</small>
+                {invitation.roomLocked ? <small className="room-invitation-locked" role="status">This room is locked. Accept after the owner unlocks it.</small> : null}
               </span>
               <span className="room-invitation-actions">
-                <button className="button-primary" type="button" onClick={() => void accept(invitation.id)} disabled={state === 'loading' || action !== null}>
+                <button className="button-primary" type="button" onClick={() => void accept(invitation.id)} disabled={invitation.roomLocked || state === 'loading' || action !== null}>
                   {action === invitation.id ? 'Joining…' : 'Accept'}
                 </button>
                 <button className="text-button" type="button" onClick={() => void decline(invitation.id)} disabled={state === 'loading' || action !== null}>

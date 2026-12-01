@@ -7,11 +7,12 @@ import { parseInviteBody } from './room-invite-proxy';
 import { parseQueueMutationBody } from './queue-proxy';
 import { parseWatchlistCreateBody } from './watchlist-proxy';
 import { parseRoomMetadataBody } from './room-metadata-proxy';
+import { parseRoomLockBody } from './room-lock-proxy';
 
 export function hasRoomJsonBody(route: RoomRoute): boolean {
   return [
     'create', 'join', 'invite', 'metadata-update', 'chat-send', 'playback-command',
-    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create',
+    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create', 'lock-update',
   ].includes(route.kind);
 }
 
@@ -25,6 +26,8 @@ export function parseRoomRequestBody(route: RoomRoute, value: Record<string, unk
       return parseInviteBody(value);
     case 'metadata-update':
       return parseRoomMetadataBody(value);
+    case 'lock-update':
+      return parseRoomLockBody(value);
     case 'chat-send':
       return parseChatSendBody(value);
     case 'playback-command':

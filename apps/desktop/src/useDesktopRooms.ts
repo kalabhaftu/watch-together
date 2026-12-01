@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
+import { setDesktopRoomLocked } from './desktop-room-access';
 import { removeDesktopRoomMember } from './desktop-room-members';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 
@@ -226,6 +227,23 @@ export function useDesktopRooms({
     }
   }, [readableError, selectedRoom, setAction, setError, setNotice]);
 
+  const setRoomLocked = useCallback(async (locked: boolean) => {
+    if (!selectedRoom || selectedRoom.role !== 'owner' || selectedRoom.locked === locked) return;
+    const roomId = selectedRoom.id;
+    setAction('lock-room');
+    setError('');
+    setNotice('');
+    try {
+      const updatedLocked = await setDesktopRoomLocked(roomId, locked);
+      setSelectedRoom((current) => current?.id === roomId ? { ...current, locked: updatedLocked } : current);
+      setNotice(updatedLocked ? 'Room locked. New members cannot join.' : 'Room unlocked. Valid invitations can be used again.');
+    } catch (cause) {
+      setError(readableError(cause));
+    } finally {
+      setAction(null);
+    }
+  }, [readableError, selectedRoom, setAction, setError, setNotice]);
+
   const clearSelectedRoom = useCallback(() => setSelectedRoom(null), []);
   const backToRooms = useCallback(() => {
     setSelectedRoom(null);
@@ -262,6 +280,7 @@ export function useDesktopRooms({
     copyInvite,
     leaveRoom,
     removeRoomMember,
+    setRoomLocked,
     resetRooms,
     clearSelectedRoom,
     backToRooms,

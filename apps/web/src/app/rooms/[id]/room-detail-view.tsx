@@ -2,163 +2,36 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import {
-  readInviteFromResponse,
-  readRoomDetails,
-  readRoomPresence,
-  type RoomDetails,
-  type RoomInvite,
-} from '../../room-contracts';
-import { roomRequest, RoomRequestError } from '../../room-request';
+import { useState } from 'react';
 import { PlaybackPanel } from './playback-panel';
 import { ChatPanel } from './chat-panel';
 import { WatchlistPanel } from './watchlist-panel';
 import { RoomTargetedInvitationPanel } from '../room-targeted-invitation-panel';
 import { RoomMetadataPanel } from './room-metadata-panel';
 import { RoomMemberList } from './room-member-list';
-
-type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-}
-
-function safeInvitePath(value: string): string | null {
-  try {
-    const link = new URL(value, window.location.origin);
-    if (link.origin !== window.location.origin || link.pathname !== '/join' || link.search) return null;
-    if (!/^#invite=[A-Za-z0-9_-]{43}$/.test(link.hash)) return null;
-    return `${link.pathname}${link.hash}`;
-  } catch {
-    return null;
-  }
-}
+import { RoomAccessPanel } from './room-access-panel';
+import { RoomInviteLinksPanel } from './room-invite-links-panel';
+import { useRoomDetails } from './use-room-details';
+import { useRoomPresence } from './use-room-presence';
+import { useRoomInviteLinks } from './use-room-invite-links';
+import { useRoomLeave } from './use-room-leave';
 
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
-  const [state, setState] = useState<State>('loading');
-  const [details, setDetails] = useState<RoomDetails | null>(null);
-  const [invite, setInvite] = useState<RoomInvite | null>(null);
-  const [expiryMinutes, setExpiryMinutes] = useState('1440');
-  const [maxUses, setMaxUses] = useState('10');
+  const { state, details, setDetails, error, loadRoom } = useRoomDetails(roomId);
+  const { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState } = useRoomPresence(roomId, state, details);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [memberPresence, setMemberPresence] = useState<Record<string, 'online' | 'offline'>>({});
-  const [memberStatusText, setMemberStatusText] = useState<Record<string, string>>({});
-  const [hiddenPresenceMembers, setHiddenPresenceMembers] = useState<Set<string>>(new Set());
-  const [presenceState, setPresenceState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
-
-  const loadRoom = useCallback(async () => {
-    if (!UUID_PATTERN.test(roomId)) {
-      setState('unavailable');
-      setMessage('This room link is invalid.');
-      return;
-    }
-    setState('loading');
-    setMessage('');
-    try {
-      const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}`, 'GET');
-      const room = readRoomDetails(result);
-      if (!room) throw new RoomRequestError('The room service returned an unexpected response.', 502);
-      setDetails(room);
-      setState('ready');
-    } catch (error) {
-      setDetails(null);
-      if (error instanceof RoomRequestError && error.status === 401) {
-        setState('signed-out');
-        return;
-      }
-      setState('unavailable');
-      setMessage(error instanceof RoomRequestError ? error.message : 'Could not load this room.');
-    }
-  }, [roomId]);
-
-  useEffect(() => { void loadRoom(); }, [loadRoom]);
-
-  useEffect(() => {
-    if (state !== 'ready' || !details || !UUID_PATTERN.test(roomId)) return;
-    let disposed = false;
-    let inFlight = false;
-    const refresh = async () => {
-      if (disposed || inFlight || document.visibilityState !== 'visible') return;
-      inFlight = true;
-      try {
-        const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/presence`, 'GET');
-        const members = readRoomPresence(result);
-        if (!members) throw new RoomRequestError('Presence returned an unexpected response.', 502);
-        if (!disposed) {
-          setMemberPresence(Object.fromEntries(members.map((member) => [member.id, member.presence.status])));
-          setMemberStatusText(Object.fromEntries(members.filter((member) => member.statusText).map((member) => [member.id, member.statusText!] as const)));
-          const visibleIds = new Set(members.map((member) => member.id));
-          setHiddenPresenceMembers(new Set(details.members.filter((member) => !visibleIds.has(member.userId)).map((member) => member.userId)));
-          setPresenceState('ready');
-        }
-      } catch {
-        if (!disposed) setPresenceState((current) => current === 'ready' ? current : 'unavailable');
-      } finally {
-        inFlight = false;
-      }
-    };
-    const onVisibility = () => { if (document.visibilityState === 'visible') void refresh(); };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 30_000);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      disposed = true;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [details, roomId, state]);
-
-  async function createInvite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage('');
-    setInvite(null);
-    setCopied(false);
-    try {
-      const body: Record<string, string | number> = { expiresInMinutes: Number(expiryMinutes) };
-      body.maxUses = Number(maxUses);
-      const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/invites`, 'POST', body);
-      const created = readInviteFromResponse(result);
-      if (!created || !safeInvitePath(created.inviteUrl)) {
-        throw new RoomRequestError('The room service returned an unexpected invitation.', 502);
-      }
-      setInvite({ ...created, inviteUrl: safeInvitePath(created.inviteUrl)! });
-    } catch (error) {
-      setMessage(error instanceof RoomRequestError ? error.message : 'Could not create an invitation. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function copyInvite() {
-    if (!invite) return;
-    try {
-      await navigator.clipboard.writeText(new URL(invite.inviteUrl, window.location.origin).toString());
-      setCopied(true);
-      setMessage('Invitation link copied.');
-    } catch {
-      setCopied(false);
-      setMessage('Copy is unavailable in this browser. Select and copy the invitation link below.');
-    }
-  }
-
-  async function leaveRoom() {
-    setBusy(true);
-    setMessage('');
-    try {
-      await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/leave`, 'POST');
+  const inviteLinks = useRoomInviteLinks({ roomId, onBusyChange: setBusy, onMessage: setMessage });
+  const leaveRoom = useRoomLeave({
+    roomId,
+    onBusyChange: setBusy,
+    onMessage: setMessage,
+    onLeft: () => {
       router.replace('/rooms');
       router.refresh();
-    } catch (error) {
-      setMessage(error instanceof RoomRequestError ? error.message : 'Could not leave this room. Try again.');
-      setBusy(false);
-    }
-  }
+    },
+  });
 
   if (state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading room…</p>;
   if (state === 'signed-out') {
@@ -174,15 +47,16 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     return (
       <div className="auth-result" role="status">
         <h2>Room unavailable</h2>
-        <p>{message}</p>
+        <p>{error}</p>
         <button className="button-secondary" type="button" onClick={() => void loadRoom()}>Try again</button>
         <Link href="/rooms">Back to rooms</Link>
       </div>
     );
   }
 
-  const canInvite = details.room.role.toLowerCase() === 'owner';
-  const canRemoveMembers = details.room.role.toLowerCase() === 'owner';
+  const isOwner = details.room.role.toLowerCase() === 'owner';
+  const canInvite = isOwner && !details.room.locked;
+  const canRemoveMembers = isOwner;
   function handleMemberRemoved(memberId: string) {
     setDetails((current) => {
       if (!current || memberId.toLowerCase() === current.room.ownerId.toLowerCase()) return current;
@@ -208,8 +82,12 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
 
       <RoomMetadataPanel
         room={details.room}
-        canEdit={details.room.role === 'owner'}
-        onUpdated={(room) => setDetails((current) => current ? { ...current, room } : current)}
+        canEdit={isOwner}
+        onUpdated={(room) => setDetails((current) => current ? { ...current, room: { ...current.room, ...room } } : current)}
+      />
+      <RoomAccessPanel
+        room={details.room}
+        onUpdated={(locked) => setDetails((current) => current ? { ...current, room: { ...current.room, locked } } : current)}
       />
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
       <WatchlistPanel key={details.room.id} roomId={details.room.id} role={details.room.role} members={details.members} />
@@ -236,47 +114,25 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         />
       </section>
 
-      <section className="room-invite-section" aria-labelledby="invite-title">
-        <h3 id="invite-title">Invite people</h3>
-        {canInvite ? (
-          <form className="room-invite-form" onSubmit={createInvite}>
-            <div className="invite-options">
-              <div className="form-field">
-                <label htmlFor="inviteExpiry">Link expires</label>
-                <select id="inviteExpiry" value={expiryMinutes} onChange={(event) => setExpiryMinutes(event.currentTarget.value)}>
-                  <option value="60">In 1 hour</option>
-                  <option value="1440">In 1 day</option>
-                  <option value="10080">In 7 days</option>
-                </select>
-              </div>
-              <div className="form-field">
-                <label htmlFor="inviteUses">Maximum uses</label>
-                <select id="inviteUses" value={maxUses} onChange={(event) => setMaxUses(event.currentTarget.value)}>
-                  <option value="1">1 use</option>
-                  <option value="5">5 uses</option>
-                  <option value="10">10 uses</option>
-                  <option value="50">Up to 50 uses</option>
-                </select>
-              </div>
-            </div>
-            <button className="button-primary" type="submit" disabled={busy}>
-              {busy ? 'Creating link…' : 'Create invitation link'}
-            </button>
-          </form>
-        ) : (
-          <p className="fine-print">Only the room owner can create invitations.</p>
-        )}
-        {invite ? (
-          <div className="invite-result" role="status" aria-live="polite">
-            <p>Invitation expires {formatDate(invite.expiresAt)} · {invite.maxUses === null ? 'no use limit' : `${invite.maxUses} ${invite.maxUses === 1 ? 'use' : 'uses'}`}</p>
-            <label htmlFor="inviteLink">Private invitation link</label>
-            <input id="inviteLink" readOnly value={new URL(invite.inviteUrl, window.location.origin).toString()} onFocus={(event) => event.currentTarget.select()} />
-            <button className="button-secondary" type="button" onClick={() => void copyInvite()}>{copied ? 'Copied' : 'Copy link'}</button>
-          </div>
-        ) : null}
-      </section>
+      <RoomInviteLinksPanel
+        canCreate={canInvite}
+        locked={isOwner && details.room.locked}
+        busy={busy}
+        invite={inviteLinks.invite}
+        expiryMinutes={inviteLinks.expiryMinutes}
+        maxUses={inviteLinks.maxUses}
+        copied={inviteLinks.copied}
+        onExpiryMinutesChange={inviteLinks.setExpiryMinutes}
+        onMaxUsesChange={inviteLinks.setMaxUses}
+        onCreate={inviteLinks.createInvite}
+        onCopy={() => void inviteLinks.copyInvite()}
+      />
 
-      {canInvite ? <RoomTargetedInvitationPanel roomId={details.room.id} members={details.members} /> : null}
+      {isOwner && details.room.locked ? (
+        <p className="fine-print" role="status">Direct invitations are paused while the room is locked. Pending invitations can be accepted after you unlock it.</p>
+      ) : canInvite ? (
+        <RoomTargetedInvitationPanel roomId={details.room.id} members={details.members} />
+      ) : null}
 
       <div className="room-capability-note" role="status">
         <span className="note-marker" aria-hidden="true" />

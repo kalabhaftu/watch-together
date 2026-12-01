@@ -59,14 +59,15 @@ export function roomList(value: unknown): SummaryRoom[] | null {
   return rooms.every((room): room is SummaryRoom => room !== null) ? rooms : null;
 }
 
-export function roomDetail(value: unknown): { room: SummaryRoom & { description: string }; members: RoomMember[] } | null {
+export function roomDetail(value: unknown): { room: SummaryRoom & { description: string; locked: boolean }; members: RoomMember[] } | null {
   if (!isRecord(value)) return null;
   const summary = roomSummary(value.room);
   if (!summary || !isRecord(value.room) || !Array.isArray(value.room.members) || value.room.members.length > 500) {
     return null;
   }
   const description = value.room.description;
-  if (typeof description !== 'string' || Array.from(description).length > 500 ||
+  const locked = value.room.locked;
+  if (typeof description !== 'string' || typeof locked !== 'boolean' || Array.from(description).length > 500 ||
     new TextEncoder().encode(description).byteLength > 2_000 || description.includes('\u0000')) return null;
 
   const members: RoomMember[] = [];
@@ -81,7 +82,7 @@ export function roomDetail(value: unknown): { room: SummaryRoom & { description:
     members.push({ userId, username, displayName, role, joinedAt });
   }
 
-  return { room: { ...summary, description }, members };
+  return { room: { ...summary, description, locked }, members };
 }
 
 export function roomPresence(value: unknown): { members: Array<{

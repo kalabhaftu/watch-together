@@ -2,6 +2,7 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
+use crate::room_access::room_locked_state;
 use crate::validation::validate_room_id;
 use crate::{
     current_config, request_empty, request_json, validate_text, ApiError, DesktopApiState,
@@ -40,13 +41,15 @@ pub(super) async fn desktop_room_detail(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&room_id)?;
-    request_json(
+    let result = request_json(
         &current_config(&state)?,
         Method::GET,
         &format!("rooms/{room_id}"),
         None,
     )
-    .await
+    .await?;
+    room_locked_state(&result, &room_id, None)?;
+    Ok(result)
 }
 
 #[tauri::command(rename_all = "camelCase")]

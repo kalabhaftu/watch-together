@@ -5,6 +5,7 @@ export type DesktopRoomInvitation = {
   id: string;
   roomId: string;
   roomName: string;
+  roomLocked: boolean;
   inviter: { id: string; username: string; displayName: string };
   createdAt: string;
   expiresAt: string;
@@ -42,19 +43,20 @@ function readInviter(value: unknown): DesktopRoomInvitation['inviter'] | null {
 
 function readInvitation(value: unknown): DesktopRoomInvitation | null {
   if (!isRecord(value) || !hasExactKeys(value, [
-    'id', 'roomId', 'roomName', 'inviter', 'createdAt', 'expiresAt',
+    'id', 'roomId', 'roomName', 'roomLocked', 'inviter', 'createdAt', 'expiresAt',
   ])) return null;
   const inviter = readInviter(value.inviter);
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
     typeof value.roomId !== 'string' || !UUID_PATTERN.test(value.roomId) ||
-    !isValidDesktopRoomName(value.roomName) || !inviter ||
+    !isValidDesktopRoomName(value.roomName) || typeof value.roomLocked !== 'boolean' || !inviter ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.expiresAt)
   ) return null;
   return {
     id: value.id,
     roomId: value.roomId,
     roomName: value.roomName,
+    roomLocked: value.roomLocked,
     inviter,
     createdAt: value.createdAt,
     expiresAt: value.expiresAt,

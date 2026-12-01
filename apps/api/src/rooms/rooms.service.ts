@@ -97,7 +97,7 @@ export class RoomsService {
     return this.database.db.transaction(async (tx) => {
       // Lock room first, matching join/leave mutations and preventing a membership TOCTOU read.
       const [room] = await tx
-        .select({ id: rooms.id })
+        .select({ id: rooms.id, locked: rooms.locked })
         .from(rooms)
         .where(eq(rooms.id, roomId))
         .for('share')
@@ -130,7 +130,7 @@ export class RoomsService {
         .where(eq(roomMembers.roomId, roomId))
         .orderBy(roomMembers.joinedAt, roomMembers.userId);
 
-      return { ...summary, description: metadata?.description ?? '', members };
+      return { ...summary, description: metadata?.description ?? '', locked: room.locked, members };
     });
   }
 

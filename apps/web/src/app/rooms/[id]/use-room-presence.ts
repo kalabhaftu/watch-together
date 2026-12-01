@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import { readRoomPresence, type RoomDetails } from '../../room-contracts';
+import { roomRequest, RoomRequestError } from '../../room-request';
+import type { RoomDetailState } from './use-room-details';
+
+type PresenceState = 'loading' | 'ready' | 'unavailable';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function useRoomPresence(roomId: string, roomState: RoomDetailState, details: RoomDetails | null) {
+  const [memberPresence, setMemberPresence] = useState<Record<string, 'online' | 'offline'>>({});
+  const [memberStatusText, setMemberStatusText] = useState<Record<string, string>>({});
+  const [hiddenPresenceMembers, setHiddenPresenceMembers] = useState<Set<string>>(new Set());
+  const [presenceState, setPresenceState] = useState<PresenceState>('loading');
+
+  useEffect(() => {
+    if (roomState !== 'ready' || !details || !UUID_PATTERN.test(roomId)) return;
+    let disposed = false;
+    let inFlight = false;
+    const refresh = async () => {
+      if (disposed || inFlight || document.visibilityState !== 'visible') return;
+      inFlight = true;
+      try {
+        const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/presence`, 'GET');
+        const members = readRoomPresence(result);
+        if (!members) throw new RoomRequestError('Presence returned an unexpected response.', 502);
+        if (!disposed) {
+          setMemberPresence(Object.fromEntries(members.map((member) => [member.id, member.presence.status])));
+          setMemberStatusText(Object.fromEntries(members.filter((member) => member.statusText).map((member) => [member.id, member.statusText!] as const)));
+          const visibleIds = new Set(members.map((member) => member.id));
+          setHiddenPresenceMembers(new Set(details.members.filter((member) => !visibleIds.has(member.userId)).map((member) => member.userId)));
+          setPresenceState('ready');
+        }
+      } catch {
+        if (!disposed) setPresenceState((current) => current === 'ready' ? current : 'unavailable');
+      } finally {
+        inFlight = false;
+      }
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') void refresh(); };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 30_000);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [details, roomId, roomState]);
+
+  return { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState };
+}

@@ -69,12 +69,15 @@ export class RoomInvitationsService {
     }
     const invite = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
-        .select({ ownerId: rooms.ownerId })
+        .select({ ownerId: rooms.ownerId, locked: rooms.locked })
         .from(rooms)
         .where(eq(rooms.id, roomId))
         .for('update')
         .limit(1);
       if (!room || room.ownerId !== userId) throw new NotFoundException('Room not found.');
+      if (room.locked) {
+        throw new ConflictException({ code: 'ROOM_LOCKED', message: 'Unlock the room before creating invitations.' });
+      }
 
       const now = new Date();
       this.consumeInviteCreation(userId, now.getTime());
@@ -150,7 +153,7 @@ export class RoomInvitationsService {
     return this.database.db.transaction(async (tx) => {
       // Room-first lock order matches invite creation/pruning and member leave.
       const [room] = await tx
-        .select({ id: rooms.id })
+        .select({ id: rooms.id, locked: rooms.locked })
         .from(rooms)
         .where(eq(rooms.id, candidate.roomId))
         .for('update')
@@ -190,6 +193,9 @@ export class RoomInvitationsService {
         invite.uses >= invite.maxUses
       ) {
         throw new NotFoundException('Invite not found or expired.');
+      }
+      if (room.locked) {
+        throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
       }
 
       // Room→invite→user lock order serializes this quota without reversing room/invite locks.

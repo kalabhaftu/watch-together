@@ -71,7 +71,12 @@ fn validate_invitation_list(value: Value) -> Result<Value, ApiError> {
 
 fn validate_invitation(value: &Value) -> Result<(), ApiError> {
     let invitation = value.as_object().ok_or_else(ApiError::response)?;
-    if invitation.len() != 6 {
+    if invitation.len() != 7
+        || invitation
+            .get("roomLocked")
+            .and_then(Value::as_bool)
+            .is_none()
+    {
         return Err(ApiError::response());
     }
     for field in ["id", "roomId"] {

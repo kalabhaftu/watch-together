@@ -39,6 +39,7 @@ export type RoomTargetedInvitationView = {
   id: string;
   roomId: string;
   roomName: string;
+  roomLocked: boolean;
   inviter: { id: string; username: string; displayName: string };
   createdAt: string;
   expiresAt: string;
@@ -70,12 +71,15 @@ export class RoomTargetedInvitationsService {
 
     const invitation = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
-        .select({ id: rooms.id, ownerId: rooms.ownerId, name: rooms.name })
+        .select({ id: rooms.id, ownerId: rooms.ownerId, name: rooms.name, locked: rooms.locked })
         .from(rooms)
         .where(eq(rooms.id, input.roomId))
         .for('update')
         .limit(1);
       if (!room || room.ownerId !== inviterId) throw new NotFoundException('Room not found.');
+      if (room.locked) {
+        throw new ConflictException({ code: 'ROOM_LOCKED', message: 'Unlock the room before creating invitations.' });
+      }
 
       const lockedUsers = await tx
         .select({ id: users.id })
@@ -231,6 +235,7 @@ export class RoomTargetedInvitationsService {
           id: roomTargetedInvitations.id,
           roomId: rooms.id,
           roomName: rooms.name,
+          roomLocked: rooms.locked,
           inviterId: users.id,
           inviterUsername: profiles.username,
           inviterDisplayName: profiles.displayName,
@@ -255,6 +260,7 @@ export class RoomTargetedInvitationsService {
         id: invitation.id,
         roomId: invitation.roomId,
         roomName: invitation.roomName,
+        roomLocked: invitation.roomLocked,
         inviter: {
           id: invitation.inviterId,
           username: invitation.inviterUsername,
@@ -282,7 +288,7 @@ export class RoomTargetedInvitationsService {
       // BlocksService takes the account pair before revoking these rows, so keeping
       // users ahead of this invitation row avoids a user/invitation lock cycle.
       const [roomRow] = await tx
-        .select({ id: rooms.id })
+        .select({ id: rooms.id, locked: rooms.locked })
         .from(rooms)
         .where(eq(rooms.id, candidate.roomId))
         .for('update')
@@ -355,6 +361,9 @@ export class RoomTargetedInvitationsService {
       if (existingMembership) {
         await this.resolve(tx, invitation.id, inviteeId, 'accepted', now);
         return roomSummaryWith(tx, invitation.roomId, existingMembership.role as RoomRole);
+      }
+      if (roomRow.locked) {
+        throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
       }
 
       const [membershipCount] = await tx

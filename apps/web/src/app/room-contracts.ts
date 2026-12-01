@@ -17,7 +17,7 @@ export type RoomMember = {
   joinedAt: string;
 };
 
-export type RoomDetails = { room: RoomSummary & { description: string }; members: RoomMember[] };
+export type RoomDetails = { room: RoomSummary & { description: string; locked: boolean }; members: RoomMember[] };
 
 export type RoomPresenceMember = {
   id: string;
@@ -81,9 +81,9 @@ export function readRoomList(value: unknown): RoomSummary[] | null {
 export function readRoomDetails(value: unknown): RoomDetails | null {
   if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > 500) return null;
   const summary = readRoomSummary(value.room);
-  if (!summary || !isRecord(value.room) || typeof value.room.description !== 'string' ||
+  if (!summary || !isRecord(value.room) || typeof value.room.description !== 'string' || typeof value.room.locked !== 'boolean' ||
     Array.from(value.room.description).length > 500 || /\u0000/u.test(value.room.description)) return null;
-  const room = { ...summary, description: value.room.description };
+  const room = { ...summary, description: value.room.description, locked: value.room.locked };
   const members: RoomMember[] = [];
   for (const entry of value.members) {
     if (!isRecord(entry)) return null;

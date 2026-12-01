@@ -30,7 +30,7 @@ export type RoomMember = {
   joinedAt: string;
 };
 
-export type RoomDetail = RoomSummary & { description: string; members: RoomMember[] };
+export type RoomDetail = RoomSummary & { description: string; locked: boolean; members: RoomMember[] };
 export type Invite = { id: string; expiresAt: string; maxUses: number; uses: number; inviteUrl: string };
 
 export type DesktopAction =
@@ -44,4 +44,5 @@ export type DesktopAction =
   | 'invite'
   | 'leave-room'
   | 'remove-room-member'
+  | 'lock-room'
   | null;

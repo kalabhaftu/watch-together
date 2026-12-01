@@ -41,12 +41,17 @@ export function DesktopRoomInvitations({ onOpenRoom }: { onOpenRoom(roomId: stri
                 <strong>{invitation.roomName}</strong>
                 <small>Invited by {invitation.inviter.displayName} (@{invitation.inviter.username})</small>
                 <small>Expires {formatDate(invitation.expiresAt)}</small>
+                {invitation.roomLocked ? (
+                  <small className="room-invitation-locked-note">
+                    This room is locked. You can accept after the owner unlocks it.
+                  </small>
+                ) : null}
               </span>
               <span className="room-invitation-actions">
                 <button
                   className="primary-button"
                   type="button"
-                  disabled={invitations.action !== null}
+                  disabled={invitations.action !== null || invitation.roomLocked}
                   onClick={() => void invitations.accept(invitation).then((roomId) => { if (roomId) onOpenRoom(roomId); })}
                 >
                   {invitations.action === `${invitation.id}:accept` ? 'Joining…' : 'Accept'}
