@@ -11,8 +11,8 @@ import {
   type PlaybackSnapshot,
   type RoomQueue,
 } from '../../rooms-client';
+import { useRoomPlaybackEvents } from './use-room-playback-events';
 
-type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'paused' | 'fallback';
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 type Command =
   | { command: 'load'; sourceUrl: string; title: string }
@@ -56,27 +56,8 @@ function inferTitle(sourceUrl: string): string {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function serverTimeFromEvent(data: unknown): number | null {
-  if (!isRecord(data) || typeof data.serverTime !== 'string') return null;
-  const parsed = Date.parse(data.serverTime);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 function messageFor(error: unknown, fallback: string): string {
   return error instanceof RoomRequestError ? error.message : fallback;
-}
-
-function readEventData(event: Event): unknown | null {
-  if (!(event instanceof MessageEvent) || typeof event.data !== 'string' || event.data.length > 1024 * 1024) return null;
-  try {
-    return JSON.parse(event.data) as unknown;
-  } catch {
-    return null;
-  }
 }
 
 export function useRoomPlaybackController({ roomId, role }: { roomId: string; role: string }) {
@@ -84,15 +65,13 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   const queueRef = useRef<RoomQueue | null>(null);
   const serverOffsetRef = useRef(0);
   const selectedItemRef = useRef('');
-  const eventSourceRef = useRef<EventSource | null>(null);
   const streamDisabledRef = useRef(false);
-  const openStreamRef = useRef<() => void>(() => {});
+  const refreshRef = useRef<() => void>(() => {});
   const refreshInFlightRef = useRef(false);
   const refreshPendingRef = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [playback, setPlayback] = useState<PlaybackSnapshot | null>(null);
   const [queue, setQueue] = useState<RoomQueue | null>(null);
-  const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [sourceUrlInput, setSourceUrlInput] = useState('');
   const [titleInput, setTitleInput] = useState('');
   const [selectedItemId, setSelectedItemId] = useState('');
@@ -129,6 +108,36 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
       setSelectedItemId(next.items[0]!.id);
     }
   }, []);
+
+  const canOpenEvents = useCallback(() => !streamDisabledRef.current, []);
+  const onPlaybackEvent = useCallback((payload: unknown) => {
+    const parsed = readPlaybackResponse(payload, roomId);
+    if (parsed) acceptPlayback(parsed);
+  }, [acceptPlayback, roomId]);
+  const onQueueEvent = useCallback((payload: unknown) => {
+    const parsed = readRoomQueue(payload, roomId);
+    if (parsed) acceptQueue(parsed);
+  }, [acceptQueue, roomId]);
+  const onHeartbeat = useCallback((serverTime: number | null) => {
+    if (serverTime !== null) serverOffsetRef.current = serverTime - Date.now();
+  }, []);
+  const onAccessRevoked = useCallback(() => {
+    streamDisabledRef.current = true;
+    refreshPendingRef.current = false;
+    setLoadState('no-access');
+    setMessage('Your access to this room has ended.');
+  }, []);
+  const onEventVisible = useCallback(() => { refreshRef.current(); }, []);
+  const { connection, open: openEvents, close: closeEvents } = useRoomPlaybackEvents({
+    roomId,
+    enabled: UUID_PATTERN.test(roomId),
+    canOpen: canOpenEvents,
+    onSnapshot: onPlaybackEvent,
+    onQueue: onQueueEvent,
+    onHeartbeat,
+    onAccessRevoked,
+    onVisible: onEventVisible,
+  });
 
   useEffect(() => { selectedItemRef.current = selectedItemId; }, [selectedItemId]);
 
@@ -167,16 +176,14 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
         if (failure.reason instanceof RoomRequestError && failure.reason.status === 401) {
           streamDisabledRef.current = true;
           refreshPendingRef.current = false;
-          eventSourceRef.current?.close();
-          eventSourceRef.current = null;
+          closeEvents();
           setLoadState('signed-out');
           return;
         }
         if (failure.reason instanceof RoomRequestError && failure.reason.status === 404) {
           streamDisabledRef.current = true;
           refreshPendingRef.current = false;
-          eventSourceRef.current?.close();
-          eventSourceRef.current = null;
+          closeEvents();
           setLoadState('no-access');
           setMessage('Your access to this room has ended.');
           return;
@@ -186,7 +193,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
         return;
       }
       setLoadState('ready');
-      openStreamRef.current();
+      openEvents();
     } finally {
       refreshInFlightRef.current = false;
       if (refreshPendingRef.current && !streamDisabledRef.current) {
@@ -196,7 +203,9 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
         refreshPendingRef.current = false;
       }
     }
-  }, [loadPlayback, loadQueue]);
+  }, [closeEvents, loadPlayback, loadQueue, openEvents]);
+
+  refreshRef.current = () => { void refresh(); };
 
   useEffect(() => {
     if (!UUID_PATTERN.test(roomId)) {
@@ -205,85 +214,14 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
       return;
     }
     void refresh();
-    let disposed = false;
-    let events: EventSource | null = null;
-
-    const closeEvents = () => {
-      const current = eventSourceRef.current;
-      events = null;
-      current?.close();
-      if (eventSourceRef.current === current) eventSourceRef.current = null;
-    };
-
-    const openEvents = () => {
-      if (disposed || streamDisabledRef.current || document.visibilityState !== 'visible' || eventSourceRef.current) return;
-      if (typeof EventSource === 'undefined') {
-        setConnection('fallback');
-        return;
-      }
-      try {
-        events = new EventSource(`/api/rooms/${encodeURIComponent(roomId)}/playback/events`, { withCredentials: true });
-      } catch {
-        setConnection('fallback');
-        return;
-      }
-      eventSourceRef.current = events;
-      const current = events;
-      current.onopen = () => {
-        if (disposed || eventSourceRef.current !== current) return;
-        setConnection('connected');
-      };
-      current.onerror = () => {
-        if (!disposed && eventSourceRef.current === current) setConnection('reconnecting');
-      };
-      current.addEventListener('snapshot', (event) => {
-        const payload = readEventData(event);
-        const parsed = readPlaybackResponse(payload, roomId);
-        if (parsed) acceptPlayback(parsed);
-      });
-      current.addEventListener('queue', (event) => {
-        const parsed = readRoomQueue(readEventData(event), roomId);
-        if (parsed) acceptQueue(parsed);
-      });
-      current.addEventListener('heartbeat', (event) => {
-        const serverTime = serverTimeFromEvent(readEventData(event));
-        if (serverTime !== null) serverOffsetRef.current = serverTime - Date.now();
-      });
-      current.addEventListener('access-revoked', () => {
-        if (eventSourceRef.current !== current) return;
-        streamDisabledRef.current = true;
-        refreshPendingRef.current = false;
-        closeEvents();
-        setLoadState('no-access');
-        setMessage('Your access to this room has ended.');
-      });
-    };
-
-    openStreamRef.current = openEvents;
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        setConnection('connecting');
-        openEvents();
-        if (!streamDisabledRef.current) void refresh();
-      } else {
-        closeEvents();
-        setConnection('paused');
-      }
-    };
-
     openEvents();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible' && !streamDisabledRef.current) void refresh();
     }, 30_000);
-    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      disposed = true;
-      openStreamRef.current = () => {};
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      closeEvents();
     };
-  }, [acceptPlayback, acceptQueue, refresh, roomId]);
+  }, [openEvents, refresh, roomId]);
 
   async function runCommand(command: Command) {
     if (!isOwner || busy) return false;

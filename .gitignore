@@ -8,6 +8,7 @@ coverage/
 .env.*
 !.env.example
 target/
+apps/desktop/src-tauri/gen/
 .dart_tool/
 build/
 local.properties

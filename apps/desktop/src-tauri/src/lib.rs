@@ -17,6 +17,7 @@ mod room_chat;
 mod room_invites;
 mod rooms;
 mod social;
+mod system_tray;
 mod validation;
 mod watch_history;
 mod watchlist;
@@ -320,6 +321,18 @@ fn map_request_error(error: reqwest::Error) -> ApiError {
 pub fn run() {
     tauri::Builder::default()
         .manage(DesktopApiState::default())
+        .setup(|app| {
+            system_tray::install(app)?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             desktop_runtime_info,
             desktop_set_api_url,

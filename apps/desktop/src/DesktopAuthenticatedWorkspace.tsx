@@ -1,6 +1,7 @@
 import type { ComponentProps, FormEvent } from 'react';
-import type { ApiStatus, DesktopAction, DesktopUser } from './desktop-contracts';
+import type { ApiStatus, DesktopAction, DesktopMainView, DesktopUser } from './desktop-contracts';
 import { DesktopAccountSettings } from './DesktopAccountSettings';
+import { DesktopCommandPalette } from './DesktopCommandPalette';
 import { DesktopFriends } from './DesktopFriends';
 import { DesktopNotifications } from './DesktopNotifications';
 import { DesktopNotificationNavItem } from './DesktopNotificationNavItem';
@@ -10,7 +11,7 @@ import { DesktopWatchHistory } from './DesktopWatchHistory';
 import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 
-export type DesktopMainView = 'rooms' | 'friends' | 'notifications' | 'messages' | 'watchlist' | 'history' | 'account';
+export type { DesktopMainView } from './desktop-contracts';
 
 type ApiConnectionSettings = {
   status: ApiStatus;
@@ -57,6 +58,8 @@ export function DesktopAuthenticatedWorkspace({
           <span className="brand-mark" aria-hidden="true">W</span>
           <span>Watch</span>
         </button>
+
+        <DesktopCommandPalette onNavigate={onNavigate} />
 
         <p className="nav-label">Workspace</p>
         <nav className="navigation" aria-label="Workspace">
