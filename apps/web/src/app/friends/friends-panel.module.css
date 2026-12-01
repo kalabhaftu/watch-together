@@ -1,0 +1,280 @@
+.panel {
+  display: grid;
+  gap: 22px;
+}
+
+.addForm {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-background);
+}
+
+.addForm > label {
+  color: var(--watch-color-text-primary);
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.addForm > p {
+  margin: -3px 0 2px;
+  color: var(--watch-color-text-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.addControls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.addControls :global(.button-primary) {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.usernameField {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  padding: 0 11px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-surface);
+  color: var(--watch-color-text-muted);
+}
+
+.usernameField:focus-within {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+
+.usernameField input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--watch-color-text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.usernameField input:focus {
+  outline: 0;
+}
+
+.usernameHint {
+  font-size: 9px;
+}
+
+.section {
+  display: grid;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--watch-color-border);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 570;
+  letter-spacing: -0.035em;
+}
+
+.sectionHeading p {
+  margin: 5px 0 0;
+  color: var(--watch-color-text-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.count {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--watch-color-border);
+  border-radius: 50%;
+  color: var(--watch-color-text-secondary);
+  font-size: 9px;
+}
+
+.search {
+  display: grid;
+  gap: 6px;
+  color: var(--watch-color-text-muted);
+  font-size: 10px;
+}
+
+.search input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-background);
+  color: var(--watch-color-text-primary);
+  font: inherit;
+  font-size: 11px;
+}
+
+.search input:focus {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+
+.friendList {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friendRow {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-background);
+}
+
+.avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.friendCopy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.friendCopy strong,
+.friendCopy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friendCopy strong {
+  color: var(--watch-color-text-primary);
+  font-size: 11px;
+  font-weight: 560;
+}
+
+.friendCopy > span {
+  color: var(--watch-color-text-muted);
+  font-size: 9px;
+}
+
+.friendCopy > .customStatusText {
+  color: var(--watch-color-text-secondary);
+  font-style: italic;
+}
+
+.presence {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--watch-color-text-muted);
+  font-size: 9px;
+}
+
+.presence :global(.badge-dot) {
+  width: 6px;
+  height: 6px;
+}
+
+.presenceOnline {
+  color: var(--watch-color-success);
+}
+
+.presenceOnline :global(.badge-dot) {
+  background: var(--watch-color-success);
+}
+
+.presenceOffline :global(.badge-dot) {
+  background: var(--watch-color-text-muted);
+}
+
+.rowAction {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: transparent;
+  color: var(--watch-color-text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+}
+
+.rowAction:hover:not(:disabled) {
+  background: var(--watch-color-hover);
+  color: var(--watch-color-text-primary);
+}
+
+.rowAction:disabled {
+  cursor: wait;
+  opacity: var(--watch-state-disabled-opacity);
+}
+
+.requestActions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.requestButton {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 9px;
+}
+
+.empty {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  color: var(--watch-color-text-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.feedback {
+  min-height: 16px;
+  margin: -8px 0 0;
+  color: var(--watch-color-text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+}
