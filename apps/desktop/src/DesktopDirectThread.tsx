@@ -1,12 +1,17 @@
 import type { FormEvent, RefObject } from 'react';
 import type { DirectMessage, DirectMessagePeer, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
+import { DesktopDirectMessagePendingList } from './DesktopDirectMessagePendingList';
+import type { DesktopDirectMessageOutboxItem } from './desktop-direct-message-outbox';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
 type DesktopDirectThreadProps = {
   conversation: DirectConversation | null;
   messages: DirectMessage[];
+  pendingMessages: readonly DesktopDirectMessageOutboxItem[];
+  sendingMessageIds: ReadonlySet<string>;
+  outboxMessage: string;
   draft: string;
   feedback: string;
   loadingMessages: boolean;
@@ -25,12 +30,17 @@ type DesktopDirectThreadProps = {
   onJumpToLatest(): void;
   onDraftChange(value: string): void;
   onSend(event: FormEvent<HTMLFormElement>): void;
+  onRetryPending(clientMessageId: string): void;
+  onRemovePending(clientMessageId: string): void;
   onBlock(account: DirectMessagePeer): void;
 };
 
 export function DesktopDirectThread({
   conversation,
   messages,
+  pendingMessages,
+  sendingMessageIds,
+  outboxMessage,
   draft,
   feedback,
   loadingMessages,
@@ -49,6 +59,8 @@ export function DesktopDirectThread({
   onJumpToLatest,
   onDraftChange,
   onSend,
+  onRetryPending,
+  onRemovePending,
   onBlock,
 }: DesktopDirectThreadProps) {
   return (
@@ -79,6 +91,13 @@ export function DesktopDirectThread({
               </article>
             ))}
           </div>
+          <DesktopDirectMessagePendingList
+            items={pendingMessages}
+            sendingIds={sendingMessageIds}
+            storageMessage={outboxMessage}
+            onRetry={onRetryPending}
+            onRemove={onRemovePending}
+          />
           {newMessages ? <button className="text-button desktop-dm-jump" type="button" onClick={onJumpToLatest}>Jump to latest messages</button> : null}
           <form className="desktop-dm-compose" onSubmit={onSend}>
             <label className="sr-only" htmlFor="desktop-direct-message-draft">Message</label>

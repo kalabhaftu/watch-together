@@ -1,0 +1,52 @@
+import type { DesktopDirectMessageOutboxItem } from './desktop-direct-message-outbox';
+
+export function DesktopDirectMessagePendingList({
+  items,
+  sendingIds,
+  storageMessage,
+  onRetry,
+  onRemove,
+}: {
+  items: readonly DesktopDirectMessageOutboxItem[];
+  sendingIds: ReadonlySet<string>;
+  storageMessage: string;
+  onRetry(clientMessageId: string): void | Promise<void>;
+  onRemove(clientMessageId: string): void | Promise<void>;
+}) {
+  if (items.length === 0 && !storageMessage) return null;
+  return (
+    <section className="chat-pending direct-message-pending" aria-label="Pending direct messages">
+      <h4>Pending messages ({items.length})</h4>
+      <p className="field-hint">Stored only on this device until the server confirms delivery.</p>
+      {storageMessage ? <p role="status">{storageMessage}</p> : null}
+      {items.length ? (
+        <ol className="desktop-dm-pending-list">
+          {items.map((item) => (
+            <li key={item.clientMessageId}>
+              <p>{item.content}</p>
+              <div className="desktop-dm-pending-status" role="status">
+                {sendingIds.has(item.clientMessageId)
+                  ? 'Sending…'
+                  : item.state === 'failed'
+                    ? `Needs attention${item.lastError ? ` · ${item.lastError}` : ''}`
+                    : item.lastError
+                      ? `Will retry automatically · ${item.lastError}`
+                      : item.nextAttemptAt > Date.now()
+                        ? 'Waiting to retry automatically'
+                        : 'Waiting to send'}
+              </div>
+              <div className="desktop-dm-pending-actions">
+                {item.state === 'failed' && !sendingIds.has(item.clientMessageId) ? (
+                  <button className="text-button" type="button" onClick={() => void onRetry(item.clientMessageId)}>Retry</button>
+                ) : null}
+                {!sendingIds.has(item.clientMessageId) ? (
+                  <button className="text-button" type="button" onClick={() => void onRemove(item.clientMessageId)}>Remove</button>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </section>
+  );
+}

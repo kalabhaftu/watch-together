@@ -5,11 +5,12 @@ import { useDesktopMessageThread } from './use-desktop-message-thread';
 import { useDesktopMessageWorkspace } from './use-desktop-message-workspace';
 
 /** Composes the direct-message workspace, selected thread, and block actions for the screen. */
-export function useDesktopMessages() {
+export function useDesktopMessages(accountId: string) {
   const [threadFeedback, setThreadFeedback] = useState('');
   const workspace = useDesktopMessageWorkspace(setThreadFeedback);
   const thread = useDesktopMessageThread({
     state: workspace.state,
+    accountId,
     selectedId: workspace.selectedId,
     setConversations: workspace.setConversations,
     threadFeedback,

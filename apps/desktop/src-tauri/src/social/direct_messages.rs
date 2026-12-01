@@ -75,15 +75,23 @@ pub(crate) async fn desktop_direct_message_page(
 pub(crate) async fn desktop_post_direct_message(
     conversation_id: String,
     content: String,
+    client_message_id: String,
+    expected_account_id: String,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&conversation_id)?;
     validate_message_content(&content)?;
+    validate_room_id(&client_message_id)?;
+    validate_room_id(&expected_account_id)?;
     let result = request_json(
         &current_config(&state)?,
         Method::POST,
         &format!("direct-messages/conversations/{conversation_id}/messages"),
-        Some(json!({ "content": content })),
+        Some(json!({
+            "content": content,
+            "clientMessageId": client_message_id,
+            "expectedAccountId": expected_account_id,
+        })),
     )
     .await?;
     let object = result.as_object().ok_or_else(ApiError::response)?;

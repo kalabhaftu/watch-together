@@ -164,7 +164,7 @@ export function DesktopAuthenticatedWorkspace({
               <div className="section-heading">
                 <div><p className="eyebrow">Stay in touch</p><h1 id="messages-title" className="section-title">Messages</h1></div>
               </div>
-              <DesktopMessages />
+              <DesktopMessages accountId={user.id} />
             </section>
           ) : view === 'account' ? (
             <section aria-labelledby="account-title">

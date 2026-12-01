@@ -2,8 +2,8 @@ import { DesktopDirectThread } from './DesktopDirectThread';
 import { DesktopMessageSidebar } from './DesktopMessageSidebar';
 import { useDesktopMessages } from './useDesktopMessages';
 
-export function DesktopMessages() {
-  const messages = useDesktopMessages();
+export function DesktopMessages({ accountId }: { accountId: string }) {
+  const messages = useDesktopMessages(accountId);
 
   if (messages.state === 'loading') {
     return <p className="loading-inline" role="status">Loading friends and conversations…</p>;
@@ -45,6 +45,9 @@ export function DesktopMessages() {
       <DesktopDirectThread
         conversation={messages.selectedConversation}
         messages={messages.messages}
+        pendingMessages={messages.pendingMessages}
+        sendingMessageIds={messages.sendingMessageIds}
+        outboxMessage={messages.outboxMessage}
         draft={messages.draft}
         feedback={messages.threadFeedback}
         loadingMessages={messages.loadingMessages}
@@ -67,6 +70,8 @@ export function DesktopMessages() {
         }}
         onDraftChange={(value) => messages.setDraft(Array.from(value).slice(0, 2_000).join(''))}
         onSend={(event) => void messages.sendMessage(event)}
+        onRetryPending={(messageId) => void messages.retryPendingMessage(messageId)}
+        onRemovePending={(messageId) => void messages.removePendingMessage(messageId)}
         onBlock={(account) => void messages.blockAccount(account)}
       />
     </div>
