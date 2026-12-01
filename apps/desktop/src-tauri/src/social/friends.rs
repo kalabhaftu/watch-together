@@ -4,7 +4,10 @@ use tauri::State;
 
 use super::validate_profile_summary;
 use crate::rooms::validate_room_id;
-use crate::{current_config, request_json, valid_utc_timestamp, ApiError, DesktopApiState};
+use crate::{
+    current_config, request_json, request_no_content, valid_utc_timestamp, ApiError,
+    DesktopApiState,
+};
 
 #[tauri::command(rename_all = "camelCase")]
 pub(crate) async fn desktop_list_friends(
@@ -12,6 +15,104 @@ pub(crate) async fn desktop_list_friends(
 ) -> Result<Value, ApiError> {
     let result = request_json(&current_config(&state)?, Method::GET, "friends", None).await?;
     validate_friend_list(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn desktop_send_friend_request(
+    username: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_username(&username)?;
+    let result = request_json(
+        &current_config(&state)?,
+        Method::POST,
+        "friends/requests",
+        Some(json!({ "username": username })),
+    )
+    .await?;
+    validate_friend_request_response(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn desktop_accept_friend_request(
+    request_id: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_identifier(&request_id)?;
+    let result = request_json(
+        &current_config(&state)?,
+        Method::POST,
+        &format!(
+            "friends/requests/{}/accept",
+            request_id.to_ascii_lowercase()
+        ),
+        None,
+    )
+    .await?;
+    validate_accept_friend_response(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn desktop_remove_friend_request(
+    request_id: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<(), ApiError> {
+    validate_identifier(&request_id)?;
+    request_no_content(
+        &current_config(&state)?,
+        Method::DELETE,
+        &format!("friends/requests/{}", request_id.to_ascii_lowercase()),
+    )
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(crate) async fn desktop_remove_friend(
+    friend_id: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<(), ApiError> {
+    validate_identifier(&friend_id)?;
+    request_no_content(
+        &current_config(&state)?,
+        Method::DELETE,
+        &format!("friends/{}", friend_id.to_ascii_lowercase()),
+    )
+    .await
+}
+
+fn validate_username(username: &str) -> Result<(), ApiError> {
+    if !(3..=24).contains(&username.len())
+        || !username
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    {
+        return Err(ApiError::validation(
+            "Username must be 3 to 24 ASCII letters, numbers, or underscores.",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_identifier(value: &str) -> Result<(), ApiError> {
+    validate_room_id(value).map_err(|_| ApiError::validation("Friend identifier is invalid."))
+}
+
+fn validate_friend_request_response(value: Value) -> Result<Value, ApiError> {
+    let object = value.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 1 {
+        return Err(ApiError::response());
+    }
+    validate_friend_request(object.get("request").ok_or_else(ApiError::response)?)?;
+    Ok(value)
+}
+
+fn validate_accept_friend_response(value: Value) -> Result<Value, ApiError> {
+    let object = value.as_object().ok_or_else(ApiError::response)?;
+    if object.len() != 1 {
+        return Err(ApiError::response());
+    }
+    validate_profile_summary(object.get("friend").ok_or_else(ApiError::response)?)?;
+    Ok(value)
 }
 
 fn validate_friend_list(value: Value) -> Result<Value, ApiError> {

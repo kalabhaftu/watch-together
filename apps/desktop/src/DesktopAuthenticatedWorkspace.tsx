@@ -1,13 +1,14 @@
 import type { ComponentProps, FormEvent } from 'react';
 import type { ApiStatus, DesktopAction, DesktopUser } from './desktop-contracts';
 import { DesktopAccountSettings } from './DesktopAccountSettings';
+import { DesktopFriends } from './DesktopFriends';
 import { DesktopMessages } from './DesktopMessages';
 import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
 import { DesktopWatchHistory } from './DesktopWatchHistory';
 import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 
-export type DesktopMainView = 'rooms' | 'messages' | 'watchlist' | 'history' | 'account';
+export type DesktopMainView = 'rooms' | 'friends' | 'messages' | 'watchlist' | 'history' | 'account';
 
 type ApiConnectionSettings = {
   status: ApiStatus;
@@ -59,6 +60,9 @@ export function DesktopAuthenticatedWorkspace({
         <nav className="navigation" aria-label="Workspace">
           <button aria-current={view === 'rooms' ? 'page' : undefined} className={`nav-item${view === 'rooms' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('rooms')} type="button">
             <span className="nav-indicator" aria-hidden="true" />Rooms
+          </button>
+          <button aria-current={view === 'friends' ? 'page' : undefined} className={`nav-item${view === 'friends' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('friends')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Friends
           </button>
           <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('watchlist')} type="button">
             <span className="nav-indicator" aria-hidden="true" />My watchlist
@@ -116,7 +120,14 @@ export function DesktopAuthenticatedWorkspace({
           {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
           {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
 
-          {view === 'watchlist' ? (
+          {view === 'friends' ? (
+            <section aria-labelledby="friends-page-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Your social circle</p><h1 id="friends-page-title" className="section-title">Friends</h1></div>
+              </div>
+              <DesktopFriends />
+            </section>
+          ) : view === 'watchlist' ? (
             <section aria-labelledby="personal-watchlist-page-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Your saved media</p><h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1></div>

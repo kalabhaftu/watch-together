@@ -261,6 +261,31 @@ pub(crate) async fn request_empty(
     }
 }
 
+pub(crate) async fn request_no_content(
+    config: &ApiConfig,
+    method: Method,
+    path: &str,
+) -> Result<(), ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .request(method, url)
+        .header(reqwest::header::ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    if response.status() == StatusCode::NO_CONTENT {
+        Ok(())
+    } else if !response.status().is_success() {
+        Err(ApiError::http(response.status()))
+    } else {
+        Err(ApiError::response())
+    }
+}
+
 async fn read_json_bounded(mut response: reqwest::Response) -> Result<Value, ApiError> {
     if response
         .content_length()
@@ -329,6 +354,10 @@ pub fn run() {
             rooms::desktop_room_messages,
             rooms::desktop_post_room_message,
             social::friends::desktop_list_friends,
+            social::friends::desktop_send_friend_request,
+            social::friends::desktop_accept_friend_request,
+            social::friends::desktop_remove_friend_request,
+            social::friends::desktop_remove_friend,
             social::blocks::desktop_list_blocks,
             social::blocks::desktop_create_block,
             social::blocks::desktop_remove_block,
