@@ -1,0 +1,83 @@
+import { BadRequestException } from '@nestjs/common';
+import type { PlaybackCommand } from './playback-contracts.js';
+
+type JsonObject = Record<string, unknown>;
+
+function asObject(value: unknown): JsonObject {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new BadRequestException('A JSON object is required.');
+  }
+  return value as JsonObject;
+}
+
+function stringField(body: JsonObject, field: string, maximumBytes: number, optional = false): string | undefined {
+  const value = body[field];
+  if (value === undefined && optional) return undefined;
+  if (typeof value !== 'string' || value.length === 0 || Buffer.byteLength(value, 'utf8') > maximumBytes) {
+    throw new BadRequestException(`${field} is required and must not exceed ${maximumBytes} UTF-8 bytes.`);
+  }
+  return value;
+}
+
+export function parsePlaybackCommand(value: unknown): PlaybackCommand {
+  const body = asObject(value);
+  const revision = body.expectedRevision;
+  if (!Number.isSafeInteger(revision) || (revision as number) < 0) {
+    throw new BadRequestException('expectedRevision must be a non-negative integer.');
+  }
+  const command = body.command;
+  switch (command) {
+    case 'load':
+      return {
+        expectedRevision: revision as number,
+        command,
+        sourceUrl: stringField(body, 'sourceUrl', 2_048)!,
+        title: stringField(body, 'title', 480)!,
+      };
+    case 'play':
+    case 'pause':
+      return { expectedRevision: revision as number, command };
+    case 'seek':
+      if (!Number.isSafeInteger(body.positionMs)) {
+        throw new BadRequestException('positionMs must be a finite integer.');
+      }
+      return { expectedRevision: revision as number, command, positionMs: body.positionMs as number };
+    case 'rate':
+      if (typeof body.playbackRate !== 'number' || !Number.isFinite(body.playbackRate)) {
+        throw new BadRequestException('playbackRate must be a finite number.');
+      }
+      return { expectedRevision: revision as number, command, playbackRate: body.playbackRate };
+    case 'loop':
+      if (typeof body.loop !== 'boolean') throw new BadRequestException('loop must be a boolean.');
+      return { expectedRevision: revision as number, command, loop: body.loop };
+    default:
+      throw new BadRequestException('Playback command is invalid.');
+  }
+}
+
+export function expectedRevision(value: unknown): number {
+  const body = asObject(value);
+  if (!Number.isSafeInteger(body.expectedRevision) || (body.expectedRevision as number) < 0) {
+    throw new BadRequestException('expectedRevision must be a non-negative integer.');
+  }
+  return body.expectedRevision as number;
+}
+
+export function queueAddInput(value: unknown): { sourceUrl: string; title?: string } {
+  const body = asObject(value);
+  return {
+    sourceUrl: stringField(body, 'sourceUrl', 2_048)!,
+    title: stringField(body, 'title', 480, true),
+  };
+}
+
+export function queueMoveInput(value: unknown): { direction: 'up' | 'down'; expectedRevision: number } {
+  const body = asObject(value);
+  if (body.direction !== 'up' && body.direction !== 'down') {
+    throw new BadRequestException('direction must be up or down.');
+  }
+  return {
+    direction: body.direction,
+    expectedRevision: expectedRevision(body),
+  };
+}

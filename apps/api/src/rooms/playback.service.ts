@@ -1,22 +1,17 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
-import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
-import { roomMembers, roomPlayback, roomQueueItems, rooms } from '../database/schema.js';
-import type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
+import { asc, eq } from 'drizzle-orm';
+import { DatabaseService } from '../database/database.service.js';
+import { roomPlayback, roomQueueItems } from '../database/schema.js';
+import type { PlaybackCommand } from './playback-contracts.js';
 import { RoomEventHub } from './room-event-hub.js';
 import {
   MAX_PLAYBACK_RATE,
   MAX_POSITION_MS,
-  MAX_QUEUE_LENGTH,
-  MAX_REVISION,
   MIN_PLAYBACK_RATE,
-  assertExpectedQueueRevision,
   assertExpectedRevision,
   cleanTitle,
   isTmdbCatalogPageUrl,
@@ -24,79 +19,11 @@ import {
   validateRevision,
   validatePlayableSourceUrl,
 } from './playback-validation.js';
+import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
+import { playbackView, readPlayback } from './playback-query.js';
+import { readQueueState } from './room-queue-data.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
-
-type RoomLock = { id: string; ownerId: string; queueRevision: number };
-
-function playbackView(row: typeof roomPlayback.$inferSelect): PlaybackSnapshot {
-  return {
-    roomId: row.roomId,
-    revision: row.revision,
-    sourceUrl: row.sourceUrl,
-    title: row.title,
-    positionMs: row.positionMs,
-    isPlaying: row.isPlaying,
-    playbackRate: row.playbackRate,
-    loop: row.loop,
-    currentQueueItemId: row.currentQueueItemId,
-    updatedAt: row.updatedAt,
-  };
-}
-
-function queueItemView(row: typeof roomQueueItems.$inferSelect): QueueItemView {
-  return {
-    id: row.id,
-    roomId: row.roomId,
-    sourceUrl: row.sourceUrl,
-    title: row.title,
-    position: row.position,
-    addedAt: row.addedAt,
-    addedByUserId: row.addedByUserId,
-  };
-}
-
-async function readPlayback(
-  query: Pick<ApplicationDatabase, 'select'>,
-  roomId: string,
-): Promise<PlaybackSnapshot | null> {
-  const [row] = await query.select().from(roomPlayback).where(eq(roomPlayback.roomId, roomId)).limit(1);
-  return row ? playbackView(row) : null;
-}
-
-async function readQueueState(
-  query: Pick<ApplicationDatabase, 'select'>,
-  roomId: string,
-  queueRevision: number,
-): Promise<QueueState> {
-  const rows = await query
-    .select()
-    .from(roomQueueItems)
-    .where(eq(roomQueueItems.roomId, roomId))
-    .orderBy(asc(roomQueueItems.position));
-  const playback = await readPlayback(query, roomId);
-  return {
-    items: rows.map(queueItemView),
-    revision: queueRevision,
-    currentQueueItemId: playback?.currentQueueItemId ?? null,
-  };
-}
-
-async function reorderQueue(
-  query: Pick<ApplicationDatabase, 'execute'>,
-  roomId: string,
-  itemIds: string[],
-): Promise<void> {
-  if (itemIds.length === 0) return;
-  // Shift to a disjoint range first, then assign contiguous positions without unique-index collisions.
-  await query.execute(sql`UPDATE room_queue_items SET position = position + 1000 WHERE room_id = ${roomId}`);
-  const cases = itemIds.map((id, position) => sql`WHEN ${id}::uuid THEN ${position}`);
-  await query.execute(sql`
-    UPDATE room_queue_items
-    SET position = CASE id ${sql.join(cases, sql` `)} END
-    WHERE room_id = ${roomId}
-  `);
-}
 
 @Injectable()
 export class PlaybackService {
@@ -107,21 +34,14 @@ export class PlaybackService {
 
   async getPlayback(roomId: string, userId: string) {
     return this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'share');
+      const room = await lockRoomForPlayback(tx, roomId, userId, 'share');
       return { playback: await readPlayback(tx, room.id), serverTime: new Date() };
-    });
-  }
-
-  async getQueue(roomId: string, userId: string): Promise<QueueState> {
-    return this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'share');
-      return readQueueState(tx, room.id, room.queueRevision);
     });
   }
 
   async streamState(roomId: string, userId: string) {
     return this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'share');
+      const room = await lockRoomForPlayback(tx, roomId, userId, 'share');
       return {
         ...await readQueueState(tx, room.id, room.queueRevision),
         playback: await readPlayback(tx, room.id),
@@ -132,7 +52,7 @@ export class PlaybackService {
 
   async revalidateMembership(roomId: string, userId: string): Promise<void> {
     await this.database.db.transaction(async (tx) => {
-      await this.roomAccess(tx, roomId, userId, 'share');
+      await lockRoomForPlayback(tx, roomId, userId, 'share');
     });
   }
 
@@ -151,8 +71,8 @@ export class PlaybackService {
     }
 
     const playback = await this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'update');
-      this.assertOwner(room, userId);
+      const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
+      assertPlaybackOwner(room, userId);
       const current = await readPlayback(tx, roomId);
       assertExpectedRevision(command.expectedRevision, current?.revision ?? 0);
 
@@ -214,121 +134,11 @@ export class PlaybackService {
     return { playback, serverTime };
   }
 
-  async addQueueItem(roomId: string, userId: string, sourceUrlValue: string, titleValue?: string) {
-    const url = new URL(validatePlayableSourceUrl(sourceUrlValue));
-    const title = cleanTitle(titleValue, url);
-    const result = await this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'update');
-      this.assertOwner(room, userId);
-      const [count] = await tx
-        .select({ value: sql<number>`count(*)::int` })
-        .from(roomQueueItems)
-        .where(eq(roomQueueItems.roomId, roomId));
-      if ((count?.value ?? 0) >= MAX_QUEUE_LENGTH) {
-        throw new ConflictException({ code: 'QUEUE_LIMIT_REACHED', message: 'The room queue is full.' });
-      }
-
-      const [row] = await tx
-        .insert(roomQueueItems)
-        .values({ roomId, sourceUrl: url.toString(), title, position: count?.value ?? 0, addedByUserId: userId })
-        .returning();
-      if (!row) throw new Error('Queue insertion did not return an item');
-      const revision = await this.bumpQueueRevision(tx, room);
-      const queue = await readQueueState(tx, roomId, revision);
-      return { item: queueItemView(row), queue };
-    });
-
-    this.events.publishQueue(roomId, result.queue);
-    return { item: result.item, revision: result.queue.revision };
-  }
-
-  async removeQueueItem(roomId: string, userId: string, itemId: string, expectedQueueRevision: number): Promise<QueueState> {
-    validateRevision(expectedQueueRevision);
-    const result = await this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'update');
-      this.assertOwner(room, userId);
-      assertExpectedQueueRevision(expectedQueueRevision, room.queueRevision);
-      const [item] = await tx
-        .select({ id: roomQueueItems.id })
-        .from(roomQueueItems)
-        .where(and(eq(roomQueueItems.id, itemId), eq(roomQueueItems.roomId, roomId)))
-        .limit(1);
-      if (!item) throw new NotFoundException('Queue item not found.');
-
-      const [currentPlayback] = await tx
-        .select()
-        .from(roomPlayback)
-        .where(eq(roomPlayback.roomId, roomId))
-        .limit(1);
-      let playback: PlaybackSnapshot | null = currentPlayback ? playbackView(currentPlayback) : null;
-      if (playback?.currentQueueItemId === itemId) {
-        const revision = nextRevision(playback.revision);
-        const [row] = await tx
-          .update(roomPlayback)
-          .set({ currentQueueItemId: null, revision, updatedAt: new Date() })
-          .where(eq(roomPlayback.roomId, roomId))
-          .returning();
-        if (!row) throw new Error('Playback update did not return a snapshot');
-        playback = playbackView(row);
-      }
-
-      await tx.delete(roomQueueItems).where(eq(roomQueueItems.id, itemId));
-      const remaining = await tx
-        .select({ id: roomQueueItems.id })
-        .from(roomQueueItems)
-        .where(eq(roomQueueItems.roomId, roomId))
-        .orderBy(asc(roomQueueItems.position));
-      await reorderQueue(tx, roomId, remaining.map((row) => row.id));
-      const revision = await this.bumpQueueRevision(tx, room);
-      const queue = await readQueueState(tx, roomId, revision);
-      return { queue, playback };
-    });
-
-    this.events.publishQueue(roomId, result.queue);
-    if (result.playback) this.events.publishSnapshot(roomId, result.playback, new Date());
-    return result.queue;
-  }
-
-  async moveQueueItem(
-    roomId: string,
-    userId: string,
-    itemId: string,
-    direction: 'up' | 'down',
-    expectedQueueRevision: number,
-  ): Promise<QueueState> {
-    validateRevision(expectedQueueRevision);
-    const result = await this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'update');
-      this.assertOwner(room, userId);
-      assertExpectedQueueRevision(expectedQueueRevision, room.queueRevision);
-      const items = await tx
-        .select({ id: roomQueueItems.id })
-        .from(roomQueueItems)
-        .where(eq(roomQueueItems.roomId, roomId))
-        .orderBy(asc(roomQueueItems.position));
-      const itemIds = items.map((row) => row.id);
-      const index = itemIds.indexOf(itemId);
-      if (index < 0) throw new NotFoundException('Queue item not found.');
-      const target = index + (direction === 'up' ? -1 : 1);
-      if (target < 0 || target >= itemIds.length) {
-        return { queue: await readQueueState(tx, roomId, room.queueRevision), changed: false };
-      }
-
-      [itemIds[index], itemIds[target]] = [itemIds[target]!, itemIds[index]!];
-      await reorderQueue(tx, roomId, itemIds);
-      const revision = await this.bumpQueueRevision(tx, room);
-      return { queue: await readQueueState(tx, roomId, revision), changed: true };
-    });
-
-    if (result.changed) this.events.publishQueue(roomId, result.queue);
-    return result.queue;
-  }
-
   async nextQueueItem(roomId: string, userId: string, expectedRevision: number) {
     validateRevision(expectedRevision);
     const playback = await this.database.db.transaction(async (tx) => {
-      const room = await this.roomAccess(tx, roomId, userId, 'update');
-      this.assertOwner(room, userId);
+      const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
+      assertPlaybackOwner(room, userId);
       const current = await readPlayback(tx, roomId);
       assertExpectedRevision(expectedRevision, current?.revision ?? 0);
       const items = await tx
@@ -375,43 +185,5 @@ export class PlaybackService {
     const serverTime = new Date();
     this.events.publishSnapshot(roomId, playback, serverTime);
     return { playback, serverTime };
-  }
-
-  private async roomAccess(
-    query: Pick<ApplicationDatabase, 'select'>,
-    roomId: string,
-    userId: string,
-    lock: 'share' | 'update',
-  ): Promise<RoomLock> {
-    const [room] = await query
-      .select({ id: rooms.id, ownerId: rooms.ownerId, queueRevision: rooms.queueRevision })
-      .from(rooms)
-      .where(eq(rooms.id, roomId))
-      .for(lock)
-      .limit(1);
-    if (!room) throw new NotFoundException('Room not found.');
-
-    const [membership] = await query
-      .select({ userId: roomMembers.userId })
-      .from(roomMembers)
-      .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
-      .limit(1);
-    if (!membership) throw new NotFoundException('Room not found.');
-    return room;
-  }
-
-  private assertOwner(room: RoomLock, userId: string): void {
-    if (room.ownerId !== userId) {
-      throw new ForbiddenException('Only the room owner can control playback.');
-    }
-  }
-
-  private async bumpQueueRevision(tx: Pick<ApplicationDatabase, 'update'>, room: RoomLock): Promise<number> {
-    if (room.queueRevision >= MAX_REVISION) {
-      throw new ConflictException({ code: 'QUEUE_REVISION_LIMIT_REACHED', message: 'This room needs a new queue.' });
-    }
-    const next = room.queueRevision + 1;
-    await tx.update(rooms).set({ queueRevision: next, updatedAt: new Date() }).where(eq(rooms.id, room.id));
-    return next;
   }
 }

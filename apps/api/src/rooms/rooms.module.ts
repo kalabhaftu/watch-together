@@ -3,6 +3,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import { PlaybackController } from './playback.controller.js';
 import { PlaybackEventsController } from './playback-events.controller.js';
 import { PlaybackService } from './playback.service.js';
+import { RoomQueueController } from './room-queue.controller.js';
+import { RoomQueueService } from './room-queue.service.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { RoomActivityController } from './room-activity.controller.js';
 import { RoomActivityService } from './room-activity.service.js';
@@ -51,6 +53,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomActivityController,
     RoomFavoritesController,
     PlaybackController,
+    RoomQueueController,
     PlaybackEventsController,
     WatchlistController,
   ],
@@ -70,6 +73,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomMembersService,
     RoomLockService,
     PlaybackService,
+    RoomQueueService,
     RoomEventHub,
     WatchlistService,
   ],
