@@ -18,12 +18,14 @@ import {
 } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { recordRoomActivity } from './room-activity-writer.js';
+import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 
 @Injectable()
 export class RoomMembersService {
   constructor(
     private readonly database: DatabaseService,
     private readonly events: RoomEventHub,
+    private readonly liveKitParticipants: RoomLiveKitParticipantService,
   ) {}
 
   async remove(roomId: string, ownerId: string, memberId: string): Promise<void> {
@@ -57,6 +59,7 @@ export class RoomMembersService {
         .select({ role: roomMembers.role })
         .from(roomMembers)
         .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, memberId)))
+        .for('update')
         .limit(1);
       if (!target) throw new NotFoundException('Room member not found.');
       if (target.role === 'owner') {
@@ -65,6 +68,8 @@ export class RoomMembersService {
           message: 'The room owner cannot be removed.',
         });
       }
+
+      await this.liveKitParticipants.disconnectMember(roomId, memberId);
 
       await tx
         .delete(roomMembers)

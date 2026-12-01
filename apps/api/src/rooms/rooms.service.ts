@@ -12,6 +12,7 @@ import { RoomEventHub } from './room-event-hub.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
+import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 
 export type { RoomRole, RoomSummary } from './room-summary.js';
 
@@ -32,6 +33,7 @@ export class RoomsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly events: RoomEventHub,
+    private readonly liveKitParticipants: RoomLiveKitParticipantService,
   ) {}
 
   async listForUser(userId: string): Promise<RoomSummary[]> {
@@ -157,6 +159,7 @@ export class RoomsService {
         .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
         .returning({ userId: roomMembers.userId });
       if (!membership) throw new NotFoundException('Room not found.');
+      await this.liveKitParticipants.disconnectMember(roomId, userId);
       await deleteRoomMentionNotification(tx, userId, roomId);
       await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));
       await recordRoomActivity(tx, { roomId, type: 'member_left', actorId: userId });
