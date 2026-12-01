@@ -99,6 +99,13 @@
       "when": 1796081050891,
       "tag": "0013_lean_magneto",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796083332380,
+      "tag": "0014_loose_wasp",
+      "breakpoints": true
     }
   ]
 }

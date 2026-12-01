@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { authChallenges, sessions, users } from '../database/schema.js';
+import { authChallenges, authEmailOutbox, sessions, users } from '../database/schema.js';
 import {
   createOpaqueToken,
   hashOpaqueToken,
@@ -14,6 +14,8 @@ import {
 } from './crypto.js';
 import { EmailDeliveryService, type EmailDelivery } from './email-delivery.service.js';
 import { emailRateLimitKey, normalizeEmail, validatePassword } from './auth-validation.js';
+import { encryptEmailToken } from './email-outbox-crypto.js';
+import { withPublicEmailResponseTiming } from './email-response-timing.js';
 import { AuthRateLimiter } from './rate-limiter.js';
 
 const RESET_CHALLENGE_LIFETIME_MS = 30 * 60 * 1_000;
@@ -31,6 +33,7 @@ export class PasswordResetService {
   ) {}
 
   async requestPasswordReset(emailValue: string, clientAddress: string): Promise<PasswordResetRequestResult> {
+    const startedAt = Date.now();
     this.rateLimiter.consume('password-reset-request-ip', clientAddress, 30, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(emailValue);
@@ -43,12 +46,13 @@ export class PasswordResetService {
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
-    if (!account) return { message: GENERIC_RESET_MESSAGE };
+    if (!account) return withPublicEmailResponseTiming(startedAt, { message: GENERIC_RESET_MESSAGE });
 
     const rawToken = createOpaqueToken();
     const tokenHash = hashOpaqueToken(rawToken);
+    const encryptedToken = delivery.kind === 'resend' ? encryptEmailToken(rawToken) : null;
     const createdAt = new Date();
-    const emailAddress = await this.database.db.transaction(async (tx) => {
+    const active = await this.database.db.transaction(async (tx) => {
       // Reset issuance and consumption both lock the account before its challenge rows.
       const [lockedUser] = await tx
         .select({ id: users.id, email: users.email })
@@ -56,7 +60,7 @@ export class PasswordResetService {
         .where(eq(users.id, account.id))
         .for('update')
         .limit(1);
-      if (!lockedUser) return null;
+      if (!lockedUser) return false;
 
       await tx
         .update(authChallenges)
@@ -74,17 +78,23 @@ export class PasswordResetService {
         tokenHash,
         expiresAt: new Date(createdAt.getTime() + RESET_CHALLENGE_LIFETIME_MS),
       });
-      return lockedUser.email;
+      if (encryptedToken) {
+        await tx.insert(authEmailOutbox).values({
+          userId: lockedUser.id,
+          purpose: 'reset_password',
+          ...encryptedToken,
+        });
+      }
+      return true;
     });
-    if (!emailAddress) return { message: GENERIC_RESET_MESSAGE };
+    if (!active) return withPublicEmailResponseTiming(startedAt, { message: GENERIC_RESET_MESSAGE });
 
     const resetUrl = new URL('/reset-password', delivery.webUrl);
     resetUrl.hash = `token=${rawToken}`;
     if (delivery.kind === 'development-link') {
-      return { message: GENERIC_RESET_MESSAGE, resetUrl: resetUrl.toString() };
+      return withPublicEmailResponseTiming(startedAt, { message: GENERIC_RESET_MESSAGE, resetUrl: resetUrl.toString() });
     }
-    await this.emailDelivery.sendPasswordResetEmail(emailAddress, resetUrl, delivery);
-    return { message: GENERIC_RESET_MESSAGE };
+    return withPublicEmailResponseTiming(startedAt, { message: GENERIC_RESET_MESSAGE });
   }
 
   async resetPassword(token: string, password: string, clientAddress: string): Promise<{ message: string }> {

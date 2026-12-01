@@ -1,4 +1,5 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { EmailOutboxKeyError, validateEmailOutboxKey } from './email-outbox-crypto.js';
 
 export type EmailDelivery =
   | { kind: 'resend'; apiKey: string; from: string; webUrl: URL }
@@ -43,19 +44,29 @@ export class EmailDeliveryService {
     const from = process.env.EMAIL_FROM?.trim();
     const webUrl = canonicalWebUrl(process.env.WEB_URL);
 
-    if (apiKey && from && webUrl) return { kind: 'resend', apiKey, from, webUrl };
+    if (apiKey && from && webUrl) {
+      try {
+        validateEmailOutboxKey();
+      } catch (error) {
+        if (error instanceof EmailOutboxKeyError) {
+          throw new ServiceUnavailableException('Account email delivery is temporarily unavailable.');
+        }
+        throw error;
+      }
+      return { kind: 'resend', apiKey, from, webUrl };
+    }
     if (process.env.NODE_ENV === 'development' && process.env.AUTH_DEV_EMAIL_LINKS === 'true' && webUrl) {
       return { kind: 'development-link', webUrl };
     }
-    throw new ServiceUnavailableException('Email verification is not configured.');
+    throw new ServiceUnavailableException('Account email delivery is not configured.');
   }
 
   async sendVerificationEmail(
     email: string,
     verificationUrl: URL,
     delivery: Extract<EmailDelivery, { kind: 'resend' }>,
-  ): Promise<void> {
-    await this.sendLinkEmail(
+  ): Promise<boolean> {
+    return this.sendLinkEmail(
       email,
       'Verify your Watch account',
       'Use this link to verify your email address:',
@@ -69,8 +80,8 @@ export class EmailDeliveryService {
     email: string,
     resetUrl: URL,
     delivery: Extract<EmailDelivery, { kind: 'resend' }>,
-  ): Promise<void> {
-    await this.sendLinkEmail(
+  ): Promise<boolean> {
+    return this.sendLinkEmail(
       email,
       'Reset your Watch account password',
       'Use this link to choose a new password:',
@@ -87,7 +98,7 @@ export class EmailDeliveryService {
     linkLabel: string,
     linkUrl: URL,
     delivery: Extract<EmailDelivery, { kind: 'resend' }>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -108,14 +119,17 @@ export class EmailDeliveryService {
         const status = response.status;
         await response.body?.cancel().catch(() => undefined);
         this.logger.warn(`Account email delivery failed (HTTP ${status}).`);
+        return false;
       } else {
         await response.body?.cancel().catch(() => undefined);
+        return true;
       }
     } catch (error) {
       const failure = safeEmailFailure(error);
       this.logger.warn(
         `Account email delivery failed${failure.status ? ` (HTTP ${failure.status})` : ''}.`,
       );
+      return false;
     }
   }
 }

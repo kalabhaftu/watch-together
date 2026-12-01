@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { authChallenges, profiles, sessions, users } from '../database/schema.js';
+import { authChallenges, authEmailOutbox, profiles, sessions, users } from '../database/schema.js';
 import {
   createOpaqueToken,
   hashOpaqueToken,
@@ -19,6 +19,8 @@ import { EmailDeliveryService, type EmailDelivery } from './email-delivery.servi
 import { normalizeDisplayName, normalizeUsername } from './profile-validation.js';
 import { AuthRateLimiter } from './rate-limiter.js';
 import { emailRateLimitKey, normalizeEmail, validatePassword } from './auth-validation.js';
+import { encryptEmailToken } from './email-outbox-crypto.js';
+import { withPublicEmailResponseTiming } from './email-response-timing.js';
 
 const EMAIL_CHALLENGE_LIFETIME_MS = 30 * 60 * 1_000;
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1_000;
@@ -71,6 +73,7 @@ export class AuthService {
   ) {}
 
   async register(input: RegistrationInput, clientAddress: string): Promise<{ message: string; verificationUrl?: string }> {
+    const startedAt = Date.now();
     this.rateLimiter.consume('register-ip', clientAddress, 100, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(input.email);
@@ -95,12 +98,12 @@ export class AuthService {
 
     if (existing) {
       if (!existing.emailVerifiedAt) {
-        const verification = await this.issueVerification(existing.id, email, delivery);
-        return verification?.verificationUrl
+        const verification = await this.issueVerification(existing.id, delivery);
+        return withPublicEmailResponseTiming(startedAt, verification?.verificationUrl
           ? { message: GENERIC_REGISTRATION_MESSAGE, verificationUrl: verification.verificationUrl }
-          : { message: GENERIC_REGISTRATION_MESSAGE };
+          : { message: GENERIC_REGISTRATION_MESSAGE });
       }
-      return { message: GENERIC_REGISTRATION_MESSAGE };
+      return withPublicEmailResponseTiming(startedAt, { message: GENERIC_REGISTRATION_MESSAGE });
     }
 
     let createdUserId: string;
@@ -118,7 +121,7 @@ export class AuthService {
     } catch (error) {
       // Concurrent signup for the same email has the same generic response as an existing account.
       if (isUniqueViolation(error, 'users_email_lower_unique')) {
-        return { message: GENERIC_REGISTRATION_MESSAGE };
+        return withPublicEmailResponseTiming(startedAt, { message: GENERIC_REGISTRATION_MESSAGE });
       }
       if (isUniqueViolation(error, 'profiles_username_lower_unique')) {
         throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable.' });
@@ -127,13 +130,14 @@ export class AuthService {
     }
 
     // Create a fresh challenge so only the value sent after the committed account transaction is usable.
-    const verification = await this.issueVerification(createdUserId, email, delivery);
-    return verification?.verificationUrl
+    const verification = await this.issueVerification(createdUserId, delivery);
+    return withPublicEmailResponseTiming(startedAt, verification?.verificationUrl
       ? { message: GENERIC_REGISTRATION_MESSAGE, verificationUrl: verification.verificationUrl }
-      : { message: GENERIC_REGISTRATION_MESSAGE };
+      : { message: GENERIC_REGISTRATION_MESSAGE });
   }
 
   async resendVerification(emailValue: string, clientAddress: string): Promise<{ message: string; verificationUrl?: string }> {
+    const startedAt = Date.now();
     this.rateLimiter.consume('resend-ip', clientAddress, 100, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(emailValue);
@@ -146,12 +150,14 @@ export class AuthService {
       .where(eq(users.email, email))
       .limit(1);
 
-    if (!existing || existing.emailVerifiedAt) return { message: GENERIC_REGISTRATION_MESSAGE };
+    if (!existing || existing.emailVerifiedAt) {
+      return withPublicEmailResponseTiming(startedAt, { message: GENERIC_REGISTRATION_MESSAGE });
+    }
 
-    const verification = await this.issueVerification(existing.id, email, delivery);
-    return verification?.verificationUrl
+    const verification = await this.issueVerification(existing.id, delivery);
+    return withPublicEmailResponseTiming(startedAt, verification?.verificationUrl
       ? { message: GENERIC_REGISTRATION_MESSAGE, verificationUrl: verification.verificationUrl }
-      : { message: GENERIC_REGISTRATION_MESSAGE };
+      : { message: GENERIC_REGISTRATION_MESSAGE });
   }
 
   async verifyEmail(token: string, clientAddress: string): Promise<AuthResult> {
@@ -351,11 +357,11 @@ export class AuthService {
 
   private async issueVerification(
     userId: string,
-    email: string,
     delivery: EmailDelivery,
   ): Promise<{ verificationUrl?: string } | null> {
     const rawToken = createOpaqueToken();
     const tokenHash = hashOpaqueToken(rawToken);
+    const encryptedToken = delivery.kind === 'resend' ? encryptEmailToken(rawToken) : null;
     const now = new Date();
 
     const active = await this.database.db.transaction(async (tx) => {
@@ -383,6 +389,13 @@ export class AuthService {
         tokenHash,
         expiresAt: new Date(Date.now() + EMAIL_CHALLENGE_LIFETIME_MS),
       });
+      if (encryptedToken) {
+        await tx.insert(authEmailOutbox).values({
+          userId,
+          purpose: 'verify_email',
+          ...encryptedToken,
+        });
+      }
       return true;
     });
 
@@ -391,9 +404,8 @@ export class AuthService {
     const verificationUrl = new URL('/verify', delivery.webUrl);
     verificationUrl.hash = `token=${rawToken}`;
     if (delivery.kind === 'development-link') return { verificationUrl: verificationUrl.toString() };
-    await this.emailDelivery.sendVerificationEmail(email, verificationUrl, delivery);
 
-    // Keep registration/resend responses indistinguishable when delivery fails or an account exists.
+    // The challenge and encrypted email payload commit together; delivery runs outside this request.
     return null;
   }
 
