@@ -8,7 +8,7 @@ The web PWA manifest, install icons, and offline navigation shell are implemente
 
 Direct-message persistence, retry coordination, thread history, compose state, conversation list, and thread/pending-message UI now live in focused web modules. API conversation, history, and sending services are separate, and the Next.js proxy delegates request parsing, upstream transport, and safe response shaping to focused modules. Migration 0027 adds the nullable idempotency key and unique index; apply and verify it with PostgreSQL before relying on retry safety. Web and Tauri IndexedDB recovery/account switching remain unverified; Android outbox work remains open.
 
-The web playback source now supports local SRT/VTT subtitle tracks with browser-side SRT conversion and display controls. No subtitle file is uploaded or synchronized. Verify cue rendering, keyboard and screen-reader behavior, text-track support across direct and HLS media, and track cleanup in browsers; desktop and Android subtitle interfaces remain unimplemented (ADR 0021).
+Web and Tauri now use shared SRT/VTT validation and conversion. Web supports local tracks; Tauri exposes local controls for loaded media. Files are limited to 5 MiB, remain on-device, and clear when the selected media changes or the player unmounts. Verify browser and Tauri WebView cue rendering, keyboard/accessibility, direct/HLS compatibility, and track cleanup; desktop build/runtime are unverified and Android remains open (ADR 0021).
 
 Room owners can edit room names and descriptions in the web and Tauri source. Migration 0019 is generated but unapplied; authorization and persistence need PostgreSQL verification, and browser/native interaction remains unverified.
 
