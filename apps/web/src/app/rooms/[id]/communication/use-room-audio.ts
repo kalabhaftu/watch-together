@@ -41,6 +41,7 @@ export function useRoomAudio(roomId: string) {
   const [muted, setMuted] = useState(true);
   const [participants, setParticipants] = useState<RoomAudioParticipant[]>([]);
   const [remoteTracks, setRemoteTracks] = useState<RoomRemoteAudioTrack[]>([]);
+  const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
   const [error, setError] = useState('');
   const roomRef = useRef<Room | null>(null);
   const teardownRef = useRef<(() => void) | null>(null);
@@ -67,6 +68,7 @@ export function useRoomAudio(roomId: string) {
     setMuted(true);
     setParticipants([]);
     setRemoteTracks([]);
+    setAudioPlaybackBlocked(false);
   }, [teardownRoom]);
 
   const leave = useCallback(() => {
@@ -128,12 +130,16 @@ export function useRoomAudio(roomId: string) {
           setParticipants(readParticipants(room!));
         }
       };
+      const onAudioPlaybackStatusChanged = () => {
+        if (attempt === attemptRef.current) setAudioPlaybackBlocked(!room!.canPlaybackAudio);
+      };
       const onDisconnected = () => {
         if (attempt !== attemptRef.current || roomRef.current !== room) return;
         setState('disconnected');
         setMuted(true);
         setParticipants([]);
         setRemoteTracks([]);
+        setAudioPlaybackBlocked(false);
         setError('Voice connection ended. Choose Join voice to reconnect.');
       };
 
@@ -143,6 +149,7 @@ export function useRoomAudio(roomId: string) {
       room.on(RoomEvent.TrackUnsubscribed, trackUnsubscribed);
       room.on(RoomEvent.Reconnecting, onReconnecting);
       room.on(RoomEvent.Reconnected, onReconnected);
+      room.on(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
       room.on(RoomEvent.Disconnected, onDisconnected);
       teardownRef.current = () => {
         room?.off(RoomEvent.ParticipantConnected, onParticipantConnected);
@@ -151,6 +158,7 @@ export function useRoomAudio(roomId: string) {
         room?.off(RoomEvent.TrackUnsubscribed, trackUnsubscribed);
         room?.off(RoomEvent.Reconnecting, onReconnecting);
         room?.off(RoomEvent.Reconnected, onReconnected);
+        room?.off(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
         room?.off(RoomEvent.Disconnected, onDisconnected);
       };
 
@@ -166,6 +174,7 @@ export function useRoomAudio(roomId: string) {
       }
       setMuted(false);
       setParticipants(readParticipants(room));
+      setAudioPlaybackBlocked(!room.canPlaybackAudio);
       setState('connected');
     } catch (cause) {
       if (room) stopRoom(room);
@@ -193,10 +202,39 @@ export function useRoomAudio(roomId: string) {
     }
   }, [muted, state]);
 
+  const startAudio = useCallback(async () => {
+    const room = roomRef.current;
+    if (!room) return;
+    try {
+      await room.startAudio();
+      if (roomRef.current === room) {
+        setAudioPlaybackBlocked(!room.canPlaybackAudio);
+        setError('');
+      }
+    } catch {
+      if (roomRef.current === room) {
+        setAudioPlaybackBlocked(true);
+        setError('Remote voice audio could not start. Check your browser sound settings and try again.');
+      }
+    }
+  }, []);
+
   useEffect(() => () => {
     attemptRef.current += 1;
     teardownRoom();
   }, [teardownRoom]);
 
-  return { state, muted, participants, remoteTracks, error, join, leave, toggleMute };
+  return {
+    state,
+    muted,
+    participants,
+    remoteTracks,
+    audioPlaybackBlocked,
+    error,
+    room: roomRef.current,
+    join,
+    leave,
+    toggleMute,
+    startAudio,
+  };
 }
