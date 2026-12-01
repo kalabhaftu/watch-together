@@ -12,15 +12,16 @@
     "@hugeicons/core-free-icons": "4.4.0",
     "@hugeicons/react": "1.1.10",
     "hls.js": "1.7.4",
+    "livekit-client": "2.26.1",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@tailwindcss/postcss": "4.3.5",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3"
   }

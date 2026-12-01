@@ -11,6 +11,7 @@ import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
 import type { RoomReactionMutation } from '../../../../../../../packages/contracts/room-reactions';
+import { parseRoomLiveKitTokenRequest } from '../room-livekit-proxy';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -87,6 +88,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
   if (route.kind === 'favorite-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'message-reaction-update' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'livekit-token' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'favorite-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room favorite routes do not accept query parameters.' }, 400);
   }
@@ -98,6 +100,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const parsed = parseRoomReactionMessageIds(request.nextUrl.searchParams);
     if (!parsed.ok) return json({ message: parsed.message }, 400);
     reactionMessageIds = parsed.value;
+  }
+  if (route.kind === 'livekit-token' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'This voice access route does not accept query parameters.' }, 400);
   }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
@@ -144,7 +149,19 @@ async function proxy(request: NextRequest, context: RouteContext) {
   let ownershipTargetId: string | undefined;
   let favoriteExpected: boolean | undefined;
   let reactionExpected: RoomReactionMutation | undefined;
-  if (hasRoomJsonBody(route)) {
+  if (route.kind === 'livekit-token') {
+    let value: unknown;
+    try {
+      value = await readLimitedJson(request, 1_024);
+    } catch (error) {
+      if (error instanceof ProxyBodyTooLargeError) return genericError(413);
+      return json({ message: 'Send an empty JSON object to request voice access.' }, 400);
+    }
+    const parsedBody = parseRoomLiveKitTokenRequest(value);
+    if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
+    body = JSON.stringify(parsedBody.value);
+    headers.set('content-type', 'application/json');
+  } else if (hasRoomJsonBody(route)) {
     let value: unknown;
     try {
       value = await readLimitedJson(request);

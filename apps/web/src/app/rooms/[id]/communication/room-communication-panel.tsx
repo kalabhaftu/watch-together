@@ -1,0 +1,75 @@
+'use client';
+
+import styles from './room-communication.module.css';
+import { useRoomAudio } from './use-room-audio';
+import { RoomRemoteAudio } from './room-remote-audio';
+
+export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
+  const audio = useRoomAudio(roomId);
+  const isActive = audio.state === 'connected' || audio.state === 'reconnecting';
+  const isReconnecting = audio.state === 'reconnecting';
+  const isJoining = audio.state === 'joining';
+  const statusText = audio.state === 'joining'
+    ? 'Connecting to voice…'
+    : audio.state === 'connected'
+      ? audio.muted ? 'Connected · microphone muted' : 'Connected · microphone on'
+      : audio.state === 'reconnecting'
+        ? 'Reconnecting to voice…'
+        : audio.state === 'disconnected'
+          ? 'Voice disconnected'
+          : 'Not connected';
+
+  return (
+    <section className={styles.panel} aria-labelledby="room-voice-title">
+      <div className={styles.heading}>
+        <div>
+          <h3 id="room-voice-title">Room voice</h3>
+          <p>Voice connects separately from synchronized playback. Your microphone stays off until you choose to join.</p>
+        </div>
+        <span className={`${styles.state} ${isActive && !isReconnecting ? styles.stateActive : ''} ${isReconnecting ? styles.stateReconnecting : ''}`} role="status" aria-live="polite">
+          <span className={styles.stateDot} aria-hidden="true" />
+          {statusText}
+        </span>
+      </div>
+
+      {audio.error ? <p className={styles.error} role="alert">{audio.error}</p> : null}
+
+      <div className={styles.controls}>
+        {!isActive ? (
+          <button className="button-primary" type="button" onClick={() => void audio.join()} disabled={isJoining}>
+            {isJoining ? 'Joining voice…' : audio.state === 'disconnected' || audio.state === 'error' ? 'Try voice again' : 'Join voice'}
+          </button>
+        ) : (
+          <>
+            <button className="button-secondary" type="button" onClick={() => void audio.toggleMute()} aria-pressed={audio.muted}>
+              {audio.muted ? 'Unmute microphone' : 'Mute microphone'}
+            </button>
+            <button className={styles.leaveButton} type="button" onClick={audio.leave}>Leave voice</button>
+          </>
+        )}
+      </div>
+
+      {isJoining ? <p className={styles.permissionNote} role="status">After connecting, your browser will ask for microphone access. Allow it to speak; you can mute or leave at any time.</p> : null}
+
+      {isActive || audio.state === 'disconnected' ? (
+        <ul className={styles.participants} aria-label="Voice participants">
+          <li className={styles.participant}>
+            <span className={styles.avatar} aria-hidden="true">•</span>
+            <span>You</span>
+            <span className={styles.participantState}>{audio.muted ? 'Muted' : 'Microphone on'}</span>
+          </li>
+          {audio.participants.map((participant) => (
+            <li className={styles.participant} key={participant.identity}>
+              <span className={styles.avatar} aria-hidden="true">{Array.from(participant.displayName)[0]?.toUpperCase() ?? 'M'}</span>
+              <span>{participant.displayName}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {audio.remoteTracks.map((entry) => (
+        <RoomRemoteAudio key={entry.key} track={entry.track} participantName={entry.participantName} />
+      ))}
+    </section>
+  );
+}

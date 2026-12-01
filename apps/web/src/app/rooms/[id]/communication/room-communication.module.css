@@ -1,0 +1,50 @@
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium, 12px);
+  background: var(--watch-color-elevated);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.heading h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.025em; }
+.heading p { max-width: 48ch; margin: 6px 0 0; color: var(--watch-color-text-muted); font-size: 11px; line-height: 1.6; }
+
+.state {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  color: var(--watch-color-text-muted);
+  font-size: 10px;
+}
+
+.stateDot { width: 7px; height: 7px; border-radius: 50%; background: var(--watch-color-text-muted); }
+.stateActive .stateDot { background: var(--watch-color-success); }
+.stateReconnecting .stateDot { background: var(--watch-color-warning, #d88b2c); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.leaveButton { min-height: 38px; padding: 0 12px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); font: inherit; font-size: 11px; cursor: pointer; }
+.leaveButton:hover { border-color: var(--watch-color-error); color: var(--watch-color-error); }
+.leaveButton:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.permissionNote, .error { margin: 0; font-size: 11px; line-height: 1.6; }
+.permissionNote { color: var(--watch-color-text-muted); }
+.error { color: var(--watch-color-error); }
+
+.participants { display: grid; gap: 7px; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--watch-color-border); list-style: none; }
+.participant { display: flex; min-width: 0; align-items: center; gap: 9px; color: var(--watch-color-text-primary); font-size: 11px; }
+.avatar { display: grid; width: 26px; height: 26px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-background); color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 600; }
+.participantState { margin-left: auto; color: var(--watch-color-text-muted); font-size: 9px; }
+.remoteAudio { display: none; }
+
+@media (max-width: 640px) {
+  .heading { flex-direction: column; }
+  .state { align-self: flex-start; }
+}

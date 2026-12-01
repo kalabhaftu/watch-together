@@ -15,6 +15,7 @@ import { readRoomActivityResponse } from './room-activity-proxy';
 import { readRoomFavoriteResponse } from './room-favorites-proxy';
 import { readRoomReactionMutationResult, readRoomReactionsResponse } from './room-reactions-proxy';
 import type { RoomReactionMutation } from '../../../../../../packages/contracts/room-reactions';
+import { readRoomLiveKitTokenResponse } from './room-livekit-proxy';
 
 export function readRoomJsonResponse(
   route: RoomRoute,
@@ -42,6 +43,7 @@ export function readRoomJsonResponse(
   }
   if (route.kind === 'invite-list') return readRoomInviteManagementList(payload);
   if (route.kind === 'room-presence') return roomPresence(payload);
+  if (route.kind === 'livekit-token' && route.roomId) return readRoomLiveKitTokenResponse(payload, route.roomId);
   if (route.kind === 'create' || route.kind === 'join') return createdRoom(payload);
   if (route.kind === 'chat-list' || route.kind === 'chat-send') return readChatResponse(payload, route.kind, route.roomId!);
   if (route.kind === 'message-reactions-list' && reactionMessageIds) {

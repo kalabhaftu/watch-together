@@ -15,6 +15,7 @@ export type RoomRouteKind =
   | 'detail'
   | 'metadata-update'
   | 'room-presence'
+  | 'livekit-token'
   | 'invite'
   | 'leave'
   | 'chat-list'
@@ -101,6 +102,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
       return { path: `/rooms/${roomId}/metadata`, kind: 'metadata-update', roomId };
     }
     if (segments[1] === 'presence' && method === 'GET') return { path: `/rooms/${roomId}/presence`, kind: 'room-presence', roomId };
+    if (segments[1] === 'livekit-token' && method === 'POST') {
+      return { path: `/rooms/${roomId}/livekit-token`, kind: 'livekit-token', roomId };
+    }
     if (segments[1] === 'invites' && method === 'POST') return { path: `/rooms/${roomId}/invites`, kind: 'invite', roomId };
     if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };
     if (segments[1] === 'messages' && method === 'GET') return { path: `/rooms/${roomId}/messages`, kind: 'chat-list', roomId };

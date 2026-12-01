@@ -36,11 +36,12 @@ import { RoomMetadataService } from './room-metadata.service.js';
 import { RoomOwnershipController } from './room-ownership.controller.js';
 import { RoomOwnershipService } from './room-ownership.service.js';
 import { RoomsService } from './rooms.service.js';
+import { RoomLiveKitModule } from './room-livekit.module.js';
 import { WatchlistController } from './watchlist.controller.js';
 import { WatchlistService } from './watchlist.service.js';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, RoomLiveKitModule],
   controllers: [
     RoomsController,
     RoomCapacityController,
