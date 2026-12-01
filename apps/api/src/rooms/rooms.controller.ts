@@ -12,11 +12,8 @@ import {
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
-import {
-  RoomsService,
-  type CreateInviteInput,
-  type CreateRoomInput,
-} from './rooms.service.js';
+import { RoomInvitationsService, type CreateInviteInput } from './room-invitations.service.js';
+import { RoomsService, type CreateRoomInput } from './rooms.service.js';
 import { MAX_ROOM_MESSAGE_LENGTH, RoomMessagesService, type RoomMessagePageInput } from './room-messages.service.js';
 
 type JsonObject = Record<string, unknown>;
@@ -134,6 +131,7 @@ export class RoomsController {
     private readonly auth: AuthService,
     private readonly rooms: RoomsService,
     private readonly messages: RoomMessagesService,
+    private readonly invitations: RoomInvitationsService,
   ) {}
 
   @Get()
@@ -161,7 +159,7 @@ export class RoomsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return { room: await this.rooms.joinWithInvite(user.id, inviteToken(body)) };
+    return { room: await this.invitations.joinWithInvite(user.id, inviteToken(body)) };
   }
 
   @Get(':id')
@@ -201,7 +199,7 @@ export class RoomsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.rooms.createInvite(roomId(id), user.id, createInviteInput(body));
+    return this.invitations.createInvite(roomId(id), user.id, createInviteInput(body));
   }
 
   @Post(':id/leave')

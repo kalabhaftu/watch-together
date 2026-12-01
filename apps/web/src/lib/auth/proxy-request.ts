@@ -1,0 +1,169 @@
+import type { NextRequest } from 'next/server';
+
+export const AUTH_SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
+const MAX_REQUEST_BYTES = 16 * 1024;
+
+export class AuthProxyRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'AuthProxyRequestError';
+  }
+}
+
+class RequestBodyLimitError extends Error {}
+class InvalidRequestBodyError extends Error {}
+
+export function readAuthSessionCookies(request: NextRequest): string | null {
+  const header = request.headers.get('cookie');
+  if (!header) return null;
+
+  const selected = header
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => {
+      const separator = part.indexOf('=');
+      return separator > 0 && AUTH_SESSION_COOKIE_NAMES.has(part.slice(0, separator));
+    });
+
+  return selected.length > 0 ? selected.join('; ') : null;
+}
+
+export async function readAuthProxyRequestBody(
+  request: NextRequest,
+  action: string,
+): Promise<string | undefined> {
+  if (request.method !== 'POST' && request.method !== 'PATCH') return undefined;
+  const emptyLogout = action === 'logout' && request.body === null;
+  if (emptyLogout) return undefined;
+
+  const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+  if (contentType !== 'application/json') {
+    throw new AuthProxyRequestError('Send the account information as JSON.', 415);
+  }
+
+  let body: string;
+  try {
+    body = await readLimitedBody(request);
+  } catch (error) {
+    if (error instanceof RequestBodyLimitError) {
+      throw new AuthProxyRequestError('The submitted information is too large.', 413);
+    }
+    if (error instanceof InvalidRequestBodyError) {
+      throw new AuthProxyRequestError('Send valid UTF-8 JSON.', 400);
+    }
+    throw new AuthProxyRequestError('The submitted information could not be read.', 400);
+  }
+
+  if (action === 'settings') validateSettingsBody(body);
+  if (action === 'request-password-reset' || action === 'reset-password') {
+    validatePasswordResetBody(body, action);
+  }
+  return body;
+}
+
+async function readLimitedBody(request: NextRequest): Promise<string> {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        throw new RequestBodyLimitError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(body);
+  } catch {
+    throw new InvalidRequestBodyError();
+  }
+}
+
+function validCustomStatus(value: unknown): value is string | null {
+  return value === null || (
+    typeof value === 'string' && value.length > 0 && value === value.trim() &&
+    Array.from(value).length <= 80 && !/[\u0000-\u001f\u007f]/u.test(value)
+  );
+}
+
+type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
+
+function validDataSaverMode(value: unknown): value is DataSaverMode {
+  return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
+}
+
+function validateSettingsBody(body: string): void {
+  let submitted: unknown;
+  try {
+    submitted = JSON.parse(body);
+  } catch {
+    throw new AuthProxyRequestError('Send valid JSON.', 400);
+  }
+  if (typeof submitted !== 'object' || submitted === null || Array.isArray(submitted)) {
+    throw new AuthProxyRequestError('Check your account settings and try again.', 400);
+  }
+
+  const fields = Object.keys(submitted);
+  const hasPresence = Object.hasOwn(submitted, 'showPresenceToFriends');
+  const hasStatus = Object.hasOwn(submitted, 'customStatus');
+  const hasDataSaverMode = Object.hasOwn(submitted, 'dataSaverMode');
+  const settings = submitted as Record<string, unknown>;
+  if (
+    fields.length === 0 || fields.length > 3 ||
+    fields.some((field) => field !== 'showPresenceToFriends' && field !== 'customStatus' && field !== 'dataSaverMode') ||
+    (!hasPresence && !hasStatus && !hasDataSaverMode) ||
+    (hasPresence && typeof settings.showPresenceToFriends !== 'boolean') ||
+    (hasStatus && !validCustomStatus(settings.customStatus)) ||
+    (hasDataSaverMode && !validDataSaverMode(settings.dataSaverMode))
+  ) {
+    throw new AuthProxyRequestError('Check your account settings and try again.', 400);
+  }
+}
+
+function validatePasswordResetBody(body: string, action: string): void {
+  let submitted: unknown;
+  try {
+    submitted = JSON.parse(body);
+  } catch {
+    throw new AuthProxyRequestError('Send valid JSON.', 400);
+  }
+  if (typeof submitted !== 'object' || submitted === null || Array.isArray(submitted)) {
+    throw new AuthProxyRequestError('Check the submitted information and try again.', 400);
+  }
+
+  const values = submitted as Record<string, unknown>;
+  const fields = Object.keys(values);
+  if (action === 'request-password-reset') {
+    if (
+      fields.length !== 1 || fields[0] !== 'email' || typeof values.email !== 'string' ||
+      values.email.length === 0 || values.email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)
+    ) throw new AuthProxyRequestError('Enter a valid email address.', 400);
+    return;
+  }
+
+  if (
+    fields.length !== 2 || !Object.hasOwn(values, 'token') || !Object.hasOwn(values, 'password') ||
+    typeof values.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(values.token) ||
+    typeof values.password !== 'string' || Array.from(values.password).length < 12 ||
+    new TextEncoder().encode(values.password).byteLength > 1024
+  ) {
+    throw new AuthProxyRequestError('Choose a password with at least 12 characters and try again.', 400);
+  }
+}
