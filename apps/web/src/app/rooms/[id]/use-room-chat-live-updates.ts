@@ -1,0 +1,122 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { isRecord } from './room-chat-contracts';
+
+const FALLBACK_POLL_INTERVAL_MS = 60_000;
+type StreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
+
+export function useRoomChatLiveUpdates({
+  roomId,
+  refresh,
+  signedOut,
+  accessRevoked,
+  markAccessRevoked,
+  handleReactionEvent,
+}: {
+  roomId: string;
+  refresh(initial?: boolean): Promise<void>;
+  signedOut: boolean;
+  accessRevoked: boolean;
+  markAccessRevoked(): void;
+  handleReactionEvent(): void;
+}) {
+  const [streamState, setStreamState] = useState<StreamState>('connecting');
+
+  useEffect(() => {
+    void refresh(true);
+  }, [refresh]);
+
+  useEffect(() => {
+    if (signedOut || accessRevoked) {
+      setStreamState('paused');
+      return;
+    }
+
+    let source: EventSource | null = null;
+    let disposed = false;
+
+    const closeStream = () => {
+      source?.close();
+      source = null;
+    };
+
+    const openStream = () => {
+      if (disposed || signedOut || accessRevoked) return;
+      if (document.visibilityState !== 'visible') {
+        setStreamState('paused');
+        return;
+      }
+      if (typeof EventSource === 'undefined') {
+        setStreamState('fallback');
+        return;
+      }
+      if (source) return;
+
+      setStreamState('connecting');
+      source = new EventSource(`/api/rooms/${encodeURIComponent(roomId)}/playback/events`, { withCredentials: true });
+      const stream = source;
+      stream.onopen = () => {
+        if (disposed || source !== stream || signedOut || accessRevoked) return;
+        setStreamState('live');
+        // The database cursor is the recovery point; SSE event IDs are process-local.
+        void refresh();
+      };
+      stream.onerror = () => {
+        if (!disposed && source === stream && !signedOut && !accessRevoked) {
+          setStreamState('reconnecting');
+        }
+      };
+      stream.addEventListener('messages', (event) => {
+        if (disposed || source !== stream) return;
+        const data = (event as MessageEvent<string>).data;
+        if (typeof data !== 'string' || data.length > 256) return;
+        try {
+          const payload: unknown = JSON.parse(data);
+          if (
+            isRecord(payload) && typeof payload.latestMessageSequence === 'number' &&
+            Number.isSafeInteger(payload.latestMessageSequence) && payload.latestMessageSequence > 0
+          ) {
+            void refresh();
+          }
+        } catch {
+          // Ignore malformed transient notifications; the slow delta poll recovers messages.
+        }
+      });
+      stream.addEventListener('message-reactions', () => {
+        if (disposed || source !== stream) return;
+        handleReactionEvent();
+      });
+      stream.addEventListener('access-revoked', () => {
+        if (disposed || source !== stream) return;
+        markAccessRevoked();
+        setStreamState('paused');
+        closeStream();
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        openStream();
+        void refresh();
+      } else {
+        closeStream();
+        setStreamState('paused');
+      }
+    };
+
+    openStream();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, FALLBACK_POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      closeStream();
+    };
+  }, [accessRevoked, handleReactionEvent, markAccessRevoked, refresh, roomId, signedOut]);
+
+  return streamState;
+}
