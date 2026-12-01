@@ -1,4 +1,4 @@
-export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention';
+export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation';
 
 export type NotificationActor = {
   id: string;
@@ -11,6 +11,7 @@ export type NotificationItem = {
   kind: NotificationKind;
   actor: NotificationActor | null;
   resourceId: string;
+  resourceName: string | null;
   unreadCount: number;
   createdAt: string;
   updatedAt: string;
@@ -28,6 +29,7 @@ export type NotificationPreferences = {
   friendRequests: boolean;
   directMessages: boolean;
   roomMentions: boolean;
+  roomInvitations: boolean;
 };
 
 export type NotificationPreferencesPatch = Partial<NotificationPreferences>;
@@ -75,13 +77,15 @@ function readActor(value: unknown): NotificationActor | null | undefined {
 
 export function readNotificationItem(value: unknown): NotificationItem | null {
   if (!isRecord(value) || !hasExactKeys(value, [
-    'id', 'kind', 'actor', 'resourceId', 'unreadCount', 'createdAt', 'updatedAt', 'readAt',
+    'id', 'kind', 'actor', 'resourceId', 'resourceName', 'unreadCount', 'createdAt', 'updatedAt', 'readAt',
   ])) return null;
   const actor = readActor(value.actor);
+  const resourceName = value.resourceName;
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
-    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention') || actor === undefined ||
+    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention' && value.kind !== 'room_invitation') || actor === undefined ||
     !isResourceId(value.resourceId) || !isItemUnreadCount(value.unreadCount) ||
+    (resourceName !== null && (typeof resourceName !== 'string' || resourceName.length < 1 || resourceName.length > 80)) ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.updatedAt) ||
     (value.readAt !== null && !isTimestamp(value.readAt))
   ) return null;
@@ -90,6 +94,7 @@ export function readNotificationItem(value: unknown): NotificationItem | null {
     kind: value.kind,
     actor,
     resourceId: value.resourceId,
+    resourceName,
     unreadCount: value.unreadCount,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
@@ -124,13 +129,14 @@ export function readNotificationsReadAllResponse(value: unknown): { updatedCount
 
 export function readNotificationPreferences(value: unknown): NotificationPreferences | null {
   if (!isRecord(value) || !hasExactKeys(value, ['preferences']) || !isRecord(value.preferences) ||
-    !hasExactKeys(value.preferences, ['friendRequests', 'directMessages', 'roomMentions'])) return null;
+    !hasExactKeys(value.preferences, ['friendRequests', 'directMessages', 'roomMentions', 'roomInvitations'])) return null;
   return typeof value.preferences.friendRequests === 'boolean' && typeof value.preferences.directMessages === 'boolean' &&
-    typeof value.preferences.roomMentions === 'boolean'
+    typeof value.preferences.roomMentions === 'boolean' && typeof value.preferences.roomInvitations === 'boolean'
     ? {
         friendRequests: value.preferences.friendRequests,
         directMessages: value.preferences.directMessages,
         roomMentions: value.preferences.roomMentions,
+        roomInvitations: value.preferences.roomInvitations,
       }
     : null;
 }
@@ -138,7 +144,8 @@ export function readNotificationPreferences(value: unknown): NotificationPrefere
 export function readNotificationPreferencesPatch(value: unknown): NotificationPreferencesPatch | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  if (keys.length === 0 || keys.some((key) => key !== 'friendRequests' && key !== 'directMessages' && key !== 'roomMentions')) return null;
+  if (keys.length === 0 || keys.some((key) =>
+    key !== 'friendRequests' && key !== 'directMessages' && key !== 'roomMentions' && key !== 'roomInvitations')) return null;
   const patch: NotificationPreferencesPatch = {};
   if (Object.hasOwn(value, 'friendRequests')) {
     if (typeof value.friendRequests !== 'boolean') return null;
@@ -151,6 +158,10 @@ export function readNotificationPreferencesPatch(value: unknown): NotificationPr
   if (Object.hasOwn(value, 'roomMentions')) {
     if (typeof value.roomMentions !== 'boolean') return null;
     patch.roomMentions = value.roomMentions;
+  }
+  if (Object.hasOwn(value, 'roomInvitations')) {
+    if (typeof value.roomInvitations !== 'boolean') return null;
+    patch.roomInvitations = value.roomInvitations;
   }
   return patch;
 }

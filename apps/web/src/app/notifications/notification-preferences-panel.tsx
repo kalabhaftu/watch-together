@@ -65,6 +65,16 @@ export function NotificationPreferencesPanel({
               aria-label="Receive room mention notifications"
             />
           </label>
+          <label>
+            <span><strong>Room invitations</strong><small>Show alerts when a friend invites you to a room.</small></span>
+            <input
+              type="checkbox"
+              checked={preferences.roomInvitations}
+              onChange={(event) => onChange('roomInvitations', event.currentTarget.checked)}
+              disabled={saving !== null}
+              aria-label="Receive room invitation notifications"
+            />
+          </label>
           {saving ? <p className="notification-preference-saving" role="status">Saving preference…</p> : null}
           {error ? <p className="notification-feedback is-error" role="alert">{error}</p> : null}
         </div>

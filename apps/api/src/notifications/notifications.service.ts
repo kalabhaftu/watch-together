@@ -2,7 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { profiles, userNotificationPreferences, userNotifications, users } from '../database/schema.js';
+import {
+  profiles,
+  roomTargetedInvitations,
+  rooms,
+  userNotificationPreferences,
+  userNotifications,
+  users,
+} from '../database/schema.js';
 import {
   serializeNotification,
   type NotificationActor,
@@ -41,12 +48,17 @@ export class NotificationsService {
       .limit(PAGE_SIZE)
       .offset(offset);
     const actors = await this.actorsFor(rows);
+    const resourceNames = await this.resourceNamesFor(userId, rows);
     const totalItems = safeCount(totalRow?.count);
     return {
       page,
       totalPages: Math.min(MAX_PAGES, Math.ceil(totalItems / PAGE_SIZE)),
       unreadCount: safeCount(unreadRow?.count),
-      items: rows.map((row) => serializeNotification(row, actors.get(row.actorId ?? '') ?? null)),
+      items: rows.map((row) => serializeNotification(
+        row,
+        actors.get(row.actorId ?? '') ?? null,
+        resourceNames.get(`${row.kind}:${row.resourceId}`) ?? null,
+      )),
     };
   }
 
@@ -62,7 +74,14 @@ export class NotificationsService {
       .returning();
     if (!row) throw new NotFoundException('Notification not found.');
     const actors = await this.actorsFor([row]);
-    return { notification: serializeNotification(row, actors.get(row.actorId ?? '') ?? null) };
+    const resourceNames = await this.resourceNamesFor(userId, [row]);
+    return {
+      notification: serializeNotification(
+        row,
+        actors.get(row.actorId ?? '') ?? null,
+        resourceNames.get(`${row.kind}:${row.resourceId}`) ?? null,
+      ),
+    };
   }
 
   async markAllRead(userId: string): Promise<{ updatedCount: number }> {
@@ -81,6 +100,7 @@ export class NotificationsService {
         friendRequests: userNotificationPreferences.friendRequestsEnabled,
         directMessages: userNotificationPreferences.directMessagesEnabled,
         roomMentions: userNotificationPreferences.roomMentionsEnabled,
+        roomInvitations: userNotificationPreferences.roomInvitationsEnabled,
       })
       .from(userNotificationPreferences)
       .where(eq(userNotificationPreferences.userId, userId))
@@ -90,6 +110,7 @@ export class NotificationsService {
         friendRequests: row?.friendRequests ?? true,
         directMessages: row?.directMessages ?? true,
         roomMentions: row?.roomMentions ?? true,
+        roomInvitations: row?.roomInvitations ?? true,
       },
     };
   }
@@ -105,17 +126,20 @@ export class NotificationsService {
       friendRequestsEnabled: changes.friendRequests ?? true,
       directMessagesEnabled: changes.directMessages ?? true,
       roomMentionsEnabled: changes.roomMentions ?? true,
+      roomInvitationsEnabled: changes.roomInvitations ?? true,
       updatedAt: now,
     };
     const updateValues: {
       friendRequestsEnabled?: boolean;
       directMessagesEnabled?: boolean;
       roomMentionsEnabled?: boolean;
+      roomInvitationsEnabled?: boolean;
       updatedAt: Date;
     } = { updatedAt: now };
     if (changes.friendRequests !== undefined) updateValues.friendRequestsEnabled = changes.friendRequests;
     if (changes.directMessages !== undefined) updateValues.directMessagesEnabled = changes.directMessages;
     if (changes.roomMentions !== undefined) updateValues.roomMentionsEnabled = changes.roomMentions;
+    if (changes.roomInvitations !== undefined) updateValues.roomInvitationsEnabled = changes.roomInvitations;
 
     await this.database.db
       .insert(userNotificationPreferences)
@@ -133,6 +157,40 @@ export class NotificationsService {
       .innerJoin(profiles, eq(profiles.userId, users.id))
       .where(inArray(users.id, actorIds));
     return new Map(actors.map((actor) => [actor.id, actor]));
+  }
+
+  private async resourceNamesFor(userId: string, rows: NotificationRow[]): Promise<Map<string, string>> {
+    const names = new Map<string, string>();
+    const roomIds = [...new Set(rows
+      .filter((row) => row.kind === 'room_mention')
+      .map((row) => row.resourceId))];
+    const invitationIds = [...new Set(rows
+      .filter((row) => row.kind === 'room_invitation')
+      .map((row) => row.resourceId))];
+
+    if (roomIds.length > 0) {
+      const roomNames = await this.database.db
+        .select({ id: rooms.id, name: rooms.name })
+        .from(rooms)
+        .where(inArray(rooms.id, roomIds));
+      for (const room of roomNames) names.set(`room_mention:${room.id}`, room.name);
+    }
+
+    if (invitationIds.length > 0) {
+      const invitationNames = await this.database.db
+        .select({ id: roomTargetedInvitations.id, name: rooms.name })
+        .from(roomTargetedInvitations)
+        .innerJoin(rooms, eq(rooms.id, roomTargetedInvitations.roomId))
+        .where(and(
+          eq(roomTargetedInvitations.inviteeId, userId),
+          inArray(roomTargetedInvitations.id, invitationIds),
+        ));
+      for (const invitation of invitationNames) {
+        names.set(`room_invitation:${invitation.id}`, invitation.name);
+      }
+    }
+
+    return names;
   }
 }
 

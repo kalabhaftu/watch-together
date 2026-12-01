@@ -25,7 +25,7 @@ export function notificationPreferencesPatch(value: unknown): Partial<Notificati
   const body = asObject(value, 'A notification preference object is required.');
   const keys = Object.keys(body);
   if (keys.length === 0 || keys.some((key) =>
-    key !== 'friendRequests' && key !== 'directMessages' && key !== 'roomMentions')) {
+    key !== 'friendRequests' && key !== 'directMessages' && key !== 'roomMentions' && key !== 'roomInvitations')) {
     throw new BadRequestException('Provide one or more notification preferences.');
   }
   const changes: Partial<NotificationPreferences> = {};
@@ -37,6 +37,7 @@ export function notificationPreferencesPatch(value: unknown): Partial<Notificati
     if (key === 'friendRequests') changes.friendRequests = preference;
     if (key === 'directMessages') changes.directMessages = preference;
     if (key === 'roomMentions') changes.roomMentions = preference;
+    if (key === 'roomInvitations') changes.roomInvitations = preference;
   }
   return changes;
 }

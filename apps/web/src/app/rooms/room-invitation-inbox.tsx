@@ -1,0 +1,134 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  acceptRoomInvitation,
+  declineRoomInvitation,
+  loadRoomInvitations,
+  RoomInvitationRequestError,
+} from './room-targeted-invitations-client';
+import type { RoomInvitation } from './room-invitations-contract';
+
+type InboxState = 'loading' | 'ready' | 'unavailable' | 'signed-out';
+
+function formatInvitationDate(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    : 'soon';
+}
+
+export function RoomInvitationInbox() {
+  const router = useRouter();
+  const [invitations, setInvitations] = useState<RoomInvitation[]>([]);
+  const [state, setState] = useState<InboxState>('loading');
+  const [action, setAction] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const refresh = useCallback(async () => {
+    setState('loading');
+    setError('');
+    try {
+      setInvitations(await loadRoomInvitations());
+      setState('ready');
+    } catch (cause) {
+      setInvitations([]);
+      if (cause instanceof RoomInvitationRequestError && cause.status === 401) {
+        setState('signed-out');
+      } else {
+        setState('unavailable');
+        setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not load room invitations.');
+      }
+    }
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  async function accept(id: string) {
+    setAction(id);
+    setError('');
+    setNotice('');
+    try {
+      const room = await acceptRoomInvitation(id);
+      setInvitations((current) => current.filter((invitation) => invitation.id !== id));
+      setNotice(`Joined ${room.name}. Opening the room…`);
+      router.push(`/rooms/${encodeURIComponent(room.id)}`);
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not accept this room invitation.');
+    } finally {
+      setAction(null);
+    }
+  }
+
+  async function decline(id: string) {
+    setAction(id);
+    setError('');
+    setNotice('');
+    try {
+      await declineRoomInvitation(id);
+      setInvitations((current) => current.filter((invitation) => invitation.id !== id));
+      setNotice('Invitation declined.');
+    } catch (cause) {
+      setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not decline this room invitation.');
+    } finally {
+      setAction(null);
+    }
+  }
+
+  return (
+    <section className="room-invitation-inbox" aria-labelledby="room-invitation-inbox-title" aria-busy={state === 'loading' || action !== null}>
+      <div className="room-invitation-heading">
+        <div>
+          <p className="eyebrow">Your invitations</p>
+          <h2 id="room-invitation-inbox-title">Room invitations</h2>
+          <p>Invitations remain here even when room-invitation alerts are turned off.</p>
+        </div>
+        <button className="text-button" type="button" onClick={() => void refresh()} disabled={state === 'loading' || action !== null}>
+          {state === 'loading' ? 'Refreshing…' : 'Refresh'}
+        </button>
+      </div>
+      {state === 'loading' && invitations.length === 0 ? <p className="room-invitation-state" role="status">Loading pending invitations…</p> : null}
+      {state === 'signed-out' ? (
+        <div className="room-invitation-state">
+          <p>Sign in to view your room invitations.</p>
+          <Link className="button-secondary" href={`/login?next=${encodeURIComponent('/rooms')}`}>Sign in</Link>
+        </div>
+      ) : null}
+      {state === 'unavailable' ? (
+        <div className="room-invitation-state" role="status">
+          <p>{error || 'Room invitations are unavailable.'}</p>
+          <button className="text-button" type="button" onClick={() => void refresh()}>Try again</button>
+        </div>
+      ) : null}
+      {error && state === 'ready' ? <p className="room-invitation-message is-error" role="alert">{error}</p> : null}
+      {notice ? <p className="room-invitation-message" role="status" aria-live="polite">{notice}</p> : null}
+      {state === 'ready' && invitations.length === 0 ? <p className="room-invitation-empty">No pending room invitations.</p> : null}
+      {invitations.length > 0 ? (
+        <ul className="room-invitation-list">
+          {invitations.map((invitation) => (
+            <li key={invitation.id}>
+              <span className="room-avatar" aria-hidden="true">{invitation.roomName.slice(0, 1).toUpperCase()}</span>
+              <span className="room-invitation-copy">
+                <strong>{invitation.roomName}</strong>
+                <span>{invitation.inviter.displayName} (@{invitation.inviter.username}) invited you</span>
+                <small>Expires {formatInvitationDate(invitation.expiresAt)}</small>
+              </span>
+              <span className="room-invitation-actions">
+                <button className="button-primary" type="button" onClick={() => void accept(invitation.id)} disabled={state === 'loading' || action !== null}>
+                  {action === invitation.id ? 'Joining…' : 'Accept'}
+                </button>
+                <button className="text-button" type="button" onClick={() => void decline(invitation.id)} disabled={state === 'loading' || action !== null}>
+                  Decline
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}

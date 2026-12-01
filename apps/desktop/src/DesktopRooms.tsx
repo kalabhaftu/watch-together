@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
 import { DesktopPlayback } from './DesktopPlayback';
+import { DesktopRoomInvitations } from './DesktopRoomInvitations';
 import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
 
@@ -178,6 +179,7 @@ export function DesktopRooms({
           ))}
         </div>
       ) : <div className="empty-rooms"><span className="empty-orbit" aria-hidden="true">✦</span><h3>Your next movie night starts here.</h3><p>Create a room or join one with an invite link.</p></div>}
+      <DesktopRoomInvitations onOpenRoom={onOpenRoom} />
     </section>
   );
 }

@@ -15,6 +15,7 @@ mod personal_watchlist;
 mod playback;
 mod room_chat;
 mod room_invites;
+mod room_targeted_invitations;
 mod rooms;
 mod social;
 mod system_tray;
@@ -388,6 +389,9 @@ pub fn run() {
             social::direct_messages::desktop_post_direct_message,
             room_invites::desktop_create_invite,
             room_invites::desktop_join_invite,
+            room_targeted_invitations::desktop_list_room_invitations,
+            room_targeted_invitations::desktop_accept_room_invitation,
+            room_targeted_invitations::desktop_decline_room_invitation,
             rooms::desktop_leave_room,
         ])
         .run(tauri::generate_context!())

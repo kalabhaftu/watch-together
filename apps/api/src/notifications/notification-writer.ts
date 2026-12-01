@@ -11,7 +11,8 @@ export type NotificationTransaction = Pick<ApplicationDatabase, 'select' | 'inse
 type NotificationPreferenceColumn =
   | 'friendRequestsEnabled'
   | 'directMessagesEnabled'
-  | 'roomMentionsEnabled';
+  | 'roomMentionsEnabled'
+  | 'roomInvitationsEnabled';
 
 async function preferenceEnabled(
   tx: NotificationTransaction,
@@ -119,6 +120,32 @@ export async function createRoomMentionNotification(
     });
 }
 
+export async function createRoomInvitationNotification(
+  tx: NotificationTransaction,
+  recipientId: string,
+  invitationId: string,
+  inviterId: string,
+): Promise<void> {
+  if (!(await preferenceEnabled(tx, recipientId, 'roomInvitationsEnabled'))) return;
+
+  const now = new Date();
+  await tx
+    .insert(userNotifications)
+    .values({
+      userId: recipientId,
+      kind: 'room_invitation',
+      resourceId: invitationId,
+      actorId: inviterId,
+      unreadCount: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: [userNotifications.userId, userNotifications.kind, userNotifications.resourceId],
+      set: { actorId: inviterId, unreadCount: 1, updatedAt: now, readAt: null },
+    });
+}
+
 export async function markFriendRequestNotificationRead(
   tx: NotificationTransaction,
   userId: string,
@@ -178,6 +205,20 @@ export async function deleteRoomMentionNotification(
       eq(userNotifications.userId, userId),
       eq(userNotifications.kind, 'room_mention'),
       eq(userNotifications.resourceId, roomId),
+    ));
+}
+
+export async function deleteRoomInvitationNotification(
+  tx: NotificationTransaction,
+  userId: string,
+  invitationId: string,
+): Promise<void> {
+  await tx
+    .delete(userNotifications)
+    .where(and(
+      eq(userNotifications.userId, userId),
+      eq(userNotifications.kind, 'room_invitation'),
+      eq(userNotifications.resourceId, invitationId),
     ));
 }
 

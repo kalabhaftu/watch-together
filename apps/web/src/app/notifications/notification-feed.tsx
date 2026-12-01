@@ -37,22 +37,26 @@ function NotificationGroup({
             ? '/friends'
             : item.kind === 'room_mention'
               ? `/rooms/${encodeURIComponent(item.resourceId)}`
-              : '/messages';
+              : item.kind === 'room_invitation' ? '/rooms' : '/messages';
           const titleText = item.kind === 'friend_request'
             ? `Friend request from ${actor}`
             : item.kind === 'room_mention'
-              ? `Mentioned in a room by ${actor}`
-              : item.unreadCount > 1 ? `${item.unreadCount} new messages from ${actor}` : `New message from ${actor}`;
+              ? `Mentioned in ${item.resourceName ?? 'a room'} by ${actor}`
+              : item.kind === 'room_invitation'
+                ? `${actor} invited you to ${item.resourceName ?? 'a room'}`
+                : item.unreadCount > 1 ? `${item.unreadCount} new messages from ${actor}` : `New message from ${actor}`;
           const categoryLabel = item.kind === 'friend_request'
             ? 'Friend request'
-            : item.kind === 'room_mention' ? 'Room mention' : 'Direct message';
+            : item.kind === 'room_mention' ? 'Room mention' : item.kind === 'room_invitation' ? 'Room invitation' : 'Direct message';
           const openLabel = item.kind === 'friend_request'
             ? 'Open friends'
-            : item.kind === 'room_mention' ? 'Open room' : 'Open messages';
-          const unreadLabel = item.kind === 'room_mention' ? 'unread mentions' : 'unread messages';
+            : item.kind === 'room_mention' ? 'Open room' : item.kind === 'room_invitation' ? 'Review invitations' : 'Open messages';
+          const unreadLabel = item.kind === 'room_mention'
+            ? 'unread mentions'
+            : item.kind === 'room_invitation' ? 'pending invitations' : 'unread messages';
           return (
             <li key={item.id} className={item.readAt === null ? 'is-unread' : 'is-read'}>
-              <span className="notification-kind-mark" aria-hidden="true">{item.kind === 'friend_request' ? 'F' : item.kind === 'room_mention' ? '@' : 'M'}</span>
+              <span className="notification-kind-mark" aria-hidden="true">{item.kind === 'friend_request' ? 'F' : item.kind === 'room_mention' ? '@' : item.kind === 'room_invitation' ? 'I' : 'M'}</span>
               <div className="notification-copy">
                 <strong>{titleText}</strong>
                 <span>{categoryLabel} · <time dateTime={item.updatedAt}>{formatTime(item.updatedAt)}</time></span>
@@ -98,9 +102,11 @@ export function NotificationFeed({
   const friendUnread = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt === null);
   const messageUnread = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt === null);
   const mentionUnread = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt === null);
+  const invitationUnread = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt === null);
   const friendRead = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt !== null);
   const messageRead = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt !== null);
   const mentionRead = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt !== null);
+  const invitationRead = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt !== null);
   const hasAnyItems = feed.items.length > 0;
 
   return (
@@ -126,9 +132,11 @@ export function NotificationFeed({
           <NotificationGroup title="Unread friend requests" kind="friend_request" items={friendUnread} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Unread direct messages" kind="direct_message" items={messageUnread} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Unread room mentions" kind="room_mention" items={mentionUnread} onMarkRead={onMarkRead} action={action} />
+          <NotificationGroup title="Unread room invitations" kind="room_invitation" items={invitationUnread} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Read friend requests" kind="friend_request" items={friendRead} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Read direct messages" kind="direct_message" items={messageRead} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Read room mentions" kind="room_mention" items={mentionRead} onMarkRead={onMarkRead} action={action} />
+          <NotificationGroup title="Read room invitations" kind="room_invitation" items={invitationRead} onMarkRead={onMarkRead} action={action} />
         </div>
       ) : null}
 

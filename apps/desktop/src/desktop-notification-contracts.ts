@@ -1,4 +1,4 @@
-export type DesktopNotificationKind = 'friend_request' | 'direct_message' | 'room_mention';
+export type DesktopNotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation';
 
 export type DesktopNotificationActor = {
   id: string;
@@ -11,6 +11,7 @@ export type DesktopNotificationItem = {
   kind: DesktopNotificationKind;
   actor: DesktopNotificationActor | null;
   resourceId: string;
+  resourceName: string | null;
   unreadCount: number;
   createdAt: string;
   updatedAt: string;
@@ -28,6 +29,7 @@ export type DesktopNotificationPreferences = {
   friendRequests: boolean;
   directMessages: boolean;
   roomMentions: boolean;
+  roomInvitations: boolean;
 };
 
 export type DesktopNotificationPreferencesPatch = Partial<DesktopNotificationPreferences>;
@@ -55,6 +57,13 @@ function isResourceId(value: unknown): value is string {
   return typeof value === 'string' && UUID_PATTERN.test(value);
 }
 
+function isResourceName(value: unknown): value is string | null {
+  return value === null || (
+    typeof value === 'string' && value.trim() === value && value.length > 0 &&
+    Array.from(value).length <= 80 && !CONTROL_PATTERN.test(value)
+  );
+}
+
 function isActor(value: unknown): value is DesktopNotificationActor | null {
   if (value === null) return true;
   if (!isRecord(value) || !hasExactKeys(value, ['id', 'username', 'displayName'])) return false;
@@ -66,12 +75,13 @@ function isActor(value: unknown): value is DesktopNotificationActor | null {
 
 export function readDesktopNotificationItem(value: unknown): DesktopNotificationItem | null {
   if (!isRecord(value) || !hasExactKeys(value, [
-    'id', 'kind', 'actor', 'resourceId', 'unreadCount', 'createdAt', 'updatedAt', 'readAt',
+    'id', 'kind', 'actor', 'resourceId', 'resourceName', 'unreadCount', 'createdAt', 'updatedAt', 'readAt',
   ])) return null;
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
-    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention') || !isActor(value.actor) ||
+    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention' && value.kind !== 'room_invitation') || !isActor(value.actor) ||
     !isResourceId(value.resourceId) || typeof value.unreadCount !== 'number' ||
+    !isResourceName(value.resourceName) ||
     !Number.isSafeInteger(value.unreadCount) || value.unreadCount < 0 || value.unreadCount > MAX_ITEM_UNREAD_COUNT ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.updatedAt) ||
     (value.readAt !== null && !isTimestamp(value.readAt))
@@ -81,6 +91,7 @@ export function readDesktopNotificationItem(value: unknown): DesktopNotification
     kind: value.kind,
     actor: value.actor,
     resourceId: value.resourceId,
+    resourceName: value.resourceName,
     unreadCount: value.unreadCount,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
@@ -117,9 +128,9 @@ export function readDesktopNotificationReadAllResponse(value: unknown): { update
 
 export function readDesktopNotificationPreferences(value: unknown): DesktopNotificationPreferences | null {
   if (!isRecord(value) || !hasExactKeys(value, ['preferences']) || !isRecord(value.preferences) ||
-    !hasExactKeys(value.preferences, ['friendRequests', 'directMessages', 'roomMentions'])) return null;
+    !hasExactKeys(value.preferences, ['friendRequests', 'directMessages', 'roomMentions', 'roomInvitations'])) return null;
   return typeof value.preferences.friendRequests === 'boolean' && typeof value.preferences.directMessages === 'boolean' &&
-    typeof value.preferences.roomMentions === 'boolean'
-    ? { friendRequests: value.preferences.friendRequests, directMessages: value.preferences.directMessages, roomMentions: value.preferences.roomMentions }
+    typeof value.preferences.roomMentions === 'boolean' && typeof value.preferences.roomInvitations === 'boolean'
+    ? { friendRequests: value.preferences.friendRequests, directMessages: value.preferences.directMessages, roomMentions: value.preferences.roomMentions, roomInvitations: value.preferences.roomInvitations }
     : null;
 }

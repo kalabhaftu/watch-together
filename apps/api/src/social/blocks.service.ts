@@ -2,9 +2,17 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { friendRequests, friendships, profiles, userBlocks, users } from '../database/schema.js';
+import {
+  friendRequests,
+  friendships,
+  profiles,
+  roomTargetedInvitations,
+  userBlocks,
+  users,
+} from '../database/schema.js';
 import {
   deletePairDirectMessageNotifications,
+  deleteRoomInvitationNotification,
   markFriendRequestNotificationRead,
 } from '../notifications/notification-writer.js';
 
@@ -93,6 +101,27 @@ export class BlocksService {
         await markFriendRequestNotificationRead(tx, removed.recipientId, removed.id);
       }
       await deletePairDirectMessageNotifications(tx, firstId, secondId);
+
+      const revokedInvitations = await tx
+        .update(roomTargetedInvitations)
+        .set({ status: 'revoked', resolvedAt: new Date() })
+        .where(and(
+          eq(roomTargetedInvitations.status, 'pending'),
+          or(
+            and(
+              eq(roomTargetedInvitations.inviterId, blockerId),
+              eq(roomTargetedInvitations.inviteeId, blockedId),
+            ),
+            and(
+              eq(roomTargetedInvitations.inviterId, blockedId),
+              eq(roomTargetedInvitations.inviteeId, blockerId),
+            ),
+          ),
+        ))
+        .returning({ id: roomTargetedInvitations.id, inviteeId: roomTargetedInvitations.inviteeId });
+      for (const invitation of revokedInvitations) {
+        await deleteRoomInvitationNotification(tx, invitation.inviteeId, invitation.id);
+      }
 
       const [target] = await tx
         .select({ userId: users.id, username: profiles.username, displayName: profiles.displayName })

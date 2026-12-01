@@ -142,6 +142,7 @@ export function DesktopAuthenticatedWorkspace({
                 onOpenFriends={() => onNavigate('friends')}
                 onOpenMessages={() => onNavigate('messages')}
                 onOpenRoom={(roomId) => rooms.onOpenRoom(roomId)}
+                onOpenRoomInvitations={() => { rooms.onBackToRooms(); onNavigate('rooms'); }}
               />
             </section>
           ) : view === 'watchlist' ? (

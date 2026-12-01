@@ -9,7 +9,7 @@ export default function NotificationsPage() {
     <AuthFrame
       eyebrow="Stay in the loop"
       title="Notifications."
-      description="See friend requests, direct messages, and room mentions; mark updates as read and choose which alerts you receive."
+      description="See friend requests, direct messages, room mentions, and room invitations; mark updates as read and choose which alerts you receive."
     >
       <NotificationsDashboard />
     </AuthFrame>

@@ -79,6 +79,7 @@ pub(super) async fn desktop_update_notification_preferences(
     friend_requests: Option<bool>,
     direct_messages: Option<bool>,
     room_mentions: Option<bool>,
+    room_invitations: Option<bool>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     let mut body = Map::new();
@@ -90,6 +91,9 @@ pub(super) async fn desktop_update_notification_preferences(
     }
     if let Some(enabled) = room_mentions {
         body.insert("roomMentions".to_owned(), Value::Bool(enabled));
+    }
+    if let Some(enabled) = room_invitations {
+        body.insert("roomInvitations".to_owned(), Value::Bool(enabled));
     }
     if body.is_empty() {
         return Err(ApiError::validation(
@@ -147,10 +151,10 @@ fn validate_notification_response(value: Value) -> Result<Value, ApiError> {
 
 fn validate_notification_item(value: &Value) -> Result<(), ApiError> {
     let item = value.as_object().ok_or_else(ApiError::response)?;
-    if item.len() != 8
+    if item.len() != 9
         || !matches!(
             item.get("kind").and_then(Value::as_str),
-            Some("friend_request" | "direct_message" | "room_mention")
+            Some("friend_request" | "direct_message" | "room_mention" | "room_invitation")
         )
         || item
             .get("unreadCount")
@@ -183,6 +187,17 @@ fn validate_notification_item(value: &Value) -> Result<(), ApiError> {
     let actor = item.get("actor").ok_or_else(ApiError::response)?;
     if !actor.is_null() {
         validate_actor(actor)?;
+    }
+    let resource_name = item.get("resourceName").ok_or_else(ApiError::response)?;
+    if !resource_name.is_null()
+        && !resource_name.as_str().is_some_and(|name| {
+            !name.trim().is_empty()
+                && name.trim() == name
+                && name.chars().count() <= 80
+                && !name.chars().any(char::is_control)
+        })
+    {
+        return Err(ApiError::response());
     }
     Ok(())
 }
@@ -246,7 +261,7 @@ fn validate_preferences(value: Value) -> Result<Value, ApiError> {
     let preferences = response
         .get("preferences")
         .and_then(Value::as_object)
-        .filter(|preferences| preferences.len() == 3)
+        .filter(|preferences| preferences.len() == 4)
         .ok_or_else(ApiError::response)?;
     if preferences
         .get("friendRequests")
@@ -258,6 +273,10 @@ fn validate_preferences(value: Value) -> Result<Value, ApiError> {
             .is_none()
         || preferences
             .get("roomMentions")
+            .and_then(Value::as_bool)
+            .is_none()
+        || preferences
+            .get("roomInvitations")
             .and_then(Value::as_bool)
             .is_none()
     {

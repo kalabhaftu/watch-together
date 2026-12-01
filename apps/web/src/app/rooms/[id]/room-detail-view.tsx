@@ -15,6 +15,7 @@ import {
 import { PlaybackPanel } from './playback-panel';
 import { ChatPanel } from './chat-panel';
 import { WatchlistPanel } from './watchlist-panel';
+import { RoomTargetedInvitationPanel } from '../room-targeted-invitation-panel';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -260,6 +261,8 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           </div>
         ) : null}
       </section>
+
+      {canInvite ? <RoomTargetedInvitationPanel roomId={details.room.id} members={details.members} /> : null}
 
       <div className="room-capability-note" role="status">
         <span className="note-marker" aria-hidden="true" />

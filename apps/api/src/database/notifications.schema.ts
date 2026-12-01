@@ -16,6 +16,7 @@ export const notificationKindEnum = pgEnum('notification_kind', [
   'friend_request',
   'direct_message',
   'room_mention',
+  'room_invitation',
 ]);
 
 export const userNotificationPreferences = pgTable(
@@ -25,6 +26,7 @@ export const userNotificationPreferences = pgTable(
     friendRequestsEnabled: boolean('friend_requests_enabled').notNull().default(true),
     directMessagesEnabled: boolean('direct_messages_enabled').notNull().default(true),
     roomMentionsEnabled: boolean('room_mentions_enabled').notNull().default(true),
+    roomInvitationsEnabled: boolean('room_invitations_enabled').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
 );

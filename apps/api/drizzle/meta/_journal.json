@@ -127,6 +127,13 @@
       "when": 1796124815084,
       "tag": "0017_nappy_chameleon",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796126494907,
+      "tag": "0018_cheerful_vargas",
+      "breakpoints": true
     }
   ]
 }

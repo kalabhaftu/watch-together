@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { RoomRequestError, readRoomFromResponse, readRoomList, roomRequest, type RoomSummary } from '../rooms-client';
+import { RoomInvitationInbox } from './room-invitation-inbox';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 
@@ -106,6 +107,8 @@ export function RoomDashboard() {
           </button>
         </form>
       </section>
+
+      <RoomInvitationInbox />
 
       <section className="room-list-section" aria-labelledby="room-list-title">
         <div className="room-section-heading">
