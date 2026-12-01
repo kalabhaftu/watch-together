@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+'use client';
+
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { DirectMessagesError, directMessagesRequest } from './messages-client';
 import {
-  DirectMessagesError,
-  directMessagesRequest,
-} from './messages-client';
-import {
-  readCreatedMessage,
   readMessagePage,
   type DirectMessage,
 } from '../../../../../packages/contracts/direct-messages';
@@ -20,42 +18,53 @@ function mergeBySequence(current: DirectMessage[], incoming: DirectMessage[]) {
     .sort((left, right) => left.sequence - right.sequence);
 }
 
-export function useDirectMessageThread({
+export function useDirectMessageHistory({
   state,
   selectedId,
   setSelectedId,
   setState,
   setFeedback,
-  onRefreshConversations,
 }: {
   state: ConversationListState;
   selectedId: string | null;
   setSelectedId: Dispatch<SetStateAction<string | null>>;
   setState: Dispatch<SetStateAction<ConversationListState>>;
   setFeedback: Dispatch<SetStateAction<string>>;
-  onRefreshConversations: (silent?: boolean) => Promise<boolean>;
 }) {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
-  const [draft, setDraft] = useState('');
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [historyAttempt, setHistoryAttempt] = useState(0);
-  const [sending, setSending] = useState(false);
   const latestCursorRef = useRef<string | null>(null);
   const messagesRef = useRef<DirectMessage[]>([]);
   const historyRef = useRef<HTMLOListElement | null>(null);
-  const selectedIdRef = useRef<string | null>(null);
-
+  const selectedIdRef = useRef<string | null>(selectedId);
   selectedIdRef.current = selectedId;
+
+  const addMessage = useCallback((message: DirectMessage) => {
+    if (selectedIdRef.current !== message.conversationId) return;
+    const history = historyRef.current;
+    const keepAtBottom = history !== null && history.scrollHeight - history.scrollTop - history.clientHeight < 48;
+    const merged = mergeBySequence(messagesRef.current, [message]);
+    messagesRef.current = merged;
+    setMessages(merged);
+    if (keepAtBottom) requestAnimationFrame(() => {
+      if (historyRef.current) historyRef.current.scrollTop = historyRef.current.scrollHeight;
+    });
+  }, []);
+
+  const clearMessages = useCallback(() => {
+    messagesRef.current = [];
+    latestCursorRef.current = null;
+    setMessages([]);
+  }, []);
 
   useEffect(() => {
     if (state !== 'ready' || !selectedId) {
-      messagesRef.current = [];
-      setMessages([]);
+      clearMessages();
       setOlderCursor(null);
-      latestCursorRef.current = null;
       setLoadingMessages(false);
       setHistoryError('');
       return;
@@ -65,10 +74,8 @@ export function useDirectMessageThread({
     let inFlight = false;
     let pendingRefresh = false;
     const conversationId = selectedId;
-    messagesRef.current = [];
-    setMessages([]);
+    clearMessages();
     setOlderCursor(null);
-    latestCursorRef.current = null;
     setLoadingMessages(true);
     setHistoryError('');
     setFeedback('');
@@ -166,9 +173,9 @@ export function useDirectMessageThread({
         latestCursorRef.current = null;
       }
     };
-  }, [selectedId, state, historyAttempt, setFeedback, setSelectedId, setState]);
+  }, [clearMessages, selectedId, state, historyAttempt, setFeedback, setSelectedId, setState]);
 
-  async function loadOlder() {
+  const loadOlder = useCallback(async () => {
     const conversationId = selectedId;
     if (!conversationId || !olderCursor || loadingOlder) return;
     setLoadingOlder(true);
@@ -199,72 +206,18 @@ export function useDirectMessageThread({
     } finally {
       setLoadingOlder(false);
     }
-  }
-
-  function onDraftChange(event: ChangeEvent<HTMLTextAreaElement>) {
-    const value = event.currentTarget.value;
-    if (value.includes('\0')) {
-      setFeedback('Messages cannot contain NUL characters.');
-      return;
-    }
-    setFeedback('');
-    const chars = Array.from(value);
-    setDraft(chars.length > 2_000 ? chars.slice(0, 2_000).join('') : value);
-  }
-
-  async function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const conversationId = selectedId;
-    const content = draft.trim();
-    if (!conversationId || !content || content.includes('\0') || sending) return;
-    setSending(true);
-    setFeedback('');
-    try {
-      const result = await directMessagesRequest(
-        `/api/direct-messages/conversations/${encodeURIComponent(conversationId)}/messages`,
-        'POST',
-        { content },
-      );
-      const created = readCreatedMessage(result, conversationId);
-      if (!created) throw new DirectMessagesError('The messages service returned an unexpected response.', 502);
-      if (selectedIdRef.current !== conversationId) return;
-      const history = historyRef.current;
-      const keepAtBottom = history !== null && history.scrollHeight - history.scrollTop - history.clientHeight < 48;
-      const merged = mergeBySequence(messagesRef.current, [created]);
-      messagesRef.current = merged;
-      setMessages(merged);
-      if (keepAtBottom) requestAnimationFrame(() => {
-        if (historyRef.current) historyRef.current.scrollTop = historyRef.current.scrollHeight;
-      });
-      setDraft('');
-      void onRefreshConversations(true);
-    } catch (error) {
-      if (error instanceof DirectMessagesError && error.status === 401) setState('signed-out');
-      else setFeedback(error instanceof DirectMessagesError ? error.message : 'Message could not be sent. Try again.');
-    } finally {
-      setSending(false);
-    }
-  }
-
-  function clearThreadMessages() {
-    messagesRef.current = [];
-    latestCursorRef.current = null;
-    setMessages([]);
-  }
+  }, [loadingOlder, olderCursor, selectedId, setFeedback, setState]);
 
   return {
     messages,
-    draft,
     olderCursor,
     loadingMessages,
     loadingOlder,
     historyError,
-    sending,
     historyRef,
+    addMessage,
+    clearMessages,
     loadOlder,
-    onDraftChange,
-    sendMessage,
     retryHistory: () => setHistoryAttempt((attempt) => attempt + 1),
-    clearThreadMessages,
   };
 }

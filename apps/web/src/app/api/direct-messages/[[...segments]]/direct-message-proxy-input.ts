@@ -1,0 +1,114 @@
+import type { NextRequest } from 'next/server';
+import {
+  isDirectMessageCursor,
+  isDirectMessageUserId,
+  readDirectMessageCreateRequest,
+} from '../../../../../../../packages/contracts/direct-messages';
+
+const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
+const MAX_BODY_BYTES = 16 * 1024;
+
+export type DirectMessageRoute =
+  | { kind: 'conversation-list'; path: '/direct-messages/conversations' }
+  | { kind: 'conversation-create'; path: '/direct-messages/conversations' }
+  | { kind: 'message-list'; path: string; conversationId: string; query: URLSearchParams }
+  | { kind: 'message-create'; path: string; conversationId: string };
+
+export type RouteContext = { params: Promise<{ segments?: string[] }> };
+
+export class InvalidBodyError extends Error {}
+export class BodyTooLargeError extends Error {}
+
+export type CreateBodyResult =
+  | { ok: true; body: string }
+  | { ok: false; message: string };
+
+export function routeShape(method: string, segments: string[], request: NextRequest): DirectMessageRoute | null {
+  const query = request.nextUrl.searchParams;
+  if (segments.length === 1 && segments[0] === 'conversations' && method === 'GET' && query.size === 0) {
+    return { kind: 'conversation-list', path: '/direct-messages/conversations' };
+  }
+  if (segments.length === 1 && segments[0] === 'conversations' && method === 'POST' && query.size === 0) {
+    return { kind: 'conversation-create', path: '/direct-messages/conversations' };
+  }
+  if (segments.length === 3 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages') {
+    const conversationId = segments[1]!.toLowerCase();
+    const path = `/direct-messages/conversations/${conversationId}/messages`;
+    if (method === 'POST' && query.size === 0) return { kind: 'message-create', path, conversationId };
+    if (method !== 'GET') return null;
+    if ([...query.keys()].some((key) => !['limit', 'cursor', 'after'].includes(key))) return null;
+    const limits = query.getAll('limit');
+    const cursors = query.getAll('cursor');
+    const afters = query.getAll('after');
+    if (limits.length !== 1 || cursors.length > 1 || afters.length > 1 || (cursors.length && afters.length)) return null;
+    if (!/^(?:[1-9]|[1-4][0-9]|50)$/.test(limits[0] ?? '')) return null;
+    if ((cursors[0] !== undefined && !isDirectMessageCursor(cursors[0])) ||
+      (afters[0] !== undefined && !isDirectMessageCursor(afters[0]))) return null;
+    const normalized = new URLSearchParams({ limit: limits[0]! });
+    if (cursors[0] !== undefined) normalized.set('cursor', cursors[0]);
+    if (afters[0] !== undefined) normalized.set('after', afters[0]);
+    return { kind: 'message-list', path, conversationId, query: normalized };
+  }
+  return null;
+}
+
+export function readSessionCookie(request: NextRequest): string | null {
+  const header = request.headers.get('cookie');
+  if (!header) return null;
+  const selected = header.split(';').map((part) => part.trim()).filter((part) => {
+    const separator = part.indexOf('=');
+    return separator > 0 && SESSION_COOKIE_NAMES.has(part.slice(0, separator));
+  });
+  return selected.length ? selected.join('; ') : null;
+}
+
+export async function readLimitedJson(request: NextRequest): Promise<unknown> {
+  if (request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json' || !request.body) {
+    throw new InvalidBodyError();
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new BodyTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    throw new InvalidBodyError();
+  }
+}
+
+export function parseCreateBody(route: Extract<DirectMessageRoute, { kind: 'conversation-create' | 'message-create' }>, value: unknown): CreateBodyResult {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return { ok: false, message: 'Check the request and try again.' };
+  }
+  const body = value as Record<string, unknown>;
+  if (route.kind === 'conversation-create') {
+    if (Object.keys(body).length !== 1 || typeof body.userId !== 'string' || !isDirectMessageUserId(body.userId)) {
+      return { ok: false, message: 'Choose a valid friend to message.' };
+    }
+    return { ok: true, body: JSON.stringify({ userId: body.userId.toLowerCase() }) };
+  }
+
+  const createRequest = readDirectMessageCreateRequest(value);
+  if (!createRequest) return { ok: false, message: 'Messages must be 1 to 2,000 characters.' };
+  return { ok: true, body: JSON.stringify(createRequest) };
+}

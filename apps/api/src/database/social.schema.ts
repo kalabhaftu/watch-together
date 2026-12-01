@@ -86,6 +86,7 @@ export const directMessages = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
     senderId: uuid('sender_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    clientMessageId: uuid('client_message_id'),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -93,6 +94,8 @@ export const directMessages = pgTable(
   (table) => ({
     conversationSequenceUnique: uniqueIndex('direct_messages_conversation_sequence_unique')
       .on(table.conversationId, table.sequence),
+    senderClientMessageUnique: uniqueIndex('direct_messages_sender_client_message_unique')
+      .on(table.conversationId, table.senderId, table.clientMessageId),
     sequencePositive: check('direct_messages_sequence_positive_check', sql`${table.sequence} > 0`),
     contentNotBlank: check('direct_messages_content_not_blank_check', sql`length(trim(${table.content})) > 0`),
   }),

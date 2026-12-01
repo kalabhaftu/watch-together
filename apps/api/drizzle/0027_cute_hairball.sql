@@ -1,0 +1,2 @@
+ALTER TABLE "direct_messages" ADD COLUMN "client_message_id" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "direct_messages_sender_client_message_unique" ON "direct_messages" USING btree ("conversation_id","sender_id","client_message_id");

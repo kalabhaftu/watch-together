@@ -3,20 +3,31 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { MessagesPanelView } from './messages-panel-view';
-import { useConversationList } from './use-conversation-list';
-import { useDirectMessageThread } from './use-direct-message-thread';
 import { useBlockDirectMessagePeer } from './use-block-direct-message-peer';
+import { useConversationList } from './use-conversation-list';
+import { useDirectMessageCompose } from './use-direct-message-compose';
+import { useDirectMessageHistory } from './use-direct-message-history';
+import { useDirectMessageOutbox } from './use-direct-message-outbox';
 
 export function MessagesPanel({ initialUserId = null }: { initialUserId?: string | null }) {
   const [feedback, setFeedback] = useState('');
   const conversationList = useConversationList(initialUserId, setFeedback);
-  const thread = useDirectMessageThread({
+  const history = useDirectMessageHistory({
     state: conversationList.state,
     selectedId: conversationList.selectedId,
     setSelectedId: conversationList.setSelectedId,
     setState: conversationList.setState,
     setFeedback,
-    onRefreshConversations: conversationList.loadConversations,
+  });
+  const outbox = useDirectMessageOutbox({
+    conversationId: conversationList.selectedId,
+    onMessageCreated: history.addMessage,
+    refreshConversations: conversationList.loadConversations,
+  });
+  const composer = useDirectMessageCompose({
+    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages,
+    enqueue: outbox.enqueue,
+    setFeedback,
   });
   const blockPeer = useBlockDirectMessagePeer({
     selectedConversation: conversationList.selectedConversation,
@@ -24,7 +35,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     setFeedback,
     setConversations: conversationList.setConversations,
     setSelectedId: conversationList.setSelectedId,
-    clearThreadMessages: thread.clearThreadMessages,
+    clearThreadMessages: history.clearMessages,
     loadConversations: conversationList.loadConversations,
   });
 
@@ -53,25 +64,31 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       conversations={conversationList.conversations}
       selectedId={conversationList.selectedId}
       selectedConversation={conversationList.selectedConversation}
-      messages={thread.messages}
-      draft={thread.draft}
-      olderCursor={thread.olderCursor}
-      loadingMessages={thread.loadingMessages}
-      loadingOlder={thread.loadingOlder}
-      historyError={thread.historyError}
-      sending={thread.sending}
+      messages={history.messages}
+      draft={composer.draft}
+      olderCursor={history.olderCursor}
+      loadingMessages={history.loadingMessages}
+      loadingOlder={history.loadingOlder}
+      historyError={history.historyError}
+      queueing={composer.queueing}
+      canCompose={!outbox.signedOut}
       blocking={blockPeer.blocking}
       feedback={feedback}
       loadError={conversationList.loadError}
       conversationBusy={conversationList.conversationBusy}
-      historyRef={thread.historyRef}
+      historyRef={history.historyRef}
+      pendingMessages={outbox.items}
+      pendingMessageIds={outbox.sendingIds}
+      outboxMessage={outbox.message}
       onRefreshConversations={() => void conversationList.loadConversations()}
       onSelectConversation={(id) => { conversationList.setSelectedId(id); setFeedback(''); }}
       onBlockSelected={() => void blockPeer.blockSelectedUser()}
-      onLoadOlder={() => void thread.loadOlder()}
-      onDraftChange={thread.onDraftChange}
-      onSendMessage={thread.sendMessage}
-      onRetryHistory={thread.retryHistory}
+      onLoadOlder={() => void history.loadOlder()}
+      onDraftChange={composer.onDraftChange}
+      onSendMessage={composer.sendMessage}
+      onRetryHistory={history.retryHistory}
+      onRetryPending={outbox.retry}
+      onRemovePending={outbox.remove}
     />
   );
 }

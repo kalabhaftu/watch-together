@@ -1,0 +1,57 @@
+'use client';
+
+import Link from 'next/link';
+import type { DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
+import { directMessagePreview, formatDirectMessageTime } from './direct-message-format';
+
+export function DirectMessageConversationList({
+  conversations,
+  selectedId,
+  busy,
+  onRefresh,
+  onSelect,
+}: {
+  conversations: readonly DirectMessageSummary[];
+  selectedId: string | null;
+  busy: boolean;
+  onRefresh(): void;
+  onSelect(id: string): void;
+}) {
+  return (
+    <aside className="direct-message-conversations" aria-label="Conversations">
+      <div className="direct-message-heading">
+        <h2>Conversations</h2>
+        <button className="text-action" type="button" onClick={onRefresh} disabled={busy}>Refresh</button>
+      </div>
+      {conversations.length ? (
+        <ul className="direct-message-list">
+          {conversations.map((conversation) => (
+            <li key={conversation.id}>
+              <button
+                className={`direct-message-conversation${selectedId === conversation.id ? ' is-selected' : ''}`}
+                type="button"
+                aria-current={selectedId === conversation.id ? 'true' : undefined}
+                onClick={() => onSelect(conversation.id)}
+              >
+                <span className="friend-avatar" aria-hidden="true">{conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
+                <span className="direct-message-conversation-copy">
+                  <strong>{conversation.peer.displayName}</strong>
+                  <span>@{conversation.peer.username}</span>
+                  <span className="direct-message-preview">{directMessagePreview(conversation)}</span>
+                </span>
+                {conversation.lastMessage ? (
+                  <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time>
+                ) : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="direct-message-empty">
+          <p>No conversations yet.</p>
+          <Link href="/friends">Choose a friend to message</Link>
+        </div>
+      )}
+    </aside>
+  );
+}

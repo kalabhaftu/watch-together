@@ -27,8 +27,15 @@ export type DirectMessagePage = {
   latestCursor: string;
 };
 
+export type DirectMessageCreateRequest = {
+  content: string;
+  clientMessageId?: string;
+  expectedAccountId?: string;
+};
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+export const MAX_DIRECT_MESSAGE_LENGTH = 2_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -44,8 +51,24 @@ function validDate(value: unknown): value is string {
 
 export function isValidDirectMessageContent(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0 && !value.includes('\0') &&
-    Array.from(value).length >= 1 && Array.from(value).length <= 2_000 &&
-    new TextEncoder().encode(value).byteLength <= 8_000;
+    Array.from(value).length >= 1 && Array.from(value).length <= MAX_DIRECT_MESSAGE_LENGTH &&
+    new TextEncoder().encode(value).byteLength <= MAX_DIRECT_MESSAGE_LENGTH * 4;
+}
+
+export function readDirectMessageCreateRequest(value: unknown): DirectMessageCreateRequest | null {
+  if (!isRecord(value) || !Object.hasOwn(value, 'content')) return null;
+  if (Object.keys(value).some((key) => !['content', 'clientMessageId', 'expectedAccountId'].includes(key))) return null;
+  if (!isValidDirectMessageContent(value.content)) return null;
+  const { clientMessageId, expectedAccountId } = value;
+  if (
+    (clientMessageId !== undefined && (typeof clientMessageId !== 'string' || !UUID_PATTERN.test(clientMessageId))) ||
+    (expectedAccountId !== undefined && (typeof expectedAccountId !== 'string' || !UUID_PATTERN.test(expectedAccountId)))
+  ) return null;
+  return {
+    content: value.content,
+    ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
+    ...(typeof expectedAccountId === 'string' ? { expectedAccountId: expectedAccountId.toLowerCase() } : {}),
+  };
 }
 
 function validPreview(value: unknown): value is string {

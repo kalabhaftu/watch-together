@@ -190,6 +190,13 @@
       "when": 1796156657050,
       "tag": "0026_perfect_sentry",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796158532463,
+      "tag": "0027_cute_hairball",
+      "breakpoints": true
     }
   ]
 }

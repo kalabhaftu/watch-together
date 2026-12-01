@@ -1,10 +1,76 @@
 import { BadRequestException } from '@nestjs/common';
+import {
+  MAX_DIRECT_MESSAGE_LENGTH,
+  readDirectMessageCreateRequest,
+  type DirectMessageCreateRequest,
+} from '../../../../packages/contracts/direct-messages.js';
 
-export const MAX_DIRECT_MESSAGE_LENGTH = 2_000;
+export { MAX_DIRECT_MESSAGE_LENGTH };
 
 export type DirectMessagePageInput = { limit: number; cursor?: string; after?: string };
 
 type ConversationCursor = { conversationId: string; sequence: number };
+
+export function readDirectMessageCreateInput(value: unknown): DirectMessageCreateRequest {
+  const input = readDirectMessageCreateRequest(value);
+  if (!input) {
+    throw new BadRequestException(
+      `Provide content, an optional clientMessageId, and an optional expectedAccountId. Content must contain 1–${MAX_DIRECT_MESSAGE_LENGTH} characters.`,
+    );
+  }
+  return input;
+}
+
+export function readDirectMessageIdentifier(value: string, field: string): string {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+    throw new BadRequestException(`${field} is invalid.`);
+  }
+  return value.toLowerCase();
+}
+
+export function readDirectMessageConversationInput(value: unknown): string {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new BadRequestException('A JSON object is required.');
+  }
+  const body = value as Record<string, unknown>;
+  if (Object.keys(body).length !== 1 || typeof body.userId !== 'string') {
+    throw new BadRequestException('Provide only userId.');
+  }
+  return readDirectMessageIdentifier(body.userId, 'userId');
+}
+
+export function readDirectMessagePageInput(value: unknown): DirectMessagePageInput {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new BadRequestException('Message pagination parameters are invalid.');
+  }
+  const query = value as Record<string, unknown>;
+  if (Object.keys(query).some((field) => !['limit', 'cursor', 'after'].includes(field))) {
+    throw new BadRequestException('Message pagination parameters are invalid.');
+  }
+  if (query.cursor !== undefined && query.after !== undefined) {
+    throw new BadRequestException('Use either cursor or after, not both.');
+  }
+  for (const field of ['cursor', 'after'] as const) {
+    const cursor = query[field];
+    if (cursor !== undefined && (typeof cursor !== 'string' || cursor.length > 128)) {
+      throw new BadRequestException('Message cursor is invalid.');
+    }
+  }
+
+  let limit = 50;
+  if (query.limit !== undefined) {
+    if (typeof query.limit !== 'string' || !/^[1-9][0-9]*$/.test(query.limit)) {
+      throw new BadRequestException('limit must be an integer from 1 to 50.');
+    }
+    limit = Number(query.limit);
+    if (limit > 50) throw new BadRequestException('limit must be an integer from 1 to 50.');
+  }
+  return {
+    limit,
+    cursor: query.cursor as string | undefined,
+    after: query.after as string | undefined,
+  };
+}
 
 export function encodeDirectMessageCursor(conversationId: string, sequence: number): string {
   return Buffer.from(JSON.stringify({ conversationId, sequence }), 'utf8').toString('base64url');
@@ -46,8 +112,8 @@ export function decodeDirectMessageCursor(
 }
 
 export function validateDirectMessageContent(content: string): void {
-  const count = Array.from(content).length;
-  if (!content.trim() || content.includes('\u0000') || count > MAX_DIRECT_MESSAGE_LENGTH) {
+  const input = readDirectMessageCreateRequest({ content });
+  if (!input) {
     throw new BadRequestException(`content must contain 1–${MAX_DIRECT_MESSAGE_LENGTH} characters.`);
   }
 }

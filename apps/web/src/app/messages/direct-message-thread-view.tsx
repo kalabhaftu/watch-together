@@ -1,0 +1,104 @@
+'use client';
+
+import Link from 'next/link';
+import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
+import type { DirectMessage, DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
+import type { DirectMessageOutboxItem } from './direct-message-outbox';
+import { DirectMessageComposer } from './direct-message-composer';
+import { DirectMessageHistoryView } from './direct-message-history-view';
+import { DirectMessagePendingList } from './direct-message-pending-list';
+
+export function DirectMessageThreadView({
+  conversation,
+  messages,
+  draft,
+  olderCursor,
+  loading,
+  loadingOlder,
+  historyError,
+  queueing,
+  canCompose,
+  blocking,
+  historyRef,
+  pendingMessages,
+  pendingMessageIds,
+  storageMessage,
+  feedback,
+  loadError,
+  onBlock,
+  onLoadOlder,
+  onDraftChange,
+  onSubmit,
+  onRetryHistory,
+  onRetryPending,
+  onRemovePending,
+}: {
+  conversation: DirectMessageSummary;
+  messages: readonly DirectMessage[];
+  draft: string;
+  olderCursor: string | null;
+  loading: boolean;
+  loadingOlder: boolean;
+  historyError: string;
+  queueing: boolean;
+  canCompose: boolean;
+  blocking: boolean;
+  historyRef: RefObject<HTMLOListElement | null>;
+  pendingMessages: readonly DirectMessageOutboxItem[];
+  pendingMessageIds: ReadonlySet<string>;
+  storageMessage: string;
+  feedback: string;
+  loadError: string;
+  onBlock(): void;
+  onLoadOlder(): void;
+  onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+  onRetryHistory(): void;
+  onRetryPending(clientMessageId: string): void | Promise<void>;
+  onRemovePending(clientMessageId: string): void | Promise<void>;
+}) {
+  return (
+    <section className="direct-message-thread" aria-label={`Conversation with ${conversation.peer.displayName}`}>
+      <header className="direct-message-thread-heading">
+        <div>
+          <h2>{conversation.peer.displayName}</h2>
+          <p>@{conversation.peer.username} · Private direct messages</p>
+        </div>
+        <button className="friend-row-action" type="button" onClick={onBlock} disabled={blocking || queueing} aria-label={`Block @${conversation.peer.username}`}>
+          {blocking ? 'Blocking…' : 'Block'}
+        </button>
+      </header>
+      <DirectMessageHistoryView
+        peerId={conversation.peer.id}
+        messages={messages}
+        olderCursor={olderCursor}
+        loading={loading}
+        loadingOlder={loadingOlder}
+        error={historyError}
+        historyRef={historyRef}
+        onLoadOlder={onLoadOlder}
+        onRetry={onRetryHistory}
+      />
+      <DirectMessagePendingList
+        items={pendingMessages}
+        sendingIds={pendingMessageIds}
+        storageMessage={storageMessage}
+        onRetry={onRetryPending}
+        onRemove={onRemovePending}
+      />
+      <DirectMessageComposer
+        conversation={conversation}
+        draft={draft}
+        queueing={queueing}
+        disabled={!canCompose || loading}
+        onDraftChange={onDraftChange}
+        onSubmit={onSubmit}
+      />
+      {!canCompose ? (
+        <p className="field-hint"><Link href={`/login?next=${encodeURIComponent('/messages')}`}>Sign in again</Link> to queue a message.</p>
+      ) : null}
+      {feedback ? <p className="friend-feedback" role="status" aria-live="polite">{feedback}</p> : null}
+      {loadError ? <p className="friend-feedback" role="status">{loadError}</p> : null}
+    </section>
+  );
+}
