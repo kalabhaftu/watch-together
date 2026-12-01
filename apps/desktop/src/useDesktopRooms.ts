@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
+import { removeDesktopRoomMember } from './desktop-room-members';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 
 type DesktopRoomsOptions = {
@@ -48,6 +49,7 @@ export function useDesktopRooms({
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const roomListRequest = useRef(0);
   const roomDetailRequest = useRef(0);
+  const memberRemovalRequests = useRef(new Set<string>());
 
   const resetRooms = useCallback(() => {
     roomListRequest.current += 1;
@@ -189,6 +191,41 @@ export function useDesktopRooms({
     }
   }, [loadRooms, readableError, selectedRoom, setAction, setError, setNotice]);
 
+  const removeRoomMember = useCallback(async (memberId: string) => {
+    if (!selectedRoom || selectedRoom.role !== 'owner') return;
+    const member = selectedRoom.members.find((candidate) => candidate.userId === memberId);
+    if (!member || member.role === 'owner' || member.userId === selectedRoom.ownerId) return;
+
+    const roomId = selectedRoom.id;
+    const requestKey = `${roomId}:${memberId}`;
+    if (memberRemovalRequests.current.has(requestKey)) return;
+    memberRemovalRequests.current.add(requestKey);
+
+    setAction('remove-room-member');
+    setError('');
+    setNotice('');
+    try {
+      await removeDesktopRoomMember(roomId, memberId);
+      setSelectedRoom((current) => {
+        if (current?.id !== roomId || !current.members.some((candidate) => candidate.userId === memberId)) return current;
+        return {
+          ...current,
+          memberCount: Math.max(1, current.memberCount - 1),
+          members: current.members.filter((candidate) => candidate.userId !== memberId),
+        };
+      });
+      setRooms((current) => current.map((room) => room.id === roomId
+        ? { ...room, memberCount: Math.max(1, room.memberCount - 1) }
+        : room));
+      setNotice(`${member.displayName} was removed from the room.`);
+    } catch (cause) {
+      setError(readableError(cause));
+    } finally {
+      memberRemovalRequests.current.delete(requestKey);
+      setAction(null);
+    }
+  }, [readableError, selectedRoom, setAction, setError, setNotice]);
+
   const clearSelectedRoom = useCallback(() => setSelectedRoom(null), []);
   const backToRooms = useCallback(() => {
     setSelectedRoom(null);
@@ -224,6 +261,7 @@ export function useDesktopRooms({
     createInvite,
     copyInvite,
     leaveRoom,
+    removeRoomMember,
     resetRooms,
     clearSelectedRoom,
     backToRooms,

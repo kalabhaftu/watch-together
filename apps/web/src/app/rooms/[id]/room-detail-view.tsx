@@ -16,6 +16,7 @@ import { ChatPanel } from './chat-panel';
 import { WatchlistPanel } from './watchlist-panel';
 import { RoomTargetedInvitationPanel } from '../room-targeted-invitation-panel';
 import { RoomMetadataPanel } from './room-metadata-panel';
+import { RoomMemberList } from './room-member-list';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -181,6 +182,20 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   }
 
   const canInvite = details.room.role.toLowerCase() === 'owner';
+  const canRemoveMembers = details.room.role.toLowerCase() === 'owner';
+  function handleMemberRemoved(memberId: string) {
+    setDetails((current) => {
+      if (!current || memberId.toLowerCase() === current.room.ownerId.toLowerCase()) return current;
+      const members = current.members.filter((member) => member.userId.toLowerCase() !== memberId.toLowerCase());
+      if (members.length === current.members.length) return current;
+      return {
+        ...current,
+        room: { ...current.room, memberCount: Math.max(1, current.room.memberCount - 1) },
+        members,
+      };
+    });
+  }
+
   return (
     <div className="room-detail">
       <div className="room-detail-heading">
@@ -208,23 +223,17 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           </div>
           <span className="member-count">{details.members.length} / {details.room.memberCount}</span>
         </div>
-        <ul className="member-list">
-          {details.members.map((member) => (
-            <li key={member.userId}>
-              <span className="member-avatar" aria-hidden="true">{Array.from(member.displayName)[0]?.toUpperCase() ?? 'W'}</span>
-              <span className="member-copy">
-                <strong>{member.displayName}</strong>
-                <span>@{member.username}</span>
-                {memberStatusText[member.userId] ? <span className="custom-status-text">{memberStatusText[member.userId]}</span> : null}
-              </span>
-              <span className="member-role">{member.role}</span>
-              <span className={`room-member-presence ${memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
-                <span className="badge-dot" aria-hidden="true" />
-                {hiddenPresenceMembers.has(member.userId) ? 'Hidden' : memberPresence[member.userId] === 'online' ? 'Here' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <RoomMemberList
+          roomId={details.room.id}
+          ownerId={details.room.ownerId}
+          members={details.members}
+          canRemoveMembers={canRemoveMembers}
+          memberPresence={memberPresence}
+          memberStatusText={memberStatusText}
+          hiddenPresenceMembers={hiddenPresenceMembers}
+          presenceState={presenceState}
+          onMemberRemoved={handleMemberRemoved}
+        />
       </section>
 
       <section className="room-invite-section" aria-labelledby="invite-title">

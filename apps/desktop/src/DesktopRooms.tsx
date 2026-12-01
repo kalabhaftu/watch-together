@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
 import { DesktopRoomSettings } from './DesktopRoomSettings';
+import { DesktopRoomMembers } from './DesktopRoomMembers';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
@@ -32,6 +33,7 @@ type DesktopRoomsProps = {
   onCreateInvite: () => void;
   onCopyInvite: () => void;
   onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
+  onRemoveRoomMember: (memberId: string) => Promise<void>;
   onBackToRooms: () => void;
 };
 
@@ -64,6 +66,7 @@ export function DesktopRooms({
   onCreateInvite,
   onCopyInvite,
   onRoomMetadataSaved,
+  onRemoveRoomMember,
   onBackToRooms,
 }: DesktopRoomsProps) {
   if (selectedRoom) {
@@ -90,20 +93,12 @@ export function DesktopRooms({
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
             <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} />
 
-            <article className="members-card">
-              <div className="card-heading"><div><p className="eyebrow">Room access</p><h2>Members <span>{selectedRoom.members.length}</span></h2></div></div>
-              {selectedRoom.members.length ? (
-                <ul className="member-list">
-                  {selectedRoom.members.map((member) => (
-                    <li key={member.userId} className="member-row">
-                      <span className="avatar" aria-hidden="true">{getInitials(member.displayName)}</span>
-                      <span className="member-copy"><strong>{member.displayName}</strong><small>@{member.username}</small></span>
-                      <span className={`role-badge${member.role === 'owner' ? ' role-owner' : ''}`}>{member.role === 'owner' ? 'Owner' : 'Member'}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="empty-inline">No member details are available.</p>}
-            </article>
+            <DesktopRoomMembers
+              room={selectedRoom}
+              getInitials={getInitials}
+              removalPending={action === 'remove-room-member'}
+              onRemoveMember={onRemoveRoomMember}
+            />
           </div>
 
           <aside className="room-side-column" aria-label="Room options">

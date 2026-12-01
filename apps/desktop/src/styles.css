@@ -6,6 +6,7 @@
 @import "./styles/room-directory.css";
 @import "./styles/room-invitations.css";
 @import "./styles/room-settings.css";
+@import "./styles/room-members.css";
 @import "./styles/room-experience.css";
 @import "./styles/account.css";
 @import "./styles/direct-messages.css";

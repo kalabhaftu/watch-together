@@ -1,4 +1,5 @@
 import { ID_PATTERN } from './room-proxy-utils';
+import { matchRoomMemberRoute } from './room-members-proxy';
 import { matchWatchlistRoute } from './watchlist-proxy';
 
 export type RoomRouteKind =
@@ -22,13 +23,15 @@ export type RoomRouteKind =
   | 'queue-move'
   | 'watchlist-list'
   | 'watchlist-create'
-  | 'watchlist-remove';
+  | 'watchlist-remove'
+  | 'member-remove';
 
 export type RoomRoute = {
   path: string;
   kind: RoomRouteKind;
   roomId?: string;
   itemId?: string;
+  memberId?: string;
 };
 
 export function matchRoomRoute(method: string, segments: string[]): RoomRoute | null {
@@ -49,6 +52,8 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
       ...(watchlistRoute.itemId ? { itemId: watchlistRoute.itemId } : {}),
     };
   }
+  const memberRoute = matchRoomMemberRoute(method, segments);
+  if (memberRoute) return memberRoute;
   if (segments.length === 1 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
     return method === 'GET' ? { path: `/rooms/${roomId}`, kind: 'detail', roomId } : null;

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildApiUrl, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
+import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
 import { parseChatPagination } from '../room-chat-proxy';
 import { isRecord } from '../room-proxy-utils';
+import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
 import { matchRoomRoute } from '../room-route-shape';
 import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
@@ -55,6 +56,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind.startsWith('watchlist-') && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Watchlist routes do not accept query parameters.' }, 400);
   }
+  if (route.kind === 'member-remove' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room member routes do not accept query parameters.' }, 400);
+  }
+  if (route.kind === 'member-remove' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
   }
@@ -98,9 +103,12 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
-  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove') {
+  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove') {
     const contentType = request.headers.get('content-type');
-    if (contentType || request.body !== null) return json({ message: 'This room action does not accept a request body.' }, 415);
+    const hasBody = route.kind === 'member-remove'
+      ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
+      : contentType !== null || request.body !== null;
+    if (hasBody) return json({ message: 'This room action does not accept a request body.' }, 415);
   } else if (request.method !== 'GET') {
     return json({ message: 'Send valid room information as JSON.' }, 415);
   }
@@ -119,8 +127,15 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(503);
   }
 
-  if (upstream.status === 204 && route.kind === 'leave') {
+  if (
+    (route.kind === 'leave' && upstream.status === 204) ||
+    (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status))
+  ) {
     return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
+  }
+  if (route.kind === 'member-remove') {
+    await upstream.body?.cancel().catch(() => undefined);
+    return genericError(upstream.ok ? 502 : upstream.status, upstream.headers.get('retry-after'));
   }
   if (route.kind === 'playback-events') {
     const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';

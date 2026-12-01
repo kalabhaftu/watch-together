@@ -4,9 +4,13 @@ import { PlaybackController } from './playback.controller.js';
 import { PlaybackEventsController } from './playback-events.controller.js';
 import { PlaybackService } from './playback.service.js';
 import { RoomEventHub } from './room-event-hub.js';
+import { RoomLinksController } from './room-links.controller.js';
+import { RoomMessagesController } from './room-messages.controller.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomInvitationsService } from './room-invitations.service.js';
 import { RoomMessagesService } from './room-messages.service.js';
+import { RoomMembersController } from './room-members.controller.js';
+import { RoomMembersService } from './room-members.service.js';
 import { RoomTargetedInvitationsController } from './room-targeted-invitations.controller.js';
 import { RoomTargetedInvitationsService } from './room-targeted-invitations.service.js';
 import { RoomMetadataController } from './room-metadata.controller.js';
@@ -19,6 +23,9 @@ import { WatchlistService } from './watchlist.service.js';
   imports: [AuthModule],
   controllers: [
     RoomsController,
+    RoomLinksController,
+    RoomMessagesController,
+    RoomMembersController,
     RoomTargetedInvitationsController,
     RoomMetadataController,
     PlaybackController,
@@ -31,6 +38,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomTargetedInvitationsService,
     RoomMetadataService,
     RoomMessagesService,
+    RoomMembersService,
     PlaybackService,
     RoomEventHub,
     WatchlistService,

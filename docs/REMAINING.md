@@ -4,6 +4,8 @@ Account, friend/presence privacy, private-room, profile-editing, chat, personal/
 
 Room owners can edit room names and descriptions in the web and Tauri source. Migration 0019 is generated but unapplied; authorization and persistence need PostgreSQL verification, and browser/native interaction remains unverified.
 
+Room owners can remove another current member from web and Tauri source. The API removal is transactional, revokes pending targeted invitations and live room subscriptions, clears matching presence and mention alerts, and preserves chat history. It does not create a ban; active reusable invite links can still be used by the removed member to rejoin. PostgreSQL permissions, invitation cleanup, stream revocation, browser behavior, and desktop build/runtime remain unverified; see [ADR 0011](decisions/0011-room-member-removal.md).
+
 | Milestone | Priority | Work and dependency |
 | --- | --- | --- |
 | 0 | High | Complete toolchain, local infrastructure, workspace and CI checks; Docker, Flutter and Turbo are currently unavailable |

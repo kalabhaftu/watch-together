@@ -1,0 +1,6 @@
+.room-member-remove { min-height: 29px; padding: 5px 8px; font-size: 10px; }
+
+@media (max-width: 540px) {
+  .member-row { flex-wrap: wrap; }
+  .room-member-remove { margin-left: auto; }
+}

@@ -15,6 +15,7 @@ mod personal_watchlist;
 mod playback;
 mod room_chat;
 mod room_invites;
+mod room_members;
 mod room_metadata;
 mod room_targeted_invitations;
 mod rooms;
@@ -395,6 +396,7 @@ pub fn run() {
             room_targeted_invitations::desktop_accept_room_invitation,
             room_targeted_invitations::desktop_decline_room_invitation,
             rooms::desktop_leave_room,
+            room_members::desktop_remove_room_member,
         ])
         .run(tauri::generate_context!())
         .expect("failed to run the Watch desktop client");

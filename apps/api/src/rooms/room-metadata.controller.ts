@@ -1,26 +1,11 @@
 import { BadRequestException, Body, Controller, HttpCode, HttpStatus, Param, Patch, Req } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
+import { asRoomObject, roomId } from './room-route-input.js';
 import { RoomMetadataService, type UpdateRoomMetadataInput } from './room-metadata.service.js';
 
-type JsonObject = Record<string, unknown>;
-
-function asObject(value: unknown): JsonObject {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new BadRequestException('A JSON object is required.');
-  }
-  return value as JsonObject;
-}
-
-function roomId(value: string): string {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
-    throw new BadRequestException('Room identifier is invalid.');
-  }
-  return value.toLowerCase();
-}
-
 function updateInput(value: unknown): UpdateRoomMetadataInput {
-  const body = asObject(value);
+  const body = asRoomObject(value);
   if (typeof body.name !== 'string' || typeof body.description !== 'string') {
     throw new BadRequestException('Room name and description are required.');
   }

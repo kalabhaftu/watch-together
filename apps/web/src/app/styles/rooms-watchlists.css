@@ -34,6 +34,11 @@
 .member-list { display: grid; max-height: 260px; gap: 0; overflow: auto; margin: 0; padding: 0; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); list-style: none; }
 .member-list li { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px 11px; }
 .member-list li + li { border-top: 1px solid var(--watch-color-border); }
+.room-member-remove { min-height: 30px; flex: 0 0 auto; padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 9px; }
+.room-member-remove:hover:not(:disabled) { border-color: var(--watch-color-error); color: var(--watch-color-error); }
+.room-member-remove:disabled { cursor: wait; opacity: var(--watch-state-disabled-opacity); }
+.room-member-removal-message { margin: 0; color: var(--watch-color-success); font-size: 10px; line-height: 1.5; }
+.room-member-removal-message.is-error { color: var(--watch-color-error); }
 
 .room-watchlist { display: grid; min-width: 0; gap: 14px; padding: 20px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
 .room-watchlist-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }

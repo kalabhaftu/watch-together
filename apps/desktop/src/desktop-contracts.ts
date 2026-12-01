@@ -43,4 +43,5 @@ export type DesktopAction =
   | 'join-room'
   | 'invite'
   | 'leave-room'
+  | 'remove-room-member'
   | null;
