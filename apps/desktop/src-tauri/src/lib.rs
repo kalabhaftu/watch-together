@@ -14,6 +14,7 @@ mod password_recovery;
 mod personal_watchlist;
 mod playback;
 mod room_access;
+mod room_activity;
 mod room_capacity;
 mod room_chat;
 mod room_invite_management;
@@ -390,6 +391,7 @@ pub fn run() {
             playback::desktop_next_queue_item,
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,
+            room_activity::desktop_list_room_activity,
             room_access::desktop_set_room_locked,
             room_capacity::desktop_set_room_capacity,
             room_ownership::desktop_transfer_room_ownership,

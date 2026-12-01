@@ -11,6 +11,7 @@
 @import "./styles/room-password.css";
 @import "./styles/room-ownership.css";
 @import "./styles/room-invite-management.css";
+@import "./styles/room-activity.css";
 @import "./styles/discovery.css";
 @import "./styles/notifications.css";
 @import "./styles/chat-social-messages.css";

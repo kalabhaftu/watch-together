@@ -18,6 +18,7 @@ Run checks relevant to changes, update the progress and feature matrix, document
 - Apply single responsibility regardless of file size: when one file mixes unrelated product domains or layers (for example UI rendering, transport, authorization policy, and persistence), extract those responsibilities even if the file is short. A screen may compose feature modules, but should not own several unrelated workflows.
 - Treat roughly 500 lines as a review prompt, not a hard limit: before expanding a larger file, split distinct responsibilities; do not create tiny files solely to meet a line count. Avoid files that combine three or more unrelated product tasks.
 - Reuse shared contracts and validation where it clarifies ownership. Do not duplicate security checks or create generic abstractions that obscure domain rules.
+- For features used by multiple TypeScript clients, keep the wire contract and response validation in a framework-neutral module under `packages/contracts`; platform files should adapt transport and presentation without copying the contract. Keep cross-language API behavior documented in the API contract when native types cannot consume that module directly.
 - When refactoring, preserve public behavior and keep the change focused. Apply modularization incrementally alongside feature work instead of pausing the roadmap for a broad split-only rewrite. Note remaining distinct candidates in project tracking.
 
 ## Delegated work and verification

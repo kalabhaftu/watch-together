@@ -15,6 +15,7 @@ import { RoomCapacityPanel } from './room-capacity-panel';
 import { RoomPasswordPanel } from './room-password-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
 import { RoomActiveInvitesPanel } from './room-active-invites-panel';
+import { RoomActivityPanel } from './room-activity-panel';
 import { useRoomDetails } from './use-room-details';
 import { useRoomPresence } from './use-room-presence';
 import { useRoomInviteLinks } from './use-room-invite-links';
@@ -194,6 +195,8 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       ) : canInvite ? (
         <RoomTargetedInvitationPanel roomId={details.room.id} members={details.members} />
       ) : null}
+
+      <RoomActivityPanel key={details.room.id} roomId={details.room.id} />
 
       <div className="room-capability-note" role="status">
         <span className="note-marker" aria-hidden="true" />

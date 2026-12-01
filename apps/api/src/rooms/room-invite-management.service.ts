@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import { roomInvites, roomMembers, rooms } from '../database/schema.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 type RoomInviteView = {
   id: string;
@@ -78,6 +79,7 @@ export class RoomInviteManagementService {
         ))
         .returning({ id: roomInvites.id });
       if (!revoked) throw new NotFoundException('Invite not found or no longer active.');
+      await recordRoomActivity(tx, { roomId, type: 'invite_revoked', actorId: userId });
     });
   }
 }

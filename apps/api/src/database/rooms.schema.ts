@@ -17,6 +17,23 @@ import {
 import { users } from './identity.schema.js';
 
 export const roomMemberRole = pgEnum('room_member_role', ['owner', 'member']);
+export const roomActivityType = pgEnum('room_activity_type', [
+  'room_created',
+  'member_joined',
+  'member_left',
+  'member_removed',
+  'room_details_updated',
+  'targeted_invite_created',
+  'invite_created',
+  'invite_revoked',
+  'room_locked',
+  'room_unlocked',
+  'capacity_changed',
+  'ownership_transferred',
+  'password_set',
+  'password_changed',
+  'password_removed',
+]);
 
 export const rooms = pgTable(
   'rooms',
@@ -30,6 +47,7 @@ export const rooms = pgTable(
     passwordHash: varchar('password_hash', { length: 160 }),
     queueRevision: integer('queue_revision').notNull().default(0),
     messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
+    activitySequence: bigint('activity_sequence', { mode: 'number' }).notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
@@ -42,6 +60,28 @@ export const rooms = pgTable(
       'rooms_message_sequence_non_negative_check',
       sql`${table.messageSequence} >= 0`,
     ),
+    activitySequenceNonNegative: check(
+      'rooms_activity_sequence_non_negative_check',
+      sql`${table.activitySequence} >= 0`,
+    ),
+  }),
+);
+
+export const roomActivity = pgTable(
+  'room_activity',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    sequence: bigint('sequence', { mode: 'number' }).notNull(),
+    type: roomActivityType('type').notNull(),
+    actorId: uuid('actor_id').references(() => users.id, { onDelete: 'set null' }),
+    subjectId: uuid('subject_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    roomSequenceUnique: uniqueIndex('room_activity_room_sequence_unique').on(table.roomId, table.sequence),
+    roomSequenceRecent: index('room_activity_room_sequence_recent_idx').on(table.roomId, table.sequence.desc()),
+    sequencePositive: check('room_activity_sequence_positive_check', sql`${table.sequence} > 0`),
   }),
 );
 

@@ -4,6 +4,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, rooms } from '../database/schema.js';
 import { hashRoomPassword, verifyRoomPassword } from './room-password-crypto.js';
 import { RoomPasswordAttemptLimiter } from './room-password-attempt-limiter.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 const INVALID_PASSWORD = {
   code: 'ROOM_PASSWORD_INVALID',
@@ -33,7 +34,7 @@ export class RoomPasswordService {
     const passwordHash = password === null ? null : await hashRoomPassword(password);
     return this.database.db.transaction(async (tx) => {
       const [room] = await tx
-        .select({ id: rooms.id, ownerId: rooms.ownerId })
+        .select({ ownerId: rooms.ownerId, passwordHash: rooms.passwordHash })
         .from(rooms)
         .where(eq(rooms.id, roomId))
         .for('update')
@@ -53,6 +54,11 @@ export class RoomPasswordService {
         .where(eq(rooms.id, roomId))
         .returning({ id: rooms.id, passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL` });
       if (!updated) throw new NotFoundException('Room not found.');
+      await recordRoomActivity(tx, {
+        roomId,
+        type: password === null ? 'password_removed' : room.passwordHash === null ? 'password_set' : 'password_changed',
+        actorId: userId,
+      });
       return updated;
     });
   }

@@ -17,6 +17,7 @@ import {
   deleteRoomMentionNotification,
 } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 @Injectable()
 export class RoomMembersService {
@@ -89,6 +90,7 @@ export class RoomMembersService {
       }
 
       await tx.update(rooms).set({ updatedAt: now }).where(eq(rooms.id, roomId));
+      await recordRoomActivity(tx, { roomId, type: 'member_removed', actorId: ownerId, subjectId: memberId });
     });
 
     this.events.revokeUser(roomId, memberId);

@@ -23,6 +23,7 @@ import {
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000;
 const MAX_ACTIVE_INVITATIONS_PER_ROOM = 50;
@@ -204,6 +205,12 @@ export class RoomTargetedInvitationsService {
         .returning({ id: roomTargetedInvitations.id, expiresAt: roomTargetedInvitations.expiresAt });
       if (!created) throw new Error('Room invitation creation did not return an identifier.');
 
+      await recordRoomActivity(tx, {
+        roomId: input.roomId,
+        type: 'targeted_invite_created',
+        actorId: inviterId,
+        subjectId: input.recipientId,
+      });
       await createRoomInvitationNotification(tx, input.recipientId, created.id, inviterId);
       return {
         id: created.id,
@@ -420,6 +427,7 @@ export class RoomTargetedInvitationsService {
         .returning({ userId: roomMembers.userId });
       if (!membership) throw new ConflictException('You already joined this room.');
 
+      await recordRoomActivity(tx, { roomId: invitation.roomId, type: 'member_joined', actorId: inviteeId });
       await tx.update(rooms).set({ updatedAt: now }).where(eq(rooms.id, invitation.roomId));
       await this.resolve(tx, invitation.id, inviteeId, 'accepted', now);
       return roomSummaryWith(tx, invitation.roomId, 'member');

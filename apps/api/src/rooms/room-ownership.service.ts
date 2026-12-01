@@ -4,6 +4,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, rooms, users } from '../database/schema.js';
 import { MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 @Injectable()
 export class RoomOwnershipService {
@@ -79,6 +80,7 @@ export class RoomOwnershipService {
       if (!promoted) throw new ConflictException('Room membership changed.');
 
       await tx.update(rooms).set({ ownerId: targetId, updatedAt: new Date() }).where(eq(rooms.id, roomId));
+      await recordRoomActivity(tx, { roomId, type: 'ownership_transferred', actorId, subjectId: targetId });
       return roomSummaryWith(tx, roomId, 'member');
     });
   }

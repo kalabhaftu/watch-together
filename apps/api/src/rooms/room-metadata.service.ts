@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, rooms } from '../database/schema.js';
 import type { RoomRole } from './room-summary.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 export type UpdateRoomMetadataInput = { name: string; description: string };
 
@@ -62,6 +63,7 @@ export class RoomMetadataService {
           passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
         });
       if (!updated) throw new NotFoundException('Room not found.');
+      await recordRoomActivity(tx, { roomId, type: 'room_details_updated', actorId: userId });
 
       const [members] = await tx
         .select({ memberCount: sql<number>`count(*)::int` })

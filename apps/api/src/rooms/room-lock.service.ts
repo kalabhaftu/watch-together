@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, rooms } from '../database/schema.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 export type RoomLockState = { id: string; locked: boolean };
 
@@ -37,6 +38,11 @@ export class RoomLockService {
         .where(eq(rooms.id, roomId))
         .returning({ id: rooms.id, locked: rooms.locked });
       if (!updated) throw new NotFoundException('Room not found.');
+      await recordRoomActivity(tx, {
+        roomId,
+        type: locked ? 'room_locked' : 'room_unlocked',
+        actorId: userId,
+      });
       return updated;
     });
   }

@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, rooms, users } from '../database/schema.js';
 import { deleteRoomMentionNotification } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
 
@@ -91,6 +92,7 @@ export class RoomsService {
       if (!room) throw new Error('Room creation did not return an identifier');
 
       await tx.insert(roomMembers).values({ roomId: room.id, userId, role: 'owner' });
+      await recordRoomActivity(tx, { roomId: room.id, type: 'room_created', actorId: userId });
       return roomSummaryWith(tx, room.id, 'owner');
     });
   }
@@ -156,6 +158,7 @@ export class RoomsService {
       if (!membership) throw new NotFoundException('Room not found.');
       await deleteRoomMentionNotification(tx, userId, roomId);
       await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));
+      await recordRoomActivity(tx, { roomId, type: 'member_left', actorId: userId });
     });
     this.events.revokeUser(roomId, userId);
   }

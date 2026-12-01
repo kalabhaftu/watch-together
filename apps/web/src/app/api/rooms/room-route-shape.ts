@@ -17,6 +17,7 @@ export type RoomRouteKind =
   | 'invite'
   | 'leave'
   | 'chat-list'
+  | 'activity-list'
   | 'chat-send'
   | 'playback'
   | 'playback-command'
@@ -88,6 +89,7 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   }
   if (segments.length === 2 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
+    if (segments[1] === 'activity' && method === 'GET') return { path: `/rooms/${roomId}/activity`, kind: 'activity-list', roomId };
     if (segments[1] === 'metadata' && method === 'PATCH') {
       return { path: `/rooms/${roomId}/metadata`, kind: 'metadata-update', roomId };
     }

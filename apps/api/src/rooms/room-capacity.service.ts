@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, rooms } from '../database/schema.js';
 import { MAX_ROOM_MEMBERS } from './room-limits.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 export type RoomCapacityState = { id: string; maxMembers: number };
 
@@ -52,6 +53,7 @@ export class RoomCapacityService {
         .where(eq(rooms.id, roomId))
         .returning({ id: rooms.id, maxMembers: rooms.maxMembers });
       if (!updated) throw new NotFoundException('Room not found.');
+      await recordRoomActivity(tx, { roomId, type: 'capacity_changed', actorId: userId });
       return updated;
     });
   }

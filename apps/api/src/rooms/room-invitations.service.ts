@@ -14,6 +14,7 @@ import { roomInvites, roomMembers, rooms, users } from '../database/schema.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 const MAX_ACTIVE_INVITES_PER_ROOM = 50;
 const DEFAULT_INVITE_EXPIRY_MINUTES = 24 * 60;
@@ -86,7 +87,7 @@ export class RoomInvitationsService {
       const now = new Date();
       this.consumeInviteCreation(userId, now.getTime());
       const expiresAt = new Date(now.getTime() + expiresInMinutes * 60_000);
-      // No audit consumer exists yet; remove obsolete invite hashes while holding the room lock.
+      // Remove obsolete invite hashes while holding the room lock.
       await tx
         .delete(roomInvites)
         .where(
@@ -123,6 +124,7 @@ export class RoomInvitationsService {
         .values({ roomId, createdBy: userId, tokenHash, expiresAt, maxUses })
         .returning({ id: roomInvites.id, expiresAt: roomInvites.expiresAt });
       if (!created) throw new Error('Invite creation did not return an identifier');
+      await recordRoomActivity(tx, { roomId, type: 'invite_created', actorId: userId });
       return created;
     });
 
@@ -265,6 +267,8 @@ export class RoomInvitationsService {
         if (!concurrentMembership) throw new NotFoundException('Invite not found or expired.');
         return roomSummaryWith(tx, invite.roomId, concurrentMembership.role);
       }
+
+      await recordRoomActivity(tx, { roomId: invite.roomId, type: 'member_joined', actorId: userId });
 
       const [usedInvite] = await tx
         .update(roomInvites)

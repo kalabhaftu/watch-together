@@ -15,6 +15,7 @@ import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
 import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
+import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -111,6 +112,7 @@ export function DesktopRooms({
             <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} />
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
             <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} />
+            <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />
 
             <DesktopRoomMembers
               room={selectedRoom}

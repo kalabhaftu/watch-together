@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
 import { parseChatPagination } from '../room-chat-proxy';
+import { parseRoomActivityPagination } from '../room-activity-proxy';
 import { isRecord } from '../room-proxy-utils';
 import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
@@ -106,6 +107,15 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (pagination.value.after !== null) endpoint.searchParams.set('after', pagination.value.after);
   }
 
+  let activityPagination: { limit: number; before: string | null } | null = null;
+  if (route.kind === 'activity-list') {
+    const pagination = parseRoomActivityPagination(request.nextUrl.searchParams);
+    if (!pagination.ok) return json({ message: pagination.message }, 400);
+    activityPagination = pagination.value;
+    endpoint.searchParams.set('limit', String(pagination.value.limit));
+    if (pagination.value.before !== null) endpoint.searchParams.set('before', pagination.value.before);
+  }
+
   const headers = new Headers({ accept: 'application/json' });
   if (origin) headers.set('origin', origin);
   const cookie = readSessionCookie(request);
@@ -195,6 +205,6 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(502);
   }
 
-  const normalizedPayload = readRoomJsonResponse(route, payload, request.nextUrl.origin, ownershipTargetId);
+  const normalizedPayload = readRoomJsonResponse(route, payload, request.nextUrl.origin, ownershipTargetId, activityPagination);
   return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

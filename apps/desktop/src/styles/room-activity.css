@@ -1,0 +1,13 @@
+.room-activity-panel { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+.room-activity-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.room-activity-heading h2 { margin: 4px 0 0; font-size: 14px; font-weight: 570; }
+.room-activity-heading p:last-child { margin: 6px 0 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.5; }
+.room-activity-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.room-activity-item { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--watch-color-border); }
+.room-activity-marker { color: var(--watch-color-accent); font-size: 18px; line-height: 1; }
+.room-activity-copy { min-width: 0; }
+.room-activity-copy p { margin: 0; color: var(--watch-color-text-primary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.room-activity-copy time { display: block; margin-top: 4px; color: var(--watch-color-text-secondary); font-size: 10px; }
+.room-activity-empty { margin: 0; padding: 14px; border-radius: var(--watch-radius-medium); color: var(--watch-color-text-secondary); background: var(--watch-color-elevated); font-size: 11px; text-align: center; }
+.room-activity-error { margin: 0; color: var(--watch-color-danger); font-size: 11px; }
+.room-activity-more { width: 100%; }

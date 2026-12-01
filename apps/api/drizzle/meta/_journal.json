@@ -162,6 +162,13 @@
       "when": 1796139211160,
       "tag": "0022_fast_stepford_cuckoos",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796140841147,
+      "tag": "0023_redundant_puff_adder",
+      "breakpoints": true
     }
   ]
 }
