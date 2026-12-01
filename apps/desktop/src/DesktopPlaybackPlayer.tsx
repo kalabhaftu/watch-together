@@ -1,5 +1,6 @@
 import type { RefObject, SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
+import { useDesktopCinemaMode } from './useDesktopCinemaMode';
 
 function timeLabel(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
@@ -58,9 +59,21 @@ export function DesktopPlaybackPlayer({
   onCommitSeek,
 }: DesktopPlaybackPlayerProps) {
   const timelineValue = seekDraft ?? currentTime;
+  const cinemaMode = useDesktopCinemaMode();
 
   return (
-    <>
+    <div className="desktop-cinema-stage" ref={cinemaMode.stageRef}>
+      <div className="desktop-cinema-toolbar">
+        <button
+          className="secondary-button desktop-cinema-toggle"
+          type="button"
+          aria-pressed={cinemaMode.isFullscreen}
+          onClick={() => void cinemaMode.toggleCinemaMode()}
+          disabled={!localPlayerReady && !cinemaMode.isFullscreen}
+        >
+          {cinemaMode.isFullscreen ? 'Exit cinema mode' : 'Cinema mode'}
+        </button>
+      </div>
       <div className="desktop-playback-player">
         {playback?.sourceUrl ? (
           <>
@@ -120,6 +133,7 @@ export function DesktopPlaybackPlayer({
           </div>
         )}
       </div>
-    </>
+      {cinemaMode.error ? <p className="desktop-cinema-error" role="alert">{cinemaMode.error}</p> : null}
+    </div>
   );
 }
