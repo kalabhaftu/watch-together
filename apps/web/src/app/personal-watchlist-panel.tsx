@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { isPlainMediaTitle, normalizeMediaUrl } from './media-source';
+import { readTmdbCatalogLink } from './discover/catalog-link';
 import {
   addPersonalWatchlistItem,
   loadPersonalWatchlist,
@@ -177,34 +178,47 @@ export function PersonalWatchlistPanel() {
         <>
           {items.length ? (
             <ul className="room-watchlist-list">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <div className="room-watchlist-item-copy">
-                    <strong>{item.title}</strong>
-                    <span className="room-watchlist-source">{sourceHost(item.sourceUrl)}</span>
-                    <span className="room-watchlist-meta">Added {addedAtLabel(item.addedAt)}</span>
-                  </div>
-                  <div className="room-watchlist-actions">
-                    <a className="button-secondary" href={item.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.title} in a new tab`}>Open source</a>
-                    <button
-                      className="text-action"
-                      type="button"
-                      onClick={() => void remove(item)}
-                      disabled={action !== null}
-                      aria-label={`Remove ${item.title} from your watchlist`}
-                    >
-                      {action === `remove:${item.id}` ? 'Removing…' : 'Remove'}
-                    </button>
-                  </div>
-                </li>
-              ))}
+              {items.map((item) => {
+                const catalogLink = readTmdbCatalogLink(item.sourceUrl);
+                return (
+                  <li key={item.id}>
+                    <div className="room-watchlist-item-copy">
+                      <strong>{item.title}</strong>
+                      {catalogLink
+                        ? <span className="discovery-catalog-mark">TMDB catalog · metadata only · not playable</span>
+                        : <span className="room-watchlist-source">{sourceHost(item.sourceUrl)}</span>}
+                      <span className="room-watchlist-meta">Added {addedAtLabel(item.addedAt)}</span>
+                    </div>
+                    <div className="room-watchlist-actions">
+                      <a
+                        className="button-secondary"
+                        href={item.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={catalogLink
+                          ? `Open ${item.title} TMDB catalog metadata page in a new tab; not playable media`
+                          : `Open ${item.title} in a new tab`}
+                      >{catalogLink ? 'Open catalog' : 'Open source'}</a>
+                      <button
+                        className="text-action"
+                        type="button"
+                        onClick={() => void remove(item)}
+                        disabled={action !== null}
+                        aria-label={`Remove ${item.title} from your watchlist`}
+                      >
+                        {action === `remove:${item.id}` ? 'Removing…' : 'Remove'}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : <p className="room-watchlist-empty">Your watchlist is empty. Add a media link to keep it for later.</p>}
 
           <form className="room-watchlist-form" onSubmit={submit}>
             <div>
               <h3>Add to your watchlist</h3>
-              <p>Use a direct media link or a compatible source. The source opens in a new tab only when you select “Open source.”</p>
+              <p>Use a direct media link or compatible source. TMDB catalog pages are marked as metadata only and are not playable; links open only when you choose “Open catalog” or “Open source.”</p>
             </div>
             <label htmlFor="personal-watchlist-url">HTTPS media URL</label>
             <input

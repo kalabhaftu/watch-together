@@ -87,6 +87,7 @@ export default function HomePage() {
           <span>watch</span>
         </a>
         <nav className="account-nav" aria-label="Account actions">
+          <a href="/discover">Discover</a>
           <a href="/rooms">Rooms</a>
           <a href="/watchlist">Watchlist</a>
           <a href="/watch-history">History</a>

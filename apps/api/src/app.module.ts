@@ -11,6 +11,7 @@ import { RoomsModule } from './rooms/rooms.module.js';
 import { SocialModule } from './social/social.module.js';
 import { PersonalWatchlistModule } from './watchlist/personal-watchlist.module.js';
 import { WatchHistoryModule } from './media/watch-history.module.js';
+import { DiscoveryModule } from './discovery/discovery.module.js';
 
 @Controller('health')
 class HealthController {
@@ -32,7 +33,15 @@ class HealthController {
 }
 
 @Module({
-  imports: [DatabaseModule, AuthModule, RoomsModule, SocialModule, PersonalWatchlistModule, WatchHistoryModule],
+  imports: [
+    DatabaseModule,
+    AuthModule,
+    RoomsModule,
+    SocialModule,
+    PersonalWatchlistModule,
+    WatchHistoryModule,
+    DiscoveryModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}

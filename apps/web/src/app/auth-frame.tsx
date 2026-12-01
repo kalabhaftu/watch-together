@@ -22,6 +22,7 @@ export function AuthFrame({ eyebrow, title, description, children, footer, prese
           <span>watch</span>
         </a>
         <nav className="app-nav" aria-label="Main navigation">
+          <Link href="/discover">Discover</Link>
           <Link href="/rooms">Rooms</Link>
           <Link href="/watchlist">Watchlist</Link>
           <Link href="/watch-history">History</Link>

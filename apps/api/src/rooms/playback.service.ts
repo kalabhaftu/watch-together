@@ -19,9 +19,10 @@ import {
   assertExpectedQueueRevision,
   assertExpectedRevision,
   cleanTitle,
+  isTmdbCatalogPageUrl,
   nextRevision,
   validateRevision,
-  validateSourceUrl,
+  validatePlayableSourceUrl,
 } from './playback-validation.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
@@ -139,7 +140,7 @@ export class PlaybackService {
     validateRevision(command.expectedRevision);
     let loadedSource: { sourceUrl: string; title: string } | null = null;
     if (command.command === 'load') {
-      const url = new URL(validateSourceUrl(command.sourceUrl));
+      const url = new URL(validatePlayableSourceUrl(command.sourceUrl));
       loadedSource = { sourceUrl: url.toString(), title: cleanTitle(command.title, url) };
     }
     if (command.command === 'seek' && (!Number.isSafeInteger(command.positionMs) || command.positionMs < 0 || command.positionMs > MAX_POSITION_MS)) {
@@ -214,7 +215,7 @@ export class PlaybackService {
   }
 
   async addQueueItem(roomId: string, userId: string, sourceUrlValue: string, titleValue?: string) {
-    const url = new URL(validateSourceUrl(sourceUrlValue));
+    const url = new URL(validatePlayableSourceUrl(sourceUrlValue));
     const title = cleanTitle(titleValue, url);
     const result = await this.database.db.transaction(async (tx) => {
       const room = await this.roomAccess(tx, roomId, userId, 'update');
@@ -342,6 +343,13 @@ export class PlaybackService {
         : -1;
       const nextItem = items[currentIndex + 1];
       if (!nextItem) throw new ConflictException({ code: 'NO_NEXT_ITEM', message: 'There is no next queue item.' });
+
+      if (isTmdbCatalogPageUrl(nextItem.sourceUrl)) {
+        throw new ConflictException({
+          code: 'QUEUE_ITEM_NOT_PLAYABLE',
+          message: 'This queue item is a catalog link. Remove it before continuing playback.',
+        });
+      }
 
       const revision = nextRevision(current?.revision ?? 0);
       const updatedAt = new Date();

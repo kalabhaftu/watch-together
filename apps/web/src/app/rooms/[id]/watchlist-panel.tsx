@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link';
 import { authRequest, readPublicUser } from '../../auth-client';
 import type { RoomMember } from '../../rooms-client';
+import { readTmdbCatalogLink } from '../../discover/catalog-link';
 import {
   addRoomWatchlistItem,
   addWatchlistItemToQueue,
@@ -198,7 +199,7 @@ export function WatchlistPanel({
         <div>
           <p className="eyebrow">Room collection</p>
           <h3 id="room-watchlist-title">Watchlist <span>{items.length} / 100</span></h3>
-          <p>Members can add suggestions and remove their own. The room owner can remove any item and add suggestions to the playback queue.</p>
+          <p>Members can add suggestions and remove their own. The room owner can queue playable media links; catalog pages stay as metadata.</p>
         </div>
         <button className="text-action" type="button" onClick={() => void refresh(false)} disabled={refreshing}>
           {refreshing ? 'Refreshing…' : 'Refresh'}
@@ -220,17 +221,25 @@ export function WatchlistPanel({
               {items.map((item) => {
                 const creator = members.find((member) => member.userId === item.addedByUserId);
                 const canRemove = isOwner || (identityReady && userId !== null && item.addedByUserId === userId);
+                const catalogLink = readTmdbCatalogLink(item.sourceUrl);
                 return (
                   <li key={item.id}>
                     <div className="room-watchlist-item-copy">
                       <strong>{item.title}</strong>
-                      <span className="room-watchlist-source">{new URL(item.sourceUrl).hostname}</span>
+                      {catalogLink ? (
+                        <span className="discovery-catalog-mark">TMDB catalog · metadata only · not playable</span>
+                      ) : <span className="room-watchlist-source">{new URL(item.sourceUrl).hostname}</span>}
                       <span className="room-watchlist-meta">
                         {item.addedByUserId === userId ? 'Added by you' : creator ? `Added by ${creator.displayName}` : 'Added by a room member'} · {timeLabel(item.addedAt)}
                       </span>
                     </div>
                     <div className="room-watchlist-actions">
-                      {isOwner ? (
+                      {catalogLink ? (
+                        <a className="button-secondary" href={item.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.title} TMDB catalog metadata page in a new tab; not playable media`}>
+                          Open catalog
+                        </a>
+                      ) : null}
+                      {isOwner && !catalogLink ? (
                         <button className="button-secondary" type="button" onClick={() => void addToQueue(item)} disabled={itemAction !== null}>
                           {itemAction === `queue:${item.id}` ? 'Adding…' : 'Add to queue'}
                         </button>
@@ -250,7 +259,7 @@ export function WatchlistPanel({
           <form className="room-watchlist-form" onSubmit={submit}>
             <div>
               <h4>Add to the room watchlist</h4>
-              <p>Links are shared with room members. Media is loaded only when each person chooses it on their device.</p>
+              <p>Links are shared with room members. Only playable media suggestions can enter the queue; TMDB catalog links are metadata only and cannot be played.</p>
             </div>
             <label htmlFor="watchlist-url">HTTPS media URL</label>
             <input

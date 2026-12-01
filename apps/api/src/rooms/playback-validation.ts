@@ -8,6 +8,7 @@ export const MAX_PLAYBACK_RATE = 2;
 
 const MAX_SOURCE_URL_BYTES = 2_048;
 const MAX_TITLE_BYTES = 480;
+const TMDB_CATALOG_HOSTS = ['themoviedb.org', 'tmdb.org'];
 
 export function normalizeRoomId(value: string): string {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
@@ -35,6 +36,24 @@ export function validateSourceUrl(value: string): string {
     throw new BadRequestException('Source URL must use HTTPS. Local HTTP URLs are allowed only in development.');
   }
   return url.toString();
+}
+
+export function validatePlayableSourceUrl(value: string): string {
+  const canonicalUrl = validateSourceUrl(value);
+  if (isTmdbCatalogPageUrl(canonicalUrl)) {
+    throw new BadRequestException('Movie and TV catalog pages are metadata links and cannot be played in a room.');
+  }
+  return canonicalUrl;
+}
+
+export function isTmdbCatalogPageUrl(value: string): boolean {
+  let hostname: string;
+  try {
+    hostname = new URL(value).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  return TMDB_CATALOG_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
 }
 
 export function cleanTitle(value: string | undefined, url: URL): string {
