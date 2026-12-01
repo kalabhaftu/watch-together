@@ -1,15 +1,12 @@
-import { invoke } from '@tauri-apps/api/core';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useState } from 'react';
 import { DesktopAuthenticatedWorkspace, type DesktopMainView } from './DesktopAuthenticatedWorkspace';
 import { DesktopAuthScreen } from './DesktopAuthScreen';
-import type { ApiStatus, AuthMode, DesktopAction, DesktopUser } from './desktop-contracts';
+import type { DesktopAction } from './desktop-contracts';
 import { useDesktopRooms } from './useDesktopRooms';
 import { useDesktopAccountSettings } from './useDesktopAccountSettings';
+import { useDesktopSession } from './useDesktopSession';
 
-type RegistrationResult = { message: string; verificationUrl?: string };
 type MainView = DesktopMainView;
-
-const DEVELOPMENT_API_ORIGIN = import.meta.env.DEV ? 'http://127.0.0.1:3001' : '';
 
 function readableError(error: unknown): string {
   if (typeof error === 'string') return error;
@@ -23,27 +20,47 @@ function getInitials(value: string): string {
 }
 
 export default function App() {
-  const [user, setUser] = useState<DesktopUser | null>(null);
-  const [sessionLoading, setSessionLoading] = useState(true);
-  const [sessionError, setSessionError] = useState('');
-  const [apiOrigin, setApiOrigin] = useState(DEVELOPMENT_API_ORIGIN);
-  const [apiOriginDraft, setApiOriginDraft] = useState(DEVELOPMENT_API_ORIGIN);
-  const [apiStatus, setApiStatus] = useState<ApiStatus>(DEVELOPMENT_API_ORIGIN ? 'checking' : 'unconfigured');
-  const [apiMessage, setApiMessage] = useState('');
-  const [authMode, setAuthMode] = useState<AuthMode>('login');
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authUsername, setAuthUsername] = useState('');
-  const [authDisplayName, setAuthDisplayName] = useState('');
-  const [authMessage, setAuthMessage] = useState('');
-  const [verificationUrl, setVerificationUrl] = useState('');
   const [action, setAction] = useState<DesktopAction>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [view, setView] = useState<MainView>('rooms');
-  const bootstrapStarted = useRef(false);
 
   const showRoomsView = useCallback(() => setView('rooms'), []);
+  const session = useDesktopSession({
+    setAction,
+    setError,
+    setNotice,
+    setMainView: setView,
+    readableError,
+  });
+  const {
+    user,
+    setUser,
+    sessionLoading,
+    sessionError,
+    apiOrigin,
+    apiOriginDraft,
+    setApiOriginDraft,
+    apiStatus,
+    apiMessage,
+    authMode,
+    authEmail,
+    setAuthEmail,
+    authPassword,
+    setAuthPassword,
+    authUsername,
+    setAuthUsername,
+    authDisplayName,
+    setAuthDisplayName,
+    authMessage,
+    verificationUrl,
+    applyApiOrigin,
+    submitAuth,
+    signOut,
+    retryApiConnection,
+    showLoginMode,
+    toggleAuthMode,
+  } = session;
   const {
     rooms: roomList,
     roomsLoading,
@@ -60,7 +77,6 @@ export default function App() {
     createInvite,
     copyInvite,
     leaveRoom,
-    resetRooms,
     clearSelectedRoom,
     backToRooms,
     onRoomMetadataSaved,
@@ -108,157 +124,6 @@ export default function App() {
     readableError,
   });
 
-  const connectToApi = useCallback(async (value: string) => {
-    const trimmed = value.trim().replace(/\/$/, '');
-    let parsed: URL;
-    try {
-      parsed = new URL(trimmed);
-    } catch {
-      throw new Error('Enter a valid API origin, such as https://api.example.com.');
-    }
-    const isLocalDevelopment = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-    if (
-      parsed.origin !== trimmed ||
-      parsed.username ||
-      parsed.password ||
-      parsed.search ||
-      parsed.hash ||
-      !['http:', 'https:'].includes(parsed.protocol) ||
-      (parsed.protocol !== 'https:' && !isLocalDevelopment)
-    ) {
-      throw new Error(import.meta.env.DEV
-        ? 'Use an API origin without a path. HTTP is allowed only for a local development server.'
-        : 'Use an HTTPS API origin without a path.');
-    }
-
-    setApiStatus('checking');
-    setApiMessage('Checking the shared API…');
-    setSessionError('');
-    const normalized = parsed.origin;
-    if (user && normalized !== apiOrigin) {
-      try { await invoke('desktop_logout'); } catch { /* The next API origin still needs to be usable. */ }
-      setUser(null);
-      resetRooms();
-    }
-    await invoke<{ baseUrl: string }>('desktop_set_api_url', { baseUrl: normalized });
-    setApiOrigin(normalized);
-    setApiOriginDraft(normalized);
-    const health = await invoke<{ live: boolean; ready: boolean }>('desktop_check_api');
-    if (!health.live) throw new Error('The API is not responding. Check the address and try again.');
-    if (!health.ready) throw new Error('The API is running but is not ready yet. Check the database connection and try again.');
-    setApiStatus('ready');
-    setApiMessage('API is ready.');
-    const account = await invoke<{ user: DesktopUser | null }>('desktop_me');
-    setUser(account.user);
-    if (account.user) setAuthEmail(account.user.email);
-    return account.user;
-  }, [apiOrigin, resetRooms, user]);
-
-  useEffect(() => {
-    if (bootstrapStarted.current) return;
-    bootstrapStarted.current = true;
-    const bootstrap = async () => {
-      setSessionLoading(true);
-      if (!apiOrigin) {
-        setApiStatus('unconfigured');
-        setApiMessage('Set the API origin to continue.');
-        setSessionLoading(false);
-        return;
-      }
-      try {
-        await connectToApi(apiOrigin);
-      } catch (cause) {
-        setUser(null);
-        setApiStatus('unavailable');
-        setApiMessage(readableError(cause));
-        setSessionError(readableError(cause));
-      } finally {
-        setSessionLoading(false);
-      }
-    };
-    void bootstrap();
-    // The API is selected once when this process starts; changing it goes through the settings form.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const applyApiOrigin = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setAction('configure-api');
-    setError('');
-    setNotice('');
-    try {
-      const account = await connectToApi(apiOriginDraft);
-      setNotice(account ? `Connected to ${apiOriginDraft.trim().replace(/\/$/, '')}.` : 'API is ready. Sign in to continue.');
-    } catch (cause) {
-      setApiStatus('unavailable');
-      setApiMessage(readableError(cause));
-      setSessionError(readableError(cause));
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  };
-
-  const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError('');
-    setNotice('');
-    setAuthMessage('');
-    setVerificationUrl('');
-    if (authMode === 'register') {
-      setAction('register');
-      try {
-        const result = await invoke<RegistrationResult>('desktop_register', {
-          email: authEmail.trim(),
-          password: authPassword,
-          username: authUsername.trim(),
-          displayName: authDisplayName.trim(),
-        });
-        setAuthMessage(result.message);
-        setVerificationUrl(result.verificationUrl ?? '');
-        setAuthPassword('');
-      } catch (cause) {
-        setError(readableError(cause));
-      } finally {
-        setAction(null);
-      }
-      return;
-    }
-
-    setAction('login');
-    try {
-      const result = await invoke<{ user: DesktopUser }>('desktop_login', {
-        email: authEmail.trim(),
-        password: authPassword,
-      });
-      setUser(result.user);
-      setAuthPassword('');
-      setSessionError('');
-      setAuthMessage('');
-      setView('rooms');
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  };
-
-  const signOut = async () => {
-    setAction('logout');
-    setError('');
-    setNotice('');
-    try {
-      await invoke('desktop_logout');
-      setUser(null);
-      resetRooms();
-      setNotice('You have signed out.');
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  };
-
   if (sessionLoading) {
     return (
       <main className="session-screen" aria-busy="true">
@@ -278,18 +143,13 @@ export default function App() {
         apiMessage={apiMessage}
         onApiOriginDraftChange={setApiOriginDraft}
         onApplyApiOrigin={(event) => void applyApiOrigin(event)}
-        onBrandClick={() => setAuthMode('login')}
-        onRetryApi={() => void connectToApi(apiOriginDraft).catch((cause: unknown) => setSessionError(readableError(cause)))}
+        onBrandClick={showLoginMode}
+        onRetryApi={retryApiConnection}
         sessionError={sessionError}
         error={error}
         notice={notice}
         authMode={authMode}
-        onToggleAuthMode={() => {
-          setAuthMode(authMode === 'login' ? 'register' : 'login');
-          setError('');
-          setAuthMessage('');
-          setVerificationUrl('');
-        }}
+        onToggleAuthMode={toggleAuthMode}
         authEmail={authEmail}
         onAuthEmailChange={setAuthEmail}
         authPassword={authPassword}
