@@ -1,6 +1,6 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
 import { BlocksRequestError, blocksRequest, readCreatedBlock } from '../blocks/blocks-client';
-import type { DirectMessageSummary } from './messages-client';
+import type { DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
 import type { ConversationListState } from './use-conversation-list';
 
 export function useBlockDirectMessagePeer({

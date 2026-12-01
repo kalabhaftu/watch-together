@@ -1,7 +1,8 @@
 import type { FormEvent } from 'react';
 import { DesktopBlockedAccounts } from './DesktopBlockedAccounts';
 import type { BlockedAccount } from './desktop-social-contracts';
-import type { DirectMessageFriend, DirectMessageSummary } from './desktop-direct-message-contracts';
+import type { DirectMessageSummary } from '../../../packages/contracts/direct-messages';
+import type { DirectMessageFriend } from './desktop-direct-message-contracts';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
 
 type DesktopMessageSidebarProps = {

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import type { DirectMessageEntry, DirectMessageFriend, DirectMessagePage, DirectMessageSummary } from './desktop-direct-message-contracts';
+import type { DirectMessage, DirectMessagePage, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
+import type { DirectMessageFriend } from './desktop-direct-message-contracts';
 import { mergeDirectMessages } from './desktop-direct-message-utils';
 import type { BlockedAccount } from './desktop-social-contracts';
 import { useDesktopBlockActions } from './useDesktopBlockActions';
@@ -28,7 +29,7 @@ export function useDesktopMessages() {
   const [blocks, setBlocks] = useState<BlockedAccount[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [friendId, setFriendId] = useState('');
-  const [messages, setMessages] = useState<DirectMessageEntry[]>([]);
+  const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
   const [threadFeedback, setThreadFeedback] = useState('');
@@ -44,7 +45,7 @@ export function useDesktopMessages() {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const selectedIdRef = useRef<string | null>(null);
-  const messagesRef = useRef<DirectMessageEntry[]>([]);
+  const messagesRef = useRef<DirectMessage[]>([]);
   const latestCursorRef = useRef<string | null>(null);
   const messageBusyRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
@@ -193,7 +194,7 @@ export function useDesktopMessages() {
       try {
         let cursor: string | null = latestCursorRef.current;
         let latest = cursor;
-        let added: DirectMessageEntry[] = [];
+        let added: DirectMessage[] = [];
         for (let pageNumber = 0; pageNumber < MAX_DELTA_PAGES_PER_REFRESH && cursor; pageNumber += 1) {
           const page = await invoke<DirectMessagePage>('desktop_direct_message_page', {
             conversationId,
@@ -310,7 +311,7 @@ export function useDesktopMessages() {
     setSending(true);
     setThreadFeedback('');
     try {
-      const result = await invoke<{ message: DirectMessageEntry }>('desktop_post_direct_message', { conversationId, content });
+      const result = await invoke<{ message: DirectMessage }>('desktop_post_direct_message', { conversationId, content });
       if (selectedIdRef.current !== conversationId) return;
       const created = result.message;
       const merged = mergeDirectMessages(messagesRef.current, [created]);

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type Form
 import {
   DirectMessagesError,
   directMessagesRequest,
+} from './messages-client';
+import {
   readCreatedMessage,
   readMessagePage,
   type DirectMessage,
-} from './messages-client';
+} from '../../../../../packages/contracts/direct-messages';
 import type { ConversationListState } from './use-conversation-list';
 
 const INITIAL_PAGE_SIZE = 30;

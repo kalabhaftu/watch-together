@@ -7,7 +7,7 @@ import {
   readConversationList,
   readCreatedMessage,
   readMessagePage,
-} from '../../../messages/messages-contracts';
+} from '../../../../../../../packages/contracts/direct-messages';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

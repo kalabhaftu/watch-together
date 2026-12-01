@@ -1,6 +1,6 @@
-import type { DirectMessageEntry } from './desktop-direct-message-contracts';
+import type { DirectMessage } from '../../../packages/contracts/direct-messages';
 
-export function mergeDirectMessages(current: DirectMessageEntry[], incoming: DirectMessageEntry[]): DirectMessageEntry[] {
+export function mergeDirectMessages(current: DirectMessage[], incoming: DirectMessage[]): DirectMessage[] {
   const bySequence = new Map(current.map((message) => [message.sequence, message]));
   let changed = false;
   for (const message of incoming) {

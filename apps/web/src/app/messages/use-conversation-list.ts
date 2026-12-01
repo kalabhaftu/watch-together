@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DirectMessagesError,
   directMessagesRequest,
+} from './messages-client';
+import {
   isDirectMessageUserId,
   readConversationFromResponse,
   readConversationList,
   type DirectMessageSummary,
-} from './messages-client';
+} from '../../../../../packages/contracts/direct-messages';
 
 export type ConversationListState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const CONVERSATION_REFRESH_MS = 60_000;

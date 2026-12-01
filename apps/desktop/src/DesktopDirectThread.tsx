@@ -1,12 +1,12 @@
 import type { FormEvent, RefObject } from 'react';
-import type { DirectMessageEntry, DirectMessagePerson, DirectMessageSummary } from './desktop-direct-message-contracts';
+import type { DirectMessage, DirectMessagePeer, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
 type DesktopDirectThreadProps = {
   conversation: DirectConversation | null;
-  messages: DirectMessageEntry[];
+  messages: DirectMessage[];
   draft: string;
   feedback: string;
   loadingMessages: boolean;
@@ -25,7 +25,7 @@ type DesktopDirectThreadProps = {
   onJumpToLatest(): void;
   onDraftChange(value: string): void;
   onSend(event: FormEvent<HTMLFormElement>): void;
-  onBlock(account: DirectMessagePerson): void;
+  onBlock(account: DirectMessagePeer): void;
 };
 
 export function DesktopDirectThread({

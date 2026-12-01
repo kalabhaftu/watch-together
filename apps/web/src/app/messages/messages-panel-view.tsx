@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
-import type { DirectMessage, DirectMessageSummary } from './messages-client';
+import type { DirectMessage, DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
 
 type MessagesPanelViewProps = {
   conversations: DirectMessageSummary[];

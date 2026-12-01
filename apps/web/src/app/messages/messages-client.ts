@@ -1,6 +1,3 @@
-export { isDirectMessageCursor, isDirectMessageUserId, isValidDirectMessageContent, readConversationFromResponse, readConversationList, readCreatedMessage, readMessagePage } from './messages-contracts';
-export type { DirectMessage, DirectMessagePage, DirectMessageSummary, MessagePeer } from './messages-contracts';
-
 export class DirectMessagesError extends Error {
   readonly status: number;
 

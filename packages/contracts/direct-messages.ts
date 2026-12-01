@@ -1,8 +1,8 @@
-export type MessagePeer = { id: string; username: string; displayName: string };
+export type DirectMessagePeer = { id: string; username: string; displayName: string };
 
 export type DirectMessageSummary = {
   id: string;
-  peer: MessagePeer;
+  peer: DirectMessagePeer;
   lastMessage: null | {
     id: string;
     senderId: string;
@@ -53,7 +53,7 @@ function validPreview(value: unknown): value is string {
     new TextEncoder().encode(value).byteLength <= 960;
 }
 
-function readPeer(value: unknown): MessagePeer | null {
+function readPeer(value: unknown): DirectMessagePeer | null {
   if (!isRecord(value) || !hasExactKeys(value, ['id', 'username', 'displayName'])) return null;
   const { id, username, displayName } = value;
   return typeof id === 'string' && UUID_PATTERN.test(id) &&
