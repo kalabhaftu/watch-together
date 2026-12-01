@@ -2,6 +2,7 @@ import { DesktopPlaybackPlayer } from './DesktopPlaybackPlayer';
 import { DesktopPlaybackQueue } from './DesktopPlaybackQueue';
 import { DesktopPlaybackSourceForm } from './DesktopPlaybackSourceForm';
 import { useDesktopLocalMedia } from './useDesktopLocalMedia';
+import { useDesktopWatchHistoryRecording } from './useDesktopWatchHistoryRecording';
 import { useDesktopPlaybackController } from './useDesktopPlaybackController';
 import type { PlaybackCommand, PlaybackCommandFields } from './desktop-playback-contracts';
 
@@ -11,6 +12,12 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
     playback: room.playback,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
+  });
+  useDesktopWatchHistoryRecording({
+    videoRef: media.videoRef,
+    enabled: media.localPlayerReady,
+    sourceUrl: media.localPlayerReady ? room.playback?.sourceUrl ?? null : null,
+    title: media.localPlayerReady ? room.playback?.title ?? null : null,
   });
 
   async function sendRoomCommand(command: PlaybackCommand, fields: PlaybackCommandFields = {}) {

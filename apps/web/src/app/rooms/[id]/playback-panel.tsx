@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
+import { useWatchHistoryRecording } from './use-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
@@ -12,6 +13,12 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     playback: room.playback,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
+  });
+  useWatchHistoryRecording({
+    videoRef: device.videoRef,
+    sourceUrl: room.playback?.sourceUrl ?? null,
+    title: room.playback?.title ?? null,
+    isLoaded: device.localSourceLoaded && device.localSourceUrl === room.playback?.sourceUrl,
   });
 
   async function loadSelected() {
@@ -23,7 +30,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     device.allowSource(selected.sourceUrl);
     const loaded = await room.runCommand({ command: 'load', sourceUrl: selected.sourceUrl, title: selected.title });
     if (loaded) {
-      device.markSourceLoaded();
+      device.markSourceLoaded(selected.sourceUrl);
     } else {
       device.revokeSourcePermission();
     }
@@ -92,7 +99,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
         playback={room.playback}
         isOwner={room.isOwner}
         busy={room.busy}
-        localSourceLoaded={device.localSourceLoaded}
+        localSourceLoaded={device.localSourceLoaded && device.localSourceUrl === room.playback?.sourceUrl}
         localMessage={device.localMessage}
         videoRef={device.videoRef}
         currentTime={device.currentTime}

@@ -28,6 +28,7 @@ export function useDevicePlayback({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [localSourceLoaded, setLocalSourceLoaded] = useState(false);
+  const [localSourceUrl, setLocalSourceUrl] = useState<string | null>(null);
   const [localMessage, setLocalMessage] = useState('');
 
   useEffect(() => {
@@ -37,13 +38,14 @@ export function useDevicePlayback({
     const accepted = Boolean(source && localMediaPermissionRef.current === source);
     if (!accepted) localMediaPermissionRef.current = null;
     setLocalSourceLoaded(accepted);
+    setLocalSourceUrl(accepted ? source : null);
     setLocalMessage('');
   }, [playback?.sourceUrl]);
 
   const synchronizeLocalPlayer = useCallback(() => {
     const video = videoRef.current;
     const snapshot = getPlaybackSnapshot();
-    if (!localSourceLoaded || !video || !snapshot?.sourceUrl || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
+    if (!localSourceLoaded || !video || !snapshot?.sourceUrl || localSourceUrl !== snapshot.sourceUrl || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
 
     let target = expectedPositionSeconds(snapshot, getServerOffsetMs(), Date.now());
     if (snapshot.loop && Number.isFinite(video.duration) && video.duration > 0) target %= video.duration;
@@ -68,7 +70,7 @@ export function useDevicePlayback({
     } else if (!snapshot.isPlaying && !video.paused) {
       video.pause();
     }
-  }, [getPlaybackSnapshot, getServerOffsetMs, localSourceLoaded]);
+  }, [getPlaybackSnapshot, getServerOffsetMs, localSourceLoaded, localSourceUrl]);
 
   useEffect(() => {
     const syncWhenVisible = () => {
@@ -98,6 +100,8 @@ export function useDevicePlayback({
 
   function revokeSourcePermission() {
     localMediaPermissionRef.current = null;
+    setLocalSourceLoaded(false);
+    setLocalSourceUrl(null);
   }
 
   function loadOnThisDevice() {
@@ -105,17 +109,21 @@ export function useDevicePlayback({
     if (!source) return;
     localMediaPermissionRef.current = source;
     setLocalSourceLoaded(true);
+    setLocalSourceUrl(source);
     setLocalMessage('');
   }
 
-  function markSourceLoaded() {
+  function markSourceLoaded(sourceUrl: string) {
+    if (localMediaPermissionRef.current !== sourceUrl || getPlaybackSnapshot()?.sourceUrl !== sourceUrl) return;
     setLocalSourceLoaded(true);
+    setLocalSourceUrl(sourceUrl);
     setLocalMessage('');
   }
 
   function unloadOnThisDevice() {
     localMediaPermissionRef.current = null;
     setLocalSourceLoaded(false);
+    setLocalSourceUrl(null);
     setLocalMessage('Media was unloaded on this device.');
   }
 
@@ -155,6 +163,7 @@ export function useDevicePlayback({
     currentTime,
     duration,
     localSourceLoaded,
+    localSourceUrl,
     localMessage,
     setLocalMessage,
     allowSource,

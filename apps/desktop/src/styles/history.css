@@ -1,0 +1,30 @@
+.desktop-history-card { display: grid; min-width: 0; gap: 11px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+.desktop-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.desktop-history-heading h2 { margin: 5px 0 0; font-size: 14px; font-weight: 560; letter-spacing: -0.025em; }
+.desktop-history-heading h2 span { margin-left: 5px; color: var(--watch-color-text-muted); font-size: 9px; font-weight: 450; }
+.desktop-history-heading-actions { display: flex; align-items: center; gap: 10px; }
+.desktop-history-heading-actions button { flex: 0 0 auto; }
+.desktop-history-clear { color: var(--watch-color-error); }
+.desktop-history-description, .desktop-history-note { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.55; }
+.desktop-history-list { display: grid; max-height: 480px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.desktop-history-list li { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 11px 2px; border-top: 1px solid #202020; }
+.desktop-history-copy { display: grid; min-width: 0; flex: 1; gap: 5px; }
+.desktop-history-copy > strong, .desktop-history-copy > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-history-copy > strong { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 540; }
+.desktop-history-copy > small { color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-history-progress { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.desktop-history-progress progress { width: min(220px, 50%); height: 4px; accent-color: var(--watch-color-accent); }
+.desktop-history-progress span { color: var(--watch-color-text-muted); font-size: 8px; white-space: nowrap; }
+.desktop-history-action { flex: 0 0 auto; }
+.desktop-history-action.secondary-button { min-height: 30px; padding-inline: 9px; font-size: 9px; }
+.desktop-history-action.text-button { font-size: 9px; }
+.desktop-history-error, .desktop-history-feedback { margin: 0; font-size: 9px; line-height: 1.5; }
+.desktop-history-error { color: var(--watch-color-error); }
+.desktop-history-feedback { color: var(--watch-color-success); }
+.desktop-history-empty { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; }
+
+@media (max-width: 620px) {
+  .desktop-history-list li { align-items: flex-start; flex-wrap: wrap; }
+  .desktop-history-copy { flex-basis: 100%; }
+  .desktop-history-action { margin-left: 0; }
+}

@@ -14,6 +14,7 @@ mod playback;
 mod rooms;
 mod social;
 mod validation;
+mod watch_history;
 mod watchlist;
 
 use validation::validate_api_origin;
@@ -313,6 +314,10 @@ pub fn run() {
             personal_watchlist::desktop_add_personal_watchlist_item,
             personal_watchlist::desktop_remove_personal_watchlist_item,
             personal_watchlist::desktop_open_personal_watchlist_url,
+            watch_history::desktop_list_watch_history,
+            watch_history::desktop_record_watch_history,
+            watch_history::desktop_remove_watch_history_item,
+            watch_history::desktop_clear_watch_history,
             playback::desktop_get_playback,
             playback::desktop_get_queue,
             playback::desktop_control_playback,

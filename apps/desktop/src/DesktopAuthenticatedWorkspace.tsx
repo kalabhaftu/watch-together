@@ -3,10 +3,11 @@ import type { ApiStatus, DesktopAction, DesktopUser } from './desktop-contracts'
 import { DesktopAccountSettings } from './DesktopAccountSettings';
 import { DesktopMessages } from './DesktopMessages';
 import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
+import { DesktopWatchHistory } from './DesktopWatchHistory';
 import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 
-export type DesktopMainView = 'rooms' | 'messages' | 'watchlist' | 'account';
+export type DesktopMainView = 'rooms' | 'messages' | 'watchlist' | 'history' | 'account';
 
 type ApiConnectionSettings = {
   status: ApiStatus;
@@ -61,6 +62,9 @@ export function DesktopAuthenticatedWorkspace({
           </button>
           <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('watchlist')} type="button">
             <span className="nav-indicator" aria-hidden="true" />My watchlist
+          </button>
+          <button aria-current={view === 'history' ? 'page' : undefined} className={`nav-item${view === 'history' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('history')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />History
           </button>
           <button aria-current={view === 'messages' ? 'page' : undefined} className={`nav-item${view === 'messages' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('messages')} type="button">
             <span className="nav-indicator" aria-hidden="true" />Messages
@@ -118,6 +122,13 @@ export function DesktopAuthenticatedWorkspace({
                 <div><p className="eyebrow">Your saved media</p><h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1></div>
               </div>
               <DesktopPersonalWatchlist />
+            </section>
+          ) : view === 'history' ? (
+            <section aria-labelledby="watch-history-page-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Your recent media</p><h1 id="watch-history-page-title" className="section-title">History</h1></div>
+              </div>
+              <DesktopWatchHistory />
             </section>
           ) : view === 'messages' ? (
             <section aria-labelledby="messages-title">
