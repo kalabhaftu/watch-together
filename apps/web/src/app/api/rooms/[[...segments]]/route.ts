@@ -64,6 +64,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'lock-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room lock routes do not accept query parameters.' }, 400);
   }
+  if (route.kind === 'ownership-transfer' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'ownership-transfer' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room ownership routes do not accept query parameters.' }, 400);
+  }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
   }
@@ -94,6 +98,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (cookie) headers.set('cookie', cookie);
 
   let body: string | undefined;
+  let ownershipTargetId: string | undefined;
   if (hasRoomJsonBody(route)) {
     let value: unknown;
     try {
@@ -105,6 +110,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (!isRecord(value)) return json({ message: 'Send valid room information as JSON.' }, 400);
     const parsedBody = parseRoomRequestBody(route, value);
     if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
+    if (route.kind === 'ownership-transfer' && typeof value.userId === 'string') {
+      ownershipTargetId = value.userId.toLowerCase();
+    }
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
   } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove') {
@@ -166,6 +174,6 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(502);
   }
 
-  const normalizedPayload = readRoomJsonResponse(route, payload, request.nextUrl.origin);
+  const normalizedPayload = readRoomJsonResponse(route, payload, request.nextUrl.origin, ownershipTargetId);
   return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

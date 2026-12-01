@@ -10,6 +10,7 @@ import { RoomTargetedInvitationPanel } from '../room-targeted-invitation-panel';
 import { RoomMetadataPanel } from './room-metadata-panel';
 import { RoomMemberList } from './room-member-list';
 import { RoomAccessPanel } from './room-access-panel';
+import { RoomOwnershipTransferPanel } from './room-ownership-transfer-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
 import { useRoomDetails } from './use-room-details';
 import { useRoomPresence } from './use-room-presence';
@@ -69,6 +70,21 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       };
     });
   }
+  function handleOwnershipTransferred(room: { id: string; ownerId: string; role: string }, recipient: { displayName: string }) {
+    setDetails((current) => current?.room.id.toLowerCase() === room.id.toLowerCase()
+      ? {
+          ...current,
+          room: { ...current.room, ownerId: room.ownerId, role: room.role },
+          members: current.members.map((member) => {
+            const memberId = member.userId.toLowerCase();
+            if (memberId === room.ownerId.toLowerCase()) return { ...member, role: 'owner' };
+            if (memberId === current.room.ownerId.toLowerCase()) return { ...member, role: 'member' };
+            return member;
+          }),
+        }
+      : current);
+    setMessage(`Ownership transferred to ${recipient.displayName}. You are now a member; other members may need to reload the room to see the change.`);
+  }
 
   return (
     <div className="room-detail">
@@ -89,6 +105,14 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         room={details.room}
         onUpdated={(locked) => setDetails((current) => current ? { ...current, room: { ...current.room, locked } } : current)}
       />
+      {isOwner ? (
+        <RoomOwnershipTransferPanel
+          roomId={details.room.id}
+          ownerId={details.room.ownerId}
+          members={details.members}
+          onTransferred={handleOwnershipTransferred}
+        />
+      ) : null}
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
       <WatchlistPanel key={details.room.id} roomId={details.room.id} role={details.room.role} members={details.members} />
       <ChatPanel key={details.room.id} roomId={details.room.id} />
@@ -142,7 +166,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       <div className="room-actions">
         <Link className="button-secondary" href="/rooms">All rooms</Link>
         {details.room.role === 'owner' ? (
-          <span className="fine-print">Owners cannot leave until transfer or room deletion is available.</span>
+          <span className="fine-print">Transfer ownership before leaving this room.</span>
         ) : (
           <button className="room-leave-button" type="button" onClick={() => void leaveRoom()} disabled={busy}>Leave room</button>
         )}

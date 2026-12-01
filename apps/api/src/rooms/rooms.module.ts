@@ -17,6 +17,8 @@ import { RoomTargetedInvitationsController } from './room-targeted-invitations.c
 import { RoomTargetedInvitationsService } from './room-targeted-invitations.service.js';
 import { RoomMetadataController } from './room-metadata.controller.js';
 import { RoomMetadataService } from './room-metadata.service.js';
+import { RoomOwnershipController } from './room-ownership.controller.js';
+import { RoomOwnershipService } from './room-ownership.service.js';
 import { RoomsService } from './rooms.service.js';
 import { WatchlistController } from './watchlist.controller.js';
 import { WatchlistService } from './watchlist.service.js';
@@ -31,6 +33,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomLockController,
     RoomTargetedInvitationsController,
     RoomMetadataController,
+    RoomOwnershipController,
     PlaybackController,
     PlaybackEventsController,
     WatchlistController,
@@ -40,6 +43,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomInvitationsService,
     RoomTargetedInvitationsService,
     RoomMetadataService,
+    RoomOwnershipService,
     RoomMessagesService,
     RoomMembersService,
     RoomLockService,

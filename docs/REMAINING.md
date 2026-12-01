@@ -8,6 +8,8 @@ Room owners can remove another current member from web and Tauri source. The API
 
 Room owners can lock and unlock a room in web/API/Tauri source. Locking blocks new invite creation and new joins through reusable and targeted invitations while current members keep room access. Existing invitations are retained and become usable again after unlock; targeted-invitation recipients see when acceptance is paused and can still decline. Migration 0020 is generated but unapplied; PostgreSQL permissions and join behavior, browser interaction, and desktop build/runtime remain unverified; see [ADR 0012](decisions/0012-room-access-locking.md).
 
+Room owners can transfer ownership to another current member through the web/API source. The transaction preserves room state, keeps the previous owner as a member, and enforces the 20-room ownership limit. No migration is required; PostgreSQL concurrency, browser interaction, and desktop UI remain unverified; see [ADR 0013](decisions/0013-room-ownership-transfer.md).
+
 | Milestone | Priority | Work and dependency |
 | --- | --- | --- |
 | 0 | High | Complete toolchain, local infrastructure, workspace and CI checks; Docker, Flutter and Turbo are currently unavailable |

@@ -7,6 +7,7 @@
 @import "./styles/rooms-watchlists.css";
 @import "./styles/room-metadata.css";
 @import "./styles/room-access.css";
+@import "./styles/room-ownership.css";
 @import "./styles/discovery.css";
 @import "./styles/notifications.css";
 @import "./styles/chat-social-messages.css";

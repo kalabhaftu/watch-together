@@ -1,6 +1,7 @@
 import { ID_PATTERN } from './room-proxy-utils';
 import { matchRoomMemberRoute } from './room-members-proxy';
 import { matchRoomLockRoute } from './room-lock-proxy';
+import { matchRoomOwnershipRoute } from './room-ownership-proxy';
 import { matchWatchlistRoute } from './watchlist-proxy';
 
 export type RoomRouteKind =
@@ -26,7 +27,8 @@ export type RoomRouteKind =
   | 'watchlist-create'
   | 'watchlist-remove'
   | 'member-remove'
-  | 'lock-update';
+  | 'lock-update'
+  | 'ownership-transfer';
 
 export type RoomRoute = {
   path: string;
@@ -58,6 +60,8 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   if (memberRoute) return memberRoute;
   const lockRoute = matchRoomLockRoute(method, segments);
   if (lockRoute) return lockRoute;
+  const ownershipRoute = matchRoomOwnershipRoute(method, segments);
+  if (ownershipRoute) return ownershipRoute;
   if (segments.length === 1 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
     return method === 'GET' ? { path: `/rooms/${roomId}`, kind: 'detail', roomId } : null;
