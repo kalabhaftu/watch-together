@@ -5,6 +5,9 @@ mod notifications;
 mod password_recovery;
 mod personal_watchlist;
 mod playback;
+mod playback_response;
+mod queue;
+mod queue_response;
 mod room_access;
 mod room_activity;
 mod room_capacity;
@@ -92,11 +95,11 @@ pub fn run() {
             watch_history::desktop_remove_watch_history_item,
             watch_history::desktop_clear_watch_history,
             playback::desktop_get_playback,
-            playback::desktop_get_queue,
             playback::desktop_control_playback,
-            playback::desktop_add_queue_item,
-            playback::desktop_remove_queue_item,
-            playback::desktop_next_queue_item,
+            queue::desktop_get_queue,
+            queue::desktop_add_queue_item,
+            queue::desktop_remove_queue_item,
+            queue::desktop_next_queue_item,
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,
             room_reactions::desktop_list_room_message_reactions,
