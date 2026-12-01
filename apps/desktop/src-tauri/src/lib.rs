@@ -16,6 +16,7 @@ mod room_members;
 mod room_metadata;
 mod room_ownership;
 mod room_password;
+mod room_reactions;
 mod room_targeted_invitations;
 mod rooms;
 mod social;
@@ -98,6 +99,8 @@ pub fn run() {
             playback::desktop_next_queue_item,
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,
+            room_reactions::desktop_list_room_message_reactions,
+            room_reactions::desktop_set_room_message_reaction,
             room_activity::desktop_list_room_activity,
             room_access::desktop_set_room_locked,
             room_capacity::desktop_set_room_capacity,

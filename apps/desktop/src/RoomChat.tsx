@@ -1,4 +1,7 @@
 import { useDesktopRoomChat, type RoomMessage } from './useDesktopRoomChat';
+import { useDesktopRoomReactions } from './useDesktopRoomReactions';
+import { useDesktopVisibleRoomMessages } from './useDesktopVisibleRoomMessages';
+import { DesktopRoomMessageReactions } from './DesktopRoomMessageReactions';
 
 function messageTime(value: string): string {
   const parsed = new Date(value);
@@ -29,6 +32,12 @@ export function RoomChat({ roomId }: { roomId: string }) {
     jumpToLatest,
     sendMessage,
   } = useDesktopRoomChat(roomId);
+  const visibleMessageIds = useDesktopVisibleRoomMessages(roomId, messageListRef);
+  const reactions = useDesktopRoomReactions({
+    roomId,
+    messageIds: visibleMessageIds,
+    enabled: syncState !== 'unavailable',
+  });
 
   return (
     <article className="room-chat-card" aria-labelledby="desktop-chat-title">
@@ -41,13 +50,14 @@ export function RoomChat({ roomId }: { roomId: string }) {
           <span className={`chat-sync-state chat-sync-${syncState}`} role="status" aria-live="polite">
             {syncState === 'loading' ? 'Loading' : syncState === 'ready' ? 'Up to date' : syncState === 'catching-up' ? 'Catching up' : syncState === 'reconnecting' ? 'Reconnecting' : 'Unavailable'}
           </span>
-          <button className="text-button" type="button" onClick={refreshNow} disabled={refreshing}>{loadingEarlier ? 'Loading history…' : refreshing ? 'Refreshing…' : 'Refresh'}</button>
+          <button className="text-button" type="button" onClick={() => { refreshNow(); void reactions.refreshReactions(); }} disabled={refreshing}>{loadingEarlier ? 'Loading history…' : refreshing ? 'Refreshing…' : 'Refresh'}</button>
         </div>
       </div>
       <p className="chat-refresh-hint">
         Plain text only · refreshes every 15 seconds while this room is visible{lastUpdated ? ` · updated ${messageTime(lastUpdated)}` : ''}
       </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
+      {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
       <div className="chat-history-toolbar">
         {canLoadEarlier ? (
           <button className="text-button" type="button" onClick={() => void loadEarlier()} disabled={loadingEarlier || hasInFlightRequest}>
@@ -58,7 +68,7 @@ export function RoomChat({ roomId }: { roomId: string }) {
       </div>
       <div className="chat-message-list" ref={messageListRef} role="log" aria-live="polite" aria-relevant="additions" aria-label="Room messages">
         {messages.length ? messages.map((message: RoomMessage) => (
-          <div className="chat-message" key={message.sequence}>
+          <div className="chat-message" data-reaction-message-id={message.id} key={message.sequence}>
             <span className="chat-avatar" aria-hidden="true">{message.sender.displayName.slice(0, 1).toUpperCase()}</span>
             <div className="chat-message-content">
               <div className="chat-message-meta">
@@ -67,6 +77,14 @@ export function RoomChat({ roomId }: { roomId: string }) {
                 <time dateTime={message.createdAt}>{messageTime(message.createdAt)}</time>
               </div>
               <p>{message.content}</p>
+              <DesktopRoomMessageReactions
+                messageId={message.id}
+                reactions={reactions.reactionsByMessage[message.id] ?? []}
+                pendingReactions={reactions.pendingReactions}
+                disabled={syncState === 'unavailable'}
+                loading={!Object.hasOwn(reactions.reactionsByMessage, message.id)}
+                onToggle={(emoji) => void reactions.toggleReaction(message.id, emoji)}
+              />
             </div>
           </div>
         )) : (

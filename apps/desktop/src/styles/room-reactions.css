@@ -1,0 +1,7 @@
+.desktop-room-message-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.desktop-room-reaction { display: inline-flex; min-width: 25px; min-height: 23px; align-items: center; justify-content: center; gap: 4px; padding: 2px 6px; border: 1px solid #292929; border-radius: 999px; background: #101010; color: var(--watch-color-text-secondary); cursor: pointer; font-size: 10px; transition: border-color 120ms ease, background 120ms ease, color 120ms ease; }
+.desktop-room-reaction:hover:not(:disabled), .desktop-room-reaction:focus-visible { border-color: #535044; background: #191813; color: var(--watch-color-text-primary); }
+.desktop-room-reaction.is-selected { border-color: #5a513a; background: #211d14; color: #f0d58f; }
+.desktop-room-reaction:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
+.desktop-room-reaction:disabled { cursor: default; opacity: 0.65; }
+.desktop-room-reaction-count { min-width: 8px; color: inherit; font-size: 8px; font-variant-numeric: tabular-nums; }

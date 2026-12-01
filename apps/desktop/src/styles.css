@@ -14,6 +14,7 @@
 @import "./styles/room-ownership.css";
 @import "./styles/room-members.css";
 @import "./styles/room-experience.css";
+@import "./styles/room-reactions.css";
 @import "./styles/account.css";
 @import "./styles/direct-messages.css";
 @import "./styles/auth.css";
