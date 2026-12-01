@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { PlaybackQualityControl } from './playback-quality-control';
+import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
+import { useLocalSubtitleTrack } from './use-local-subtitle-track';
 import { usePlaybackQualityPreference } from './use-playback-quality-preference';
 
 type PlaybackPlayerViewProps = {
@@ -62,6 +64,10 @@ export function PlaybackPlayerView({
   const playbackActive = Boolean(playback?.sourceUrl);
   const hlsMediaSource = Boolean(playback?.sourceUrl && isHlsMediaSourceUrl(playback.sourceUrl));
   const accountQuality = usePlaybackQualityPreference(hlsMediaSource && localSourceLoaded);
+  const subtitleMediaKey = playback
+    ? `${playback.currentQueueItemId ?? ''}|${playback.sourceUrl ?? ''}`
+    : null;
+  const subtitles = useLocalSubtitleTrack(subtitleMediaKey);
 
   const hlsQuality = useHlsMediaSource({
     sourceUrl: playback?.sourceUrl ?? null,
@@ -104,12 +110,26 @@ export function PlaybackPlayerView({
             playsInline
             preload="metadata"
             loop={playback.loop}
+            data-subtitle-size={subtitles.fontSize}
+            data-subtitle-appearance={subtitles.appearance}
             onLoadedMetadata={onLoadedMetadata}
             onDurationChange={onLoadedMetadata}
             onTimeUpdate={onTimeUpdate}
             onError={onVideoError}
             aria-label={playback.title || 'Room media'}
-          />
+          >
+            {subtitles.trackUrl ? (
+              <track
+                key={subtitles.trackUrl}
+                kind="subtitles"
+                src={subtitles.trackUrl}
+                srcLang="und"
+                label={subtitles.fileName || 'Subtitles'}
+                default={subtitles.enabled}
+                onLoad={(event) => subtitles.setTextTrack(event.currentTarget.track)}
+              />
+            ) : null}
+          </video>
         ) : (
           <div className="video-empty">
             <span className="video-empty-mark" aria-hidden="true">▶</span>
@@ -198,6 +218,22 @@ export function PlaybackPlayerView({
         qualitySupport={hlsQuality.qualitySupport}
         accountQualityMode={accountQuality.mode}
         onQualityModeChange={hlsQuality.setQualityMode}
+      />
+
+      <SubtitleControls
+        roomId={roomId}
+        fileName={subtitles.fileName}
+        loading={subtitles.loading}
+        error={subtitles.error}
+        enabled={subtitles.enabled}
+        fontSize={subtitles.fontSize}
+        appearance={subtitles.appearance}
+        disabled={!localSourceLoaded}
+        onFileSelected={(file) => void subtitles.selectFile(file)}
+        onClear={subtitles.clear}
+        onEnabledChange={subtitles.setEnabled}
+        onFontSizeChange={subtitles.setFontSize}
+        onAppearanceChange={subtitles.setAppearance}
       />
     </div>
   );

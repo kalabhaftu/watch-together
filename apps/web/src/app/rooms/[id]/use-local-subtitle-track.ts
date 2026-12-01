@@ -1,0 +1,97 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { convertSubtitleToWebVtt, MAX_SUBTITLE_FILE_BYTES } from './subtitle-conversion';
+
+export type SubtitleFontSize = 'small' | 'medium' | 'large';
+export type SubtitleAppearance = 'standard' | 'high-contrast';
+
+export function useLocalSubtitleTrack(mediaKey: string | null) {
+  const [trackUrl, setTrackUrl] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [enabled, setEnabledState] = useState(true);
+  const [fontSize, setFontSize] = useState<SubtitleFontSize>('medium');
+  const [appearance, setAppearance] = useState<SubtitleAppearance>('standard');
+  const textTrackRef = useRef<TextTrack | null>(null);
+  const readVersionRef = useRef(0);
+  const enabledRef = useRef(true);
+
+  useEffect(() => {
+    if (!trackUrl) return;
+    return () => URL.revokeObjectURL(trackUrl);
+  }, [trackUrl]);
+
+  useEffect(() => () => {
+    readVersionRef.current += 1;
+  }, []);
+
+  const clear = useCallback(() => {
+    readVersionRef.current += 1;
+    setLoading(false);
+    setError('');
+    setTrackUrl(null);
+    setFileName('');
+    enabledRef.current = true;
+    setEnabledState(true);
+    textTrackRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    clear();
+  }, [clear, mediaKey]);
+
+  const selectFile = useCallback(async (file: File) => {
+    const readVersion = ++readVersionRef.current;
+    setError('');
+    if (file.size > MAX_SUBTITLE_FILE_BYTES) {
+      setLoading(false);
+      setError('Subtitle files must be 5 MB or smaller.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const webVtt = convertSubtitleToWebVtt(file.name, await file.text());
+      if (readVersion !== readVersionRef.current) return;
+      const blob = new Blob([webVtt], { type: 'text/vtt;charset=utf-8' });
+      setTrackUrl(URL.createObjectURL(blob));
+      setFileName(file.name);
+      enabledRef.current = true;
+      setEnabledState(true);
+    } catch (selectionError) {
+      if (readVersion !== readVersionRef.current) return;
+      setError(selectionError instanceof Error ? selectionError.message : 'The subtitle file could not be read.');
+    } finally {
+      if (readVersion === readVersionRef.current) setLoading(false);
+    }
+  }, []);
+
+  const setEnabled = useCallback((value: boolean) => {
+    enabledRef.current = value;
+    setEnabledState(value);
+    if (textTrackRef.current) textTrackRef.current.mode = value ? 'showing' : 'disabled';
+  }, []);
+
+  const setTextTrack = useCallback((track: TextTrack) => {
+    textTrackRef.current = track;
+    track.mode = enabledRef.current ? 'showing' : 'disabled';
+  }, []);
+
+  return {
+    trackUrl,
+    fileName,
+    loading,
+    error,
+    enabled,
+    fontSize,
+    appearance,
+    selectFile,
+    clear,
+    setEnabled,
+    setFontSize,
+    setAppearance,
+    setTextTrack,
+  };
+}
