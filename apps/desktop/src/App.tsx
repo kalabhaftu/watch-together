@@ -69,6 +69,7 @@ export default function App() {
     onRoomMetadataSaved,
     removeRoomMember,
     setRoomLocked,
+    setRoomCapacity,
   } = useDesktopRooms({
     userId: user?.id ?? null,
     setAction,
@@ -343,6 +344,7 @@ export default function App() {
         onRoomMetadataSaved,
         onRemoveRoomMember: removeRoomMember,
         onSetRoomLocked: setRoomLocked,
+        onSetRoomCapacity: setRoomCapacity,
         onBackToRooms: backToRooms,
       }}
       accountSettings={{

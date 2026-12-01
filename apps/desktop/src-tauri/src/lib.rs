@@ -14,6 +14,7 @@ mod password_recovery;
 mod personal_watchlist;
 mod playback;
 mod room_access;
+mod room_capacity;
 mod room_chat;
 mod room_invites;
 mod room_members;
@@ -379,6 +380,7 @@ pub fn run() {
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,
             room_access::desktop_set_room_locked,
+            room_capacity::desktop_set_room_capacity,
             social::friends::desktop_list_friends,
             social::friends::desktop_send_friend_request,
             social::friends::desktop_accept_friend_request,

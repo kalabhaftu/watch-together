@@ -20,7 +20,7 @@ import {
   deleteRoomInvitationNotification,
   type NotificationTransaction,
 } from '../notifications/notification-writer.js';
-import { MAX_ROOM_MEMBERS, MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
+import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
 
 const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000;
@@ -288,7 +288,7 @@ export class RoomTargetedInvitationsService {
       // BlocksService takes the account pair before revoking these rows, so keeping
       // users ahead of this invitation row avoids a user/invitation lock cycle.
       const [roomRow] = await tx
-        .select({ id: rooms.id, locked: rooms.locked })
+        .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers })
         .from(rooms)
         .where(eq(rooms.id, candidate.roomId))
         .for('update')
@@ -381,7 +381,7 @@ export class RoomTargetedInvitationsService {
         .select({ value: sql<number>`count(*)::int` })
         .from(roomMembers)
         .where(eq(roomMembers.roomId, invitation.roomId));
-      if ((memberCount?.value ?? 0) >= MAX_ROOM_MEMBERS) {
+      if ((memberCount?.value ?? 0) >= roomRow.maxMembers) {
         throw new ConflictException({ code: 'ROOM_FULL', message: 'This room has reached its member limit.' });
       }
 

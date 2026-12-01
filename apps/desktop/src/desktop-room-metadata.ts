@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { isValidDesktopRoomName, normalizeDesktopRoomName } from './desktop-room-name';
+import { isValidDesktopRoomCapacity } from './desktop-room-capacity-contract';
 
 export type RoomMetadataDraft = {
   name: string;
@@ -14,6 +15,7 @@ export type RoomMetadataUpdate = {
     ownerId: string;
     createdAt: string;
     memberCount: number;
+    maxMembers: number;
     role: 'owner';
   };
 };
@@ -34,7 +36,7 @@ function isTimestamp(value: unknown): value is string {
 
 function readRoomMetadataUpdate(value: unknown): RoomMetadataUpdate | null {
   if (!isRecord(value) || !hasExactKeys(value, ['room']) || !isRecord(value.room) || !hasExactKeys(value.room, [
-    'id', 'name', 'description', 'ownerId', 'createdAt', 'memberCount', 'role',
+    'id', 'name', 'description', 'ownerId', 'createdAt', 'memberCount', 'maxMembers', 'role',
   ])) return null;
   const room = value.room;
   if (
@@ -44,6 +46,8 @@ function readRoomMetadataUpdate(value: unknown): RoomMetadataUpdate | null {
     typeof room.description !== 'string' || room.description.trim() !== room.description || Array.from(room.description).length > 500 ||
     !isTimestamp(room.createdAt) ||
     typeof room.memberCount !== 'number' || !Number.isSafeInteger(room.memberCount) || room.memberCount < 1 || room.memberCount > 100 ||
+    !isValidDesktopRoomCapacity(room.maxMembers) ||
+    room.memberCount > room.maxMembers ||
     room.role !== 'owner'
   ) return null;
   return { room: room as RoomMetadataUpdate['room'] };

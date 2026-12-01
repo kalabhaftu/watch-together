@@ -11,7 +11,7 @@ import { and, eq, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { createOpaqueToken, hashOpaqueToken } from '../auth/crypto.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomInvites, roomMembers, rooms, users } from '../database/schema.js';
-import { MAX_ROOM_MEMBERS, MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
+import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 
 const MAX_ACTIVE_INVITES_PER_ROOM = 50;
@@ -153,7 +153,7 @@ export class RoomInvitationsService {
     return this.database.db.transaction(async (tx) => {
       // Room-first lock order matches invite creation/pruning and member leave.
       const [room] = await tx
-        .select({ id: rooms.id, locked: rooms.locked })
+        .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers })
         .from(rooms)
         .where(eq(rooms.id, candidate.roomId))
         .for('update')
@@ -222,7 +222,7 @@ export class RoomInvitationsService {
         .select({ value: sql<number>`count(*)::int` })
         .from(roomMembers)
         .where(eq(roomMembers.roomId, invite.roomId));
-      if ((memberCount?.value ?? 0) >= MAX_ROOM_MEMBERS) {
+      if ((memberCount?.value ?? 0) >= room.maxMembers) {
         throw new ConflictException({ code: 'ROOM_FULL', message: 'This room has reached its member limit.' });
       }
 

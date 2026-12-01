@@ -11,6 +11,7 @@ export type RoomSummary = {
   ownerId: string;
   createdAt: Date;
   memberCount: number;
+  maxMembers: number;
   role: RoomRole;
 };
 
@@ -25,6 +26,7 @@ export async function roomSummaryWith(
       name: rooms.name,
       ownerId: rooms.ownerId,
       createdAt: rooms.createdAt,
+      maxMembers: rooms.maxMembers,
       memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
     })
     .from(rooms)

@@ -9,6 +9,7 @@ export type SummaryRoom = {
   ownerId: string;
   createdAt: string;
   memberCount: number;
+  maxMembers: number;
   role: string;
 };
 
@@ -43,14 +44,17 @@ export function roomSummary(value: unknown): SummaryRoom | null {
   const ownerId = stringField(value, 'ownerId', 36);
   const createdAt = dateField(value, 'createdAt');
   const memberCount = value.memberCount;
+  const maxMembers = value.maxMembers;
   const role = stringField(value, 'role', 32);
   if (
     !id || !ID_PATTERN.test(id) || !name || !ownerId || !ID_PATTERN.test(ownerId) || !createdAt ||
-    typeof memberCount !== 'number' || !Number.isSafeInteger(memberCount) || memberCount < 1 || !role
+    typeof memberCount !== 'number' || !Number.isSafeInteger(memberCount) || memberCount < 1 ||
+    typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50 ||
+    memberCount > maxMembers || !role
   ) {
     return null;
   }
-  return { id, name, ownerId, createdAt, memberCount, role };
+  return { id, name, ownerId, createdAt, memberCount, maxMembers, role };
 }
 
 export function roomList(value: unknown): SummaryRoom[] | null {

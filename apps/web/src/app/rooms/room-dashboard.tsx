@@ -130,7 +130,7 @@ export function RoomDashboard() {
                   <span className="room-avatar" aria-hidden="true">{Array.from(room.name)[0]?.toUpperCase() ?? 'W'}</span>
                   <span className="room-list-copy">
                     <strong>{room.name}</strong>
-                    <span>{room.memberCount} {room.memberCount === 1 ? 'member' : 'members'} · {room.role} · created {formatCreatedAt(room.createdAt)}</span>
+                    <span>{room.memberCount} / {room.maxMembers} {room.memberCount === 1 ? 'member' : 'members'} · {room.role} · created {formatCreatedAt(room.createdAt)}</span>
                   </span>
                   <span className="room-open-label">Open</span>
                 </Link>

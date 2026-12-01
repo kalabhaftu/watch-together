@@ -98,7 +98,7 @@ export function DesktopAuthenticatedWorkspace({
                   <button className={`room-nav-item${rooms.selectedRoom?.id === room.id ? ' room-nav-item-active' : ''}`} type="button" key={room.id} onClick={() => rooms.onOpenRoom(room.id)} aria-current={rooms.selectedRoom?.id === room.id ? 'page' : undefined}>
                     <span className="room-nav-symbol" aria-hidden="true">{getInitials(room.name)}</span>
                     <span className="room-nav-name">{room.name}</span>
-                    <span className="room-nav-count" aria-label={`${room.memberCount} members`}>{room.memberCount}</span>
+                    <span className="room-nav-count" aria-label={`${room.memberCount} of ${room.maxMembers} members`}>{room.memberCount}/{room.maxMembers}</span>
                   </button>
                 ))}
               </div>

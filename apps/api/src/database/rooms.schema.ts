@@ -26,6 +26,7 @@ export const rooms = pgTable(
     name: varchar('name', { length: 80 }).notNull(),
     description: varchar('description', { length: 500 }).notNull().default(''),
     locked: boolean('locked').notNull().default(false),
+    maxMembers: integer('max_members').notNull().default(50),
     queueRevision: integer('queue_revision').notNull().default(0),
     messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -34,6 +35,7 @@ export const rooms = pgTable(
   (table) => ({
     ownerCreated: index('rooms_owner_created_idx').on(table.ownerId, table.createdAt),
     nameNotBlank: check('rooms_name_not_blank_check', sql`length(trim(${table.name})) > 0`),
+    memberLimitInRange: check('rooms_max_members_range_check', sql`${table.maxMembers} BETWEEN 2 AND 50`),
     queueRevisionNonNegative: check('rooms_queue_revision_non_negative_check', sql`${table.queueRevision} >= 0`),
     messageSequenceNonNegative: check(
       'rooms_message_sequence_non_negative_check',

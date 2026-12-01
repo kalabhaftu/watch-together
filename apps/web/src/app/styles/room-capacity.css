@@ -1,0 +1,16 @@
+.room-capacity { display: grid; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--watch-color-border); }
+.room-capacity .room-section-heading { align-items: flex-start; }
+.room-capacity .room-section-heading > div { min-width: 0; }
+.room-capacity-form { display: grid; gap: 14px; max-width: 360px; }
+.room-capacity-form .form-field { display: grid; gap: 7px; }
+.room-capacity-form label { display: flex; flex-wrap: wrap; gap: 6px; color: var(--watch-color-text); font-size: 12px; font-weight: 560; }
+.room-capacity-form label span { color: var(--watch-color-text-muted); font-size: 10px; font-weight: 400; }
+.room-capacity-form input { width: 100%; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); padding: 10px 12px; color: var(--watch-color-text-primary); background: var(--watch-color-surface); font: inherit; }
+.room-capacity-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.room-capacity-message { margin: 0; color: var(--watch-color-success); font-size: 10px; line-height: 1.5; }
+.room-capacity-message.is-error { color: var(--watch-color-error); }
+
+@media (max-width: 520px) {
+  .room-capacity .room-section-heading { align-items: stretch; flex-direction: column; }
+  .room-capacity .room-section-heading > button { align-self: flex-start; }
+}

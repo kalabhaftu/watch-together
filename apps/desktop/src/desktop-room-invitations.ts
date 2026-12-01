@@ -1,5 +1,6 @@
 import type { RoomSummary } from './desktop-contracts';
 import { isValidDesktopRoomName } from './desktop-room-name';
+import { isValidDesktopRoomCapacity } from './desktop-room-capacity-contract';
 
 export type DesktopRoomInvitation = {
   id: string;
@@ -73,7 +74,7 @@ export function readDesktopRoomInvitations(value: unknown): DesktopRoomInvitatio
 
 export function readDesktopAcceptedRoom(value: unknown): RoomSummary | null {
   if (!isRecord(value) || !hasExactKeys(value, ['room']) || !isRecord(value.room) || !hasExactKeys(value.room, [
-    'id', 'name', 'ownerId', 'createdAt', 'memberCount', 'role',
+    'id', 'name', 'ownerId', 'createdAt', 'memberCount', 'maxMembers', 'role',
   ])) return null;
   const room = value.room;
   if (
@@ -81,6 +82,8 @@ export function readDesktopAcceptedRoom(value: unknown): RoomSummary | null {
     typeof room.ownerId !== 'string' || !UUID_PATTERN.test(room.ownerId) ||
     !isValidDesktopRoomName(room.name) || !isTimestamp(room.createdAt) ||
     typeof room.memberCount !== 'number' || !Number.isSafeInteger(room.memberCount) || room.memberCount < 1 || room.memberCount > 100 ||
+    !isValidDesktopRoomCapacity(room.maxMembers) ||
+    room.memberCount > room.maxMembers ||
     (room.role !== 'owner' && room.role !== 'member')
   ) return null;
   return {
@@ -89,6 +92,7 @@ export function readDesktopAcceptedRoom(value: unknown): RoomSummary | null {
     ownerId: room.ownerId,
     createdAt: room.createdAt,
     memberCount: room.memberCount,
+    maxMembers: room.maxMembers,
     role: room.role,
   };
 }

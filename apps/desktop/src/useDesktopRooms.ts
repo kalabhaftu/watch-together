@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
 import { setDesktopRoomLocked } from './desktop-room-access';
 import { removeDesktopRoomMember } from './desktop-room-members';
+import { useDesktopRoomCapacity } from './useDesktopRoomCapacity';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 
 type DesktopRoomsOptions = {
@@ -51,6 +52,15 @@ export function useDesktopRooms({
   const roomListRequest = useRef(0);
   const roomDetailRequest = useRef(0);
   const memberRemovalRequests = useRef(new Set<string>());
+  const setRoomCapacity = useDesktopRoomCapacity({
+    selectedRoom,
+    setSelectedRoom,
+    setRooms,
+    setAction,
+    setError,
+    setNotice,
+    readableError,
+  });
 
   const resetRooms = useCallback(() => {
     roomListRequest.current += 1;
@@ -281,6 +291,7 @@ export function useDesktopRooms({
     leaveRoom,
     removeRoomMember,
     setRoomLocked,
+    setRoomCapacity,
     resetRooms,
     clearSelectedRoom,
     backToRooms,

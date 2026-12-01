@@ -11,6 +11,7 @@ import { RoomMetadataPanel } from './room-metadata-panel';
 import { RoomMemberList } from './room-member-list';
 import { RoomAccessPanel } from './room-access-panel';
 import { RoomOwnershipTransferPanel } from './room-ownership-transfer-panel';
+import { RoomCapacityPanel } from './room-capacity-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
 import { RoomActiveInvitesPanel } from './room-active-invites-panel';
 import { useRoomDetails } from './use-room-details';
@@ -99,7 +100,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         <div className="room-avatar room-avatar-large" aria-hidden="true">{Array.from(details.room.name)[0]?.toUpperCase() ?? 'W'}</div>
         <div>
           <h2>{details.room.name}</h2>
-          <p>{details.room.memberCount} {details.room.memberCount === 1 ? 'member' : 'members'} · You are {details.room.role}</p>
+          <p>{details.room.memberCount} / {details.room.maxMembers} {details.room.memberCount === 1 ? 'member' : 'members'} · You are {details.room.role}</p>
         </div>
       </div>
 
@@ -112,6 +113,12 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         room={details.room}
         onUpdated={(locked) => setDetails((current) => current ? { ...current, room: { ...current.room, locked } } : current)}
       />
+      {isOwner ? (
+        <RoomCapacityPanel
+          room={details.room}
+          onUpdated={(maxMembers) => setDetails((current) => current ? { ...current, room: { ...current.room, maxMembers } } : current)}
+        />
+      ) : null}
       {isOwner ? (
         <RoomOwnershipTransferPanel
           roomId={details.room.id}
@@ -130,7 +137,9 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
             <h3 id="members-title">Members</h3>
             <p>{presenceState === 'ready' ? 'Room presence updates every 30 seconds.' : presenceState === 'unavailable' ? 'Live presence is unavailable right now.' : 'Checking who is here.'}</p>
           </div>
-          <span className="member-count">{details.members.length} / {details.room.memberCount}</span>
+          <span className="member-count" aria-label={`${details.room.memberCount} of ${details.room.maxMembers} members`}>
+            {details.room.memberCount} / {details.room.maxMembers}
+          </span>
         </div>
         <RoomMemberList
           roomId={details.room.id}

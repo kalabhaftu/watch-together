@@ -68,6 +68,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'lock-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room lock routes do not accept query parameters.' }, 400);
   }
+  if (route.kind === 'capacity-update' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'capacity-update' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room capacity routes do not accept query parameters.' }, 400);
+  }
   if (route.kind === 'ownership-transfer' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'ownership-transfer' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room ownership routes do not accept query parameters.' }, 400);

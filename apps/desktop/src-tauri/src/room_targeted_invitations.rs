@@ -159,7 +159,7 @@ fn validate_accepted_room(value: Value) -> Result<Value, ApiError> {
         .get("room")
         .and_then(Value::as_object)
         .ok_or_else(ApiError::response)?;
-    if room.len() != 6
+    if room.len() != 7
         || !matches!(
             room.get("role").and_then(Value::as_str),
             Some("owner" | "member")
@@ -168,6 +168,12 @@ fn validate_accepted_room(value: Value) -> Result<Value, ApiError> {
             .get("memberCount")
             .and_then(Value::as_u64)
             .is_none_or(|count| count == 0 || count > 100)
+        || room
+            .get("maxMembers")
+            .and_then(Value::as_u64)
+            .is_none_or(|limit| !(2..=50).contains(&limit))
+        || room.get("memberCount").and_then(Value::as_u64)
+            > room.get("maxMembers").and_then(Value::as_u64)
         || !room
             .get("createdAt")
             .and_then(Value::as_str)

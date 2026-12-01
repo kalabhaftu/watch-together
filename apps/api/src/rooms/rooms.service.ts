@@ -40,6 +40,7 @@ export class RoomsService {
         name: rooms.name,
         ownerId: rooms.ownerId,
         createdAt: rooms.createdAt,
+        maxMembers: rooms.maxMembers,
         memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
         role: roomMembers.role,
       })

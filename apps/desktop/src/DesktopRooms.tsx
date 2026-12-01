@@ -3,6 +3,7 @@ import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-c
 import { DesktopRoomSettings } from './DesktopRoomSettings';
 import { DesktopRoomMembers } from './DesktopRoomMembers';
 import { DesktopRoomAccess } from './DesktopRoomAccess';
+import { DesktopRoomCapacity } from './DesktopRoomCapacity';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
@@ -36,6 +37,7 @@ type DesktopRoomsProps = {
   onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
   onRemoveRoomMember: (memberId: string) => Promise<void>;
   onSetRoomLocked: (locked: boolean) => Promise<void>;
+  onSetRoomCapacity: (maxMembers: number) => Promise<void>;
   onBackToRooms: () => void;
 };
 
@@ -70,10 +72,11 @@ export function DesktopRooms({
   onRoomMetadataSaved,
   onRemoveRoomMember,
   onSetRoomLocked,
+  onSetRoomCapacity,
   onBackToRooms,
 }: DesktopRoomsProps) {
   if (selectedRoom) {
-    const memberCountLabel = `${selectedRoom.memberCount} ${selectedRoom.memberCount === 1 ? 'member' : 'members'}`;
+    const memberCountLabel = `${selectedRoom.memberCount} of ${selectedRoom.maxMembers} members`;
 
     return (
       <section aria-labelledby="room-title">
@@ -110,6 +113,13 @@ export function DesktopRooms({
               pending={action === 'lock-room'}
               onSetLocked={onSetRoomLocked}
             />
+            {selectedRoom.role === 'owner' && (
+              <DesktopRoomCapacity
+                room={selectedRoom}
+                saving={action === 'update-room-capacity'}
+                onSave={onSetRoomCapacity}
+              />
+            )}
             {selectedRoom.role === 'owner' && (
               <article className="invite-card">
                 <div className="card-heading"><div><p className="eyebrow">Bring your people</p><h2>Invite to room</h2></div><span className="invite-mark" aria-hidden="true">↗</span></div>
@@ -188,7 +198,7 @@ export function DesktopRooms({
           {rooms.map((room) => (
             <button className="room-card" key={room.id} type="button" onClick={() => onOpenRoom(room.id)}>
               <span className="room-card-art" aria-hidden="true">{getInitials(room.name)}</span>
-              <span className="room-card-copy"><span className="room-card-name">{room.name}</span><span className="room-card-meta">{room.role === 'owner' ? 'Owner' : 'Member'} · {room.memberCount} {room.memberCount === 1 ? 'member' : 'members'}</span></span>
+              <span className="room-card-copy"><span className="room-card-name">{room.name}</span><span className="room-card-meta">{room.role === 'owner' ? 'Owner' : 'Member'} · {room.memberCount}/{room.maxMembers} members</span></span>
               <span className="room-card-arrow" aria-hidden="true">→</span>
             </button>
           ))}

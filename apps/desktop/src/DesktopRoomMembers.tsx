@@ -22,7 +22,7 @@ export function DesktopRoomMembers({ room, getInitials, removalPending, onRemove
 
   return (
     <article className="members-card">
-      <div className="card-heading"><div><p className="eyebrow">Room access</p><h2>Members <span>{room.members.length}</span></h2></div></div>
+      <div className="card-heading"><div><p className="eyebrow">Room access</p><h2>Members <span>{room.memberCount}/{room.maxMembers}</span></h2></div></div>
       {room.members.length ? (
         <ul className="member-list">
           {room.members.map((member) => {

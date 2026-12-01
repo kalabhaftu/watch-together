@@ -1,0 +1,2 @@
+ALTER TABLE "rooms" ADD COLUMN "max_members" integer DEFAULT 50 NOT NULL;--> statement-breakpoint
+ALTER TABLE "rooms" ADD CONSTRAINT "rooms_max_members_range_check" CHECK ("rooms"."max_members" BETWEEN 2 AND 50);

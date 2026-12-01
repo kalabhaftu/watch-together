@@ -19,6 +19,7 @@ export type RoomSummary = {
   ownerId: string;
   createdAt: string;
   memberCount: number;
+  maxMembers: number;
   role: 'owner' | 'member';
 };
 
@@ -45,4 +46,5 @@ export type DesktopAction =
   | 'leave-room'
   | 'remove-room-member'
   | 'lock-room'
+  | 'update-room-capacity'
   | null;
