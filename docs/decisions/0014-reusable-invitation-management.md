@@ -17,4 +17,4 @@ Reusable invitation tokens are bearer secrets. Owners need to revoke links that 
 
 ## Consequences
 
-Owners can stop future joins through a shared link without invalidating current memberships. The web interface displays active-link metadata and requires confirmation before revocation. PostgreSQL ordering, browser behavior, and desktop management remain unverified; desktop create/copy behavior continues to use the shared API.
+Owners can stop future joins through a shared link without invalidating current memberships. Web and Tauri display active-link metadata and require confirmation before revocation. PostgreSQL ordering, browser behavior, and desktop build/runtime remain unverified; desktop create/copy and management use the shared API.

@@ -16,6 +16,7 @@ mod playback;
 mod room_access;
 mod room_capacity;
 mod room_chat;
+mod room_invite_management;
 mod room_invites;
 mod room_members;
 mod room_metadata;
@@ -397,6 +398,8 @@ pub fn run() {
             social::direct_messages::desktop_post_direct_message,
             room_invites::desktop_create_invite,
             room_invites::desktop_join_invite,
+            room_invite_management::desktop_list_active_room_invites,
+            room_invite_management::desktop_revoke_room_invite,
             room_metadata::desktop_update_room_metadata,
             room_targeted_invitations::desktop_list_room_invitations,
             room_targeted_invitations::desktop_accept_room_invitation,

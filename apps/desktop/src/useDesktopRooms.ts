@@ -281,6 +281,12 @@ export function useDesktopRooms({
     setNotice('Room details saved.');
   }, [setError, setNotice]);
 
+  const onRoomInviteRevoked = useCallback((inviteId: string) => {
+    if (createdInvite?.id.toLowerCase() !== inviteId.toLowerCase()) return;
+    setCreatedInvite(null);
+    setCopyState('idle');
+  }, [createdInvite?.id]);
+
   return {
     rooms,
     roomsLoading,
@@ -304,6 +310,7 @@ export function useDesktopRooms({
     setRoomLocked,
     setRoomCapacity,
     transferRoomOwnership,
+    onRoomInviteRevoked,
     resetRooms,
     clearSelectedRoom,
     backToRooms,

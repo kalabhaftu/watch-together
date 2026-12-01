@@ -71,6 +71,7 @@ export default function App() {
     setRoomLocked,
     setRoomCapacity,
     transferRoomOwnership,
+    onRoomInviteRevoked,
   } = useDesktopRooms({
     userId: user?.id ?? null,
     setAction,
@@ -347,6 +348,7 @@ export default function App() {
         onSetRoomLocked: setRoomLocked,
         onSetRoomCapacity: setRoomCapacity,
         onTransferRoomOwnership: transferRoomOwnership,
+        onInviteRevoked: onRoomInviteRevoked,
         onBackToRooms: backToRooms,
       }}
       accountSettings={{

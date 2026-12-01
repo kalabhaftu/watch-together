@@ -12,7 +12,7 @@ Room owners can configure participant limits from 2 to 50 in web/API/Tauri sourc
 
 Room owners can transfer ownership to another current member through web/API/Tauri source. The desktop uses a separate confirmation step, preserves room state, keeps the previous owner as a member, and removes owner-only controls from that user's view after the handoff. The API enforces the 20-room ownership limit. No migration is required; PostgreSQL concurrency, browser interaction, and desktop build/runtime remain unverified; see [ADR 0013](decisions/0013-room-ownership-transfer.md).
 
-Room owners can list active reusable-invitation metadata and revoke links from the web/API source. The raw bearer token and stored hash are never included in the list, and revocation is still available when the room is locked. No migration is required; PostgreSQL behavior, browser interaction, and desktop management remain unverified; see [ADR 0014](decisions/0014-reusable-invitation-management.md).
+Room owners can list active reusable-invitation metadata and revoke links from web/API/Tauri source. The raw bearer token and stored hash are never included in the list, revocation remains available when the room is locked, and the desktop clears a matching locally displayed invite URL after revocation. No migration is required; PostgreSQL behavior, browser interaction, and desktop build/runtime remain unverified; see [ADR 0014](decisions/0014-reusable-invitation-management.md).
 
 | Milestone | Priority | Work and dependency |
 | --- | --- | --- |

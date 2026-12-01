@@ -5,6 +5,7 @@
 @import "./styles/components.css";
 @import "./styles/room-directory.css";
 @import "./styles/room-invitations.css";
+@import "./styles/room-invite-management.css";
 @import "./styles/room-settings.css";
 @import "./styles/room-access.css";
 @import "./styles/room-capacity.css";

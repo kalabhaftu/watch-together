@@ -5,6 +5,9 @@ import { DesktopRoomMembers } from './DesktopRoomMembers';
 import { DesktopRoomAccess } from './DesktopRoomAccess';
 import { DesktopRoomCapacity } from './DesktopRoomCapacity';
 import { DesktopRoomOwnershipTransfer } from './DesktopRoomOwnershipTransfer';
+import { DesktopRoomInviteCreation } from './DesktopRoomInviteCreation';
+import { DesktopRoomInviteManagement } from './DesktopRoomInviteManagement';
+import { useDesktopRoomInviteManagement } from './useDesktopRoomInviteManagement';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
@@ -40,6 +43,7 @@ type DesktopRoomsProps = {
   onSetRoomLocked: (locked: boolean) => Promise<void>;
   onSetRoomCapacity: (maxMembers: number) => Promise<void>;
   onTransferRoomOwnership: (targetUserId: string) => Promise<void>;
+  onInviteRevoked: (inviteId: string) => void;
   onBackToRooms: () => void;
 };
 
@@ -76,8 +80,14 @@ export function DesktopRooms({
   onSetRoomLocked,
   onSetRoomCapacity,
   onTransferRoomOwnership,
+  onInviteRevoked,
   onBackToRooms,
 }: DesktopRoomsProps) {
+  const inviteManagement = useDesktopRoomInviteManagement(
+    selectedRoom?.id ?? null,
+    selectedRoom?.role === 'owner',
+  );
+
   if (selectedRoom) {
     const memberCountLabel = `${selectedRoom.memberCount} of ${selectedRoom.maxMembers} members`;
 
@@ -134,20 +144,29 @@ export function DesktopRooms({
               />
             )}
             {selectedRoom.role === 'owner' && (
-              <article className="invite-card">
-                <div className="card-heading"><div><p className="eyebrow">Bring your people</p><h2>Invite to room</h2></div><span className="invite-mark" aria-hidden="true">↗</span></div>
-                <p className="card-description">{selectedRoom.locked ? 'Unlock the room before creating invitations.' : 'Create a private link that can be used up to 5 times and expires in 24 hours.'}</p>
-                <button className="primary-button full-width" type="button" onClick={onCreateInvite} disabled={action === 'invite' || selectedRoom.locked}>{action === 'invite' ? 'Creating invite…' : createdInvite ? 'Create another link' : 'Create invite link'}</button>
-                {createdInvite && (
-                  <div className="created-invite" aria-live="polite">
-                    <p className="invite-expiry">Expires {formatDate(createdInvite.expiresAt)} · {createdInvite.maxUses} uses</p>
-                    <label className="field-label" htmlFor="created-invite-url">Invite link</label>
-                    <input id="created-invite-url" className="invite-url" readOnly value={createdInvite.inviteUrl} onFocus={(event) => event.currentTarget.select()} />
-                    <button className="secondary-button full-width" type="button" onClick={onCopyInvite}>{copyState === 'copied' ? 'Copied' : 'Copy link'}</button>
-                    {copyState === 'failed' && <p className="field-hint" role="status">Copy was unavailable. Select the link above and copy it.</p>}
-                  </div>
-                )}
-              </article>
+              <DesktopRoomInviteCreation
+                room={selectedRoom}
+                action={action}
+                disabled={action !== null || inviteManagement.refreshing || inviteManagement.revokingId !== null}
+                createdInvite={createdInvite}
+                copyState={copyState}
+                onCreateInvite={onCreateInvite}
+                onCopyInvite={onCopyInvite}
+              />
+            )}
+            {selectedRoom.role === 'owner' && (
+              <DesktopRoomInviteManagement
+                key={selectedRoom.id}
+                invites={inviteManagement.invites}
+                refreshing={inviteManagement.refreshing}
+                revokingId={inviteManagement.revokingId}
+                error={inviteManagement.error}
+                notice={inviteManagement.notice}
+                disabled={action !== null}
+                onRefresh={() => void inviteManagement.refresh()}
+                onRevoke={inviteManagement.revoke}
+                onInviteRevoked={onInviteRevoked}
+              />
             )}
             <article className="room-info-card">
               <p className="eyebrow">Room details</p>
