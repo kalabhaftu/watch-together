@@ -12,7 +12,8 @@ import {
   Req,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
-import { FriendsService } from './friends.service.js';
+import { FriendRequestsService } from './friend-requests.service.js';
+import { FriendshipsService } from './friendships.service.js';
 import { PresenceService } from './presence.service.js';
 
 type SocialRequest = {
@@ -129,7 +130,8 @@ function assertAllowedBrowserOrigin(request: SocialRequest): void {
 export class FriendsController {
   constructor(
     private readonly auth: AuthService,
-    private readonly friends: FriendsService,
+    private readonly friendships: FriendshipsService,
+    private readonly friendRequests: FriendRequestsService,
   ) {}
 
   @Get()
@@ -137,7 +139,7 @@ export class FriendsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.friends.listForUser(user.id);
+    return this.friendships.listForUser(user.id);
   }
 
   @Post('requests')
@@ -147,7 +149,7 @@ export class FriendsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.friends.sendRequest(user.id, requestUsername(body));
+    return this.friendRequests.sendRequest(user.id, requestUsername(body));
   }
 
   @Post('requests/:id/accept')
@@ -157,7 +159,7 @@ export class FriendsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.friends.acceptRequest(user.id, uuidParam(id, 'Request identifier'));
+    return this.friendRequests.acceptRequest(user.id, uuidParam(id, 'Request identifier'));
   }
 
   @Delete('requests/:id')
@@ -167,7 +169,7 @@ export class FriendsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    await this.friends.deleteRequest(user.id, uuidParam(id, 'Request identifier'));
+    await this.friendRequests.deleteRequest(user.id, uuidParam(id, 'Request identifier'));
   }
 
   @Delete(':friendId')
@@ -177,7 +179,7 @@ export class FriendsController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    await this.friends.deleteFriend(user.id, uuidParam(friendId, 'Friend identifier'));
+    await this.friendships.deleteFriend(user.id, uuidParam(friendId, 'Friend identifier'));
   }
 }
 

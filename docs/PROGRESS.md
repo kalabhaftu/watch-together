@@ -26,6 +26,8 @@ Last updated: 2026-12-02. Canonical project status.
 
 **API auth responsibility boundary:** Registration/email verification now use `AccountRegistrationService`; login/session operations remain in `AuthService`, and both share a public-user query helper. API typecheck and build passed. Auth flows have not been runtime-verified.
 
+**API social responsibility boundary:** Friend-request sending, acceptance, and cancellation now live in `FriendRequestsService`; the friends-list read model and friend removal live in `FriendshipsService`. The routes, response shape, locking, notifications, and transactional behavior are unchanged. API typecheck and build passed; PostgreSQL authorization and concurrency remain unverified.
+
 **Web subtitles:** The room player accepts local SRT and VTT files per device, converts SRT timestamps to WebVTT in the browser, and exposes show/hide, text size, and high-contrast controls. Files are limited to 5 MiB, never uploaded, and cleared when the room media item changes or the player unmounts. Browser text-track and accessibility behavior remain unverified (ADR 0021). The converter, size limit, and settings types now live in the shared `packages/contracts/subtitles.ts` module.
 
 **Shared direct-message contract:** Web DTOs, request validation, and response validators live in `packages/contracts/direct-messages.ts`; web transport is separate, and the Tauri TypeScript UI imports the same message/conversation/page types while keeping its friend-status projection local. Rust continues to validate API responses in its native transport module (ADR 0003). Optional client-message and expected-account UUIDs support safe retries from web and Tauri. The native send command forwards both UUIDs; desktop compile/runtime remain unavailable.

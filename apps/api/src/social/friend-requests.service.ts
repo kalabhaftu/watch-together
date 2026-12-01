@@ -3,20 +3,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { friendRequests, friendships, profiles, userBlocks, userPresence, users } from '../database/schema.js';
+import { friendRequests, friendships, profiles, userBlocks, users } from '../database/schema.js';
 import {
   createFriendRequestNotification,
-  deletePairDirectMessageNotifications,
   markFriendRequestNotificationRead,
 } from '../notifications/notification-writer.js';
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
-const PRESENCE_ONLINE_WINDOW_MS = 90_000;
 const FRIEND_REQUESTS_PER_USER_PER_HOUR = 40;
-// These caps bound GET /friends response size and keep relationship queries predictable.
 const MAX_FRIENDS_PER_USER = 200;
 const MAX_INCOMING_REQUESTS_PER_USER = 100;
 const MAX_OUTGOING_REQUESTS_PER_USER = 100;
@@ -32,94 +29,11 @@ function canonicalPair(left: string, right: string): [string, string] {
 }
 
 @Injectable()
-export class FriendsService {
+export class FriendRequestsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
   ) {}
-
-  async listForUser(userId: string) {
-    const db = this.database.db;
-    const [asFirst, asSecond, incoming, outgoing] = await Promise.all([
-      db
-        .select({
-          id: users.id,
-          username: profiles.username,
-          displayName: profiles.displayName,
-          showPresenceToFriends: profiles.showPresenceToFriends,
-          customStatus: profiles.customStatus,
-          createdAt: friendships.createdAt,
-          lastSeenAt: userPresence.lastSeenAt,
-        })
-        .from(friendships)
-        .innerJoin(users, eq(users.id, friendships.userTwoId))
-        .innerJoin(profiles, eq(profiles.userId, users.id))
-        .leftJoin(userPresence, eq(userPresence.userId, users.id))
-        .where(eq(friendships.userOneId, userId)),
-      db
-        .select({
-          id: users.id,
-          username: profiles.username,
-          displayName: profiles.displayName,
-          showPresenceToFriends: profiles.showPresenceToFriends,
-          customStatus: profiles.customStatus,
-          createdAt: friendships.createdAt,
-          lastSeenAt: userPresence.lastSeenAt,
-        })
-        .from(friendships)
-        .innerJoin(users, eq(users.id, friendships.userOneId))
-        .innerJoin(profiles, eq(profiles.userId, users.id))
-        .leftJoin(userPresence, eq(userPresence.userId, users.id))
-        .where(eq(friendships.userTwoId, userId)),
-      db
-        .select({
-          id: friendRequests.id,
-          createdAt: friendRequests.createdAt,
-          user: { id: users.id, username: profiles.username, displayName: profiles.displayName },
-        })
-        .from(friendRequests)
-        .innerJoin(users, eq(users.id, friendRequests.requesterId))
-        .innerJoin(profiles, eq(profiles.userId, users.id))
-        .where(eq(friendRequests.recipientId, userId))
-        .orderBy(desc(friendRequests.createdAt), desc(friendRequests.id)),
-      db
-        .select({
-          id: friendRequests.id,
-          createdAt: friendRequests.createdAt,
-          user: { id: users.id, username: profiles.username, displayName: profiles.displayName },
-        })
-        .from(friendRequests)
-        .innerJoin(users, eq(users.id, friendRequests.recipientId))
-        .innerJoin(profiles, eq(profiles.userId, users.id))
-        .where(eq(friendRequests.requesterId, userId))
-        .orderBy(desc(friendRequests.createdAt), desc(friendRequests.id)),
-    ]);
-
-    const friends = [...asFirst, ...asSecond]
-      .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime() || left.id.localeCompare(right.id))
-      .map(({ lastSeenAt, showPresenceToFriends, customStatus, ...friend }) => ({
-        ...friend,
-        statusText: showPresenceToFriends ? customStatus : null,
-        presence: {
-          status: showPresenceToFriends && lastSeenAt && Date.now() - lastSeenAt.getTime() <= PRESENCE_ONLINE_WINDOW_MS ? 'online' : 'offline',
-          lastSeenAt: showPresenceToFriends ? lastSeenAt?.toISOString() ?? null : null,
-        },
-      }));
-
-    return {
-      friends,
-      incomingRequests: incoming.map((request) => ({
-        ...request,
-        createdAt: request.createdAt.toISOString(),
-        user: publicProfile(request.user),
-      })),
-      outgoingRequests: outgoing.map((request) => ({
-        ...request,
-        createdAt: request.createdAt.toISOString(),
-        user: publicProfile(request.user),
-      })),
-    };
-  }
 
   async sendRequest(requesterId: string, requestedUsername: string) {
     this.rateLimiter.consume(
@@ -225,6 +139,7 @@ export class FriendsService {
     }
   }
 
+
   async acceptRequest(recipientId: string, requestId: string): Promise<{ friend: PublicProfile }> {
     const [candidate] = await this.database.db
       .select({ requesterId: friendRequests.requesterId, recipientId: friendRequests.recipientId })
@@ -307,6 +222,7 @@ export class FriendsService {
     });
   }
 
+
   async deleteRequest(userId: string, requestId: string): Promise<void> {
     const [candidate] = await this.database.db
       .select({ requesterId: friendRequests.requesterId, recipientId: friendRequests.recipientId })
@@ -341,38 +257,4 @@ export class FriendsService {
     });
   }
 
-  async deleteFriend(userId: string, friendId: string): Promise<void> {
-    if (userId === friendId) throw new NotFoundException('Friend could not be found.');
-    const [userOneId, userTwoId] = canonicalPair(userId, friendId);
-    await this.database.db.transaction(async (tx) => {
-      const lockedUsers = await tx
-        .select({ id: users.id })
-        .from(users)
-        .where(inArray(users.id, [userOneId, userTwoId]))
-        .orderBy(asc(users.id))
-        .for('update');
-      if (lockedUsers.length !== 2) throw new NotFoundException('Friend could not be found.');
-
-      const deleted = await tx
-        .delete(friendships)
-        .where(and(eq(friendships.userOneId, userOneId), eq(friendships.userTwoId, userTwoId)))
-        .returning({ userOneId: friendships.userOneId });
-      if (!deleted.length) throw new NotFoundException('Friend could not be found.');
-      const requestPredicate = or(
-        and(eq(friendRequests.requesterId, userId), eq(friendRequests.recipientId, friendId)),
-        and(eq(friendRequests.requesterId, friendId), eq(friendRequests.recipientId, userId)),
-      );
-      const removedRequests = await tx
-        .select({ id: friendRequests.id, recipientId: friendRequests.recipientId })
-        .from(friendRequests)
-        .where(requestPredicate);
-      await tx
-        .delete(friendRequests)
-        .where(requestPredicate);
-      for (const removed of removedRequests) {
-        await markFriendRequestNotificationRead(tx, removed.recipientId, removed.id);
-      }
-      await deletePairDirectMessageNotifications(tx, userOneId, userTwoId);
-    });
-  }
 }
