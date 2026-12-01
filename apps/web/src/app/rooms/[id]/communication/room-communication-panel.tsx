@@ -2,6 +2,7 @@
 
 import styles from './room-communication.module.css';
 import { RoomAudioDeviceControls } from './room-audio-device-controls';
+import { RoomCameraControls } from './room-camera-controls';
 import { useRoomAudio } from './use-room-audio';
 import { RoomRemoteAudio } from './room-remote-audio';
 
@@ -57,6 +58,7 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
       ) : null}
 
       {isActive && audio.room ? <RoomAudioDeviceControls room={audio.room} /> : null}
+      {isActive && audio.room ? <RoomCameraControls room={audio.room} /> : null}
 
       {isJoining ? <p className={styles.permissionNote} role="status">After connecting, your browser will ask for microphone access. Allow it to speak; you can mute or leave at any time.</p> : null}
 
