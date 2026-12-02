@@ -6,42 +6,13 @@ import {
   Track,
   type LocalTrack,
   type LocalVideoTrack,
-  type RemoteParticipant,
-  type RemoteTrack,
-  type RemoteTrackPublication,
-  type RemoteVideoTrack,
   type Room,
 } from 'livekit-client';
 import { roomScreenShareErrorMessage, roomScreenShareStopErrorMessage } from './room-screen-share-errors';
-
-export type RoomRemoteScreenShareTrack = {
-  key: string;
-  participantId: string;
-  participantName: string;
-  track: RemoteVideoTrack;
-};
+import { useRoomRemoteScreenShareTracks } from './use-room-remote-screen-share-tracks';
+export type { RoomRemoteScreenShareTrack } from './use-room-remote-screen-share-tracks';
 
 export type RoomScreenSharePhase = 'off' | 'requesting' | 'previewing' | 'publishing' | 'sharing';
-
-function participantName(participant: RemoteParticipant): string {
-  return participant.name?.trim() || 'Room member';
-}
-
-function readRemoteScreenShareTracks(room: Room): RoomRemoteScreenShareTrack[] {
-  const tracks: RoomRemoteScreenShareTrack[] = [];
-  for (const participant of room.remoteParticipants.values()) {
-    const publication = participant.getTrackPublication(Track.Source.ScreenShare);
-    const track = publication?.videoTrack;
-    if (!publication?.isSubscribed || !track || track.source !== Track.Source.ScreenShare) continue;
-    tracks.push({
-      key: publication.trackSid,
-      participantId: participant.identity,
-      participantName: participantName(participant),
-      track: track as RemoteVideoTrack,
-    });
-  }
-  return tracks;
-}
 
 function stopTracks(tracks: LocalTrack[]) {
   for (const track of tracks) {
@@ -58,7 +29,7 @@ export function useRoomScreenShare(room: Room) {
   const [previewTrack, setPreviewTrack] = useState<LocalVideoTrack | null>(null);
   const [audioRequested, setAudioRequested] = useState(false);
   const [hasScreenAudio, setHasScreenAudio] = useState(false);
-  const [remoteScreenTracks, setRemoteScreenTracks] = useState<RoomRemoteScreenShareTrack[]>([]);
+  const remoteScreenTracks = useRoomRemoteScreenShareTracks(room);
   const [error, setError] = useState('');
   const mountedRef = useRef(false);
   const phaseRef = useRef<RoomScreenSharePhase>('off');
@@ -267,39 +238,6 @@ export function useRoomScreenShare(room: Room) {
   useEffect(() => {
     mountedRef.current = true;
 
-    const syncRemoteTracks = () => {
-      if (mountedRef.current) setRemoteScreenTracks(readRemoteScreenShareTracks(room));
-    };
-    const onTrackSubscribed = (
-      track: RemoteTrack,
-      _publication: RemoteTrackPublication,
-      participant: RemoteParticipant,
-    ) => {
-      if (
-        track.kind !== Track.Kind.Video ||
-        track.source !== Track.Source.ScreenShare ||
-        !mountedRef.current
-      ) return;
-
-      const videoTrack = track as RemoteVideoTrack;
-      setRemoteScreenTracks((current) => [
-        ...current.filter((entry) => entry.track !== videoTrack),
-        {
-          key: videoTrack.sid ?? `${participant.identity}-screen-share`,
-          participantId: participant.identity,
-          participantName: participantName(participant),
-          track: videoTrack,
-        },
-      ]);
-    };
-    const onTrackUnsubscribed = (track: RemoteTrack) => {
-      if (!mountedRef.current || track.kind !== Track.Kind.Video || track.source !== Track.Source.ScreenShare) return;
-      setRemoteScreenTracks((current) => current.filter((entry) => entry.track !== track));
-    };
-    const onParticipantDisconnected = (participant: RemoteParticipant) => {
-      if (!mountedRef.current) return;
-      setRemoteScreenTracks((current) => current.filter((entry) => entry.participantId !== participant.identity));
-    };
     const onDisconnected = () => {
       const track = localTrackRef.current;
       if (track) void stopCapture(track);
@@ -307,14 +245,9 @@ export function useRoomScreenShare(room: Room) {
         operationRef.current += 1;
         changePhase('off');
       }
-      if (mountedRef.current) setRemoteScreenTracks([]);
     };
 
-    room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
-    room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
-    room.on(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
     room.on(RoomEvent.Disconnected, onDisconnected);
-    syncRemoteTracks();
 
     const existingTrack = localTrackRef.current;
     if (existingTrack && existingTrack.mediaStreamTrack.readyState !== 'live') {
@@ -323,9 +256,6 @@ export function useRoomScreenShare(room: Room) {
 
     return () => {
       mountedRef.current = false;
-      room.off(RoomEvent.TrackSubscribed, onTrackSubscribed);
-      room.off(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
-      room.off(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
       room.off(RoomEvent.Disconnected, onDisconnected);
 
       const track = localTrackRef.current;
