@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
-import { setDesktopRoomLocked } from './desktop-room-access';
-import { removeDesktopRoomMember } from './desktop-room-members';
+import type { DesktopAction, RoomDetail, RoomSummary } from './desktop-contracts';
 import { useDesktopRoomCapacity } from './useDesktopRoomCapacity';
 import { useDesktopRoomPassword } from './useDesktopRoomPassword';
 import { useDesktopRoomOwnership } from './useDesktopRoomOwnership';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { listDesktopRooms } from './desktop-room-directory';
 import { useDesktopRoomFavorites } from './useDesktopRoomFavorites';
+import { useDesktopRoomInviteCreation } from './useDesktopRoomInviteCreation';
+import { useDesktopRoomAccessActions } from './useDesktopRoomAccessActions';
 
 type DesktopRoomsOptions = {
   userId: string | null;
@@ -33,11 +33,18 @@ export function useDesktopRooms({
   const [selectedRoom, setSelectedRoom] = useState<RoomDetail | null>(null);
   const [roomLoading, setRoomLoading] = useState(false);
   const [roomName, setRoomName] = useState('');
-  const [createdInvite, setCreatedInvite] = useState<Invite | null>(null);
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const roomListRequest = useRef(0);
   const roomDetailRequest = useRef(0);
-  const memberRemovalRequests = useRef(new Set<string>());
+  const roomInvites = useDesktopRoomInviteCreation({ selectedRoom, setAction, setError, setNotice, readableError });
+  const roomAccess = useDesktopRoomAccessActions({
+    selectedRoom,
+    setSelectedRoom,
+    setRooms,
+    setAction,
+    setError,
+    setNotice,
+    readableError,
+  });
   const roomFavorites = useDesktopRoomFavorites({
     setRooms,
     setSelectedRoom,
@@ -80,10 +87,10 @@ export function useDesktopRooms({
     setRooms([]);
     setRoomsError('');
     setSelectedRoom(null);
-    setCreatedInvite(null);
+    roomInvites.reset();
     setRoomsLoading(false);
     setRoomLoading(false);
-  }, []);
+  }, [roomInvites.reset]);
 
   const loadRooms = useCallback(async () => {
     const requestVersion = ++roomListRequest.current;
@@ -104,7 +111,7 @@ export function useDesktopRooms({
     setRoomLoading(true);
     setError('');
     setNotice('');
-    setCreatedInvite(null);
+    roomInvites.reset();
     try {
       const result = await invoke<{ room: RoomDetail }>('desktop_room_detail', { roomId });
       if (roomDetailRequest.current !== requestVersion) return;
@@ -115,7 +122,7 @@ export function useDesktopRooms({
     } finally {
       if (roomDetailRequest.current === requestVersion) setRoomLoading(false);
     }
-  }, [readableError, setError, setNotice, showRoomsView]);
+  }, [readableError, roomInvites.reset, setError, setNotice, showRoomsView]);
 
   useEffect(() => {
     if (!userId) {
@@ -143,36 +150,6 @@ export function useDesktopRooms({
     }
   }, [loadRooms, openRoom, readableError, roomName, setAction, setError, setNotice]);
 
-  const createInvite = useCallback(async () => {
-    if (!selectedRoom) return;
-    setAction('invite');
-    setError('');
-    setNotice('');
-    setCopyState('idle');
-    try {
-      const result = await invoke<{ invite: Invite }>('desktop_create_invite', {
-        roomId: selectedRoom.id,
-        expiresInMinutes: 24 * 60,
-        maxUses: 5,
-      });
-      setCreatedInvite(result.invite);
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  }, [readableError, selectedRoom, setAction, setError, setNotice]);
-
-  const copyInvite = useCallback(async () => {
-    if (!createdInvite) return;
-    try {
-      await navigator.clipboard.writeText(createdInvite.inviteUrl);
-      setCopyState('copied');
-    } catch {
-      setCopyState('failed');
-    }
-  }, [createdInvite]);
-
   const leaveRoom = useCallback(async () => {
     if (!selectedRoom || selectedRoom.role === 'owner') return;
     setAction('leave-room');
@@ -181,7 +158,7 @@ export function useDesktopRooms({
     try {
       await invoke('desktop_leave_room', { roomId: selectedRoom.id });
       setSelectedRoom(null);
-      setCreatedInvite(null);
+      roomInvites.reset();
       await loadRooms();
       setNotice('You left the room.');
     } catch (cause) {
@@ -189,66 +166,17 @@ export function useDesktopRooms({
     } finally {
       setAction(null);
     }
-  }, [loadRooms, readableError, selectedRoom, setAction, setError, setNotice]);
+  }, [loadRooms, readableError, roomInvites.reset, selectedRoom, setAction, setError, setNotice]);
 
-  const removeRoomMember = useCallback(async (memberId: string) => {
-    if (!selectedRoom || selectedRoom.role !== 'owner') return;
-    const member = selectedRoom.members.find((candidate) => candidate.userId === memberId);
-    if (!member || member.role === 'owner' || member.userId === selectedRoom.ownerId) return;
-
-    const roomId = selectedRoom.id;
-    const requestKey = `${roomId}:${memberId}`;
-    if (memberRemovalRequests.current.has(requestKey)) return;
-    memberRemovalRequests.current.add(requestKey);
-
-    setAction('remove-room-member');
-    setError('');
-    setNotice('');
-    try {
-      await removeDesktopRoomMember(roomId, memberId);
-      setSelectedRoom((current) => {
-        if (current?.id !== roomId || !current.members.some((candidate) => candidate.userId === memberId)) return current;
-        return {
-          ...current,
-          memberCount: Math.max(1, current.memberCount - 1),
-          members: current.members.filter((candidate) => candidate.userId !== memberId),
-        };
-      });
-      setRooms((current) => current.map((room) => room.id === roomId
-        ? { ...room, memberCount: Math.max(1, room.memberCount - 1) }
-        : room));
-      setNotice(`${member.displayName} was removed from the room.`);
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      memberRemovalRequests.current.delete(requestKey);
-      setAction(null);
-    }
-  }, [readableError, selectedRoom, setAction, setError, setNotice]);
-
-  const setRoomLocked = useCallback(async (locked: boolean) => {
-    if (!selectedRoom || selectedRoom.role !== 'owner' || selectedRoom.locked === locked) return;
-    const roomId = selectedRoom.id;
-    setAction('lock-room');
-    setError('');
-    setNotice('');
-    try {
-      const updatedLocked = await setDesktopRoomLocked(roomId, locked);
-      setSelectedRoom((current) => current?.id === roomId ? { ...current, locked: updatedLocked } : current);
-      setNotice(updatedLocked ? 'Room locked. New members cannot join.' : 'Room unlocked. Valid invitations can be used again.');
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  }, [readableError, selectedRoom, setAction, setError, setNotice]);
-
-  const clearSelectedRoom = useCallback(() => setSelectedRoom(null), []);
+  const clearSelectedRoom = useCallback(() => {
+    setSelectedRoom(null);
+    roomInvites.reset();
+  }, [roomInvites.reset]);
   const backToRooms = useCallback(() => {
     setSelectedRoom(null);
-    setCreatedInvite(null);
+    roomInvites.reset();
     setError('');
-  }, [setError]);
+  }, [roomInvites.reset, setError]);
 
   const onRoomMetadataSaved = useCallback((updated: RoomMetadataUpdate['room']) => {
     setSelectedRoom((current) => current?.id === updated.id
@@ -259,12 +187,6 @@ export function useDesktopRooms({
     setNotice('Room details saved.');
   }, [setError, setNotice]);
 
-  const onRoomInviteRevoked = useCallback((inviteId: string) => {
-    if (createdInvite?.id.toLowerCase() !== inviteId.toLowerCase()) return;
-    setCreatedInvite(null);
-    setCopyState('idle');
-  }, [createdInvite?.id]);
-
   return {
     rooms,
     roomsLoading,
@@ -272,21 +194,21 @@ export function useDesktopRooms({
     selectedRoom,
     roomLoading,
     roomName,
-    createdInvite,
-    copyState,
+    createdInvite: roomInvites.createdInvite,
+    copyState: roomInvites.copyState,
     setRoomName,
     loadRooms,
     openRoom,
     createRoom,
-    createInvite,
-    copyInvite,
+    createInvite: roomInvites.createInvite,
+    copyInvite: roomInvites.copyInvite,
     leaveRoom,
-    removeRoomMember,
-    setRoomLocked,
+    removeRoomMember: roomAccess.removeRoomMember,
+    setRoomLocked: roomAccess.setRoomLocked,
     setRoomCapacity,
     setRoomPassword,
     transferRoomOwnership,
-    onRoomInviteRevoked,
+    onRoomInviteRevoked: roomInvites.onInviteRevoked,
     resetRooms,
     clearSelectedRoom,
     backToRooms,
