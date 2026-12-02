@@ -5,7 +5,6 @@ import {
   RoomEvent,
   Track,
   type LocalTrack,
-  type LocalTrackPublication,
   type LocalVideoTrack,
   type RemoteParticipant,
   type RemoteTrack,
@@ -57,60 +56,66 @@ function stopTracks(tracks: LocalTrack[]) {
 export function useRoomScreenShare(room: Room) {
   const [phase, setPhase] = useState<RoomScreenSharePhase>('off');
   const [previewTrack, setPreviewTrack] = useState<LocalVideoTrack | null>(null);
+  const [audioRequested, setAudioRequested] = useState(false);
+  const [hasScreenAudio, setHasScreenAudio] = useState(false);
   const [remoteScreenTracks, setRemoteScreenTracks] = useState<RoomRemoteScreenShareTrack[]>([]);
   const [error, setError] = useState('');
   const mountedRef = useRef(false);
   const phaseRef = useRef<RoomScreenSharePhase>('off');
   const operationRef = useRef(0);
   const localTrackRef = useRef<LocalVideoTrack | null>(null);
-  const publishedRef = useRef(false);
-  const endedListenerRef = useRef<(() => void) | null>(null);
+  const localTracksRef = useRef<LocalTrack[]>([]);
+  const publishedTracksRef = useRef<LocalTrack[]>([]);
+  const endedListenersRef = useRef(new Map<LocalTrack, () => void>());
 
   const changePhase = useCallback((next: RoomScreenSharePhase) => {
     phaseRef.current = next;
     if (mountedRef.current) setPhase(next);
   }, []);
 
-  const stopCapture = useCallback(async (track: LocalVideoTrack) => {
+  const stopCapture = useCallback(async (track: LocalVideoTrack, endMessage?: string) => {
     if (localTrackRef.current !== track) return;
 
-    const wasPublished = publishedRef.current;
+    const localTracks = localTracksRef.current;
+    const publishedTracks = publishedTracksRef.current;
     localTrackRef.current = null;
-    publishedRef.current = false;
+    localTracksRef.current = [];
+    publishedTracksRef.current = [];
     operationRef.current += 1;
 
-    const endedListener = endedListenerRef.current;
-    endedListenerRef.current = null;
-    if (endedListener) track.mediaStreamTrack.removeEventListener('ended', endedListener);
-
-    try {
-      track.stop();
-    } catch {
-      // The source may already have ended in the browser.
+    for (const [localTrack, listener] of endedListenersRef.current) {
+      localTrack.mediaStreamTrack.removeEventListener('ended', listener);
     }
+    endedListenersRef.current.clear();
+    stopTracks(localTracks);
 
     if (mountedRef.current) {
       setPreviewTrack(null);
+      setAudioRequested(false);
+      setHasScreenAudio(false);
       setError('');
     }
     changePhase('off');
 
-    if (wasPublished) {
+    let unpublishFailed = false;
+    for (const publishedTrack of publishedTracks) {
       try {
-        await room.localParticipant.unpublishTrack(track, false);
+        await room.localParticipant.unpublishTrack(publishedTrack, false);
       } catch {
-        if (mountedRef.current) setError(roomScreenShareStopErrorMessage());
+        unpublishFailed = true;
       }
     }
+    if (unpublishFailed && mountedRef.current) setError(roomScreenShareStopErrorMessage());
+    else if (endMessage && mountedRef.current) setError(endMessage);
   }, [changePhase, room]);
 
   const cancelPreview = useCallback(() => {
     setError('');
     const track = localTrackRef.current;
-    if (track && !publishedRef.current) void stopCapture(track);
+    if (track) void stopCapture(track);
   }, [stopCapture]);
 
-  const startPreview = useCallback(async () => {
+  const startPreview = useCallback(async (includeAudio: boolean) => {
     if (!mountedRef.current || phaseRef.current !== 'off') return;
 
     const operation = ++operationRef.current;
@@ -124,40 +129,52 @@ export function useRoomScreenShare(room: Room) {
       }
 
       // Keep this call directly on the click path: the browser requires user activation.
-      createdTracks = await room.localParticipant.createScreenTracks({ audio: false });
-      const candidate = createdTracks.find(
+      createdTracks = await room.localParticipant.createScreenTracks({
+        audio: includeAudio,
+        systemAudio: includeAudio ? 'include' : 'exclude',
+      });
+      const videoCandidate = createdTracks.find(
         (track) => track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare,
       );
-      if (!candidate) {
+      if (!videoCandidate) {
         throw Object.assign(new Error('No screen video track was created'), { name: 'TrackInvalidError' });
       }
 
-      const videoTrack = candidate as LocalVideoTrack;
-      stopTracks(createdTracks.filter((track) => track !== candidate));
+      const videoTrack = videoCandidate as LocalVideoTrack;
+      const audioTrack = createdTracks.find(
+        (track) => track.kind === Track.Kind.Audio && track.source === Track.Source.ScreenShareAudio,
+      ) ?? null;
+      const localTracks = [videoTrack, ...(audioTrack ? [audioTrack] : [])];
+      stopTracks(createdTracks.filter((track) => !localTracks.includes(track)));
       if (operationRef.current !== operation || !mountedRef.current) {
-        videoTrack.stop();
+        stopTracks(localTracks);
         return;
       }
-      if (videoTrack.mediaStreamTrack.readyState !== 'live') {
-        videoTrack.stop();
+      if (localTracks.some((track) => track.mediaStreamTrack.readyState !== 'live')) {
+        stopTracks(localTracks);
         throw Object.assign(new Error('Screen capture ended before preview'), { name: 'TrackEndedError' });
       }
 
       localTrackRef.current = videoTrack;
-      publishedRef.current = false;
-      const onEnded = () => void stopCapture(videoTrack);
-      endedListenerRef.current = onEnded;
-      videoTrack.mediaStreamTrack.addEventListener('ended', onEnded, { once: true });
+      localTracksRef.current = localTracks;
+      publishedTracksRef.current = [];
+      for (const localTrack of localTracks) {
+        const onEnded = () => void stopCapture(videoTrack, 'Screen capture ended. Sharing has stopped.');
+        endedListenersRef.current.set(localTrack, onEnded);
+        localTrack.mediaStreamTrack.addEventListener('ended', onEnded, { once: true });
+      }
       if (!mountedRef.current || operationRef.current !== operation) {
         void stopCapture(videoTrack);
         return;
       }
 
-      if (videoTrack.mediaStreamTrack.readyState !== 'live') {
-        void stopCapture(videoTrack);
+      if (localTracks.some((track) => track.mediaStreamTrack.readyState !== 'live')) {
+        void stopCapture(videoTrack, 'Screen capture ended before the preview started. Choose a screen to try again.');
         if (mountedRef.current) setError('The screen capture ended before the preview started. Choose a screen to try again.');
         return;
       }
+      setAudioRequested(includeAudio);
+      setHasScreenAudio(Boolean(audioTrack));
       setPreviewTrack(videoTrack);
       changePhase('previewing');
     } catch (cause) {
@@ -172,9 +189,9 @@ export function useRoomScreenShare(room: Room) {
   const publishPreview = useCallback(async () => {
     const track = localTrackRef.current;
     if (!track || phaseRef.current !== 'previewing') return;
-    if (track.mediaStreamTrack.readyState !== 'live') {
-      await stopCapture(track);
-      if (mountedRef.current) setError('The screen capture ended. Choose a screen to start a new preview.');
+    const localTracks = localTracksRef.current;
+    if (localTracks.some((localTrack) => localTrack.mediaStreamTrack.readyState !== 'live')) {
+      await stopCapture(track, 'The screen capture ended. Choose a screen to start a new preview.');
       return;
     }
 
@@ -182,40 +199,61 @@ export function useRoomScreenShare(room: Room) {
     setError('');
     changePhase('publishing');
     try {
-      await room.localParticipant.publishTrack(track, { source: Track.Source.ScreenShare });
-      if (localTrackRef.current === track) publishedRef.current = true;
-      if (
-        !mountedRef.current ||
-        localTrackRef.current !== track ||
-        operationRef.current !== operation ||
-        track.mediaStreamTrack.readyState !== 'live'
-      ) {
-        if (localTrackRef.current === track) {
-          await stopCapture(track);
-        } else {
+      for (const localTrack of localTracks) {
+        if (!mountedRef.current || localTrackRef.current !== track || operationRef.current !== operation) {
+          if (localTrackRef.current === track) await stopCapture(track);
+          return;
+        }
+
+        const source = localTrack.source === Track.Source.ScreenShare && localTrack.kind === Track.Kind.Video
+          ? Track.Source.ScreenShare
+          : localTrack.source === Track.Source.ScreenShareAudio && localTrack.kind === Track.Kind.Audio
+            ? Track.Source.ScreenShareAudio
+            : null;
+        if (!source) throw Object.assign(new Error('Invalid screen capture track'), { name: 'TrackInvalidError' });
+
+        await room.localParticipant.publishTrack(localTrack, { source });
+        if (!mountedRef.current || localTrackRef.current !== track || operationRef.current !== operation) {
           try {
-            await room.localParticipant.unpublishTrack(track, false);
+            await room.localParticipant.unpublishTrack(localTrack, false);
           } catch {
             // The capture was stopped locally; any remaining publication is best-effort cleanup.
           }
-          track.stop();
+          localTrack.stop();
+          return;
         }
-        return;
+        publishedTracksRef.current.push(localTrack);
+        if (localTracks.some((captureTrack) => captureTrack.mediaStreamTrack.readyState !== 'live')) {
+          await stopCapture(track, 'The screen capture ended. Sharing has stopped.');
+          return;
+        }
       }
 
       changePhase('sharing');
     } catch (cause) {
-      if (localTrackRef.current !== track || operationRef.current !== operation) {
+      let rollbackFailed = false;
+      for (const publishedTrack of [...publishedTracksRef.current]) {
         try {
-          await room.localParticipant.unpublishTrack(track, false);
+          await room.localParticipant.unpublishTrack(publishedTrack, false);
+          publishedTracksRef.current = publishedTracksRef.current.filter((entry) => entry !== publishedTrack);
         } catch {
-          // There is no active preview to restore after cancellation or capture end.
+          rollbackFailed = true;
         }
-        track.stop();
+      }
+
+      if (rollbackFailed) {
+        if (localTrackRef.current === track) {
+          await stopCapture(track, roomScreenShareErrorMessage(cause));
+        } else if (mountedRef.current) {
+          setError(roomScreenShareStopErrorMessage());
+        }
         return;
       }
 
-      publishedRef.current = false;
+      if (localTrackRef.current !== track || operationRef.current !== operation) {
+        return;
+      }
+
       changePhase('previewing');
       setError(roomScreenShareErrorMessage(cause));
     }
@@ -262,14 +300,6 @@ export function useRoomScreenShare(room: Room) {
       if (!mountedRef.current) return;
       setRemoteScreenTracks((current) => current.filter((entry) => entry.participantId !== participant.identity));
     };
-    const onLocalTrackUnpublished = (publication: LocalTrackPublication) => {
-      const track = localTrackRef.current;
-      if (
-        publication.source === Track.Source.ScreenShare &&
-        track &&
-        publication.track === track
-      ) void stopCapture(track);
-    };
     const onDisconnected = () => {
       const track = localTrackRef.current;
       if (track) void stopCapture(track);
@@ -283,7 +313,6 @@ export function useRoomScreenShare(room: Room) {
     room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
     room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
     room.on(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
-    room.on(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished);
     room.on(RoomEvent.Disconnected, onDisconnected);
     syncRemoteTracks();
 
@@ -297,7 +326,6 @@ export function useRoomScreenShare(room: Room) {
       room.off(RoomEvent.TrackSubscribed, onTrackSubscribed);
       room.off(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
       room.off(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
-      room.off(RoomEvent.LocalTrackUnpublished, onLocalTrackUnpublished);
       room.off(RoomEvent.Disconnected, onDisconnected);
 
       const track = localTrackRef.current;
@@ -312,6 +340,8 @@ export function useRoomScreenShare(room: Room) {
   return {
     phase,
     previewTrack,
+    audioRequested,
+    hasScreenAudio,
     remoteScreenTracks,
     error,
     startPreview,

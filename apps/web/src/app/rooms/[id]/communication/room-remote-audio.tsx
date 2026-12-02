@@ -4,7 +4,15 @@ import { useEffect, useRef } from 'react';
 import type { RemoteAudioTrack } from 'livekit-client';
 import styles from './room-communication.module.css';
 
-export function RoomRemoteAudio({ track, participantName }: { track: RemoteAudioTrack; participantName: string }) {
+export function RoomRemoteAudio({
+  track,
+  participantName,
+  volume,
+}: {
+  track: RemoteAudioTrack;
+  participantName: string;
+  volume: number;
+}) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -16,6 +24,10 @@ export function RoomRemoteAudio({ track, participantName }: { track: RemoteAudio
       element.srcObject = null;
     };
   }, [track]);
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = Math.min(1, Math.max(0, volume));
+  }, [volume]);
 
   return <audio ref={audioRef} autoPlay className={styles.remoteAudio} aria-label={`Audio from ${participantName}`} />;
 }

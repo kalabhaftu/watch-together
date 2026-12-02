@@ -1,0 +1,176 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { authRequest, readPublicUser } from '../../auth-client';
+import type { RoomMember } from '../../room-contracts';
+import {
+  addRoomWatchlistItem,
+  addWatchlistItemToQueue,
+  loadRoomWatchlist,
+  removeRoomWatchlistItem,
+  type RoomWatchlistItem,
+} from './watchlist-client';
+import { RoomRequestError } from '../../room-request';
+
+export type RoomWatchlistLoadState = 'loading' | 'ready' | 'unavailable';
+
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof RoomRequestError ? error.message : fallback;
+}
+
+export function useRoomWatchlist(roomId: string) {
+  const [state, setState] = useState<RoomWatchlistLoadState>('loading');
+  const [items, setItems] = useState<RoomWatchlistItem[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [identityReady, setIdentityReady] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [itemAction, setItemAction] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+  const requestVersionRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  const refresh = useCallback(async (initial = false, silent = false): Promise<boolean> => {
+    if (inFlightRef.current) return false;
+    inFlightRef.current = true;
+    const requestVersion = ++requestVersionRef.current;
+    if (initial) setState('loading');
+    else setRefreshing(true);
+    if (!silent) setError('');
+    try {
+      const nextItems = await loadRoomWatchlist(roomId);
+      if (!mountedRef.current || requestVersion !== requestVersionRef.current) return false;
+      setItems(nextItems);
+      setState('ready');
+      setError('');
+      return true;
+    } catch (cause) {
+      if (!mountedRef.current || requestVersion !== requestVersionRef.current) return false;
+      if (initial) setState('unavailable');
+      if (!silent) setError(errorText(cause, 'Could not load the room watchlist. Try again.'));
+      return false;
+    } finally {
+      inFlightRef.current = false;
+      if (mountedRef.current) setRefreshing(false);
+    }
+  }, [roomId]);
+
+  useEffect(() => {
+    void refresh(true);
+  }, [refresh]);
+
+  useEffect(() => {
+    let disposed = false;
+    void authRequest('me', 'GET')
+      .then((result) => {
+        const user = readPublicUser(result);
+        if (!user) throw new Error('The account service returned an unexpected response.');
+        if (!disposed) setUserId(user.id);
+      })
+      .catch(() => {
+        if (!disposed) setUserId(null);
+      })
+      .finally(() => {
+        if (!disposed) setIdentityReady(true);
+      });
+    return () => { disposed = true; };
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    const update = () => {
+      if (!disposed && document.visibilityState === 'visible') void refresh(false, true);
+    };
+    const timer = window.setInterval(update, 45_000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [refresh]);
+
+  const setFormError = useCallback((message: string) => {
+    setError(message);
+    setNotice('');
+  }, []);
+
+  const addItem = useCallback(async (sourceUrl: string, title?: string): Promise<boolean> => {
+    if (adding || items.length >= 100) return false;
+    setAdding(true);
+    requestVersionRef.current += 1;
+    setError('');
+    setNotice('');
+    try {
+      const item = await addRoomWatchlistItem(roomId, sourceUrl, title);
+      if (!mountedRef.current) return false;
+      setItems((current) => current.some((entry) => entry.id === item.id) ? current : [...current, item]);
+      setNotice('Added to the room watchlist.');
+      return true;
+    } catch (cause) {
+      if (mountedRef.current) setError(errorText(cause, 'Could not add this item. Try again.'));
+      return false;
+    } finally {
+      if (mountedRef.current) setAdding(false);
+    }
+  }, [adding, items.length, roomId]);
+
+  const removeItem = useCallback(async (item: RoomWatchlistItem) => {
+    if (itemAction) return;
+    setItemAction(`remove:${item.id}`);
+    requestVersionRef.current += 1;
+    setError('');
+    setNotice('');
+    try {
+      await removeRoomWatchlistItem(roomId, item.id);
+      if (!mountedRef.current) return;
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      setNotice('Removed from the room watchlist.');
+    } catch (cause) {
+      if (mountedRef.current) setError(errorText(cause, 'Could not remove this item. Try again.'));
+    } finally {
+      if (mountedRef.current) setItemAction(null);
+    }
+  }, [itemAction, roomId]);
+
+  const addToQueue = useCallback(async (item: RoomWatchlistItem) => {
+    if (itemAction) return;
+    setItemAction(`queue:${item.id}`);
+    setError('');
+    setNotice('');
+    try {
+      await addWatchlistItemToQueue(roomId, item);
+      if (mountedRef.current) {
+        setNotice(`“${item.title}” was added to the playback queue. The room owner controls playback.`);
+      }
+    } catch (cause) {
+      if (mountedRef.current) setError(errorText(cause, 'Could not add this item to the playback queue. Try again.'));
+    } finally {
+      if (mountedRef.current) setItemAction(null);
+    }
+  }, [itemAction, roomId]);
+
+  return {
+    state,
+    items,
+    userId,
+    identityReady,
+    error,
+    notice,
+    refreshing,
+    adding,
+    itemAction,
+    refresh,
+    setFormError,
+    addItem,
+    removeItem,
+    addToQueue,
+  };
+}

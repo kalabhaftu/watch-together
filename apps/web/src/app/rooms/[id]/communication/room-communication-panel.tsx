@@ -5,10 +5,13 @@ import { RoomAudioDeviceControls } from './room-audio-device-controls';
 import { RoomCameraControls } from './room-camera-controls';
 import { RoomScreenShareControls } from './room-screen-share-controls';
 import { useRoomAudio } from './use-room-audio';
+import { useRoomParticipantVolumes } from './use-room-participant-volumes';
+import { RoomParticipantVolumeControls } from './room-participant-volume-controls';
 import { RoomRemoteAudio } from './room-remote-audio';
 
 export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const audio = useRoomAudio(roomId);
+  const participantVolumes = useRoomParticipantVolumes(roomId);
   const isActive = audio.state === 'connected' || audio.state === 'reconnecting';
   const isReconnecting = audio.state === 'reconnecting';
   const isJoining = audio.state === 'joining';
@@ -80,8 +83,21 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
         </ul>
       ) : null}
 
+      {isActive ? (
+        <RoomParticipantVolumeControls
+          participants={audio.participants}
+          volumes={participantVolumes.volumes}
+          onVolumeChange={participantVolumes.setParticipantVolume}
+        />
+      ) : null}
+
       {audio.remoteTracks.map((entry) => (
-        <RoomRemoteAudio key={entry.key} track={entry.track} participantName={entry.participantName} />
+        <RoomRemoteAudio
+          key={entry.key}
+          track={entry.track}
+          participantName={entry.participantName}
+          volume={participantVolumes.volumes[entry.participantId] ?? 1}
+        />
       ))}
     </section>
   );
