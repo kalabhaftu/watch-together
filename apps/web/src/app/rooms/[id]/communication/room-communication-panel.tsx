@@ -9,6 +9,7 @@ import { useRoomParticipantVolumes } from './use-room-participant-volumes';
 import { RoomParticipantVolumeControls } from './room-participant-volume-controls';
 import { RoomRemoteAudio } from './room-remote-audio';
 import { RoomNetworkQualityStatus } from './room-network-quality-status';
+import { RoomMicrophoneControls } from './room-microphone-controls';
 
 export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const audio = useRoomAudio(roomId);
@@ -50,9 +51,12 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
           </button>
         ) : (
           <>
-            <button className="button-secondary" type="button" onClick={() => void audio.toggleMute()} aria-pressed={audio.muted}>
-              {audio.muted ? 'Unmute microphone' : 'Mute microphone'}
-            </button>
+            <RoomMicrophoneControls
+              muted={audio.muted}
+              disabled={audio.state !== 'connected'}
+              onSetMuted={audio.setMicrophoneMuted}
+              onToggleMute={audio.toggleMute}
+            />
             <button className={styles.leaveButton} type="button" onClick={audio.leave}>Leave voice</button>
           </>
         )}

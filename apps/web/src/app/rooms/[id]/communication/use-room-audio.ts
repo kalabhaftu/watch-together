@@ -43,6 +43,9 @@ export function useRoomAudio(roomId: string) {
   const [remoteTracks, setRemoteTracks] = useState<RoomRemoteAudioTrack[]>([]);
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
   const [error, setError] = useState('');
+  const stateRef = useRef<RoomAudioState>('idle');
+  const microphoneMuteIntentRef = useRef(true);
+  const microphoneCommandRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const roomRef = useRef<Room | null>(null);
   const teardownRef = useRef<(() => void) | null>(null);
   const attemptRef = useRef(0);
@@ -65,6 +68,7 @@ export function useRoomAudio(roomId: string) {
 
   const releaseRoom = useCallback(() => {
     teardownRoom();
+    microphoneMuteIntentRef.current = true;
     setMuted(true);
     setParticipants([]);
     setRemoteTracks([]);
@@ -75,6 +79,7 @@ export function useRoomAudio(roomId: string) {
     attemptRef.current += 1;
     releaseRoom();
     setError('');
+    stateRef.current = 'idle';
     setState('idle');
   }, [releaseRoom]);
 
@@ -82,10 +87,12 @@ export function useRoomAudio(roomId: string) {
     const attempt = ++attemptRef.current;
     releaseRoom();
     setError('');
+    stateRef.current = 'joining';
     setState('joining');
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setError(roomAudioErrorMessage(Object.assign(new Error('media unavailable'), { name: 'MediaUnavailableError' })));
+      stateRef.current = 'error';
       setState('error');
       return;
     }
@@ -122,10 +129,14 @@ export function useRoomAudio(roomId: string) {
         setRemoteTracks((current) => current.filter((entry) => entry.track !== track));
       };
       const onReconnecting = () => {
-        if (attempt === attemptRef.current) setState('reconnecting');
+        if (attempt === attemptRef.current) {
+          stateRef.current = 'reconnecting';
+          setState('reconnecting');
+        }
       };
       const onReconnected = () => {
         if (attempt === attemptRef.current) {
+          stateRef.current = 'connected';
           setState('connected');
           setParticipants(readParticipants(room!));
         }
@@ -135,6 +146,8 @@ export function useRoomAudio(roomId: string) {
       };
       const onDisconnected = () => {
         if (attempt !== attemptRef.current || roomRef.current !== room) return;
+        stateRef.current = 'disconnected';
+        microphoneMuteIntentRef.current = true;
         setState('disconnected');
         setMuted(true);
         setParticipants([]);
@@ -167,6 +180,7 @@ export function useRoomAudio(roomId: string) {
         stopRoom(room);
         return;
       }
+      microphoneMuteIntentRef.current = false;
       await room.localParticipant.setMicrophoneEnabled(true);
       if (attempt !== attemptRef.current) {
         stopRoom(room);
@@ -175,32 +189,61 @@ export function useRoomAudio(roomId: string) {
       setMuted(false);
       setParticipants(readParticipants(room));
       setAudioPlaybackBlocked(!room.canPlaybackAudio);
+      stateRef.current = 'connected';
       setState('connected');
     } catch (cause) {
       if (room) stopRoom(room);
       if (attempt !== attemptRef.current) return;
+      microphoneMuteIntentRef.current = true;
       setMuted(true);
       setParticipants([]);
       setRemoteTracks([]);
       setError(roomAudioErrorMessage(cause));
+      stateRef.current = 'error';
       setState('error');
     }
   }, [releaseRoom, roomId, stopRoom]);
 
-  const toggleMute = useCallback(async () => {
+  const setMicrophoneMuted = useCallback((nextMuted: boolean): Promise<boolean> => {
+    microphoneMuteIntentRef.current = nextMuted;
     const room = roomRef.current;
-    if (!room || (state !== 'connected' && state !== 'reconnecting')) return;
-    const nextMuted = !muted;
-    setError('');
-    try {
-      await room.localParticipant.setMicrophoneEnabled(!nextMuted);
-      if (roomRef.current !== room) return;
-      setMuted(nextMuted);
-    } catch (cause) {
-      if (roomRef.current !== room) return;
-      setError(roomAudioErrorMessage(cause));
+    if (!room || (stateRef.current !== 'connected' && stateRef.current !== 'reconnecting')) {
+      return Promise.resolve(false);
     }
-  }, [muted, state]);
+
+    const command = microphoneCommandRef.current.catch(() => false).then(async () => {
+      if (roomRef.current !== room) return false;
+      while (roomRef.current === room) {
+        if (stateRef.current !== 'connected' && stateRef.current !== 'reconnecting') return false;
+        const targetMuted = microphoneMuteIntentRef.current;
+        try {
+          await room.localParticipant.setMicrophoneEnabled(!targetMuted);
+        } catch (cause) {
+          if (roomRef.current !== room) return false;
+          if (microphoneMuteIntentRef.current !== targetMuted) continue;
+          const actualMuted = !room.localParticipant.isMicrophoneEnabled;
+          microphoneMuteIntentRef.current = actualMuted;
+          setMuted(actualMuted);
+          setError(roomAudioErrorMessage(cause));
+          return false;
+        }
+        if (roomRef.current !== room || (stateRef.current !== 'connected' && stateRef.current !== 'reconnecting')) return false;
+        if (microphoneMuteIntentRef.current === targetMuted) {
+          setMuted(targetMuted);
+          setError('');
+          return true;
+        }
+      }
+      return false;
+    });
+    microphoneCommandRef.current = command.then((result) => result, () => false);
+    return command;
+  }, []);
+
+  const toggleMute = useCallback(
+    () => setMicrophoneMuted(!microphoneMuteIntentRef.current),
+    [setMicrophoneMuted],
+  );
 
   const startAudio = useCallback(async () => {
     const room = roomRef.current;
@@ -235,6 +278,7 @@ export function useRoomAudio(roomId: string) {
     join,
     leave,
     toggleMute,
+    setMicrophoneMuted,
     startAudio,
   };
 }
