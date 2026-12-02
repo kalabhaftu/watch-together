@@ -110,6 +110,7 @@ pub fn run() {
             room_favorites::desktop_set_room_favorite,
             room_ownership::desktop_transfer_room_ownership,
             social::friends::desktop_list_friends,
+            social::friend_search::desktop_search_friends,
             social::friends::desktop_send_friend_request,
             social::friends::desktop_accept_friend_request,
             social::friends::desktop_remove_friend_request,

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, isNotNull, ne, sql } from 'drizzle-orm';
-import type { FriendSearchResponse } from '../../../../packages/contracts/friend-search.js';
+import type { FriendSearchResponse } from '../../../../packages/contracts/friends.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, users } from '../database/schema.js';

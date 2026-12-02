@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { normalizeFriendSearchQuery } from '../../../packages/contracts/friends';
 import {
   isDesktopAcceptedFriendResponse,
   readDesktopFriendsBook,
@@ -10,7 +11,6 @@ import {
 } from './desktop-friends-contracts';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
-const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
 
 function isUnauthorized(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -28,7 +28,6 @@ function readableError(error: unknown): string {
 export function useDesktopFriends() {
   const [state, setState] = useState<LoadState>('loading');
   const [book, setBook] = useState<DesktopFriendsBook | null>(null);
-  const [username, setUsername] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -101,8 +100,8 @@ export function useDesktopFriends() {
     };
   }, [loadFriends, state]);
 
-  async function runAction(key: string, successMessage: string, operation: () => Promise<void>) {
-    if (actionInFlightRef.current) return;
+  async function runAction(key: string, successMessage: string, operation: () => Promise<void>): Promise<boolean> {
+    if (actionInFlightRef.current) return false;
     actionInFlightRef.current = true;
     setBusyAction(key);
     setError('');
@@ -129,17 +128,17 @@ export function useDesktopFriends() {
         if (succeeded) void loadFriends(false);
       }
     }
+    return succeeded;
   }
 
-  async function sendRequest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const normalized = username.trim().replace(/^@/, '').toLowerCase();
-    if (!USERNAME_PATTERN.test(normalized)) {
+  async function sendRequest(username: string): Promise<boolean> {
+    const normalized = normalizeFriendSearchQuery(username);
+    if (!normalized) {
       setError('Enter a username with 3 to 24 lowercase letters, numbers, or underscores.');
       setFeedback('');
-      return;
+      return false;
     }
-    await runAction('send', `Friend request sent to @${normalized}.`, async () => {
+    return runAction('send', `Friend request sent to @${normalized}.`, async () => {
       const response: unknown = await invoke('desktop_send_friend_request', { username: normalized });
       const request = readDesktopSentFriendRequest(response);
       if (!request) throw new Error('The friends service returned an unexpected response.');
@@ -147,7 +146,6 @@ export function useDesktopFriends() {
         ...current,
         outgoingRequests: [request, ...current.outgoingRequests.filter((entry) => entry.id !== request.id)],
       } : current);
-      setUsername('');
     });
   }
 
@@ -185,11 +183,16 @@ export function useDesktopFriends() {
     });
   }
 
+  const markSignedOut = useCallback(() => {
+    setBook(null);
+    setState('signed-out');
+    setError('');
+    setFeedback('');
+  }, []);
+
   return {
     state,
     book,
-    username,
-    setUsername,
     refreshing,
     busyAction,
     error,
@@ -199,5 +202,6 @@ export function useDesktopFriends() {
     acceptRequest,
     removeRequest,
     removeFriend,
+    markSignedOut,
   };
 }

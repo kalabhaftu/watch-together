@@ -1,5 +1,6 @@
 pub(crate) mod blocks;
 pub(crate) mod direct_messages;
+pub(crate) mod friend_search;
 pub(crate) mod friends;
 
 use crate::validation::validate_room_id;

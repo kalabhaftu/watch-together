@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { normalizeFriendSearchQuery } from '../../../../../packages/contracts/friend-search';
+import { normalizeFriendSearchQuery } from '../../../../../packages/contracts/friends';
 import { useFriendSearch } from './use-friend-search';
 import styles from './friends-panel.module.css';
 

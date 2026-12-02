@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Header, Query, Req } from '@nestjs/common';
-import { normalizeFriendSearchQuery, type FriendSearchResponse } from '../../../../packages/contracts/friend-search.js';
+import { normalizeFriendSearchQuery, type FriendSearchResponse } from '../../../../packages/contracts/friends.js';
 import { AuthService } from '../auth/auth.service.js';
 import { sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { FriendSearchService } from './friend-search.service.js';

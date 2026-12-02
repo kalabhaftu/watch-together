@@ -17,4 +17,4 @@ The Friends page currently asks people to enter a handle when sending a request.
 
 ## Consequences
 
-The web Friends screen can search an exact handle before sending a request without exposing a general user directory. Search remains available only when an account knows the target handle. Identical empty responses do not guarantee constant-time behavior. The process-local limit is not shared across API replicas. PostgreSQL privacy filtering and browser interaction still require runtime verification; no account discoverability toggle exists yet.
+The web and Tauri Friends screens can search an exact handle before sending a request without exposing a general user directory. Search remains available only when an account knows the target handle. Identical empty responses do not guarantee constant-time behavior. The process-local limit is not shared across API replicas. PostgreSQL privacy filtering, browser interaction, and desktop runtime still require verification; no account discoverability toggle exists yet.
