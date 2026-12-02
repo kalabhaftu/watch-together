@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { normalizeFriendSearchQuery, readFriendSearchResponse } from '../../../../../../../packages/contracts/friend-search';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -140,10 +141,11 @@ async function readLimitedJson(request: NextRequest): Promise<unknown> {
 }
 
 type RouteContext = { params: Promise<{ segments?: string[] }> };
-type Route = { path: string; kind: 'list' | 'create' | 'accept' | 'request-remove' | 'friend-remove' };
+type Route = { path: string; kind: 'list' | 'search' | 'create' | 'accept' | 'request-remove' | 'friend-remove'; query?: string };
 
 function routeShape(method: string, segments: string[]): Route | null {
   if (segments.length === 0 && method === 'GET') return { path: '/friends', kind: 'list' };
+  if (segments.length === 1 && segments[0] === 'search' && method === 'GET') return { path: '/friends/search', kind: 'search' };
   if (segments.length === 1 && segments[0] === 'requests' && method === 'POST') return { path: '/friends/requests', kind: 'create' };
   if (segments.length === 3 && segments[0] === 'requests' && ID_PATTERN.test(segments[1] ?? '') && segments[2] === 'accept' && method === 'POST') {
     return { path: `/friends/requests/${segments[1]!.toLowerCase()}/accept`, kind: 'accept' };
@@ -165,7 +167,16 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const { segments: provided } = await context.params;
   const route = routeShape(request.method, provided ?? []);
   if (!route) return json({ message: 'Friends route not found.' }, 404);
-  if ([...request.nextUrl.searchParams.keys()].length) return json({ message: 'This friends route does not accept query parameters.' }, 400);
+  if (route.kind === 'search') {
+    const queryKeys = [...request.nextUrl.searchParams.keys()];
+    const username = queryKeys.length === 1 && queryKeys[0] === 'q'
+      ? normalizeFriendSearchQuery(request.nextUrl.searchParams.get('q'))
+      : null;
+    if (!username) return json({ message: 'Enter an exact username with 3 to 24 letters, numbers, or underscores.' }, 400);
+    route.query = username;
+  } else if ([...request.nextUrl.searchParams.keys()].length) {
+    return json({ message: 'This friends route does not accept query parameters.' }, 400);
+  }
 
   const origin = request.headers.get('origin');
   if (origin) {
@@ -179,6 +190,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const base = new URL(baseValue);
     if ((base.protocol !== 'http:' && base.protocol !== 'https:') || base.username || base.password || base.search || base.hash) throw new Error('invalid API URL');
     endpoint = new URL(route.path, base);
+    if (route.query) endpoint.searchParams.set('q', route.query);
   } catch { return errorResponse(503); }
 
   const headers = new Headers({ accept: 'application/json' });
@@ -216,6 +228,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   let payload: unknown;
   try { payload = await upstream.json(); }
   catch { return errorResponse(502); }
+  if (route.kind === 'search') {
+    const result = readFriendSearchResponse(payload);
+    return result ? json(result, upstream.status) : errorResponse(502);
+  }
   if (route.kind === 'list') {
     const data = readFriends(payload);
     return data ? json(data, upstream.status) : errorResponse(502);

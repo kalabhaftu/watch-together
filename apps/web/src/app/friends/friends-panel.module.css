@@ -12,9 +12,10 @@
   background: var(--watch-color-background);
 }
 
-.addForm > label {
+.addForm > h2 {
+  margin: 0;
   color: var(--watch-color-text-primary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 560;
 }
 
@@ -29,6 +30,13 @@
   display: flex;
   align-items: center;
   gap: 9px;
+}
+
+.searchLabel {
+  display: inline-block;
+  margin: 0 0 6px;
+  color: var(--watch-color-text-muted);
+  font-size: 10px;
 }
 
 .addControls :global(.button-primary) {
@@ -73,6 +81,13 @@
 
 .usernameHint {
   font-size: 9px;
+}
+
+.searchFeedback {
+  margin: 0;
+  color: var(--watch-color-text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
 }
 
 .section {

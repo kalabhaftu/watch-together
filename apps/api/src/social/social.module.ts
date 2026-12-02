@@ -7,10 +7,12 @@ import { PresenceService } from './presence.service.js';
 import { FriendsController, PresenceController } from './social.controller.js';
 import { BlocksController } from './blocks.controller.js';
 import { BlocksService } from './blocks.service.js';
+import { FriendSearchController } from './friend-search.controller.js';
+import { FriendSearchService } from './friend-search.service.js';
 
 @Module({
   imports: [AuthModule, DirectMessagesModule],
-  controllers: [FriendsController, PresenceController, BlocksController],
-  providers: [FriendRequestsService, FriendshipsService, PresenceService, BlocksService],
+  controllers: [FriendsController, FriendSearchController, PresenceController, BlocksController],
+  providers: [FriendRequestsService, FriendshipsService, FriendSearchService, PresenceService, BlocksService],
 })
 export class SocialModule {}

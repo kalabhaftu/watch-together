@@ -1,3 +1,6 @@
+export type { FriendSearchResponse, FriendSearchUser } from '../../../../../packages/contracts/friend-search';
+export { readFriendSearchResponse } from '../../../../../packages/contracts/friend-search';
+
 export type Presence = { status: 'online' | 'offline'; lastSeenAt: string | null };
 
 export type Friend = {

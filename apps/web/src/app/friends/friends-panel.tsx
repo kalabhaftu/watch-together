@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BlockedAccountsSection } from '../blocks/blocked-accounts-section';
 import { useBlockedAccounts } from '../blocks/use-blocked-accounts';
 import { useToast } from '../ui/toast-provider';
-import { FriendAddForm } from './friend-add-form';
+import { FriendSearchForm } from './friend-search-form';
 import { FriendRequestsSection } from './friend-requests-section';
 import { FriendsDirectory } from './friends-directory';
 import styles from './friends-panel.module.css';
@@ -78,11 +78,11 @@ export function FriendsPanel() {
 
   return (
     <div className={styles.panel}>
-      <FriendAddForm
+      <FriendSearchForm
         disabled={busy}
         sending={friends.busy === 'add'}
         onAdd={friends.sendRequest}
-        onValidationError={friends.setMessage}
+        onUnauthorized={friends.markSignedOut}
       />
       <FriendsDirectory
         friends={book.friends}
