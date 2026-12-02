@@ -8,6 +8,7 @@ import { useRoomAudio } from './use-room-audio';
 import { useRoomParticipantVolumes } from './use-room-participant-volumes';
 import { RoomParticipantVolumeControls } from './room-participant-volume-controls';
 import { RoomRemoteAudio } from './room-remote-audio';
+import { RoomNetworkQualityStatus } from './room-network-quality-status';
 
 export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const audio = useRoomAudio(roomId);
@@ -37,6 +38,8 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
           {statusText}
         </span>
       </div>
+
+      <RoomNetworkQualityStatus />
 
       {audio.error ? <p className={styles.error} role="alert">{audio.error}</p> : null}
 
