@@ -1,4 +1,4 @@
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::validation::validate_room_id;
 use crate::{valid_utc_timestamp, validate_media_title, validate_media_url, ApiError};
@@ -41,11 +41,8 @@ fn validate_playback_snapshot(value: &Value, expected_room_id: &str) -> Result<(
         .and_then(Value::as_u64)
         .filter(|value| *value <= 2_147_483_646)
         .ok_or_else(ApiError::response)?;
-    let source_url = playback
-        .get("sourceUrl")
-        .and_then(Value::as_str)
-        .ok_or_else(ApiError::response)?;
-    validate_media_url(source_url).map_err(|_| ApiError::response())?;
+    let source = playback.get("source").ok_or_else(ApiError::response)?;
+    normalize_playback_source(source).map_err(|_| ApiError::response())?;
     let title = playback
         .get("title")
         .and_then(Value::as_str)
@@ -84,4 +81,45 @@ fn validate_playback_snapshot(value: &Value, expected_room_id: &str) -> Result<(
         return Err(ApiError::response());
     }
     Ok(())
+}
+
+pub(super) fn normalize_playback_source(value: &Value) -> Result<Value, ApiError> {
+    let source = value
+        .as_object()
+        .ok_or_else(|| ApiError::validation("Playback source is invalid."))?;
+    match source.get("kind").and_then(Value::as_str) {
+        Some("url") if source.len() == 2 => {
+            let url = source
+                .get("url")
+                .and_then(Value::as_str)
+                .ok_or_else(|| ApiError::validation("Playback source is invalid."))?;
+            let url = validate_media_url(url)?;
+            Ok(json!({ "kind": "url", "url": url }))
+        }
+        Some("local-file") if source.len() == 2 => {
+            let fingerprint = source
+                .get("fingerprint")
+                .and_then(Value::as_object)
+                .filter(|fingerprint| fingerprint.len() == 2)
+                .ok_or_else(|| ApiError::validation("Playback source is invalid."))?;
+            if fingerprint.get("algorithm").and_then(Value::as_str) != Some("sha-256-sampled-v1") {
+                return Err(ApiError::validation("Playback source is invalid."));
+            }
+            let digest = fingerprint
+                .get("digestHex")
+                .and_then(Value::as_str)
+                .filter(|digest| {
+                    digest.len() == 64
+                        && digest
+                            .bytes()
+                            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+                })
+                .ok_or_else(|| ApiError::validation("Playback source is invalid."))?;
+            Ok(json!({
+                "kind": "local-file",
+                "fingerprint": { "algorithm": "sha-256-sampled-v1", "digestHex": digest }
+            }))
+        }
+        _ => Err(ApiError::validation("Playback source is invalid.")),
+    }
 }

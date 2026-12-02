@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { readPlaybackSource } from '../../../../packages/contracts/room-playback.js';
 import type { PlaybackCommand } from './playback-contracts.js';
 
 type JsonObject = Record<string, unknown>;
@@ -27,13 +28,16 @@ export function parsePlaybackCommand(value: unknown): PlaybackCommand {
   }
   const command = body.command;
   switch (command) {
-    case 'load':
+    case 'load': {
+      const source = readPlaybackSource(body.source, process.env.NODE_ENV === 'development');
+      if (!source) throw new BadRequestException('source must be a valid URL or local-file fingerprint.');
       return {
         expectedRevision: revision as number,
         command,
-        sourceUrl: stringField(body, 'sourceUrl', 2_048)!,
+        source,
         title: stringField(body, 'title', 480)!,
       };
+    }
     case 'play':
     case 'pause':
       return { expectedRevision: revision as number, command };

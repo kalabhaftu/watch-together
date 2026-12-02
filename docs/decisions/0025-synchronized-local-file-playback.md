@@ -1,0 +1,22 @@
+# ADR 0025: Synchronized playback of local video files
+
+Date: 2026-12-02
+Status: accepted; web/API source is implemented, browser and PostgreSQL runtime verification remain.
+
+## Context
+
+The product needs a local-copy watch mode for media that participants already have. The room must synchronize playback without becoming a file transfer service. The existing URL playback flow also needs to stay explicit about loading media on each device, and local video must not accidentally enter URL-based watch history or the remote URL queue.
+
+## Decision
+
+- Represent the playback source in `packages/contracts/room-playback.ts` as a tagged URL or local-file source. Keep URL queue items URL-only for this slice.
+- An owner explicitly selects a local file and shares a title plus a sampled fingerprint. The browser hashes at most 512 KiB: it hashes a complete smaller file, and samples the first, middle, and last 128 KiB for larger files. The sample is prefixed with the file size before SHA-256 hashing.
+- Each viewer, including the owner, explicitly selects a local copy. Create a browser object URL only after its sampled fingerprint matches the room source. Revoke it when the selection/source changes or the player unmounts.
+- Send only the tagged fingerprint and user-entered room title to the API. Do not send file bytes, file names, local paths, MIME type, or object URLs. Playback controls continue through owner-authorized, revision-checked snapshots and the existing room event stream.
+- Store `source_kind`, nullable `source_url`, and nullable sampled fingerprint on the room playback snapshot. A database constraint requires the URL fields for URL sources and the fingerprint for local-file sources. Existing rows migrate as URL sources. Migration 0028 is generated and unapplied.
+- Exclude local files from URL-based watch history. Local sources are not queue entries and queue advancement remains URL-only.
+- Tauri accepts and validates the shared local-file snapshot but shows that matching-file playback is not implemented there yet. Android local-file playback is also pending.
+
+## Consequences and limits
+
+Sampling keeps browser memory and hash work bounded for large files. It detects many mismatched copies but is not proof that two entire files are identical; distinct videos with the same size and matching sampled regions can collide. The stable digest is visible to authorized room members and can identify a known file, so local sharing remains explicit. Browser codec support, object URL cleanup, matching behavior, synchronization drift, and PostgreSQL constraints still need runtime verification. No tests were run for this slice.

@@ -9,8 +9,8 @@ import type { PlaybackCommand, PlaybackCommandFields } from './desktop-playback-
 
 export function DesktopPlayback({ roomId, role }: { roomId: string; role: string }) {
   const room = useDesktopPlaybackController({ roomId, role });
-  const subtitleMediaKey = room.playback
-    ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.sourceUrl ?? ''}`
+  const subtitleMediaKey = room.playback?.source.kind === 'url'
+    ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.url}`
     : null;
   const subtitles = useDesktopLocalSubtitleTrack(subtitleMediaKey);
   const media = useDesktopLocalMedia({
@@ -18,10 +18,11 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
   });
+  const playbackSourceUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : null;
   useDesktopWatchHistoryRecording({
     videoRef: media.videoRef,
     enabled: media.localPlayerReady,
-    sourceUrl: media.localPlayerReady ? room.playback?.sourceUrl ?? null : null,
+    sourceUrl: media.localPlayerReady ? playbackSourceUrl : null,
     title: media.localPlayerReady ? room.playback?.title ?? null : null,
   });
 
@@ -66,7 +67,7 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         <div>
           <p className="eyebrow">Shared playback</p>
           <h2 id="desktop-playback-title">Watch together</h2>
-          <p>Shared controls update this room. Each device chooses when to load the shared media source.</p>
+          <p>Shared controls update this room. URL media loads on this device; desktop local-file playback is coming later.</p>
         </div>
         <div className={`desktop-playback-status is-${room.syncState}`} role="status" aria-live="polite">
           <span aria-hidden="true" />{room.syncState === 'loading' ? 'Connecting' : room.syncState === 'connected' ? 'Connected' : 'Reconnecting'}
@@ -113,7 +114,7 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
               <label className="desktop-playback-loop"><input type="checkbox" checked={room.playback.loop} onChange={(event) => void room.sendCommand('loop', { loopValue: event.currentTarget.checked })} disabled={room.busy} /> Loop room media</label>
             </>
           ) : (
-            <p className="desktop-playback-member-note">The room owner controls shared playback. You can load the source and adjust volume on this device.</p>
+            <p className="desktop-playback-member-note">The room owner controls shared playback. {room.playback.source.kind === 'local-file' ? 'Choose a matching local file; desktop local-file playback is coming later.' : 'You can load the URL and adjust volume on this device.'}</p>
           )}
         </div>
       ) : null}

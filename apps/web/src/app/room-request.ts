@@ -15,7 +15,7 @@ export class RoomRequestError extends Error {
 export async function roomRequest(
   path: string,
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
-  body?: Record<string, string | number | boolean | null>,
+  body?: Record<string, unknown>,
 ): Promise<unknown> {
   let response: Response;
   try {

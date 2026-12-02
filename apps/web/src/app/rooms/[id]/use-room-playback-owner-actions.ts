@@ -7,12 +7,13 @@ import {
   readRoomQueue,
   type PlaybackResponse,
   type PlaybackSnapshot,
+  type PlaybackSource,
   type RoomQueue,
 } from '../../playback-contracts';
 import { roomRequest, RoomRequestError } from '../../room-request';
 
 type Command =
-  | { command: 'load'; sourceUrl: string; title: string }
+  | { command: 'load'; source: PlaybackSource; title: string }
   | { command: 'play' | 'pause' }
   | { command: 'seek'; positionMs: number }
   | { command: 'rate'; playbackRate: number }

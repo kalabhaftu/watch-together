@@ -13,6 +13,7 @@ import {
   MAX_POSITION_MS,
   MIN_PLAYBACK_RATE,
   assertExpectedRevision,
+  cleanLocalMediaTitle,
   cleanTitle,
   isTmdbCatalogPageUrl,
   nextRevision,
@@ -24,6 +25,13 @@ import { playbackView, readPlayback } from './playback-query.js';
 import { readQueueState } from './room-queue-data.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
+
+type LoadedPlaybackSource = {
+  sourceKind: 'url' | 'local-file';
+  sourceUrl: string | null;
+  sourceFingerprint: string | null;
+  title: string;
+};
 
 @Injectable()
 export class PlaybackService {
@@ -58,10 +66,24 @@ export class PlaybackService {
 
   async command(roomId: string, userId: string, command: PlaybackCommand) {
     validateRevision(command.expectedRevision);
-    let loadedSource: { sourceUrl: string; title: string } | null = null;
+    let loadedSource: LoadedPlaybackSource | null = null;
     if (command.command === 'load') {
-      const url = new URL(validatePlayableSourceUrl(command.sourceUrl));
-      loadedSource = { sourceUrl: url.toString(), title: cleanTitle(command.title, url) };
+      if (command.source.kind === 'url') {
+        const url = new URL(validatePlayableSourceUrl(command.source.url));
+        loadedSource = {
+          sourceKind: 'url',
+          sourceUrl: url.toString(),
+          sourceFingerprint: null,
+          title: cleanTitle(command.title, url),
+        };
+      } else {
+        loadedSource = {
+          sourceKind: 'local-file',
+          sourceUrl: null,
+          sourceFingerprint: command.source.fingerprint.digestHex,
+          title: cleanLocalMediaTitle(command.title),
+        };
+      }
     }
     if (command.command === 'seek' && (!Number.isSafeInteger(command.positionMs) || command.positionMs < 0 || command.positionMs > MAX_POSITION_MS)) {
       throw new BadRequestException('positionMs must be a finite integer from 0 to 604800000.');
@@ -86,7 +108,9 @@ export class PlaybackService {
         const values: Partial<typeof roomPlayback.$inferInsert> = { revision, updatedAt };
         switch (command.command) {
           case 'load':
+            values.sourceKind = loadedSource!.sourceKind;
             values.sourceUrl = loadedSource!.sourceUrl;
+            values.sourceFingerprint = loadedSource!.sourceFingerprint;
             values.title = loadedSource!.title;
             values.positionMs = 0;
             values.isPlaying = false;
@@ -115,7 +139,9 @@ export class PlaybackService {
         [row] = await tx.insert(roomPlayback).values({
           roomId,
           revision,
+          sourceKind: loadedSource!.sourceKind,
           sourceUrl: loadedSource!.sourceUrl,
+          sourceFingerprint: loadedSource!.sourceFingerprint,
           title: loadedSource!.title,
           positionMs: 0,
           isPlaying: false,
@@ -166,7 +192,9 @@ export class PlaybackService {
       const values = {
         roomId,
         revision,
+        sourceKind: 'url',
         sourceUrl: nextItem.sourceUrl,
+        sourceFingerprint: null,
         title: nextItem.title,
         positionMs: 0,
         isPlaying: true,

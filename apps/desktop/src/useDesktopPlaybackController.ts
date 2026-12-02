@@ -166,7 +166,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
         roomId,
         command,
         expectedRevision: playbackRef.current?.revision ?? 0,
-        sourceUrl: fields.sourceUrl ?? null,
+        source: fields.source ?? null,
         title: fields.title ?? null,
         positionMs: fields.positionMs ?? null,
         playbackRate: fields.playbackRate ?? null,
@@ -192,7 +192,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     }
     const title = titleInput.trim() || inferTitle(sourceUrl);
     setActionError('');
-    void sendCommand('load', { sourceUrl, title }).then((succeeded) => {
+    void sendCommand('load', { source: { kind: 'url', url: sourceUrl }, title }).then((succeeded) => {
       if (succeeded === 'success') {
         setSourceUrlInput('');
         setTitleInput('');

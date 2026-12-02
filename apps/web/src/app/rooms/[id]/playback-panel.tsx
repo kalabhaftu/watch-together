@@ -4,21 +4,30 @@ import Link from 'next/link';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
+import { LocalFileSourcePicker } from './local-file-source-picker';
+import { useLocalFilePlayback } from './use-local-file-playback';
+import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { useWatchHistoryRecording } from './use-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
   const room = useRoomPlaybackController({ roomId, role });
+  const localFile = useLocalFilePlayback(room.playback);
+  const currentSourceKey = room.playback ? playbackSourceKey(room.playback.source) : null;
+  const mediaUrl = room.playback?.source.kind === 'url'
+    ? room.playback.source.url
+    : localFile.objectUrl;
   const device = useDevicePlayback({
     playback: room.playback,
+    mediaUrl,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
   });
   useWatchHistoryRecording({
     videoRef: device.videoRef,
-    sourceUrl: room.playback?.sourceUrl ?? null,
+    sourceUrl: room.playback?.source.kind === 'url' ? room.playback.source.url : null,
     title: room.playback?.title ?? null,
-    isLoaded: device.localSourceLoaded && device.localSourceUrl === room.playback?.sourceUrl,
+    isLoaded: room.playback?.source.kind === 'url' && device.localSourceLoaded && device.localSourceUrl === room.playback.source.url,
   });
 
   async function loadSelected() {
@@ -27,10 +36,12 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
       room.setMessage('Choose a queue item to load.');
       return;
     }
-    device.allowSource(selected.sourceUrl);
-    const loaded = await room.runCommand({ command: 'load', sourceUrl: selected.sourceUrl, title: selected.title });
+    const source = { kind: 'url' as const, url: selected.sourceUrl };
+    const sourceKey = playbackSourceKey(source);
+    device.allowSource(sourceKey);
+    const loaded = await room.runCommand({ command: 'load', source, title: selected.title });
     if (loaded) {
-      device.markSourceLoaded(selected.sourceUrl);
+      device.markSourceLoaded(sourceKey);
     } else {
       device.revokeSourcePermission();
     }
@@ -99,7 +110,8 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
         playback={room.playback}
         isOwner={room.isOwner}
         busy={room.busy}
-        localSourceLoaded={device.localSourceLoaded && device.localSourceUrl === room.playback?.sourceUrl}
+        mediaUrl={mediaUrl}
+        localSourceLoaded={device.localSourceLoaded && device.localSourceKey === currentSourceKey && device.localSourceUrl === mediaUrl}
         localMessage={device.localMessage}
         videoRef={device.videoRef}
         currentTime={device.currentTime}
@@ -123,6 +135,20 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
           void room.runCommand({ command: 'rate', playbackRate });
         }}
         onLoopChange={(loop) => void room.runCommand({ command: 'loop', loop })}
+      />
+
+      <LocalFileSourcePicker
+        isOwner={room.isOwner}
+        busy={room.busy}
+        currentSource={room.playback?.source ?? null}
+        selectedSource={localFile.selection?.source ?? null}
+        fileName={localFile.fileName}
+        fingerprinting={localFile.fingerprinting}
+        error={localFile.error}
+        isMatchingFile={localFile.isMatchingFile}
+        onFileSelected={(file) => void localFile.selectFile(file)}
+        onClear={localFile.clear}
+        onShare={(source, title) => void room.runCommand({ command: 'load', source, title })}
       />
 
       <PlaybackQueuePanel

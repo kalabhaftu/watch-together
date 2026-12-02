@@ -1,13 +1,21 @@
 import { eq } from 'drizzle-orm';
+import { readPlaybackSource } from '../../../../packages/contracts/room-playback.js';
 import type { ApplicationDatabase } from '../database/database.service.js';
 import { roomPlayback } from '../database/schema.js';
 import type { PlaybackSnapshot } from './playback-contracts.js';
 
 export function playbackView(row: typeof roomPlayback.$inferSelect): PlaybackSnapshot {
+  const descriptor = row.sourceKind === 'local-file'
+    ? { kind: 'local-file', fingerprint: { algorithm: 'sha-256-sampled-v1', digestHex: row.sourceFingerprint } }
+    : row.sourceKind === 'url'
+      ? { kind: 'url', url: row.sourceUrl }
+      : null;
+  const source = readPlaybackSource(descriptor, process.env.NODE_ENV === 'development');
+  if (!source) throw new Error('Playback source row is invalid.');
   return {
     roomId: row.roomId,
     revision: row.revision,
-    sourceUrl: row.sourceUrl,
+    source,
     title: row.title,
     positionMs: row.positionMs,
     isPlaying: row.isPlaying,

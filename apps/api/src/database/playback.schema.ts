@@ -39,7 +39,9 @@ export const roomPlayback = pgTable(
   {
     roomId: uuid('room_id').primaryKey().references(() => rooms.id, { onDelete: 'cascade' }),
     revision: integer('revision').notNull(),
-    sourceUrl: text('source_url').notNull(),
+    sourceKind: varchar('source_kind', { length: 20 }).notNull().default('url'),
+    sourceUrl: text('source_url'),
+    sourceFingerprint: varchar('source_fingerprint', { length: 64 }),
     title: varchar('title', { length: 120 }).notNull(),
     positionMs: integer('position_ms').notNull().default(0),
     isPlaying: boolean('is_playing').notNull().default(false),
@@ -55,6 +57,14 @@ export const roomPlayback = pgTable(
       foreignColumns: [roomQueueItems.roomId, roomQueueItems.id],
     }),
     revisionPositive: check('room_playback_revision_positive_check', sql`${table.revision} > 0`),
+    sourceShape: check(
+      'room_playback_source_shape_check',
+      sql`(${table.sourceKind} = 'url' AND ${table.sourceUrl} IS NOT NULL AND ${table.sourceFingerprint} IS NULL) OR (${table.sourceKind} = 'local-file' AND ${table.sourceUrl} IS NULL AND ${table.sourceFingerprint} IS NOT NULL)`,
+    ),
+    sourceFingerprintFormat: check(
+      'room_playback_source_fingerprint_format_check',
+      sql`${table.sourceFingerprint} IS NULL OR ${table.sourceFingerprint} ~ '^[0-9a-f]{64}$'`,
+    ),
     positionRange: check(
       'room_playback_position_range_check',
       sql`${table.positionMs} BETWEEN 0 AND 604800000`,

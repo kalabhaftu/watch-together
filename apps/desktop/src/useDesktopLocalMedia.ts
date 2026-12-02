@@ -32,7 +32,8 @@ export function useDesktopLocalMedia({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [localVolume, setLocalVolume] = useState(1);
-  const localPlayerReady = Boolean(playback?.sourceUrl && localSource === playback.sourceUrl);
+  const playbackUrl = playback?.source.kind === 'url' ? playback.source.url : null;
+  const localPlayerReady = Boolean(playbackUrl && localSource === playbackUrl);
 
   useEffect(() => {
     if (!playback?.isPlaying || !localPlayerReady || document.visibilityState !== 'visible') return;

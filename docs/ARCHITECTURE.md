@@ -34,7 +34,9 @@ HTTP handles ordinary operations, Socket.IO carries authorized application event
 
 ## Playback and media
 
-An authoritative per-room playback snapshot is planned to contain source identity, revision, position, play state, rate, server timestamp and actor. Authorized commands update ordered revisions; clients estimate clock offset and latency, ignore duplicates and recover a snapshot after reconnecting. Small drift may be corrected gradually and larger drift by seeking, after measured thresholds are established. Shared screen streams are distinct from synchronized independent players.
+An authoritative per-room playback snapshot carries a tagged URL or sampled local-file identity, revision, position, play state, rate, and server timestamp in source. Owners update ordered revisions; clients estimate clock offset, ignore older snapshots, and recover state after reconnecting. The current web player corrects small drift gradually and seeks when drift passes its provisional threshold; browser/device behavior still needs runtime measurement. Shared screen streams are distinct from synchronized independent players.
+
+The first local-file playback slice is implemented for web: snapshots carry a bounded sampled fingerprint and each device selects its own matching copy. The API does not receive media bytes, names, paths, MIME types, or object URLs. See [ADR 0025](decisions/0025-synchronized-local-file-playback.md) for the source contract and limitations.
 
 Media sources expose explicit capabilities and errors. Direct URLs, matching local files, authorized uploads and provider integrations have different playback and rights constraints. Local synchronized copies exchange playback events rather than media; a local file must not be uploaded without consent. CORS, codecs, expired URLs and protected content may prevent playback. FFmpeg/FFprobe processing and private object storage are planned for a later milestone, with quotas and access control. The proposed quota and lifecycle baseline is in [ADR 0005](decisions/0005-private-media-library-limits.md); provider and cost validation are still open. Never bypass DRM or platform permissions.
 

@@ -2,12 +2,9 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
-use super::playback_response::validate_playback_response;
+use super::playback_response::{normalize_playback_source, validate_playback_response};
 use crate::validation::validate_room_id;
-use crate::{
-    current_config, request_json, validate_media_title, validate_media_url, ApiError,
-    DesktopApiState,
-};
+use crate::{current_config, request_json, validate_media_title, ApiError, DesktopApiState};
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_get_playback(
     room_id: String,
@@ -29,7 +26,7 @@ pub(super) async fn desktop_control_playback(
     room_id: String,
     command: String,
     expected_revision: u64,
-    source_url: Option<String>,
+    source: Option<Value>,
     title: Option<String>,
     position_ms: Option<u64>,
     playback_rate: Option<f64>,
@@ -40,19 +37,20 @@ pub(super) async fn desktop_control_playback(
     validate_api_revision(expected_revision)?;
     let command_body = match command.as_str() {
         "load"
-            if source_url.is_some()
+            if source.is_some()
                 && title.is_some()
                 && position_ms.is_none()
                 && playback_rate.is_none()
                 && loop_value.is_none() =>
         {
-            let source_url = validate_media_url(source_url.as_deref().unwrap_or_default())?;
+            let source =
+                normalize_playback_source(source.as_ref().ok_or_else(ApiError::response)?)?;
             let title = title.unwrap_or_default();
             validate_media_title(&title)?;
-            json!({ "expectedRevision": expected_revision, "command": "load", "sourceUrl": source_url, "title": title })
+            json!({ "expectedRevision": expected_revision, "command": "load", "source": source, "title": title })
         }
         "play" | "pause"
-            if source_url.is_none()
+            if source.is_none()
                 && title.is_none()
                 && position_ms.is_none()
                 && playback_rate.is_none()
@@ -61,7 +59,7 @@ pub(super) async fn desktop_control_playback(
             json!({ "expectedRevision": expected_revision, "command": command })
         }
         "seek"
-            if source_url.is_none()
+            if source.is_none()
                 && title.is_none()
                 && position_ms.is_some()
                 && playback_rate.is_none()
@@ -76,7 +74,7 @@ pub(super) async fn desktop_control_playback(
             json!({ "expectedRevision": expected_revision, "command": "seek", "positionMs": position_ms })
         }
         "rate"
-            if source_url.is_none()
+            if source.is_none()
                 && title.is_none()
                 && position_ms.is_none()
                 && playback_rate.is_some()
@@ -91,7 +89,7 @@ pub(super) async fn desktop_control_playback(
             json!({ "expectedRevision": expected_revision, "command": "rate", "playbackRate": playback_rate })
         }
         "loop"
-            if source_url.is_none()
+            if source.is_none()
                 && title.is_none()
                 && position_ms.is_none()
                 && playback_rate.is_none()

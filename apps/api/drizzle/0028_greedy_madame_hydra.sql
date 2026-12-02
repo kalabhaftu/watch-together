@@ -1,0 +1,5 @@
+ALTER TABLE "room_playback" ALTER COLUMN "source_url" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "room_playback" ADD COLUMN "source_kind" varchar(20) DEFAULT 'url' NOT NULL;--> statement-breakpoint
+ALTER TABLE "room_playback" ADD COLUMN "source_fingerprint" varchar(64);--> statement-breakpoint
+ALTER TABLE "room_playback" ADD CONSTRAINT "room_playback_source_shape_check" CHECK (("room_playback"."source_kind" = 'url' AND "room_playback"."source_url" IS NOT NULL AND "room_playback"."source_fingerprint" IS NULL) OR ("room_playback"."source_kind" = 'local-file' AND "room_playback"."source_url" IS NULL AND "room_playback"."source_fingerprint" IS NOT NULL));--> statement-breakpoint
+ALTER TABLE "room_playback" ADD CONSTRAINT "room_playback_source_fingerprint_format_check" CHECK ("room_playback"."source_fingerprint" IS NULL OR "room_playback"."source_fingerprint" ~ '^[0-9a-f]{64}$');

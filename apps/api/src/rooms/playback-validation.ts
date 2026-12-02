@@ -73,6 +73,14 @@ export function cleanTitle(value: string | undefined, url: URL): string {
   return title;
 }
 
+export function cleanLocalMediaTitle(value: string): string {
+  const title = value.replace(/[\u0000-\u001f\u007f]/g, '').trim() || 'Local video';
+  if (Array.from(title).length > 120 || Buffer.byteLength(title, 'utf8') > MAX_TITLE_BYTES) {
+    throw new BadRequestException('Title must not exceed 120 characters.');
+  }
+  return title;
+}
+
 export function validateRevision(value: number): void {
   if (!Number.isSafeInteger(value) || value < 0 || value > MAX_REVISION) {
     throw new BadRequestException('expectedRevision must be a non-negative integer.');

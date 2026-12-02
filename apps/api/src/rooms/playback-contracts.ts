@@ -1,36 +1,13 @@
-export type PlaybackSnapshot = {
-  roomId: string;
-  revision: number;
-  sourceUrl: string;
-  title: string;
-  positionMs: number;
-  isPlaying: boolean;
-  playbackRate: number;
-  loop: boolean;
-  currentQueueItemId: string | null;
-  updatedAt: Date;
-};
+import type {
+  PlaybackCommand as SharedPlaybackCommand,
+  PlaybackSnapshot as SharedPlaybackSnapshot,
+  PlaybackSource,
+  QueueItem,
+  RoomQueue,
+} from '../../../../packages/contracts/room-playback.js';
 
-export type QueueItemView = {
-  id: string;
-  roomId: string;
-  sourceUrl: string;
-  title: string;
-  position: number;
-  addedAt: Date;
-  addedByUserId: string;
-};
-
-export type QueueState = {
-  items: QueueItemView[];
-  revision: number;
-  currentQueueItemId: string | null;
-};
-
-export type PlaybackCommand =
-  | { expectedRevision: number; command: 'load'; sourceUrl: string; title: string }
-  | { expectedRevision: number; command: 'play' }
-  | { expectedRevision: number; command: 'pause' }
-  | { expectedRevision: number; command: 'seek'; positionMs: number }
-  | { expectedRevision: number; command: 'rate'; playbackRate: number }
-  | { expectedRevision: number; command: 'loop'; loop: boolean };
+export type PlaybackSnapshot = Omit<SharedPlaybackSnapshot, 'updatedAt'> & { updatedAt: Date };
+export type QueueItemView = Omit<QueueItem, 'addedAt'> & { addedAt: Date };
+export type QueueState = Omit<RoomQueue, 'items'> & { items: QueueItemView[] };
+export type PlaybackCommand = SharedPlaybackCommand;
+export type { PlaybackSource };

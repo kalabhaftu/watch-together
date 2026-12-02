@@ -197,6 +197,13 @@
       "when": 1796158532463,
       "tag": "0027_cute_hairball",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796209645671,
+      "tag": "0028_greedy_madame_hydra",
+      "breakpoints": true
     }
   ]
 }

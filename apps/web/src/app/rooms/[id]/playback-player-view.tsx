@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
+import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { PlaybackQualityControl } from './playback-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
@@ -13,6 +14,7 @@ type PlaybackPlayerViewProps = {
   playback: PlaybackSnapshot | null;
   isOwner: boolean;
   busy: boolean;
+  mediaUrl: string | null;
   localSourceLoaded: boolean;
   localMessage: string;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -38,6 +40,7 @@ export function PlaybackPlayerView({
   playback,
   isOwner,
   busy,
+  mediaUrl,
   localSourceLoaded,
   localMessage,
   videoRef,
@@ -61,16 +64,16 @@ export function PlaybackPlayerView({
   const [cinemaMode, setCinemaMode] = useState(false);
   const [cinemaError, setCinemaError] = useState('');
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
-  const playbackActive = Boolean(playback?.sourceUrl);
-  const hlsMediaSource = Boolean(playback?.sourceUrl && isHlsMediaSourceUrl(playback.sourceUrl));
+  const playbackActive = Boolean(playback?.source);
+  const hlsMediaSource = Boolean(playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
   const accountQuality = usePlaybackQualityPreference(hlsMediaSource && localSourceLoaded);
   const subtitleMediaKey = playback
-    ? `${playback.currentQueueItemId ?? ''}|${playback.sourceUrl ?? ''}`
+    ? `${playback.currentQueueItemId ?? ''}|${playbackSourceKey(playback.source)}|${playback.source.kind === 'local-file' ? mediaUrl ?? '' : ''}`
     : null;
   const subtitles = useLocalSubtitleTrack(subtitleMediaKey);
 
   const hlsQuality = useHlsMediaSource({
-    sourceUrl: playback?.sourceUrl ?? null,
+    sourceUrl: playback?.source.kind === 'url' ? playback.source.url : null,
     enabled: localSourceLoaded && (!hlsMediaSource || accountQuality.ready),
     videoRef,
     accountQualityMode: accountQuality.mode,
@@ -103,10 +106,10 @@ export function PlaybackPlayerView({
   return (
     <div className="playback-cinema-stage" ref={stageRef}>
       <div className="video-frame">
-        {playback?.sourceUrl && localSourceLoaded ? (
+        {playback?.source && localSourceLoaded && mediaUrl ? (
           <video
             ref={videoRef}
-            src={hlsMediaSource ? undefined : playback.sourceUrl}
+            src={hlsMediaSource ? undefined : mediaUrl}
             playsInline
             preload="metadata"
             loop={playback.loop}
@@ -134,8 +137,16 @@ export function PlaybackPlayerView({
           <div className="video-empty">
             <span className="video-empty-mark" aria-hidden="true">▶</span>
             <strong>{playback?.title || 'No media loaded'}</strong>
-            <span>{playback?.sourceUrl ? 'The shared URL stays unloaded until you choose to play it on this device.' : isOwner ? 'Add a direct media URL to the queue, then load it.' : 'The room owner can load an item from the queue.'}</span>
-            {playback?.sourceUrl ? <button className="button-secondary" type="button" onClick={onLoadOnThisDevice}>Load media on this device</button> : null}
+            <span>
+              {playback?.source.kind === 'local-file'
+                ? 'Choose the same local video file on this device to watch the room source.'
+                : playback?.source.kind === 'url'
+                  ? 'The shared URL stays unloaded until you choose to play it on this device.'
+                  : isOwner
+                    ? 'Add a direct media URL or share a local video file.'
+                    : 'The room owner can load an item from the queue.'}
+            </span>
+            {playback?.source.kind === 'url' ? <button className="button-secondary" type="button" onClick={onLoadOnThisDevice}>Load media on this device</button> : null}
           </div>
         )}
       </div>

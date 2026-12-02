@@ -81,14 +81,14 @@ export function DesktopPlaybackPlayer({
         </button>
       </div>
       <div className="desktop-playback-player">
-        {playback?.sourceUrl ? (
+        {playback?.source.kind === 'url' ? (
           <>
             {localPlayerReady ? (
               <video
-                key={playback.sourceUrl}
+                key={playback.source.url}
                 ref={videoRef}
                 className="desktop-playback-video"
-                src={playback.sourceUrl}
+                src={playback.source.url}
                 preload="metadata"
                 playsInline
                 aria-label={playback.title}
@@ -116,9 +116,9 @@ export function DesktopPlaybackPlayer({
                 <span className="playback-icon" aria-hidden="true">▶</span>
                 <div>
                   <strong>{playback.title}</strong>
-                  <p>{hostLabel(playback.sourceUrl)} · {playback.isPlaying ? 'Playing in the room' : 'Paused in the room'}</p>
+                  <p>{hostLabel(playback.source.url)} · {playback.isPlaying ? 'Playing in the room' : 'Paused in the room'}</p>
                 </div>
-                <button className="primary-button" type="button" onClick={() => onLoadOnThisDevice(playback.sourceUrl)}>
+                <button className="primary-button" type="button" onClick={() => onLoadOnThisDevice(playback.source.url)}>
                   Load on this device
                 </button>
               </div>
@@ -146,6 +146,11 @@ export function DesktopPlaybackPlayer({
             ) : null}
             <p className="desktop-media-note">Media loads directly from its shared URL on this device. Format and codec support depend on the source and device; protected content keeps its platform restrictions.</p>
           </>
+        ) : playback?.source.kind === 'local-file' ? (
+          <div className="desktop-playback-unloaded desktop-playback-empty">
+            <span className="playback-icon" aria-hidden="true">▶</span>
+            <div><strong>{playback.title}</strong><p>Choose a matching local file. Desktop local-file playback is coming later.</p></div>
+          </div>
         ) : (
           <div className="desktop-playback-unloaded desktop-playback-empty">
             <span className="playback-icon" aria-hidden="true">▶</span>
@@ -153,7 +158,7 @@ export function DesktopPlaybackPlayer({
           </div>
         )}
       </div>
-      {playback?.sourceUrl && localPlayerReady ? (
+      {playback?.source.kind === 'url' && localPlayerReady ? (
         <DesktopSubtitleControls roomId={roomId} subtitles={subtitles} disabled={!localPlayerReady} />
       ) : null}
       {cinemaMode.error ? <p className="desktop-cinema-error" role="alert">{cinemaMode.error}</p> : null}
