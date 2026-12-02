@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { DesktopFriend } from './desktop-friends-contracts';
+import type { Friend } from '../../../packages/contracts/friends';
 
 function dateLabel(value: string | null): string {
   if (!value) return 'Last seen is hidden';
@@ -17,9 +17,9 @@ export function DesktopFriendsDirectory({
   busy,
   onRemove,
 }: {
-  friends: DesktopFriend[];
+  friends: Friend[];
   busy: boolean;
-  onRemove(friend: DesktopFriend): void;
+  onRemove(friend: Friend): void;
 }) {
   const [search, setSearch] = useState('');
   const normalized = search.trim().replace(/^@/, '').toLowerCase();
@@ -51,7 +51,7 @@ export function DesktopFriendsDirectory({
 }
 
 function FriendRow({ friend, busy, onRemove }: {
-  friend: DesktopFriend;
+  friend: Friend;
   busy: boolean;
   onRemove(): void;
 }) {

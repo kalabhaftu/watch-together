@@ -1,4 +1,4 @@
-import type { DesktopFriendRequest } from './desktop-friends-contracts';
+import type { FriendRequest } from '../../../packages/contracts/friends';
 
 function requestDateLabel(value: string): string {
   const date = new Date(value);
@@ -19,13 +19,13 @@ export function DesktopFriendRequests({
   onDecline,
   onCancel,
 }: {
-  incomingRequests: DesktopFriendRequest[];
-  outgoingRequests: DesktopFriendRequest[];
+  incomingRequests: FriendRequest[];
+  outgoingRequests: FriendRequest[];
   busy: boolean;
   busyAction: string | null;
-  onAccept(request: DesktopFriendRequest): void;
-  onDecline(request: DesktopFriendRequest): void;
-  onCancel(request: DesktopFriendRequest): void;
+  onAccept(request: FriendRequest): void;
+  onDecline(request: FriendRequest): void;
+  onCancel(request: FriendRequest): void;
 }) {
   return (
     <>
@@ -64,12 +64,12 @@ function RequestSection({
 }: {
   title: string;
   description: string;
-  requests: DesktopFriendRequest[];
+  requests: FriendRequest[];
   emptyMessage: string;
   busy: boolean;
-  action(request: DesktopFriendRequest, kind: 'accept' | 'remove'): string | null;
-  onAccept?(request: DesktopFriendRequest): void;
-  onRemove(request: DesktopFriendRequest): void;
+  action(request: FriendRequest, kind: 'accept' | 'remove'): string | null;
+  onAccept?(request: FriendRequest): void;
+  onRemove(request: FriendRequest): void;
 }) {
   return (
     <section className="desktop-friends-card" aria-label={title}>

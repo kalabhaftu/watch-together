@@ -98,15 +98,17 @@ export function useDevicePlayback({
   }, [getPlaybackSnapshot, getServerOffsetMs, localSourceKey, localSourceLoaded, localSourceUrl, mediaUrl, sourceKey]);
 
   useEffect(() => {
-    const syncWhenVisible = () => {
-      if (document.visibilityState === 'visible') synchronizeLocalPlayer();
+    const syncWhenAvailable = () => {
+      if (document.visibilityState === 'visible' || document.pictureInPictureElement === videoRef.current) {
+        synchronizeLocalPlayer();
+      }
     };
-    const timer = window.setInterval(syncWhenVisible, 1_500);
-    syncWhenVisible();
-    document.addEventListener('visibilitychange', syncWhenVisible);
+    const timer = window.setInterval(syncWhenAvailable, 1_500);
+    syncWhenAvailable();
+    document.addEventListener('visibilitychange', syncWhenAvailable);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', syncWhenVisible);
+      document.removeEventListener('visibilitychange', syncWhenAvailable);
     };
   }, [
     synchronizeLocalPlayer,

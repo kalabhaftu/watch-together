@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
+import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
 import { PlaybackQualityControl } from './playback-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
@@ -167,6 +168,7 @@ export function PlaybackPlayerView({
           >
             {cinemaMode ? 'Exit cinema mode' : 'Cinema mode'}
           </button>
+          <PlaybackPictureInPictureControl videoRef={videoRef} enabled={localSourceLoaded} />
         </span>
       </div>
 

@@ -42,7 +42,8 @@ function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
 }
 
 function dateValue(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
+  return typeof value === 'string' && value.length >= 20 && value.length <= 40 &&
+    value.includes('T') && value.endsWith('Z') && Number.isFinite(Date.parse(value));
 }
 
 export function readPublicFriendProfile(value: unknown): PublicFriendProfile | null {
@@ -50,7 +51,7 @@ export function readPublicFriendProfile(value: unknown): PublicFriendProfile | n
   const { id, username, displayName } = value;
   return typeof id === 'string' && UUID_PATTERN.test(id) &&
     typeof username === 'string' && USERNAME_PATTERN.test(username) &&
-    typeof displayName === 'string' && displayName.length > 0 && displayName.length <= 50
+    typeof displayName === 'string' && displayName.trim().length > 0 && Array.from(displayName).length <= 50
     ? { id, username, displayName }
     : null;
 }

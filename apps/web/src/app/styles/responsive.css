@@ -48,6 +48,8 @@
   .room-chat { padding: 13px; }
   .room-chat > .room-section-heading { align-items: flex-start; }
   .playback-section-heading { align-items: flex-start; flex-direction: column; }
+  .playback-now-playing { align-items: flex-start; flex-direction: column; }
+  .playback-now-playing-actions { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
   .playback-controls { grid-template-columns: auto 1fr auto; }
   .playback-seek-label { display: none; }
   .playback-seek { grid-column: 1 / -1; grid-row: 2; }

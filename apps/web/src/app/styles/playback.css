@@ -32,7 +32,7 @@
 .playback-cinema-stage:fullscreen .video-frame, .playback-cinema-stage:-webkit-full-screen .video-frame { min-height: 0; height: 100%; aspect-ratio: auto; border: 0; }
 .playback-cinema-stage:fullscreen .video-frame video, .playback-cinema-stage:-webkit-full-screen .video-frame video { object-fit: contain; }
 .playback-now-playing-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 12px; }
-.playback-cinema-toggle { padding: 7px 10px; font-size: 10px; }
+.playback-cinema-toggle, .playback-picture-in-picture-button { padding: 7px 10px; font-size: 10px; }
 .playback-cinema-error { margin: 0; color: var(--watch-color-error); font-size: 11px; }
 .video-empty { display: grid; justify-items: center; gap: 9px; padding: 20px; color: var(--watch-color-text-muted); text-align: center; }
 .video-empty-mark { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--watch-color-border); border-radius: 50%; color: var(--watch-color-text-secondary); font-size: 11px; }

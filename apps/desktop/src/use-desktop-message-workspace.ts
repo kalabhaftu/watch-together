@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { DirectMessageSummary } from '../../../packages/contracts/direct-messages';
+import { listDesktopFriends } from './desktop-friends-client';
 import type { DirectMessageFriend } from './desktop-direct-message-contracts';
 import { readableDirectMessageError } from './desktop-direct-message-utils';
 import type { BlockedAccount } from './desktop-social-contracts';
@@ -27,12 +28,12 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
     setRefreshing(true);
     try {
       const [friendResult, conversationResult, blockResult] = await Promise.all([
-        invoke<{ friends: Array<DirectMessageFriend & { createdAt: string; presence: { status: 'online' | 'offline'; lastSeenAt: string | null } }> }>('desktop_list_friends'),
+        listDesktopFriends(),
         invoke<{ conversations: DirectMessageSummary[] }>('desktop_list_direct_conversations'),
         invoke<{ blocks: BlockedAccount[] }>('desktop_list_blocks'),
       ]);
       if (!mountedRef.current) return false;
-      if (!Array.isArray(friendResult.friends) || !Array.isArray(conversationResult.conversations) || !Array.isArray(blockResult.blocks)) {
+      if (!Array.isArray(conversationResult.conversations) || !Array.isArray(blockResult.blocks)) {
         throw new Error('The messages service returned an unexpected response.');
       }
       setFriends(friendResult.friends.map(({ id, username, displayName, statusText }) => ({ id, username, displayName, statusText })));
