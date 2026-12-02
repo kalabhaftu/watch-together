@@ -21,6 +21,7 @@ import { RoomInviteManagementService } from './room-invite-management.service.js
 import { RoomLockController } from './room-lock.controller.js';
 import { RoomLockService } from './room-lock.service.js';
 import { RoomMessagesController } from './room-messages.controller.js';
+import { RoomMessageReadService } from './room-message-read.service.js';
 import { RoomReactionsController } from './room-reactions.controller.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomInvitationsService } from './room-invitations.service.js';
@@ -76,6 +77,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomActivityService,
     RoomFavoritesService,
     RoomMessagesService,
+    RoomMessageReadService,
     RoomReactionsService,
     RoomMembersService,
     RoomLockService,

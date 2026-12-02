@@ -14,8 +14,10 @@ import {
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { readRoomMessageCreateRequest } from '../../../../packages/contracts/room-messages.js';
+import { RoomMessageReadService } from './room-message-read.service.js';
+import type { RoomMessagePageInput } from './room-message-types.js';
 import { roomId } from './room-route-input.js';
-import { RoomMessagesService, type RoomMessagePageInput } from './room-messages.service.js';
+import { RoomMessagesService } from './room-messages.service.js';
 
 function messagePageInput(value: unknown): RoomMessagePageInput {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -51,6 +53,7 @@ function messagePageInput(value: unknown): RoomMessagePageInput {
 export class RoomMessagesController {
   constructor(
     private readonly auth: AuthService,
+    private readonly messageReads: RoomMessageReadService,
     private readonly messages: RoomMessagesService,
   ) {}
 
@@ -63,7 +66,7 @@ export class RoomMessagesController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.messages.listMessages(roomId(id), user.id, messagePageInput(query));
+    return this.messageReads.listMessages(roomId(id), user.id, messagePageInput(query));
   }
 
   @Post(':id/messages')

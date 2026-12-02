@@ -8,6 +8,7 @@ import { PlaybackQualityControl } from './playback-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
 import { useLocalSubtitleTrack } from './use-local-subtitle-track';
+import { usePlaybackKeyboardShortcuts } from './use-playback-keyboard-shortcuts';
 import { usePlaybackQualityPreference } from './use-playback-quality-preference';
 
 type PlaybackPlayerViewProps = {
@@ -66,6 +67,10 @@ export function PlaybackPlayerView({
   const [cinemaError, setCinemaError] = useState('');
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.source);
+  const shortcutDescriptions = [
+    ...(isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
+    ...(localSourceLoaded || cinemaMode ? ['F toggles fullscreen.'] : []),
+  ];
   const hlsMediaSource = Boolean(playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
   const accountQuality = usePlaybackQualityPreference(hlsMediaSource && localSourceLoaded);
   const subtitleMediaKey = playback
@@ -104,8 +109,28 @@ export function PlaybackPlayerView({
     }
   }
 
+  const handlePlayerKeyDown = usePlaybackKeyboardShortcuts({
+    isOwner,
+    busy,
+    hasPlayback: playbackActive,
+    canToggleFullscreen: localSourceLoaded || cinemaMode,
+    currentTime,
+    duration,
+    onTogglePlayback,
+    onSeek: onSeekCommit,
+    onToggleFullscreen: toggleCinemaMode,
+  });
+
   return (
-    <div className="playback-cinema-stage" ref={stageRef}>
+    <div
+      className="playback-cinema-stage"
+      ref={stageRef}
+      role="group"
+      tabIndex={0}
+      aria-label="Room video player"
+      aria-describedby={shortcutDescriptions.length > 0 ? `playback-shortcut-help-${roomId}` : undefined}
+      onKeyDownCapture={handlePlayerKeyDown}
+    >
       <div className="video-frame">
         {playback?.source && localSourceLoaded && mediaUrl ? (
           <video
@@ -221,6 +246,11 @@ export function PlaybackPlayerView({
           Repeat
         </label>
       </div>
+      {shortcutDescriptions.length > 0 ? (
+        <p id={`playback-shortcut-help-${roomId}`} className="playback-shortcut-help">
+          Focus the player: {shortcutDescriptions.join(' ')}
+        </p>
+      ) : null}
 
       <PlaybackQualityControl
         roomId={roomId}

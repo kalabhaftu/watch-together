@@ -55,6 +55,7 @@
 .local-file-title-label input { min-height: 36px; padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: var(--watch-color-text-primary); font: inherit; }
 .local-file-source-picker > .field-hint { margin: 0; line-height: 1.45; }
 .playback-controls { display: grid; grid-template-columns: auto auto minmax(80px, 1fr) auto auto auto auto; align-items: center; gap: 10px; }
+.playback-shortcut-help { margin: -5px 0 0; color: var(--watch-color-text-muted); font-size: 9px; }
 .playback-seek-label, .playback-select-label { color: var(--watch-color-text-muted); font-size: 10px; }
 .playback-seek { width: 100%; accent-color: var(--watch-color-text-primary); }
 .playback-clock { color: var(--watch-color-text-muted); font-variant-numeric: tabular-nums; font-size: 9px; white-space: nowrap; }
