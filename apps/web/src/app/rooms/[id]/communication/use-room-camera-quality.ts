@@ -4,12 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LocalVideoTrack, VideoCaptureOptions } from 'livekit-client';
 import { roomCameraQualityProfile, type RoomCameraQualityMode } from './room-camera-quality-policy';
 import { useBrowserNetworkEstimate } from '../use-browser-network-estimate';
+import type { RoomCameraOperationRunner } from './use-room-camera-operations';
 
 const AUTOMATIC_PROFILE_SETTLE_MS = 4_000;
 
 export function useRoomCameraQuality(
   track: LocalVideoTrack | null,
   turnCameraOff: () => Promise<boolean | undefined>,
+  activeDeviceId: string,
+  runOperation: RoomCameraOperationRunner,
 ) {
   const estimate = useBrowserNetworkEstimate();
   const [mode, setMode] = useState<RoomCameraQualityMode>('automatic');
@@ -17,15 +20,17 @@ export function useRoomCameraQuality(
   const [profile, setProfile] = useState(desiredProfile);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState('');
-  const previousProfileKey = useRef(profile.key);
+  const lastAppliedCaptureRef = useRef<{ track: LocalVideoTrack; profileKey: string } | null>(null);
+  const pendingCaptureProfileKeyRef = useRef<string | null>(null);
   const mountedRef = useRef(false);
   const trackRef = useRef(track);
   const profileRef = useRef(profile);
+  const activeDeviceIdRef = useRef(activeDeviceId);
   const turnCameraOffRef = useRef(turnCameraOff);
-  const restartQueueRef = useRef<Promise<void>>(Promise.resolve());
   const restartGenerationRef = useRef(0);
   trackRef.current = track;
   profileRef.current = profile;
+  activeDeviceIdRef.current = activeDeviceId;
   turnCameraOffRef.current = turnCameraOff;
 
   useEffect(() => {
@@ -43,43 +48,82 @@ export function useRoomCameraQuality(
   }, [desiredProfile, mode, profile.key]);
 
   useEffect(() => {
-    const previousKey = previousProfileKey.current;
-    previousProfileKey.current = profile.key;
-    if (previousKey === profile.key || !track) return;
+    if (!track) return;
+
+    const lastApplied = lastAppliedCaptureRef.current;
+    if (lastApplied?.track === track && lastApplied.profileKey === profile.key) return;
+
+    if (pendingCaptureProfileKeyRef.current === profile.key) {
+      pendingCaptureProfileKeyRef.current = null;
+      lastAppliedCaptureRef.current = { track, profileKey: profile.key };
+      return;
+    }
+    pendingCaptureProfileKeyRef.current = null;
 
     const generation = ++restartGenerationRef.current;
     setApplying(true);
     setError('');
-    const operation = restartQueueRef.current.catch(() => undefined).then(async () => {
+    const operation = runOperation(async () => {
       if (generation !== restartGenerationRef.current) return;
       const currentTrack = trackRef.current;
       const currentProfile = profileRef.current;
       if (!currentTrack) return;
 
       try {
-        await currentTrack.restartTrack({ resolution: currentProfile.resolution });
+        const deviceId = activeDeviceIdRef.current;
+        await currentTrack.restartTrack({
+          resolution: currentProfile.resolution,
+          ...(deviceId && deviceId !== 'default' ? { deviceId: { exact: deviceId } } : {}),
+        });
+        if (generation === restartGenerationRef.current) {
+          lastAppliedCaptureRef.current = { track: currentTrack, profileKey: currentProfile.key };
+        }
       } catch {
-        if (generation !== restartGenerationRef.current || !mountedRef.current) return;
+        return 'restart-failed' as const;
+      }
+      return 'applied' as const;
+    });
+    const finish = async (result: 'applied' | 'restart-failed' | undefined) => {
+      if (generation !== restartGenerationRef.current || !mountedRef.current) return;
+      if (result === 'restart-failed') {
         const cameraStopped = await turnCameraOffRef.current();
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || generation !== restartGenerationRef.current) return;
         setError(cameraStopped
           ? 'Camera quality could not be changed, so the camera was turned off. Turn it on again to retry.'
           : 'Camera quality could not be changed and the camera state is uncertain. Turn it off, then try again.');
       }
-    });
-    restartQueueRef.current = operation.catch(() => undefined);
-    const finish = () => {
-      if (generation === restartGenerationRef.current && mountedRef.current) setApplying(false);
+      if (mountedRef.current && generation === restartGenerationRef.current) setApplying(false);
     };
-    void operation.then(finish, finish);
-  }, [profile, track]);
+    void operation.then(finish, () => finish('restart-failed'));
+  }, [profile, runOperation, track]);
 
   const changeMode = useCallback((nextMode: RoomCameraQualityMode) => {
     setError('');
     setMode(nextMode);
   }, []);
 
-  const captureOptions: VideoCaptureOptions = { resolution: profile.resolution };
+  const captureOptions: VideoCaptureOptions = {
+    resolution: profile.resolution,
+    ...(activeDeviceId && activeDeviceId !== 'default' ? { deviceId: { exact: activeDeviceId } } : {}),
+  };
 
-  return { mode, changeMode, profile, captureOptions, applying, error, estimate };
+  const prepareCapture = useCallback((profileKey: string) => {
+    pendingCaptureProfileKeyRef.current = profileKey;
+  }, []);
+
+  const cancelCapture = useCallback((profileKey: string) => {
+    if (pendingCaptureProfileKeyRef.current === profileKey) pendingCaptureProfileKeyRef.current = null;
+  }, []);
+
+  return {
+    mode,
+    changeMode,
+    profile,
+    captureOptions,
+    prepareCapture,
+    cancelCapture,
+    applying,
+    error,
+    estimate,
+  };
 }

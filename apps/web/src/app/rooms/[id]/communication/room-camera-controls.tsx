@@ -1,15 +1,55 @@
 'use client';
 
 import type { Room } from 'livekit-client';
+import { useRef } from 'react';
 import styles from './room-camera-controls.module.css';
+import { RoomCameraDeviceControls } from './room-camera-device-controls';
+import { RoomCameraPreviews } from './room-camera-previews';
 import { useRoomCamera } from './use-room-camera';
+import { useRoomCameraDevices } from './use-room-camera-devices';
+import { useRoomCameraOperations } from './use-room-camera-operations';
 import { useRoomCameraQuality } from './use-room-camera-quality';
 import { RoomCameraQualityControls } from './room-camera-quality-controls';
-import { RoomVideoTrack } from './room-video-track';
+import { useRoomRemoteCameraTracks } from './use-room-remote-camera-tracks';
 
 export function RoomCameraControls({ room }: { room: Room }) {
-  const camera = useRoomCamera(room);
-  const quality = useRoomCameraQuality(camera.localCameraTrack, camera.turnCameraOff);
+  const operations = useRoomCameraOperations();
+  const camera = useRoomCamera(room, operations.run);
+  const devices = useRoomCameraDevices(
+    room,
+    camera.localCameraTrack,
+    camera.cameraEnabled,
+    camera.turnCameraOff,
+    operations.run,
+  );
+  const remoteCameraTracks = useRoomRemoteCameraTracks(room);
+  const quality = useRoomCameraQuality(
+    camera.localCameraTrack,
+    camera.turnCameraOff,
+    devices.activeDeviceId,
+    operations.run,
+  );
+  const controlsDisabled = operations.busy || camera.switchingCamera || devices.switching || quality.applying;
+  const cameraTogglePendingRef = useRef(false);
+
+  const toggleCamera = async () => {
+    if (cameraTogglePendingRef.current) return;
+    cameraTogglePendingRef.current = true;
+
+    try {
+      if (camera.cameraEnabled) {
+        await camera.toggleCamera();
+        return;
+      }
+
+      const profileKey = quality.profile.key;
+      quality.prepareCapture(profileKey);
+      const started = await camera.toggleCamera(quality.captureOptions);
+      if (!started) quality.cancelCapture(profileKey);
+    } finally {
+      cameraTogglePendingRef.current = false;
+    }
+  };
 
   return (
     <section className={styles.section} aria-label="Room camera">
@@ -23,13 +63,15 @@ export function RoomCameraControls({ room }: { room: Room }) {
         <button
           className="button-secondary"
           type="button"
-          onClick={() => void camera.toggleCamera(quality.captureOptions)}
-          disabled={camera.switchingCamera || quality.applying}
+          onClick={() => void toggleCamera()}
+          disabled={controlsDisabled}
           aria-pressed={camera.cameraEnabled}
-          aria-busy={camera.switchingCamera || quality.applying}
+          aria-busy={controlsDisabled}
         >
           {camera.switchingCamera
-            ? 'Starting camera…'
+            ? (camera.cameraEnabled ? 'Turning camera off…' : 'Starting camera…')
+            : operations.busy
+              ? 'Updating camera…'
             : camera.cameraEnabled
               ? 'Turn camera off'
               : 'Turn camera on'}
@@ -41,37 +83,19 @@ export function RoomCameraControls({ room }: { room: Room }) {
         profile={quality.profile}
         applying={quality.applying}
         error={quality.error}
-        disabled={camera.switchingCamera || quality.applying}
+        disabled={controlsDisabled}
         onModeChange={quality.changeMode}
       />
 
+      <RoomCameraDeviceControls devices={devices} disabled={controlsDisabled} />
+
       {camera.error ? <p className={styles.error} role="alert">{camera.error}</p> : null}
 
-      {camera.cameraEnabled && camera.localCameraTrack ? (
-        <div className={styles.tiles} aria-label="Camera previews">
-          <figure className={styles.tile}>
-            <RoomVideoTrack track={camera.localCameraTrack} label="Your camera preview" muted />
-            <figcaption className={styles.caption}>You</figcaption>
-          </figure>
-          {camera.remoteCameraTracks.map((entry) => (
-            <figure className={styles.tile} key={entry.key}>
-              <RoomVideoTrack track={entry.track} label={`Camera from ${entry.participantName}`} muted={false} />
-              <figcaption className={styles.caption}>{entry.participantName}</figcaption>
-            </figure>
-          ))}
-        </div>
-      ) : camera.remoteCameraTracks.length > 0 ? (
-        <div className={styles.tiles} aria-label="Room member cameras">
-          {camera.remoteCameraTracks.map((entry) => (
-            <figure className={styles.tile} key={entry.key}>
-              <RoomVideoTrack track={entry.track} label={`Camera from ${entry.participantName}`} muted={false} />
-              <figcaption className={styles.caption}>{entry.participantName}</figcaption>
-            </figure>
-          ))}
-        </div>
-      ) : (
-        <p className={styles.note} role="status">Your camera is off. Other room cameras appear here when members enable them.</p>
-      )}
+      <RoomCameraPreviews
+        cameraEnabled={camera.cameraEnabled}
+        localTrack={camera.localCameraTrack}
+        remoteTracks={remoteCameraTracks}
+      />
     </section>
   );
 }

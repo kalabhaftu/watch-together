@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import styles from './room-camera-quality-controls.module.css';
 import { roomCameraQualityModes, type RoomCameraQualityMode, type RoomCameraQualityProfile } from './room-camera-quality-policy';
 
@@ -13,11 +14,12 @@ type Props = {
 };
 
 export function RoomCameraQualityControls({ mode, profile, applying, error, disabled, onModeChange }: Props) {
+  const id = useId();
   return (
     <div className={styles.controls}>
-      <label className={styles.label} htmlFor="room-camera-quality">Camera quality</label>
+      <label className={styles.label} htmlFor={id}>Camera quality</label>
       <select
-        id="room-camera-quality"
+        id={id}
         className={styles.select}
         value={mode}
         onChange={(event) => onModeChange(event.target.value as RoomCameraQualityMode)}
