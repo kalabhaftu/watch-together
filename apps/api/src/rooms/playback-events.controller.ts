@@ -41,7 +41,7 @@ export class PlaybackEventsController {
     const user = await this.auth.currentUser(sessionToken);
 
     let bootstrapping = true;
-    const pending = new Map<RoomStreamEvent['event'], RoomStreamEvent>();
+    const pending = new Map<string, RoomStreamEvent>();
     let closed = false;
     let heartbeat: NodeJS.Timeout | undefined;
     let membershipCheck: NodeJS.Timeout | undefined;
@@ -70,17 +70,23 @@ export class PlaybackEventsController {
       const frame = `${sequence === undefined ? '' : `id: ${sequence}\n`}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
       if (!response.raw.write(frame)) cleanup();
     };
+    const writeStreamEvent = (event: RoomStreamEvent) => {
+      if (event.event === 'typing' && event.excludedUserIds.has(user.id)) return;
+      writeEvent(event.event, event.data, event.sequence);
+    };
 
     const subscription = this.eventHub.subscribe(
       validRoomId,
       user.id,
       (event) => {
+        if (event.event === 'typing' && event.excludedUserIds.has(user.id)) return;
         if (bootstrapping) {
-          const previous = pending.get(event.event);
-          if (!previous || event.revision > previous.revision) pending.set(event.event, event);
+          const key = event.event === 'typing' ? `typing:${event.data.userId}` : event.event;
+          const previous = pending.get(key);
+          if (!previous || event.revision > previous.revision) pending.set(key, event);
           return;
         }
-        writeEvent(event.event, event.data, event.sequence);
+        writeStreamEvent(event);
       },
       () => {
         revoked = true;
@@ -148,6 +154,8 @@ export class PlaybackEventsController {
       } else if (event.event === 'messages') {
         // Chat is durable in the message API; this event only prompts clients to fetch the delta.
         writeEvent(event.event, event.data, event.sequence);
+      } else if (event.event === 'typing') {
+        writeStreamEvent(event);
       }
     }
     if (closed) return;

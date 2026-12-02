@@ -21,6 +21,7 @@ export type RoomRouteKind =
   | 'chat-list'
   | 'activity-list'
   | 'chat-send'
+  | 'chat-typing'
   | 'message-reactions-list'
   | 'message-reaction-update'
   | 'playback'
@@ -134,6 +135,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   }
   if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
+    if (segments[1] === 'chat' && segments[2] === 'typing' && method === 'POST') {
+      return { path: `/rooms/${roomId}/chat/typing`, kind: 'chat-typing', roomId };
+    }
     if (segments[1] === 'playback' && segments[2] === 'command' && method === 'POST') {
       return { path: `/rooms/${roomId}/playback/command`, kind: 'playback-command', roomId };
     }

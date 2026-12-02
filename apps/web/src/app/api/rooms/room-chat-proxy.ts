@@ -2,7 +2,9 @@ import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResul
 import {
   MAX_ROOM_MESSAGE_LENGTH,
   readRoomMessageCreateRequest,
+  readRoomTypingRequest,
   type RoomMessageCreateRequest,
+  type RoomTypingRequest,
 } from '../../../../../../packages/contracts/room-messages';
 
 export type ChatPagination = { limit: number; cursor: string | null; after: string | null };
@@ -44,6 +46,13 @@ export function parseChatSendBody(value: Record<string, unknown>): ProxyValidati
     return { ok: false, message: 'Message must contain 1 to 2,000 characters.' };
   }
   return { ok: true, value: request };
+}
+
+export function parseChatTypingBody(value: Record<string, unknown>): ProxyValidationResult<RoomTypingRequest> {
+  const request = readRoomTypingRequest(value);
+  return request
+    ? { ok: true, value: request }
+    : { ok: false, message: 'Typing status must be a boolean.' };
 }
 
 function readMessage(value: unknown, expectedRoomId: string): RoomChatMessage | null {

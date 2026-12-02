@@ -13,6 +13,7 @@ export function useRoomChatLiveUpdates({
   accessRevoked,
   markAccessRevoked,
   handleReactionEvent,
+  handleTypingEvent,
 }: {
   roomId: string;
   refresh(initial?: boolean): Promise<void>;
@@ -20,6 +21,7 @@ export function useRoomChatLiveUpdates({
   accessRevoked: boolean;
   markAccessRevoked(): void;
   handleReactionEvent(): void;
+  handleTypingEvent(value: unknown): void;
 }) {
   const [streamState, setStreamState] = useState<StreamState>('connecting');
 
@@ -87,6 +89,16 @@ export function useRoomChatLiveUpdates({
         if (disposed || source !== stream) return;
         handleReactionEvent();
       });
+      stream.addEventListener('typing', (event) => {
+        if (disposed || source !== stream) return;
+        const data = (event as MessageEvent<string>).data;
+        if (typeof data !== 'string' || data.length > 512) return;
+        try {
+          handleTypingEvent(JSON.parse(data) as unknown);
+        } catch {
+          // Ignore malformed transient events; typing state expires locally.
+        }
+      });
       stream.addEventListener('access-revoked', () => {
         if (disposed || source !== stream) return;
         markAccessRevoked();
@@ -116,7 +128,7 @@ export function useRoomChatLiveUpdates({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       closeStream();
     };
-  }, [accessRevoked, handleReactionEvent, markAccessRevoked, refresh, roomId, signedOut]);
+  }, [accessRevoked, handleReactionEvent, handleTypingEvent, markAccessRevoked, refresh, roomId, signedOut]);
 
   return streamState;
 }

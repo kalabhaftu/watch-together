@@ -18,6 +18,7 @@
 .chat-compose textarea:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
 .chat-compose textarea:disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }
 .chat-mention-hint { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; }
+.chat-typing-indicator { margin: -3px 0; color: var(--watch-color-text-muted); font-size: 9px; }
 .chat-compose-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .chat-compose-footer .button-primary { min-height: 38px; }
 .chat-pending { display: grid; gap: 7px; padding: 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); }

@@ -7,7 +7,8 @@ import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../p
 import { RoomMessageReactions } from './room-message-reactions';
 import { RoomPendingMessages } from '../room-pending-messages';
 import type { RoomMessageOutboxItem } from '../room-message-outbox';
-import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
+import { MAX_ROOM_MESSAGE_LENGTH, type RoomTypingEvent } from '../../../../../../packages/contracts/room-messages';
+import { RoomTypingIndicator } from './room-typing-indicator';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
@@ -29,6 +30,7 @@ type ChatPanelViewProps = {
   accessRevoked: boolean;
   connected: boolean;
   streamState: ChatStreamState;
+  typingUsers: readonly RoomTypingEvent[];
   scrollRef: RefObject<HTMLDivElement | null>;
   pendingMessages: readonly RoomMessageOutboxItem[];
   pendingMessageIds: ReadonlySet<string>;
@@ -36,6 +38,7 @@ type ChatPanelViewProps = {
   onScroll(): void;
   onJumpToLatest(): void;
   onDraftChange(event: ChangeEvent<HTMLTextAreaElement>): void;
+  onDraftBlur(): void;
   onSendMessage(event: FormEvent<HTMLFormElement>): void | Promise<void>;
   onRetryPending(clientMessageId: string): void | Promise<void>;
   onRemovePending(clientMessageId: string): void | Promise<void>;
@@ -74,6 +77,7 @@ export function ChatPanelView({
   accessRevoked,
   connected,
   streamState,
+  typingUsers,
   scrollRef,
   pendingMessages,
   pendingMessageIds,
@@ -81,6 +85,7 @@ export function ChatPanelView({
   onScroll,
   onJumpToLatest,
   onDraftChange,
+  onDraftBlur,
   onSendMessage,
   onRetryPending,
   onRemovePending,
@@ -149,12 +154,15 @@ export function ChatPanelView({
 
       <RoomPendingMessages items={pendingMessages} sendingIds={pendingMessageIds} onRetry={onRetryPending} onRemove={onRemovePending} />
 
+      <RoomTypingIndicator users={typingUsers} />
+
       <form className="chat-compose" onSubmit={onSendMessage}>
         <label className="visually-hidden" htmlFor="roomChatDraft">Write a message</label>
         <textarea
           id="roomChatDraft"
           value={draft}
           onChange={onDraftChange}
+          onBlur={onDraftBlur}
           placeholder="Message the room…"
           rows={2}
           maxLength={4_000}

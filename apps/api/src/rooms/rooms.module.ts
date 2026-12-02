@@ -26,6 +26,8 @@ import { RoomReactionsController } from './room-reactions.controller.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomInvitationsService } from './room-invitations.service.js';
 import { RoomMessagesService } from './room-messages.service.js';
+import { RoomTypingController } from './room-typing.controller.js';
+import { RoomTypingService } from './room-typing.service.js';
 import { RoomReactionsService } from './room-reactions.service.js';
 import { RoomMembersController } from './room-members.controller.js';
 import { RoomMembersService } from './room-members.service.js';
@@ -50,6 +52,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomLinksController,
     RoomInviteManagementController,
     RoomMessagesController,
+    RoomTypingController,
     RoomReactionsController,
     RoomMembersController,
     RoomLockController,
@@ -78,6 +81,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomFavoritesService,
     RoomMessagesService,
     RoomMessageReadService,
+    RoomTypingService,
     RoomReactionsService,
     RoomMembersService,
     RoomLockService,

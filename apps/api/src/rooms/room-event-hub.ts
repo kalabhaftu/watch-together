@@ -1,12 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
+import type { RoomTypingEvent } from '../../../../packages/contracts/room-messages.js';
 import type { PlaybackSnapshot, QueueState } from './playback.service.js';
 
 export type RoomStreamEvent =
   | { event: 'snapshot'; sequence: number; revision: number; data: { playback: PlaybackSnapshot; serverTime: Date } }
   | { event: 'queue'; sequence: number; revision: number; data: QueueState }
   | { event: 'messages'; sequence: number; revision: number; data: { latestMessageSequence: number } }
-  | { event: 'message-reactions'; sequence: number; revision: number; data: { revision: number } };
+  | { event: 'message-reactions'; sequence: number; revision: number; data: { revision: number } }
+  | {
+    event: 'typing';
+    sequence: number;
+    revision: number;
+    data: RoomTypingEvent;
+    excludedUserIds: ReadonlySet<string>;
+  };
 
 type RoomStream = {
   events: Subject<RoomStreamEvent>;
@@ -16,6 +24,7 @@ type RoomStream = {
   latestQueueRevision: number;
   latestMessageSequence: number;
   latestMessageReactionRevision: number;
+  latestTypingRevision: number;
 };
 
 const MAX_TOTAL_STREAMS = 500;
@@ -54,6 +63,7 @@ export class RoomEventHub {
         latestQueueRevision: 0,
         latestMessageSequence: 0,
         latestMessageReactionRevision: 0,
+        latestTypingRevision: 0,
       };
       this.streams.set(roomId, stream);
     }
@@ -147,6 +157,20 @@ export class RoomEventHub {
       sequence: ++stream.sequence,
       revision,
       data: { revision },
+    });
+  }
+
+  /** Publishes transient room typing state without storing message drafts or relationships. */
+  publishTyping(roomId: string, data: RoomTypingEvent, excludedUserIds: ReadonlySet<string>): void {
+    const stream = this.streams.get(roomId);
+    if (!stream) return;
+    const revision = ++stream.latestTypingRevision;
+    stream.events.next({
+      event: 'typing',
+      sequence: ++stream.sequence,
+      revision,
+      data,
+      excludedUserIds,
     });
   }
 }

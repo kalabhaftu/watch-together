@@ -88,12 +88,16 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
   if (route.kind === 'favorite-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'message-reaction-update' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'chat-typing' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'livekit-token' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'favorite-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room favorite routes do not accept query parameters.' }, 400);
   }
   if (route.kind === 'message-reaction-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Message reaction routes do not accept query parameters.' }, 400);
+  }
+  if (route.kind === 'chat-typing' && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Typing routes do not accept query parameters.' }, 400);
   }
   let reactionMessageIds: string[] | undefined;
   if (route.kind === 'message-reactions-list') {
@@ -209,6 +213,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
 
   if (
     (route.kind === 'leave' && upstream.status === 204) ||
+    (route.kind === 'chat-typing' && upstream.status === 204) ||
     (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status)) ||
     (route.kind === 'invite-revoke' && isRoomInviteRevocationSuccess(upstream.status))
   ) {

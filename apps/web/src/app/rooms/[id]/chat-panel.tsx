@@ -6,6 +6,7 @@ import { useRoomMessageReactions } from './use-room-message-reactions';
 import { useRoomChatHistory } from './use-room-chat-history';
 import { useRoomChatLiveUpdates } from './use-room-chat-live-updates';
 import { useRoomChatSend } from './use-room-chat-send';
+import { useRoomChatTyping } from './use-room-chat-typing';
 import { useRoomChatMessageOutbox } from '../use-room-chat-message-outbox';
 
 export function ChatPanel({ roomId }: { roomId: string }) {
@@ -16,18 +17,21 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     messageIds,
     enabled: !history.signedOut && !history.accessRevoked,
   });
-  const streamState = useRoomChatLiveUpdates({
-    roomId,
-    refresh: history.refresh,
-    signedOut: history.signedOut,
-    accessRevoked: history.accessRevoked,
-    markAccessRevoked: history.markAccessRevoked,
-    handleReactionEvent: reactions.handleReactionEvent,
-  });
   const outbox = useRoomChatMessageOutbox({
     roomId,
     onMessageCreated: history.addSentMessage,
     refresh: history.refresh,
+  });
+  const typingDisabled = history.signedOut || outbox.signedOut || history.accessRevoked;
+  const typing = useRoomChatTyping({ roomId, disabled: typingDisabled });
+  const streamState = useRoomChatLiveUpdates({
+    roomId,
+    refresh: history.refresh,
+    signedOut: history.signedOut || outbox.signedOut,
+    accessRevoked: history.accessRevoked,
+    markAccessRevoked: history.markAccessRevoked,
+    handleReactionEvent: reactions.handleReactionEvent,
+    handleTypingEvent: typing.handleTypingEvent,
   });
   const composer = useRoomChatSend({
     disabled: history.signedOut || outbox.signedOut || history.accessRevoked,
@@ -35,6 +39,16 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     onRequestError: history.handleRequestError,
     onClearMessage: () => history.setMessage(''),
   });
+  function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
+    const value = event.currentTarget.value;
+    composer.onDraftChange(event);
+    typing.handleDraftChange(value);
+  }
+
+  function onSendMessage(event: Parameters<typeof composer.sendMessage>[0]) {
+    typing.stopTyping();
+    return composer.sendMessage(event);
+  }
 
   return (
     <ChatPanelView
@@ -55,14 +69,16 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       accessRevoked={history.accessRevoked}
       connected={history.connected}
       streamState={streamState}
+      typingUsers={typing.typingUsers}
       scrollRef={history.scrollRef}
       onLoadOlder={() => void history.loadOlder()}
       pendingMessages={outbox.items}
       pendingMessageIds={outbox.sendingIds}
       onScroll={history.onScroll}
       onJumpToLatest={history.jumpToLatest}
-      onDraftChange={composer.onDraftChange}
-      onSendMessage={composer.sendMessage}
+      onDraftChange={onDraftChange}
+      onDraftBlur={typing.stopTyping}
+      onSendMessage={onSendMessage}
       onRetryPending={outbox.retry}
       onRemovePending={outbox.remove}
       onRetry={() => void history.refresh()}

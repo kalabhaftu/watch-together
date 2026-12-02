@@ -6,10 +6,41 @@ export type RoomMessageCreateRequest = {
   expectedAccountId?: string;
 };
 
+export type RoomTypingRequest = { isTyping: boolean };
+
+export type RoomTypingEvent = {
+  userId: string;
+  username: string;
+  displayName: string;
+  isTyping: boolean;
+};
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
+  return Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+
+export function readRoomTypingRequest(value: unknown): RoomTypingRequest | null {
+  return isRecord(value) && hasExactKeys(value, ['isTyping']) && typeof value.isTyping === 'boolean'
+    ? { isTyping: value.isTyping }
+    : null;
+}
+
+export function readRoomTypingEvent(value: unknown): RoomTypingEvent | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['userId', 'username', 'displayName', 'isTyping'])) return null;
+  const { userId, username, displayName, isTyping } = value;
+  return typeof userId === 'string' && UUID_PATTERN.test(userId) &&
+    typeof username === 'string' && USERNAME_PATTERN.test(username) &&
+    typeof displayName === 'string' && displayName.trim().length > 0 && Array.from(displayName).length <= 50 &&
+    typeof isTyping === 'boolean'
+    ? { userId, username, displayName, isTyping }
+    : null;
 }
 
 export function isRoomMessageClientId(value: unknown): value is string {
