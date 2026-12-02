@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LocalVideoTrack, VideoCaptureOptions } from 'livekit-client';
-import { roomCameraQualityProfile, type RoomCameraQualityMode } from './room-camera-quality-policy';
+import type { LocalVideoTrack, Room, VideoCaptureOptions } from 'livekit-client';
+import { roomCameraQualityModeForAccount, roomCameraQualityProfile, type RoomCameraQualityMode } from './room-camera-quality-policy';
 import { useBrowserNetworkEstimate } from '../use-browser-network-estimate';
+import type { DataSaverMode } from '../../../auth-client';
 import type { RoomCameraOperationRunner } from './use-room-camera-operations';
 
 const AUTOMATIC_PROFILE_SETTLE_MS = 4_000;
@@ -12,10 +13,13 @@ export function useRoomCameraQuality(
   track: LocalVideoTrack | null,
   turnCameraOff: () => Promise<boolean | undefined>,
   activeDeviceId: string,
+  accountQualityMode: DataSaverMode,
+  room: Room,
   runOperation: RoomCameraOperationRunner,
 ) {
   const estimate = useBrowserNetworkEstimate();
-  const [mode, setMode] = useState<RoomCameraQualityMode>('automatic');
+  const [mode, setMode] = useState<RoomCameraQualityMode>(() => roomCameraQualityModeForAccount(accountQualityMode));
+  const [usingAccountDefault, setUsingAccountDefault] = useState(true);
   const desiredProfile = roomCameraQualityProfile(mode, estimate);
   const [profile, setProfile] = useState(desiredProfile);
   const [applying, setApplying] = useState(false);
@@ -46,6 +50,14 @@ export function useRoomCameraQuality(
     const timeout = window.setTimeout(() => setProfile(desiredProfile), delay);
     return () => window.clearTimeout(timeout);
   }, [desiredProfile, mode, profile.key]);
+
+  useEffect(() => {
+    setUsingAccountDefault(true);
+  }, [room]);
+
+  useEffect(() => {
+    if (usingAccountDefault) setMode(roomCameraQualityModeForAccount(accountQualityMode));
+  }, [accountQualityMode, usingAccountDefault]);
 
   useEffect(() => {
     if (!track) return;
@@ -99,6 +111,7 @@ export function useRoomCameraQuality(
 
   const changeMode = useCallback((nextMode: RoomCameraQualityMode) => {
     setError('');
+    setUsingAccountDefault(false);
     setMode(nextMode);
   }, []);
 
@@ -117,6 +130,7 @@ export function useRoomCameraQuality(
 
   return {
     mode,
+    usingAccountDefault,
     changeMode,
     profile,
     captureOptions,

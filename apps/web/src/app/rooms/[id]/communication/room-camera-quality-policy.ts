@@ -1,5 +1,6 @@
 import { VideoPresets } from 'livekit-client';
 import type { NetworkQualitySnapshot } from '../use-browser-network-estimate';
+import type { DataSaverMode } from '../../../auth-client';
 
 export type RoomCameraQualityMode = 'automatic' | 'data-saver' | 'standard' | 'high';
 
@@ -9,6 +10,13 @@ export type RoomCameraQualityProfile = {
   maxHeight: number;
   resolution: (typeof VideoPresets)[keyof typeof VideoPresets]['resolution'];
 };
+
+export function roomCameraQualityModeForAccount(mode: DataSaverMode): RoomCameraQualityMode {
+  if (mode === 'high') return 'high';
+  if (mode === 'balanced') return 'standard';
+  if (mode === 'data-saver' || mode === 'extreme') return 'data-saver';
+  return 'automatic';
+}
 
 const profiles = {
   '180p': { key: '180p', label: '180p', maxHeight: 180, resolution: VideoPresets.h180.resolution },

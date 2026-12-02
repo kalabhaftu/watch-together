@@ -5,13 +5,13 @@ import { AuthRequestError, authRequest, readAccountSettings, type DataSaverMode 
 
 const dataSaverOptions: { mode: DataSaverMode; label: string }[] = [
   { mode: 'auto', label: 'Automatic' },
-  { mode: 'high', label: 'High quality · highest rendition' },
-  { mode: 'balanced', label: 'Balanced · target 720p' },
-  { mode: 'data-saver', label: 'Data Saver · target 480p' },
-  { mode: 'extreme', label: 'Extreme Data Saver · target 240p' },
+  { mode: 'high', label: 'High quality' },
+  { mode: 'balanced', label: 'Balanced' },
+  { mode: 'data-saver', label: 'Data Saver' },
+  { mode: 'extreme', label: 'Extreme Data Saver' },
 ];
 
-export function AccountPlaybackSettings({
+export function AccountMediaQualitySettings({
   initialMode,
   onSessionExpired,
 }: {
@@ -33,7 +33,7 @@ export function AccountPlaybackSettings({
       const settings = readAccountSettings(result);
       if (!settings) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       setDataSaverMode(settings.dataSaverMode);
-      setMessage('Playback quality preference updated.');
+      setMessage('Media quality preference updated.');
     } catch (error) {
       setDataSaverMode(previousMode);
       if (error instanceof AuthRequestError && error.status === 401) {
@@ -48,7 +48,7 @@ export function AccountPlaybackSettings({
 
   return (
     <section className="account-edit-form" aria-labelledby="data-saver-title">
-      <h3 id="data-saver-title">Playback data use</h3>
+      <h3 id="data-saver-title">Media data use</h3>
       <div className="form-field">
         <label htmlFor="dataSaverMode">Default video quality</label>
         <select
@@ -60,10 +60,10 @@ export function AccountPlaybackSettings({
         >
           {dataSaverOptions.map(({ mode, label }) => <option key={mode} value={mode}>{label}</option>)}
         </select>
-        <span className="field-hint">This account preference is applied to HLS.js streams and can be overridden per stream. High quality uses the highest rendition and may buffer on slow links. Native-HLS browsers manage quality themselves; target modes use the closest available rendition.</span>
+        <span className="field-hint">This account preference sets the default for HLS playback and new camera or screen-share captures. Local camera and screen-share choices can override it for the room. HLS targets use the closest available rendition; native-HLS browsers manage quality themselves.</span>
       </div>
       {message ? (
-        <p className={message === 'Playback quality preference updated.' ? 'form-message' : 'form-message form-message-error'} role={message === 'Playback quality preference updated.' ? 'status' : 'alert'}>
+        <p className={message === 'Media quality preference updated.' ? 'form-message' : 'form-message form-message-error'} role={message === 'Media quality preference updated.' ? 'status' : 'alert'}>
           {message}
         </p>
       ) : null}

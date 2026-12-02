@@ -5,7 +5,7 @@ import { authRequest, readAccountSettings, type DataSaverMode } from '../../auth
 
 const SETTINGS_WAIT_MS = 1_200;
 
-export function usePlaybackQualityPreference(enabled: boolean): {
+export function useAccountDataSaverPreference(enabled: boolean): {
   mode: DataSaverMode;
   ready: boolean;
 } {

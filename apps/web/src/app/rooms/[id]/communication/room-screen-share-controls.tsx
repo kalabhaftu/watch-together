@@ -2,15 +2,44 @@
 
 import { useEffect, useState } from 'react';
 import type { Room } from 'livekit-client';
+import type { DataSaverMode } from '../../../auth-client';
 import styles from './room-screen-share-controls.module.css';
 import { RoomVideoTrack } from './room-video-track';
+import { RoomScreenShareQualityControls } from './room-screen-share-quality-controls';
+import {
+  roomScreenShareQualityModeForAccount,
+  roomScreenShareQualityProfile,
+  type RoomScreenShareQualityMode,
+} from './room-screen-share-quality-policy';
 import { useRoomScreenShare } from './use-room-screen-share';
+import { useBrowserNetworkEstimate } from '../use-browser-network-estimate';
 
-export function RoomScreenShareControls({ room }: { room: Room }) {
+export function RoomScreenShareControls({
+  room,
+  accountQualityMode,
+  accountQualityReady,
+}: {
+  room: Room;
+  accountQualityMode: DataSaverMode;
+  accountQualityReady: boolean;
+}) {
   const screenShare = useRoomScreenShare(room);
+  const accountDefaultMode = roomScreenShareQualityModeForAccount(accountQualityMode);
   const [includeAudio, setIncludeAudio] = useState(false);
+  const [qualityMode, setQualityMode] = useState<RoomScreenShareQualityMode>(accountDefaultMode);
+  const [qualityModeOverridden, setQualityModeOverridden] = useState(false);
+  const estimate = useBrowserNetworkEstimate();
+  const selectedProfile = roomScreenShareQualityProfile(qualityMode, estimate);
+  const displayProfile = screenShare.captureProfile ?? selectedProfile;
 
-  useEffect(() => setIncludeAudio(false), [room]);
+  useEffect(() => {
+    setIncludeAudio(false);
+    setQualityModeOverridden(false);
+  }, [room]);
+
+  useEffect(() => {
+    if (!qualityModeOverridden) setQualityMode(accountDefaultMode);
+  }, [accountDefaultMode, qualityModeOverridden]);
 
   return (
     <section className={styles.section} aria-label="Room screen sharing">
@@ -25,12 +54,26 @@ export function RoomScreenShareControls({ room }: { room: Room }) {
           <button
             className="button-secondary"
             type="button"
-            onClick={() => void screenShare.startPreview(includeAudio)}
+            onClick={() => void screenShare.startPreview(includeAudio, selectedProfile)}
+            disabled={!accountQualityReady}
           >
-            Choose screen
+            {accountQualityReady ? 'Choose screen' : 'Loading quality default…'}
           </button>
         ) : null}
       </div>
+
+      <RoomScreenShareQualityControls
+        mode={displayProfile.mode}
+        profile={displayProfile}
+        settings={screenShare.previewTrack?.mediaStreamTrack.getSettings() ?? null}
+        usingAccountDefault={!qualityModeOverridden}
+        disabled={!accountQualityReady || screenShare.phase !== 'off'}
+        accountQualityReady={accountQualityReady}
+        onModeChange={(mode) => {
+          setQualityModeOverridden(true);
+          setQualityMode(mode);
+        }}
+      />
 
       {screenShare.phase === 'off' ? (
         <>

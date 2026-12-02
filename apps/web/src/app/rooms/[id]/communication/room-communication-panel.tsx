@@ -10,6 +10,7 @@ import { RoomParticipantVolumeControls } from './room-participant-volume-control
 import { RoomRemoteAudio } from './room-remote-audio';
 import { RoomNetworkQualityStatus } from './room-network-quality-status';
 import { RoomMicrophoneControls } from './room-microphone-controls';
+import { useAccountDataSaverPreference } from '../use-account-data-saver-preference';
 
 export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const audio = useRoomAudio(roomId);
@@ -17,6 +18,7 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const isActive = audio.state === 'connected' || audio.state === 'reconnecting';
   const isReconnecting = audio.state === 'reconnecting';
   const isJoining = audio.state === 'joining';
+  const accountQuality = useAccountDataSaverPreference(isActive);
   const statusText = audio.state === 'joining'
     ? 'Connecting to voice…'
     : audio.state === 'connected'
@@ -69,8 +71,20 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
       ) : null}
 
       {isActive && audio.room ? <RoomAudioDeviceControls room={audio.room} /> : null}
-      {isActive && audio.room ? <RoomCameraControls room={audio.room} /> : null}
-      {isActive && audio.room ? <RoomScreenShareControls room={audio.room} /> : null}
+      {isActive && audio.room ? (
+        <RoomCameraControls
+          room={audio.room}
+          accountQualityMode={accountQuality.mode}
+          accountQualityReady={accountQuality.ready}
+        />
+      ) : null}
+      {isActive && audio.room ? (
+        <RoomScreenShareControls
+          room={audio.room}
+          accountQualityMode={accountQuality.mode}
+          accountQualityReady={accountQuality.ready}
+        />
+      ) : null}
 
       {isJoining ? <p className={styles.permissionNote} role="status">After connecting, your browser will ask for microphone access. Allow it to speak; you can mute or leave at any time.</p> : null}
 

@@ -10,6 +10,7 @@ import {
 } from 'livekit-client';
 import { roomScreenShareErrorMessage, roomScreenShareStopErrorMessage } from './room-screen-share-errors';
 import { useRoomRemoteScreenShareTracks } from './use-room-remote-screen-share-tracks';
+import { roomScreenShareCaptureOptions, type RoomScreenShareQualityProfile } from './room-screen-share-quality-policy';
 export type { RoomRemoteScreenShareTrack } from './use-room-remote-screen-share-tracks';
 
 export type RoomScreenSharePhase = 'off' | 'requesting' | 'previewing' | 'publishing' | 'sharing';
@@ -27,6 +28,7 @@ function stopTracks(tracks: LocalTrack[]) {
 export function useRoomScreenShare(room: Room) {
   const [phase, setPhase] = useState<RoomScreenSharePhase>('off');
   const [previewTrack, setPreviewTrack] = useState<LocalVideoTrack | null>(null);
+  const [captureProfile, setCaptureProfile] = useState<RoomScreenShareQualityProfile | null>(null);
   const [audioRequested, setAudioRequested] = useState(false);
   const [hasScreenAudio, setHasScreenAudio] = useState(false);
   const remoteScreenTracks = useRoomRemoteScreenShareTracks(room);
@@ -35,6 +37,7 @@ export function useRoomScreenShare(room: Room) {
   const phaseRef = useRef<RoomScreenSharePhase>('off');
   const operationRef = useRef(0);
   const localTrackRef = useRef<LocalVideoTrack | null>(null);
+  const captureProfileRef = useRef<RoomScreenShareQualityProfile | null>(null);
   const localTracksRef = useRef<LocalTrack[]>([]);
   const publishedTracksRef = useRef<LocalTrack[]>([]);
   const endedListenersRef = useRef(new Map<LocalTrack, () => void>());
@@ -50,6 +53,7 @@ export function useRoomScreenShare(room: Room) {
     const localTracks = localTracksRef.current;
     const publishedTracks = publishedTracksRef.current;
     localTrackRef.current = null;
+    captureProfileRef.current = null;
     localTracksRef.current = [];
     publishedTracksRef.current = [];
     operationRef.current += 1;
@@ -62,6 +66,7 @@ export function useRoomScreenShare(room: Room) {
 
     if (mountedRef.current) {
       setPreviewTrack(null);
+      setCaptureProfile(null);
       setAudioRequested(false);
       setHasScreenAudio(false);
       setError('');
@@ -86,10 +91,15 @@ export function useRoomScreenShare(room: Room) {
     if (track) void stopCapture(track);
   }, [stopCapture]);
 
-  const startPreview = useCallback(async (includeAudio: boolean) => {
+  const startPreview = useCallback(async (
+    includeAudio: boolean,
+    profile: RoomScreenShareQualityProfile,
+  ) => {
     if (!mountedRef.current || phaseRef.current !== 'off') return;
 
     const operation = ++operationRef.current;
+    captureProfileRef.current = profile;
+    setCaptureProfile(profile);
     setError('');
     changePhase('requesting');
     let createdTracks: LocalTrack[] = [];
@@ -100,10 +110,9 @@ export function useRoomScreenShare(room: Room) {
       }
 
       // Keep this call directly on the click path: the browser requires user activation.
-      createdTracks = await room.localParticipant.createScreenTracks({
-        audio: includeAudio,
-        systemAudio: includeAudio ? 'include' : 'exclude',
-      });
+      createdTracks = await room.localParticipant.createScreenTracks(
+        roomScreenShareCaptureOptions(includeAudio, profile),
+      );
       const videoCandidate = createdTracks.find(
         (track) => track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare,
       );
@@ -151,6 +160,8 @@ export function useRoomScreenShare(room: Room) {
     } catch (cause) {
       stopTracks(createdTracks);
       if (mountedRef.current && operationRef.current === operation) {
+        captureProfileRef.current = null;
+        setCaptureProfile(null);
         changePhase('off');
         setError(roomScreenShareErrorMessage(cause));
       }
@@ -167,6 +178,11 @@ export function useRoomScreenShare(room: Room) {
     }
 
     const operation = ++operationRef.current;
+    const captureProfile = captureProfileRef.current;
+    if (!captureProfile) {
+      setError('Screen-share quality settings are unavailable. Choose a screen again.');
+      return;
+    }
     setError('');
     changePhase('publishing');
     try {
@@ -183,7 +199,10 @@ export function useRoomScreenShare(room: Room) {
             : null;
         if (!source) throw Object.assign(new Error('Invalid screen capture track'), { name: 'TrackInvalidError' });
 
-        await room.localParticipant.publishTrack(localTrack, { source });
+        const publishOptions = source === Track.Source.ScreenShare
+          ? { source, screenShareEncoding: captureProfile.screenShareEncoding }
+          : { source };
+        await room.localParticipant.publishTrack(localTrack, publishOptions);
         if (!mountedRef.current || localTrackRef.current !== track || operationRef.current !== operation) {
           try {
             await room.localParticipant.unpublishTrack(localTrack, false);
@@ -243,6 +262,8 @@ export function useRoomScreenShare(room: Room) {
       if (track) void stopCapture(track);
       else if (phaseRef.current === 'requesting') {
         operationRef.current += 1;
+        captureProfileRef.current = null;
+        setCaptureProfile(null);
         changePhase('off');
       }
     };
@@ -270,6 +291,7 @@ export function useRoomScreenShare(room: Room) {
   return {
     phase,
     previewTrack,
+    captureProfile,
     audioRequested,
     hasScreenAudio,
     remoteScreenTracks,

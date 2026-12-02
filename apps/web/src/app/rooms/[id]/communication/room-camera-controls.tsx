@@ -2,6 +2,7 @@
 
 import type { Room } from 'livekit-client';
 import { useRef } from 'react';
+import type { DataSaverMode } from '../../../auth-client';
 import styles from './room-camera-controls.module.css';
 import { RoomCameraDeviceControls } from './room-camera-device-controls';
 import { RoomCameraPreviews } from './room-camera-previews';
@@ -12,7 +13,15 @@ import { useRoomCameraQuality } from './use-room-camera-quality';
 import { RoomCameraQualityControls } from './room-camera-quality-controls';
 import { useRoomRemoteCameraTracks } from './use-room-remote-camera-tracks';
 
-export function RoomCameraControls({ room }: { room: Room }) {
+export function RoomCameraControls({
+  room,
+  accountQualityMode,
+  accountQualityReady,
+}: {
+  room: Room;
+  accountQualityMode: DataSaverMode;
+  accountQualityReady: boolean;
+}) {
   const operations = useRoomCameraOperations();
   const camera = useRoomCamera(room, operations.run);
   const devices = useRoomCameraDevices(
@@ -27,9 +36,13 @@ export function RoomCameraControls({ room }: { room: Room }) {
     camera.localCameraTrack,
     camera.turnCameraOff,
     devices.activeDeviceId,
+    accountQualityMode,
+    room,
     operations.run,
   );
   const controlsDisabled = operations.busy || camera.switchingCamera || devices.switching || quality.applying;
+  const cameraToggleDisabled = controlsDisabled || (!camera.cameraEnabled && !accountQualityReady);
+  const qualityDisabled = controlsDisabled || !accountQualityReady;
   const cameraTogglePendingRef = useRef(false);
 
   const toggleCamera = async () => {
@@ -59,16 +72,19 @@ export function RoomCameraControls({ room }: { room: Room }) {
           <p className={styles.description}>
             Your camera stays off until you turn it on. When enabled, your preview and video are shared with room members.
           </p>
+          {!accountQualityReady ? <p className={styles.description} role="status">Loading your account media quality default…</p> : null}
         </div>
         <button
           className="button-secondary"
           type="button"
           onClick={() => void toggleCamera()}
-          disabled={controlsDisabled}
+          disabled={cameraToggleDisabled}
           aria-pressed={camera.cameraEnabled}
-          aria-busy={controlsDisabled}
+          aria-busy={cameraToggleDisabled}
         >
-          {camera.switchingCamera
+          {!accountQualityReady && !camera.cameraEnabled
+            ? 'Loading quality default…'
+            : camera.switchingCamera
             ? (camera.cameraEnabled ? 'Turning camera off…' : 'Starting camera…')
             : operations.busy
               ? 'Updating camera…'
@@ -81,9 +97,10 @@ export function RoomCameraControls({ room }: { room: Room }) {
       <RoomCameraQualityControls
         mode={quality.mode}
         profile={quality.profile}
+        usingAccountDefault={quality.usingAccountDefault}
         applying={quality.applying}
         error={quality.error}
-        disabled={controlsDisabled}
+        disabled={qualityDisabled}
         onModeChange={quality.changeMode}
       />
 

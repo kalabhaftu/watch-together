@@ -7,13 +7,14 @@ import { roomCameraQualityModes, type RoomCameraQualityMode, type RoomCameraQual
 type Props = {
   mode: RoomCameraQualityMode;
   profile: RoomCameraQualityProfile;
+  usingAccountDefault: boolean;
   applying: boolean;
   error: string;
   disabled: boolean;
   onModeChange: (mode: RoomCameraQualityMode) => void;
 };
 
-export function RoomCameraQualityControls({ mode, profile, applying, error, disabled, onModeChange }: Props) {
+export function RoomCameraQualityControls({ mode, profile, usingAccountDefault, applying, error, disabled, onModeChange }: Props) {
   const id = useId();
   return (
     <div className={styles.controls}>
@@ -33,6 +34,7 @@ export function RoomCameraQualityControls({ mode, profile, applying, error, disa
         {applying
           ? 'Updating camera capture…'
           : `Camera capture requests up to ${profile.label}. Automatic mode uses an approximate browser download estimate as a proxy, not an upload measurement.`}
+        {usingAccountDefault ? ' This follows your account’s default media quality; changing it here overrides the default for this room.' : ''}
       </p>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
     </div>

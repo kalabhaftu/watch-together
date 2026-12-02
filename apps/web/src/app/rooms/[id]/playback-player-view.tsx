@@ -9,7 +9,7 @@ import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
 import { useLocalSubtitleTrack } from './use-local-subtitle-track';
 import { usePlaybackKeyboardShortcuts } from './use-playback-keyboard-shortcuts';
-import { usePlaybackQualityPreference } from './use-playback-quality-preference';
+import { useAccountDataSaverPreference } from './use-account-data-saver-preference';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -72,7 +72,7 @@ export function PlaybackPlayerView({
     ...(localSourceLoaded || cinemaMode ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
-  const accountQuality = usePlaybackQualityPreference(hlsMediaSource && localSourceLoaded);
+  const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
   const subtitleMediaKey = playback
     ? `${playback.currentQueueItemId ?? ''}|${playbackSourceKey(playback.source)}|${playback.source.kind === 'local-file' ? mediaUrl ?? '' : ''}`
     : null;
