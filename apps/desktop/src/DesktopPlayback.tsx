@@ -1,63 +1,42 @@
 import { DesktopPlaybackPlayer } from './DesktopPlaybackPlayer';
 import { DesktopPlaybackQueue } from './DesktopPlaybackQueue';
 import { DesktopPlaybackSourceForm } from './DesktopPlaybackSourceForm';
+import { DesktopLocalFileSourcePicker } from './DesktopLocalFileSourcePicker';
 import { useDesktopLocalMedia } from './useDesktopLocalMedia';
+import { useDesktopLocalFilePlayback } from './useDesktopLocalFilePlayback';
 import { useDesktopWatchHistoryRecording } from './useDesktopWatchHistoryRecording';
 import { useDesktopPlaybackController } from './useDesktopPlaybackController';
+import { useDesktopPlaybackActions } from './useDesktopPlaybackActions';
+import { useDesktopPlaybackSourceForm } from './useDesktopPlaybackSourceForm';
 import { useDesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
-import type { PlaybackCommand, PlaybackCommandFields } from './desktop-playback-contracts';
 
 export function DesktopPlayback({ roomId, role }: { roomId: string; role: string }) {
   const room = useDesktopPlaybackController({ roomId, role });
+  const localFile = useDesktopLocalFilePlayback(room.playback);
   const subtitleMediaKey = room.playback?.source.kind === 'url'
     ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.url}`
-    : null;
+    : room.playback?.source.kind === 'local-file' && localFile.objectUrl
+      ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.fingerprint.digestHex}|${localFile.objectUrl}`
+      : null;
   const subtitles = useDesktopLocalSubtitleTrack(subtitleMediaKey);
   const media = useDesktopLocalMedia({
     playback: room.playback,
+    localFileUrl: localFile.objectUrl,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
+  });
+  const actions = useDesktopPlaybackActions({ room, media });
+  const sourceForm = useDesktopPlaybackSourceForm({
+    onLoadSource: room.loadSource,
+    onAddToQueue: room.addQueueItem,
   });
   const playbackSourceUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : null;
   useDesktopWatchHistoryRecording({
     videoRef: media.videoRef,
-    enabled: media.localPlayerReady,
+    enabled: Boolean(playbackSourceUrl && media.localPlayerReady),
     sourceUrl: media.localPlayerReady ? playbackSourceUrl : null,
-    title: media.localPlayerReady ? room.playback?.title ?? null : null,
+    title: media.localPlayerReady && playbackSourceUrl ? room.playback?.title ?? null : null,
   });
-
-  async function sendRoomCommand(command: PlaybackCommand, fields: PlaybackCommandFields = {}) {
-    const result = await room.sendCommand(command, fields);
-    if (command === 'play' && result === 'failed') media.pauseLocalVideo();
-    return result;
-  }
-
-  async function onSharedPlay() {
-    if (media.localPlayerReady) media.playForSharedCommand();
-    await sendRoomCommand('play');
-  }
-
-  async function onSharedPause() {
-    media.pauseLocalVideo();
-    const current = room.getPlaybackSnapshot();
-    if (!current) return;
-    const position = media.videoRef.current?.currentTime ?? room.getExpectedPositionSeconds() ?? current.positionMs / 1_000;
-    const positionMs = Math.max(0, Math.min(604_800_000, Math.round(position * 1_000)));
-    const persisted = await room.sendCommand('seek', { positionMs });
-    if (persisted === 'success') await room.sendCommand('pause');
-  }
-
-  async function commitSeek() {
-    if (!room.playback || room.seekDraft === null) return;
-    const target = Math.max(0, Math.min(604_800_000, Math.round(room.seekDraft * 1_000)));
-    if (media.localPlayerReady) media.seekLocalVideo(target / 1_000);
-    await room.sendCommand('seek', { positionMs: target });
-  }
-
-  async function playNext() {
-    const result = await room.playNext();
-    if (result === 'failed') media.pauseLocalVideo();
-  }
 
   const canPlayNext = Boolean(room.queue && room.playback && room.queue.items[room.queue.items.findIndex((item) => item.id === room.playback?.currentQueueItemId) + 1]);
 
@@ -67,7 +46,7 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         <div>
           <p className="eyebrow">Shared playback</p>
           <h2 id="desktop-playback-title">Watch together</h2>
-          <p>Shared controls update this room. URL media loads on this device; desktop local-file playback is coming later.</p>
+          <p>Shared controls update this room. Each device loads media from its own URL or matching local video file.</p>
         </div>
         <div className={`desktop-playback-status is-${room.syncState}`} role="status" aria-live="polite">
           <span aria-hidden="true" />{room.syncState === 'loading' ? 'Connecting' : room.syncState === 'connected' ? 'Connected' : 'Reconnecting'}
@@ -80,6 +59,8 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         isOwner={room.isOwner}
         busy={room.busy}
         localPlayerReady={media.localPlayerReady}
+        mediaUrl={media.mediaUrl}
+        mediaSourceKey={media.mediaSourceKey}
         videoRef={media.videoRef}
         currentTime={media.currentTime}
         duration={media.duration}
@@ -91,11 +72,11 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         onLoadedMetadata={media.onLoadedMetadata}
         onVideoError={media.onVideoError}
         onEnded={() => {
-          if (room.playback && !room.playback.loop && room.isOwner && room.playback.currentQueueItemId) void playNext();
+          if (room.playback && !room.playback.loop && room.isOwner && room.playback.currentQueueItemId) void actions.playNext();
         }}
         onVolumeChange={media.setVolume}
         onSeekDraftChange={room.setSeekDraft}
-        onCommitSeek={() => void commitSeek()}
+        onCommitSeek={() => void actions.commitSeek()}
         subtitles={subtitles}
       />
 
@@ -103,7 +84,7 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         <div className="desktop-playback-controls">
           {room.isOwner ? (
             <>
-              <button className="primary-button" type="button" onClick={() => void (room.playback!.isPlaying ? onSharedPause() : onSharedPlay())} disabled={room.busy}>
+              <button className="primary-button" type="button" onClick={() => void (room.playback!.isPlaying ? actions.onSharedPause() : actions.onSharedPlay())} disabled={room.busy}>
                 {room.busy ? 'Updating…' : room.playback.isPlaying ? 'Pause room' : 'Play room'}
               </button>
               <label className="desktop-playback-rate">Speed
@@ -114,27 +95,44 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
               <label className="desktop-playback-loop"><input type="checkbox" checked={room.playback.loop} onChange={(event) => void room.sendCommand('loop', { loopValue: event.currentTarget.checked })} disabled={room.busy} /> Loop room media</label>
             </>
           ) : (
-            <p className="desktop-playback-member-note">The room owner controls shared playback. {room.playback.source.kind === 'local-file' ? 'Choose a matching local file; desktop local-file playback is coming later.' : 'You can load the URL and adjust volume on this device.'}</p>
+            <p className="desktop-playback-member-note">The room owner controls shared playback. {room.playback.source.kind === 'local-file' ? 'Choose the matching local video below to watch on this device.' : 'You can load the URL and adjust volume on this device.'}</p>
           )}
         </div>
       ) : null}
 
-      {room.actionError ? <p className="desktop-playback-error" role="alert">{room.actionError}</p> : null}
+      {room.actionError || sourceForm.validationError ? <p className="desktop-playback-error" role="alert">{room.actionError || sourceForm.validationError}</p> : null}
 
       {room.refreshError ? (
         <div className="desktop-playback-error-row" role="alert"><span>{room.refreshError}</span><button className="text-button" type="button" onClick={() => void room.refresh(true)}>Retry</button></div>
       ) : null}
 
+      <DesktopLocalFileSourcePicker
+        isOwner={room.isOwner}
+        busy={room.busy}
+        currentSource={room.playback?.source ?? null}
+        selectedSource={localFile.source}
+        fileName={localFile.fileName}
+        fingerprinting={localFile.fingerprinting}
+        error={localFile.error}
+        isMatchingFile={localFile.isMatchingFile}
+        onFileSelected={(file) => void localFile.selectFile(file)}
+        onClear={localFile.clear}
+        onShare={(source, title) => {
+          sourceForm.clearValidationError();
+          void actions.shareLocalFile(source, title);
+        }}
+      />
+
       {room.isOwner ? (
         <DesktopPlaybackSourceForm
           busy={room.busy}
           queue={room.queue}
-          sourceUrlInput={room.sourceUrlInput}
-          titleInput={room.titleInput}
-          onSourceUrlChange={room.setSourceUrlInput}
-          onTitleChange={room.setTitleInput}
-          onSubmit={room.submitSourceForm}
-          onAddToQueue={room.addQueueFromInput}
+          sourceUrlInput={sourceForm.sourceUrlInput}
+          titleInput={sourceForm.titleInput}
+          onSourceUrlChange={sourceForm.setSourceUrlInput}
+          onTitleChange={sourceForm.setTitleInput}
+          onSubmit={sourceForm.onSubmit}
+          onAddToQueue={sourceForm.onAddQueueItem}
         />
       ) : null}
 
@@ -145,7 +143,7 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
           isOwner={room.isOwner}
           busy={room.busy}
           canPlayNext={canPlayNext}
-          onPlayNext={() => void playNext()}
+          onPlayNext={() => void actions.playNext()}
           onRemoveItem={(itemId) => void room.removeQueueItem(itemId)}
         />
       ) : null}

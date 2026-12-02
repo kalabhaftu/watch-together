@@ -1,6 +1,7 @@
 const SMALL_FILE_SAMPLE_BYTES = 512 * 1_024;
 const EDGE_SAMPLE_BYTES = 128 * 1_024;
 
+/** Hashes a bounded sample so clients can match local copies without uploading file content. */
 export async function fingerprintLocalVideoFile(file: File): Promise<string> {
   if (!file.size) throw new Error('The selected file is empty.');
 

@@ -1,0 +1,37 @@
+import { invoke } from '@tauri-apps/api/core';
+import {
+  readPlaybackResponse,
+  readQueueItemResponse,
+  readRoomQueue,
+} from '../../../packages/contracts/room-playback';
+import type { PlaybackResponse, QueueState } from './desktop-playback-contracts';
+
+const ALLOW_INSECURE_LOCAL_MEDIA = import.meta.env.DEV;
+
+export async function loadDesktopPlaybackQueue(roomId: string): Promise<QueueState> {
+  const result = await invoke<unknown>('desktop_get_queue', { roomId });
+  const queue = readRoomQueue(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
+  if (!queue) throw new Error('The queue service returned an unexpected response.');
+  return queue;
+}
+
+export async function addDesktopPlaybackQueueItem(roomId: string, sourceUrl: string, title: string) {
+  const result = await invoke<unknown>('desktop_add_queue_item', { roomId, sourceUrl, title });
+  const parsed = readQueueItemResponse(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
+  if (!parsed) throw new Error('The queue service returned an unexpected response.');
+  return parsed;
+}
+
+export async function removeDesktopPlaybackQueueItem(roomId: string, itemId: string, expectedRevision: number): Promise<QueueState> {
+  const result = await invoke<unknown>('desktop_remove_queue_item', { roomId, itemId, expectedRevision });
+  const queue = readRoomQueue(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
+  if (!queue) throw new Error('The queue service returned an unexpected response.');
+  return queue;
+}
+
+export async function advanceDesktopPlaybackQueue(roomId: string, expectedRevision: number): Promise<PlaybackResponse> {
+  const result = await invoke<unknown>('desktop_next_queue_item', { roomId, expectedRevision });
+  const response = readPlaybackResponse(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
+  if (!response) throw new Error('The playback service returned an unexpected response.');
+  return response;
+}

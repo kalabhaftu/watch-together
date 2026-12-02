@@ -1,13 +1,18 @@
 import { invoke } from '@tauri-apps/api/core';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   PlaybackCommand,
   PlaybackCommandFields,
   PlaybackResponse,
   PlaybackSnapshot,
-  QueueItem,
   QueueState,
 } from './desktop-playback-contracts';
+import {
+  addDesktopPlaybackQueueItem,
+  advanceDesktopPlaybackQueue,
+  loadDesktopPlaybackQueue,
+  removeDesktopPlaybackQueueItem,
+} from './desktop-playback-queue-client';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,35 +24,6 @@ function readableError(error: unknown): string {
   return 'The playback service could not be reached. Try again.';
 }
 
-function validMediaUrl(value: string): string | null {
-  if (value.length > 2_048) return null;
-  try {
-    const url = new URL(value.trim());
-    if (url.username || url.password || !url.hostname) return null;
-    if (url.protocol === 'https:') return url.toString();
-    if (import.meta.env.DEV && url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
-      return url.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function inferTitle(sourceUrl: string): string {
-  try {
-    const url = new URL(sourceUrl);
-    const lastPart = url.pathname.split('/').filter(Boolean).at(-1);
-    if (lastPart) {
-      const decoded = decodeURIComponent(lastPart).replace(/\.[a-z0-9]{1,8}$/i, '').replace(/[-_]+/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '').trim();
-      if (decoded) return Array.from(decoded).slice(0, 120).join('');
-    }
-    return url.hostname;
-  } catch {
-    return 'Shared media';
-  }
-}
-
 export function useDesktopPlaybackController({ roomId, role }: { roomId: string; role: string }) {
   const playbackRef = useRef<PlaybackSnapshot | null>(null);
   const refreshInFlightRef = useRef(false);
@@ -55,8 +31,6 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
   const pollCountRef = useRef(0);
   const [playback, setPlayback] = useState<PlaybackSnapshot | null>(null);
   const [queue, setQueue] = useState<QueueState | null>(null);
-  const [sourceUrlInput, setSourceUrlInput] = useState('');
-  const [titleInput, setTitleInput] = useState('');
   const [syncState, setSyncState] = useState<'loading' | 'connected' | 'reconnecting'>('loading');
   const [refreshError, setRefreshError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -103,11 +77,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
   }, [acceptPlayback, roomId]);
 
   const loadQueue = useCallback(async () => {
-    const result = await invoke<QueueState>('desktop_get_queue', { roomId });
-    if (!result || !Array.isArray(result.items) || result.items.length > 100 || !Number.isSafeInteger(result.revision)) {
-      throw new Error('The queue service returned an unexpected response.');
-    }
-    setQueue(result);
+    setQueue(await loadDesktopPlaybackQueue(roomId));
   }, [roomId]);
 
   const refresh = useCallback(async (includeQueue = true, quiet = false) => {
@@ -183,49 +153,23 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     }
   }
 
-  function submitSourceForm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const sourceUrl = validMediaUrl(sourceUrlInput);
-    if (!sourceUrl) {
-      setActionError('Use a valid HTTPS media URL. Local HTTP URLs work only in development.');
-      return;
-    }
-    const title = titleInput.trim() || inferTitle(sourceUrl);
+  function loadSource(sourceUrl: string, title: string): Promise<PlaybackActionResult> {
     setActionError('');
-    void sendCommand('load', { source: { kind: 'url', url: sourceUrl }, title }).then((succeeded) => {
-      if (succeeded === 'success') {
-        setSourceUrlInput('');
-        setTitleInput('');
-      }
-    });
+    return sendCommand('load', { source: { kind: 'url', url: sourceUrl }, title });
   }
 
-  function addQueueFromInput() {
-    const sourceUrl = validMediaUrl(sourceUrlInput);
-    if (!sourceUrl) {
-      setActionError('Use a valid HTTPS media URL. Local HTTP URLs work only in development.');
-      return;
-    }
-    const title = titleInput.trim() || inferTitle(sourceUrl);
-    setActionError('');
-    void addQueueItem(sourceUrl, title);
-  }
-
-  async function addQueueItem(sourceUrl: string, title: string) {
-    if (!isOwner || busy) return;
+  async function addQueueItem(sourceUrl: string, title: string): Promise<boolean> {
+    if (!isOwner || busy) return false;
     setBusy(true);
     setActionError('');
     try {
-      const result = await invoke<{ item: QueueItem; revision: number }>('desktop_add_queue_item', { roomId, sourceUrl, title });
-      if (!result.item || result.item.roomId.toLowerCase() !== roomId.toLowerCase() || !Number.isSafeInteger(result.revision)) {
-        throw new Error('The queue service returned an unexpected response.');
-      }
-      setSourceUrlInput('');
-      setTitleInput('');
+      await addDesktopPlaybackQueueItem(roomId, sourceUrl, title);
       await loadQueue();
+      return true;
     } catch (error) {
       setActionError(readableError(error));
       void refresh(true, true);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -236,7 +180,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     setBusy(true);
     setActionError('');
     try {
-      const next = await invoke<QueueState>('desktop_remove_queue_item', { roomId, itemId, expectedRevision: queue.revision });
+      const next = await removeDesktopPlaybackQueueItem(roomId, itemId, queue.revision);
       setQueue(next);
       await loadPlayback();
     } catch (error) {
@@ -254,10 +198,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     setBusy(true);
     setActionError('');
     try {
-      const response = await invoke<PlaybackResponse>('desktop_next_queue_item', {
-        roomId,
-        expectedRevision: playback.revision,
-      });
+      const response = await advanceDesktopPlaybackQueue(roomId, playback.revision);
       acceptPlayback(response, Date.now(), Date.now());
       await loadQueue();
       return 'success';
@@ -278,10 +219,6 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     actionError,
     busy,
     isOwner,
-    sourceUrlInput,
-    setSourceUrlInput,
-    titleInput,
-    setTitleInput,
     seekDraft,
     setSeekDraft,
     getPlaybackSnapshot,
@@ -289,9 +226,9 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     getExpectedPositionSeconds,
     refresh,
     sendCommand,
-    submitSourceForm,
-    addQueueFromInput,
+    loadSource,
     removeQueueItem,
+    addQueueItem,
     playNext,
   };
 }

@@ -19,10 +19,12 @@ function synchronizedPosition(playback: PlaybackSnapshot, serverOffsetMs: number
 
 export function useDesktopLocalMedia({
   playback,
+  localFileUrl,
   getPlaybackSnapshot,
   getServerOffsetMs,
 }: {
   playback: PlaybackSnapshot | null;
+  localFileUrl: string | null;
   getPlaybackSnapshot(): PlaybackSnapshot | null;
   getServerOffsetMs(): number;
 }) {
@@ -33,7 +35,17 @@ export function useDesktopLocalMedia({
   const [duration, setDuration] = useState(0);
   const [localVolume, setLocalVolume] = useState(1);
   const playbackUrl = playback?.source.kind === 'url' ? playback.source.url : null;
-  const localPlayerReady = Boolean(playbackUrl && localSource === playbackUrl);
+  const mediaUrl = playbackUrl
+    ? (localSource === playbackUrl ? playbackUrl : null)
+    : playback?.source.kind === 'local-file'
+      ? localFileUrl
+      : null;
+  const mediaSourceKey = playback?.source.kind === 'url'
+    ? `url:${playback.source.url}`
+    : playback?.source.kind === 'local-file'
+      ? `local-file:${playback.source.fingerprint.digestHex}`
+      : null;
+  const localPlayerReady = Boolean(mediaUrl);
 
   useEffect(() => {
     if (!playback?.isPlaying || !localPlayerReady || document.visibilityState !== 'visible') return;
@@ -45,7 +57,7 @@ export function useDesktopLocalMedia({
       if (Math.abs(video.currentTime - target) > 1.8) video.currentTime = target;
     }, 2_000);
     return () => window.clearInterval(timer);
-  }, [getPlaybackSnapshot, getServerOffsetMs, playback?.isPlaying, localPlayerReady]);
+  }, [getPlaybackSnapshot, getServerOffsetMs, playback?.isPlaying, localPlayerReady, mediaUrl]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -55,7 +67,7 @@ export function useDesktopLocalMedia({
     const target = synchronizedPosition(playback, getServerOffsetMs(), Date.now(), video.duration);
     if (Math.abs(video.currentTime - target) > 1.8) video.currentTime = target;
     if (!playback.isPlaying) video.pause();
-  }, [getServerOffsetMs, playback, localPlayerReady]);
+  }, [getServerOffsetMs, playback, localPlayerReady, mediaUrl]);
 
   function loadOnThisDevice(sourceUrl: string) {
     setLocalMessage('');
@@ -103,6 +115,8 @@ export function useDesktopLocalMedia({
 
   return {
     videoRef,
+    mediaUrl,
+    mediaSourceKey,
     localPlayerReady,
     localMessage,
     currentTime,
@@ -113,7 +127,7 @@ export function useDesktopLocalMedia({
     playForSharedCommand,
     onTimeUpdate,
     onLoadedMetadata,
-    onVideoError: () => setLocalMessage('This source could not be played on this device. Check the link, codec support, and your access to the media.'),
+    onVideoError: () => setLocalMessage('This media could not be played on this device. Check the file or URL, codec support, and platform restrictions.'),
     setVolume,
     seekLocalVideo,
     pauseLocalVideo,

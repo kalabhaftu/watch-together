@@ -1,0 +1,143 @@
+import type { RefObject, SyntheticEvent } from 'react';
+import type { PlaybackSnapshot } from './desktop-playback-contracts';
+import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
+import { DesktopPlaybackTimeline } from './DesktopPlaybackTimeline';
+
+type DesktopPlaybackMediaSurfaceProps = {
+  playback: PlaybackSnapshot | null;
+  isOwner: boolean;
+  busy: boolean;
+  localPlayerReady: boolean;
+  mediaUrl: string | null;
+  mediaSourceKey: string | null;
+  videoRef: RefObject<HTMLVideoElement | null>;
+  currentTime: number;
+  duration: number;
+  seekDraft: number | null;
+  localVolume: number;
+  onLoadOnThisDevice(sourceUrl: string): void;
+  onLocalPlay(): void;
+  onTimeUpdate(event: SyntheticEvent<HTMLVideoElement>): void;
+  onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>): void;
+  onVideoError(): void;
+  onEnded(): void;
+  onVolumeChange(value: number): void;
+  onSeekDraftChange(value: number): void;
+  onCommitSeek(): void;
+  subtitles: DesktopLocalSubtitleTrack;
+};
+
+function hostLabel(sourceUrl: string): string {
+  try { return new URL(sourceUrl).hostname; }
+  catch { return 'Shared source'; }
+}
+
+export function DesktopPlaybackMediaSurface({
+  playback,
+  isOwner,
+  busy,
+  localPlayerReady,
+  mediaUrl,
+  mediaSourceKey,
+  videoRef,
+  currentTime,
+  duration,
+  seekDraft,
+  localVolume,
+  onLoadOnThisDevice,
+  onLocalPlay,
+  onTimeUpdate,
+  onLoadedMetadata,
+  onVideoError,
+  onEnded,
+  onVolumeChange,
+  onSeekDraftChange,
+  onCommitSeek,
+  subtitles,
+}: DesktopPlaybackMediaSurfaceProps) {
+  const hasLocalPlayer = localPlayerReady && mediaUrl !== null;
+  const video = playback && hasLocalPlayer && mediaUrl ? (
+    <video
+      key={`${mediaSourceKey ?? ''}:${mediaUrl}`}
+      ref={videoRef}
+      className="desktop-playback-video"
+      src={mediaUrl}
+      preload="metadata"
+      playsInline
+      aria-label={playback.title}
+      data-subtitle-size={subtitles.fontSize}
+      data-subtitle-appearance={subtitles.appearance}
+      onTimeUpdate={onTimeUpdate}
+      onLoadedMetadata={onLoadedMetadata}
+      onError={onVideoError}
+      onEnded={onEnded}
+    >
+      {subtitles.trackUrl ? (
+        <track
+          key={subtitles.trackUrl}
+          kind="subtitles"
+          src={subtitles.trackUrl}
+          srcLang="und"
+          label={subtitles.fileName || 'Subtitles'}
+          default={subtitles.enabled}
+          onLoad={(event) => subtitles.setTextTrack(event.currentTarget.track)}
+        />
+      ) : null}
+    </video>
+  ) : null;
+
+  return (
+    <div className="desktop-playback-player">
+      {playback ? (
+        <>
+          {video ?? (
+            <div className="desktop-playback-unloaded desktop-playback-empty">
+              <span className="playback-icon" aria-hidden="true">▶</span>
+              <div>
+                <strong>{playback.title}</strong>
+                <p>{playback.source.kind === 'url'
+                  ? `${hostLabel(playback.source.url)} · ${playback.isPlaying ? 'Playing in the room' : 'Paused in the room'}`
+                  : 'Choose a matching video file in the local playback panel below.'}</p>
+              </div>
+              {playback.source.kind === 'url' ? (
+                <button className="primary-button" type="button" onClick={() => onLoadOnThisDevice(playback.source.url)}>
+                  Load on this device
+                </button>
+              ) : null}
+            </div>
+          )}
+          {hasLocalPlayer ? (
+            <>
+              <div className="desktop-local-playback-controls">
+                {playback.isPlaying ? <button className="secondary-button" type="button" onClick={onLocalPlay}>Play here</button> : null}
+                <label className="desktop-local-volume">
+                  <span>Volume</span>
+                  <input aria-label="Local volume" type="range" min="0" max="1" step="0.05" value={localVolume} onChange={(event) => onVolumeChange(Number(event.currentTarget.value))} />
+                </label>
+              </div>
+              {duration > 0 ? (
+                <DesktopPlaybackTimeline
+                  isOwner={isOwner}
+                  busy={busy}
+                  currentTime={currentTime}
+                  duration={duration}
+                  seekDraft={seekDraft}
+                  onSeekDraftChange={onSeekDraftChange}
+                  onCommitSeek={onCommitSeek}
+                />
+              ) : null}
+            </>
+          ) : null}
+          <p className="desktop-media-note">{playback.source.kind === 'url'
+            ? 'Media loads directly from its shared URL on this device. Format and codec support depend on the source and device; protected content keeps its platform restrictions.'
+            : 'Each device reads its own matching local copy. Video bytes are never uploaded; the room synchronizes controls and the sampled fingerprint only.'}</p>
+        </>
+      ) : (
+        <div className="desktop-playback-unloaded desktop-playback-empty">
+          <span className="playback-icon" aria-hidden="true">▶</span>
+          <div><strong>No media loaded</strong><p>The room owner can share an HTTPS media URL or select a local video below.</p></div>
+        </div>
+      )}
+    </div>
+  );
+}

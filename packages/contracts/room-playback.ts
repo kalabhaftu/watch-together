@@ -1,8 +1,10 @@
+export const PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM = 'sha-256-sampled-v1' as const;
+
 export type PlaybackSource =
   | { kind: 'url'; url: string }
   | {
       kind: 'local-file';
-      fingerprint: { algorithm: 'sha-256-sampled-v1'; digestHex: string };
+      fingerprint: { algorithm: typeof PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM; digestHex: string };
     };
 
 export type PlaybackSnapshot = {
@@ -85,12 +87,12 @@ export function readPlaybackSource(value: unknown, allowInsecureLocalhost = fals
   if (value.kind !== 'local-file' || !hasExactKeys(value, ['kind', 'fingerprint']) || !isRecord(value.fingerprint)) return null;
   if (
     !hasExactKeys(value.fingerprint, ['algorithm', 'digestHex']) ||
-    value.fingerprint.algorithm !== 'sha-256-sampled-v1' ||
+    value.fingerprint.algorithm !== PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM ||
     typeof value.fingerprint.digestHex !== 'string' || !FINGERPRINT_PATTERN.test(value.fingerprint.digestHex)
   ) return null;
   return {
     kind: 'local-file',
-    fingerprint: { algorithm: 'sha-256-sampled-v1', digestHex: value.fingerprint.digestHex },
+    fingerprint: { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex: value.fingerprint.digestHex },
   };
 }
 

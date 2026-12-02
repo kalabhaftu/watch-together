@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { PlaybackSnapshot, PlaybackSource } from '../../playback-contracts';
-import { fingerprintLocalVideoFile } from './local-file-fingerprint';
+import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM } from '../../../../../../packages/contracts/room-playback';
+import { fingerprintLocalVideoFile } from '../../../../../../packages/contracts/local-file-fingerprint';
 
 type SelectedLocalFile = { file: File; source: PlaybackSource };
 
@@ -47,7 +48,7 @@ export function useLocalFilePlayback(playback: PlaybackSnapshot | null) {
       if (generation !== generationRef.current) return;
       setSelection({
         file,
-        source: { kind: 'local-file', fingerprint: { algorithm: 'sha-256-sampled-v1', digestHex } },
+        source: { kind: 'local-file', fingerprint: { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex } },
       });
     } catch (cause) {
       if (generation !== generationRef.current) return;
