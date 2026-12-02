@@ -67,7 +67,7 @@ export function FriendsPanel() {
     return (
       <div className="auth-result" role="status">
         <h2>Friends are unavailable</h2>
-        <p>{friends.message}</p>
+        <p>{friends.error}</p>
         <button className="button-secondary" type="button" onClick={() => void friends.loadFriends()}>Try again</button>
       </div>
     );
@@ -109,7 +109,7 @@ export function FriendsPanel() {
         onRefresh={() => void loadBlockedUsers()}
         onUnblock={(userId, targetUsername) => { void unblockUser(userId, targetUsername); }}
       />
-      <p className={styles.feedback} role="status" aria-live="polite">{friends.message}</p>
+      <p className={styles.feedback} role="status" aria-live="polite">{friends.message || friends.error}</p>
     </div>
   );
 }
