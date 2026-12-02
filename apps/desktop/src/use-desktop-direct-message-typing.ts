@@ -11,15 +11,15 @@ const TYPING_REFRESH_MS = 3_000;
 const TYPING_DISPLAY_MS = 6_000;
 const STREAM_RECONNECT_MS = 2_000;
 
-type DesktopTypingEnvelope = { conversationId?: unknown; event?: unknown };
-type DesktopTypingStreamEnvelope = { conversationId?: unknown };
+type DesktopTypingEnvelope = { conversationId?: unknown; streamId?: unknown; event?: unknown };
+type DesktopTypingStreamEnvelope = { conversationId?: unknown; streamId?: unknown };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function belongsToConversation(value: unknown, conversationId: string): boolean {
-  return isRecord(value) && value.conversationId === conversationId;
+function belongsToStream(value: unknown, conversationId: string, streamId: string | null): boolean {
+  return streamId !== null && isRecord(value) && value.conversationId === conversationId && value.streamId === streamId;
 }
 
 function isTerminalStreamError(value: unknown): boolean {
@@ -49,10 +49,10 @@ export function useDesktopDirectMessageTyping({
       .then(() => undefined, () => undefined);
   }, [conversationId]);
 
-  const callStreamCommand = useCallback((command: string, targetConversationId: string) => {
+  const callStreamCommand = useCallback((command: string, targetConversationId: string, streamId: string) => {
     const request = streamCommandQueueRef.current
       .catch(() => undefined)
-      .then(() => invoke(command, { conversationId: targetConversationId }))
+      .then(() => invoke(command, { conversationId: targetConversationId, streamId }))
       .then(() => undefined);
     streamCommandQueueRef.current = request;
     return request;
@@ -124,6 +124,7 @@ export function useDesktopDirectMessageTyping({
     let connecting = false;
     let reconnectWhenReady = false;
     let streamRequested = false;
+    let activeStreamId: string | null = null;
     let accessRevoked = false;
     let reconnectTimer: number | null = null;
     let unlisten: Array<() => void> = [];
@@ -137,10 +138,12 @@ export function useDesktopDirectMessageTyping({
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
       }
-      if (streamRequested) {
-        streamRequested = false;
-        void callStreamCommand('desktop_stop_direct_message_typing_stream', conversationId).catch(() => undefined);
+      const streamId = activeStreamId;
+      activeStreamId = null;
+      if (streamRequested && streamId) {
+        void callStreamCommand('desktop_stop_direct_message_typing_stream', conversationId, streamId).catch(() => undefined);
       }
+      streamRequested = false;
       removeListeners();
       clearTypingUser();
     };
@@ -164,38 +167,40 @@ export function useDesktopDirectMessageTyping({
       if (streamRequested) return;
       connecting = true;
       try {
-        const [stopTypingEvents, stopDisconnectEvents, stopRevokedEvents] = await Promise.all([
-          listen<DesktopTypingEnvelope>('desktop-direct-message-typing', (event) => {
-            if (!disposed && belongsToConversation(event.payload, conversationId)) {
-              handleTypingEvent(event.payload.event);
-            }
-          }),
-          listen<DesktopTypingStreamEnvelope>('desktop-direct-message-typing-disconnected', (event) => {
-            if (!disposed && belongsToConversation(event.payload, conversationId)) {
-              stopStream();
-              scheduleReconnect();
-            }
-          }),
-          listen<DesktopTypingStreamEnvelope>('desktop-direct-message-typing-revoked', (event) => {
-            if (!disposed && belongsToConversation(event.payload, conversationId)) {
-              accessRevoked = true;
-              stopStream();
-              stopTyping();
-            }
-          }),
-        ]);
+        const stopTypingEvents = await listen<DesktopTypingEnvelope>('desktop-direct-message-typing', (event) => {
+          if (!disposed && belongsToStream(event.payload, conversationId, activeStreamId)) {
+            handleTypingEvent(event.payload.event);
+          }
+        });
+        if (disposed) { stopTypingEvents(); return; }
+        unlisten.push(stopTypingEvents);
+        const stopDisconnectEvents = await listen<DesktopTypingStreamEnvelope>('desktop-direct-message-typing-disconnected', (event) => {
+          if (!disposed && belongsToStream(event.payload, conversationId, activeStreamId)) {
+            stopStream();
+            scheduleReconnect();
+          }
+        });
+        if (disposed) { stopDisconnectEvents(); return; }
+        unlisten.push(stopDisconnectEvents);
+        const stopRevokedEvents = await listen<DesktopTypingStreamEnvelope>('desktop-direct-message-typing-revoked', (event) => {
+          if (!disposed && belongsToStream(event.payload, conversationId, activeStreamId)) {
+            accessRevoked = true;
+            stopStream();
+            stopTyping();
+          }
+        });
+        if (disposed) { stopRevokedEvents(); return; }
+        unlisten.push(stopRevokedEvents);
         if (disposed || document.visibilityState !== 'visible') {
-          stopTypingEvents();
-          stopDisconnectEvents();
-          stopRevokedEvents();
+          removeListeners();
           return;
         }
-        unlisten = [stopTypingEvents, stopDisconnectEvents, stopRevokedEvents];
+        const streamId = crypto.randomUUID();
+        activeStreamId = streamId;
         streamRequested = true;
-        await callStreamCommand('desktop_start_direct_message_typing_stream', conversationId);
+        await callStreamCommand('desktop_start_direct_message_typing_stream', conversationId, streamId);
       } catch (error) {
-        removeListeners();
-        streamRequested = false;
+        stopStream();
         if (isTerminalStreamError(error)) {
           accessRevoked = true;
           stopTyping();

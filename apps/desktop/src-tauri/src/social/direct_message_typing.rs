@@ -1,26 +1,26 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, State};
 
+use crate::api_transport::{open_event_stream, ApiConfig};
 use crate::validation::validate_room_id;
-use crate::{
-    api_transport::open_event_stream, current_config, request_no_content, ApiError, DesktopApiState,
-};
+use crate::{current_config, request_no_content, ApiError, DesktopApiState};
 
 const MAX_SSE_PENDING_BYTES: usize = 4_096;
 const MAX_SSE_DATA_BYTES: usize = 512;
 
 #[derive(Default)]
 pub(crate) struct DirectMessageTypingRuntime {
-    current: Mutex<TypingStreamState>,
+    current: Arc<Mutex<TypingStreamState>>,
 }
 
 #[derive(Default)]
 struct TypingStreamState {
     generation: u64,
     conversation_id: Option<String>,
+    stream_id: Option<String>,
     task: Option<JoinHandle<()>>,
 }
 
@@ -43,29 +43,30 @@ pub(crate) async fn desktop_set_direct_message_typing(
 #[tauri::command(rename_all = "camelCase")]
 pub(crate) async fn desktop_start_direct_message_typing_stream(
     conversation_id: String,
+    stream_id: String,
     app: AppHandle,
     state: State<'_, DesktopApiState>,
     runtime: State<'_, DirectMessageTypingRuntime>,
 ) -> Result<(), ApiError> {
     validate_room_id(&conversation_id)?;
+    validate_room_id(&stream_id)?;
     let config = current_config(&state)?;
-    let generation = runtime.begin(&conversation_id);
+    let generation = runtime.begin(&conversation_id, &stream_id);
     let path = format!("direct-messages/conversations/{conversation_id}/events");
-    let response = match open_event_stream(&config, &path).await {
-        Ok(response) => response,
-        Err(error) => {
-            runtime.clear_if_current(&conversation_id, generation);
-            return Err(error);
-        }
-    };
-
-    if !runtime.is_current(&conversation_id, generation) {
-        return Ok(());
-    }
+    let current = Arc::clone(&runtime.current);
     runtime.set_task(
         &conversation_id,
+        &stream_id,
         generation,
-        tauri::async_runtime::spawn(run_typing_stream(response, conversation_id, app)),
+        tauri::async_runtime::spawn(run_typing_stream(
+            config,
+            path,
+            conversation_id,
+            stream_id,
+            generation,
+            app,
+            current,
+        )),
     );
     Ok(())
 }
@@ -73,15 +74,17 @@ pub(crate) async fn desktop_start_direct_message_typing_stream(
 #[tauri::command(rename_all = "camelCase")]
 pub(crate) fn desktop_stop_direct_message_typing_stream(
     conversation_id: String,
+    stream_id: String,
     runtime: State<'_, DirectMessageTypingRuntime>,
 ) -> Result<(), ApiError> {
     validate_room_id(&conversation_id)?;
-    runtime.stop(&conversation_id);
+    validate_room_id(&stream_id)?;
+    runtime.stop(&conversation_id, &stream_id);
     Ok(())
 }
 
 impl DirectMessageTypingRuntime {
-    fn begin(&self, conversation_id: &str) -> u64 {
+    fn begin(&self, conversation_id: &str, stream_id: &str) -> u64 {
         let mut state = self
             .current
             .lock()
@@ -91,24 +94,24 @@ impl DirectMessageTypingRuntime {
             task.abort();
         }
         state.conversation_id = Some(conversation_id.to_owned());
+        state.stream_id = Some(stream_id.to_owned());
         state.generation
     }
 
-    fn is_current(&self, conversation_id: &str, generation: u64) -> bool {
-        let state = self
-            .current
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        state.generation == generation && state.conversation_id.as_deref() == Some(conversation_id)
-    }
-
-    fn set_task(&self, conversation_id: &str, generation: u64, task: JoinHandle<()>) {
+    fn set_task(
+        &self,
+        conversation_id: &str,
+        stream_id: &str,
+        generation: u64,
+        task: JoinHandle<()>,
+    ) {
         let mut state = self
             .current
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         if state.generation == generation
             && state.conversation_id.as_deref() == Some(conversation_id)
+            && state.stream_id.as_deref() == Some(stream_id)
         {
             state.task = Some(task);
         } else {
@@ -116,39 +119,87 @@ impl DirectMessageTypingRuntime {
         }
     }
 
-    fn clear_if_current(&self, conversation_id: &str, generation: u64) {
-        let mut state = self
-            .current
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+    fn clear_if_current(
+        current: &Mutex<TypingStreamState>,
+        conversation_id: &str,
+        stream_id: &str,
+        generation: u64,
+    ) {
+        let mut state = current.lock().unwrap_or_else(|error| error.into_inner());
         if state.generation == generation
             && state.conversation_id.as_deref() == Some(conversation_id)
+            && state.stream_id.as_deref() == Some(stream_id)
         {
+            state.generation = state.generation.wrapping_add(1);
             state.conversation_id = None;
+            state.stream_id = None;
+            state.task = None;
         }
     }
 
-    fn stop(&self, conversation_id: &str) {
+    fn stop(&self, conversation_id: &str, stream_id: &str) {
         let mut state = self
             .current
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        if state.conversation_id.as_deref() != Some(conversation_id) {
+        if state.conversation_id.as_deref() != Some(conversation_id)
+            || state.stream_id.as_deref() != Some(stream_id)
+        {
             return;
         }
         state.generation = state.generation.wrapping_add(1);
         state.conversation_id = None;
+        state.stream_id = None;
         if let Some(task) = state.task.take() {
             task.abort();
         }
     }
 }
 
+fn is_current(
+    current: &Mutex<TypingStreamState>,
+    conversation_id: &str,
+    stream_id: &str,
+    generation: u64,
+) -> bool {
+    let state = current.lock().unwrap_or_else(|error| error.into_inner());
+    state.generation == generation
+        && state.conversation_id.as_deref() == Some(conversation_id)
+        && state.stream_id.as_deref() == Some(stream_id)
+}
+
 async fn run_typing_stream(
-    mut response: reqwest::Response,
+    config: ApiConfig,
+    path: String,
     conversation_id: String,
+    stream_id: String,
+    generation: u64,
     app: AppHandle,
+    current: Arc<Mutex<TypingStreamState>>,
 ) {
+    let mut response = match open_event_stream(&config, &path).await {
+        Ok(response) => response,
+        Err(error) => {
+            if is_current(&current, &conversation_id, &stream_id, generation) {
+                let event = if matches!(error.status, Some(401 | 403 | 404)) {
+                    "desktop-direct-message-typing-revoked"
+                } else {
+                    "desktop-direct-message-typing-disconnected"
+                };
+                let _ = app.emit(
+                    event,
+                    json!({ "conversationId": conversation_id, "streamId": stream_id }),
+                );
+            }
+            DirectMessageTypingRuntime::clear_if_current(
+                &current,
+                &conversation_id,
+                &stream_id,
+                generation,
+            );
+            return;
+        }
+    };
     let mut pending = Vec::new();
     let mut access_revoked = false;
     loop {
@@ -169,23 +220,27 @@ async fn run_typing_stream(
             match parse_sse_frame(&frame) {
                 Some((event, data)) if event == "typing" => {
                     if let Ok(value) = serde_json::from_str::<Value>(&data) {
-                        if validate_typing_event(&value).is_ok()
-                            && app
-                                .emit(
-                                    "desktop-direct-message-typing",
-                                    json!({ "conversationId": conversation_id, "event": value }),
-                                )
-                                .is_err()
+                        if is_current(&current, &conversation_id, &stream_id, generation)
+                            && validate_typing_event(&value).is_ok()
                         {
-                            return;
+                            let _ = app.emit(
+                                "desktop-direct-message-typing",
+                                json!({
+                                    "conversationId": conversation_id,
+                                    "streamId": stream_id,
+                                    "event": value,
+                                }),
+                            );
                         }
                     }
                 }
                 Some((event, _)) if event == "access-revoked" => {
-                    let _ = app.emit(
-                        "desktop-direct-message-typing-revoked",
-                        json!({ "conversationId": conversation_id }),
-                    );
+                    if is_current(&current, &conversation_id, &stream_id, generation) {
+                        let _ = app.emit(
+                            "desktop-direct-message-typing-revoked",
+                            json!({ "conversationId": conversation_id, "streamId": stream_id }),
+                        );
+                    }
                     access_revoked = true;
                     break;
                 }
@@ -199,12 +254,18 @@ async fn run_typing_stream(
             break;
         }
     }
-    if !access_revoked {
+    if !access_revoked && is_current(&current, &conversation_id, &stream_id, generation) {
         let _ = app.emit(
             "desktop-direct-message-typing-disconnected",
-            json!({ "conversationId": conversation_id }),
+            json!({ "conversationId": conversation_id, "streamId": stream_id }),
         );
     }
+    DirectMessageTypingRuntime::clear_if_current(
+        &current,
+        &conversation_id,
+        &stream_id,
+        generation,
+    );
 }
 
 fn find_frame_end(bytes: &[u8]) -> Option<usize> {
