@@ -21,9 +21,11 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
   const [starting, setStarting] = useState(false);
   const selectedIdRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
+  const workspaceRequestRef = useRef(0);
   selectedIdRef.current = selectedId;
 
   const loadWorkspace = useCallback(async (silent = false): Promise<boolean> => {
+    const requestId = ++workspaceRequestRef.current;
     if (!silent) setState('loading');
     setRefreshing(true);
     try {
@@ -32,7 +34,7 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
         invoke<{ conversations: DirectMessageSummary[] }>('desktop_list_direct_conversations'),
         invoke<{ blocks: BlockedAccount[] }>('desktop_list_blocks'),
       ]);
-      if (!mountedRef.current) return false;
+      if (!mountedRef.current || requestId !== workspaceRequestRef.current) return true;
       if (!Array.isArray(conversationResult.conversations) || !Array.isArray(blockResult.blocks)) {
         throw new Error('The messages service returned an unexpected response.');
       }
@@ -47,15 +49,25 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
       setWorkspaceError('');
       return true;
     } catch (error) {
-      if (mountedRef.current) {
+      if (mountedRef.current && requestId === workspaceRequestRef.current) {
         setWorkspaceError(readableDirectMessageError(error));
         if (!silent) setState('unavailable');
       }
-      return false;
+      return requestId !== workspaceRequestRef.current;
     } finally {
-      if (mountedRef.current) setRefreshing(false);
+      if (mountedRef.current && requestId === workspaceRequestRef.current) setRefreshing(false);
     }
   }, [setThreadFeedback]);
+
+  const markConversationRead = useCallback((conversationId: string) => {
+    workspaceRequestRef.current += 1;
+    setConversations((current) => current.map((conversation) =>
+      conversation.id.toLowerCase() === conversationId.toLowerCase() && conversation.unreadCount > 0
+        ? { ...conversation, unreadCount: 0 }
+        : conversation,
+    ));
+    void loadWorkspace(true);
+  }, [loadWorkspace]);
 
   const handleBlockCreated = useCallback((account: { id: string; username: string }, block: BlockedAccount) => {
     setBlocks((current) => [block, ...current.filter((entry) => entry.userId !== account.id)]);
@@ -131,6 +143,7 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
     starting,
     selectedConversation,
     loadWorkspace,
+    markConversationRead,
     startConversation,
     setFriendId,
     setSelectedId,

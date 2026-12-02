@@ -48,6 +48,7 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
         pendingMessages={messages.pendingMessages}
         sendingMessageIds={messages.sendingMessageIds}
         outboxMessage={messages.outboxMessage}
+        typingUser={messages.typingUser}
         draft={messages.draft}
         feedback={messages.threadFeedback}
         loadingMessages={messages.loadingMessages}
@@ -69,6 +70,7 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
           messages.setNewMessages(false);
         }}
         onDraftChange={(value) => messages.setDraft(Array.from(value).slice(0, 2_000).join(''))}
+        onDraftBlur={messages.stopTyping}
         onSend={(event) => void messages.sendMessage(event)}
         onRetryPending={(messageId) => void messages.retryPendingMessage(messageId)}
         onRemovePending={(messageId) => void messages.removePendingMessage(messageId)}

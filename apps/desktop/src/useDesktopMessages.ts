@@ -13,6 +13,7 @@ export function useDesktopMessages(accountId: string) {
     accountId,
     selectedId: workspace.selectedId,
     setConversations: workspace.setConversations,
+    markConversationRead: workspace.markConversationRead,
     threadFeedback,
     setThreadFeedback,
   });

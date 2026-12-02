@@ -1,16 +1,17 @@
-import { useCallback } from 'react';
 import type { DirectMessage, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
 import type { SetStateAction } from 'react';
 import type { DesktopMessageWorkspaceState } from './use-desktop-message-workspace';
 import { useDesktopMessageHistory } from './use-desktop-message-history';
 import { useDesktopMessageSend } from './use-desktop-message-send';
 import { useDesktopDirectMessageOutbox } from './useDesktopDirectMessageOutbox';
+import { useDesktopDirectMessageTyping } from './use-desktop-direct-message-typing';
 
 export function useDesktopMessageThread({
   state,
   accountId,
   selectedId,
   setConversations,
+  markConversationRead,
   threadFeedback,
   setThreadFeedback,
 }: {
@@ -18,21 +19,15 @@ export function useDesktopMessageThread({
   accountId: string;
   selectedId: string | null;
   setConversations(action: SetStateAction<DirectMessageSummary[]>): void;
+  markConversationRead(conversationId: string): void;
   threadFeedback: string;
   setThreadFeedback(message: string): void;
 }) {
-  const markConversationReadLocally = useCallback((conversationId: string) => {
-    setConversations((current) => current.map((conversation) =>
-      conversation.id.toLowerCase() === conversationId.toLowerCase() && conversation.unreadCount > 0
-        ? { ...conversation, unreadCount: 0 }
-        : conversation,
-    ));
-  }, [setConversations]);
   const history = useDesktopMessageHistory({
     state,
     selectedId,
     setThreadFeedback,
-    onHistoryLoaded: markConversationReadLocally,
+    onHistoryLoaded: markConversationRead,
   });
   const outbox = useDesktopDirectMessageOutbox({
     accountId,
@@ -62,6 +57,18 @@ export function useDesktopMessageThread({
     enqueue: outbox.enqueue,
     setThreadFeedback,
   });
+  const typing = useDesktopDirectMessageTyping({
+    conversationId: selectedId,
+    disabled: state !== 'ready' || !selectedId || history.loadingMessages,
+  });
+  function handleDraftChange(value: string) {
+    composer.setDraft(value);
+    typing.handleDraftChange(value);
+  }
+  function sendMessage(event: Parameters<typeof composer.sendMessage>[0]) {
+    typing.stopTyping();
+    return composer.sendMessage(event);
+  }
   return {
     messages: history.messages,
     pendingMessages: outbox.items,
@@ -81,10 +88,12 @@ export function useDesktopMessageThread({
     setThreadReload: history.setThreadReload,
     setNewMessages: history.setNewMessages,
     draft: composer.draft,
+    typingUser: typing.typingUser,
     sending: composer.sending,
     isValidDraft: composer.isValidDraft,
-    setDraft: composer.setDraft,
-    sendMessage: composer.sendMessage,
+    setDraft: handleDraftChange,
+    sendMessage,
+    stopTyping: typing.stopTyping,
     threadFeedback,
     clearDraft: composer.clearDraft,
   };

@@ -49,6 +49,7 @@ fn desktop_runtime_info(app: tauri::AppHandle) -> String {
 pub fn run() {
     tauri::Builder::default()
         .manage(DesktopApiState::default())
+        .manage(social::direct_message_typing::DirectMessageTypingRuntime::default())
         .setup(|app| {
             system_tray::install(app)?;
             Ok(())
@@ -122,6 +123,9 @@ pub fn run() {
             social::direct_messages::desktop_open_direct_conversation,
             social::direct_messages::desktop_direct_message_page,
             social::direct_messages::desktop_post_direct_message,
+            social::direct_message_typing::desktop_set_direct_message_typing,
+            social::direct_message_typing::desktop_start_direct_message_typing_stream,
+            social::direct_message_typing::desktop_stop_direct_message_typing_stream,
             room_invites::desktop_create_invite,
             room_invites::desktop_join_invite,
             room_invite_management::desktop_list_active_room_invites,

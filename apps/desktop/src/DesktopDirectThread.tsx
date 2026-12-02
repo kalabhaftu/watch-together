@@ -1,5 +1,5 @@
 import type { FormEvent, RefObject } from 'react';
-import type { DirectMessage, DirectMessagePeer, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
+import type { DirectMessage, DirectMessagePeer, DirectMessageSummary, DirectMessageTypingEvent } from '../../../packages/contracts/direct-messages';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
 import { DesktopDirectMessagePendingList } from './DesktopDirectMessagePendingList';
 import type { DesktopDirectMessageOutboxItem } from './desktop-direct-message-outbox';
@@ -14,6 +14,7 @@ type DesktopDirectThreadProps = {
   outboxMessage: string;
   draft: string;
   feedback: string;
+  typingUser: DirectMessageTypingEvent | null;
   loadingMessages: boolean;
   loadingOlder: boolean;
   historyUnavailable: boolean;
@@ -29,6 +30,7 @@ type DesktopDirectThreadProps = {
   onLoadOlder(): void;
   onJumpToLatest(): void;
   onDraftChange(value: string): void;
+  onDraftBlur(): void;
   onSend(event: FormEvent<HTMLFormElement>): void;
   onRetryPending(clientMessageId: string): void;
   onRemovePending(clientMessageId: string): void;
@@ -43,6 +45,7 @@ export function DesktopDirectThread({
   outboxMessage,
   draft,
   feedback,
+  typingUser,
   loadingMessages,
   loadingOlder,
   historyUnavailable,
@@ -58,6 +61,7 @@ export function DesktopDirectThread({
   onLoadOlder,
   onJumpToLatest,
   onDraftChange,
+  onDraftBlur,
   onSend,
   onRetryPending,
   onRemovePending,
@@ -99,9 +103,10 @@ export function DesktopDirectThread({
             onRemove={onRemovePending}
           />
           {newMessages ? <button className="text-button desktop-dm-jump" type="button" onClick={onJumpToLatest}>Jump to latest messages</button> : null}
+          {typingUser ? <p className="desktop-dm-typing" role="status" aria-live="polite">{typingUser.displayName} is typing…</p> : null}
           <form className="desktop-dm-compose" onSubmit={onSend}>
             <label className="sr-only" htmlFor="desktop-direct-message-draft">Message</label>
-            <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} maxLength={4_000} rows={3} placeholder={`Message @${conversation.peer.username}`} disabled={sending} />
+            <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} onBlur={onDraftBlur} maxLength={4_000} rows={3} placeholder={`Message @${conversation.peer.username}`} disabled={sending} />
             <div className="desktop-dm-compose-footer">
               <span>{Array.from(draft).length}/2,000 · plain text</span>
               <button className="primary-button" type="submit" disabled={!isValidDraft || sending || loadingMessages}>{sending ? 'Sending…' : 'Send'}</button>

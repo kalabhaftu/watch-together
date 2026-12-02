@@ -10,6 +10,7 @@ use serde_json::Value;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(4);
 const MAX_RESPONSE_BYTES: usize = 1_048_576;
+const EVENT_STREAM_TIMEOUT: Duration = Duration::from_secs(16 * 60);
 
 #[derive(Clone)]
 pub(crate) struct ApiConfig {
@@ -246,6 +247,36 @@ pub(crate) async fn request_no_content(
     } else {
         Err(ApiError::response())
     }
+}
+
+pub(crate) async fn open_event_stream(
+    config: &ApiConfig,
+    path: &str,
+) -> Result<reqwest::Response, ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .get(url)
+        .header(reqwest::header::ACCEPT, "text/event-stream")
+        .timeout(EVENT_STREAM_TIMEOUT)
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    if !response.status().is_success() {
+        return Err(ApiError::http(response.status()));
+    }
+    let is_event_stream = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/event-stream"));
+    if !is_event_stream {
+        return Err(ApiError::response());
+    }
+    Ok(response)
 }
 
 async fn read_json_bounded(mut response: reqwest::Response) -> Result<Value, ApiError> {
