@@ -130,7 +130,7 @@ fn validate_conversation_response(value: Value) -> Result<Value, ApiError> {
 
 fn validate_conversation(value: &Value) -> Result<(), ApiError> {
     let conversation = value.as_object().ok_or_else(ApiError::response)?;
-    if conversation.len() != 3 {
+    if conversation.len() != 4 {
         return Err(ApiError::response());
     }
     let id = conversation
@@ -139,6 +139,13 @@ fn validate_conversation(value: &Value) -> Result<(), ApiError> {
         .ok_or_else(ApiError::response)?;
     validate_room_id(id).map_err(|_| ApiError::response())?;
     validate_profile_summary(conversation.get("peer").ok_or_else(ApiError::response)?)?;
+    if !conversation
+        .get("unreadCount")
+        .and_then(Value::as_u64)
+        .is_some_and(|count| count <= i32::MAX as u64)
+    {
+        return Err(ApiError::response());
+    }
     let last_message = conversation
         .get("lastMessage")
         .ok_or_else(ApiError::response)?;

@@ -36,6 +36,12 @@ export function useConversationList(initialUserId: string | null, setFeedback: (
     }
   }, []);
 
+  const markConversationRead = useCallback((conversationId: string) => {
+    setConversations((current) => current.map((conversation) => conversation.id === conversationId
+      ? { ...conversation, unreadCount: 0 }
+      : conversation));
+  }, []);
+
   useEffect(() => {
     let active = true;
     async function initialize() {
@@ -118,5 +124,6 @@ export function useConversationList(initialUserId: string | null, setFeedback: (
     loadError,
     conversationBusy,
     loadConversations,
+    markConversationRead,
   };
 }

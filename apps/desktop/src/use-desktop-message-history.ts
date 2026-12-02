@@ -13,10 +13,12 @@ export function useDesktopMessageHistory({
   state,
   selectedId,
   setThreadFeedback,
+  onHistoryLoaded,
 }: {
   state: DesktopMessageWorkspaceState;
   selectedId: string | null;
   setThreadFeedback(message: string): void;
+  onHistoryLoaded(conversationId: string): void;
 }) {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -74,6 +76,7 @@ export function useDesktopMessageHistory({
         latestCursorRef.current = page.latestCursor;
         setHistoryUnavailable(false);
         setLastUpdated(new Date().toISOString());
+        onHistoryLoaded(conversationId);
         requestAnimationFrame(() => {
           const element = messageListRef.current;
           if (element) element.scrollTop = element.scrollHeight;
@@ -151,7 +154,7 @@ export function useDesktopMessageHistory({
       messagesRef.current = [];
       latestCursorRef.current = null;
     };
-  }, [selectedId, setThreadFeedback, state, threadReload]);
+  }, [selectedId, setThreadFeedback, onHistoryLoaded, state, threadReload]);
 
   async function loadOlder() {
     const conversationId = selectedId;

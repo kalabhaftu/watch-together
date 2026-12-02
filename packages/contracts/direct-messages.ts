@@ -3,6 +3,7 @@ export type DirectMessagePeer = { id: string; username: string; displayName: str
 export type DirectMessageSummary = {
   id: string;
   peer: DirectMessagePeer;
+  unreadCount: number;
   lastMessage: null | {
     id: string;
     senderId: string;
@@ -125,12 +126,14 @@ function readLastMessage(value: unknown): DirectMessageSummary['lastMessage'] | 
 }
 
 function readConversation(value: unknown): DirectMessageSummary | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'peer', 'lastMessage'])) return null;
-  const { id } = value;
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'peer', 'unreadCount', 'lastMessage'])) return null;
+  const { id, unreadCount } = value;
   const peer = readPeer(value.peer);
   const lastMessage = readLastMessage(value.lastMessage);
-  return typeof id === 'string' && UUID_PATTERN.test(id) && peer && lastMessage !== undefined
-    ? { id, peer, lastMessage }
+  return typeof id === 'string' && UUID_PATTERN.test(id) && peer &&
+    typeof unreadCount === 'number' && Number.isSafeInteger(unreadCount) && unreadCount >= 0 && unreadCount <= 2_147_483_647 &&
+    lastMessage !== undefined
+    ? { id, peer, unreadCount, lastMessage }
     : null;
 }
 

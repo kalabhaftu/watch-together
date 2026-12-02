@@ -24,12 +24,14 @@ export function useDirectMessageHistory({
   setSelectedId,
   setState,
   setFeedback,
+  onHistoryRead,
 }: {
   state: ConversationListState;
   selectedId: string | null;
   setSelectedId: Dispatch<SetStateAction<string | null>>;
   setState: Dispatch<SetStateAction<ConversationListState>>;
   setFeedback: Dispatch<SetStateAction<string>>;
+  onHistoryRead(conversationId: string): void;
 }) {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
@@ -94,6 +96,7 @@ export function useDirectMessageHistory({
         setMessages(ordered);
         setOlderCursor(page.nextCursor);
         latestCursorRef.current = page.latestCursor;
+        onHistoryRead(conversationId);
         requestAnimationFrame(() => {
           if (active && historyRef.current) historyRef.current.scrollTop = historyRef.current.scrollHeight;
         });
@@ -173,7 +176,7 @@ export function useDirectMessageHistory({
         latestCursorRef.current = null;
       }
     };
-  }, [clearMessages, selectedId, state, historyAttempt, setFeedback, setSelectedId, setState]);
+  }, [clearMessages, selectedId, state, historyAttempt, setFeedback, setSelectedId, setState, onHistoryRead]);
 
   const loadOlder = useCallback(async () => {
     const conversationId = selectedId;

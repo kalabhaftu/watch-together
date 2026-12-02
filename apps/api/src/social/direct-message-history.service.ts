@@ -1,7 +1,15 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { directConversations, directMessages, friendships, profiles, userBlocks, users } from '../database/schema.js';
+import {
+  directConversations,
+  directMessages,
+  directMessageReadPositions,
+  friendships,
+  profiles,
+  userBlocks,
+  users,
+} from '../database/schema.js';
 import { markDirectMessageNotificationRead } from '../notifications/notification-writer.js';
 import {
   decodeDirectMessageCursor,
@@ -89,6 +97,20 @@ export class DirectMessageHistoryService {
         .limit(1);
       if (!friendship) throw new NotFoundException('Conversation not found.');
 
+      await tx
+        .insert(directMessageReadPositions)
+        .values({
+          conversationId,
+          userId,
+          lastReadSequence: conversation.messageSequence,
+        })
+        .onConflictDoUpdate({
+          target: [directMessageReadPositions.conversationId, directMessageReadPositions.userId],
+          set: {
+            lastReadSequence: sql`GREATEST(${directMessageReadPositions.lastReadSequence}, EXCLUDED.last_read_sequence)`,
+            updatedAt: new Date(),
+          },
+        });
       await markDirectMessageNotificationRead(tx, userId, conversationId);
 
       const predicates = [eq(directMessages.conversationId, conversationId)];

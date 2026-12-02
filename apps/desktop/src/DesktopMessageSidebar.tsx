@@ -89,6 +89,11 @@ export function DesktopMessageSidebar({
                     <span className="desktop-conversation-preview">{conversation.lastMessage?.content ?? 'No messages yet'}</span>
                   </span>
                   {conversation.lastMessage ? <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time> : null}
+                  {conversation.unreadCount > 0 ? (
+                    <span className="desktop-conversation-unread" aria-label={`${conversation.unreadCount} unread ${conversation.unreadCount === 1 ? 'message' : 'messages'}`}>
+                      {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                    </span>
+                  ) : null}
                 </button>
               </li>
             );

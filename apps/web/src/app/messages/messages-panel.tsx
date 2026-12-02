@@ -19,6 +19,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     setSelectedId: conversationList.setSelectedId,
     setState: conversationList.setState,
     setFeedback,
+    onHistoryRead: conversationList.markConversationRead,
   });
   const outbox = useDirectMessageOutbox({
     conversationId: conversationList.selectedId,

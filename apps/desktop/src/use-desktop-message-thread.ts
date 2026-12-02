@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import type { DirectMessage, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
 import type { SetStateAction } from 'react';
 import type { DesktopMessageWorkspaceState } from './use-desktop-message-workspace';
@@ -20,7 +21,19 @@ export function useDesktopMessageThread({
   threadFeedback: string;
   setThreadFeedback(message: string): void;
 }) {
-  const history = useDesktopMessageHistory({ state, selectedId, setThreadFeedback });
+  const markConversationReadLocally = useCallback((conversationId: string) => {
+    setConversations((current) => current.map((conversation) =>
+      conversation.id.toLowerCase() === conversationId.toLowerCase() && conversation.unreadCount > 0
+        ? { ...conversation, unreadCount: 0 }
+        : conversation,
+    ));
+  }, [setConversations]);
+  const history = useDesktopMessageHistory({
+    state,
+    selectedId,
+    setThreadFeedback,
+    onHistoryLoaded: markConversationReadLocally,
+  });
   const outbox = useDesktopDirectMessageOutbox({
     accountId,
     conversationId: selectedId,

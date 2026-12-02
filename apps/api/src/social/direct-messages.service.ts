@@ -5,6 +5,7 @@ import { DatabaseService, type ApplicationDatabase } from '../database/database.
 import {
   directConversations,
   directMessages,
+  directMessageReadPositions,
   friendships,
   profiles,
   userBlocks,
@@ -12,6 +13,8 @@ import {
 } from '../database/schema.js';
 
 const peerProfiles = alias(profiles, 'direct_message_peer_profiles');
+const unreadMessages = alias(directMessages, 'direct_message_unread_messages');
+const unreadReadPosition = alias(directMessageReadPositions, 'direct_message_unread_read_position');
 
 type ConversationQuery = Pick<ApplicationDatabase, 'select'>;
 
@@ -38,6 +41,7 @@ function mapConversation(row: {
   lastMessageContent: string | null;
   lastMessageCreatedAt: Date | null;
   lastMessageSequence: number | null;
+  unreadCount: number;
 }) {
   const messagePreview =
     row.lastMessageContent === null
@@ -46,6 +50,7 @@ function mapConversation(row: {
   return {
     id: row.id,
     peer: row.peer,
+    unreadCount: row.unreadCount,
     lastMessage:
       row.lastMessageId === null ||
       row.lastMessageSenderId === null ||
@@ -77,6 +82,7 @@ async function conversationSummaryWith(query: ConversationQuery, conversationId:
       lastMessageContent: directMessages.content,
       lastMessageCreatedAt: directMessages.createdAt,
       lastMessageSequence: directMessages.sequence,
+      unreadCount: unreadCountExpression(userId),
     })
     .from(directConversations)
     .innerJoin(friendships, mutualFriendJoin())
@@ -118,6 +124,7 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
       lastMessageContent: directMessages.content,
       lastMessageCreatedAt: directMessages.createdAt,
       lastMessageSequence: directMessages.sequence,
+      unreadCount: unreadCountExpression(userId),
       updatedAt: directConversations.updatedAt,
     })
     .from(directConversations)
@@ -142,6 +149,21 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
     )
     .orderBy(desc(directConversations.updatedAt), desc(directConversations.id));
   return rows.map(({ updatedAt: _updatedAt, ...row }) => mapConversation(row));
+}
+
+function unreadCountExpression(userId: string) {
+  return sql<number>`(
+    SELECT LEAST(count(*), 2147483647)::float8
+    FROM ${unreadMessages}
+    WHERE ${unreadMessages.conversationId} = ${directConversations.id}
+      AND ${unreadMessages.senderId} = ${peerUserIdExpression(userId)}
+      AND ${unreadMessages.sequence} > COALESCE((
+        SELECT ${unreadReadPosition.lastReadSequence}
+        FROM ${unreadReadPosition}
+        WHERE ${unreadReadPosition.conversationId} = ${directConversations.id}
+          AND ${unreadReadPosition.userId} = ${userId}
+      ), 0)
+  )`;
 }
 
 function canonicalPair(left: string, right: string): [string, string] {

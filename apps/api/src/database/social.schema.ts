@@ -100,3 +100,20 @@ export const directMessages = pgTable(
     contentNotBlank: check('direct_messages_content_not_blank_check', sql`length(trim(${table.content})) > 0`),
   }),
 );
+
+export const directMessageReadPositions = pgTable(
+  'direct_message_read_positions',
+  {
+    conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    lastReadSequence: bigint('last_read_sequence', { mode: 'number' }).notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    conversationUserPrimaryKey: primaryKey({ columns: [table.conversationId, table.userId] }),
+    sequenceRange: check(
+      'direct_message_read_positions_sequence_range_check',
+      sql`${table.lastReadSequence} BETWEEN 0 AND 9007199254740991`,
+    ),
+  }),
+);

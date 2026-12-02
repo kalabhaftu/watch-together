@@ -39,6 +39,11 @@ export function DirectMessageConversationList({
                   <span>@{conversation.peer.username}</span>
                   <span className="direct-message-preview">{directMessagePreview(conversation)}</span>
                 </span>
+                {conversation.unreadCount > 0 ? (
+                  <span className="direct-message-unread-count" aria-label={`${conversation.unreadCount} unread ${conversation.unreadCount === 1 ? 'message' : 'messages'}`}>
+                    {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                  </span>
+                ) : null}
                 {conversation.lastMessage ? (
                   <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time>
                 ) : null}

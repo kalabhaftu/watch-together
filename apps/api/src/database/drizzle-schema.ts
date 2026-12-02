@@ -1,5 +1,12 @@
 import { authChallenges, authEmailOutbox, sessions } from './auth.schema.js';
-import { directConversations, directMessages, friendRequests, friendships, userBlocks } from './social.schema.js';
+import {
+  directConversations,
+  directMessages,
+  directMessageReadPositions,
+  friendRequests,
+  friendships,
+  userBlocks,
+} from './social.schema.js';
 import { roomTargetedInvitations } from './room-targeted-invitations.schema.js';
 import { roomMessageReactions } from './room-reactions.schema.js';
 import { profiles, users } from './identity.schema.js';
@@ -15,6 +22,7 @@ export const schema = {
   userBlocks,
   directConversations,
   directMessages,
+  directMessageReadPositions,
   sessions,
   authChallenges,
   authEmailOutbox,

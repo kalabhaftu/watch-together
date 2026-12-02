@@ -16,6 +16,7 @@
 @import "./styles/discovery.css";
 @import "./styles/notifications.css";
 @import "./styles/chat-social-messages.css";
+@import "./styles/direct-messages.css";
 @import "./styles/playback.css";
 @import "./styles/watch-history.css";
 @import "./styles/toasts.css";
