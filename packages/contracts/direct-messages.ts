@@ -33,6 +33,15 @@ export type DirectMessageCreateRequest = {
   expectedAccountId?: string;
 };
 
+export type DirectMessageTypingRequest = { isTyping: boolean };
+
+export type DirectMessageTypingEvent = {
+  userId: string;
+  username: string;
+  displayName: string;
+  isTyping: boolean;
+};
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 export const MAX_DIRECT_MESSAGE_LENGTH = 2_000;
@@ -69,6 +78,22 @@ export function readDirectMessageCreateRequest(value: unknown): DirectMessageCre
     ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
     ...(typeof expectedAccountId === 'string' ? { expectedAccountId: expectedAccountId.toLowerCase() } : {}),
   };
+}
+
+export function readDirectMessageTypingRequest(value: unknown): DirectMessageTypingRequest | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['isTyping']) || typeof value.isTyping !== 'boolean') return null;
+  return { isTyping: value.isTyping };
+}
+
+export function readDirectMessageTypingEvent(value: unknown): DirectMessageTypingEvent | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['userId', 'username', 'displayName', 'isTyping'])) return null;
+  const { userId, username, displayName, isTyping } = value;
+  return typeof userId === 'string' && UUID_PATTERN.test(userId) &&
+    typeof username === 'string' && /^[a-z0-9_]{3,24}$/.test(username) &&
+    typeof displayName === 'string' && displayName.length >= 1 && displayName.length <= 50 &&
+    typeof isTyping === 'boolean'
+    ? { userId, username, displayName, isTyping }
+    : null;
 }
 
 function validPreview(value: unknown): value is string {

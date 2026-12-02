@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
-import type { DirectMessage, DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
+import type { DirectMessage, DirectMessageSummary, DirectMessageTypingEvent } from '../../../../../packages/contracts/direct-messages';
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import { DirectMessageConversationList } from './direct-message-conversation-list';
 import { DirectMessageThreadView } from './direct-message-thread-view';
@@ -27,11 +27,13 @@ export function MessagesPanelView({
   pendingMessages,
   pendingMessageIds,
   outboxMessage,
+  typingUser,
   onRefreshConversations,
   onSelectConversation,
   onBlockSelected,
   onLoadOlder,
   onDraftChange,
+  onDraftBlur,
   onSendMessage,
   onRetryHistory,
   onRetryPending,
@@ -56,11 +58,13 @@ export function MessagesPanelView({
   pendingMessages: readonly DirectMessageOutboxItem[];
   pendingMessageIds: ReadonlySet<string>;
   outboxMessage: string;
+  typingUser: DirectMessageTypingEvent | null;
   onRefreshConversations(): void;
   onSelectConversation(id: string): void;
   onBlockSelected(): void;
   onLoadOlder(): void;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onDraftBlur(): void;
   onSendMessage: FormEventHandler<HTMLFormElement>;
   onRetryHistory(): void;
   onRetryPending(clientMessageId: string): void | Promise<void>;
@@ -91,11 +95,13 @@ export function MessagesPanelView({
           pendingMessages={pendingMessages}
           pendingMessageIds={pendingMessageIds}
           storageMessage={outboxMessage}
+          typingUser={typingUser}
           feedback={feedback}
           loadError={loadError}
           onBlock={onBlockSelected}
           onLoadOlder={onLoadOlder}
           onDraftChange={onDraftChange}
+          onDraftBlur={onDraftBlur}
           onSubmit={onSendMessage}
           onRetryHistory={onRetryHistory}
           onRetryPending={onRetryPending}

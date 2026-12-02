@@ -3,6 +3,7 @@ import {
   isDirectMessageCursor,
   isDirectMessageUserId,
   readDirectMessageCreateRequest,
+  readDirectMessageTypingRequest,
 } from '../../../../../../../packages/contracts/direct-messages';
 
 const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
@@ -12,7 +13,9 @@ export type DirectMessageRoute =
   | { kind: 'conversation-list'; path: '/direct-messages/conversations' }
   | { kind: 'conversation-create'; path: '/direct-messages/conversations' }
   | { kind: 'message-list'; path: string; conversationId: string; query: URLSearchParams }
-  | { kind: 'message-create'; path: string; conversationId: string };
+  | { kind: 'message-create'; path: string; conversationId: string }
+  | { kind: 'typing-update'; path: string; conversationId: string }
+  | { kind: 'conversation-events'; path: string; conversationId: string };
 
 export type RouteContext = { params: Promise<{ segments?: string[] }> };
 
@@ -48,6 +51,15 @@ export function routeShape(method: string, segments: string[], request: NextRequ
     if (cursors[0] !== undefined) normalized.set('cursor', cursors[0]);
     if (afters[0] !== undefined) normalized.set('after', afters[0]);
     return { kind: 'message-list', path, conversationId, query: normalized };
+  }
+  if (segments.length === 3 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '')) {
+    const conversationId = segments[1]!.toLowerCase();
+    if (segments[2] === 'typing' && method === 'POST' && query.size === 0) {
+      return { kind: 'typing-update', path: `/direct-messages/conversations/${conversationId}/typing`, conversationId };
+    }
+    if (segments[2] === 'events' && method === 'GET' && query.size === 0) {
+      return { kind: 'conversation-events', path: `/direct-messages/conversations/${conversationId}/events`, conversationId };
+    }
   }
   return null;
 }
@@ -111,4 +123,11 @@ export function parseCreateBody(route: Extract<DirectMessageRoute, { kind: 'conv
   const createRequest = readDirectMessageCreateRequest(value);
   if (!createRequest) return { ok: false, message: 'Messages must be 1 to 2,000 characters.' };
   return { ok: true, body: JSON.stringify(createRequest) };
+}
+
+export function parseTypingBody(value: unknown): CreateBodyResult {
+  const request = readDirectMessageTypingRequest(value);
+  return request
+    ? { ok: true, body: JSON.stringify(request) }
+    : { ok: false, message: 'Typing status must be a boolean.' };
 }

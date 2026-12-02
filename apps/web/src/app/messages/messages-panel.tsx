@@ -8,6 +8,7 @@ import { useConversationList } from './use-conversation-list';
 import { useDirectMessageCompose } from './use-direct-message-compose';
 import { useDirectMessageHistory } from './use-direct-message-history';
 import { useDirectMessageOutbox } from './use-direct-message-outbox';
+import { useDirectMessageTyping } from './use-direct-message-typing';
 
 export function MessagesPanel({ initialUserId = null }: { initialUserId?: string | null }) {
   const [feedback, setFeedback] = useState('');
@@ -38,6 +39,19 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     clearThreadMessages: history.clearMessages,
     loadConversations: conversationList.loadConversations,
   });
+  const typing = useDirectMessageTyping({
+    conversationId: conversationList.selectedId,
+    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking,
+  });
+  function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
+    const value = event.currentTarget.value;
+    composer.onDraftChange(event);
+    typing.handleDraftChange(value);
+  }
+  function onSendMessage(event: Parameters<typeof composer.sendMessage>[0]) {
+    typing.stopTyping();
+    return composer.sendMessage(event);
+  }
 
   if (conversationList.state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading messages…</p>;
   if (conversationList.state === 'signed-out') {
@@ -80,12 +94,14 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       pendingMessages={outbox.items}
       pendingMessageIds={outbox.sendingIds}
       outboxMessage={outbox.message}
+      typingUser={typing.typingUser}
       onRefreshConversations={() => void conversationList.loadConversations()}
       onSelectConversation={(id) => { conversationList.setSelectedId(id); setFeedback(''); }}
       onBlockSelected={() => void blockPeer.blockSelectedUser()}
       onLoadOlder={() => void history.loadOlder()}
-      onDraftChange={composer.onDraftChange}
-      onSendMessage={composer.sendMessage}
+      onDraftChange={onDraftChange}
+      onDraftBlur={typing.stopTyping}
+      onSendMessage={onSendMessage}
       onRetryHistory={history.retryHistory}
       onRetryPending={outbox.retry}
       onRemovePending={outbox.remove}

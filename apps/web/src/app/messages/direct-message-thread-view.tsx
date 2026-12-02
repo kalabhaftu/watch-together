@@ -2,11 +2,16 @@
 
 import Link from 'next/link';
 import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
-import type { DirectMessage, DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
+import type {
+  DirectMessage,
+  DirectMessageSummary,
+  DirectMessageTypingEvent,
+} from '../../../../../packages/contracts/direct-messages';
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import { DirectMessageComposer } from './direct-message-composer';
 import { DirectMessageHistoryView } from './direct-message-history-view';
 import { DirectMessagePendingList } from './direct-message-pending-list';
+import { DirectMessageTypingIndicator } from './direct-message-typing-indicator';
 
 export function DirectMessageThreadView({
   conversation,
@@ -23,11 +28,13 @@ export function DirectMessageThreadView({
   pendingMessages,
   pendingMessageIds,
   storageMessage,
+  typingUser,
   feedback,
   loadError,
   onBlock,
   onLoadOlder,
   onDraftChange,
+  onDraftBlur,
   onSubmit,
   onRetryHistory,
   onRetryPending,
@@ -47,11 +54,13 @@ export function DirectMessageThreadView({
   pendingMessages: readonly DirectMessageOutboxItem[];
   pendingMessageIds: ReadonlySet<string>;
   storageMessage: string;
+  typingUser: DirectMessageTypingEvent | null;
   feedback: string;
   loadError: string;
   onBlock(): void;
   onLoadOlder(): void;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onDraftBlur(): void;
   onSubmit: FormEventHandler<HTMLFormElement>;
   onRetryHistory(): void;
   onRetryPending(clientMessageId: string): void | Promise<void>;
@@ -86,12 +95,14 @@ export function DirectMessageThreadView({
         onRetry={onRetryPending}
         onRemove={onRemovePending}
       />
+      <DirectMessageTypingIndicator user={typingUser} />
       <DirectMessageComposer
         conversation={conversation}
         draft={draft}
         queueing={queueing}
         disabled={!canCompose || loading}
         onDraftChange={onDraftChange}
+        onDraftBlur={onDraftBlur}
         onSubmit={onSubmit}
       />
       {!canCompose ? (

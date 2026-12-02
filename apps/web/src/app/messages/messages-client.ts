@@ -11,7 +11,7 @@ export class DirectMessagesError extends Error {
 export async function directMessagesRequest(
   path: string,
   method: 'GET' | 'POST',
-  body?: Record<string, string>,
+  body?: Record<string, unknown>,
 ): Promise<unknown> {
   let response: Response;
   try {
@@ -28,6 +28,7 @@ export async function directMessagesRequest(
   }
 
   let payload: unknown = null;
+  if (response.status === 204) return payload;
   try { payload = await response.json(); }
   catch {
     if (response.ok) throw new DirectMessagesError('The messages service returned an unexpected response.', 502);

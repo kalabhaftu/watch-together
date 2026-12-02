@@ -69,6 +69,7 @@
 .direct-message-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--watch-color-error); font-size: 9px; line-height: 1.4; }
 .direct-message-error .text-action { flex: 0 0 auto; color: var(--watch-color-text-primary); }
 .direct-message-compose { display: grid; gap: 7px; }
+.direct-message-typing { margin: -3px 0; color: var(--watch-color-text-muted); font-size: 9px; }
 .direct-message-compose > label { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 560; }
 .direct-message-compose textarea { width: 100%; min-height: 66px; padding: 9px 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-surface); color: var(--watch-color-text-primary); font: inherit; font-size: 10px; line-height: 1.5; resize: vertical; }
 .direct-message-compose textarea:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }

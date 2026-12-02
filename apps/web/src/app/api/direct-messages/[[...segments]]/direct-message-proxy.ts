@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import {
   BodyTooLargeError,
   parseCreateBody,
+  parseTypingBody,
   readLimitedJson,
   readSessionCookie,
   routeShape,
@@ -35,13 +36,13 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
   const endpoint = buildEndpoint(route);
   if (!endpoint) return errorResponse(503);
 
-  const headers = new Headers({ accept: 'application/json' });
+  const headers = new Headers({ accept: route.kind === 'conversation-events' ? 'text/event-stream' : 'application/json' });
   if (origin) headers.set('origin', origin);
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
 
   let body: string | undefined;
-  if (route.kind === 'conversation-create' || route.kind === 'message-create') {
+  if (route.kind === 'conversation-create' || route.kind === 'message-create' || route.kind === 'typing-update') {
     let value: unknown;
     try {
       value = await readLimitedJson(request);
@@ -49,7 +50,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
       const status = error instanceof BodyTooLargeError ? 413 : 400;
       return json({ message: status === 413 ? 'The request is too large.' : 'Send valid JSON.' }, status);
     }
-    const parsed = parseCreateBody(route, value);
+    const parsed = route.kind === 'typing-update' ? parseTypingBody(value) : parseCreateBody(route, value);
     if (!parsed.ok) return json({ message: parsed.message }, 400);
     body = parsed.body;
     headers.set('content-type', 'application/json');
@@ -65,7 +66,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
       body,
       cache: 'no-store',
       redirect: 'manual',
-      signal: AbortSignal.timeout(10_000),
+      signal: route.kind === 'conversation-events' ? request.signal : AbortSignal.timeout(10_000),
     });
   } catch {
     return errorResponse(503);
@@ -75,6 +76,29 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
       ? await readDirectMessageConflictCode(upstream)
       : null;
     return errorResponse(upstream.status, upstream.headers.get('retry-after'), conflictCode);
+  }
+
+  if (route.kind === 'typing-update') {
+    await upstream.body?.cancel().catch(() => undefined);
+    return upstream.status === 204
+      ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } })
+      : errorResponse(502);
+  }
+  if (route.kind === 'conversation-events') {
+    const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
+    if (!contentType.startsWith('text/event-stream') || !upstream.body) {
+      await upstream.body?.cancel().catch(() => undefined);
+      return errorResponse(502);
+    }
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers: {
+        'Cache-Control': 'no-cache, no-transform',
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'X-Accel-Buffering': 'no',
+        Vary: 'Cookie',
+      },
+    });
   }
 
   let payload: unknown;

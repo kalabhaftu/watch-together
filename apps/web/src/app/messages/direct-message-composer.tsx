@@ -9,6 +9,7 @@ export function DirectMessageComposer({
   queueing,
   disabled,
   onDraftChange,
+  onDraftBlur,
   onSubmit,
 }: {
   conversation: DirectMessageSummary;
@@ -16,6 +17,7 @@ export function DirectMessageComposer({
   queueing: boolean;
   disabled: boolean;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onDraftBlur(): void;
   onSubmit: FormEventHandler<HTMLFormElement>;
 }) {
   return (
@@ -25,6 +27,7 @@ export function DirectMessageComposer({
         id="directMessageDraft"
         value={draft}
         onChange={onDraftChange}
+        onBlur={onDraftBlur}
         maxLength={4_000}
         rows={3}
         placeholder={`Message @${conversation.peer.username}`}
