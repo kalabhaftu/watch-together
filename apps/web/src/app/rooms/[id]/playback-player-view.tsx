@@ -260,6 +260,8 @@ export function PlaybackPlayerView({
         qualityMode={hlsQuality.qualityMode}
         qualitySupport={hlsQuality.qualitySupport}
         accountQualityMode={accountQuality.mode}
+        networkQualityCap={hlsQuality.networkQualityCap}
+        networkCapApplied={hlsQuality.networkCapApplied}
         onQualityModeChange={hlsQuality.setQualityMode}
       />
 

@@ -42,7 +42,7 @@ function readSnapshot(connection: NetworkInformation | null): NetworkQualitySnap
   };
 }
 
-export function useNetworkQuality(): NetworkQualitySnapshot {
+export function useBrowserNetworkEstimate(): NetworkQualitySnapshot {
   const [snapshot, setSnapshot] = useState<NetworkQualitySnapshot>({ state: 'checking' });
 
   useEffect(() => {

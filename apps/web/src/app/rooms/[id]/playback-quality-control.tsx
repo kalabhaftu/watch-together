@@ -1,7 +1,12 @@
 'use client';
 
-import type { HlsQualityLevel, HlsQualitySelection, HlsQualitySupport } from './use-hls-media-source';
+import type {
+  HlsQualityLevel,
+  HlsQualitySelection,
+  HlsQualitySupport,
+} from './use-hls-media-source';
 import type { DataSaverMode } from '../../auth-client';
+import type { AdaptiveNetworkQualityCap } from './network-quality-policy';
 
 type PlaybackQualityControlProps = {
   roomId: string;
@@ -11,6 +16,8 @@ type PlaybackQualityControlProps = {
   qualityMode: HlsQualitySelection;
   qualitySupport: HlsQualitySupport;
   accountQualityMode: DataSaverMode;
+  networkQualityCap: AdaptiveNetworkQualityCap | null;
+  networkCapApplied: boolean;
   onQualityModeChange(mode: HlsQualitySelection): void;
 };
 
@@ -22,6 +29,12 @@ const accountModeLabel: Record<DataSaverMode, string> = {
   extreme: 'Extreme Data Saver',
 };
 
+const networkCapReasonLabel: Record<AdaptiveNetworkQualityCap['reason'], string> = {
+  'slow-network': 'slow connection estimate',
+  'limited-network': 'limited connection estimate',
+  'browser-data-saver': 'browser Data Saver preference',
+};
+
 export function PlaybackQualityControl({
   roomId,
   isHlsMediaSource,
@@ -30,6 +43,8 @@ export function PlaybackQualityControl({
   qualityMode,
   qualitySupport,
   accountQualityMode,
+  networkQualityCap,
+  networkCapApplied,
   onQualityModeChange,
 }: PlaybackQualityControlProps) {
   if (!isHlsMediaSource || !enabled || qualitySupport === 'idle' || qualitySupport === 'unavailable') return null;
@@ -64,6 +79,11 @@ export function PlaybackQualityControl({
         {qualityLevels.map((level) => <option key={level.id} value={`level:${level.id}`}>{level.label}</option>)}
       </select>
       <span className="field-hint">If no rendition meets the target, the lowest available rendition is used; targets are not guaranteed bandwidth caps.</span>
+      {networkCapApplied && networkQualityCap ? (
+        <span className="field-hint" role="status" aria-live="polite">
+          The {networkCapReasonLabel[networkQualityCap.reason]} limits this adaptive mode to up to {networkQualityCap.maxHeight}p when the playlist offers a matching rendition. High quality or a fixed rendition overrides this estimate.
+        </span>
+      ) : null}
     </div>
   );
 }

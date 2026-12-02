@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { DataSaverMode } from '../../auth-client';
+import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
+import { readAdaptiveNetworkQualityCap, type AdaptiveNetworkQualityCap } from './network-quality-policy';
 
 export type HlsQualityMode = DataSaverMode | `level:${number}`;
 export type HlsQualitySelection = 'account' | HlsQualityMode;
@@ -35,10 +37,10 @@ function applyQualityMode(
   player: HlsQualityController,
   levels: HlsQualityLevel[],
   mode: HlsQualityMode,
+  networkCap: AdaptiveNetworkQualityCap | null,
 ): void {
   if (mode === 'auto') {
-    player.autoLevelCapping = -1;
-    player.currentLevel = -1;
+    applyAutomaticLevelCap(player, levels, networkCap?.maxHeight ?? null);
     return;
   }
 
@@ -49,11 +51,9 @@ function applyQualityMode(
   }
 
   if (mode === 'balanced' || mode === 'data-saver' || mode === 'extreme') {
-    const maxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 240;
-    const cappedLevels = levels.filter((level) => level.height > 0 && level.height <= maxHeight);
-    const capIndex = cappedLevels.at(-1)?.id ?? levels[0]?.id ?? -1;
-    player.autoLevelCapping = capIndex;
-    player.currentLevel = -1;
+    const modeMaxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 240;
+    const maxHeight = networkCap ? Math.min(modeMaxHeight, networkCap.maxHeight) : modeMaxHeight;
+    applyAutomaticLevelCap(player, levels, maxHeight);
     return;
   }
 
@@ -62,6 +62,34 @@ function applyQualityMode(
     player.autoLevelCapping = -1;
     player.currentLevel = manualLevel;
   }
+}
+
+function applyAutomaticLevelCap(
+  player: HlsQualityController,
+  levels: HlsQualityLevel[],
+  maxHeight: number | null,
+): void {
+  if (maxHeight === null) {
+    player.autoLevelCapping = -1;
+  } else {
+    const cappedLevels = levels.filter((level) => level.height > 0 && level.height <= maxHeight);
+    player.autoLevelCapping = cappedLevels.at(-1)?.id ?? levels[0]?.id ?? -1;
+  }
+  player.currentLevel = -1;
+}
+
+function networkCapTightensMode(mode: HlsQualityMode, networkCap: AdaptiveNetworkQualityCap | null): boolean {
+  if (!networkCap || mode === 'high' || mode.startsWith('level:')) return false;
+  if (mode === 'auto') return true;
+  const modeMaxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 240;
+  return networkCap.maxHeight < modeMaxHeight;
+}
+
+function accountQualitySelection(
+  mode: HlsQualitySelection,
+  accountMode: DataSaverMode,
+): HlsQualityMode {
+  return mode === 'account' ? accountMode : mode;
 }
 
 export function isHlsMediaSourceUrl(value: string): boolean {
@@ -88,8 +116,12 @@ export function useHlsMediaSource({
   qualityLevels: HlsQualityLevel[];
   qualityMode: HlsQualitySelection;
   qualitySupport: HlsQualitySupport;
+  networkQualityCap: AdaptiveNetworkQualityCap | null;
+  networkCapApplied: boolean;
   setQualityMode(mode: HlsQualitySelection): void;
 } {
+  const networkEstimate = useBrowserNetworkEstimate();
+  const networkQualityCap = useMemo(() => readAdaptiveNetworkQualityCap(networkEstimate), [networkEstimate]);
   const onPlaybackErrorRef = useRef(onPlaybackError);
   onPlaybackErrorRef.current = onPlaybackError;
   const accountQualityModeRef = useRef(accountQualityMode);
@@ -97,6 +129,8 @@ export function useHlsMediaSource({
   const hlsPlayerRef = useRef<HlsQualityController | null>(null);
   const qualityLevelsRef = useRef<HlsQualityLevel[]>([]);
   const qualityModeRef = useRef<HlsQualitySelection>('account');
+  const networkQualityCapRef = useRef(networkQualityCap);
+  networkQualityCapRef.current = networkQualityCap;
   const [qualityLevels, setQualityLevels] = useState<HlsQualityLevel[]>([]);
   const [qualityMode, setQualityModeState] = useState<HlsQualitySelection>('account');
   const [qualitySupport, setQualitySupport] = useState<HlsQualitySupport>('idle');
@@ -106,14 +140,15 @@ export function useHlsMediaSource({
     setQualityModeState(mode);
     const player = hlsPlayerRef.current;
     const effectiveMode = mode === 'account' ? accountQualityModeRef.current : mode;
-    if (player) applyQualityMode(player, qualityLevelsRef.current, effectiveMode);
+    if (player) applyQualityMode(player, qualityLevelsRef.current, effectiveMode, networkQualityCapRef.current);
   }, []);
 
   useEffect(() => {
     const player = hlsPlayerRef.current;
-    if (!player || qualityModeRef.current !== 'account' || !qualityLevelsRef.current.length) return;
-    applyQualityMode(player, qualityLevelsRef.current, accountQualityMode);
-  }, [accountQualityMode]);
+    if (!player || !qualityLevelsRef.current.length) return;
+    const effectiveMode = accountQualitySelection(qualityModeRef.current, accountQualityMode);
+    applyQualityMode(player, qualityLevelsRef.current, effectiveMode, networkQualityCap);
+  }, [accountQualityMode, networkQualityCap]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -163,10 +198,8 @@ export function useHlsMediaSource({
             qualityLevelsRef.current = levels;
             setQualityLevels(levels);
             setQualitySupport('hls');
-            const effectiveMode = qualityModeRef.current === 'account'
-              ? accountQualityModeRef.current
-              : qualityModeRef.current;
-            applyQualityMode(player, levels, effectiveMode);
+            const effectiveMode = accountQualitySelection(qualityModeRef.current, accountQualityModeRef.current);
+            applyQualityMode(player, levels, effectiveMode, networkQualityCapRef.current);
           });
           player.on(Hls.Events.ERROR, (_event, error) => {
             if (!error.fatal) return;
@@ -216,5 +249,7 @@ export function useHlsMediaSource({
     };
   }, [enabled, sourceUrl, videoRef]);
 
-  return { qualityLevels, qualityMode, qualitySupport, setQualityMode };
+  const effectiveMode = accountQualitySelection(qualityMode, accountQualityMode);
+  const networkCapApplied = networkCapTightensMode(effectiveMode, networkQualityCap);
+  return { qualityLevels, qualityMode, qualitySupport, networkQualityCap, networkCapApplied, setQualityMode };
 }

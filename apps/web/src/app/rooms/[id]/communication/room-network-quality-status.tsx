@@ -1,7 +1,7 @@
 'use client';
 
 import styles from './room-communication.module.css';
-import { useNetworkQuality } from './use-network-quality';
+import { useBrowserNetworkEstimate } from '../use-browser-network-estimate';
 
 function effectiveTypeLabel(effectiveType: string | null): string | null {
   switch (effectiveType) {
@@ -27,7 +27,7 @@ function formatEstimate(value: number, unit: 'Mbps' | 'ms RTT'): string {
 }
 
 export function RoomNetworkQualityStatus() {
-  const estimate = useNetworkQuality();
+  const estimate = useBrowserNetworkEstimate();
   if (estimate.state === 'checking') {
     return <p className={styles.networkEstimate} role="status">Checking browser connection estimate…</p>;
   }
