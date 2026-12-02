@@ -2,16 +2,18 @@
 
 import { useEffect, useRef } from 'react';
 import type { LocalVideoTrack, RemoteVideoTrack } from 'livekit-client';
-import styles from './room-camera-controls.module.css';
+import styles from './room-video-track.module.css';
 
 export function RoomVideoTrack({
   track,
   label,
   muted,
+  fit = 'cover',
 }: {
   track: LocalVideoTrack | RemoteVideoTrack;
   label: string;
   muted: boolean;
+  fit?: 'cover' | 'contain';
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -28,7 +30,7 @@ export function RoomVideoTrack({
   return (
     <video
       ref={videoRef}
-      className={styles.video}
+      className={`${styles.video} ${fit === 'contain' ? styles.contain : ''}`}
       autoPlay
       playsInline
       muted={muted}

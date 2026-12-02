@@ -50,14 +50,6 @@
   background: var(--watch-color-elevated);
 }
 
-.video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: #08090a;
-  object-fit: cover;
-}
-
 .caption {
   padding: var(--watch-space-2) var(--watch-space-3);
   overflow: hidden;

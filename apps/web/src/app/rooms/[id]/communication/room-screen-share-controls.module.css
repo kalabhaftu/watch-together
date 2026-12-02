@@ -1,0 +1,109 @@
+.section {
+  display: grid;
+  gap: var(--watch-space-3);
+  width: 100%;
+  margin-top: var(--watch-space-3);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--watch-space-3);
+}
+
+.title {
+  margin: 0;
+  color: var(--watch-color-text-primary);
+  font-size: var(--watch-font-small);
+  font-weight: 700;
+}
+
+.description,
+.status,
+.error {
+  font-size: var(--watch-font-small);
+}
+
+.description {
+  margin: var(--watch-space-1) 0 0;
+  color: var(--watch-color-text-muted);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--watch-space-2) var(--watch-space-3);
+  min-width: 0;
+  padding: var(--watch-space-3);
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-secondary);
+}
+
+.statusTitle {
+  color: var(--watch-color-text-primary);
+  font-weight: 700;
+}
+
+.statusSharing {
+  border-color: var(--watch-color-success);
+}
+
+.statusDot {
+  width: 0.65rem;
+  height: 0.65rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--watch-color-success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--watch-color-success) 20%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--watch-space-2);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--watch-space-3);
+}
+
+.tile {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-elevated);
+}
+
+.caption {
+  padding: var(--watch-space-2) var(--watch-space-3);
+  overflow: hidden;
+  color: var(--watch-color-text-primary);
+  font-size: var(--watch-font-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  margin: 0;
+  color: var(--watch-color-error);
+}
+
+@media (max-width: 520px) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .status {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,11 @@
+.video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #08090a;
+  object-fit: cover;
+}
+
+.contain {
+  object-fit: contain;
+}

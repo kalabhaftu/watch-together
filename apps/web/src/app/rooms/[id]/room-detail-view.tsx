@@ -18,6 +18,7 @@ import { RoomInviteLinksPanel } from './room-invite-links-panel';
 import { RoomActiveInvitesPanel } from './room-active-invites-panel';
 import { RoomActivityPanel } from './room-activity-panel';
 import { useRoomDetails } from './use-room-details';
+import { createRoomDetailUpdates } from './room-detail-updates';
 import { useRoomPresence } from './use-room-presence';
 import { useRoomInviteLinks } from './use-room-invite-links';
 import { useRoomActiveInvites } from './use-room-active-invites';
@@ -29,6 +30,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState } = useRoomPresence(roomId, state, details);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const roomUpdates = createRoomDetailUpdates(setDetails, setMessage);
   const inviteLinks = useRoomInviteLinks({ roomId, onBusyChange: setBusy, onMessage: setMessage });
   const activeInvites = useRoomActiveInvites(
     roomId,
@@ -69,33 +71,6 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const isOwner = details.room.role.toLowerCase() === 'owner';
   const canInvite = isOwner && !details.room.locked;
   const canRemoveMembers = isOwner;
-  function handleMemberRemoved(memberId: string) {
-    setDetails((current) => {
-      if (!current || memberId.toLowerCase() === current.room.ownerId.toLowerCase()) return current;
-      const members = current.members.filter((member) => member.userId.toLowerCase() !== memberId.toLowerCase());
-      if (members.length === current.members.length) return current;
-      return {
-        ...current,
-        room: { ...current.room, memberCount: Math.max(1, current.room.memberCount - 1) },
-        members,
-      };
-    });
-  }
-  function handleOwnershipTransferred(room: { id: string; ownerId: string; role: 'owner' | 'member' }, recipient: { displayName: string }) {
-    setDetails((current) => current?.room.id.toLowerCase() === room.id.toLowerCase()
-      ? {
-          ...current,
-          room: { ...current.room, ownerId: room.ownerId, role: room.role },
-          members: current.members.map((member) => {
-            const memberId = member.userId.toLowerCase();
-            if (memberId === room.ownerId.toLowerCase()) return { ...member, role: 'owner' };
-            if (memberId === current.room.ownerId.toLowerCase()) return { ...member, role: 'member' };
-            return member;
-          }),
-        }
-      : current);
-    setMessage(`Ownership transferred to ${recipient.displayName}. You are now a member; other members may need to reload the room to see the change.`);
-  }
 
   return (
     <div className="room-detail">
@@ -110,25 +85,22 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       <RoomMetadataPanel
         room={details.room}
         canEdit={isOwner}
-        onUpdated={(room) => setDetails((current) => current ? { ...current, room: { ...current.room, ...room } } : current)}
+        onUpdated={roomUpdates.updateMetadata}
       />
       <RoomAccessPanel
         room={details.room}
-        onUpdated={(locked) => setDetails((current) => current ? { ...current, room: { ...current.room, locked } } : current)}
+        onUpdated={roomUpdates.updateLock}
       />
       {isOwner ? (
         <RoomCapacityPanel
           room={details.room}
-          onUpdated={(maxMembers) => setDetails((current) => current ? { ...current, room: { ...current.room, maxMembers } } : current)}
+          onUpdated={roomUpdates.updateCapacity}
         />
       ) : null}
       {isOwner ? (
         <RoomPasswordPanel
           room={details.room}
-          onUpdated={(passwordProtected) => setDetails((current) => current ? {
-            ...current,
-            room: { ...current.room, passwordProtected },
-          } : current)}
+          onUpdated={roomUpdates.updatePasswordProtection}
         />
       ) : null}
       {isOwner ? (
@@ -136,7 +108,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           roomId={details.room.id}
           ownerId={details.room.ownerId}
           members={details.members}
-          onTransferred={handleOwnershipTransferred}
+          onTransferred={roomUpdates.ownershipTransferred}
         />
       ) : null}
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
@@ -163,7 +135,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           memberStatusText={memberStatusText}
           hiddenPresenceMembers={hiddenPresenceMembers}
           presenceState={presenceState}
-          onMemberRemoved={handleMemberRemoved}
+          onMemberRemoved={roomUpdates.memberRemoved}
         />
       </section>
 

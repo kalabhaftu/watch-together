@@ -59,7 +59,7 @@ export class RoomLiveKitService {
         accessToken.addGrant({
           roomJoin: true,
           room: roomName,
-          canPublishSources: [TrackSource.MICROPHONE, TrackSource.CAMERA],
+          canPublishSources: [TrackSource.MICROPHONE, TrackSource.CAMERA, TrackSource.SCREEN_SHARE],
           canSubscribe: true,
           canPublishData: false,
         });
