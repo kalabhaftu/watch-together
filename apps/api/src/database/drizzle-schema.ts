@@ -13,10 +13,16 @@ import { profiles, users } from './identity.schema.js';
 import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
 import { roomPlayback, roomQueueItems } from './playback.schema.js';
 import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watchlists.schema.js';
+import { notificationPushOutbox, notificationPushSubscriptions } from './notification-push.schema.js';
+import { userNotificationPreferences, userNotifications } from './notifications.schema.js';
 
 export const schema = {
   users,
   profiles,
+  notificationPushSubscriptions,
+  notificationPushOutbox,
+  userNotificationPreferences,
+  userNotifications,
   friendRequests,
   friendships,
   userBlocks,

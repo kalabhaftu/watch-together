@@ -2,9 +2,12 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
 import {
   directConversations,
+  notificationPushOutbox,
+  notificationPushSubscriptions,
   userNotificationPreferences,
   userNotifications,
 } from '../database/schema.js';
+import type { NotificationKind } from './notification.contracts.js';
 
 export type NotificationTransaction = Pick<ApplicationDatabase, 'select' | 'insert' | 'update' | 'delete'>;
 
@@ -56,6 +59,7 @@ export async function createFriendRequestNotification(
       target: [userNotifications.userId, userNotifications.kind, userNotifications.resourceId],
       set: { actorId: requesterId, unreadCount: 1, updatedAt: now, readAt: null },
     });
+  await queueGenericPushNotification(tx, recipientId, 'friend_request', now);
 }
 
 export async function createDirectMessageNotification(
@@ -87,6 +91,7 @@ export async function createDirectMessageNotification(
         readAt: null,
       },
     });
+  await queueGenericPushNotification(tx, recipientId, 'direct_message', now);
 }
 
 export async function createRoomMentionNotification(
@@ -118,6 +123,7 @@ export async function createRoomMentionNotification(
         readAt: null,
       },
     });
+  await queueGenericPushNotification(tx, recipientId, 'room_mention', now);
 }
 
 export async function createRoomInvitationNotification(
@@ -144,6 +150,7 @@ export async function createRoomInvitationNotification(
       target: [userNotifications.userId, userNotifications.kind, userNotifications.resourceId],
       set: { actorId: inviterId, unreadCount: 1, updatedAt: now, readAt: null },
     });
+  await queueGenericPushNotification(tx, recipientId, 'room_invitation', now);
 }
 
 export async function markFriendRequestNotificationRead(
@@ -244,4 +251,26 @@ export async function deletePairDirectMessageNotifications(
       eq(userNotifications.resourceId, conversation.id),
       inArray(userNotifications.userId, [userOneId, userTwoId]),
     ));
+}
+
+async function queueGenericPushNotification(
+  tx: NotificationTransaction,
+  userId: string,
+  kind: NotificationKind,
+  now: Date,
+): Promise<void> {
+  const [subscription] = await tx
+    .select({ id: notificationPushSubscriptions.id })
+    .from(notificationPushSubscriptions)
+    .where(eq(notificationPushSubscriptions.userId, userId))
+    .limit(1);
+  if (!subscription) return;
+
+  const dedupeBucket = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+  await tx
+    .insert(notificationPushOutbox)
+    .values({ userId, kind, dedupeBucket, createdAt: now, availableAt: now })
+    .onConflictDoNothing({
+      target: [notificationPushOutbox.userId, notificationPushOutbox.kind, notificationPushOutbox.dedupeBucket],
+    });
 }

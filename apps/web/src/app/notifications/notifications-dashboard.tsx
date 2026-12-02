@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { NotificationFeed } from './notification-feed';
 import { NotificationPreferencesPanel } from './notification-preferences-panel';
+import { NotificationPushControls } from './notification-push-controls';
 import { useNotificationFeed } from './use-notification-feed';
 import { useNotificationPreferences } from './use-notification-preferences';
 
@@ -58,6 +59,7 @@ export function NotificationsDashboard() {
         onChange={(key, value) => void preferences.updatePreference(key, value)}
         onRetry={() => void preferences.refreshPreferences()}
       />
+      <NotificationPushControls />
     </div>
   );
 }
