@@ -11,6 +11,7 @@ import {
   type RemoteTrack,
   type RemoteTrackPublication,
   type RemoteVideoTrack,
+  type VideoCaptureOptions,
 } from 'livekit-client';
 import { roomCameraErrorMessage } from './room-camera-errors';
 
@@ -128,18 +129,17 @@ export function useRoomCamera(room: Room) {
     return () => mediaTrack.removeEventListener('ended', onEnded);
   }, [localCameraTrack, room]);
 
-  const toggleCamera = useCallback(async () => {
+  const setCamera = useCallback(async (enable: boolean, captureOptions?: VideoCaptureOptions) => {
     if (switchingRef.current) return;
     switchingRef.current = true;
     setSwitchingCamera(true);
     setError('');
-    const enable = !cameraEnabled;
 
     try {
       if (enable && !navigator.mediaDevices?.getUserMedia) {
         throw Object.assign(new Error('Media capture unavailable'), { name: 'MediaUnavailableError' });
       }
-      await room.localParticipant.setCameraEnabled(enable);
+      await room.localParticipant.setCameraEnabled(enable, enable ? captureOptions : undefined);
       if (!mountedRef.current) return;
 
       const publication = room.localParticipant.getTrackPublication(Track.Source.Camera);
@@ -149,10 +149,11 @@ export function useRoomCamera(room: Room) {
         setLocalCameraTrack(null);
         setCameraEnabled(false);
         setError('The camera could not start. Check that it is connected and available, then try again.');
-        return;
+        return false;
       }
       setLocalCameraTrack(active && track ? track as LocalVideoTrack : null);
       setCameraEnabled(active);
+      return active === enable;
     } catch (cause) {
       if (!enable) {
         room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack?.stop();
@@ -161,11 +162,18 @@ export function useRoomCamera(room: Room) {
       setLocalCameraTrack(null);
       setCameraEnabled(false);
       setError(roomCameraErrorMessage(cause));
+      return false;
     } finally {
       switchingRef.current = false;
       if (mountedRef.current) setSwitchingCamera(false);
     }
-  }, [cameraEnabled, room]);
+  }, [room]);
+
+  const toggleCamera = useCallback(
+    (captureOptions?: VideoCaptureOptions) => setCamera(!cameraEnabled, captureOptions),
+    [cameraEnabled, setCamera],
+  );
+  const turnCameraOff = useCallback(() => setCamera(false), [setCamera]);
 
   return {
     cameraEnabled,
@@ -174,5 +182,6 @@ export function useRoomCamera(room: Room) {
     switchingCamera,
     error,
     toggleCamera,
+    turnCameraOff,
   };
 }

@@ -1,0 +1,23 @@
+# ADR 0032: Web camera quality controls
+
+Date: 2026-12-02
+Status: accepted; web source is implemented, browser behavior remains unverified.
+
+## Context
+
+Room camera capture needs a low-bandwidth option. The browser's connection estimate is approximate and may be absent, while camera capture remains an explicit user action. Any automatic quality choice should use the existing estimate without probing the network or making a throughput guarantee.
+
+## Decision
+
+- Keep camera quality selection in the web media client. Do not send estimates to the API or start network probes.
+- Offer Automatic, Data saver, Standard, and High. The fixed choices request capture up to 180p, 540p, and 720p respectively.
+- Automatic uses browser connection estimates when available: 180p for offline, `slow-2g`, `2g`, or estimated downlink at or below 0.5 Mbps; 360p for browser Data Saver, `3g`, or downlink below 1.5 Mbps; otherwise 540p. While the estimate is checking, request 360p; when the API is unsupported, request 540p.
+- The browser exposes a downstream estimate, not an upload measurement. Automatic treats it only as a rough proxy for outgoing camera capacity and says so in the UI; users can select a fixed profile.
+- Wait four seconds before applying an automatic profile change so transient estimate changes do not repeatedly restart camera capture. Explicit profile choices apply immediately.
+- Apply the selected `VideoPresets` resolution when the user starts the camera and use serialized, latest-profile `LocalVideoTrack.restartTrack` updates for later changes. If a restart fails after LiveKit has stopped the old capture, turn the camera off and report that the user can retry. The camera stays off until the existing explicit camera action.
+- Describe profiles as capture requests. Browser/device constraints may produce a lower resolution; the selected profile does not guarantee media throughput or a bitrate.
+- Keep camera-off available as the user's audio-only choice. Tauri and Android adapters are separate future work.
+
+## Consequences and limits
+
+This reuses the pinned LiveKit SDK and existing browser estimate, with no new service or dependency. Typecheck and production build pass. Camera permission prompts, profile changes, capture output, browser-estimate quality, and remote video behavior still need browser verification.

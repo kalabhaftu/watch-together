@@ -3,10 +3,13 @@
 import type { Room } from 'livekit-client';
 import styles from './room-camera-controls.module.css';
 import { useRoomCamera } from './use-room-camera';
+import { useRoomCameraQuality } from './use-room-camera-quality';
+import { RoomCameraQualityControls } from './room-camera-quality-controls';
 import { RoomVideoTrack } from './room-video-track';
 
 export function RoomCameraControls({ room }: { room: Room }) {
   const camera = useRoomCamera(room);
+  const quality = useRoomCameraQuality(camera.localCameraTrack, camera.turnCameraOff);
 
   return (
     <section className={styles.section} aria-label="Room camera">
@@ -20,10 +23,10 @@ export function RoomCameraControls({ room }: { room: Room }) {
         <button
           className="button-secondary"
           type="button"
-          onClick={() => void camera.toggleCamera()}
-          disabled={camera.switchingCamera}
+          onClick={() => void camera.toggleCamera(quality.captureOptions)}
+          disabled={camera.switchingCamera || quality.applying}
           aria-pressed={camera.cameraEnabled}
-          aria-busy={camera.switchingCamera}
+          aria-busy={camera.switchingCamera || quality.applying}
         >
           {camera.switchingCamera
             ? 'Starting camera…'
@@ -32,6 +35,15 @@ export function RoomCameraControls({ room }: { room: Room }) {
               : 'Turn camera on'}
         </button>
       </div>
+
+      <RoomCameraQualityControls
+        mode={quality.mode}
+        profile={quality.profile}
+        applying={quality.applying}
+        error={quality.error}
+        disabled={camera.switchingCamera || quality.applying}
+        onModeChange={quality.changeMode}
+      />
 
       {camera.error ? <p className={styles.error} role="alert">{camera.error}</p> : null}
 
