@@ -5,7 +5,7 @@
 
 ## Context
 
-The web and desktop clients need durable alerts for social events already enforced by the API. Direct-message content is private, room mentions must not copy chat text into alert records, reusable room-invite links do not identify a recipient, and recipient-targeted room invitations are handled separately. Native OS and push infrastructure is not present.
+The web and desktop clients need durable alerts for social events already enforced by the API. Direct-message content is private, room mentions must not copy chat text into alert records, reusable room-invite links do not identify a recipient, and recipient-targeted room invitations are handled separately. Native OS and push infrastructure was absent when this decision was made.
 
 ## Decision
 
@@ -14,10 +14,10 @@ The web and desktop clients need durable alerts for social events already enforc
 - Create each notification in the same transaction as its friend request, direct message, or room message. Resolve friend-request alerts with the request lifecycle; clear DM alert rows when a conversation is opened, and remove the pair's DM alert rows when friendship is removed or either user blocks the other.
 - Store per-account preferences for friend-request, direct-message, room-mention, and room-invitation alerts, defaulting all to enabled. A room mention alerts only a current room member who is not blocked by the sender, and each message can notify at most ten distinct usernames. A disabled preference prevents new notifications of that kind; it does not erase existing rows. Room invitations remain visible in the actionable inbox when this alert preference is disabled.
 - Scope all reads and mutations to the authenticated account. Keep web and Tauri feeds on authenticated API routes and poll every 30 seconds while visible. Show a capped unread navigation count in each client. Opening room chat marks that room's mention alert read; leaving the room removes it.
-- Targeted room invitations now have recipient semantics; defer notifications for media processing until those workflows exist. The Tauri client has an in-app feed/preferences screen in source; defer OS-level notifications and push until those integrations are implemented.
+- Targeted room invitations now have recipient semantics; defer notifications for media processing until those workflows exist. The Tauri client has an in-app feed/preferences screen in source. Optional generic Web Push is defined separately in [ADR 0037](0037-web-push-delivery.md); native desktop/Android alerts remain future work.
 
 Migration 0016 defines the notification tables and grouping indexes; migration 0017 adds the room-mention kind and preference; migration 0018 adds targeted invitations, the room-invitation kind, and preference. The migrations are generated but have not been applied because local PostgreSQL/Docker verification is unavailable. API mutation limits use the existing process-local rate limiter and need a shared store before multi-instance deployment.
 
 ## Consequences
 
-The feed is durable across refreshes and can be read from any web instance sharing PostgreSQL, but clients learn about changes through visible-only polling rather than push. Tauri build and runtime verification still require its unavailable dependencies. Per-event grouping keeps repeated message activity compact without retaining message contents in notification records. The current preference set only covers event categories that already have recipient-specific API workflows.
+The feed is durable across refreshes and can be read from any web instance sharing PostgreSQL; in-app clients use visible-only polling and web browsers can opt into the generic Web Push path from ADR 0037. Migration 0030 is generated but unapplied, VAPID is not configured, and browser delivery remains unverified. Tauri build and runtime verification still require unavailable dependencies. Per-event grouping keeps repeated message activity compact without retaining message contents in notification records. The current preference set only covers event categories that already have recipient-specific API workflows.
