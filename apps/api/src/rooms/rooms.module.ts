@@ -31,6 +31,8 @@ import { RoomTypingService } from './room-typing.service.js';
 import { RoomReactionsService } from './room-reactions.service.js';
 import { RoomMembersController } from './room-members.controller.js';
 import { RoomMembersService } from './room-members.service.js';
+import { RoomBansController } from './room-bans.controller.js';
+import { RoomBansService } from './room-bans.service.js';
 import { RoomTargetedInvitationsController } from './room-targeted-invitations.controller.js';
 import { RoomTargetedInvitationsService } from './room-targeted-invitations.service.js';
 import { RoomTargetedInvitationResponseService } from './room-targeted-invitation-response.service.js';
@@ -55,6 +57,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomTypingController,
     RoomReactionsController,
     RoomMembersController,
+    RoomBansController,
     RoomLockController,
     RoomTargetedInvitationsController,
     RoomMetadataController,
@@ -84,6 +87,7 @@ import { WatchlistService } from './watchlist.service.js';
     RoomTypingService,
     RoomReactionsService,
     RoomMembersService,
+    RoomBansService,
     RoomLockService,
     PlaybackService,
     RoomQueueService,

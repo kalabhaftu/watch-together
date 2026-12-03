@@ -9,6 +9,8 @@ function eventLabel(event: RoomActivityEvent): string {
     member_joined: 'joined the room',
     member_left: 'left the room',
     member_removed: `removed ${subject} from the room`,
+    member_banned: `banned ${subject} from the room`,
+    member_unbanned: `unbanned ${subject} from the room`,
     room_details_updated: 'updated the room details',
     targeted_invite_created: `invited ${subject}`,
     invite_created: 'created a reusable invite',

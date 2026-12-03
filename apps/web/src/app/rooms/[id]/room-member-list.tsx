@@ -1,11 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import type { RoomMember } from '../../room-contracts';
-import { RoomRequestError } from '../../room-request';
-import { removeRoomMember } from './room-members-client';
+import styles from './room-ban-management.module.css';
+import { useRoomMemberModeration } from './use-room-member-moderation';
 
-type Feedback = { kind: 'success' | 'error'; message: string } | null;
 type PresenceState = 'loading' | 'ready' | 'unavailable';
 
 type RoomMemberListProps = {
@@ -13,11 +11,13 @@ type RoomMemberListProps = {
   ownerId: string;
   members: RoomMember[];
   canRemoveMembers: boolean;
+  canBanMembers: boolean;
   memberPresence: Record<string, 'online' | 'offline'>;
   memberStatusText: Record<string, string>;
   hiddenPresenceMembers: Set<string>;
   presenceState: PresenceState;
   onMemberRemoved: (memberId: string) => void;
+  onMemberBanned: (memberId: string) => void;
 };
 
 export function RoomMemberList({
@@ -25,36 +25,20 @@ export function RoomMemberList({
   ownerId,
   members,
   canRemoveMembers,
+  canBanMembers,
   memberPresence,
   memberStatusText,
   hiddenPresenceMembers,
   presenceState,
   onMemberRemoved,
+  onMemberBanned,
 }: RoomMemberListProps) {
-  const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<Feedback>(null);
-
-  async function removeMember(member: RoomMember) {
-    if (
-      !canRemoveMembers || removingMemberId !== null ||
-      member.userId.toLowerCase() === ownerId.toLowerCase() || member.role.toLowerCase() === 'owner'
-    ) return;
-
-    setRemovingMemberId(member.userId);
-    setFeedback(null);
-    try {
-      await removeRoomMember(roomId, member.userId);
-      onMemberRemoved(member.userId);
-      setFeedback({ kind: 'success', message: `${member.displayName} was removed from the room.` });
-    } catch (error) {
-      setFeedback({
-        kind: 'error',
-        message: error instanceof RoomRequestError ? error.message : 'Could not remove this member. Try again.',
-      });
-    } finally {
-      setRemovingMemberId(null);
-    }
-  }
+  const { pendingMemberId, feedback, remove, ban } = useRoomMemberModeration({
+    roomId,
+    enabled: canRemoveMembers || canBanMembers,
+    onMemberRemoved,
+    onMemberBanned,
+  });
 
   return (
     <>
@@ -62,6 +46,8 @@ export function RoomMemberList({
         {members.map((member) => {
           const isOwner = member.userId.toLowerCase() === ownerId.toLowerCase() || member.role.toLowerCase() === 'owner';
           const canRemove = canRemoveMembers && !isOwner;
+          const canBan = canBanMembers && !isOwner;
+          const pending = pendingMemberId === member.userId;
           return (
             <li key={member.userId}>
               <span className="member-avatar" aria-hidden="true">{Array.from(member.displayName)[0]?.toUpperCase() ?? 'W'}</span>
@@ -79,11 +65,26 @@ export function RoomMemberList({
                 <button
                   className="room-member-remove"
                   type="button"
-                  onClick={() => void removeMember(member)}
-                  disabled={removingMemberId !== null}
+                  onClick={() => void remove(member)}
+                  disabled={pendingMemberId !== null}
                   aria-label={`Remove ${member.displayName} from room`}
                 >
-                  {removingMemberId === member.userId ? 'Removing…' : 'Remove'}
+                  {pending && feedback === null ? 'Working…' : 'Remove'}
+                </button>
+              ) : null}
+              {canBan ? (
+                <button
+                  className={styles.banButton}
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(`Ban ${member.displayName} from this room? They will be removed and cannot rejoin until you unban them.`)) {
+                      void ban(member);
+                    }
+                  }}
+                  disabled={pendingMemberId !== null}
+                  aria-label={`Ban ${member.displayName} from room`}
+                >
+                  {pending && feedback === null ? 'Working…' : 'Ban'}
                 </button>
               ) : null}
             </li>

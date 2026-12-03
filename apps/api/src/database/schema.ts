@@ -4,6 +4,7 @@ export * from './social.schema.js';
 export * from './notifications.schema.js';
 export * from './notification-push.schema.js';
 export * from './room-targeted-invitations.schema.js';
+export * from './room-bans.schema.js';
 export * from './room-reactions.schema.js';
 export * from './rooms.schema.js';
 export * from './playback.schema.js';

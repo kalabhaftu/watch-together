@@ -94,6 +94,8 @@ fn validate_activity_event(value: &Value) -> Result<(), ApiError> {
             | "member_joined"
             | "member_left"
             | "member_removed"
+            | "member_banned"
+            | "member_unbanned"
             | "room_details_updated"
             | "targeted_invite_created"
             | "invite_created"

@@ -14,6 +14,8 @@ export function roomActivityLabel(event: RoomActivityEvent): string {
     case 'member_joined': return `${actor} joined the room`;
     case 'member_left': return `${actor} left the room`;
     case 'member_removed': return `${actor} removed ${subject} from the room`;
+    case 'member_banned': return `${actor} banned ${subject} from the room`;
+    case 'member_unbanned': return `${actor} unbanned ${subject}`;
     case 'room_details_updated': return `${actor} updated room details`;
     case 'targeted_invite_created': return `${actor} invited ${subject} to the room`;
     case 'invite_created': return `${actor} created an invite link`;

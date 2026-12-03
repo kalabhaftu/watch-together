@@ -10,6 +10,7 @@ import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
+import { assertRoomJoinNotBanned } from './room-ban-access.js';
 
 @Injectable()
 export class RoomTargetedInvitationResponseService {
@@ -32,6 +33,10 @@ export class RoomTargetedInvitationResponseService {
       .where(and(eq(roomTargetedInvitations.id, invitationId), eq(roomTargetedInvitations.inviteeId, inviteeId)))
       .limit(1);
     if (!candidate) throw new NotFoundException('Room invitation not found or expired.');
+
+    if (candidate.status === 'pending' && candidate.expiresAt > new Date()) {
+      await assertRoomJoinNotBanned(this.database.db, candidate.roomId, inviteeId);
+    }
 
     let passwordProof: RoomPasswordProof = { hashSnapshot: null };
     if (candidate.status === 'pending' && candidate.expiresAt > new Date() && !candidate.locked) {
@@ -120,6 +125,8 @@ export class RoomTargetedInvitationResponseService {
         ))
         .limit(1);
       if (blocked) throw new NotFoundException('Room invitation not found or expired.');
+
+      await assertRoomJoinNotBanned(tx, invitation.roomId, inviteeId);
 
       const [existingMembership] = await tx
         .select({ role: roomMembers.role })

@@ -1,5 +1,6 @@
 import { ID_PATTERN } from './room-proxy-utils';
 import { matchRoomMemberRoute } from './room-members-proxy';
+import { matchRoomBanRoute } from './room-bans-route-proxy';
 import { matchRoomLockRoute } from './room-lock-proxy';
 import { matchRoomCapacityRoute } from './room-capacity-proxy';
 import { matchRoomPasswordRoute } from './room-password-proxy';
@@ -36,6 +37,9 @@ export type RoomRouteKind =
   | 'watchlist-create'
   | 'watchlist-remove'
   | 'member-remove'
+  | 'ban-list'
+  | 'ban-create'
+  | 'ban-delete'
   | 'lock-update'
   | 'capacity-update'
   | 'password-update'
@@ -50,6 +54,7 @@ export type RoomRoute = {
   roomId?: string;
   itemId?: string;
   memberId?: string;
+  bannedUserId?: string;
   messageId?: string;
 };
 
@@ -73,6 +78,8 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   }
   const memberRoute = matchRoomMemberRoute(method, segments);
   if (memberRoute) return memberRoute;
+  const banRoute = matchRoomBanRoute(method, segments);
+  if (banRoute) return banRoute;
   const lockRoute = matchRoomLockRoute(method, segments);
   if (lockRoute) return lockRoute;
   const capacityRoute = matchRoomCapacityRoute(method, segments);

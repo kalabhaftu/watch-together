@@ -22,6 +22,8 @@ export const roomActivityType = pgEnum('room_activity_type', [
   'member_joined',
   'member_left',
   'member_removed',
+  'member_banned',
+  'member_unbanned',
   'room_details_updated',
   'targeted_invite_created',
   'invite_created',

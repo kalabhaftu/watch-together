@@ -15,6 +15,7 @@ import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 import { recordRoomActivity } from './room-activity-writer.js';
+import { assertRoomJoinNotBanned } from './room-ban-access.js';
 
 const MAX_ACTIVE_INVITES_PER_ROOM = 50;
 const DEFAULT_INVITE_EXPIRY_MINUTES = 24 * 60;
@@ -162,6 +163,8 @@ export class RoomInvitationsService {
       .limit(1);
     if (!candidate) throw new NotFoundException('Invite not found or expired.');
 
+    await assertRoomJoinNotBanned(this.database.db, candidate.roomId, userId);
+
     const [existingMembership] = await this.database.db
       .select({ userId: roomMembers.userId })
       .from(roomMembers)
@@ -184,6 +187,7 @@ export class RoomInvitationsService {
         .for('update')
         .limit(1);
       if (!room) throw new NotFoundException('Invite not found or expired.');
+      await assertRoomJoinNotBanned(tx, candidate.roomId, userId);
 
       const [invite] = await tx
         .select({

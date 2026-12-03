@@ -6,6 +6,7 @@ import { parseRoomReactionMessageIds } from '../room-reactions-proxy';
 import { isRecord } from '../room-proxy-utils';
 import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
+import { isRoomBanMutationSuccess, parseRoomBanPagination, type RoomBanPagination } from '../room-bans-proxy';
 import { matchRoomRoute } from '../room-route-shape';
 import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
@@ -65,10 +66,14 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'member-remove' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room member routes do not accept query parameters.' }, 400);
   }
+  if ((route.kind === 'ban-create' || route.kind === 'ban-delete') && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Room ban mutation routes do not accept query parameters.' }, 400);
+  }
   if ((route.kind === 'invite-list' || route.kind === 'invite-revoke') && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room invitation management routes do not accept query parameters.' }, 400);
   }
   if (route.kind === 'member-remove' && !isSameOriginWrite(request)) return genericError(403);
+  if ((route.kind === 'ban-create' || route.kind === 'ban-delete') && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'lock-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'lock-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room lock routes do not accept query parameters.' }, 400);
@@ -144,6 +149,15 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (pagination.value.before !== null) endpoint.searchParams.set('before', pagination.value.before);
   }
 
+  let banPagination: RoomBanPagination | null = null;
+  if (route.kind === 'ban-list') {
+    const pagination = parseRoomBanPagination(request.nextUrl.searchParams);
+    if (!pagination.ok) return json({ message: pagination.message }, 400);
+    banPagination = pagination.value;
+    endpoint.searchParams.set('limit', String(pagination.value.limit));
+    if (pagination.value.cursor !== null) endpoint.searchParams.set('cursor', pagination.value.cursor);
+  }
+
   const headers = new Headers({ accept: 'application/json' });
   if (origin) headers.set('origin', origin);
   const cookie = readSessionCookie(request);
@@ -187,7 +201,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
-  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke') {
+  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke' || route.kind === 'ban-create' || route.kind === 'ban-delete') {
     const contentType = request.headers.get('content-type');
     const hasBody = route.kind === 'member-remove'
       ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
@@ -215,7 +229,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
     (route.kind === 'leave' && upstream.status === 204) ||
     (route.kind === 'chat-typing' && upstream.status === 204) ||
     (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status)) ||
-    (route.kind === 'invite-revoke' && isRoomInviteRevocationSuccess(upstream.status))
+    (route.kind === 'invite-revoke' && isRoomInviteRevocationSuccess(upstream.status)) ||
+    ((route.kind === 'ban-create' || route.kind === 'ban-delete') && isRoomBanMutationSuccess(upstream.status))
   ) {
     return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
   }
@@ -263,6 +278,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     favoriteExpected,
     reactionMessageIds,
     reactionExpected,
+    banPagination,
   );
   return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

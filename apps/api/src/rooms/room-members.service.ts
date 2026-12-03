@@ -8,17 +8,11 @@ import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import {
   roomMembers,
-  roomTargetedInvitations,
   rooms,
-  userPresence,
 } from '../database/schema.js';
-import {
-  deleteRoomInvitationNotification,
-  deleteRoomMentionNotification,
-} from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
-import { recordRoomActivity } from './room-activity-writer.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import { removeRoomMemberInTransaction } from './room-member-removal.js';
 
 @Injectable()
 export class RoomMembersService {
@@ -70,32 +64,12 @@ export class RoomMembersService {
       }
 
       await this.liveKitParticipants.disconnectMember(roomId, memberId);
-
-      await tx
-        .delete(roomMembers)
-        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, memberId)));
-      await tx
-        .update(userPresence)
-        .set({ roomId: null })
-        .where(and(eq(userPresence.userId, memberId), eq(userPresence.roomId, roomId)));
-      await deleteRoomMentionNotification(tx, memberId, roomId);
-
-      const now = new Date();
-      const revokedInvitations = await tx
-        .update(roomTargetedInvitations)
-        .set({ status: 'revoked', resolvedAt: now })
-        .where(and(
-          eq(roomTargetedInvitations.roomId, roomId),
-          eq(roomTargetedInvitations.inviteeId, memberId),
-          eq(roomTargetedInvitations.status, 'pending'),
-        ))
-        .returning({ id: roomTargetedInvitations.id });
-      for (const invitation of revokedInvitations) {
-        await deleteRoomInvitationNotification(tx, memberId, invitation.id);
-      }
-
-      await tx.update(rooms).set({ updatedAt: now }).where(eq(rooms.id, roomId));
-      await recordRoomActivity(tx, { roomId, type: 'member_removed', actorId: ownerId, subjectId: memberId });
+      await removeRoomMemberInTransaction(tx, {
+        roomId,
+        actorId: ownerId,
+        memberId,
+        activityType: 'member_removed',
+      });
     });
 
     this.events.revokeUser(roomId, memberId);

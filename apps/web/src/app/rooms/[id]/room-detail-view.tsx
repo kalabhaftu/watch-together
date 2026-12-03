@@ -17,6 +17,7 @@ import { RoomPasswordPanel } from './room-password-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
 import { RoomActiveInvitesPanel } from './room-active-invites-panel';
 import { RoomActivityPanel } from './room-activity-panel';
+import { RoomBansPanel } from './room-bans-panel';
 import { useRoomDetails } from './use-room-details';
 import { createRoomDetailUpdates } from './room-detail-updates';
 import { useRoomPresence } from './use-room-presence';
@@ -30,6 +31,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState } = useRoomPresence(roomId, state, details);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [roomBanRevision, setRoomBanRevision] = useState(0);
   const roomUpdates = createRoomDetailUpdates(setDetails, setMessage);
   const inviteLinks = useRoomInviteLinks({ roomId, onBusyChange: setBusy, onMessage: setMessage });
   const activeInvites = useRoomActiveInvites(
@@ -71,6 +73,11 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const isOwner = details.room.role.toLowerCase() === 'owner';
   const canInvite = isOwner && !details.room.locked;
   const canRemoveMembers = isOwner;
+  const canBanMembers = isOwner;
+  const memberBanned = (memberId: string) => {
+    roomUpdates.memberRemoved(memberId);
+    setRoomBanRevision((revision) => revision + 1);
+  };
 
   return (
     <div className="room-detail">
@@ -131,13 +138,16 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           ownerId={details.room.ownerId}
           members={details.members}
           canRemoveMembers={canRemoveMembers}
+          canBanMembers={canBanMembers}
           memberPresence={memberPresence}
           memberStatusText={memberStatusText}
           hiddenPresenceMembers={hiddenPresenceMembers}
           presenceState={presenceState}
           onMemberRemoved={roomUpdates.memberRemoved}
+          onMemberBanned={memberBanned}
         />
       </section>
+      {isOwner ? <RoomBansPanel key={`${details.room.id}:${roomBanRevision}`} roomId={details.room.id} /> : null}
 
       <RoomInviteLinksPanel
         canCreate={canInvite}

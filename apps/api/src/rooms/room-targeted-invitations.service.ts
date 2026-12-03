@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service.js';
 import {
   friendships,
   profiles,
+  roomBans,
   roomMembers,
   roomTargetedInvitations,
   rooms,
@@ -87,6 +88,13 @@ export class RoomTargetedInvitationsService {
         .orderBy(asc(users.id))
         .for('update');
       if (lockedUsers.length !== 2) throw new NotFoundException('Friend not available.');
+
+      const [ban] = await tx
+        .select({ userId: roomBans.userId })
+        .from(roomBans)
+        .where(and(eq(roomBans.roomId, input.roomId), eq(roomBans.userId, input.recipientId)))
+        .limit(1);
+      if (ban) throw new ConflictException('This account is banned from the room.');
 
       const [friendship] = await tx
         .select({ userOneId: friendships.userOneId })
