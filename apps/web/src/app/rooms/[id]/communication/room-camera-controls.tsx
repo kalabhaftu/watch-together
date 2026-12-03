@@ -12,6 +12,7 @@ import { useRoomCameraOperations } from './use-room-camera-operations';
 import { useRoomCameraQuality } from './use-room-camera-quality';
 import { RoomCameraQualityControls } from './room-camera-quality-controls';
 import { useRoomRemoteCameraTracks } from './use-room-remote-camera-tracks';
+import { RoomCameraAutoDisableControls } from './room-camera-auto-disable-controls';
 
 export function RoomCameraControls({
   room,
@@ -102,6 +103,13 @@ export function RoomCameraControls({
         error={quality.error}
         disabled={qualityDisabled}
         onModeChange={quality.changeMode}
+      />
+
+      <RoomCameraAutoDisableControls
+        cameraEnabled={camera.cameraEnabled}
+        estimate={quality.estimate}
+        suspended={controlsDisabled}
+        turnCameraOff={camera.turnCameraOff}
       />
 
       <RoomCameraDeviceControls devices={devices} disabled={controlsDisabled} />

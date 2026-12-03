@@ -73,6 +73,7 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
       {isActive && audio.room ? <RoomAudioDeviceControls room={audio.room} /> : null}
       {isActive && audio.room ? (
         <RoomCameraControls
+          key={roomId}
           room={audio.room}
           accountQualityMode={accountQuality.mode}
           accountQualityReady={accountQuality.ready}

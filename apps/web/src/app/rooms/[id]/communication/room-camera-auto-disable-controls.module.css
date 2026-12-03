@@ -1,0 +1,40 @@
+.control {
+  display: grid;
+  gap: var(--watch-space-1);
+}
+
+.label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--watch-space-2);
+  color: var(--watch-color-text-primary);
+  cursor: pointer;
+}
+
+.checkbox {
+  margin: 2px 0 0;
+  accent-color: var(--watch-color-accent);
+}
+
+.copy {
+  display: grid;
+  gap: 3px;
+  font-size: var(--watch-font-small);
+}
+
+.copy small,
+.status {
+  color: var(--watch-color-text-muted);
+  font-size: var(--watch-font-small);
+  line-height: 1.45;
+}
+
+.label:has(.checkbox:disabled) {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.status {
+  margin: 0 0 0 calc(1em + var(--watch-space-2));
+}
