@@ -9,18 +9,21 @@ export function DesktopDirectMessageItem({
   accountId,
   peerId,
   message,
+  peerReadSequence,
   readOnly,
   mutations,
 }: {
   accountId: string;
   peerId: string;
   message: DirectMessage;
+  peerReadSequence: number | null;
   readOnly: boolean;
   mutations: Mutations;
 }) {
   const isMine = message.sender.userId.toLowerCase() === accountId.toLowerCase();
   const fromPeer = message.sender.userId.toLowerCase() === peerId.toLowerCase();
   const canMutate = isMine && !readOnly && !mutations.disabled && message.deletedAt === null;
+  const isRead = isMine && message.deletedAt === null && peerReadSequence !== null && message.sequence <= peerReadSequence;
   const busy = mutations.mutatingMessageIds.has(message.id);
 
   return (
@@ -31,6 +34,7 @@ export function DesktopDirectMessageItem({
       </div>
       {message.editedAt && !message.deletedAt ? <span className="desktop-dm-edited">Edited</span> : null}
       <p>{message.deletedAt ? 'Message deleted' : message.content}</p>
+      {isRead ? <span className="desktop-dm-read">Read</span> : null}
       {canMutate ? (
         <DesktopDirectMessageActions
           messageId={message.id}

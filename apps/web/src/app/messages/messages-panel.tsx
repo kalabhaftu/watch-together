@@ -67,6 +67,9 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     history.refreshLatest();
     void search.refreshActiveSearch();
   }, [history.refreshLatest, search.refreshActiveSearch]);
+  const refreshReadPosition = useCallback(() => {
+    history.refreshLatest();
+  }, [history.refreshLatest]);
   const refreshChangedMessage = useCallback((event: DirectMessageMessageChangeEvent) => {
     if (event.conversationId !== conversationList.selectedId) return;
     if (event.messageId === null) {
@@ -89,6 +92,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking,
     onTyping: typing.handleTypingEvent,
     onMessagesChanged: refreshSelectedConversation,
+    onReadPositionChanged: refreshReadPosition,
     onMessageChanged: refreshChangedMessage,
   });
   function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
@@ -127,6 +131,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       selectedId={conversationList.selectedId}
       selectedConversation={conversationList.selectedConversation}
       messages={history.messages}
+      peerReadSequence={history.peerReadSequence}
       search={search}
       mutations={mutations}
       draft={composer.draft}

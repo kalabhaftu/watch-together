@@ -14,6 +14,7 @@ export function MessagesPanelView({
   selectedId,
   selectedConversation,
   messages,
+  peerReadSequence,
   search,
   mutations,
   draft,
@@ -47,6 +48,7 @@ export function MessagesPanelView({
   selectedId: string | null;
   selectedConversation: DirectMessageSummary | null;
   messages: DirectMessage[];
+  peerReadSequence: number | null;
   search: ReturnType<typeof useDirectMessageSearch>;
   mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
@@ -89,6 +91,7 @@ export function MessagesPanelView({
         <DirectMessageThreadView
           conversation={selectedConversation}
           messages={messages}
+          peerReadSequence={peerReadSequence}
           search={search}
           mutations={mutations}
           draft={draft}

@@ -23,6 +23,7 @@
 .direct-message-meta { display: flex; align-items: baseline; gap: 8px; }
 .direct-message-meta strong { color: var(--watch-color-text-primary); font-size: 9px; font-weight: 560; }
 .direct-message-meta time { color: var(--watch-color-text-muted); font-size: 8px; }
+.direct-message-read-receipt { color: var(--watch-color-focus); font-size: 8px; font-weight: 560; }
 .direct-message-bubble p { overflow-wrap: anywhere; margin: 4px 0 0; color: var(--watch-color-text-secondary); font-size: 10px; line-height: 1.55; white-space: pre-wrap; }
 .direct-message-state { align-self: center; justify-self: center; padding: 20px 8px; color: var(--watch-color-text-muted); font-size: 10px; text-align: center; }
 .direct-message-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--watch-color-error); font-size: 9px; line-height: 1.4; }

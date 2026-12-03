@@ -194,7 +194,7 @@ pub(super) fn validate_direct_message_page(
     conversation_id: &str,
 ) -> Result<Value, ApiError> {
     let object = value.as_object().ok_or_else(ApiError::response)?;
-    if object.len() != 3 {
+    if object.len() != 4 {
         return Err(ApiError::response());
     }
     let messages = object
@@ -214,6 +214,16 @@ pub(super) fn validate_direct_message_page(
             .ok_or_else(ApiError::response)?,
     )
     .map_err(|_| ApiError::response())?;
+    let peer_read_sequence = object
+        .get("peerReadSequence")
+        .ok_or_else(ApiError::response)?;
+    if !peer_read_sequence.is_null()
+        && !peer_read_sequence
+            .as_u64()
+            .is_some_and(|sequence| sequence <= 9_007_199_254_740_991)
+    {
+        return Err(ApiError::response());
+    }
     for message in messages {
         validate_direct_message(message, conversation_id)?;
     }

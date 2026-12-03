@@ -14,6 +14,7 @@ type DesktopDirectThreadProps = {
   conversation: DirectConversation | null;
   accountId: string;
   messages: DirectMessage[];
+  peerReadSequence: number | null;
   mutations: ReturnType<typeof useDesktopDirectMessageMutations>;
   search: ReturnType<typeof useDesktopDirectMessageSearch>;
   pendingMessages: readonly DesktopDirectMessageOutboxItem[];
@@ -48,6 +49,7 @@ export function DesktopDirectThread({
   conversation,
   accountId,
   messages,
+  peerReadSequence,
   mutations,
   search,
   pendingMessages,
@@ -109,6 +111,7 @@ export function DesktopDirectThread({
                 accountId={accountId}
                 peerId={conversation.peer.id}
                 message={entry}
+                peerReadSequence={peerReadSequence}
                 readOnly={conversation.peer.isDeleted}
                 mutations={mutations}
               />

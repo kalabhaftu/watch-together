@@ -107,6 +107,7 @@ export function useDesktopMessageThread({
   }
   return {
     messages: history.messages,
+    peerReadSequence: history.peerReadSequence,
     mutations,
     search,
     refreshDirectMessageSearch: search.refreshActiveSearch,

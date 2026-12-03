@@ -45,6 +45,7 @@ export class DirectMessageEventsController {
     let bootstrapping = true;
     let pendingTypingEvent: Extract<DirectMessageRealtimeEvent, { type: 'typing' }> | null = null;
     let pendingMessagesChanged = false;
+    let pendingReadPositionChanged = false;
     const pendingMessageChanges = new Set<string>();
     let pendingMessageChangesOverflowed = false;
     let closed = false;
@@ -94,7 +95,8 @@ export class DirectMessageEventsController {
             pendingMessageChanges.clear();
             pendingMessageChangesOverflowed = true;
           }
-        } else pendingMessagesChanged = true;
+        } else if (event.type === 'read-position-changed') pendingReadPositionChanged = true;
+        else pendingMessagesChanged = true;
         return;
       }
       writeRealtimeEvent(event);
@@ -137,6 +139,7 @@ export class DirectMessageEventsController {
     bootstrapping = false;
     if (pendingTypingEvent) writeRealtimeEvent(pendingTypingEvent);
     if (pendingMessagesChanged) writeEvent('messages-changed', { conversationId });
+    if (pendingReadPositionChanged) writeEvent('read-position-changed', { conversationId });
     if (pendingMessageChangesOverflowed) {
       writeEvent('message-change', { conversationId, messageId: null });
     } else {

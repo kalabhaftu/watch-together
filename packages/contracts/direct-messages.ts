@@ -30,6 +30,7 @@ export type DirectMessagePage = {
   messages: DirectMessage[];
   nextCursor: string | null;
   latestCursor: string;
+  peerReadSequence: number | null;
 };
 
 export type DirectMessageCreateRequest = {
@@ -54,6 +55,9 @@ export type DirectMessageTypingEvent = {
 
 /** A content-free wake-up; clients fetch authorized message history separately. */
 export type DirectMessageMessagesChangedEvent = { conversationId: string };
+
+/** Announces that the peer has advanced their read position; clients fetch the authorized page again. */
+export type DirectMessageReadPositionChangedEvent = { conversationId: string };
 
 /** Identifies a message to refresh, or requests a loaded-history resync when messageId is null. */
 export type DirectMessageMessageChangeEvent = { conversationId: string; messageId: string | null };
@@ -129,6 +133,13 @@ export function readDirectMessageTypingEvent(value: unknown): DirectMessageTypin
 }
 
 export function readDirectMessageMessagesChangedEvent(value: unknown): DirectMessageMessagesChangedEvent | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['conversationId'])) return null;
+  return typeof value.conversationId === 'string' && UUID_PATTERN.test(value.conversationId)
+    ? { conversationId: value.conversationId.toLowerCase() }
+    : null;
+}
+
+export function readDirectMessageReadPositionChangedEvent(value: unknown): DirectMessageReadPositionChangedEvent | null {
   if (!isRecord(value) || !hasExactKeys(value, ['conversationId'])) return null;
   return typeof value.conversationId === 'string' && UUID_PATTERN.test(value.conversationId)
     ? { conversationId: value.conversationId.toLowerCase() }
@@ -230,16 +241,18 @@ export function readDirectMessage(value: unknown, conversationId: string): Direc
 }
 
 export function readMessagePage(value: unknown, conversationId: string, maxMessages = 50): DirectMessagePage | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['messages', 'nextCursor', 'latestCursor']) ||
+  if (!isRecord(value) || !hasExactKeys(value, ['messages', 'nextCursor', 'latestCursor', 'peerReadSequence']) ||
     !Array.isArray(value.messages) || value.messages.length > maxMessages) return null;
   const messages = value.messages.map((entry) => readDirectMessage(entry, conversationId));
-  const { nextCursor, latestCursor } = value;
+  const { nextCursor, latestCursor, peerReadSequence } = value;
   if (
     !messages.every((entry): entry is DirectMessage => entry !== null) ||
     (nextCursor !== null && (typeof nextCursor !== 'string' || !CURSOR_PATTERN.test(nextCursor))) ||
-    typeof latestCursor !== 'string' || !CURSOR_PATTERN.test(latestCursor)
+    typeof latestCursor !== 'string' || !CURSOR_PATTERN.test(latestCursor) ||
+    (peerReadSequence !== null && (typeof peerReadSequence !== 'number' ||
+      !Number.isSafeInteger(peerReadSequence) || peerReadSequence < 0))
   ) return null;
-  return { messages, nextCursor, latestCursor };
+  return { messages, nextCursor, latestCursor, peerReadSequence };
 }
 
 export function readCreatedMessage(value: unknown, conversationId: string): DirectMessage | null {

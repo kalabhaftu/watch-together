@@ -33,10 +33,16 @@ export function useDesktopMessages(accountId: string) {
     thread.refreshNewMessages();
     void thread.refreshDirectMessageSearch();
   }, [thread.refreshDirectMessageSearch, thread.refreshNewMessages, workspace.refreshConversations]);
+  const onReadPositionChanged = useCallback((conversationId: string) => {
+    if (workspace.selectedId?.toLowerCase() === conversationId.toLowerCase()) {
+      thread.refreshNewMessages();
+    }
+  }, [thread.refreshNewMessages, workspace.selectedId]);
   useDesktopDirectMessageEvents({
     accountId,
     enabled: workspace.state === 'ready',
     onMessagesChanged,
+    onReadPositionChanged,
     onConnected: onEventsConnected,
   });
 

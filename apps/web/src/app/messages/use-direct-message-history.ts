@@ -34,6 +34,7 @@ export function useDirectMessageHistory({
   onHistoryRead(conversationId: string): void;
 }) {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const [peerReadSequence, setPeerReadSequence] = useState<number | null>(null);
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -75,6 +76,7 @@ export function useDirectMessageHistory({
     messagesRef.current = [];
     latestCursorRef.current = null;
     setMessages([]);
+    setPeerReadSequence(null);
   }, []);
 
   useEffect(() => {
@@ -108,6 +110,7 @@ export function useDirectMessageHistory({
         const ordered = [...page.messages].sort((left, right) => left.sequence - right.sequence);
         messagesRef.current = ordered;
         setMessages(ordered);
+        setPeerReadSequence(page.peerReadSequence);
         setOlderCursor(page.nextCursor);
         latestCursorRef.current = page.latestCursor;
         onHistoryRead(conversationId);
@@ -144,6 +147,7 @@ export function useDirectMessageHistory({
           const merged = mergeBySequence(messagesRef.current, page.messages);
           messagesRef.current = merged;
           setMessages(merged);
+          setPeerReadSequence(page.peerReadSequence);
           if (keepAtBottom) requestAnimationFrame(() => {
             if (active && historyRef.current) historyRef.current.scrollTop = historyRef.current.scrollHeight;
           });
@@ -214,6 +218,7 @@ export function useDirectMessageHistory({
       const merged = mergeBySequence(messagesRef.current, page.messages);
       messagesRef.current = merged;
       setMessages(merged);
+      setPeerReadSequence(page.peerReadSequence);
       setOlderCursor(page.nextCursor);
       requestAnimationFrame(() => {
         if (!historyRef.current) return;
@@ -231,6 +236,7 @@ export function useDirectMessageHistory({
 
   return {
     messages,
+    peerReadSequence,
     olderCursor,
     loadingMessages,
     loadingOlder,

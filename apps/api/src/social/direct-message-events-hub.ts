@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import type {
   DirectMessageMessageChangeEvent,
   DirectMessageMessagesChangedEvent,
+  DirectMessageReadPositionChangedEvent,
   DirectMessageTypingEvent,
 } from '../../../../packages/contracts/direct-messages.js';
 
 export type DirectMessageRealtimeEvent =
   | { type: 'typing'; payload: DirectMessageTypingEvent }
   | { type: 'messages-changed'; payload: DirectMessageMessagesChangedEvent }
+  | { type: 'read-position-changed'; payload: DirectMessageReadPositionChangedEvent }
   | { type: 'message-change'; payload: DirectMessageMessageChangeEvent };
 
 type Subscriber = {
@@ -15,9 +17,11 @@ type Subscriber = {
   listener(event: DirectMessageRealtimeEvent): void;
 };
 
+type DirectMessageAccountEvent = Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' | 'read-position-changed' }>;
+
 type AccountSubscriber = {
   userId: string;
-  listener(event: Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' }>): void;
+  listener(event: DirectMessageAccountEvent): void;
 };
 
 const MAX_TOTAL_SUBSCRIBERS = 500;
@@ -68,7 +72,7 @@ export class DirectMessageEventsHub {
 
   subscribeAccount(
     userId: string,
-    listener: (event: Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' }>) => void,
+    listener: (event: DirectMessageAccountEvent) => void,
   ): (() => void) | null {
     const accountSubscribers = this.accountSubscribersByUser.get(userId);
     if (
@@ -119,9 +123,18 @@ export class DirectMessageEventsHub {
     });
   }
 
+  publishReadPositionChanged(conversationId: string, recipientId: string): void {
+    const event: DirectMessageAccountEvent = {
+      type: 'read-position-changed',
+      payload: { conversationId },
+    };
+    this.publishConversation(conversationId, recipientId, event);
+    this.publishAccount(recipientId, event);
+  }
+
   private publishAccount(
     recipientId: string,
-    event: Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' }>,
+    event: DirectMessageAccountEvent,
   ): void {
     const accountSubscribers = this.accountSubscribersByUser.get(recipientId);
     for (const subscriber of accountSubscribers ?? []) subscriber.listener(event);

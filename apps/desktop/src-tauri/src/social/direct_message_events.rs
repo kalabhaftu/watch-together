@@ -206,6 +206,22 @@ async fn run_events_stream(
                         }
                     }
                 }
+                "read-position-changed" => {
+                    if let Ok(value) = serde_json::from_str::<Value>(&frame.data) {
+                        if let Ok(conversation_id) = validate_messages_changed(&value) {
+                            if is_current(&current, &account_id, &stream_id, generation) {
+                                let _ = app.emit(
+                                    "desktop-direct-message-read-position-changed",
+                                    json!({
+                                        "accountId": account_id,
+                                        "streamId": stream_id,
+                                        "conversationId": conversation_id,
+                                    }),
+                                );
+                            }
+                        }
+                    }
+                }
                 "access-revoked" => {
                     if is_current(&current, &account_id, &stream_id, generation) {
                         let _ = app.emit(

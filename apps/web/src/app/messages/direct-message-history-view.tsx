@@ -9,8 +9,10 @@ type Mutations = ReturnType<typeof useDirectMessageMutations>;
 
 export function DirectMessageHistoryView({
   peerId,
+  peerDisplayName,
   readOnly = false,
   messages,
+  peerReadSequence,
   olderCursor,
   loading,
   loadingOlder,
@@ -21,8 +23,10 @@ export function DirectMessageHistoryView({
   onRetry,
 }: {
   peerId: string;
+  peerDisplayName: string;
   readOnly?: boolean;
   messages: readonly DirectMessage[];
+  peerReadSequence: number | null;
   olderCursor: string | null;
   loading: boolean;
   loadingOlder: boolean;
@@ -43,7 +47,15 @@ export function DirectMessageHistoryView({
         {loading ? <li className="direct-message-state">Loading conversation…</li> : null}
         {!loading && messages.length === 0 ? <li className="direct-message-state">{readOnly ? 'No messages in this conversation.' : 'No messages yet. Say hello.'}</li> : null}
         {messages.map((entry) => (
-          <DirectMessageMessageItem key={entry.id} message={entry} peerId={peerId} readOnly={readOnly} mutations={mutations} />
+          <DirectMessageMessageItem
+            key={entry.id}
+            message={entry}
+            peerId={peerId}
+            peerDisplayName={peerDisplayName}
+            peerReadSequence={peerReadSequence}
+            readOnly={readOnly}
+            mutations={mutations}
+          />
         ))}
       </ol>
       {mutations.error ? <p className="direct-message-error" role="alert">{mutations.error}</p> : null}

@@ -9,6 +9,7 @@ import {
 } from '../database/schema.js';
 import { markDirectMessageNotificationRead } from '../notifications/notification-writer.js';
 import { DirectMessageConversationAccessService } from './direct-message-conversation-access.service.js';
+import { DirectMessageEventsHub } from './direct-message-events-hub.js';
 import {
   decodeDirectMessageSearchCursor,
   decodeDirectMessageCursor,
@@ -24,6 +25,7 @@ export class DirectMessageHistoryService {
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
     private readonly access: DirectMessageConversationAccessService,
+    private readonly events: DirectMessageEventsHub,
   ) {}
 
   async listMessages(conversationId: string, userId: string, input: DirectMessagePageInput) {
@@ -39,8 +41,18 @@ export class DirectMessageHistoryService {
       ? undefined
       : decodeDirectMessageCursor(cursorValue, conversationId, isAfterPage);
 
-    return this.database.db.transaction(async (tx) => {
+    const result = await this.database.db.transaction(async (tx) => {
       const conversation = await this.access.authorizeInTransaction(tx, conversationId, userId);
+
+      const [previousReadPosition] = await tx
+        .select({ lastReadSequence: directMessageReadPositions.lastReadSequence })
+        .from(directMessageReadPositions)
+        .where(and(
+          eq(directMessageReadPositions.conversationId, conversationId),
+          eq(directMessageReadPositions.userId, userId),
+        ))
+        .limit(1);
+      const readPositionAdvanced = conversation.messageSequence > (previousReadPosition?.lastReadSequence ?? 0);
 
       await tx
         .insert(directMessageReadPositions)
@@ -57,6 +69,19 @@ export class DirectMessageHistoryService {
           },
         });
       await markDirectMessageNotificationRead(tx, userId, conversationId);
+
+      let peerReadSequence: number | null = null;
+      if (!conversation.peerDeleted) {
+        const [peerReadPosition] = await tx
+          .select({ lastReadSequence: directMessageReadPositions.lastReadSequence })
+          .from(directMessageReadPositions)
+          .where(and(
+            eq(directMessageReadPositions.conversationId, conversationId),
+            eq(directMessageReadPositions.userId, conversation.peerId),
+          ))
+          .limit(1);
+        peerReadSequence = peerReadPosition?.lastReadSequence ?? 0;
+      }
 
       const predicates = [eq(directMessages.conversationId, conversationId)];
       if (cursor !== undefined && !(isAfterPage && cursor.sequence === 0)) {
@@ -87,16 +112,27 @@ export class DirectMessageHistoryService {
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
       const lastRow = pageRows.at(-1);
       return {
-        messages: pageRows.map((row) => ({
-          ...row,
-          createdAt: row.createdAt.toISOString(),
-          editedAt: row.editedAt?.toISOString() ?? null,
-          deletedAt: row.deletedAt?.toISOString() ?? null,
-        })),
-        nextCursor: hasMore && lastRow ? encodeDirectMessageCursor(conversationId, lastRow.sequence) : null,
-        latestCursor: encodeDirectMessageCursor(conversationId, conversation.messageSequence),
+        page: {
+          messages: pageRows.map((row) => ({
+            ...row,
+            createdAt: row.createdAt.toISOString(),
+            editedAt: row.editedAt?.toISOString() ?? null,
+            deletedAt: row.deletedAt?.toISOString() ?? null,
+          })),
+          nextCursor: hasMore && lastRow ? encodeDirectMessageCursor(conversationId, lastRow.sequence) : null,
+          latestCursor: encodeDirectMessageCursor(conversationId, conversation.messageSequence),
+          peerReadSequence,
+        },
+        peerId: conversation.peerId,
+        peerDeleted: conversation.peerDeleted,
+        readPositionAdvanced,
       };
     });
+
+    if (!result.peerDeleted && result.readPositionAdvanced) {
+      this.events.publishReadPositionChanged(conversationId, result.peerId);
+    }
+    return result.page;
   }
 
   async searchMessages(conversationId: string, userId: string, input: DirectMessageSearchQuery) {

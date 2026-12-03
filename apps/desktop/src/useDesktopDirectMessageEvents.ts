@@ -18,6 +18,10 @@ type DirectMessageMessagesChangedEnvelope = DirectMessageStreamEnvelope & {
   conversationId?: unknown;
 };
 
+type DirectMessageReadPositionChangedEnvelope = DirectMessageStreamEnvelope & {
+  conversationId?: unknown;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -48,17 +52,21 @@ export function useDesktopDirectMessageEvents({
   accountId,
   enabled,
   onMessagesChanged,
+  onReadPositionChanged,
   onConnected,
 }: {
   accountId: string | null;
   enabled: boolean;
   onMessagesChanged: (conversationId: string) => void;
+  onReadPositionChanged: (conversationId: string) => void;
   onConnected: () => void;
 }): void {
   const commandQueueRef = useRef<Promise<void>>(Promise.resolve());
   const revokedAccountRef = useRef<string | null>(null);
   const onMessagesChangedRef = useRef(onMessagesChanged);
   onMessagesChangedRef.current = onMessagesChanged;
+  const onReadPositionChangedRef = useRef(onReadPositionChanged);
+  onReadPositionChangedRef.current = onReadPositionChanged;
   const onConnectedRef = useRef(onConnected);
   onConnectedRef.current = onConnected;
 
@@ -160,6 +168,26 @@ export function useDesktopDirectMessageEvents({
         );
         if (disposed) { stopMessagesChanged(); return; }
         unlisten.push(stopMessagesChanged);
+
+        const stopReadPositionChanged = await listen<DirectMessageReadPositionChangedEnvelope>(
+          'desktop-direct-message-read-position-changed',
+          (event) => {
+            const payload = event.payload;
+            if (
+              disposed ||
+              !belongsToStream(payload, targetAccountId, activeStreamId) ||
+              typeof payload.conversationId !== 'string' ||
+              !isDirectMessageUserId(payload.conversationId)
+            ) return;
+            try {
+              onReadPositionChangedRef.current(payload.conversationId.toLowerCase());
+            } catch {
+              // A consumer callback must not interrupt native event processing.
+            }
+          },
+        );
+        if (disposed) { stopReadPositionChanged(); return; }
+        unlisten.push(stopReadPositionChanged);
 
         const stopConnected = await listen<DirectMessageStreamEnvelope>(
           'desktop-direct-message-events-connected',

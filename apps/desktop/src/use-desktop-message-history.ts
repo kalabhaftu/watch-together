@@ -22,6 +22,7 @@ export function useDesktopMessageHistory({
   onHistoryLoaded(conversationId: string): void;
 }) {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const [peerReadSequence, setPeerReadSequence] = useState<number | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [threadReload, setThreadReload] = useState(0);
@@ -43,6 +44,7 @@ export function useDesktopMessageHistory({
     if (state !== 'ready' || !selectedId) {
       messagesRef.current = [];
       setMessages([]);
+      setPeerReadSequence(null);
       setOlderCursor(null);
       latestCursorRef.current = null;
       setLoadingMessages(false);
@@ -55,6 +57,7 @@ export function useDesktopMessageHistory({
     const conversationId = selectedId;
     messagesRef.current = [];
     setMessages([]);
+    setPeerReadSequence(null);
     setOlderCursor(null);
     latestCursorRef.current = null;
     setLoadingMessages(true);
@@ -75,6 +78,7 @@ export function useDesktopMessageHistory({
         if (!active) return;
         messagesRef.current = [...page.messages].sort((left, right) => left.sequence - right.sequence);
         setMessages(messagesRef.current);
+        setPeerReadSequence(page.peerReadSequence);
         setOlderCursor(page.nextCursor);
         latestCursorRef.current = page.latestCursor;
         setHistoryUnavailable(false);
@@ -123,6 +127,7 @@ export function useDesktopMessageHistory({
             after: cursor,
           });
           if (!active) return;
+          setPeerReadSequence(page.peerReadSequence);
           added = added.concat(page.messages);
           if (page.nextCursor) {
             cursor = page.nextCursor;
@@ -210,6 +215,7 @@ export function useDesktopMessageHistory({
       const merged = mergeDirectMessages(messagesRef.current, page.messages);
       messagesRef.current = merged;
       setMessages(merged);
+      setPeerReadSequence(page.peerReadSequence);
       setOlderCursor(page.nextCursor);
       requestAnimationFrame(() => {
         const current = messageListRef.current;
@@ -248,6 +254,7 @@ export function useDesktopMessageHistory({
 
   return {
     messages,
+    peerReadSequence,
     loadingMessages,
     historyUnavailable,
     loadingOlder,

@@ -19,6 +19,7 @@ import type { useDirectMessageMutations } from './use-direct-message-mutations';
 export function DirectMessageThreadView({
   conversation,
   messages,
+  peerReadSequence,
   search,
   mutations,
   draft,
@@ -47,6 +48,7 @@ export function DirectMessageThreadView({
 }: {
   conversation: DirectMessageSummary;
   messages: readonly DirectMessage[];
+  peerReadSequence: number | null;
   search: ReturnType<typeof useDirectMessageSearch>;
   mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
@@ -91,8 +93,10 @@ export function DirectMessageThreadView({
       <DirectMessageSearchPanel search={search} peerId={conversation.peer.id} />
       <DirectMessageHistoryView
         peerId={conversation.peer.id}
+        peerDisplayName={conversation.peer.displayName}
         readOnly={conversation.peer.isDeleted}
         messages={messages}
+        peerReadSequence={peerReadSequence}
         olderCursor={olderCursor}
         loading={loading}
         loadingOlder={loadingOlder}

@@ -11,15 +11,21 @@ type Mutations = ReturnType<typeof useDirectMessageMutations>;
 export function DirectMessageMessageItem({
   message,
   peerId,
+  peerDisplayName,
+  peerReadSequence,
   readOnly,
   mutations,
 }: {
   message: DirectMessage;
   peerId: string;
+  peerDisplayName: string;
+  peerReadSequence: number | null;
   readOnly: boolean;
   mutations: Mutations;
 }) {
   const isMine = message.sender.userId !== peerId;
+  const isReadByPeer = isMine && message.deletedAt === null &&
+    peerReadSequence !== null && message.sequence <= peerReadSequence;
   const canEdit = isMine && !readOnly && !mutations.disabled && message.deletedAt === null;
   const busy = mutations.mutatingMessageIds.has(message.id);
 
@@ -29,6 +35,9 @@ export function DirectMessageMessageItem({
         <strong>{isMine ? 'You' : message.sender.displayName}</strong>
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
         {message.editedAt ? <span className={styles.edited}>Edited</span> : null}
+        {isReadByPeer ? (
+          <span className="direct-message-read-receipt" aria-label={`Read by ${peerDisplayName}`}>Read</span>
+        ) : null}
       </div>
       {message.deletedAt ? <p className={styles.deleted}>Message deleted</p> : <p>{message.content}</p>}
       {canEdit ? (

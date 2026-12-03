@@ -58,7 +58,7 @@ export class DirectMessageAccountEventsController {
     };
 
     const unsubscribe = this.events.subscribeAccount(user.id, (event) => {
-      writeEvent('messages-changed', event.payload);
+      writeEvent(event.type, event.payload);
     });
     if (!unsubscribe) throw new HttpException('Too many direct-message event streams.', HttpStatus.TOO_MANY_REQUESTS);
     release = unsubscribe;

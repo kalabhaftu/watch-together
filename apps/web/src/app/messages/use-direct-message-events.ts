@@ -4,9 +4,11 @@ import { useEffect } from 'react';
 import {
   readDirectMessageMessageChangeEvent,
   readDirectMessageMessagesChangedEvent,
+  readDirectMessageReadPositionChangedEvent,
   readDirectMessageTypingEvent,
   type DirectMessageMessageChangeEvent,
   type DirectMessageMessagesChangedEvent,
+  type DirectMessageReadPositionChangedEvent,
   type DirectMessageTypingEvent,
 } from '../../../../../packages/contracts/direct-messages';
 
@@ -26,12 +28,14 @@ export function useDirectMessageEvents({
   disabled,
   onTyping,
   onMessagesChanged,
+  onReadPositionChanged,
   onMessageChanged,
 }: {
   conversationId: string | null;
   disabled: boolean;
   onTyping(event: DirectMessageTypingEvent): void;
   onMessagesChanged(event: DirectMessageMessagesChangedEvent): void;
+  onReadPositionChanged(event: DirectMessageReadPositionChangedEvent): void;
   onMessageChanged(event: DirectMessageMessageChangeEvent): void;
 }) {
   useEffect(() => {
@@ -57,6 +61,11 @@ export function useDirectMessageEvents({
         const value = readDirectMessageMessagesChangedEvent(readEventData(event));
         if (value?.conversationId === conversationId) onMessagesChanged(value);
       });
+      current.addEventListener('read-position-changed', (event) => {
+        if (disposed || source !== current) return;
+        const value = readDirectMessageReadPositionChangedEvent(readEventData(event));
+        if (value?.conversationId === conversationId) onReadPositionChanged(value);
+      });
       current.addEventListener('message-change', (event) => {
         if (disposed || source !== current) return;
         const value = readDirectMessageMessageChangeEvent(readEventData(event));
@@ -78,5 +87,5 @@ export function useDirectMessageEvents({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       close();
     };
-  }, [conversationId, disabled, onMessageChanged, onMessagesChanged, onTyping]);
+  }, [conversationId, disabled, onMessageChanged, onMessagesChanged, onReadPositionChanged, onTyping]);
 }
