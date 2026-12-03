@@ -34,7 +34,11 @@ export function DesktopDirectMessageItem({
       </div>
       {message.editedAt && !message.deletedAt ? <span className="desktop-dm-edited">Edited</span> : null}
       <p>{message.deletedAt ? 'Message deleted' : message.content}</p>
-      {isRead ? <span className="desktop-dm-read">Read</span> : null}
+      {isMine && message.deletedAt === null ? (
+        <span className="desktop-dm-message-status" aria-label={isRead ? 'Read' : 'Sent'}>
+          {isRead ? 'Read' : 'Sent'}
+        </span>
+      ) : null}
       {canMutate ? (
         <DesktopDirectMessageActions
           messageId={message.id}

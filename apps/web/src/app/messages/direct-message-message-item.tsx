@@ -35,8 +35,13 @@ export function DirectMessageMessageItem({
         <strong>{isMine ? 'You' : message.sender.displayName}</strong>
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
         {message.editedAt ? <span className={styles.edited}>Edited</span> : null}
-        {isReadByPeer ? (
-          <span className="direct-message-read-receipt" aria-label={`Read by ${peerDisplayName}`}>Read</span>
+        {isMine && message.deletedAt === null ? (
+          <span
+            className="direct-message-message-status"
+            aria-label={isReadByPeer ? `Read by ${peerDisplayName}` : 'Sent'}
+          >
+            {isReadByPeer ? 'Read' : 'Sent'}
+          </span>
         ) : null}
       </div>
       {message.deletedAt ? <p className={styles.deleted}>Message deleted</p> : <p>{message.content}</p>}

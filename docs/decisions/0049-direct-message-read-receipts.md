@@ -12,8 +12,8 @@ Direct-message unread counts already use one durable `last_read_sequence` per pa
 - Reuse the existing per-user read position; no new table or migration is needed.
 - Return the active peer's current read sequence in an authorized history page. Return `null` when the peer is a deleted-account tombstone, whose private read position is removed during deletion.
 - After a read-position update commits, publish a content-free `read-position-changed` wake-up to the peer's conversation and account event streams. Clients fetch the current authorized page instead of trusting event data.
-- Web and Tauri label a non-deleted message authored by the signed-in user as `Read` when its sequence is at or below the peer's read position.
-- A read position means the peer opened the conversation and the API advanced the history cursor. It does not measure per-message viewport visibility or device notification delivery. Existing offline outboxes continue to show unsent/pending work; a separate delivery-status feature is still open.
+- Web and Tauri show `Sent` for a non-deleted outgoing message after the API has persisted it, then show `Read` when its sequence is at or below the peer's read position.
+- A read position means the peer opened the conversation and the API advanced the history cursor. It does not measure per-message viewport visibility or device notification delivery. The `Sent` marker confirms server persistence; a separate recipient-device delivery acknowledgment is not modeled. Existing offline outboxes continue to show queued, retrying, and failed work.
 - Keep visible polling as recovery because live event delivery is process-local.
 
 ## Consequences and limits
