@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import type { Dispatch, SetStateAction } from 'react';
 import type { DesktopAction, DesktopUser } from './desktop-contracts';
-import { readAccountSettings } from '../../../packages/contracts/account-settings';
+import { useDesktopAccountProfile } from './useDesktopAccountProfile';
+import { useDesktopAccountSettingsSnapshot } from './useDesktopAccountSettingsSnapshot';
+import { useDesktopCustomStatus } from './useDesktopCustomStatus';
+import { useDesktopPresencePrivacy } from './useDesktopPresencePrivacy';
 
 type DesktopAccountSettingsOptions = {
   user: DesktopUser | null;
@@ -13,175 +15,35 @@ type DesktopAccountSettingsOptions = {
   readableError(error: unknown): string;
 };
 
-export function useDesktopAccountSettings({
-  user,
-  apiOrigin,
-  setUser,
-  setAction,
-  setError,
-  setNotice,
-  readableError,
-}: DesktopAccountSettingsOptions) {
-  const [runtime, setRuntime] = useState('');
-  const [profileUsername, setProfileUsername] = useState('');
-  const [profileDisplayName, setProfileDisplayName] = useState('');
-  const [showPresenceToFriends, setShowPresenceToFriends] = useState<boolean | null>(null);
-  const [customStatus, setCustomStatus] = useState('');
-  const [savedCustomStatus, setSavedCustomStatus] = useState<string | null>(null);
-  const [customStatusMessage, setCustomStatusMessage] = useState('');
-  const [presenceSettingsLoading, setPresenceSettingsLoading] = useState(false);
-  const [presenceSettingsSaving, setPresenceSettingsSaving] = useState(false);
-  const [presenceSettingsError, setPresenceSettingsError] = useState('');
-  const [presenceSettingsReload, setPresenceSettingsReload] = useState(0);
-  const presenceSettingsGeneration = useRef(0);
-  const userId = user?.id;
-
-  useEffect(() => {
-    if (!user) return;
-    setProfileUsername(user.profile.username);
-    setProfileDisplayName(user.profile.displayName);
-    void invoke<string>('desktop_runtime_info').then(setRuntime).catch(() => setRuntime(''));
-  }, [user]);
-
-  useEffect(() => {
-    const generation = ++presenceSettingsGeneration.current;
-    if (!userId) {
-      setShowPresenceToFriends(null);
-      setCustomStatus('');
-      setSavedCustomStatus(null);
-      setCustomStatusMessage('');
-      setPresenceSettingsLoading(false);
-      setPresenceSettingsSaving(false);
-      setPresenceSettingsError('');
-      return () => { presenceSettingsGeneration.current += 1; };
-    }
-
-    setShowPresenceToFriends(null);
-    setCustomStatus('');
-    setSavedCustomStatus(null);
-    setCustomStatusMessage('');
-    setPresenceSettingsLoading(true);
-    setPresenceSettingsSaving(false);
-    setPresenceSettingsError('');
-    void invoke<unknown>('desktop_get_settings')
-      .then((result) => {
-        if (presenceSettingsGeneration.current !== generation) return;
-        const setting = readAccountSettings(result);
-        if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-        setShowPresenceToFriends(setting.showPresenceToFriends);
-        setCustomStatus(setting.customStatus ?? '');
-        setSavedCustomStatus(setting.customStatus);
-      })
-      .catch((cause: unknown) => {
-        if (presenceSettingsGeneration.current === generation) setPresenceSettingsError(readableError(cause));
-      })
-      .finally(() => {
-        if (presenceSettingsGeneration.current === generation) setPresenceSettingsLoading(false);
-      });
-    return () => { presenceSettingsGeneration.current += 1; };
-  }, [userId, apiOrigin, presenceSettingsReload, readableError]);
-
-  const updatePresenceVisibility = async (showPresence: boolean) => {
-    if (presenceSettingsSaving || showPresenceToFriends === null || !userId) return;
-    const generation = presenceSettingsGeneration.current;
-    setPresenceSettingsSaving(true);
-    setPresenceSettingsError('');
-    try {
-      const result = await invoke<unknown>('desktop_update_settings', {
-        showPresenceToFriends: showPresence,
-      });
-      if (presenceSettingsGeneration.current !== generation) return;
-      const setting = readAccountSettings(result);
-      if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-      setShowPresenceToFriends(setting.showPresenceToFriends);
-      setCustomStatus(setting.customStatus ?? '');
-      setSavedCustomStatus(setting.customStatus);
-    } catch (cause) {
-      if (presenceSettingsGeneration.current === generation) {
-        setPresenceSettingsError(readableError(cause));
-      }
-    } finally {
-      if (presenceSettingsGeneration.current === generation) setPresenceSettingsSaving(false);
-    }
-  };
-
-  const updateCustomStatus = async (value: string | null) => {
-    const normalized = value?.trim() || null;
-    if (
-      presenceSettingsSaving ||
-      presenceSettingsLoading ||
-      showPresenceToFriends === null ||
-      !userId ||
-      normalized === savedCustomStatus
-    ) return;
-    const generation = presenceSettingsGeneration.current;
-    setPresenceSettingsSaving(true);
-    setPresenceSettingsError('');
-    setCustomStatusMessage('');
-    try {
-      const result = await invoke<unknown>('desktop_update_custom_status', { customStatus: normalized });
-      if (presenceSettingsGeneration.current !== generation) return;
-      const setting = readAccountSettings(result);
-      if (setting === null) throw new Error('The account service returned unexpected privacy settings.');
-      setShowPresenceToFriends(setting.showPresenceToFriends);
-      setCustomStatus(setting.customStatus ?? '');
-      setSavedCustomStatus(setting.customStatus);
-      setCustomStatusMessage(normalized === null ? 'Custom status cleared.' : 'Custom status updated.');
-    } catch (cause) {
-      if (presenceSettingsGeneration.current === generation) setPresenceSettingsError(readableError(cause));
-    } finally {
-      if (presenceSettingsGeneration.current === generation) setPresenceSettingsSaving(false);
-    }
-  };
-
-  const saveCustomStatus = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void updateCustomStatus(customStatus.trim() || null);
-  };
-
-  const editCustomStatus = (value: string) => {
-    const cleaned = value.replace(/[\u0000-\u001f\u007f-\u009f]/gu, '');
-    setCustomStatus(Array.from(cleaned).slice(0, 80).join(''));
-    setCustomStatusMessage('');
-  };
-
-  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setAction('save-profile');
-    setError('');
-    setNotice('');
-    try {
-      const result = await invoke<{ user: DesktopUser }>('desktop_update_profile', {
-        username: profileUsername.trim(),
-        displayName: profileDisplayName.trim(),
-      });
-      setUser(result.user);
-      setNotice('Profile updated.');
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  };
+export function useDesktopAccountSettings(options: DesktopAccountSettingsOptions) {
+  const userId = options.user?.id;
+  const profile = useDesktopAccountProfile(options);
+  const settings = useDesktopAccountSettingsSnapshot({
+    userId,
+    apiOrigin: options.apiOrigin,
+    readableError: options.readableError,
+  });
+  const customStatus = useDesktopCustomStatus({ userId, settings });
+  const presencePrivacy = useDesktopPresencePrivacy(settings);
 
   return {
-    runtime,
-    profileUsername,
-    profileDisplayName,
-    setProfileUsername,
-    setProfileDisplayName,
-    saveProfile,
-    customStatus,
-    savedCustomStatus,
-    customStatusMessage,
-    editCustomStatus,
-    saveCustomStatus,
-    updateCustomStatus,
-    showPresenceToFriends,
-    presenceSettingsLoading,
-    presenceSettingsSaving,
-    presenceSettingsError,
-    updatePresenceVisibility,
-    reloadPresenceSettings: () => setPresenceSettingsReload((value) => value + 1),
+    runtime: profile.runtime,
+    profileUsername: profile.username,
+    profileDisplayName: profile.displayName,
+    setProfileUsername: profile.setUsername,
+    setProfileDisplayName: profile.setDisplayName,
+    saveProfile: profile.saveProfile,
+    customStatus: customStatus.customStatus,
+    savedCustomStatus: customStatus.savedCustomStatus,
+    customStatusMessage: customStatus.message,
+    editCustomStatus: customStatus.editCustomStatus,
+    saveCustomStatus: customStatus.saveCustomStatus,
+    clearCustomStatus: customStatus.clearCustomStatus,
+    showPresenceToFriends: presencePrivacy.showPresenceToFriends,
+    presenceSettingsLoading: presencePrivacy.loading,
+    presenceSettingsSaving: presencePrivacy.saving,
+    presenceSettingsError: presencePrivacy.error,
+    updatePresenceVisibility: presencePrivacy.updatePresenceVisibility,
+    reloadPresenceSettings: presencePrivacy.reload,
   };
 }

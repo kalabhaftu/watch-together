@@ -20,6 +20,7 @@ const allowedMethods: Record<string, readonly string[]> = {
   me: ['GET'],
   profile: ['PATCH'],
   settings: ['GET', 'PATCH'],
+  sessions: ['GET', 'PATCH'],
 };
 
 export async function GET(request: NextRequest, context: { params: Promise<{ action: string }> }) {
@@ -67,7 +68,10 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
       return authProxyJson({ message: 'This request is not allowed.' }, 403);
     }
   }
-  if (action === 'me' || action === 'logout' || action === 'profile' || action === 'settings') {
+  if (
+    action === 'me' || action === 'logout' || action === 'profile' ||
+    action === 'settings' || action === 'sessions'
+  ) {
     const cookie = readAuthSessionCookies(request);
     if (cookie) headers.set('cookie', cookie);
   }

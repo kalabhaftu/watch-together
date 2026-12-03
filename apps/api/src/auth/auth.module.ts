@@ -8,9 +8,11 @@ import { EmailDeliveryService } from './email-delivery.service.js';
 import { AuthRateLimiter } from './rate-limiter.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { EmailOutboxService } from './email-outbox.service.js';
+import { AccountSessionsController } from './account-sessions.controller.js';
+import { AccountSessionsService } from './account-sessions.service.js';
 
 @Module({
-  controllers: [AuthController, AccountController],
+  controllers: [AuthController, AccountController, AccountSessionsController],
   providers: [
     AuthService,
     AccountRegistrationService,
@@ -19,6 +21,7 @@ import { EmailOutboxService } from './email-outbox.service.js';
     EmailDeliveryService,
     EmailOutboxService,
     PasswordResetService,
+    AccountSessionsService,
   ],
   exports: [AuthService, AuthRateLimiter],
 })

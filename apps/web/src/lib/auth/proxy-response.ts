@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AUTH_SESSION_COOKIE_NAMES } from './proxy-request';
+import { readAccountSessionsResponse } from '../../../../../packages/contracts/account-sessions';
 
 type PublicUser = {
   id: string;
@@ -81,6 +82,14 @@ export async function normalizeAuthUpstreamResponse(
     const settings = accountSettings(payload);
     if (!settings) return genericFailure(502, action);
     const response = authProxyJson({ settings }, upstream.status);
+    appendCookies(upstream, response);
+    return response;
+  }
+
+  if (action === 'sessions') {
+    const sessions = readAccountSessionsResponse(payload);
+    if (!sessions) return genericFailure(502, action);
+    const response = authProxyJson(sessions, upstream.status);
     appendCookies(upstream, response);
     return response;
   }
@@ -211,6 +220,8 @@ function genericFailure(status: number, action: string, retryAfter: string | nul
       : action === 'profile'
         ? 'Your sign-in expired.'
       : action === 'settings'
+        ? 'Your sign-in expired.'
+      : action === 'sessions'
         ? 'Your sign-in expired.'
       : action === 'verify-email'
         ? 'This verification link is invalid or expired.'

@@ -25,6 +25,7 @@ export type AuthAction =
   | 'reset-password'
   | 'profile'
   | 'settings'
+  | 'sessions'
   | 'me';
 
 export class AuthRequestError extends Error {

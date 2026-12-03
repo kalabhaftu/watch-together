@@ -249,6 +249,33 @@ pub(crate) async fn request_no_content(
     }
 }
 
+pub(crate) async fn request_no_content_json(
+    config: &ApiConfig,
+    method: Method,
+    path: &str,
+    body: Value,
+) -> Result<(), ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .request(method, url)
+        .header(reqwest::header::ACCEPT, "application/json")
+        .json(&body)
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    if response.status() == StatusCode::NO_CONTENT {
+        Ok(())
+    } else if !response.status().is_success() {
+        Err(ApiError::http(response.status()))
+    } else {
+        Err(ApiError::response())
+    }
+}
+
 pub(crate) async fn open_event_stream(
     config: &ApiConfig,
     path: &str,

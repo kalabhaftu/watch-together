@@ -108,7 +108,7 @@ export default function App() {
     customStatusMessage,
     editCustomStatus,
     saveCustomStatus,
-    updateCustomStatus,
+    clearCustomStatus,
     showPresenceToFriends,
     presenceSettingsLoading,
     presenceSettingsSaving,
@@ -230,13 +230,18 @@ export default function App() {
         customStatusMessage,
         onCustomStatusChange: editCustomStatus,
         onSaveCustomStatus: (event) => void saveCustomStatus(event),
-        onClearCustomStatus: () => void updateCustomStatus(null),
+        onClearCustomStatus: clearCustomStatus,
         showPresenceToFriends,
         presenceSettingsLoading,
         presenceSettingsSaving,
         presenceSettingsError,
         onPresenceVisibilityChange: (value) => void updatePresenceVisibility(value),
         onReloadPresenceSettings: reloadPresenceSettings,
+        onSessionExpired: () => {
+          setUser(null);
+          setError('Your desktop session has expired. Sign in again to continue.');
+          setNotice('');
+        },
       }}
       apiConnection={{
         status: apiStatus,

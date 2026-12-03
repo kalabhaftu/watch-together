@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server';
+import { readAccountSessionMutation } from '../../../../../packages/contracts/account-sessions';
 
 export const AUTH_SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
 const MAX_REQUEST_BYTES = 16 * 1024;
@@ -55,10 +56,23 @@ export async function readAuthProxyRequestBody(
   }
 
   if (action === 'settings') validateSettingsBody(body);
+  if (action === 'sessions') validateAccountSessionsMutationBody(body);
   if (action === 'request-password-reset' || action === 'reset-password') {
     validatePasswordResetBody(body, action);
   }
   return body;
+}
+
+function validateAccountSessionsMutationBody(body: string): void {
+  let submitted: unknown;
+  try {
+    submitted = JSON.parse(body);
+  } catch {
+    throw new AuthProxyRequestError('Send valid JSON.', 400);
+  }
+  if (!readAccountSessionMutation(submitted)) {
+    throw new AuthProxyRequestError('Check the session action and try again.', 400);
+  }
 }
 
 async function readLimitedBody(request: NextRequest): Promise<string> {

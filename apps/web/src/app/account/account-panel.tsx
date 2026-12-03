@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthRequestError, authRequest, readAccountSettings, readPublicUser, type AccountSettings, type PublicUser } from '../auth-client';
 import { AccountCustomStatusSettings } from './account-custom-status-settings';
+import { AccountSessionsPanel } from './account-sessions-panel';
 import { AccountMediaQualitySettings } from './account-media-quality-settings';
 import { AccountPresenceSettings } from './account-presence-settings';
 import { AccountProfileEditor } from './account-profile-editor';
@@ -97,6 +98,7 @@ export function AccountPanel() {
       <AccountCustomStatusSettings initialStatus={settings.customStatus} onSessionExpired={handleSessionExpired} />
       <AccountPresenceSettings initialVisibility={settings.showPresenceToFriends} onSessionExpired={handleSessionExpired} />
       <AccountMediaQualitySettings initialMode={settings.dataSaverMode} onSessionExpired={handleSessionExpired} />
+      <AccountSessionsPanel onSessionExpired={handleSessionExpired} />
       {message ? <p className="form-message form-message-error" role="alert">{message}</p> : null}
       <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}
