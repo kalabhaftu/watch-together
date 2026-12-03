@@ -1,3 +1,9 @@
+import {
+  readAccountSettings,
+  type AccountSettings,
+  type DataSaverMode,
+} from '../../../../packages/contracts/account-settings';
+
 export type PublicUser = {
   id: string;
   email: string;
@@ -104,50 +110,8 @@ export function readPublicUser(value: unknown): PublicUser | null {
   };
 }
 
-export type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
-
-export type AccountSettings = {
-  showPresenceToFriends: boolean;
-  customStatus: string | null;
-  dataSaverMode: DataSaverMode;
-};
-
-function validDataSaverMode(value: unknown): value is DataSaverMode {
-  return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
-}
-
-function validCustomStatus(value: unknown): value is string | null {
-  return value === null || (
-    typeof value === 'string' &&
-    value.length > 0 &&
-    value === value.trim() &&
-    Array.from(value).length <= 80 &&
-    !/[\u0000-\u001f\u007f]/u.test(value)
-  );
-}
-
-export function readAccountSettings(value: unknown): AccountSettings | null {
-  if (
-    typeof value !== 'object' || value === null || Array.isArray(value) ||
-    Object.keys(value).length !== 1 || !('settings' in value)
-  ) return null;
-  const settings = value.settings;
-  if (
-    typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
-    Object.keys(settings).length !== 3 ||
-    !('showPresenceToFriends' in settings) || !('customStatus' in settings) || !('dataSaverMode' in settings)
-  ) return null;
-  if (
-    typeof settings.showPresenceToFriends !== 'boolean' ||
-    !validCustomStatus(settings.customStatus) ||
-    !validDataSaverMode(settings.dataSaverMode)
-  ) return null;
-  return {
-    showPresenceToFriends: settings.showPresenceToFriends,
-    customStatus: settings.customStatus,
-    dataSaverMode: settings.dataSaverMode,
-  };
-}
+export { readAccountSettings };
+export type { AccountSettings, DataSaverMode };
 
 export function readVerificationUrl(value: unknown): string | null {
   if (typeof value !== 'object' || value === null || !('verificationUrl' in value)) return null;

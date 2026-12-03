@@ -1,4 +1,4 @@
-import { dataSaverModes, type DataSaverMode } from './desktop-account-settings-contracts';
+import { dataSaverModes, type DataSaverMode } from '../../../packages/contracts/account-settings';
 import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 
 type DesktopPlaybackSettingsProps = {

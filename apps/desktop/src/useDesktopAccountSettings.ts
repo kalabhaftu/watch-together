@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, DesktopUser } from './desktop-contracts';
-import { readAccountSettings } from './desktop-account-settings-contracts';
+import { readAccountSettings } from '../../../packages/contracts/account-settings';
 
 type DesktopAccountSettingsOptions = {
   user: DesktopUser | null;

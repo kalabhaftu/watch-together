@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
+import { PlaybackAudioTrackControl } from './playback-audio-track-control';
 import { PlaybackQualityControl } from './playback-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
@@ -263,6 +264,14 @@ export function PlaybackPlayerView({
         networkQualityCap={hlsQuality.networkQualityCap}
         networkCapApplied={hlsQuality.networkCapApplied}
         onQualityModeChange={hlsQuality.setQualityMode}
+      />
+      <PlaybackAudioTrackControl
+        roomId={roomId}
+        isHlsMediaSource={hlsMediaSource}
+        qualitySupport={hlsQuality.qualitySupport}
+        tracks={hlsQuality.audioTracks}
+        selectedTrackId={hlsQuality.selectedAudioTrackId}
+        onTrackChange={hlsQuality.setAudioTrack}
       />
 
       <SubtitleControls

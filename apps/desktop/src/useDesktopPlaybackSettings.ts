@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { readAccountSettings, type DataSaverMode } from './desktop-account-settings-contracts';
+import { readAccountSettings, type DataSaverMode } from '../../../packages/contracts/account-settings';
 
 type PlaybackSettingsState = {
   apiOrigin: string;

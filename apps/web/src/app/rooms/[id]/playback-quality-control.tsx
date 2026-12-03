@@ -3,9 +3,9 @@
 import type {
   HlsQualityLevel,
   HlsQualitySelection,
-  HlsQualitySupport,
-} from './use-hls-media-source';
-import type { DataSaverMode } from '../../auth-client';
+} from './hls-quality-policy';
+import type { HlsQualitySupport } from './use-hls-media-source';
+import type { DataSaverMode } from '../../../../../../packages/contracts/account-settings';
 import type { AdaptiveNetworkQualityCap } from './network-quality-policy';
 
 type PlaybackQualityControlProps = {
