@@ -1,0 +1,17 @@
+.room-bans-card { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+.room-bans-card .card-description { margin: -3px 0 0; }
+.room-ban-list { display: grid; max-height: 240px; overflow: auto; margin: 0; padding: 0; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); list-style: none; }
+.room-ban-item { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px; }
+.room-ban-item + .room-ban-item { border-top: 1px solid var(--watch-color-border); }
+.room-ban-identity { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.room-ban-identity strong, .room-ban-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-ban-identity strong { color: var(--watch-color-text-primary); font-size: 11px; font-weight: 560; }
+.room-ban-identity small { color: var(--watch-color-text-muted); font-size: 9px; }
+.room-ban-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.room-ban-actions button { min-height: 30px; padding: 0 8px; font-size: 9px; }
+
+@media (max-width: 540px) {
+  .room-ban-item { flex-wrap: wrap; }
+  .room-ban-identity { flex-basis: 100%; }
+  .room-ban-actions { margin-left: auto; }
+}

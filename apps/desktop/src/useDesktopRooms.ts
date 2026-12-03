@@ -9,6 +9,7 @@ import { listDesktopRooms } from './desktop-room-directory';
 import { useDesktopRoomFavorites } from './useDesktopRoomFavorites';
 import { useDesktopRoomInviteCreation } from './useDesktopRoomInviteCreation';
 import { useDesktopRoomAccessActions } from './useDesktopRoomAccessActions';
+import { useDesktopRoomMemberModeration } from './useDesktopRoomMemberModeration';
 
 type DesktopRoomsOptions = {
   userId: string | null;
@@ -36,10 +37,18 @@ export function useDesktopRooms({
   const roomListRequest = useRef(0);
   const roomDetailRequest = useRef(0);
   const roomInvites = useDesktopRoomInviteCreation({ selectedRoom, setAction, setError, setNotice, readableError });
-  const roomAccess = useDesktopRoomAccessActions({
+  const roomMemberModeration = useDesktopRoomMemberModeration({
     selectedRoom,
     setSelectedRoom,
     setRooms,
+    setAction,
+    setError,
+    setNotice,
+    readableError,
+  });
+  const roomAccess = useDesktopRoomAccessActions({
+    selectedRoom,
+    setSelectedRoom,
     setAction,
     setError,
     setNotice,
@@ -203,7 +212,8 @@ export function useDesktopRooms({
     createInvite: roomInvites.createInvite,
     copyInvite: roomInvites.copyInvite,
     leaveRoom,
-    removeRoomMember: roomAccess.removeRoomMember,
+    removeRoomMember: roomMemberModeration.removeRoomMember,
+    banRoomMember: roomMemberModeration.banRoomMember,
     setRoomLocked: roomAccess.setRoomLocked,
     setRoomCapacity,
     setRoomPassword,

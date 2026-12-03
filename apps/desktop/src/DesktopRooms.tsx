@@ -17,6 +17,7 @@ import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
 import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 import { DesktopRoomFavoriteButton } from './DesktopRoomFavoriteButton';
+import { DesktopRoomBansPanel } from './DesktopRoomBansPanel';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -44,6 +45,7 @@ type DesktopRoomsProps = {
   pendingFavoriteRoomIds: ReadonlySet<string>;
   setRoomFavorite: (roomId: string, favorite: boolean) => Promise<void>;
   onRemoveRoomMember: (memberId: string) => Promise<void>;
+  onBanRoomMember: (memberId: string) => Promise<void>;
   onSetRoomLocked: (locked: boolean) => Promise<void>;
   onSetRoomCapacity: (maxMembers: number) => Promise<void>;
   onSetRoomPassword: (password: string | null) => Promise<boolean>;
@@ -82,6 +84,7 @@ export function DesktopRooms({
   pendingFavoriteRoomIds,
   setRoomFavorite,
   onRemoveRoomMember,
+  onBanRoomMember,
   onSetRoomLocked,
   onSetRoomCapacity,
   onSetRoomPassword,
@@ -122,8 +125,9 @@ export function DesktopRooms({
             <DesktopRoomMembers
               room={selectedRoom}
               getInitials={getInitials}
-              removalPending={action === 'remove-room-member'}
+              moderationPending={action === 'remove-room-member' || action === 'ban-room-member'}
               onRemoveMember={onRemoveRoomMember}
+              onBanMember={onBanRoomMember}
             />
           </div>
 
@@ -183,6 +187,7 @@ export function DesktopRooms({
                 onInviteRevoked={onInviteRevoked}
               />
             )}
+            {selectedRoom.role === 'owner' && <DesktopRoomBansPanel key={`bans-${selectedRoom.id}`} roomId={selectedRoom.id} />}
             <article className="room-info-card">
               <p className="eyebrow">Room details</p>
               {selectedRoom.description ? <p className="room-description">{selectedRoom.description}</p> : <p className="room-description room-description-empty">No description yet.</p>}

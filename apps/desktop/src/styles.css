@@ -13,6 +13,7 @@
 @import "./styles/room-activity.css";
 @import "./styles/room-ownership.css";
 @import "./styles/room-members.css";
+@import "./styles/room-bans.css";
 @import "./styles/room-experience.css";
 @import "./styles/room-reactions.css";
 @import "./styles/account.css";

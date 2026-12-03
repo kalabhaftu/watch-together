@@ -38,6 +38,7 @@ export type DesktopAction =
   | 'invite'
   | 'leave-room'
   | 'remove-room-member'
+  | 'ban-room-member'
   | 'lock-room'
   | 'update-room-capacity'
   | 'update-room-password'

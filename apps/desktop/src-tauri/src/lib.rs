@@ -10,6 +10,7 @@ mod queue;
 mod queue_response;
 mod room_access;
 mod room_activity;
+mod room_bans;
 mod room_capacity;
 mod room_chat;
 mod room_chat_events;
@@ -116,6 +117,9 @@ pub fn run() {
             room_reactions::desktop_list_room_message_reactions,
             room_reactions::desktop_set_room_message_reaction,
             room_activity::desktop_list_room_activity,
+            room_bans::desktop_list_room_bans,
+            room_bans::desktop_ban_room_member,
+            room_bans::desktop_unban_room_member,
             room_access::desktop_set_room_locked,
             room_capacity::desktop_set_room_capacity,
             room_favorites::desktop_set_room_favorite,
