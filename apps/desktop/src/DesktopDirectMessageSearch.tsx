@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react';
+import {
+  MAX_DIRECT_MESSAGE_SEARCH_QUERY_LENGTH,
+} from '../../../packages/contracts/direct-message-search';
+import type { DirectMessage } from '../../../packages/contracts/direct-messages';
+import { formatDirectMessageTime } from './desktop-direct-message-utils';
+import type { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
+import './styles/direct-message-search.css';
+
+type SearchState = ReturnType<typeof useDesktopDirectMessageSearch>;
+
+function DirectMessageSearchResult({ message, peerId }: { message: DirectMessage; peerId: string }) {
+  const fromPeer = message.sender.userId.toLowerCase() === peerId.toLowerCase();
+  return (
+    <li className="desktop-dm-search-result">
+      <div className="desktop-dm-search-result-meta">
+        <strong>{fromPeer ? message.sender.displayName : 'You'}</strong>
+        {fromPeer ? <span>@{message.sender.username}</span> : null}
+        <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
+        {message.editedAt ? <span className="desktop-dm-edited">Edited</span> : null}
+      </div>
+      <p>{message.content}</p>
+    </li>
+  );
+}
+
+export function DesktopDirectMessageSearch({ search, peerId }: {
+  search: SearchState;
+  peerId: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (search.disabled) setOpen(false);
+  }, [search.disabled]);
+
+  function toggle() {
+    if (open) {
+      search.clear();
+      setOpen(false);
+    } else {
+      setOpen(true);
+    }
+  }
+
+  return (
+    <section className="desktop-dm-search">
+      <button
+        className="text-button desktop-dm-search-toggle"
+        type="button"
+        aria-expanded={open}
+        aria-controls="desktop-dm-search-panel"
+        disabled={search.disabled}
+        onClick={toggle}
+      >
+        {open ? 'Close search' : 'Search conversation'}
+      </button>
+      {open ? (
+        <div id="desktop-dm-search-panel">
+          <form className="desktop-dm-search-form" onSubmit={search.submit} role="search">
+            <label className="sr-only" htmlFor="desktop-dm-search-query">Search direct messages</label>
+            <input
+              id="desktop-dm-search-query"
+              type="search"
+              value={search.draft}
+              onChange={(event) => search.setDraft(event.currentTarget.value)}
+              maxLength={MAX_DIRECT_MESSAGE_SEARCH_QUERY_LENGTH * 2}
+              placeholder="Find a word or phrase…"
+              autoComplete="off"
+              autoFocus
+              disabled={search.disabled || search.searching}
+            />
+            <button className="secondary-button" type="submit" disabled={search.disabled || search.searching || !search.draft.trim()}>
+              {search.searching ? 'Searching…' : 'Search'}
+            </button>
+            {search.query || search.draft ? (
+              <button className="text-button" type="button" onClick={search.clear} disabled={search.searching || search.loadingOlder}>Clear</button>
+            ) : null}
+          </form>
+          <p className="desktop-dm-search-hint">Only messages available in this conversation are searched.</p>
+          {search.error ? <p className="desktop-dm-search-error" role="alert">{search.error}</p> : null}
+          {search.searching ? <p className="desktop-dm-search-status" role="status">Searching conversation history…</p> : null}
+          {search.query && !search.searching && search.messages.length === 0 && !search.error ? (
+            <p className="desktop-dm-search-status" role="status">No messages matched “{search.query}”.</p>
+          ) : null}
+          {search.messages.length > 0 ? (
+            <>
+              <p className="desktop-dm-search-status" role="status" aria-live="polite">
+                {search.loadingOlder ? 'Loading older results…' : `Showing ${search.messages.length} result${search.messages.length === 1 ? '' : 's'} for “${search.query}”.`}
+              </p>
+              <ol className="desktop-dm-search-results" aria-label="Direct message search results" aria-busy={search.searching || search.loadingOlder}>
+                {search.messages.map((message) => (
+                  <DirectMessageSearchResult key={message.id} message={message} peerId={peerId} />
+                ))}
+              </ol>
+              {search.nextCursor ? (
+                <button className="secondary-button" type="button" onClick={search.loadOlder} disabled={search.disabled || search.searching || search.loadingOlder}>
+                  {search.loadingOlder ? 'Loading…' : 'Load older results'}
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}

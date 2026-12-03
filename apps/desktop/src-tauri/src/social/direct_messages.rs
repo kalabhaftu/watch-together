@@ -388,7 +388,10 @@ fn validate_direct_message_page(value: Value, conversation_id: &str) -> Result<V
     Ok(value)
 }
 
-fn validate_direct_message(value: &Value, expected_conversation_id: &str) -> Result<(), ApiError> {
+pub(super) fn validate_direct_message(
+    value: &Value,
+    expected_conversation_id: &str,
+) -> Result<(), ApiError> {
     let message = value.as_object().ok_or_else(ApiError::response)?;
     if message.len() != 8 {
         return Err(ApiError::response());

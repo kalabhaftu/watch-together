@@ -145,6 +145,7 @@ pub fn run() {
             social::direct_messages::desktop_edit_direct_message,
             social::direct_messages::desktop_delete_direct_message,
             social::direct_messages::desktop_direct_message_changes,
+            social::direct_message_search::desktop_search_direct_messages,
             social::direct_message_events::desktop_start_direct_message_events_stream,
             social::direct_message_events::desktop_stop_direct_message_events_stream,
             social::direct_message_typing::desktop_set_direct_message_typing,

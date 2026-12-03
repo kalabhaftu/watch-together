@@ -5,6 +5,8 @@ import { DesktopDirectMessagePendingList } from './DesktopDirectMessagePendingLi
 import type { DesktopDirectMessageOutboxItem } from './desktop-direct-message-outbox';
 import { DesktopDirectMessageItem } from './DesktopDirectMessageItem';
 import type { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
+import { DesktopDirectMessageSearch } from './DesktopDirectMessageSearch';
+import type { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -13,6 +15,7 @@ type DesktopDirectThreadProps = {
   accountId: string;
   messages: DirectMessage[];
   mutations: ReturnType<typeof useDesktopDirectMessageMutations>;
+  search: ReturnType<typeof useDesktopDirectMessageSearch>;
   pendingMessages: readonly DesktopDirectMessageOutboxItem[];
   sendingMessageIds: ReadonlySet<string>;
   outboxMessage: string;
@@ -46,6 +49,7 @@ export function DesktopDirectThread({
   accountId,
   messages,
   mutations,
+  search,
   pendingMessages,
   sendingMessageIds,
   outboxMessage,
@@ -93,6 +97,7 @@ export function DesktopDirectThread({
               {loadingMessages ? 'Loading' : syncing ? 'Refreshing' : lastUpdated ? `Updated ${formatDirectMessageTime(lastUpdated)}` : 'Waiting'}
             </span>
           </header>
+          <DesktopDirectMessageSearch search={search} peerId={conversation.peer.id} />
           {historyUnavailable ? <button className="text-button desktop-dm-load-older" type="button" onClick={onRetryHistory}>Try loading conversation again</button> : null}
           {olderCursor ? <button className="text-button desktop-dm-load-older" type="button" onClick={onLoadOlder} disabled={loadingOlder || syncing}>{loadingOlder ? 'Loading earlier…' : 'Load earlier messages'}</button> : null}
           <div className="desktop-dm-history" ref={messageListRef} role="log" aria-live="polite" aria-relevant="additions" aria-busy={loadingMessages} aria-label="Direct messages">

@@ -6,6 +6,7 @@ import { useDesktopMessageSend } from './use-desktop-message-send';
 import { useDesktopDirectMessageOutbox } from './useDesktopDirectMessageOutbox';
 import { useDesktopDirectMessageTyping } from './use-desktop-direct-message-typing';
 import { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
+import { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
 
 export function useDesktopMessageThread({
   state,
@@ -56,6 +57,10 @@ export function useDesktopMessageThread({
     onMessageChanged,
     setThreadFeedback,
   });
+  const search = useDesktopDirectMessageSearch({
+    conversationId: selectedId,
+    disabled: state !== 'ready' || !selectedId,
+  });
   const outbox = useDesktopDirectMessageOutbox({
     accountId,
     conversationId: selectedId,
@@ -103,6 +108,8 @@ export function useDesktopMessageThread({
   return {
     messages: history.messages,
     mutations,
+    search,
+    refreshDirectMessageSearch: search.refreshActiveSearch,
     pendingMessages: outbox.items,
     sendingMessageIds: outbox.sendingIds,
     outboxMessage: outbox.storageMessage,
