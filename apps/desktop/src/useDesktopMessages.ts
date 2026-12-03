@@ -3,6 +3,7 @@ import type { BlockedAccount } from './desktop-social-contracts';
 import { useDesktopBlockActions } from './useDesktopBlockActions';
 import { useDesktopMessageThread } from './use-desktop-message-thread';
 import { useDesktopMessageWorkspace } from './use-desktop-message-workspace';
+import { useDesktopDirectMessageEvents } from './useDesktopDirectMessageEvents';
 
 /** Composes the direct-message workspace, selected thread, and block actions for the screen. */
 export function useDesktopMessages(accountId: string) {
@@ -18,6 +19,23 @@ export function useDesktopMessages(accountId: string) {
     setThreadFeedback,
   });
   const { clearDraft, ...screenThread } = thread;
+
+  const onMessagesChanged = useCallback((conversationId: string) => {
+    void workspace.refreshConversations();
+    if (workspace.selectedId?.toLowerCase() === conversationId.toLowerCase()) {
+      thread.refreshNewMessages();
+    }
+  }, [thread.refreshNewMessages, workspace.refreshConversations, workspace.selectedId]);
+  const onEventsConnected = useCallback(() => {
+    void workspace.refreshConversations();
+    thread.refreshNewMessages();
+  }, [thread.refreshNewMessages, workspace.refreshConversations]);
+  useDesktopDirectMessageEvents({
+    accountId,
+    enabled: workspace.state === 'ready',
+    onMessagesChanged,
+    onConnected: onEventsConnected,
+  });
 
   const onBlockCreated = useCallback((account: { id: string; username: string }, block: BlockedAccount) => {
     if (workspace.handleBlockCreated(account, block)) clearDraft();

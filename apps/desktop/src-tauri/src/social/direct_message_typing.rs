@@ -5,11 +5,9 @@ use serde_json::{json, Value};
 use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, State};
 
 use crate::api_transport::{open_event_stream, ApiConfig};
+use crate::sse::BoundedSseParser;
 use crate::validation::validate_room_id;
 use crate::{current_config, request_no_content, ApiError, DesktopApiState};
-
-const MAX_SSE_PENDING_BYTES: usize = 4_096;
-const MAX_SSE_DATA_BYTES: usize = 512;
 
 #[derive(Default)]
 pub(crate) struct DirectMessageTypingRuntime {
@@ -200,26 +198,21 @@ async fn run_typing_stream(
             return;
         }
     };
-    let mut pending = Vec::new();
+    let mut parser = BoundedSseParser::default();
     let mut access_revoked = false;
     loop {
         let chunk = match response.chunk().await {
             Ok(Some(chunk)) => chunk,
             Ok(None) | Err(_) => break,
         };
-        if pending.len().saturating_add(chunk.len()) > MAX_SSE_PENDING_BYTES {
-            break;
-        }
-        pending.extend_from_slice(&chunk);
-        while let Some(end) = find_frame_end(&pending) {
-            let frame: Vec<u8> = pending.drain(..end + 2).collect();
-            if frame.len() > MAX_SSE_PENDING_BYTES {
-                pending.clear();
-                break;
-            }
-            match parse_sse_frame(&frame) {
-                Some((event, data)) if event == "typing" => {
-                    if let Ok(value) = serde_json::from_str::<Value>(&data) {
+        let frames = match parser.push(&chunk) {
+            Ok(frames) => frames,
+            Err(()) => break,
+        };
+        for frame in frames {
+            match frame.event.as_str() {
+                "typing" => {
+                    if let Ok(value) = serde_json::from_str::<Value>(&frame.data) {
                         if is_current(&current, &conversation_id, &stream_id, generation)
                             && validate_typing_event(&value).is_ok()
                         {
@@ -234,7 +227,7 @@ async fn run_typing_stream(
                         }
                     }
                 }
-                Some((event, _)) if event == "access-revoked" => {
+                "access-revoked" => {
                     if is_current(&current, &conversation_id, &stream_id, generation) {
                         let _ = app.emit(
                             "desktop-direct-message-typing-revoked",
@@ -250,7 +243,7 @@ async fn run_typing_stream(
                 break;
             }
         }
-        if access_revoked || pending.len() > MAX_SSE_PENDING_BYTES {
+        if access_revoked {
             break;
         }
     }
@@ -266,32 +259,6 @@ async fn run_typing_stream(
         &stream_id,
         generation,
     );
-}
-
-fn find_frame_end(bytes: &[u8]) -> Option<usize> {
-    bytes.windows(2).position(|window| window == b"\n\n")
-}
-
-fn parse_sse_frame(frame: &[u8]) -> Option<(String, String)> {
-    let frame = std::str::from_utf8(frame).ok()?;
-    let mut event = None;
-    let mut data = None;
-    for raw_line in frame.split('\n') {
-        let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
-        if line.is_empty() || line.starts_with(':') {
-            continue;
-        }
-        let (field, value) = line.split_once(':')?;
-        let value = value.strip_prefix(' ').unwrap_or(value);
-        match field {
-            "event" if event.is_none() && value.len() <= 64 => event = Some(value.to_owned()),
-            "data" if data.is_none() && value.len() <= MAX_SSE_DATA_BYTES => {
-                data = Some(value.to_owned())
-            }
-            _ => return None,
-        }
-    }
-    Some((event?, data?))
 }
 
 fn validate_typing_event(value: &Value) -> Result<(), ApiError> {

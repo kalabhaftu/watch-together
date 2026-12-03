@@ -5,6 +5,7 @@ import { listDesktopFriends } from './desktop-friends-client';
 import type { DirectMessageFriend } from './desktop-direct-message-contracts';
 import { readableDirectMessageError } from './desktop-direct-message-utils';
 import type { BlockedAccount } from './desktop-social-contracts';
+import { listDesktopDirectConversations, openDesktopDirectConversation } from './desktop-direct-messages-client';
 
 export type DesktopMessageWorkspaceState = 'loading' | 'ready' | 'unavailable';
 const SIDEBAR_REFRESH_MS = 60_000;
@@ -22,26 +23,28 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
   const selectedIdRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
   const workspaceRequestRef = useRef(0);
+  const conversationRequestRef = useRef(0);
   selectedIdRef.current = selectedId;
 
   const loadWorkspace = useCallback(async (silent = false): Promise<boolean> => {
     const requestId = ++workspaceRequestRef.current;
+    const conversationRequestId = ++conversationRequestRef.current;
     if (!silent) setState('loading');
     setRefreshing(true);
     try {
       const [friendResult, conversationResult, blockResult] = await Promise.all([
         listDesktopFriends(),
-        invoke<{ conversations: DirectMessageSummary[] }>('desktop_list_direct_conversations'),
+        listDesktopDirectConversations(),
         invoke<{ blocks: BlockedAccount[] }>('desktop_list_blocks'),
       ]);
       if (!mountedRef.current || requestId !== workspaceRequestRef.current) return true;
-      if (!Array.isArray(conversationResult.conversations) || !Array.isArray(blockResult.blocks)) {
+      if (!Array.isArray(blockResult.blocks)) {
         throw new Error('The messages service returned an unexpected response.');
       }
       setFriends(friendResult.friends.map(({ id, username, displayName, statusText }) => ({ id, username, displayName, statusText })));
-      setConversations(conversationResult.conversations);
+      if (conversationRequestId === conversationRequestRef.current) setConversations(conversationResult);
       setBlocks(blockResult.blocks);
-      if (selectedIdRef.current && !conversationResult.conversations.some((conversation) => conversation.id === selectedIdRef.current)) {
+      if (conversationRequestId === conversationRequestRef.current && selectedIdRef.current && !conversationResult.some((conversation) => conversation.id === selectedIdRef.current)) {
         setSelectedId(null);
         setThreadFeedback('');
       }
@@ -56,6 +59,21 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
       return requestId !== workspaceRequestRef.current;
     } finally {
       if (mountedRef.current && requestId === workspaceRequestRef.current) setRefreshing(false);
+    }
+  }, [setThreadFeedback]);
+
+  const refreshConversations = useCallback(async () => {
+    const requestId = ++conversationRequestRef.current;
+    try {
+      const conversations = await listDesktopDirectConversations();
+      if (!mountedRef.current || requestId !== conversationRequestRef.current) return;
+      setConversations(conversations);
+      if (selectedIdRef.current && !conversations.some((conversation) => conversation.id === selectedIdRef.current)) {
+        setSelectedId(null);
+        setThreadFeedback('');
+      }
+    } catch {
+      // The existing visible polling refresh retries transient failures.
     }
   }, [setThreadFeedback]);
 
@@ -111,11 +129,12 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
     event.preventDefault();
     const peer = friends.find((friend) => friend.id === friendId);
     if (!peer || starting) return;
+    conversationRequestRef.current += 1;
     setStarting(true);
     setThreadFeedback('');
     try {
-      const result = await invoke<{ conversation: DirectMessageSummary }>('desktop_open_direct_conversation', { userId: peer.id });
-      const opened = result.conversation;
+      const opened = await openDesktopDirectConversation(peer.id);
+      conversationRequestRef.current += 1;
       setConversations((current) => [opened, ...current.filter((entry) => entry.id !== opened.id)]);
       setSelectedId(opened.id);
       setFriendId('');
@@ -143,6 +162,7 @@ export function useDesktopMessageWorkspace(setThreadFeedback: (message: string) 
     starting,
     selectedConversation,
     loadWorkspace,
+    refreshConversations,
     markConversationRead,
     startConversation,
     setFriendId,

@@ -1,4 +1,5 @@
 pub(crate) mod blocks;
+pub(crate) mod direct_message_events;
 pub(crate) mod direct_message_typing;
 pub(crate) mod direct_messages;
 pub(crate) mod friend_search;

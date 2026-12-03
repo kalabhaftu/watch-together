@@ -23,6 +23,7 @@ mod room_reactions;
 mod room_targeted_invitations;
 mod rooms;
 mod social;
+mod sse;
 mod system_tray;
 mod validation;
 mod watch_history;
@@ -49,6 +50,7 @@ fn desktop_runtime_info(app: tauri::AppHandle) -> String {
 pub fn run() {
     tauri::Builder::default()
         .manage(DesktopApiState::default())
+        .manage(social::direct_message_events::DirectMessageEventsRuntime::default())
         .manage(social::direct_message_typing::DirectMessageTypingRuntime::default())
         .setup(|app| {
             system_tray::install(app)?;
@@ -123,6 +125,8 @@ pub fn run() {
             social::direct_messages::desktop_open_direct_conversation,
             social::direct_messages::desktop_direct_message_page,
             social::direct_messages::desktop_post_direct_message,
+            social::direct_message_events::desktop_start_direct_message_events_stream,
+            social::direct_message_events::desktop_stop_direct_message_events_stream,
             social::direct_message_typing::desktop_set_direct_message_typing,
             social::direct_message_typing::desktop_start_direct_message_typing_stream,
             social::direct_message_typing::desktop_stop_direct_message_typing_stream,

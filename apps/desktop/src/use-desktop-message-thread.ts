@@ -87,6 +87,7 @@ export function useDesktopMessageThread({
     loadOlder: history.loadOlder,
     setThreadReload: history.setThreadReload,
     setNewMessages: history.setNewMessages,
+    refreshNewMessages: history.refreshNewMessages,
     draft: composer.draft,
     typingUser: typing.typingUser,
     sending: composer.sending,

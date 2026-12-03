@@ -33,6 +33,8 @@ export function useDesktopMessageHistory({
   const messagesRef = useRef<DirectMessage[]>([]);
   const latestCursorRef = useRef<string | null>(null);
   const messageBusyRef = useRef<string | null>(null);
+  const refreshDeltaRef = useRef<((requested?: boolean) => Promise<void>) | null>(null);
+  const pendingRefreshRef = useRef(false);
   const messageListRef = useRef<HTMLDivElement | null>(null);
   selectedIdRef.current = selectedId;
 
@@ -88,12 +90,24 @@ export function useDesktopMessageHistory({
         }
       } finally {
         if (messageBusyRef.current === conversationId) messageBusyRef.current = null;
-        if (active) setLoadingMessages(false);
+        if (active) {
+          setLoadingMessages(false);
+          if (pendingRefreshRef.current) {
+            pendingRefreshRef.current = false;
+            void refreshDelta(true);
+          }
+        }
       }
     };
 
-    const refreshDelta = async () => {
-      if (!active || messageBusyRef.current === conversationId || document.visibilityState !== 'visible' || latestCursorRef.current === null) return;
+    const refreshDelta = async (requested = false) => {
+      if (!active || document.visibilityState !== 'visible') return;
+      if (messageBusyRef.current === conversationId) {
+        if (requested) pendingRefreshRef.current = true;
+        return;
+      }
+      if (latestCursorRef.current === null) return;
+      pendingRefreshRef.current = false;
       messageBusyRef.current = conversationId;
       setSyncing(true);
       try {
@@ -138,9 +152,16 @@ export function useDesktopMessageHistory({
         if (active) setThreadFeedback(readableDirectMessageError(error));
       } finally {
         if (messageBusyRef.current === conversationId) messageBusyRef.current = null;
-        if (active) setSyncing(false);
+        if (active) {
+          setSyncing(false);
+          if (pendingRefreshRef.current) {
+            pendingRefreshRef.current = false;
+            void refreshDelta(true);
+          }
+        }
       }
     };
+    refreshDeltaRef.current = refreshDelta;
 
     void loadInitial();
     const timer = window.setInterval(() => void refreshDelta(), MESSAGE_REFRESH_MS);
@@ -151,10 +172,16 @@ export function useDesktopMessageHistory({
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       if (messageBusyRef.current === conversationId) messageBusyRef.current = null;
+      if (refreshDeltaRef.current === refreshDelta) refreshDeltaRef.current = null;
+      pendingRefreshRef.current = false;
       messagesRef.current = [];
       latestCursorRef.current = null;
     };
   }, [selectedId, setThreadFeedback, onHistoryLoaded, state, threadReload]);
+
+  const refreshNewMessages = useCallback(() => {
+    if (refreshDeltaRef.current) void refreshDeltaRef.current(true);
+  }, []);
 
   async function loadOlder() {
     const conversationId = selectedId;
@@ -186,6 +213,10 @@ export function useDesktopMessageHistory({
     } finally {
       if (messageBusyRef.current === conversationId) messageBusyRef.current = null;
       if (selectedIdRef.current === conversationId) setLoadingOlder(false);
+      if (selectedIdRef.current === conversationId && pendingRefreshRef.current) {
+        pendingRefreshRef.current = false;
+        void refreshDeltaRef.current?.(true);
+      }
     }
   }
 
@@ -215,5 +246,6 @@ export function useDesktopMessageHistory({
     loadOlder,
     setThreadReload,
     setNewMessages,
+    refreshNewMessages,
   };
 }
