@@ -1,18 +1,28 @@
 import { useState } from 'react';
+import { useDesktopRoomMessageOutbox } from './useDesktopRoomMessageOutbox';
 import { useDesktopRoomChatHistory } from './useDesktopRoomChatHistory';
 import { useDesktopRoomChatSend } from './useDesktopRoomChatSend';
 
 export type { RoomMessage, SyncState } from './useDesktopRoomChatHistory';
 
 /** Composes the independent room-history and message-send workflows for the chat screen. */
-export function useDesktopRoomChat(roomId: string) {
+export function useDesktopRoomChat(roomId: string, accountId: string) {
   const [chatError, setChatError] = useState('');
   const { recordSentMessage, ...history } = useDesktopRoomChatHistory({ roomId, setError: setChatError });
-  const send = useDesktopRoomChatSend({
+  const disabled = history.syncState === 'unavailable';
+  const outbox = useDesktopRoomMessageOutbox({
+    accountId,
     roomId,
-    setError: setChatError,
+    disabled,
     onMessageCreated: recordSentMessage,
   });
+  const send = useDesktopRoomChatSend({
+    accountId,
+    roomId,
+    disabled,
+    setError: setChatError,
+    onQueueMessage: outbox.enqueue,
+  });
 
-  return { ...history, ...send, chatError };
+  return { ...history, ...send, ...outbox, chatError };
 }

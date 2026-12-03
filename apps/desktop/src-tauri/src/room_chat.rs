@@ -38,23 +38,58 @@ pub(super) async fn desktop_room_messages(
 pub(super) async fn desktop_post_room_message(
     room_id: String,
     content: String,
+    client_message_id: String,
+    expected_account_id: String,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
-    validate_room_id(&room_id)?;
+    validate_message_uuid(&room_id)?;
+    validate_message_uuid(&client_message_id)?;
+    validate_message_uuid(&expected_account_id)?;
     validate_message_content(&content)?;
     let result = request_json(
         &current_config(&state)?,
         Method::POST,
         &format!("rooms/{room_id}/messages"),
-        Some(json!({ "content": content })),
+        Some(json!({
+            "content": &content,
+            "clientMessageId": &client_message_id,
+            "expectedAccountId": &expected_account_id,
+        })),
     )
     .await?;
-    let message = result
-        .get("message")
-        .cloned()
+    let object = result
+        .as_object()
+        .filter(|object| object.len() == 1)
         .ok_or_else(ApiError::response)?;
-    validate_room_message(&message, &room_id)?;
+    let message = object.get("message").ok_or_else(ApiError::response)?;
+    validate_room_message(message, &room_id)?;
+    let message_id = message
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    let sender_id = message
+        .get("sender")
+        .and_then(Value::as_object)
+        .and_then(|sender| sender.get("userId"))
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    if !message_id.eq_ignore_ascii_case(&client_message_id)
+        || !sender_id.eq_ignore_ascii_case(&expected_account_id)
+    {
+        return Err(ApiError::response());
+    }
     Ok(json!({ "message": message }))
+}
+
+fn validate_message_uuid(value: &str) -> Result<(), ApiError> {
+    validate_room_id(value)?;
+    let bytes = value.as_bytes();
+    if !matches!(bytes[14].to_ascii_lowercase(), b'1'..=b'8')
+        || !matches!(bytes[19].to_ascii_lowercase(), b'8' | b'9' | b'a' | b'b')
+    {
+        return Err(ApiError::validation("A valid UUID is required."));
+    }
+    Ok(())
 }
 
 pub(crate) fn validate_message_page(value: Value, room_id: &str) -> Result<Value, ApiError> {

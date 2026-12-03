@@ -1,73 +1,75 @@
-import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import type { RoomMessage } from './useDesktopRoomChatHistory';
-
-function chatErrorMessage(cause: unknown): string {
-  if (typeof cause === 'string') return cause;
-  if (cause instanceof Error && cause.message) return cause.message;
-  if (typeof cause === 'object' && cause !== null && 'message' in cause && typeof cause.message === 'string') {
-    return cause.message;
-  }
-  return 'The chat service could not complete the request.';
-}
+import { MAX_ROOM_MESSAGE_LENGTH } from '../../../packages/contracts/room-messages';
+import { readableRoomMessageError } from './desktop-room-message-utils';
 
 export function useDesktopRoomChatSend({
+  accountId,
   roomId,
+  disabled,
   setError,
-  onMessageCreated,
+  onQueueMessage,
 }: {
+  accountId: string;
   roomId: string;
+  disabled: boolean;
   setError(message: string): void;
-  onMessageCreated(message: RoomMessage): void;
+  onQueueMessage(content: string, roomId: string, accountId: string): Promise<void>;
 }) {
   const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
-  const sendingRoomRef = useRef<string | null>(null);
+  const [queueing, setQueueing] = useState(false);
+  const sendingScopeRef = useRef<string | null>(null);
   const requestRevisionRef = useRef(0);
   const currentRoomIdRef = useRef(roomId);
+  const currentAccountIdRef = useRef(accountId);
   currentRoomIdRef.current = roomId;
+  currentAccountIdRef.current = accountId;
 
   useEffect(() => {
     requestRevisionRef.current += 1;
-    sendingRoomRef.current = null;
-    setSending(false);
+    sendingScopeRef.current = null;
+    setQueueing(false);
     setDraft('');
-  }, [roomId]);
+  }, [accountId, roomId]);
 
   const sendMessage = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const content = draft;
     const characterCount = Array.from(content).length;
     const targetRoomId = roomId;
-    if (!content.trim() || characterCount > 2_000 || content.includes('\0') || sendingRoomRef.current === targetRoomId) return;
+    const targetAccountId = accountId;
+    const targetScope = `${targetAccountId.toLowerCase()}:${targetRoomId.toLowerCase()}`;
+    if (
+      disabled || !content.trim() || characterCount > MAX_ROOM_MESSAGE_LENGTH || content.includes('\0') ||
+      sendingScopeRef.current === targetScope
+    ) return;
 
     const requestRevision = ++requestRevisionRef.current;
-    sendingRoomRef.current = targetRoomId;
-    setSending(true);
+    sendingScopeRef.current = targetScope;
+    setQueueing(true);
     setError('');
     try {
-      const result = await invoke<{ message: RoomMessage }>('desktop_post_room_message', { roomId: targetRoomId, content });
-      if (currentRoomIdRef.current !== targetRoomId || requestRevisionRef.current !== requestRevision) return;
-      if (!result?.message || typeof result.message.roomId !== 'string' || result.message.roomId.toLowerCase() !== targetRoomId.toLowerCase()) {
-        throw new Error('The chat service returned an invalid message.');
-      }
-      onMessageCreated(result.message);
+      await onQueueMessage(content, targetRoomId, targetAccountId);
+      if (
+        currentRoomIdRef.current !== targetRoomId || currentAccountIdRef.current !== targetAccountId ||
+        requestRevisionRef.current !== requestRevision
+      ) return;
       setDraft('');
       setError('');
     } catch (cause) {
-      if (currentRoomIdRef.current === targetRoomId && requestRevisionRef.current === requestRevision) {
-        setError(chatErrorMessage(cause));
-      }
+      if (
+        currentRoomIdRef.current === targetRoomId && currentAccountIdRef.current === targetAccountId &&
+        requestRevisionRef.current === requestRevision
+      ) setError(readableRoomMessageError(cause));
     } finally {
-      if (currentRoomIdRef.current === targetRoomId && requestRevisionRef.current === requestRevision) {
-        sendingRoomRef.current = null;
-        setSending(false);
+      if (requestRevisionRef.current === requestRevision) {
+        sendingScopeRef.current = null;
+        setQueueing(false);
       }
     }
-  }, [draft, onMessageCreated, roomId, setError]);
+  }, [accountId, disabled, draft, onQueueMessage, roomId, setError]);
 
   const count = Array.from(draft).length;
-  const isValidDraft = draft.trim().length > 0 && count <= 2_000 && !draft.includes('\0');
+  const isValidDraft = draft.trim().length > 0 && count <= MAX_ROOM_MESSAGE_LENGTH && !draft.includes('\0');
 
-  return { draft, setDraft, sending, count, isValidDraft, sendMessage };
+  return { draft, setDraft, queueing, count, isValidDraft, sendMessage };
 }

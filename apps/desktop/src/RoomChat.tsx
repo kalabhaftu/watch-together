@@ -8,12 +8,13 @@ import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
 import { useDesktopRoomMessageMutations } from './useDesktopRoomMessageMutations';
 import { useDesktopRoomMessageSearch } from './useDesktopRoomMessageSearch';
 import { DesktopRoomMessageSearch } from './DesktopRoomMessageSearch';
+import { DesktopRoomPendingMessages } from './DesktopRoomPendingMessages';
 import { DesktopRoomTypingIndicator } from './DesktopRoomTypingIndicator';
 import { useDesktopRoomChatTyping } from './use-desktop-room-chat-typing';
 import { useDesktopRoomChatEventsStream } from './use-desktop-room-chat-events-stream';
 
 export function RoomChat({ roomId, accountId }: { roomId: string; accountId: string }) {
-  const chat = useDesktopRoomChat(roomId);
+  const chat = useDesktopRoomChat(roomId, accountId);
   const {
     messages,
     draft,
@@ -21,7 +22,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
     syncState,
     chatError,
     refreshing,
-    sending,
+    queueing,
     loadingEarlier,
     canLoadEarlier,
     newMessages,
@@ -113,6 +114,14 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
       </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
+      <DesktopRoomPendingMessages
+        items={chat.items}
+        sendingIds={chat.sendingIds}
+        storageMessage={chat.storageMessage}
+        disabled={syncState === 'unavailable'}
+        onRetry={chat.retry}
+        onRemove={chat.remove}
+      />
       <DesktopRoomMessageSearch search={search} roomId={roomId} />
       <div className="chat-history-toolbar">
         {canLoadEarlier ? (
@@ -155,8 +164,8 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
         <p className="chat-mention-hint">Use @username to mention a room member.</p>
         <div className="chat-compose-footer">
           <span className={count > 2_000 ? 'chat-character-count chat-character-count-error' : 'chat-character-count'}>{count.toLocaleString()} / 2,000</span>
-          <button className="primary-button" type="submit" disabled={!isValidDraft || sending || syncState === 'unavailable'}>
-            {sending ? 'Sending…' : 'Send message'}
+          <button className="primary-button" type="submit" disabled={!isValidDraft || queueing || syncState === 'unavailable'}>
+            {queueing ? 'Queueing…' : 'Send message'}
           </button>
         </div>
       </form>

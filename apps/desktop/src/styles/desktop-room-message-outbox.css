@@ -1,0 +1,59 @@
+.desktop-room-pending {
+  margin: 9px 0;
+  padding: 9px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: rgba(255, 255, 255, .025);
+}
+
+.desktop-room-pending h3 {
+  margin: 0;
+  color: var(--watch-color-text-primary);
+  font-size: 10px;
+}
+
+.desktop-room-pending-hint,
+.desktop-room-pending-status {
+  margin: 6px 0;
+  color: var(--watch-color-text-muted);
+  font-size: 9px;
+}
+
+.desktop-room-pending-error {
+  margin: 6px 0;
+  color: var(--watch-color-error);
+  font-size: 9px;
+}
+
+.desktop-room-pending-list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desktop-room-pending-list > li {
+  padding-top: 7px;
+  border-top: 1px solid var(--watch-color-border);
+}
+
+.desktop-room-pending-content {
+  margin: 0;
+  color: var(--watch-color-text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.desktop-room-pending-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.desktop-room-pending-actions .text-button {
+  min-height: 24px;
+  padding: 0;
+  font-size: 9px;
+}
