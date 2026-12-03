@@ -18,6 +18,7 @@ import { RoomChat } from './RoomChat';
 import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 import { DesktopRoomFavoriteButton } from './DesktopRoomFavoriteButton';
 import { DesktopRoomBansPanel } from './DesktopRoomBansPanel';
+import { DesktopRoomVoice } from './DesktopRoomVoice';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 
 type CopyState = 'idle' | 'copied' | 'failed';
@@ -121,6 +122,7 @@ export function DesktopRooms({
         <div className="room-grid">
           <div className="room-main-column">
             <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} playbackSettings={playbackSettings} />
+            <DesktopRoomVoice key={`voice-${selectedRoom.id}`} roomId={selectedRoom.id} />
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
             <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} />
             <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />

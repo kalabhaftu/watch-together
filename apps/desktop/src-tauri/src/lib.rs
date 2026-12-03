@@ -23,6 +23,7 @@ mod room_chat_typing_contract;
 mod room_favorites;
 mod room_invite_management;
 mod room_invites;
+mod room_livekit;
 mod room_members;
 mod room_message_mutations;
 mod room_message_search;
@@ -98,6 +99,7 @@ pub fn run() {
             rooms::desktop_list_rooms,
             rooms::desktop_create_room,
             rooms::desktop_room_detail,
+            room_livekit::desktop_room_livekit_token,
             watchlist::desktop_list_watchlist,
             watchlist::desktop_add_watchlist_item,
             watchlist::desktop_remove_watchlist_item,
