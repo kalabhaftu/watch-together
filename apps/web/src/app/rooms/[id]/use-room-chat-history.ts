@@ -10,6 +10,22 @@ function compareMessages(a: ChatMessage, b: ChatMessage) {
   return a.sequence - b.sequence;
 }
 
+function reconcileMessages(
+  current: readonly ChatMessage[],
+  requestedIds: readonly string[],
+  incoming: readonly ChatMessage[],
+): ChatMessage[] {
+  const requested = new Set(requestedIds);
+  const updates = new Map(incoming.map((message) => [message.id, message]));
+  return current
+    .flatMap((message) => {
+      if (!requested.has(message.id)) return [message];
+      const replacement = updates.get(message.id);
+      return replacement ? [replacement] : [];
+    })
+    .sort(compareMessages);
+}
+
 export function useRoomChatHistory(roomId: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [olderCursor, setOlderCursor] = useState<string | null>(null);
@@ -183,6 +199,43 @@ export function useRoomChatHistory(roomId: string) {
     setConnected(true);
   }, [mergeMessages]);
 
+  const replaceMessage = useCallback((updated: ChatMessage) => {
+    const current = messagesRef.current;
+    if (!current.some((message) => message.id === updated.id)) return;
+    const next = current.map((message) => message.id === updated.id ? updated : message).sort(compareMessages);
+    messagesRef.current = next;
+    setMessages(next);
+  }, []);
+
+  const removeMessage = useCallback((messageId: string) => {
+    const next = messagesRef.current.filter((message) => message.id !== messageId);
+    messagesRef.current = next;
+    setMessages(next);
+  }, []);
+
+  const refreshKnownMessages = useCallback(async () => {
+    if (signedOutRef.current || accessRevokedRef.current) return;
+    const ids = messagesRef.current.map((message) => message.id);
+    for (let offset = 0; offset < ids.length; offset += 50) {
+      const requested = ids.slice(offset, offset + 50);
+      try {
+        const result = await roomRequest(
+          `/api/rooms/${encodeURIComponent(roomId)}/messages?ids=${requested.join(',')}`,
+          'GET',
+        );
+        const page = readPage(result, roomId);
+        if (!page) throw new RoomRequestError('The chat service returned an unexpected response.', 502);
+        if (!activeRef.current) return;
+        const next = reconcileMessages(messagesRef.current, requested, page.messages);
+        messagesRef.current = next;
+        setMessages(next);
+      } catch (error) {
+        if (activeRef.current) handleRequestError(error, 'Loaded messages could not be refreshed.');
+        return;
+      }
+    }
+  }, [handleRequestError, roomId]);
+
   useEffect(() => {
     if (!atBottomRef.current) return;
     const element = scrollRef.current;
@@ -208,5 +261,7 @@ export function useRoomChatHistory(roomId: string) {
     handleRequestError,
     markAccessRevoked,
     addSentMessage,
+    replaceMessage,
+    refreshKnownMessages,
   };
 }

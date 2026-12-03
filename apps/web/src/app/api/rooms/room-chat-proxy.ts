@@ -1,25 +1,37 @@
-import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
+import { ID_PATTERN, type ProxyValidationResult } from './room-proxy-utils';
 import {
-  MAX_ROOM_MESSAGE_LENGTH,
   readRoomMessageCreateRequest,
+  readRoomMessagePageResponse,
+  readRoomMessageResponse,
   readRoomTypingRequest,
+  type RoomMessage,
   type RoomMessageCreateRequest,
   type RoomTypingRequest,
 } from '../../../../../../packages/contracts/room-messages';
 
-export type ChatPagination = { limit: number; cursor: string | null; after: string | null };
+export type ChatPagination =
+  | { limit: number; cursor: string | null; after: string | null; ids: null }
+  | { limit: null; cursor: null; after: null; ids: string[] };
 
-export type RoomChatMessage = {
-  id: string;
-  roomId: string;
-  sequence: number;
-  sender: { userId: string; username: string; displayName: string };
-  content: string;
-  createdAt: string;
-};
+export type RoomChatMessage = RoomMessage;
 
 export function parseChatPagination(query: URLSearchParams): ProxyValidationResult<ChatPagination> {
   const keys = [...query.keys()];
+  const requestedIds = query.get('ids');
+  if (requestedIds !== null) {
+    if (keys.length !== 1 || query.getAll('ids').length !== 1 || requestedIds.length > 1_849) {
+      return { ok: false, message: 'Choose valid message IDs.' };
+    }
+    const ids = requestedIds.split(',');
+    if (
+      ids.length < 1 || ids.length > 50 ||
+      !ids.every((id) => ID_PATTERN.test(id)) ||
+      new Set(ids.map((id) => id.toLowerCase())).size !== ids.length
+    ) {
+      return { ok: false, message: 'Choose up to 50 unique message IDs.' };
+    }
+    return { ok: true, value: { limit: null, cursor: null, after: null, ids: ids.map((id) => id.toLowerCase()) } };
+  }
   if (keys.some((key) => key !== 'limit' && key !== 'cursor' && key !== 'after') ||
     query.getAll('limit').length > 1 || query.getAll('cursor').length > 1 || query.getAll('after').length > 1) {
     return { ok: false, message: 'Choose valid message pagination options.' };
@@ -37,7 +49,7 @@ export function parseChatPagination(query: URLSearchParams): ProxyValidationResu
   ) {
     return { ok: false, message: 'Choose valid message pagination options.' };
   }
-  return { ok: true, value: { limit, cursor, after } };
+  return { ok: true, value: { limit, cursor, after, ids: null } };
 }
 
 export function parseChatSendBody(value: Record<string, unknown>): ProxyValidationResult<RoomMessageCreateRequest> {
@@ -55,52 +67,25 @@ export function parseChatTypingBody(value: Record<string, unknown>): ProxyValida
     : { ok: false, message: 'Typing status must be a boolean.' };
 }
 
-function readMessage(value: unknown, expectedRoomId: string): RoomChatMessage | null {
-  if (!isRecord(value) || !isRecord(value.sender)) return null;
-  const id = stringField(value, 'id', 36);
-  const roomId = stringField(value, 'roomId', 36);
-  const sequence = value.sequence;
-  const userId = stringField(value.sender, 'userId', 36);
-  const username = stringField(value.sender, 'username', 24);
-  const displayName = stringField(value.sender, 'displayName', 50);
-  const content = value.content;
-  const createdAt = dateField(value, 'createdAt');
-  if (
-    !id || !ID_PATTERN.test(id) || roomId !== expectedRoomId ||
-    typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
-    !userId || !ID_PATTERN.test(userId) ||
-    !username || !displayName || typeof content !== 'string' || !content.trim() ||
-    content.includes('\u0000') || Array.from(content).length > MAX_ROOM_MESSAGE_LENGTH ||
-    new TextEncoder().encode(content).byteLength > MAX_ROOM_MESSAGE_LENGTH * 4 || !createdAt
-  ) {
-    return null;
-  }
-  return { id, roomId, sequence, sender: { userId, username, displayName }, content, createdAt };
-}
-
-export function readChatResponse(value: unknown, kind: 'chat-list' | 'chat-send', roomId: string): {
-  message: RoomChatMessage;
-} | {
-  messages: RoomChatMessage[];
-  nextCursor: string | null;
-  latestCursor: string;
-} | null {
-  if (!isRecord(value)) return null;
+export function readChatResponse(
+  value: unknown,
+  kind: 'chat-list' | 'chat-send',
+  roomId: string,
+  requestedMessageIds?: readonly string[],
+): unknown | null {
   if (kind === 'chat-send') {
-    const message = readMessage(value.message, roomId);
-    return message ? { message } : null;
+    return readRoomMessageResponse(value, roomId);
   }
-
-  if (!Array.isArray(value.messages) || value.messages.length > 50) return null;
-  const messages = value.messages.map((message) => readMessage(message, roomId));
-  const nextCursor = value.nextCursor;
-  const latestCursor = value.latestCursor;
-  if (
-    !messages.every((message): message is RoomChatMessage => message !== null) ||
-    (nextCursor !== null && (typeof nextCursor !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(nextCursor))) ||
-    typeof latestCursor !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(latestCursor)
-  ) {
-    return null;
+  const page = readRoomMessagePageResponse(value, roomId);
+  if (!page) return null;
+  if (requestedMessageIds) {
+    const requested = new Set(requestedMessageIds);
+    const returnedIds = page.messages.map((message) => message.id);
+    if (
+      page.nextCursor !== null || page.messages.length > requested.size ||
+      page.messages.some((message) => !requested.has(message.id)) ||
+      new Set(returnedIds).size !== returnedIds.length
+    ) return null;
   }
-  return { messages, nextCursor, latestCursor };
+  return page;
 }

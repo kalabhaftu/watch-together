@@ -3,17 +3,24 @@ import {
   Body,
   Controller,
   ConflictException,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
   Req,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
-import { readRoomMessageCreateRequest } from '../../../../packages/contracts/room-messages.js';
+import {
+  isRoomMessageClientId,
+  readRoomMessageCreateRequest,
+  readRoomMessageEditRequest,
+} from '../../../../packages/contracts/room-messages.js';
+import { RoomMessageMutationsService } from './room-message-mutations.service.js';
 import { RoomMessageReadService } from './room-message-read.service.js';
 import type { RoomMessagePageInput } from './room-message-types.js';
 import { roomId } from './room-route-input.js';
@@ -24,6 +31,26 @@ function messagePageInput(value: unknown): RoomMessagePageInput {
     throw new BadRequestException('Message pagination parameters are invalid.');
   }
   const query = value as Record<string, unknown>;
+  if (Object.keys(query).some((key) => !['cursor', 'after', 'limit', 'ids'].includes(key))) {
+    throw new BadRequestException('Message pagination parameters are invalid.');
+  }
+  if (query.ids !== undefined) {
+    if (
+      Object.keys(query).length !== 1 ||
+      typeof query.ids !== 'string' || query.ids.length > 1_849
+    ) {
+      throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+    }
+    const ids = query.ids.split(',');
+    if (
+      ids.length < 1 || ids.length > 50 ||
+      !ids.every(isRoomMessageClientId) ||
+      new Set(ids.map((id) => id.toLowerCase())).size !== ids.length
+    ) {
+      throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+    }
+    return { ids: ids.map((id) => id.toLowerCase()), limit: ids.length };
+  }
   if (query.cursor !== undefined && query.after !== undefined) {
     throw new BadRequestException('Use either cursor or after, not both.');
   }
@@ -55,6 +82,7 @@ export class RoomMessagesController {
     private readonly auth: AuthService,
     private readonly messageReads: RoomMessageReadService,
     private readonly messages: RoomMessagesService,
+    private readonly messageMutations: RoomMessageMutationsService,
   ) {}
 
   @Get(':id/messages')
@@ -87,5 +115,43 @@ export class RoomMessagesController {
     return {
       message: await this.messages.postMessage(roomId(id), user.id, input.content, input.clientMessageId),
     };
+  }
+
+  @Patch(':id/messages/:messageId')
+  async editMessage(
+    @Param('id') id: string,
+    @Param('messageId') messageId: string,
+    @Body() body: unknown,
+    @Req() request: SessionRequest,
+  ) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    const input = readRoomMessageEditRequest(body);
+    if (!input) throw new BadRequestException('Room message edit request is invalid.');
+    if (input.expectedAccountId !== undefined && input.expectedAccountId !== user.id) {
+      throw new ConflictException({
+        code: 'ROOM_MESSAGE_ACCOUNT_CHANGED',
+        message: 'The signed-in account changed. Review the message before editing.',
+      });
+    }
+    return {
+      message: await this.messageMutations.editMessage(roomId(id), user.id, roomId(messageId), input.content),
+    };
+  }
+
+  @Delete(':id/messages/:messageId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteMessage(
+    @Param('id') id: string,
+    @Param('messageId') messageId: string,
+    @Req() request: SessionRequest,
+  ): Promise<void> {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    await this.messageMutations.deleteMessage(roomId(id), user.id, roomId(messageId));
   }
 }

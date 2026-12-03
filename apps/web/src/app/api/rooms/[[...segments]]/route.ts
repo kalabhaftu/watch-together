@@ -69,6 +69,12 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if ((route.kind === 'ban-create' || route.kind === 'ban-delete') && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room ban mutation routes do not accept query parameters.' }, 400);
   }
+  if (
+    (route.kind === 'chat-message-update' || route.kind === 'chat-message-delete') &&
+    request.nextUrl.searchParams.size > 0
+  ) {
+    return json({ message: 'Message routes do not accept query parameters.' }, 400);
+  }
   if ((route.kind === 'invite-list' || route.kind === 'invite-revoke') && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room invitation management routes do not accept query parameters.' }, 400);
   }
@@ -93,6 +99,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
   if (route.kind === 'favorite-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'message-reaction-update' && !isSameOriginWrite(request)) return genericError(403);
+  if ((route.kind === 'chat-message-update' || route.kind === 'chat-message-delete') && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'chat-typing' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'livekit-token' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'favorite-update' && request.nextUrl.searchParams.size > 0) {
@@ -105,6 +112,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return json({ message: 'Typing routes do not accept query parameters.' }, 400);
   }
   let reactionMessageIds: string[] | undefined;
+  let chatMessageIds: string[] | undefined;
   if (route.kind === 'message-reactions-list') {
     const parsed = parseRoomReactionMessageIds(request.nextUrl.searchParams);
     if (!parsed.ok) return json({ message: parsed.message }, 400);
@@ -132,9 +140,14 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (route.kind === 'chat-list') {
     const pagination = parseChatPagination(request.nextUrl.searchParams);
     if (!pagination.ok) return json({ message: pagination.message }, 400);
-    endpoint.searchParams.set('limit', String(pagination.value.limit));
-    if (pagination.value.cursor !== null) endpoint.searchParams.set('cursor', pagination.value.cursor);
-    if (pagination.value.after !== null) endpoint.searchParams.set('after', pagination.value.after);
+    if (pagination.value.ids !== null) {
+      chatMessageIds = pagination.value.ids;
+      endpoint.searchParams.set('ids', pagination.value.ids.join(','));
+    } else {
+      endpoint.searchParams.set('limit', String(pagination.value.limit));
+      if (pagination.value.cursor !== null) endpoint.searchParams.set('cursor', pagination.value.cursor);
+      if (pagination.value.after !== null) endpoint.searchParams.set('after', pagination.value.after);
+    }
   }
   if (route.kind === 'message-reactions-list' && reactionMessageIds) {
     endpoint.searchParams.set('messageIds', reactionMessageIds.join(','));
@@ -201,7 +214,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
-  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke' || route.kind === 'ban-create' || route.kind === 'ban-delete') {
+  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke' || route.kind === 'ban-create' || route.kind === 'ban-delete' || route.kind === 'chat-message-delete') {
     const contentType = request.headers.get('content-type');
     const hasBody = route.kind === 'member-remove'
       ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
@@ -228,6 +241,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (
     (route.kind === 'leave' && upstream.status === 204) ||
     (route.kind === 'chat-typing' && upstream.status === 204) ||
+    (route.kind === 'chat-message-delete' && upstream.status === 204) ||
     (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status)) ||
     (route.kind === 'invite-revoke' && isRoomInviteRevocationSuccess(upstream.status)) ||
     ((route.kind === 'ban-create' || route.kind === 'ban-delete') && isRoomBanMutationSuccess(upstream.status))
@@ -279,6 +293,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     reactionMessageIds,
     reactionExpected,
     banPagination,
+    chatMessageIds,
   );
   return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

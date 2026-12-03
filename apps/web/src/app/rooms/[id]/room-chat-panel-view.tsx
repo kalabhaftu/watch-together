@@ -9,12 +9,15 @@ import { RoomPendingMessages } from '../room-pending-messages';
 import type { RoomMessageOutboxItem } from '../room-message-outbox';
 import { MAX_ROOM_MESSAGE_LENGTH, type RoomTypingEvent } from '../../../../../../packages/contracts/room-messages';
 import { RoomTypingIndicator } from './room-typing-indicator';
+import { RoomMessageActions } from './room-message-actions';
+import type { useRoomMessageActions } from './use-room-message-actions';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
 type ChatPanelViewProps = {
   roomId: string;
   messages: ChatMessage[];
+  messageActions: ReturnType<typeof useRoomMessageActions>;
   reactionsByMessage: Readonly<Record<string, readonly RoomMessageReaction[]>>;
   pendingReactions: Readonly<Record<string, boolean>>;
   reactionError: string;
@@ -62,6 +65,7 @@ function connectionLabel(loading: boolean, connected: boolean, streamState: Chat
 export function ChatPanelView({
   roomId,
   messages,
+  messageActions,
   reactionsByMessage,
   pendingReactions,
   reactionError,
@@ -124,14 +128,22 @@ export function ChatPanelView({
                   <span>@{item.sender.username}</span>
                   <time dateTime={item.createdAt}>{messageTime(item.createdAt)}</time>
                 </div>
-                <p>{item.content}</p>
-                <RoomMessageReactions
-                  messageId={item.id}
-                  reactions={reactionsByMessage[item.id] ?? []}
-                  pendingReactions={pendingReactions}
-                  disabled={reactionsDisabled}
-                  onToggle={(emoji) => onToggleReaction(item.id, emoji)}
-                />
+                {item.deletedAt ? (
+                  <p className="chat-message-deleted">Message deleted</p>
+                ) : messageActions.editingMessageId === item.id ? null : (
+                  <p>{item.content}</p>
+                )}
+                {item.editedAt && !item.deletedAt ? <span className="chat-message-edited">Edited</span> : null}
+                {!item.deletedAt ? <RoomMessageActions message={item} actions={messageActions} /> : null}
+                {!item.deletedAt ? (
+                  <RoomMessageReactions
+                    messageId={item.id}
+                    reactions={reactionsByMessage[item.id] ?? []}
+                    pendingReactions={pendingReactions}
+                    disabled={reactionsDisabled}
+                    onToggle={(emoji) => onToggleReaction(item.id, emoji)}
+                  />
+                ) : null}
               </div>
             </li>
           ))}

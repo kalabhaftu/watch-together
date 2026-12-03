@@ -1,0 +1,12 @@
+.chat-message-edited {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--watch-color-text-muted);
+  font-size: 9px;
+  font-style: italic;
+}
+
+.chat-message-body .chat-message-deleted {
+  color: var(--watch-color-text-muted);
+  font-style: italic;
+}

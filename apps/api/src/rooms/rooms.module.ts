@@ -22,6 +22,7 @@ import { RoomLockController } from './room-lock.controller.js';
 import { RoomLockService } from './room-lock.service.js';
 import { RoomMessagesController } from './room-messages.controller.js';
 import { RoomMessageReadService } from './room-message-read.service.js';
+import { RoomMessageMutationsService } from './room-message-mutations.service.js';
 import { RoomReactionsController } from './room-reactions.controller.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomInvitationsService } from './room-invitations.service.js';
@@ -85,6 +86,7 @@ import { RoomAccountDeletionService } from './account-deletion-room-cleanup.serv
     RoomFavoritesService,
     RoomMessagesService,
     RoomMessageReadService,
+    RoomMessageMutationsService,
     RoomTypingService,
     RoomReactionsService,
     RoomMembersService,

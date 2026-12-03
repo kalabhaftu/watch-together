@@ -24,9 +24,27 @@ export async function notifyRoomMentions(
   roomId: string,
   senderId: string,
   content: string,
+  excludedRecipientIds: readonly string[] = [],
 ): Promise<void> {
   const usernames = roomMentionUsernames(content);
   if (usernames.length === 0) return;
+  const excluded = new Set(excludedRecipientIds);
+  const recipients = await roomMentionRecipients(tx, roomId, senderId, usernames);
+  for (const recipientId of recipients) {
+    if (!excluded.has(recipientId)) {
+      await createRoomMentionNotification(tx, recipientId, roomId, senderId);
+    }
+  }
+}
+
+export async function roomMentionRecipients(
+  tx: NotificationTransaction,
+  roomId: string,
+  senderId: string,
+  content: string | readonly string[],
+): Promise<string[]> {
+  const usernames = typeof content === 'string' ? roomMentionUsernames(content) : [...content];
+  if (usernames.length === 0) return [];
 
   const recipients = await tx
     .select({ userId: roomMembers.userId })
@@ -43,7 +61,5 @@ export async function notifyRoomMentions(
       )`,
     ));
 
-  for (const recipient of recipients) {
-    await createRoomMentionNotification(tx, recipient.userId, roomId, senderId);
-  }
+  return recipients.map((recipient) => recipient.userId);
 }

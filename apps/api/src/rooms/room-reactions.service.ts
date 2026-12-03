@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, roomMessageReactions, roomMessages, rooms } from '../database/schema.js';
@@ -40,6 +40,7 @@ export class RoomReactionsService {
         .innerJoin(roomMessages, eq(roomMessages.id, roomMessageReactions.messageId))
         .where(and(
           eq(roomMessages.roomId, roomId),
+          isNull(roomMessages.deletedAt),
           inArray(roomMessageReactions.messageId, messageIds),
           sql`EXISTS (
             SELECT 1 FROM room_members current_reactor
@@ -92,6 +93,7 @@ export class RoomReactionsService {
         .where(and(
           eq(roomMessages.id, messageId),
           eq(roomMessages.roomId, roomId),
+          isNull(roomMessages.deletedAt),
           sql`NOT EXISTS (
             SELECT 1 FROM user_blocks hidden_author_pair
             WHERE (hidden_author_pair.blocker_id = ${userId} AND hidden_author_pair.blocked_id = ${roomMessages.userId})

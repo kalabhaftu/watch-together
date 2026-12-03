@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
 import { markRoomMentionNotificationRead } from '../notifications/notification-writer.js';
@@ -48,8 +48,11 @@ export class RoomMessageReadService {
   constructor(private readonly database: DatabaseService) {}
 
   async listMessages(roomId: string, userId: string, input: RoomMessagePageInput): Promise<RoomMessagePage> {
-    if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50) {
+    if (input.ids === undefined && (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50)) {
       throw new BadRequestException('limit must be an integer from 1 to 50.');
+    }
+    if (input.ids !== undefined && (input.ids.length < 1 || input.ids.length > 50 || new Set(input.ids).size !== input.ids.length)) {
+      throw new BadRequestException('Message IDs must contain 1 to 50 unique values.');
     }
     if (input.cursor !== undefined && input.after !== undefined) {
       throw new BadRequestException('Use either cursor or after, not both.');
@@ -94,7 +97,9 @@ export class RoomMessageReadService {
              OR (hidden_pair.blocker_id = ${roomMessages.userId} AND hidden_pair.blocked_id = ${userId})
         )`,
       ];
-      if (cursor !== undefined && !(isAfterPage && cursor.sequence === 0)) {
+      if (input.ids !== undefined) {
+        predicates.push(inArray(roomMessages.id, input.ids));
+      } else if (cursor !== undefined && !(isAfterPage && cursor.sequence === 0)) {
         predicates.push(isAfterPage
           ? gt(roomMessages.sequence, cursor.sequence)
           : lt(roomMessages.sequence, cursor.sequence));
@@ -106,6 +111,8 @@ export class RoomMessageReadService {
           sequence: roomMessages.sequence,
           content: roomMessages.content,
           createdAt: roomMessages.createdAt,
+          editedAt: roomMessages.editedAt,
+          deletedAt: roomMessages.deletedAt,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -115,18 +122,19 @@ export class RoomMessageReadService {
         .from(roomMessages)
         .innerJoin(profiles, eq(profiles.userId, roomMessages.userId))
         .where(and(...predicates))
-        .orderBy(isAfterPage ? asc(roomMessages.sequence) : desc(roomMessages.sequence))
-        .limit(input.limit + 1);
+        .orderBy(input.ids !== undefined ? asc(roomMessages.sequence) : isAfterPage ? asc(roomMessages.sequence) : desc(roomMessages.sequence))
+        .limit(input.ids !== undefined ? input.ids.length : input.limit + 1);
 
-      const hasMore = rows.length > input.limit;
+      const hasMore = input.ids === undefined && rows.length > input.limit;
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
       const messages = pageRows as RoomMessageView[];
       const lastRow = pageRows.at(-1);
       return {
         messages,
-        nextCursor: hasMore && lastRow ? encodeMessageCursor(roomId, lastRow.sequence) : null,
+        nextCursor: input.ids === undefined && hasMore && lastRow ? encodeMessageCursor(roomId, lastRow.sequence) : null,
         latestCursor,
       };
     });
   }
+
 }

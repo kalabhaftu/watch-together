@@ -17,6 +17,7 @@ import { readRoomReactionMutationResult, readRoomReactionsResponse } from './roo
 import type { RoomReactionMutation } from '../../../../../../packages/contracts/room-reactions';
 import { readRoomLiveKitTokenResponse } from './room-livekit-proxy';
 import { readRoomBanResponse, type RoomBanPagination } from './room-bans-proxy';
+import { readRoomMessageMutationResponse } from './room-message-mutation-proxy';
 
 export function readRoomJsonResponse(
   route: RoomRoute,
@@ -28,6 +29,7 @@ export function readRoomJsonResponse(
   reactionMessageIds?: readonly string[],
   reactionMutation?: RoomReactionMutation,
   banPagination?: RoomBanPagination | null,
+  chatMessageIds?: readonly string[],
 ): unknown | null {
   if (route.kind === 'list') {
     const rooms = roomList(payload);
@@ -50,7 +52,12 @@ export function readRoomJsonResponse(
   if (route.kind === 'room-presence') return roomPresence(payload);
   if (route.kind === 'livekit-token' && route.roomId) return readRoomLiveKitTokenResponse(payload, route.roomId);
   if (route.kind === 'create' || route.kind === 'join') return createdRoom(payload);
-  if (route.kind === 'chat-list' || route.kind === 'chat-send') return readChatResponse(payload, route.kind, route.roomId!);
+  if (route.kind === 'chat-list' || route.kind === 'chat-send') {
+    return readChatResponse(payload, route.kind, route.roomId!, chatMessageIds);
+  }
+  if (route.kind === 'chat-message-update' && route.roomId && route.messageId) {
+    return readRoomMessageMutationResponse(payload, route.roomId, route.messageId);
+  }
   if (route.kind === 'message-reactions-list' && reactionMessageIds) {
     return readRoomReactionsResponse(payload, reactionMessageIds);
   }

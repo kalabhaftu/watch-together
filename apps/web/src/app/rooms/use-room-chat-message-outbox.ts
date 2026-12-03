@@ -44,6 +44,7 @@ export function useRoomChatMessageOutbox({
   const [items, setItems] = useState<RoomMessageOutboxItem[]>([]);
   const [sendingIds, setSendingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [identityState, setIdentityState] = useState<IdentityState>('checking');
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const accountIdRef = useRef<string | null>(null);
   const activeRef = useRef(true);
@@ -68,6 +69,7 @@ export function useRoomChatMessageOutbox({
       const accountId = user.id.toLowerCase();
       accountIdRef.current = accountId;
       if (activeRef.current) {
+        setAccountId(accountId);
         setIdentityState('ready');
         setMessage('');
       }
@@ -82,6 +84,7 @@ export function useRoomChatMessageOutbox({
       if (error instanceof AuthRequestError && error.status === 401) {
         accountIdRef.current = null;
         if (activeRef.current) {
+          setAccountId(null);
           setIdentityState('signed-out');
           setItems([]);
           setMessage('Your sign-in expired.');
@@ -138,6 +141,7 @@ export function useRoomChatMessageOutbox({
           if (error instanceof RoomRequestError && error.status === 401) {
             accountIdRef.current = null;
             if (activeRef.current) {
+              setAccountId(null);
               setIdentityState('signed-out');
               setItems([]);
               setMessage('Your sign-in expired.');
@@ -233,6 +237,7 @@ export function useRoomChatMessageOutbox({
   return {
     items,
     sendingIds,
+    accountId,
     message,
     signedOut: identityState === 'signed-out',
     enqueue,

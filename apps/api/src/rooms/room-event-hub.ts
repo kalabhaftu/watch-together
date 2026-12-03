@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
-import type { RoomTypingEvent } from '../../../../packages/contracts/room-messages.js';
+import type { RoomMessageMutationEvent, RoomTypingEvent } from '../../../../packages/contracts/room-messages.js';
 import type { PlaybackSnapshot, QueueState } from './playback.service.js';
 
 export type RoomStreamEvent =
   | { event: 'snapshot'; sequence: number; revision: number; data: { playback: PlaybackSnapshot; serverTime: Date } }
   | { event: 'queue'; sequence: number; revision: number; data: QueueState }
   | { event: 'messages'; sequence: number; revision: number; data: { latestMessageSequence: number } }
+  | { event: 'message-change'; sequence: number; revision: number; data: RoomMessageMutationEvent }
   | { event: 'message-reactions'; sequence: number; revision: number; data: { revision: number } }
   | {
     event: 'typing';
@@ -23,6 +24,7 @@ type RoomStream = {
   latestPlaybackRevision: number;
   latestQueueRevision: number;
   latestMessageSequence: number;
+  latestMessageMutationRevision: number;
   latestMessageReactionRevision: number;
   latestTypingRevision: number;
 };
@@ -62,6 +64,7 @@ export class RoomEventHub {
         latestPlaybackRevision: 0,
         latestQueueRevision: 0,
         latestMessageSequence: 0,
+        latestMessageMutationRevision: 0,
         latestMessageReactionRevision: 0,
         latestTypingRevision: 0,
       };
@@ -144,6 +147,19 @@ export class RoomEventHub {
       sequence: ++stream.sequence,
       revision: latestMessageSequence,
       data: { latestMessageSequence },
+    });
+  }
+
+  /** Publishes a room-level invalidation without exposing message or author identity. */
+  publishMessageMutation(roomId: string): void {
+    const stream = this.streams.get(roomId);
+    if (!stream) return;
+    const revision = ++stream.latestMessageMutationRevision;
+    stream.events.next({
+      event: 'message-change',
+      sequence: ++stream.sequence,
+      revision,
+      data: { changed: true },
     });
   }
 

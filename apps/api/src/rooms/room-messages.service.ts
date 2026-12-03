@@ -1,28 +1,17 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, lt, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { isUniqueViolation } from '../auth/database-errors.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
-import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../packages/contracts/room-messages.js';
 import type { RoomMessageView } from './room-message-types.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions } from './room-mentions.js';
+import { validateRoomMessageContent } from './room-message-validation.js';
 
 const ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
 
 const ROOM_MESSAGE_CLIENT_ID_UNIQUE = 'room_messages_room_user_client_message_id_unique';
-
-function validateMessageContent(content: string): void {
-  const characterCount = Array.from(content).length;
-  if (
-    !content.trim() ||
-    content.includes('\u0000') ||
-    characterCount > MAX_ROOM_MESSAGE_LENGTH
-  ) {
-    throw new BadRequestException(`Message content must contain 1–${MAX_ROOM_MESSAGE_LENGTH} characters.`);
-  }
-}
 
 @Injectable()
 export class RoomMessagesService {
@@ -38,7 +27,7 @@ export class RoomMessagesService {
     content: string,
     clientMessageId?: string,
   ): Promise<RoomMessageView> {
-    validateMessageContent(content);
+    validateRoomMessageContent(content);
     this.rateLimiter.consume('room-message-post', userId, ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE, 60_000);
 
     const [precheckedMembership] = await this.database.db
@@ -76,6 +65,8 @@ export class RoomMessagesService {
               sequence: roomMessages.sequence,
               content: roomMessages.content,
               createdAt: roomMessages.createdAt,
+              editedAt: roomMessages.editedAt,
+              deletedAt: roomMessages.deletedAt,
               sender: {
                 userId: profiles.userId,
                 username: profiles.username,
@@ -123,6 +114,8 @@ export class RoomMessagesService {
             sequence: roomMessages.sequence,
             content: roomMessages.content,
             createdAt: roomMessages.createdAt,
+            editedAt: roomMessages.editedAt,
+            deletedAt: roomMessages.deletedAt,
           });
         if (!row) throw new Error('Message creation did not return a message');
 
@@ -166,6 +159,8 @@ export class RoomMessagesService {
             sequence: roomMessages.sequence,
             content: roomMessages.content,
             createdAt: roomMessages.createdAt,
+            editedAt: roomMessages.editedAt,
+            deletedAt: roomMessages.deletedAt,
             sender: {
               userId: profiles.userId,
               username: profiles.username,

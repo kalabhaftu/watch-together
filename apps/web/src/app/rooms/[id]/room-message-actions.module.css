@@ -1,0 +1,91 @@
+.root {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+.controls,
+.confirm,
+.editorFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.actionButton {
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--watch-color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.35rem;
+}
+
+.actionButton:hover,
+.actionButton:focus-visible {
+  color: var(--watch-color-text-primary);
+  background: var(--watch-color-elevated);
+}
+
+.actionButton:disabled,
+.deleteConfirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.editor {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.editor textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  resize: vertical;
+  border: 1px solid var(--watch-color-border);
+  border-radius: 0.65rem;
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-primary);
+  font: inherit;
+  padding: 0.65rem 0.75rem;
+}
+
+.editor textarea:focus-visible {
+  outline: 2px solid var(--watch-color-accent);
+  outline-offset: 2px;
+}
+
+.editorFooter > :first-child {
+  margin-right: auto;
+}
+
+.confirm > span {
+  color: var(--watch-color-text-secondary);
+  margin-right: auto;
+}
+
+.deleteConfirm {
+  border: 1px solid color-mix(in srgb, var(--watch-color-error) 65%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--watch-color-error) 14%, transparent);
+  color: var(--watch-color-error);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.deleteConfirm:hover,
+.deleteConfirm:focus-visible {
+  background: color-mix(in srgb, var(--watch-color-error) 22%, transparent);
+}
+
+.error {
+  color: var(--watch-color-error);
+  font-size: 0.8rem;
+  margin: 0;
+}

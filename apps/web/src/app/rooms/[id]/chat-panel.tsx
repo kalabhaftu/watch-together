@@ -8,6 +8,7 @@ import { useRoomChatLiveUpdates } from './use-room-chat-live-updates';
 import { useRoomChatSend } from './use-room-chat-send';
 import { useRoomChatTyping } from './use-room-chat-typing';
 import { useRoomChatMessageOutbox } from '../use-room-chat-message-outbox';
+import { useRoomMessageActions } from './use-room-message-actions';
 
 export function ChatPanel({ roomId }: { roomId: string }) {
   const history = useRoomChatHistory(roomId);
@@ -23,10 +24,18 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     refresh: history.refresh,
   });
   const typingDisabled = history.signedOut || outbox.signedOut || history.accessRevoked;
+  const messageActions = useRoomMessageActions({
+    roomId,
+    currentAccountId: outbox.accountId,
+    disabled: typingDisabled || !history.connected,
+    onMessageUpdated: history.replaceMessage,
+    onRequestError: history.handleRequestError,
+  });
   const typing = useRoomChatTyping({ roomId, disabled: typingDisabled });
   const streamState = useRoomChatLiveUpdates({
     roomId,
     refresh: history.refresh,
+    refreshKnownMessages: history.refreshKnownMessages,
     signedOut: history.signedOut || outbox.signedOut,
     accessRevoked: history.accessRevoked,
     markAccessRevoked: history.markAccessRevoked,
@@ -54,6 +63,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     <ChatPanelView
       roomId={roomId}
       messages={history.messages}
+      messageActions={messageActions}
       reactionsByMessage={reactions.reactionsByMessage}
       pendingReactions={reactions.pendingReactions}
       reactionError={reactions.error}

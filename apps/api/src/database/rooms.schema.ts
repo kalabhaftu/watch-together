@@ -129,6 +129,8 @@ export const roomMessages = pgTable(
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    editedAt: timestamp('edited_at', { withTimezone: true, mode: 'date' }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => ({
     roomSequenceUnique: uniqueIndex('room_messages_room_sequence_unique').on(table.roomId, table.sequence),
@@ -140,7 +142,7 @@ export const roomMessages = pgTable(
     sequencePositive: check('room_messages_sequence_positive_check', sql`${table.sequence} > 0`),
     contentNotBlank: check(
       'room_messages_content_not_blank_check',
-      sql`length(trim(${table.content})) > 0`,
+      sql`(length(trim(${table.content})) > 0 AND ${table.deletedAt} IS NULL) OR (${table.deletedAt} IS NOT NULL AND ${table.content} = '')`,
     ),
   }),
 );

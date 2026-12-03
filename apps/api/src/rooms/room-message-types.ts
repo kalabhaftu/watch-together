@@ -5,6 +5,8 @@ export type RoomMessageView = {
   sender: { userId: string; username: string; displayName: string };
   content: string;
   createdAt: Date;
+  editedAt: Date | null;
+  deletedAt: Date | null;
 };
 
 export type RoomMessagePage = {
@@ -16,5 +18,6 @@ export type RoomMessagePage = {
 export type RoomMessagePageInput = {
   cursor?: string;
   after?: string;
+  ids?: string[];
   limit: number;
 };

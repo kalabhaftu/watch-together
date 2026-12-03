@@ -81,7 +81,9 @@ export class PlaybackEventsController {
       (event) => {
         if (event.event === 'typing' && event.excludedUserIds.has(user.id)) return;
         if (bootstrapping) {
-          const key = event.event === 'typing' ? `typing:${event.data.userId}` : event.event;
+          const key = event.event === 'typing'
+            ? `typing:${event.data.userId}`
+            : event.event;
           const previous = pending.get(key);
           if (!previous || event.revision > previous.revision) pending.set(key, event);
           return;
@@ -154,6 +156,8 @@ export class PlaybackEventsController {
       } else if (event.event === 'messages') {
         // Chat is durable in the message API; this event only prompts clients to fetch the delta.
         writeEvent(event.event, event.data, event.sequence);
+      } else if (event.event === 'message-change') {
+        writeStreamEvent(event);
       } else if (event.event === 'typing') {
         writeStreamEvent(event);
       }

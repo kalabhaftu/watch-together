@@ -22,6 +22,8 @@ export type RoomRouteKind =
   | 'chat-list'
   | 'activity-list'
   | 'chat-send'
+  | 'chat-message-update'
+  | 'chat-message-delete'
   | 'chat-typing'
   | 'message-reactions-list'
   | 'message-reaction-update'
@@ -139,6 +141,17 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
       roomId,
       messageId,
     };
+  }
+  if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '') &&
+    segments[1] === 'messages' && ID_PATTERN.test(segments[2] ?? '')) {
+    const roomId = segments[0]!.toLowerCase();
+    const messageId = segments[2]!.toLowerCase();
+    const kind = method === 'PATCH'
+      ? 'chat-message-update'
+      : method === 'DELETE'
+        ? 'chat-message-delete'
+        : null;
+    if (kind) return { path: `/rooms/${roomId}/messages/${messageId}`, kind, roomId, messageId };
   }
   if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();

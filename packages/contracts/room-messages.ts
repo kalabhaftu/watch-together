@@ -6,6 +6,30 @@ export type RoomMessageCreateRequest = {
   expectedAccountId?: string;
 };
 
+export type RoomMessageEditRequest = {
+  content: string;
+  expectedAccountId?: string;
+};
+
+export type RoomMessage = {
+  id: string;
+  roomId: string;
+  sequence: number;
+  sender: { userId: string; username: string; displayName: string };
+  content: string;
+  createdAt: string;
+  editedAt: string | null;
+  deletedAt: string | null;
+};
+
+export type RoomMessageResponse = { message: RoomMessage };
+export type RoomMessagePageResponse = {
+  messages: RoomMessage[];
+  nextCursor: string | null;
+  latestCursor: string;
+};
+export type RoomMessageMutationEvent = { changed: true };
+
 export type RoomTypingRequest = { isTyping: boolean };
 
 export type RoomTypingEvent = {
@@ -26,6 +50,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
   return Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+
+function isMessageContent(content: unknown): content is string {
+  const characterCount = typeof content === 'string' ? Array.from(content).length : 0;
+  return typeof content === 'string' && content.trim().length > 0 && !content.includes('\u0000') &&
+    characterCount <= MAX_ROOM_MESSAGE_LENGTH &&
+    new TextEncoder().encode(content).byteLength <= MAX_ROOM_MESSAGE_LENGTH * 4;
+}
+
+function readExpectedAccountId(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  return isRoomMessageClientId(value) ? value.toLowerCase() : null;
+}
+
+function isDateTime(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 }
 
 export function readRoomTypingRequest(value: unknown): RoomTypingRequest | null {
@@ -53,6 +93,71 @@ export function readRoomMessagesChangedEvent(value: unknown): RoomMessagesChange
     : null;
 }
 
+export function readRoomMessageMutationEvent(value: unknown): RoomMessageMutationEvent | null {
+  return isRecord(value) && hasExactKeys(value, ['changed']) && value.changed === true
+    ? { changed: true }
+    : null;
+}
+
+export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMessage | null {
+  if (!isRecord(value) || !hasExactKeys(value, [
+    'id', 'roomId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt',
+  ]) || !isRecord(value.sender) || !hasExactKeys(value.sender, ['userId', 'username', 'displayName'])) return null;
+  const sender = value.sender;
+  if (
+    !isRoomMessageClientId(value.id) || !isRoomMessageClientId(value.roomId) ||
+    (expectedRoomId !== undefined && value.roomId.toLowerCase() !== expectedRoomId.toLowerCase()) ||
+    typeof value.sequence !== 'number' || !Number.isSafeInteger(value.sequence) || value.sequence < 1 ||
+    !isRoomMessageClientId(sender.userId) ||
+    typeof sender.username !== 'string' || !USERNAME_PATTERN.test(sender.username) ||
+    typeof sender.displayName !== 'string' || sender.displayName.trim().length < 1 ||
+    Array.from(sender.displayName).length > 50 ||
+    typeof value.content !== 'string' ||
+    (value.content.length === 0 ? value.deletedAt === null : !isMessageContent(value.content)) ||
+    (value.content.length > 0 && value.deletedAt !== null) ||
+    !isDateTime(value.createdAt) ||
+    (value.editedAt !== null && !isDateTime(value.editedAt)) ||
+    (value.deletedAt !== null && !isDateTime(value.deletedAt))
+  ) return null;
+  return {
+    id: value.id.toLowerCase(),
+    roomId: value.roomId.toLowerCase(),
+    sequence: value.sequence,
+    sender: {
+      userId: sender.userId.toLowerCase(),
+      username: sender.username,
+      displayName: sender.displayName,
+    },
+    content: value.content,
+    createdAt: value.createdAt,
+    editedAt: value.editedAt as string | null,
+    deletedAt: value.deletedAt as string | null,
+  };
+}
+
+export function readRoomMessageResponse(value: unknown, expectedRoomId: string): RoomMessageResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['message'])) return null;
+  const message = readRoomMessage(value.message, expectedRoomId);
+  return message ? { message } : null;
+}
+
+export function readRoomMessagePageResponse(
+  value: unknown,
+  expectedRoomId: string,
+): RoomMessagePageResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['messages', 'nextCursor', 'latestCursor']) ||
+    !Array.isArray(value.messages) || value.messages.length > 50) return null;
+  const messages = value.messages.map((entry) => readRoomMessage(entry, expectedRoomId));
+  const nextCursor = value.nextCursor;
+  const latestCursor = value.latestCursor;
+  if (
+    !messages.every((message): message is RoomMessage => message !== null) ||
+    (nextCursor !== null && (typeof nextCursor !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(nextCursor))) ||
+    typeof latestCursor !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(latestCursor)
+  ) return null;
+  return { messages, nextCursor, latestCursor };
+}
+
 export function isRoomMessageClientId(value: unknown): value is string {
   return typeof value === 'string' && UUID_PATTERN.test(value);
 }
@@ -62,20 +167,28 @@ export function readRoomMessageCreateRequest(value: unknown): RoomMessageCreateR
   if (Object.keys(value).some((key) => key !== 'content' && key !== 'clientMessageId' && key !== 'expectedAccountId')) return null;
 
   const content = value.content;
-  const characterCount = typeof content === 'string' ? Array.from(content).length : 0;
-  if (
-    typeof content !== 'string' || !content.trim() || content.includes('\u0000') ||
-    characterCount < 1 || characterCount > MAX_ROOM_MESSAGE_LENGTH ||
-    new TextEncoder().encode(content).byteLength > MAX_ROOM_MESSAGE_LENGTH * 4
-  ) return null;
+  if (!isMessageContent(content)) return null;
 
   const clientMessageId = value.clientMessageId;
-  const expectedAccountId = value.expectedAccountId;
+  const expectedAccountId = readExpectedAccountId(value.expectedAccountId);
   if (clientMessageId !== undefined && !isRoomMessageClientId(clientMessageId)) return null;
-  if (expectedAccountId !== undefined && !isRoomMessageClientId(expectedAccountId)) return null;
+  if (expectedAccountId === null) return null;
   return {
     content,
     ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
-    ...(typeof expectedAccountId === 'string' ? { expectedAccountId: expectedAccountId.toLowerCase() } : {}),
+    ...(expectedAccountId !== undefined ? { expectedAccountId } : {}),
+  };
+}
+
+export function readRoomMessageEditRequest(value: unknown): RoomMessageEditRequest | null {
+  if (!isRecord(value) || !Object.hasOwn(value, 'content')) return null;
+  if (Object.keys(value).some((key) => key !== 'content' && key !== 'expectedAccountId')) return null;
+  if (!isMessageContent(value.content)) return null;
+
+  const expectedAccountId = readExpectedAccountId(value.expectedAccountId);
+  if (expectedAccountId === null) return null;
+  return {
+    content: value.content,
+    ...(expectedAccountId !== undefined ? { expectedAccountId } : {}),
   };
 }
