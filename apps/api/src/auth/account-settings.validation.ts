@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { isAccountCustomStatus } from '../../../../packages/contracts/account-settings.js';
 import { asObject, requiredString } from './request-validation.js';
 import {
   isDataSaverMode,
@@ -39,10 +40,11 @@ export function settingsInput(value: unknown): UpdateSettingsInput {
       customStatus = null;
     } else if (typeof body.customStatus === 'string') {
       customStatus = body.customStatus.trim();
-      if (/[\u0000-\u001f\u007f-\u009f]/.test(customStatus) || Array.from(customStatus).length > 80) {
+      if (!customStatus) {
+        customStatus = null;
+      } else if (!isAccountCustomStatus(customStatus)) {
         throw new BadRequestException('Custom status must be plain text up to 80 characters.');
       }
-      if (!customStatus) customStatus = null;
     } else {
       throw new BadRequestException('Custom status must be text or null.');
     }

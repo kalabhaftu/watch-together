@@ -19,7 +19,7 @@ export function isDataSaverMode(value: unknown): value is DataSaverMode {
   return typeof value === 'string' && dataSaverModes.includes(value as DataSaverMode);
 }
 
-function isCustomStatus(value: unknown): value is string | null {
+export function isAccountCustomStatus(value: unknown): value is string | null {
   return value === null || (
     typeof value === 'string' &&
     value.length > 0 &&
@@ -37,7 +37,7 @@ export function readAccountSettings(value: unknown): AccountSettings | null {
   if (
     !hasExactKeys(settings, ['showPresenceToFriends', 'customStatus', 'dataSaverMode']) ||
     typeof settings.showPresenceToFriends !== 'boolean' ||
-    !isCustomStatus(settings.customStatus) ||
+    !isAccountCustomStatus(settings.customStatus) ||
     !isDataSaverMode(settings.dataSaverMode)
   ) return null;
 
