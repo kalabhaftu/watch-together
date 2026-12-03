@@ -62,12 +62,16 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         mediaUrl={media.mediaUrl}
         mediaSourceKey={media.mediaSourceKey}
         videoRef={media.videoRef}
-        currentTime={media.currentTime}
+        currentTime={media.localPlayerReady
+          ? media.currentTime
+          : room.getExpectedPositionSeconds() ?? (room.playback?.positionMs ?? 0) / 1_000}
         duration={media.duration}
         seekDraft={room.seekDraft}
         localVolume={media.localVolume}
         onLoadOnThisDevice={media.loadOnThisDevice}
         onLocalPlay={media.handleLocalPlay}
+        onTogglePlayback={() => void (room.playback?.isPlaying ? actions.onSharedPause() : actions.onSharedPlay())}
+        onSeek={(timeSeconds) => void actions.seekToPosition(timeSeconds)}
         onTimeUpdate={media.onTimeUpdate}
         onLoadedMetadata={media.onLoadedMetadata}
         onVideoError={media.onVideoError}

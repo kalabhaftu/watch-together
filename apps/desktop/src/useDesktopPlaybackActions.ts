@@ -23,11 +23,16 @@ export function useDesktopPlaybackActions({ room, media }: { room: PlaybackRoom;
     if (persisted === 'success') await room.sendCommand('pause');
   }
 
-  async function commitSeek() {
-    if (!room.playback || room.seekDraft === null) return;
-    const target = Math.max(0, Math.min(604_800_000, Math.round(room.seekDraft * 1_000)));
+  async function seekToPosition(timeSeconds: number) {
+    if (!room.playback) return;
+    const target = Math.max(0, Math.min(604_800_000, Math.round(timeSeconds * 1_000)));
     if (media.localPlayerReady) media.seekLocalVideo(target / 1_000);
     await room.sendCommand('seek', { positionMs: target });
+  }
+
+  async function commitSeek() {
+    if (room.seekDraft === null) return;
+    await seekToPosition(room.seekDraft);
   }
 
   async function playNext() {
@@ -39,5 +44,5 @@ export function useDesktopPlaybackActions({ room, media }: { room: PlaybackRoom;
     return room.sendCommand('load', { source, title });
   }
 
-  return { onSharedPlay, onSharedPause, commitSeek, playNext, shareLocalFile };
+  return { onSharedPlay, onSharedPause, seekToPosition, commitSeek, playNext, shareLocalFile };
 }

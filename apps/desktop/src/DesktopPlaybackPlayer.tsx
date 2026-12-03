@@ -3,6 +3,7 @@ import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import { useDesktopCinemaMode } from './useDesktopCinemaMode';
 import { DesktopSubtitleControls } from './DesktopSubtitleControls';
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
+import { useDesktopPlaybackKeyboardShortcuts } from './useDesktopPlaybackKeyboardShortcuts';
 import { DesktopPlaybackMediaSurface } from './DesktopPlaybackMediaSurface';
 
 type DesktopPlaybackPlayerProps = {
@@ -20,6 +21,8 @@ type DesktopPlaybackPlayerProps = {
   localVolume: number;
   onLoadOnThisDevice(sourceUrl: string): void;
   onLocalPlay(): void;
+  onTogglePlayback(): void;
+  onSeek(timeSeconds: number): void;
   onTimeUpdate(event: SyntheticEvent<HTMLVideoElement>): void;
   onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>): void;
   onVideoError(): void;
@@ -33,9 +36,34 @@ type DesktopPlaybackPlayerProps = {
 export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
   const { roomId, ...surfaceProps } = props;
   const cinemaMode = useDesktopCinemaMode();
+  const handleKeyDownCapture = useDesktopPlaybackKeyboardShortcuts({
+    isOwner: props.isOwner,
+    busy: props.busy,
+    hasPlayback: Boolean(props.playback),
+    canToggleFullscreen: props.localPlayerReady || cinemaMode.isFullscreen,
+    currentTime: props.currentTime,
+    duration: props.duration,
+    onTogglePlayback: props.onTogglePlayback,
+    onSeek: props.onSeek,
+    onToggleFullscreen: cinemaMode.toggleCinemaMode,
+  });
+  const shortcutHelp = [
+    ...(props.isOwner && props.playback ? ['Space or K toggles room playback; Left/Right seeks five seconds.'] : []),
+    ...(props.localPlayerReady || cinemaMode.isFullscreen ? ['F toggles fullscreen for locally loaded media.'] : []),
+  ];
+  const shortcutHelpId = `desktop-playback-shortcuts-${roomId}`;
 
   return (
-    <div className="desktop-cinema-stage" ref={cinemaMode.stageRef}>
+    <div
+      className="desktop-cinema-stage"
+      ref={cinemaMode.stageRef}
+      role="group"
+      tabIndex={0}
+      aria-label="Room video player"
+      aria-describedby={shortcutHelp.length > 0 ? shortcutHelpId : undefined}
+      onKeyDownCapture={handleKeyDownCapture}
+    >
+      {shortcutHelp.length > 0 ? <p id={shortcutHelpId} className="sr-only">Keyboard shortcuts: {shortcutHelp.join(' ')}</p> : null}
       <div className="desktop-cinema-toolbar">
         <button
           className="secondary-button desktop-cinema-toggle"

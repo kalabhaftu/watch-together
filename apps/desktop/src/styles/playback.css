@@ -9,6 +9,7 @@
 .desktop-playback-status.is-reconnecting { color: var(--watch-color-warning); }
 .desktop-playback-status.is-reconnecting > span { background: var(--watch-color-warning); }
 .desktop-cinema-stage { display: grid; min-width: 0; gap: 7px; }
+.desktop-cinema-stage:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 3px; }
 .desktop-cinema-toolbar { display: flex; justify-content: flex-end; }
 .desktop-cinema-toggle { min-height: 31px; padding-inline: 10px; font-size: 9px; }
 .desktop-cinema-error { margin: 0; color: var(--watch-color-error); font-size: 10px; line-height: 1.5; }
