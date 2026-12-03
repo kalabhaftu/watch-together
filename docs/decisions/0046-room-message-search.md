@@ -1,7 +1,7 @@
 # ADR 0046: Indexed room-message search
 
 Date: 2026-12-03
-Status: Web/API source is implemented; migration and runtime behavior remain unverified.
+Status: Web/API/Tauri source is implemented; migration and runtime behavior remain unverified.
 
 ## Context
 
@@ -17,4 +17,4 @@ The master development prompt requires search for persistent room and direct mes
 
 ## Consequences and limits
 
-Migration `0034` adds the partial GIN index and is generated but unapplied. API/web typechecks and production builds plus Drizzle consistency passed; no tests were run. PostgreSQL query planning, authorization, index usage, and browser behavior remain unverified. The current milestone covers room messages only; direct-message search and desktop/Android search remain open. Search uses PostgreSQL's `simple` text configuration and therefore does not apply language stemming.
+Migration `0034` adds the partial GIN index and is generated but unapplied. API/web typechecks and production builds plus Drizzle consistency passed; no tests were run. Tauri source uses shared-contract 20-result cursor pages, strict response validation, and refresh after room events/reconnects plus visible-only 30-second recovery; search state clears on room/account changes and unavailable access. Desktop Rust formatting, TypeScript syntax-only transpilation, and diff checks passed; desktop typecheck, native build/runtime, PostgreSQL query planning/authorization/index usage, and browser behavior remain unverified. Android search remains open. Search uses PostgreSQL's `simple` text configuration and therefore does not apply language stemming.

@@ -6,6 +6,8 @@ import { DesktopRoomMessageReactions } from './DesktopRoomMessageReactions';
 import { DesktopRoomChatHistory } from './DesktopRoomChatHistory';
 import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
 import { useDesktopRoomMessageMutations } from './useDesktopRoomMessageMutations';
+import { useDesktopRoomMessageSearch } from './useDesktopRoomMessageSearch';
+import { DesktopRoomMessageSearch } from './DesktopRoomMessageSearch';
 import { DesktopRoomTypingIndicator } from './DesktopRoomTypingIndicator';
 import { useDesktopRoomChatTyping } from './use-desktop-room-chat-typing';
 import { useDesktopRoomChatEventsStream } from './use-desktop-room-chat-events-stream';
@@ -34,6 +36,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
     sendMessage,
     markAccessRevoked,
   } = chat;
+  const search = useDesktopRoomMessageSearch({ roomId, accountId, disabled: syncState === 'unavailable' });
   const visibleMessageIds = useDesktopVisibleRoomMessages(roomId, messageListRef);
   const reactions = useDesktopRoomReactions({
     roomId,
@@ -44,17 +47,21 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
     accountId,
     roomId,
     disabled: syncState === 'unavailable',
-    onMessageChanged: chat.replaceMessage,
+    onMessageChanged: (message) => {
+      chat.replaceMessage(message);
+      void search.refreshActiveSearch();
+    },
     onMessageDeleted: () => {
       void chat.refreshKnownMessages();
       void reactions.refreshReactions();
+      void search.refreshActiveSearch();
     },
   });
   const typing = useDesktopRoomChatTyping({ roomId, disabled: syncState === 'unavailable' });
   useDesktopRoomChatEventsStream({
     roomId,
     enabled: syncState !== 'unavailable',
-    onMessagesChanged: refreshNow,
+    onMessagesChanged: handleMessagesChanged,
     onMessageMutated: refreshMessageState,
     onEventsConnected: refreshMessageState,
     onTypingEvent: typing.handleTypingEvent,
@@ -79,6 +86,12 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
   function refreshMessageState() {
     void chat.refreshKnownMessages();
     void reactions.refreshReactions();
+    void search.refreshActiveSearch();
+  }
+
+  function handleMessagesChanged() {
+    refreshNow();
+    void search.refreshActiveSearch();
   }
 
   return (
@@ -100,6 +113,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
       </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
+      <DesktopRoomMessageSearch search={search} roomId={roomId} />
       <div className="chat-history-toolbar">
         {canLoadEarlier ? (
           <button className="text-button" type="button" onClick={() => void loadEarlier()} disabled={loadingEarlier || hasInFlightRequest}>
