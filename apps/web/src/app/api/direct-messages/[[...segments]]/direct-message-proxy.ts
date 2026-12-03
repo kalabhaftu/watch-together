@@ -36,7 +36,8 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
   const endpoint = buildEndpoint(route);
   if (!endpoint) return errorResponse(503);
 
-  const headers = new Headers({ accept: route.kind === 'conversation-events' ? 'text/event-stream' : 'application/json' });
+  const isEventStream = route.kind === 'account-events' || route.kind === 'conversation-events';
+  const headers = new Headers({ accept: isEventStream ? 'text/event-stream' : 'application/json' });
   if (origin) headers.set('origin', origin);
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
@@ -66,7 +67,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
       body,
       cache: 'no-store',
       redirect: 'manual',
-      signal: route.kind === 'conversation-events' ? request.signal : AbortSignal.timeout(10_000),
+      signal: isEventStream ? request.signal : AbortSignal.timeout(10_000),
     });
   } catch {
     return errorResponse(503);
@@ -84,7 +85,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
       ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } })
       : errorResponse(502);
   }
-  if (route.kind === 'conversation-events') {
+  if (route.kind === 'account-events' || route.kind === 'conversation-events') {
     const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
     if (!contentType.startsWith('text/event-stream') || !upstream.body) {
       await upstream.body?.cancel().catch(() => undefined);

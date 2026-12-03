@@ -21,24 +21,50 @@ export function useConversationList(initialUserId: string | null, setFeedback: (
   const [conversationBusy, setConversationBusy] = useState(false);
   const openedUserRef = useRef<string | null>(null);
   const conversationRequestRef = useRef(0);
+  const conversationLoadRef = useRef<Promise<boolean> | null>(null);
+  const conversationRefreshPendingRef = useRef(false);
+  const conversationRefreshSilentRef = useRef(true);
+  const loadConversationsRef = useRef<(silent?: boolean) => Promise<boolean>>(async () => false);
 
   const loadConversations = useCallback(async (silent = false): Promise<boolean> => {
+    if (conversationLoadRef.current) {
+      conversationRefreshPendingRef.current = true;
+      conversationRefreshSilentRef.current = conversationRefreshSilentRef.current && silent;
+      return conversationLoadRef.current;
+    }
     const requestId = ++conversationRequestRef.current;
+    const request = (async () => {
+      try {
+        const result = await directMessagesRequest('/api/direct-messages/conversations', 'GET');
+        const list = readConversationList(result);
+        if (!list) throw new DirectMessagesError('The messages service returned an unexpected response.', 502);
+        if (requestId !== conversationRequestRef.current) return true;
+        setConversations(list);
+        setLoadError('');
+        return true;
+      } catch (error) {
+        if (requestId !== conversationRequestRef.current) return true;
+        if (!silent) setLoadError(error instanceof DirectMessagesError ? error.message : 'Could not load conversations. Try again.');
+        if (error instanceof DirectMessagesError && error.status === 401) setState('signed-out');
+        return false;
+      }
+    })();
+    conversationLoadRef.current = request;
+    let succeeded = false;
     try {
-      const result = await directMessagesRequest('/api/direct-messages/conversations', 'GET');
-      const list = readConversationList(result);
-      if (!list) throw new DirectMessagesError('The messages service returned an unexpected response.', 502);
-      if (requestId !== conversationRequestRef.current) return true;
-      setConversations(list);
-      setLoadError('');
-      return true;
-    } catch (error) {
-      if (requestId !== conversationRequestRef.current) return true;
-      if (!silent) setLoadError(error instanceof DirectMessagesError ? error.message : 'Could not load conversations. Try again.');
-      if (error instanceof DirectMessagesError && error.status === 401) setState('signed-out');
-      return false;
+      succeeded = await request;
+      return succeeded;
+    } finally {
+      if (conversationLoadRef.current === request) conversationLoadRef.current = null;
+      if (conversationRefreshPendingRef.current) {
+        conversationRefreshPendingRef.current = false;
+        const pendingSilent = conversationRefreshSilentRef.current;
+        conversationRefreshSilentRef.current = true;
+        void loadConversationsRef.current(pendingSilent);
+      }
     }
   }, []);
+  loadConversationsRef.current = loadConversations;
 
   const markConversationRead = useCallback((conversationId: string) => {
     conversationRequestRef.current += 1;
@@ -98,12 +124,9 @@ export function useConversationList(initialUserId: string | null, setFeedback: (
 
   useEffect(() => {
     if (state !== 'ready') return;
-    let inFlight = false;
     const refresh = async () => {
-      if (inFlight || document.visibilityState !== 'visible') return;
-      inFlight = true;
-      try { await loadConversations(true); }
-      finally { inFlight = false; }
+      if (document.visibilityState !== 'visible') return;
+      await loadConversations(true);
     };
     const onVisibility = () => { if (document.visibilityState === 'visible') void refresh(); };
     const timer = window.setInterval(() => void refresh(), CONVERSATION_REFRESH_MS);

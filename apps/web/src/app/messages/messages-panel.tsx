@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { MessagesPanelView } from './messages-panel-view';
 import { useBlockDirectMessagePeer } from './use-block-direct-message-peer';
 import { useConversationList } from './use-conversation-list';
 import { useDirectMessageCompose } from './use-direct-message-compose';
 import { useDirectMessageHistory } from './use-direct-message-history';
 import { useDirectMessageEvents } from './use-direct-message-events';
+import { useDirectMessageConversationListEvents } from './use-direct-message-conversation-list-events';
 import { useDirectMessageOutbox } from './use-direct-message-outbox';
 import { useDirectMessageTyping } from './use-direct-message-typing';
 
@@ -40,6 +41,13 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     setSelectedId: conversationList.setSelectedId,
     clearThreadMessages: history.clearMessages,
     loadConversations: conversationList.loadConversations,
+  });
+  const refreshConversationList = useCallback(() => {
+    void conversationList.loadConversations(true);
+  }, [conversationList.loadConversations]);
+  useDirectMessageConversationListEvents({
+    enabled: conversationList.state === 'ready' && !outbox.signedOut && !blockPeer.blocking,
+    onMessagesChanged: refreshConversationList,
   });
   const typing = useDirectMessageTyping({
     conversationId: conversationList.selectedId,

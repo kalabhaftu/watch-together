@@ -15,6 +15,7 @@ export type DirectMessageRoute =
   | { kind: 'message-list'; path: string; conversationId: string; query: URLSearchParams }
   | { kind: 'message-create'; path: string; conversationId: string }
   | { kind: 'typing-update'; path: string; conversationId: string }
+  | { kind: 'account-events'; path: '/direct-messages/events' }
   | { kind: 'conversation-events'; path: string; conversationId: string };
 
 export type RouteContext = { params: Promise<{ segments?: string[] }> };
@@ -28,6 +29,9 @@ export type CreateBodyResult =
 
 export function routeShape(method: string, segments: string[], request: NextRequest): DirectMessageRoute | null {
   const query = request.nextUrl.searchParams;
+  if (segments.length === 1 && segments[0] === 'events' && method === 'GET' && query.size === 0) {
+    return { kind: 'account-events', path: '/direct-messages/events' };
+  }
   if (segments.length === 1 && segments[0] === 'conversations' && method === 'GET' && query.size === 0) {
     return { kind: 'conversation-list', path: '/direct-messages/conversations' };
   }

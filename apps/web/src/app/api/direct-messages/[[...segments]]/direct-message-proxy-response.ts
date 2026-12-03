@@ -7,6 +7,8 @@ import {
 } from '../../../../../../../packages/contracts/direct-messages';
 import type { DirectMessageRoute } from './direct-message-proxy-input';
 
+type JsonDirectMessageRoute = Exclude<DirectMessageRoute, { kind: 'account-events' | 'conversation-events' }>;
+
 export function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
 }
@@ -39,7 +41,7 @@ export function errorResponse(status: number, retryAfter?: string | null, code?:
   return NextResponse.json({ message, ...(knownConflict ? { code: knownConflict } : {}) }, { status: status >= 400 && status < 500 ? status : 503, headers });
 }
 
-export function shapeUpstreamResponse(route: DirectMessageRoute, payload: unknown, status: number) {
+export function shapeUpstreamResponse(route: JsonDirectMessageRoute, payload: unknown, status: number) {
   if (route.kind === 'conversation-list') {
     const conversations = readConversationList(payload);
     return conversations ? json({ conversations }, status) : errorResponse(502);

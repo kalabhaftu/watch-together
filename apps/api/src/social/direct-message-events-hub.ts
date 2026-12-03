@@ -13,6 +13,11 @@ type Subscriber = {
   listener(event: DirectMessageRealtimeEvent): void;
 };
 
+type AccountSubscriber = {
+  userId: string;
+  listener(event: Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' }>): void;
+};
+
 const MAX_TOTAL_SUBSCRIBERS = 500;
 const MAX_SUBSCRIBERS_PER_CONVERSATION = 20;
 const MAX_SUBSCRIBERS_PER_USER = 10;
@@ -22,6 +27,7 @@ const MAX_SUBSCRIBERS_PER_USER = 10;
 export class DirectMessageEventsHub {
   private readonly subscribersByConversation = new Map<string, Set<Subscriber>>();
   private readonly subscribersByUser = new Map<string, number>();
+  private readonly accountSubscribersByUser = new Map<string, Set<AccountSubscriber>>();
   private totalSubscribers = 0;
 
   subscribe(
@@ -58,11 +64,48 @@ export class DirectMessageEventsHub {
     };
   }
 
+  subscribeAccount(
+    userId: string,
+    listener: (event: Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' }>) => void,
+  ): (() => void) | null {
+    const accountSubscribers = this.accountSubscribersByUser.get(userId);
+    if (
+      this.totalSubscribers >= MAX_TOTAL_SUBSCRIBERS ||
+      (this.subscribersByUser.get(userId) ?? 0) >= MAX_SUBSCRIBERS_PER_USER
+    ) {
+      return null;
+    }
+
+    const subscriber: AccountSubscriber = { userId, listener };
+    const subscribers = accountSubscribers ?? new Set<AccountSubscriber>();
+    subscribers.add(subscriber);
+    this.accountSubscribersByUser.set(userId, subscribers);
+    this.subscribersByUser.set(userId, (this.subscribersByUser.get(userId) ?? 0) + 1);
+    this.totalSubscribers += 1;
+
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      subscribers.delete(subscriber);
+      if (subscribers.size === 0) this.accountSubscribersByUser.delete(userId);
+      const userCount = (this.subscribersByUser.get(userId) ?? 1) - 1;
+      if (userCount === 0) this.subscribersByUser.delete(userId);
+      else this.subscribersByUser.set(userId, userCount);
+      this.totalSubscribers -= 1;
+    };
+  }
+
   publish(conversationId: string, recipientId: string, event: DirectMessageRealtimeEvent): void {
     const subscribers = this.subscribersByConversation.get(conversationId);
-    if (!subscribers) return;
-    for (const subscriber of subscribers) {
-      if (subscriber.userId === recipientId) subscriber.listener(event);
+    if (subscribers) {
+      for (const subscriber of subscribers) {
+        if (subscriber.userId === recipientId) subscriber.listener(event);
+      }
+    }
+    if (event.type === 'messages-changed') {
+      const accountSubscribers = this.accountSubscribersByUser.get(recipientId);
+      for (const subscriber of accountSubscribers ?? []) subscriber.listener(event);
     }
   }
 }
