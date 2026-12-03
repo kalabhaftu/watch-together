@@ -1,6 +1,7 @@
 const MAX_PENDING_BYTES: usize = 4_096;
 const MAX_EVENT_BYTES: usize = 64;
 const MAX_DATA_BYTES: usize = 512;
+const MAX_ID_BYTES: usize = 128;
 
 #[derive(Debug)]
 pub(crate) struct SseFrame {
@@ -51,6 +52,7 @@ fn parse_frame(frame: &[u8]) -> Option<SseFrame> {
     let frame = std::str::from_utf8(frame).ok()?;
     let mut event = None;
     let mut data = None;
+    let mut id_seen = false;
     for raw_line in frame.split('\n') {
         let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
         if line.is_empty() || line.starts_with(':') {
@@ -64,6 +66,10 @@ fn parse_frame(frame: &[u8]) -> Option<SseFrame> {
             }
             "data" if data.is_none() && value.len() <= MAX_DATA_BYTES => {
                 data = Some(value.to_owned())
+            }
+            // Room playback events include an SSE sequence ID; it is transport metadata only.
+            "id" if !id_seen && value.len() <= MAX_ID_BYTES && !value.contains('\0') => {
+                id_seen = true;
             }
             _ => return None,
         }

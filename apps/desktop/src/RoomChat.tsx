@@ -1,14 +1,12 @@
-import { useDesktopRoomChat, type RoomMessage } from './useDesktopRoomChat';
+import type { FormEvent } from 'react';
+import { useDesktopRoomChat } from './useDesktopRoomChat';
 import { useDesktopRoomReactions } from './useDesktopRoomReactions';
 import { useDesktopVisibleRoomMessages } from './useDesktopVisibleRoomMessages';
 import { DesktopRoomMessageReactions } from './DesktopRoomMessageReactions';
-
-function messageTime(value: string): string {
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime())
-    ? 'Unknown time'
-    : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(parsed);
-}
+import { DesktopRoomChatHistory, formatDesktopRoomChatTime } from './DesktopRoomChatHistory';
+import { DesktopRoomTypingIndicator } from './DesktopRoomTypingIndicator';
+import { useDesktopRoomChatTyping } from './use-desktop-room-chat-typing';
+import { useDesktopRoomChatTypingStream } from './use-desktop-room-chat-typing-stream';
 
 export function RoomChat({ roomId }: { roomId: string }) {
   const {
@@ -38,6 +36,27 @@ export function RoomChat({ roomId }: { roomId: string }) {
     messageIds: visibleMessageIds,
     enabled: syncState !== 'unavailable',
   });
+  const typing = useDesktopRoomChatTyping({ roomId, disabled: syncState === 'unavailable' });
+  useDesktopRoomChatTypingStream({
+    roomId,
+    enabled: syncState !== 'unavailable',
+    onTypingEvent: typing.handleTypingEvent,
+    onStreamStopped: typing.clearTypingUsers,
+    onStreamRevoked: () => {
+      typing.stopTyping();
+      typing.clearTypingUsers();
+    },
+  });
+
+  function updateDraft(value: string) {
+    setDraft(value);
+    typing.handleDraftChange(value);
+  }
+
+  function submitMessage(event: FormEvent<HTMLFormElement>) {
+    typing.stopTyping();
+    void sendMessage(event);
+  }
 
   return (
     <article className="room-chat-card" aria-labelledby="desktop-chat-title">
@@ -54,7 +73,7 @@ export function RoomChat({ roomId }: { roomId: string }) {
         </div>
       </div>
       <p className="chat-refresh-hint">
-        Plain text only · refreshes every 15 seconds while this room is visible{lastUpdated ? ` · updated ${messageTime(lastUpdated)}` : ''}
+        Plain text only · refreshes every 15 seconds while this room is visible{lastUpdated ? ` · updated ${formatDesktopRoomChatTime(lastUpdated)}` : ''}
       </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
@@ -66,37 +85,29 @@ export function RoomChat({ roomId }: { roomId: string }) {
         ) : <span className="chat-history-label">{messages.length ? 'Recent messages' : 'Start the conversation'}</span>}
         {newMessages ? <button className="text-button chat-jump-latest" type="button" onClick={jumpToLatest}>Jump to latest</button> : null}
       </div>
-      <div className="chat-message-list" ref={messageListRef} role="log" aria-live="polite" aria-relevant="additions" aria-label="Room messages">
-        {messages.length ? messages.map((message: RoomMessage) => (
-          <div className="chat-message" data-reaction-message-id={message.id} key={message.sequence}>
-            <span className="chat-avatar" aria-hidden="true">{message.sender.displayName.slice(0, 1).toUpperCase()}</span>
-            <div className="chat-message-content">
-              <div className="chat-message-meta">
-                <strong>{message.sender.displayName}</strong>
-                <span>@{message.sender.username}</span>
-                <time dateTime={message.createdAt}>{messageTime(message.createdAt)}</time>
-              </div>
-              <p>{message.content}</p>
-              <DesktopRoomMessageReactions
-                messageId={message.id}
-                reactions={reactions.reactionsByMessage[message.id] ?? []}
-                pendingReactions={reactions.pendingReactions}
-                disabled={syncState === 'unavailable'}
-                loading={!Object.hasOwn(reactions.reactionsByMessage, message.id)}
-                onToggle={(emoji) => void reactions.toggleReaction(message.id, emoji)}
-              />
-            </div>
-          </div>
-        )) : (
-          <p className="chat-empty" role="status">{syncState === 'loading' ? 'Loading recent messages…' : 'No messages yet. Say hello to your room.'}</p>
+      <DesktopRoomChatHistory
+        messages={messages}
+        syncState={syncState}
+        listRef={messageListRef}
+        renderReactions={(messageId) => (
+          <DesktopRoomMessageReactions
+            messageId={messageId}
+            reactions={reactions.reactionsByMessage[messageId] ?? []}
+            pendingReactions={reactions.pendingReactions}
+            disabled={syncState === 'unavailable'}
+            loading={!Object.hasOwn(reactions.reactionsByMessage, messageId)}
+            onToggle={(emoji) => void reactions.toggleReaction(messageId, emoji)}
+          />
         )}
-      </div>
-      <form className="chat-compose-form" onSubmit={(event) => void sendMessage(event)}>
+      />
+      <DesktopRoomTypingIndicator users={typing.typingUsers} />
+      <form className="chat-compose-form" onSubmit={submitMessage}>
         <label className="sr-only" htmlFor={`desktop-chat-${roomId}`}>Message</label>
         <textarea
           id={`desktop-chat-${roomId}`}
           value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
+          onChange={(event) => updateDraft(event.currentTarget.value)}
+          onBlur={typing.stopTyping}
           placeholder="Write a message…"
           maxLength={4_000}
           rows={3}

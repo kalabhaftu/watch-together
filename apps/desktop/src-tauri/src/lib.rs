@@ -12,6 +12,9 @@ mod room_access;
 mod room_activity;
 mod room_capacity;
 mod room_chat;
+mod room_chat_typing;
+mod room_chat_typing_contract;
+mod room_chat_typing_stream;
 mod room_favorites;
 mod room_invite_management;
 mod room_invites;
@@ -52,6 +55,7 @@ pub fn run() {
         .manage(DesktopApiState::default())
         .manage(social::direct_message_events::DirectMessageEventsRuntime::default())
         .manage(social::direct_message_typing::DirectMessageTypingRuntime::default())
+        .manage(room_chat_typing_stream::RoomChatTypingRuntime::default())
         .setup(|app| {
             system_tray::install(app)?;
             Ok(())
@@ -105,6 +109,9 @@ pub fn run() {
             queue::desktop_next_queue_item,
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,
+            room_chat_typing::desktop_set_room_chat_typing,
+            room_chat_typing_stream::desktop_start_room_chat_typing_stream,
+            room_chat_typing_stream::desktop_stop_room_chat_typing_stream,
             room_reactions::desktop_list_room_message_reactions,
             room_reactions::desktop_set_room_message_reaction,
             room_activity::desktop_list_room_activity,
