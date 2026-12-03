@@ -16,4 +16,4 @@ The product brief calls for watch history and recently watched media. Playback U
 
 ## Consequences
 
-An authenticated client can record its own history; the server cannot prove that a UI click occurred. Source URLs may contain sensitive query parameters and are stored in recoverable form, similar to personal watchlist URLs. Users can remove entries or clear history, and account deletion cascades the rows. Migration application, ownership enforcement, client load/progress behavior and deletion remain to be verified against PostgreSQL and the browser.
+An authenticated client can record its own history; the server cannot prove that a UI click occurred. Source URLs may contain sensitive query parameters and are stored in recoverable form, similar to personal watchlist URLs. Users can remove entries or clear history. Account deletion removes these private rows while retaining shared messages and room history under an anonymized tombstone (ADR 0044). Migration application, ownership enforcement, client load/progress behavior and deletion remain to be verified against PostgreSQL and the browser.

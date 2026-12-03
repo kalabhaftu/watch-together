@@ -17,4 +17,4 @@ Account data is stored across auth, profile, social, room, watchlist/history, an
 
 ## Consequences and limits
 
-The web/API sources are modular by transport, contract, collector domain, download state, and presentation. API/web typechecks, API build, Next production build, and diff checks passed; no tests or migration were added. PostgreSQL transaction behavior, same-account authorization, browser download behavior, and the exact over-limit cases remain unverified. Account deletion remains a separate product decision because existing cascades can remove shared conversations or owned rooms.
+The web/API sources are modular by transport, contract, collector domain, download state, and presentation. API/web typechecks, API build, Next production build, and diff checks passed; no tests or migration were added. PostgreSQL transaction behavior, same-account authorization, browser download behavior, and the exact over-limit cases remain unverified. Account deletion semantics are now recorded separately in [ADR 0044](0044-account-deletion.md).
