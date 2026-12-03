@@ -179,6 +179,25 @@ pub(crate) async fn request_json(
     path: &str,
     body: Option<Value>,
 ) -> Result<Value, ApiError> {
+    request_json_with_limits(
+        config,
+        method,
+        path,
+        body,
+        MAX_RESPONSE_BYTES,
+        REQUEST_TIMEOUT,
+    )
+    .await
+}
+
+pub(crate) async fn request_json_with_limits(
+    config: &ApiConfig,
+    method: Method,
+    path: &str,
+    body: Option<Value>,
+    max_response_bytes: usize,
+    request_timeout: Duration,
+) -> Result<Value, ApiError> {
     let url = config
         .base_url
         .join(path)
@@ -186,6 +205,7 @@ pub(crate) async fn request_json(
     let mut request = config
         .client
         .request(method, url)
+        .timeout(request_timeout)
         .header(reqwest::header::ACCEPT, "application/json");
     if let Some(body) = body {
         request = request.json(&body);
@@ -198,7 +218,7 @@ pub(crate) async fn request_json(
     if response.status() == StatusCode::NO_CONTENT {
         return Ok(Value::Null);
     }
-    read_json_bounded(response).await
+    read_json_bounded(response, max_response_bytes).await
 }
 
 pub(crate) async fn request_empty(
@@ -306,17 +326,20 @@ pub(crate) async fn open_event_stream(
     Ok(response)
 }
 
-async fn read_json_bounded(mut response: reqwest::Response) -> Result<Value, ApiError> {
+async fn read_json_bounded(
+    mut response: reqwest::Response,
+    max_response_bytes: usize,
+) -> Result<Value, ApiError> {
     if response
         .content_length()
-        .is_some_and(|length| length > MAX_RESPONSE_BYTES as u64)
+        .is_some_and(|length| length > max_response_bytes as u64)
     {
         return Err(ApiError::response());
     }
 
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(map_request_error)? {
-        if bytes.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
+        if bytes.len().saturating_add(chunk.len()) > max_response_bytes {
             return Err(ApiError::response());
         }
         bytes.extend_from_slice(&chunk);

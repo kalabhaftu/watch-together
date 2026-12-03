@@ -1,7 +1,7 @@
 # ADR 0043: Bounded account data export
 
 Date: 2026-12-03
-Status: accepted; web/API source and build checks pass, PostgreSQL and browser behavior remain unverified.
+Status: accepted; web/API/Tauri source is implemented. PostgreSQL, browser, and Tauri runtime behavior remain unverified.
 
 ## Context
 
@@ -10,6 +10,7 @@ Account data is stored across auth, profile, social, room, watchlist/history, an
 ## Decision
 
 - Expose authenticated `GET /auth/export`. Resolve the account from the hashed active session cookie; the web client downloads through a same-origin proxy that validates the complete shared DTO before returning an attachment.
+- The Tauri client calls the same endpoint through its in-memory Rust session cookie jar. Its native request has a 12 MiB response cap and 65-second timeout; the React client validates the full payload with the shared TypeScript DTO before triggering a user-initiated Blob download. Do not expose the session cookie to the WebView.
 - Read the active session and all account-owned collections in one read-only PostgreSQL `REPEATABLE READ` transaction. Use stable, bounded 100-row pages so concurrent changes do not shift rows between pages.
 - Export profile/settings, session timestamps, social relationship data, authored direct and room messages, reactions, room membership and relevant activity/invitations, personal watchlist/history, and notification settings/records. Include counterpart IDs only where needed to describe a relationship. Do not export passwords, challenge data, raw session IDs/tokens, invite bearer material, push credentials, peer profiles, or another user's message content.
 - Return one versioned JSON artifact. Limit each collection to 1,000 records, all collections together to 10,000 records, and serialized JSON to 12 MiB. Exceeding a limit returns 413 and creates no partial artifact.
@@ -17,4 +18,4 @@ Account data is stored across auth, profile, social, room, watchlist/history, an
 
 ## Consequences and limits
 
-The web/API sources are modular by transport, contract, collector domain, download state, and presentation. API/web typechecks, API build, Next production build, and diff checks passed; no tests or migration were added. PostgreSQL transaction behavior, same-account authorization, browser download behavior, and the exact over-limit cases remain unverified. Account deletion semantics are now recorded separately in [ADR 0044](0044-account-deletion.md).
+The web/API/Tauri sources are modular by transport, shared contract, collector domain, download state, and presentation. API/web typechecks, API build, and Next production build passed for the original feature. Tauri Rust formatting, offline locked Cargo metadata, syntax-only TypeScript transpilation, and diff checks passed for its adapter; no tests or migration were added. PostgreSQL transaction behavior, same-account authorization, browser download behavior, Tauri WebView download/save behavior, and the exact over-limit cases remain unverified. Account deletion semantics are recorded separately in [ADR 0044](0044-account-deletion.md).

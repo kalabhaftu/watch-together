@@ -1,0 +1,39 @@
+.desktop-account-export {
+  max-width: 680px;
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-surface);
+}
+
+.desktop-account-export-heading h3 {
+  margin: 5px 0 0;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.desktop-account-export-description,
+.desktop-account-export-privacy,
+.desktop-account-export-error {
+  max-width: 620px;
+  margin: 12px 0 0;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.desktop-account-export-description {
+  color: var(--watch-color-text-secondary);
+}
+
+.desktop-account-export-privacy {
+  color: var(--watch-color-text-muted);
+}
+
+.desktop-account-export-error {
+  color: var(--watch-color-error);
+}
+
+.desktop-account-export-button {
+  margin-top: 14px;
+}

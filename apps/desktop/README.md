@@ -6,6 +6,7 @@ Independent Windows-first Tauri 2 application with its own React/Vite UI and Rus
 
 - Set and check the shared API origin; releases require HTTPS, while localhost HTTP is allowed in development.
 - Register, sign in, view the account, edit username/display name, and sign out.
+- Request a versioned account-data export through the authenticated Rust client; the UI validates the complete shared DTO before triggering a JSON download and warns that it includes private messages and source URLs. The native request is capped at 12 MiB and 65 seconds; WebView download/save behavior remains unverified.
 - Delete the account from settings with the current password and exact `DELETE` confirmation. After the API succeeds, the app attempts to clear this account's room and direct-message outboxes; the native build/runtime and IndexedDB cleanup are not verified. If local cleanup fails, drafts may remain after app restart, but the server rejects deleted-account sends and deleted accounts cannot sign in again. Room ownership must be transferred first; shared conversation and room history remains.
 - Edit the shared account Data Saver preference; desktop playback quality selection is not implemented yet.
 - Change presence visibility and edit/clear a custom status from the account screen. Custom status text appears for friends in the picker and conversation list only while presence sharing is enabled; disabling it hides online, last-seen and custom-status values.
@@ -27,9 +28,9 @@ The HttpOnly API session cookie stays in a Rust cookie jar held in process memor
 
 ## Package and build status
 
-Versions are pinned in `package.json` and `src-tauri/Cargo.toml`. `apps/desktop` remains outside the root pnpm workspace, with no pnpm lockfile importer or `Cargo.lock`, so it is not build-verified. The direct Rust manifest is pinned, but offline lock generation currently stops at missing `psl-types` metadata pulled through reqwest's `cookie_store`; online registry resolution stalled. No Rust crates or desktop npm packages were installed for this slice.
+Versions are pinned in `package.json` and `src-tauri/Cargo.toml`. `apps/desktop` remains outside the root pnpm workspace and has no pnpm lockfile importer; `src-tauri/Cargo.lock` is present. The offline locked Cargo metadata check validates manifest/lock consistency only and does not compile the client. Desktop npm packages and Rust crate sources remain unavailable in the observed environment; native compilation is blocked by the missing `apps/desktop/src-tauri/icons/icon.ico`. No dependency was added for account export.
 
-`cargo fmt --check` and `cargo metadata --no-deps --offline` pass. These checks do not compile the client. Windows native prerequisites, a native build, packaged behavior, cookie handling on Windows, and accessibility remain unverified.
+`cargo fmt --check` and `cargo metadata --offline --locked --no-deps` pass. These checks do not compile the client. Windows native prerequisites, a native build, packaged behavior, cookie handling on Windows, Tauri WebView download behavior, and accessibility remain unverified.
 
 ## Windows prerequisites
 

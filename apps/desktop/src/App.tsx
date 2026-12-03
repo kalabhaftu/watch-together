@@ -242,6 +242,10 @@ export default function App() {
           setError('Your desktop session has expired. Sign in again to continue.');
           setNotice('');
         },
+        onAccountExportStarted: () => {
+          setNotice('Your account export download has started. Keep the file private.');
+          setError('');
+        },
         onAccountDeleted: (localDataCleared) => {
           setUser(null);
           setView('rooms');

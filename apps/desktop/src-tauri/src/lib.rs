@@ -1,5 +1,6 @@
 mod account;
 mod account_deletion;
+mod account_export;
 mod account_sessions;
 mod api_config;
 mod api_transport;
@@ -40,8 +41,8 @@ mod watchlist;
 
 use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
-    current_config, request_empty, request_json, request_no_content, request_no_content_json,
-    ApiError,
+    current_config, request_empty, request_json, request_json_with_limits, request_no_content,
+    request_no_content_json, ApiError,
 };
 pub(crate) use validation::{
     valid_utc_timestamp, validate_media_title, validate_media_url, validate_text,
@@ -90,6 +91,7 @@ pub fn run() {
             account::desktop_update_custom_status,
             account::desktop_logout,
             account_deletion::desktop_delete_account,
+            account_export::desktop_export_account_data,
             account_sessions::desktop_list_account_sessions,
             account_sessions::desktop_revoke_account_session,
             account_sessions::desktop_revoke_other_account_sessions,
