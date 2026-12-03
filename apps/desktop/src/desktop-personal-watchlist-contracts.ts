@@ -44,4 +44,3 @@ export function readPersonalWatchlistItemResponse(value: unknown): PersonalWatch
 export function isPersonalWatchlistRemovalResponse(value: unknown): boolean {
   return isRecord(value) && hasExactKeys(value, ['removed']) && value.removed === true;
 }
-
