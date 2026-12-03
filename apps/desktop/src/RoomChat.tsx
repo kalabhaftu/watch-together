@@ -3,12 +3,15 @@ import { useDesktopRoomChat } from './useDesktopRoomChat';
 import { useDesktopRoomReactions } from './useDesktopRoomReactions';
 import { useDesktopVisibleRoomMessages } from './useDesktopVisibleRoomMessages';
 import { DesktopRoomMessageReactions } from './DesktopRoomMessageReactions';
-import { DesktopRoomChatHistory, formatDesktopRoomChatTime } from './DesktopRoomChatHistory';
+import { DesktopRoomChatHistory } from './DesktopRoomChatHistory';
+import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
+import { useDesktopRoomMessageMutations } from './useDesktopRoomMessageMutations';
 import { DesktopRoomTypingIndicator } from './DesktopRoomTypingIndicator';
 import { useDesktopRoomChatTyping } from './use-desktop-room-chat-typing';
 import { useDesktopRoomChatEventsStream } from './use-desktop-room-chat-events-stream';
 
-export function RoomChat({ roomId }: { roomId: string }) {
+export function RoomChat({ roomId, accountId }: { roomId: string; accountId: string }) {
+  const chat = useDesktopRoomChat(roomId);
   const {
     messages,
     draft,
@@ -30,18 +33,30 @@ export function RoomChat({ roomId }: { roomId: string }) {
     jumpToLatest,
     sendMessage,
     markAccessRevoked,
-  } = useDesktopRoomChat(roomId);
+  } = chat;
   const visibleMessageIds = useDesktopVisibleRoomMessages(roomId, messageListRef);
   const reactions = useDesktopRoomReactions({
     roomId,
     messageIds: visibleMessageIds,
     enabled: syncState !== 'unavailable',
   });
+  const mutations = useDesktopRoomMessageMutations({
+    accountId,
+    roomId,
+    disabled: syncState === 'unavailable',
+    onMessageChanged: chat.replaceMessage,
+    onMessageDeleted: () => {
+      void chat.refreshKnownMessages();
+      void reactions.refreshReactions();
+    },
+  });
   const typing = useDesktopRoomChatTyping({ roomId, disabled: syncState === 'unavailable' });
   useDesktopRoomChatEventsStream({
     roomId,
     enabled: syncState !== 'unavailable',
     onMessagesChanged: refreshNow,
+    onMessageMutated: refreshMessageState,
+    onEventsConnected: refreshMessageState,
     onTypingEvent: typing.handleTypingEvent,
     onStreamStopped: typing.clearTypingUsers,
     onStreamRevoked: () => {
@@ -59,6 +74,11 @@ export function RoomChat({ roomId }: { roomId: string }) {
   function submitMessage(event: FormEvent<HTMLFormElement>) {
     typing.stopTyping();
     void sendMessage(event);
+  }
+
+  function refreshMessageState() {
+    void chat.refreshKnownMessages();
+    void reactions.refreshReactions();
   }
 
   return (
@@ -90,6 +110,8 @@ export function RoomChat({ roomId }: { roomId: string }) {
       </div>
       <DesktopRoomChatHistory
         messages={messages}
+        accountId={accountId}
+        mutations={mutations}
         syncState={syncState}
         listRef={messageListRef}
         renderReactions={(messageId) => (

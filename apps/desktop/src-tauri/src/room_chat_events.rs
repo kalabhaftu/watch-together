@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, State};
 
 use crate::api_transport::{open_event_stream, ApiConfig};
-use crate::room_chat_message_contract::read_messages_changed_event;
+use crate::room_chat_message_contract::{read_message_mutation_event, read_messages_changed_event};
 use crate::room_chat_typing_contract::{is_valid_uuid, read_typing_event};
 use crate::sse::BoundedSseParser;
 use crate::{current_config, ApiError, DesktopApiState};
@@ -212,6 +212,17 @@ async fn run_typing_stream(
                                 }),
                             );
                         }
+                    }
+                }
+                "message-change" => {
+                    let changed = serde_json::from_str::<Value>(&frame.data)
+                        .ok()
+                        .is_some_and(|value| read_message_mutation_event(&value));
+                    if changed && is_current(&current, &room_id, &stream_id, generation) {
+                        let _ = app.emit(
+                            "desktop-room-chat-message-changed",
+                            json!({ "roomId": room_id, "streamId": stream_id, "changed": true }),
+                        );
                     }
                 }
                 "typing" => {

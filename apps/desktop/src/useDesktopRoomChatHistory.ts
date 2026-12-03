@@ -1,46 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import {
+  readRoomMessagePageResponse,
+  type RoomMessage,
+} from '../../../packages/contracts/room-messages';
+import { refreshDesktopRoomMessageChanges } from './desktop-room-message-client';
+import { readableRoomMessageError } from './desktop-room-message-utils';
 
-export type RoomMessage = {
-  id: string;
-  roomId: string;
-  sequence: number;
-  sender: { userId: string; username: string; displayName: string };
-  content: string;
-  createdAt: string;
-};
-
-type MessagePage = {
-  messages: RoomMessage[];
-  nextCursor: string | null;
-  latestCursor: string;
-};
+export type { RoomMessage };
 
 export type SyncState = 'loading' | 'ready' | 'catching-up' | 'reconnecting' | 'unavailable';
 
 const REFRESH_INTERVAL_MS = 15_000;
 const MAX_DELTA_PAGES_PER_REFRESH = 8;
-const MAX_MESSAGES_PER_PAGE = 50;
 
 function mergeMessages(current: RoomMessage[], incoming: RoomMessage[]): RoomMessage[] {
   if (incoming.length === 0) return current;
   const bySequence = new Map(current.map((message) => [message.sequence, message]));
   let changed = false;
   for (const message of incoming) {
-    if (bySequence.get(message.sequence)?.id !== message.id) changed = true;
+    const existing = bySequence.get(message.sequence);
+    if (!existing || existing.id !== message.id || existing.content !== message.content ||
+      existing.editedAt !== message.editedAt || existing.deletedAt !== message.deletedAt ||
+      existing.sender.userId !== message.sender.userId || existing.sender.username !== message.sender.username ||
+      existing.sender.displayName !== message.sender.displayName) changed = true;
     bySequence.set(message.sequence, message);
   }
   if (!changed) return current;
   return [...bySequence.values()].sort((left, right) => left.sequence - right.sequence);
-}
-
-function chatErrorMessage(cause: unknown): string {
-  if (typeof cause === 'string') return cause;
-  if (cause instanceof Error && cause.message) return cause.message;
-  if (typeof cause === 'object' && cause !== null && 'message' in cause && typeof cause.message === 'string') {
-    return cause.message;
-  }
-  return 'The chat service could not complete the request.';
 }
 
 function nearBottom(element: HTMLDivElement): boolean {
@@ -69,6 +56,9 @@ export function useDesktopRoomChatHistory({
   const inFlightRef = useRef(false);
   const refreshRequestedRef = useRef(false);
   const refreshRef = useRef<(() => void) | null>(null);
+  const knownRefreshPromiseRef = useRef<Promise<void> | null>(null);
+  const knownRefreshRequestedRef = useRef(false);
+  const knownRefreshRef = useRef<(() => void) | null>(null);
   const generationRef = useRef(0);
   const currentRoomIdRef = useRef(roomId);
   currentRoomIdRef.current = roomId;
@@ -105,6 +95,55 @@ export function useDesktopRoomChatHistory({
     setError('Room chat access ended. Reopen the room to reconnect.');
   }, [setError]);
 
+  const refreshKnownMessages = useCallback(async () => {
+    if (document.visibilityState !== 'visible') return;
+    if (knownRefreshPromiseRef.current) {
+      knownRefreshRequestedRef.current = true;
+      return knownRefreshPromiseRef.current;
+    }
+    const requestRoomId = roomId;
+    const generation = generationRef.current;
+    const requestedIds = [...new Set(messagesRef.current.map((message) => message.id.toLowerCase()))];
+    if (requestedIds.length === 0) return;
+
+    const request = (async () => {
+      try {
+        const changed = await refreshDesktopRoomMessageChanges(requestRoomId, requestedIds);
+        if (generationRef.current !== generation || currentRoomIdRef.current.toLowerCase() !== requestRoomId.toLowerCase()) return;
+        const requested = new Set(requestedIds);
+        const returned = new Set(changed.map((message) => message.id.toLowerCase()));
+        const retained = messagesRef.current.filter((message) => {
+          const id = message.id.toLowerCase();
+          return !requested.has(id) || returned.has(id);
+        });
+        const reconciled = mergeMessages(retained, changed);
+        if (reconciled !== messagesRef.current) {
+          messagesRef.current = reconciled;
+          setMessages(reconciled);
+        }
+        setLastUpdated(new Date().toISOString());
+        setError('');
+      } catch (cause) {
+        if (generationRef.current === generation && currentRoomIdRef.current.toLowerCase() === requestRoomId.toLowerCase()) {
+          setError(readableRoomMessageError(cause));
+        }
+      }
+    })();
+    knownRefreshPromiseRef.current = request;
+    try {
+      await request;
+    } finally {
+      if (knownRefreshPromiseRef.current === request) {
+        knownRefreshPromiseRef.current = null;
+        if (knownRefreshRequestedRef.current) {
+          knownRefreshRequestedRef.current = false;
+          queueMicrotask(() => knownRefreshRef.current?.());
+        }
+      }
+    }
+  }, [roomId, setError]);
+  knownRefreshRef.current = () => { void refreshKnownMessages(); };
+
   useEffect(() => {
     const generation = ++generationRef.current;
     let disposed = false;
@@ -136,9 +175,10 @@ export function useDesktopRoomChatHistory({
       setRefreshing(true);
       setSyncState('loading');
       try {
-        const page = await invoke<MessagePage>('desktop_room_messages', { roomId, cursor: null, after: null });
+        const response = await invoke<unknown>('desktop_room_messages', { roomId, cursor: null, after: null });
+        const page = readRoomMessagePageResponse(response, roomId);
         if (!isCurrent()) return;
-        if (!Array.isArray(page.messages) || page.messages.length > MAX_MESSAGES_PER_PAGE || !page.latestCursor) {
+        if (!page) {
           throw new Error('The chat service returned an invalid message page.');
         }
         messagesRef.current = mergeMessages([], page.messages);
@@ -156,7 +196,7 @@ export function useDesktopRoomChatHistory({
       } catch (cause) {
         if (isCurrent()) {
           setSyncState('unavailable');
-          setError(chatErrorMessage(cause));
+          setError(readableRoomMessageError(cause));
         }
       } finally {
         if (generationRef.current === generation) {
@@ -188,9 +228,10 @@ export function useDesktopRoomChatHistory({
         let added: RoomMessage[] = [];
         let hasMorePages = false;
         for (let pageNumber = 0; pageNumber < MAX_DELTA_PAGES_PER_REFRESH; pageNumber += 1) {
-          const page = await invoke<MessagePage>('desktop_room_messages', { roomId, cursor: null, after });
+          const response = await invoke<unknown>('desktop_room_messages', { roomId, cursor: null, after });
+          const page = readRoomMessagePageResponse(response, roomId);
           if (!isCurrent()) return;
-          if (!Array.isArray(page.messages) || page.messages.length > MAX_MESSAGES_PER_PAGE || !page.latestCursor) {
+          if (!page) {
             throw new Error('The chat service returned an invalid message page.');
           }
           added = added.concat(page.messages);
@@ -212,7 +253,7 @@ export function useDesktopRoomChatHistory({
       } catch (cause) {
         if (isCurrent()) {
           setSyncState('reconnecting');
-          setError(chatErrorMessage(cause));
+          setError(readableRoomMessageError(cause));
         }
       } finally {
         if (generationRef.current === generation) {
@@ -228,8 +269,12 @@ export function useDesktopRoomChatHistory({
     refreshRef.current = () => { void refresh(); };
     void loadInitial();
     const timer = window.setInterval(() => void refresh(), REFRESH_INTERVAL_MS);
+    const knownTimer = window.setInterval(() => void refreshKnownMessages(), 60_000);
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') void refresh();
+      if (document.visibilityState === 'visible') {
+        void refresh();
+        void refreshKnownMessages();
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
@@ -240,10 +285,13 @@ export function useDesktopRoomChatHistory({
       }
       refreshRequestedRef.current = false;
       refreshRef.current = null;
+      knownRefreshRequestedRef.current = false;
+      knownRefreshRef.current = null;
       window.clearInterval(timer);
+      window.clearInterval(knownTimer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [applyMessages, roomId, setError]);
+  }, [applyMessages, refreshKnownMessages, roomId, setError]);
 
   async function loadEarlier() {
     const cursor = olderCursorRef.current;
@@ -258,9 +306,10 @@ export function useDesktopRoomChatHistory({
     const element = messageListRef.current;
     const oldHeight = element?.scrollHeight ?? 0;
     try {
-      const page = await invoke<MessagePage>('desktop_room_messages', { roomId: requestRoomId, cursor, after: null });
+      const response = await invoke<unknown>('desktop_room_messages', { roomId: requestRoomId, cursor, after: null });
+      const page = readRoomMessagePageResponse(response, requestRoomId);
       if (!isCurrent()) return;
-      if (!Array.isArray(page.messages) || page.messages.length > MAX_MESSAGES_PER_PAGE || !page.latestCursor) {
+      if (!page) {
         throw new Error('The chat service returned an invalid message page.');
       }
       applyMessages(page.messages, false);
@@ -271,7 +320,7 @@ export function useDesktopRoomChatHistory({
         if (current && isCurrent()) current.scrollTop += current.scrollHeight - oldHeight;
       });
     } catch (cause) {
-      if (isCurrent()) setError(chatErrorMessage(cause));
+      if (isCurrent()) setError(readableRoomMessageError(cause));
     } finally {
       if (isCurrent()) {
         inFlightRef.current = false;
@@ -295,6 +344,11 @@ export function useDesktopRoomChatHistory({
     setNewMessages(false);
   }
 
+  const replaceMessage = useCallback((message: RoomMessage) => {
+    if (currentRoomIdRef.current.toLowerCase() !== message.roomId.toLowerCase()) return;
+    applyMessages([message], false);
+  }, [applyMessages]);
+
   return {
     messages,
     syncState,
@@ -310,5 +364,7 @@ export function useDesktopRoomChatHistory({
     jumpToLatest,
     recordSentMessage,
     markAccessRevoked,
+    replaceMessage,
+    refreshKnownMessages,
   };
 }

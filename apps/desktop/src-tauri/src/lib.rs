@@ -22,6 +22,7 @@ mod room_favorites;
 mod room_invite_management;
 mod room_invites;
 mod room_members;
+mod room_message_mutations;
 mod room_metadata;
 mod room_ownership;
 mod room_password;
@@ -116,6 +117,9 @@ pub fn run() {
             queue::desktop_next_queue_item,
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,
+            room_message_mutations::desktop_edit_room_message,
+            room_message_mutations::desktop_delete_room_message,
+            room_message_mutations::desktop_room_message_changes,
             room_chat_typing::desktop_set_room_chat_typing,
             room_chat_events::desktop_start_room_chat_events_stream,
             room_chat_events::desktop_stop_room_chat_events_stream,

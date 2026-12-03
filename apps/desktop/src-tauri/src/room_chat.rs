@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use crate::validation::{validate_message_content, validate_message_cursor, validate_room_id};
-use crate::{current_config, request_json, ApiError, DesktopApiState};
+use crate::{current_config, request_json, valid_utc_timestamp, ApiError, DesktopApiState};
 
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_room_messages(
@@ -57,8 +57,11 @@ pub(super) async fn desktop_post_room_message(
     Ok(json!({ "message": message }))
 }
 
-fn validate_message_page(value: Value, room_id: &str) -> Result<Value, ApiError> {
-    let object = value.as_object().ok_or_else(ApiError::response)?;
+pub(crate) fn validate_message_page(value: Value, room_id: &str) -> Result<Value, ApiError> {
+    let object = value
+        .as_object()
+        .filter(|object| object.len() == 3)
+        .ok_or_else(ApiError::response)?;
     let messages = object
         .get("messages")
         .and_then(Value::as_array)
@@ -83,8 +86,11 @@ fn validate_message_page(value: Value, room_id: &str) -> Result<Value, ApiError>
     Ok(value)
 }
 
-fn validate_room_message(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
-    let message = value.as_object().ok_or_else(ApiError::response)?;
+pub(crate) fn validate_room_message(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
+    let message = value
+        .as_object()
+        .filter(|message| message.len() == 8)
+        .ok_or_else(ApiError::response)?;
     let id = message
         .get("id")
         .and_then(Value::as_str)
@@ -110,17 +116,30 @@ fn validate_room_message(value: &Value, expected_room_id: &str) -> Result<(), Ap
         .get("content")
         .and_then(Value::as_str)
         .ok_or_else(ApiError::response)?;
-    validate_message_content(content).map_err(|_| ApiError::response())?;
+    let deleted_at = message.get("deletedAt").ok_or_else(ApiError::response)?;
+    if deleted_at.is_null() {
+        validate_message_content(content).map_err(|_| ApiError::response())?;
+    } else if !content.is_empty() {
+        return Err(ApiError::response());
+    }
 
     let _created_at = message
         .get("createdAt")
         .and_then(Value::as_str)
-        .filter(|value| value.len() <= 40 && value.contains('T') && value.ends_with('Z'))
+        .filter(|value| valid_utc_timestamp(value))
         .ok_or_else(ApiError::response)?;
+
+    let edited_at = message.get("editedAt").ok_or_else(ApiError::response)?;
+    if !(edited_at.is_null() || edited_at.as_str().is_some_and(valid_utc_timestamp))
+        || !(deleted_at.is_null() || deleted_at.as_str().is_some_and(valid_utc_timestamp))
+    {
+        return Err(ApiError::response());
+    }
 
     let sender = message
         .get("sender")
         .and_then(Value::as_object)
+        .filter(|sender| sender.len() == 3)
         .ok_or_else(ApiError::response)?;
     let sender_id = sender
         .get("userId")
