@@ -1,10 +1,11 @@
 import type { DirectMessage, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
-import type { SetStateAction } from 'react';
+import { useCallback, type SetStateAction } from 'react';
 import type { DesktopMessageWorkspaceState } from './use-desktop-message-workspace';
 import { useDesktopMessageHistory } from './use-desktop-message-history';
 import { useDesktopMessageSend } from './use-desktop-message-send';
 import { useDesktopDirectMessageOutbox } from './useDesktopDirectMessageOutbox';
 import { useDesktopDirectMessageTyping } from './use-desktop-direct-message-typing';
+import { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
 
 export function useDesktopMessageThread({
   state,
@@ -30,6 +31,30 @@ export function useDesktopMessageThread({
     selectedId,
     setThreadFeedback,
     onHistoryLoaded: markConversationRead,
+  });
+  const onMessageChanged = useCallback((message: DirectMessage) => {
+    history.replaceMessage(message);
+    setConversations((current) => current.map((conversation) => {
+      const lastMessage = conversation.lastMessage;
+      if (conversation.id.toLowerCase() !== message.conversationId.toLowerCase() ||
+        !lastMessage || lastMessage.id.toLowerCase() !== message.id.toLowerCase()) return conversation;
+      return {
+        ...conversation,
+        lastMessage: {
+          ...lastMessage,
+          content: message.deletedAt ? '' : Array.from(message.content).slice(0, 240).join(''),
+          editedAt: message.editedAt,
+          deletedAt: message.deletedAt,
+        },
+      };
+    }));
+  }, [history.replaceMessage, setConversations]);
+  const mutations = useDesktopDirectMessageMutations({
+    accountId,
+    conversationId: selectedId,
+    disabled: state !== 'ready' || !selectedId || history.loadingMessages || peerDeleted,
+    onMessageChanged,
+    setThreadFeedback,
   });
   const outbox = useDesktopDirectMessageOutbox({
     accountId,
@@ -77,6 +102,7 @@ export function useDesktopMessageThread({
   }
   return {
     messages: history.messages,
+    mutations,
     pendingMessages: outbox.items,
     sendingMessageIds: outbox.sendingIds,
     outboxMessage: outbox.storageMessage,

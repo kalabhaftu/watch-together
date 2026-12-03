@@ -44,7 +44,9 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
 
       <DesktopDirectThread
         conversation={messages.selectedConversation}
+        accountId={accountId}
         messages={messages.messages}
+        mutations={messages.mutations}
         pendingMessages={messages.pendingMessages}
         sendingMessageIds={messages.sendingMessageIds}
         outboxMessage={messages.outboxMessage}

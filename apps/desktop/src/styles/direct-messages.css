@@ -48,6 +48,14 @@
 .desktop-dm-message-meta strong { color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 600; }
 .desktop-dm-message-meta time { color: var(--watch-color-text-muted); font-size: 8px; }
 .desktop-dm-message p { margin: 5px 0 0; color: var(--watch-color-text-primary); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.desktop-dm-edited { display: inline-block; margin-top: 4px; color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-dm-message-actions { display: flex; gap: 12px; margin-top: 7px; }
+.desktop-dm-message-actions .text-button, .desktop-dm-mutation-actions .text-button { min-height: 23px; padding: 0; font-size: 9px; }
+.desktop-dm-message-actions .text-button:last-child { color: var(--watch-color-error); }
+.desktop-dm-mutation-form { display: grid; min-width: min(100%, 360px); gap: 7px; margin-top: 8px; }
+.desktop-dm-mutation-form textarea { width: 100%; min-height: 64px; resize: vertical; padding: 8px 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #070707; color: var(--watch-color-text-primary); font-size: 10px; line-height: 1.5; }
+.desktop-dm-mutation-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.desktop-dm-mutation-actions .text-button:last-child { color: var(--watch-color-success); }
 .desktop-dm-typing { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; }
 .direct-message-pending { max-height: 220px; overflow-y: auto; padding: 10px 11px; border: 1px solid #35302a; border-radius: var(--watch-radius-small); background: #12100d; }
 .direct-message-pending h4 { margin: 0 0 4px; color: var(--watch-color-text-primary); font-size: 10px; font-weight: 600; }

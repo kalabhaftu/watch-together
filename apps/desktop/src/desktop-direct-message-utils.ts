@@ -4,7 +4,12 @@ export function mergeDirectMessages(current: DirectMessage[], incoming: DirectMe
   const bySequence = new Map(current.map((message) => [message.sequence, message]));
   let changed = false;
   for (const message of incoming) {
-    if (bySequence.get(message.sequence)?.id !== message.id) changed = true;
+    const existing = bySequence.get(message.sequence);
+    if (!existing || existing.id !== message.id || existing.conversationId !== message.conversationId ||
+      existing.content !== message.content || existing.createdAt !== message.createdAt ||
+      existing.editedAt !== message.editedAt || existing.deletedAt !== message.deletedAt ||
+      existing.sender.userId !== message.sender.userId || existing.sender.username !== message.sender.username ||
+      existing.sender.displayName !== message.sender.displayName) changed = true;
     bySequence.set(message.sequence, message);
   }
   return changed ? [...bySequence.values()].sort((left, right) => left.sequence - right.sequence) : current;

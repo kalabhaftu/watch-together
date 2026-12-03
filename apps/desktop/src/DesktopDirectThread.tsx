@@ -3,12 +3,16 @@ import type { DirectMessage, DirectMessagePeer, DirectMessageSummary, DirectMess
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
 import { DesktopDirectMessagePendingList } from './DesktopDirectMessagePendingList';
 import type { DesktopDirectMessageOutboxItem } from './desktop-direct-message-outbox';
+import { DesktopDirectMessageItem } from './DesktopDirectMessageItem';
+import type { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
 type DesktopDirectThreadProps = {
   conversation: DirectConversation | null;
+  accountId: string;
   messages: DirectMessage[];
+  mutations: ReturnType<typeof useDesktopDirectMessageMutations>;
   pendingMessages: readonly DesktopDirectMessageOutboxItem[];
   sendingMessageIds: ReadonlySet<string>;
   outboxMessage: string;
@@ -39,7 +43,9 @@ type DesktopDirectThreadProps = {
 
 export function DesktopDirectThread({
   conversation,
+  accountId,
   messages,
+  mutations,
   pendingMessages,
   sendingMessageIds,
   outboxMessage,
@@ -93,14 +99,14 @@ export function DesktopDirectThread({
             {loadingMessages ? <p className="desktop-message-state">Loading conversation…</p> : null}
             {!loadingMessages && messages.length === 0 ? <p className="desktop-message-state">No messages yet. Say hello.</p> : null}
             {messages.map((entry) => (
-              <article className={`desktop-dm-message${entry.sender.userId === conversation.peer.id ? '' : ' is-mine'}`} key={entry.id}>
-                <div className="desktop-dm-message-meta">
-                  <strong>{entry.sender.userId === conversation.peer.id ? entry.sender.displayName : 'You'}</strong>
-                  <time dateTime={entry.createdAt}>{formatDirectMessageTime(entry.createdAt)}</time>
-                </div>
-                {entry.editedAt && !entry.deletedAt ? <span className="desktop-dm-edited">Edited</span> : null}
-                <p>{entry.deletedAt ? 'Message deleted' : entry.content}</p>
-              </article>
+              <DesktopDirectMessageItem
+                key={entry.id}
+                accountId={accountId}
+                peerId={conversation.peer.id}
+                message={entry}
+                readOnly={conversation.peer.isDeleted}
+                mutations={mutations}
+              />
             ))}
           </div>
           <DesktopDirectMessagePendingList

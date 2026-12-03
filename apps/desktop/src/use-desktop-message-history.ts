@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DirectMessage, DirectMessagePage } from '../../../packages/contracts/direct-messages';
 import { mergeDirectMessages, readableDirectMessageError } from './desktop-direct-message-utils';
+import { refreshDesktopDirectMessageChanges } from './desktop-direct-messages-client';
 import type { DesktopMessageWorkspaceState } from './use-desktop-message-workspace';
 
 const INITIAL_PAGE_SIZE = 30;
@@ -131,12 +132,18 @@ export function useDesktopMessageHistory({
             latest = page.latestCursor;
           }
         }
-        latestCursorRef.current = latest;
         const element = messageListRef.current;
         const wasAtBottom = !element || element.scrollHeight - element.scrollTop - element.clientHeight < 72;
         const merged = mergeDirectMessages(messagesRef.current, added);
-        messagesRef.current = merged;
-        setMessages(merged);
+        const changed = await refreshDesktopDirectMessageChanges(
+          conversationId,
+          merged.map((message) => message.id),
+        );
+        if (!active) return;
+        const reconciled = mergeDirectMessages(merged, changed);
+        messagesRef.current = reconciled;
+        setMessages(reconciled);
+        latestCursorRef.current = latest;
         if (added.length && wasAtBottom) {
           setNewMessages(false);
           requestAnimationFrame(() => {
@@ -231,6 +238,14 @@ export function useDesktopMessageHistory({
     });
   }, []);
 
+  const replaceMessage = useCallback((message: DirectMessage) => {
+    if (selectedIdRef.current?.toLowerCase() !== message.conversationId.toLowerCase()) return;
+    const replaced = mergeDirectMessages(messagesRef.current, [message]);
+    if (replaced === messagesRef.current) return;
+    messagesRef.current = replaced;
+    setMessages(replaced);
+  }, []);
+
   return {
     messages,
     loadingMessages,
@@ -243,6 +258,7 @@ export function useDesktopMessageHistory({
     messageListRef,
     threadReload,
     addSentMessage,
+    replaceMessage,
     loadOlder,
     setThreadReload,
     setNewMessages,
