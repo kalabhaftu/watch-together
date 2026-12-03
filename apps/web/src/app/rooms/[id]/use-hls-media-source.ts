@@ -8,14 +8,15 @@ import {
   isHlsMediaSourceUrl,
   networkCapTightensMode,
   qualityLabel,
+  readAdaptiveNetworkQualityCap,
   readHlsAudioTracks,
+  type AdaptiveNetworkQualityCap,
   type HlsAudioTrack,
   type HlsQualityLevel,
   type HlsQualitySelection,
 } from '../../../../../../packages/contracts/hls-playback';
 import type { DataSaverMode } from '../../../../../../packages/contracts/account-settings';
 import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
-import { readAdaptiveNetworkQualityCap, type AdaptiveNetworkQualityCap } from './network-quality-policy';
 
 export type HlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
 

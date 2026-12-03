@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type Hls from 'hls.js';
 import type { DataSaverMode } from '../../../packages/contracts/account-settings';
 import {
   accountQualitySelection,
   applyQualityMode,
   isHlsMediaSourceUrl,
+  networkCapTightensMode,
   qualityLabel,
+  readAdaptiveNetworkQualityCap,
   readHlsAudioTracks,
+  type AdaptiveNetworkQualityCap,
   type HlsAudioTrack,
   type HlsQualityLevel,
   type HlsQualitySelection,
 } from '../../../packages/contracts/hls-playback';
+import { useDesktopNetworkEstimate } from './useDesktopNetworkEstimate';
 
 export type DesktopHlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
 
@@ -33,16 +37,22 @@ export function useDesktopHlsMediaSource({
   qualityLevels: HlsQualityLevel[];
   qualityMode: HlsQualitySelection;
   qualitySupport: DesktopHlsQualitySupport;
+  networkQualityCap: AdaptiveNetworkQualityCap | null;
+  networkCapApplied: boolean;
   audioTracks: HlsAudioTrack[];
   selectedAudioTrackId: number | null;
   setQualityMode(mode: HlsQualitySelection): void;
   setAudioTrack(trackId: number): void;
 } {
   const isHlsMediaSource = Boolean(sourceUrl && isHlsMediaSourceUrl(sourceUrl));
+  const networkEstimate = useDesktopNetworkEstimate();
+  const networkQualityCap = useMemo(() => readAdaptiveNetworkQualityCap(networkEstimate), [networkEstimate]);
   const onPlaybackErrorRef = useRef(onPlaybackError);
   onPlaybackErrorRef.current = onPlaybackError;
   const accountQualityModeRef = useRef(accountQualityMode);
   accountQualityModeRef.current = accountQualityMode;
+  const networkQualityCapRef = useRef(networkQualityCap);
+  networkQualityCapRef.current = networkQualityCap;
   const playerRef = useRef<Hls | null>(null);
   const qualityLevelsRef = useRef<HlsQualityLevel[]>([]);
   const audioTrackIdsRef = useRef<Set<number>>(new Set());
@@ -53,6 +63,8 @@ export function useDesktopHlsMediaSource({
   const [qualitySupport, setQualitySupport] = useState<DesktopHlsQualitySupport>('idle');
   const [audioTracks, setAudioTracks] = useState<HlsAudioTrack[]>([]);
   const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<number | null>(null);
+  const effectiveQualityMode = accountQualitySelection(qualityMode, accountQualityMode);
+  const networkCapApplied = networkCapTightensMode(effectiveQualityMode, networkQualityCap);
 
   const setQualityMode = useCallback((mode: HlsQualitySelection) => {
     qualityModeRef.current = mode;
@@ -60,7 +72,12 @@ export function useDesktopHlsMediaSource({
     const player = playerRef.current;
     const levels = qualityLevelsRef.current;
     if (player && levels.length > 0) {
-      applyQualityMode(player, levels, accountQualitySelection(mode, accountQualityModeRef.current), null);
+      applyQualityMode(
+        player,
+        levels,
+        accountQualitySelection(mode, accountQualityModeRef.current),
+        networkQualityCapRef.current,
+      );
     }
   }, []);
 
@@ -76,8 +93,8 @@ export function useDesktopHlsMediaSource({
     const levels = qualityLevelsRef.current;
     if (!player || levels.length === 0) return;
     const mode = accountQualitySelection(qualityModeRef.current, accountQualityMode);
-    applyQualityMode(player, levels, mode, null);
-  }, [accountQualityMode]);
+    applyQualityMode(player, levels, mode, networkQualityCap);
+  }, [accountQualityMode, networkQualityCap]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -142,7 +159,7 @@ export function useDesktopHlsMediaSource({
             setQualityLevels(levels);
             if (levels.length > 0) {
               const mode = accountQualitySelection(qualityModeRef.current, accountQualityModeRef.current);
-              applyQualityMode(player, levels, mode, null);
+              applyQualityMode(player, levels, mode, networkQualityCapRef.current);
             }
           };
 
@@ -213,6 +230,8 @@ export function useDesktopHlsMediaSource({
     qualityLevels,
     qualityMode,
     qualitySupport,
+    networkQualityCap,
+    networkCapApplied,
     audioTracks,
     selectedAudioTrackId,
     setQualityMode,

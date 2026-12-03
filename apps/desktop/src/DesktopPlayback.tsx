@@ -102,6 +102,8 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
             qualityLevels={hls.qualityLevels}
             qualityMode={hls.qualityMode}
             qualitySupport={hls.qualitySupport}
+            networkQualityCap={hls.networkQualityCap}
+            networkCapApplied={hls.networkCapApplied}
             accountQualityMode={playbackSettings.dataSaverMode}
             accountQualityReady={!playbackSettings.loading && !playbackSettings.error}
             accountQualityError={playbackSettings.error}

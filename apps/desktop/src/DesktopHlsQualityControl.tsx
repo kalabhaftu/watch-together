@@ -1,5 +1,9 @@
 import type { DataSaverMode } from '../../../packages/contracts/account-settings';
-import type { HlsQualityLevel, HlsQualitySelection } from '../../../packages/contracts/hls-playback';
+import type {
+  AdaptiveNetworkQualityCap,
+  HlsQualityLevel,
+  HlsQualitySelection,
+} from '../../../packages/contracts/hls-playback';
 import type { DesktopHlsQualitySupport } from './useDesktopHlsMediaSource';
 
 type DesktopHlsQualityControlProps = {
@@ -7,6 +11,8 @@ type DesktopHlsQualityControlProps = {
   qualityLevels: HlsQualityLevel[];
   qualityMode: HlsQualitySelection;
   qualitySupport: DesktopHlsQualitySupport;
+  networkQualityCap: AdaptiveNetworkQualityCap | null;
+  networkCapApplied: boolean;
   accountQualityMode: DataSaverMode;
   accountQualityReady: boolean;
   accountQualityError: string;
@@ -22,11 +28,19 @@ const accountModeLabel: Record<DataSaverMode, string> = {
   extreme: 'Extreme Data Saver',
 };
 
+const networkCapReasonLabel: Record<AdaptiveNetworkQualityCap['reason'], string> = {
+  'slow-network': 'slow connection estimate',
+  'limited-network': 'limited connection estimate',
+  'browser-data-saver': 'WebView Data Saver preference',
+};
+
 export function DesktopHlsQualityControl({
   isHlsMediaSource,
   qualityLevels,
   qualityMode,
   qualitySupport,
+  networkQualityCap,
+  networkCapApplied,
   accountQualityMode,
   accountQualityReady,
   accountQualityError,
@@ -80,6 +94,11 @@ export function DesktopHlsQualityControl({
       <p className="field-hint">
         Quality is selected on this device. Targets are not bandwidth guarantees; if none is available, the lowest playlist rendition is used.
       </p>
+      {networkCapApplied && networkQualityCap ? (
+        <p className="field-hint" role="status" aria-live="polite">
+          The {networkCapReasonLabel[networkQualityCap.reason]} limits this adaptive mode to up to {networkQualityCap.maxHeight}p when the playlist offers a matching rendition. High quality or a fixed rendition overrides this estimate.
+        </p>
+      ) : null}
       {accountQualityError ? (
         <div className="desktop-hls-preference-error" role="alert">
           <span>Account quality preference could not be loaded; Automatic is used as the default.</span>

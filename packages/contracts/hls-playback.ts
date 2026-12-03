@@ -1,4 +1,10 @@
 import type { DataSaverMode } from './account-settings';
+import type { NetworkQualitySnapshot } from './network-quality';
+
+export type AdaptiveNetworkQualityCap = {
+  maxHeight: 240 | 480;
+  reason: 'slow-network' | 'limited-network' | 'browser-data-saver';
+};
 
 export type HlsAudioTrack = {
   id: number;
@@ -27,6 +33,25 @@ type HlsQualityController = {
   currentLevel: number;
   autoLevelCapping: number;
 };
+
+export function readAdaptiveNetworkQualityCap(
+  estimate: NetworkQualitySnapshot,
+): AdaptiveNetworkQualityCap | null {
+  if (estimate.state !== 'available' || !estimate.online) return null;
+
+  const effectiveType = estimate.effectiveType?.toLowerCase();
+  const verySlowDownlink = estimate.downlinkMbps !== null && estimate.downlinkMbps <= 0.5;
+  if (effectiveType === 'slow-2g' || effectiveType === '2g' || verySlowDownlink) {
+    return { maxHeight: 240, reason: 'slow-network' };
+  }
+  if (estimate.saveData) return { maxHeight: 480, reason: 'browser-data-saver' };
+
+  const limitedDownlink = estimate.downlinkMbps !== null && estimate.downlinkMbps < 1.5;
+  if (effectiveType === '3g' || limitedDownlink) {
+    return { maxHeight: 480, reason: 'limited-network' };
+  }
+  return null;
+}
 
 export function isHlsMediaSourceUrl(value: string): boolean {
   try {
@@ -63,7 +88,7 @@ export function applyQualityMode(
   player: HlsQualityController,
   levels: HlsQualityLevel[],
   mode: HlsQualityMode,
-  networkCap: { maxHeight: number } | null,
+  networkCap: AdaptiveNetworkQualityCap | null,
 ): void {
   if (mode === 'auto') {
     applyAutomaticLevelCap(player, levels, networkCap?.maxHeight ?? null);
@@ -92,7 +117,7 @@ export function applyQualityMode(
 
 export function networkCapTightensMode(
   mode: HlsQualityMode,
-  networkCap: { maxHeight: number } | null,
+  networkCap: AdaptiveNetworkQualityCap | null,
 ): boolean {
   if (!networkCap || mode === 'high' || mode.startsWith('level:')) return false;
   if (mode === 'auto') return true;

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { NetworkQualitySnapshot } from '../../../../../../packages/contracts/network-quality';
+
+export type { NetworkQualitySnapshot } from '../../../../../../packages/contracts/network-quality';
 
 type NetworkInformation = EventTarget & {
   effectiveType?: string;
@@ -8,18 +11,6 @@ type NetworkInformation = EventTarget & {
   rtt?: number;
   saveData?: boolean;
 };
-
-export type NetworkQualitySnapshot =
-  | { state: 'checking' }
-  | { state: 'unsupported'; online: boolean }
-  | {
-      state: 'available';
-      online: boolean;
-      effectiveType: string | null;
-      downlinkMbps: number | null;
-      rttMs: number | null;
-      saveData: boolean;
-    };
 
 function browserConnection(): NetworkInformation | null {
   const browserNavigator = navigator as Navigator & { connection?: NetworkInformation };
