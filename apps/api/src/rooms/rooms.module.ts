@@ -25,7 +25,8 @@ import { RoomMessageReadService } from './room-message-read.service.js';
 import { RoomMessageMutationsService } from './room-message-mutations.service.js';
 import { RoomReactionsController } from './room-reactions.controller.js';
 import { RoomsController } from './rooms.controller.js';
-import { RoomInvitationsService } from './room-invitations.service.js';
+import { RoomInviteCreationService } from './room-invite-creation.service.js';
+import { RoomInviteRedemptionService } from './room-invite-redemption.service.js';
 import { RoomMessagesService } from './room-messages.service.js';
 import { RoomTypingController } from './room-typing.controller.js';
 import { RoomTypingService } from './room-typing.service.js';
@@ -76,7 +77,8 @@ import { RoomAccountDeletionService } from './account-deletion-room-cleanup.serv
     RoomCapacityService,
     RoomPasswordService,
     RoomPasswordAttemptLimiter,
-    RoomInvitationsService,
+    RoomInviteCreationService,
+    RoomInviteRedemptionService,
     RoomInviteManagementService,
     RoomTargetedInvitationsService,
     RoomTargetedInvitationResponseService,

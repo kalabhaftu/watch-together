@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
-import { RoomInvitationsService, type CreateInviteInput } from './room-invitations.service.js';
+import { RoomInviteCreationService, type CreateInviteInput } from './room-invite-creation.service.js';
 import { asRoomObject, roomId, type RoomJsonObject } from './room-route-input.js';
 
 function optionalInteger(
@@ -31,7 +31,7 @@ function createInviteInput(value: unknown): CreateInviteInput {
 export class RoomLinksController {
   constructor(
     private readonly auth: AuthService,
-    private readonly invitations: RoomInvitationsService,
+    private readonly invitations: RoomInviteCreationService,
   ) {}
 
   @Post(':id/invites')

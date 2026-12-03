@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
-import { RoomInvitationsService } from './room-invitations.service.js';
+import { RoomInviteRedemptionService } from './room-invite-redemption.service.js';
 import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js';
 import { RoomsService, type CreateRoomInput } from './rooms.service.js';
 import { optionalRoomPassword } from './room-password-validation.js';
@@ -33,7 +33,7 @@ export class RoomsController {
   constructor(
     private readonly auth: AuthService,
     private readonly rooms: RoomsService,
-    private readonly invitations: RoomInvitationsService,
+    private readonly invitations: RoomInviteRedemptionService,
   ) {}
 
   @Get()
