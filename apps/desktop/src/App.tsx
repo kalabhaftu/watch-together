@@ -242,6 +242,14 @@ export default function App() {
           setError('Your desktop session has expired. Sign in again to continue.');
           setNotice('');
         },
+        onAccountDeleted: (localDataCleared) => {
+          setUser(null);
+          setView('rooms');
+          setError('');
+          setNotice(localDataCleared
+            ? 'Your account was deleted. Shared room and message history remains, and this device’s pending queues were cleared.'
+            : 'Your account was deleted and shared history remains. Some pending data could not be cleared on this device; it cannot send because the account was deleted.');
+        },
       }}
       apiConnection={{
         status: apiStatus,

@@ -4,6 +4,7 @@ import { DesktopAccountProfile } from './DesktopAccountProfile';
 import { DesktopAccountSessionsPanel } from './DesktopAccountSessionsPanel';
 import { DesktopCustomStatusSettings } from './DesktopCustomStatusSettings';
 import { DesktopPresencePrivacySettings } from './DesktopPresencePrivacySettings';
+import { DesktopAccountDeletion } from './DesktopAccountDeletion';
 
 type DesktopAccountSettingsProps = {
   user: DesktopUser;
@@ -29,6 +30,7 @@ type DesktopAccountSettingsProps = {
   onPresenceVisibilityChange(value: boolean): void;
   onReloadPresenceSettings(): void;
   onSessionExpired(): void;
+  onAccountDeleted(localDataCleared: boolean): void;
 };
 
 export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
@@ -66,6 +68,7 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
         onReload={props.onReloadPresenceSettings}
       />
       <DesktopAccountSessionsPanel onSessionExpired={props.onSessionExpired} />
+      <DesktopAccountDeletion accountId={props.user.id} onDeleted={props.onAccountDeleted} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import {
   isRoomMessageClientId,
   readRoomMessageCreateRequest,
 } from '../../../packages/contracts/room-messages';
+import { isDesktopAccountDeleted } from './desktop-deleted-account-guard';
 
 export type DesktopRoomMessageOutboxState = 'queued' | 'failed';
 
@@ -136,7 +137,13 @@ export async function enqueueDesktopRoomMessageOutbox(
     item.createdAt.length > 40 || !Number.isFinite(Date.parse(item.createdAt))) {
     throw new Error('Room message could not be added to the offline queue.');
   }
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be queued for a deleted account.');
+  }
   const database = await openDatabase();
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be queued for a deleted account.');
+  }
   const transaction = database.transaction(STORE_NAME, 'readwrite');
   const store = transaction.objectStore(STORE_NAME);
   const accountId = item.accountId.toLowerCase();
@@ -161,6 +168,11 @@ export async function enqueueDesktopRoomMessageOutbox(
       const finish = () => {
         if (handled || roomCount === undefined || accountCount === undefined) return;
         handled = true;
+        if (isDesktopAccountDeleted(record.accountId)) {
+          reject(new Error('Messages cannot be queued for a deleted account.'));
+          transaction.abort();
+          return;
+        }
         if (roomCount >= MAX_DESKTOP_ROOM_OUTBOX_ITEMS || accountCount >= MAX_ACCOUNT_DESKTOP_ROOM_OUTBOX_ITEMS) {
           reject(new DesktopRoomMessageOutboxFullError());
           transaction.abort();
@@ -195,11 +207,46 @@ export async function updateDesktopRoomMessageOutboxItem(item: DesktopRoomMessag
     (item.lastError !== null && (typeof item.lastError !== 'string' || item.lastError.length > 2_000))) {
     throw new Error('Room message queue state is invalid.');
   }
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be saved for a deleted account.');
+  }
   const database = await openDatabase();
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be saved for a deleted account.');
+  }
   const transaction = database.transaction(STORE_NAME, 'readwrite');
   const record: StoredItem = { ...item, scopeKey: scopeKey(item.accountId, item.roomId) };
   transaction.objectStore(STORE_NAME).put(record);
   await transactionDone(transaction);
+}
+
+export async function clearDesktopRoomMessageOutboxForAccount(accountId: string): Promise<void> {
+  if (!isRoomMessageClientId(accountId)) throw new Error('Room message account identifier is invalid.');
+
+  const database = await openDatabase();
+  const transaction = database.transaction(STORE_NAME, 'readwrite');
+  const done = transactionDone(transaction);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const request = transaction.objectStore(STORE_NAME).index('accountId').openCursor(
+        IDBKeyRange.only(accountId.toLowerCase()),
+      );
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          resolve();
+          return;
+        }
+        cursor.delete();
+        cursor.continue();
+      };
+      request.onerror = () => reject(request.error ?? new Error('Room message drafts could not be cleared.'));
+    });
+    await done;
+  } catch (error) {
+    await done.catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function removeDesktopRoomMessageOutboxItem(clientMessageId: string): Promise<void> {

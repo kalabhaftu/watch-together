@@ -1,4 +1,5 @@
 mod account;
+mod account_deletion;
 mod account_sessions;
 mod api_config;
 mod api_transport;
@@ -88,6 +89,7 @@ pub fn run() {
             account::desktop_update_data_saver_mode,
             account::desktop_update_custom_status,
             account::desktop_logout,
+            account_deletion::desktop_delete_account,
             account_sessions::desktop_list_account_sessions,
             account_sessions::desktop_revoke_account_session,
             account_sessions::desktop_revoke_other_account_sessions,

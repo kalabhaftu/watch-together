@@ -2,6 +2,7 @@ import {
   isDirectMessageUserId,
   isValidDirectMessageContent,
 } from '../../../packages/contracts/direct-messages';
+import { isDesktopAccountDeleted } from './desktop-deleted-account-guard';
 
 export type DesktopDirectMessageOutboxState = 'queued' | 'failed';
 
@@ -118,7 +119,16 @@ export async function listDesktopDirectMessageOutbox(
 export async function enqueueDesktopDirectMessage(
   item: Pick<DesktopDirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'createdAt'>,
 ): Promise<DesktopDirectMessageOutboxItem> {
+  if (!isDirectMessageUserId(item.accountId)) {
+    throw new Error('Direct message account identifier is invalid.');
+  }
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be queued for a deleted account.');
+  }
   const database = await openDatabase();
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be queued for a deleted account.');
+  }
   const transaction = database.transaction(STORE_NAME, 'readwrite');
   const store = transaction.objectStore(STORE_NAME);
   const accountId = item.accountId.toLowerCase();
@@ -143,6 +153,11 @@ export async function enqueueDesktopDirectMessage(
       const finish = () => {
         if (handled || conversationCount === undefined || accountCount === undefined) return;
         handled = true;
+        if (isDesktopAccountDeleted(record.accountId)) {
+          reject(new Error('Messages cannot be queued for a deleted account.'));
+          transaction.abort();
+          return;
+        }
         if (
           conversationCount >= MAX_DESKTOP_DIRECT_OUTBOX_ITEMS ||
           accountCount >= MAX_ACCOUNT_DESKTOP_DIRECT_OUTBOX_ITEMS
@@ -171,11 +186,49 @@ export async function enqueueDesktopDirectMessage(
 }
 
 export async function updateDesktopDirectMessageOutboxItem(item: DesktopDirectMessageOutboxItem): Promise<void> {
+  if (!isDirectMessageUserId(item.accountId)) {
+    throw new Error('Direct message account identifier is invalid.');
+  }
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be saved for a deleted account.');
+  }
   const database = await openDatabase();
+  if (isDesktopAccountDeleted(item.accountId)) {
+    throw new Error('Messages cannot be saved for a deleted account.');
+  }
   const transaction = database.transaction(STORE_NAME, 'readwrite');
   const record: StoredItem = { ...item, scopeKey: scopeKey(item.accountId, item.conversationId) };
   transaction.objectStore(STORE_NAME).put(record);
   await transactionDone(transaction);
+}
+
+export async function clearDesktopDirectMessageOutboxForAccount(accountId: string): Promise<void> {
+  if (!isDirectMessageUserId(accountId)) throw new Error('Direct message account identifier is invalid.');
+
+  const database = await openDatabase();
+  const transaction = database.transaction(STORE_NAME, 'readwrite');
+  const done = transactionDone(transaction);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const request = transaction.objectStore(STORE_NAME).index('accountId').openCursor(
+        IDBKeyRange.only(accountId.toLowerCase()),
+      );
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          resolve();
+          return;
+        }
+        cursor.delete();
+        cursor.continue();
+      };
+      request.onerror = () => reject(request.error ?? new Error('Direct message drafts could not be cleared.'));
+    });
+    await done;
+  } catch (error) {
+    await done.catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function removeDesktopDirectMessageOutboxItem(clientMessageId: string): Promise<void> {

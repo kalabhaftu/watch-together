@@ -6,6 +6,7 @@ Independent Windows-first Tauri 2 application with its own React/Vite UI and Rus
 
 - Set and check the shared API origin; releases require HTTPS, while localhost HTTP is allowed in development.
 - Register, sign in, view the account, edit username/display name, and sign out.
+- Delete the account from settings with the current password and exact `DELETE` confirmation. After the API succeeds, the app attempts to clear this account's room and direct-message outboxes; the native build/runtime and IndexedDB cleanup are not verified. If local cleanup fails, drafts may remain after app restart, but the server rejects deleted-account sends and deleted accounts cannot sign in again. Room ownership must be transferred first; shared conversation and room history remains.
 - Edit the shared account Data Saver preference; desktop playback quality selection is not implemented yet.
 - Change presence visibility and edit/clear a custom status from the account screen. Custom status text appears for friends in the picker and conversation list only while presence sharing is enabled; disabling it hides online, last-seen and custom-status values.
 - List, create, and open private rooms; view members; create and copy invitations; join by token/link; leave as a member.
