@@ -67,6 +67,7 @@ export function useDesktopRoomChatHistory({
   const latestCursorRef = useRef<string | null>(null);
   const olderCursorRef = useRef<string | null>(null);
   const inFlightRef = useRef(false);
+  const refreshRequestedRef = useRef(false);
   const refreshRef = useRef<(() => void) | null>(null);
   const generationRef = useRef(0);
   const currentRoomIdRef = useRef(roomId);
@@ -99,14 +100,21 @@ export function useDesktopRoomChatHistory({
     setLastUpdated(new Date().toISOString());
   }, [applyMessages, setError]);
 
+  const markAccessRevoked = useCallback(() => {
+    setSyncState('unavailable');
+    setError('Room chat access ended. Reopen the room to reconnect.');
+  }, [setError]);
+
   useEffect(() => {
     const generation = ++generationRef.current;
     let disposed = false;
-    const isCurrent = () => !disposed && generationRef.current === generation;
+    const isCurrent = () =>
+      !disposed && generationRef.current === generation && currentRoomIdRef.current === roomId;
     messagesRef.current = [];
     latestCursorRef.current = null;
     olderCursorRef.current = null;
     inFlightRef.current = false;
+    refreshRequestedRef.current = false;
     setMessages([]);
     setSyncState('loading');
     setRefreshing(false);
@@ -115,6 +123,12 @@ export function useDesktopRoomChatHistory({
     setCanLoadEarlier(false);
     setNewMessages(false);
     setLastUpdated(null);
+
+    const runQueuedRefresh = () => {
+      if (!isCurrent() || !refreshRequestedRef.current) return;
+      refreshRequestedRef.current = false;
+      refreshRef.current?.();
+    };
 
     const loadInitial = async () => {
       if (inFlightRef.current) return;
@@ -147,13 +161,20 @@ export function useDesktopRoomChatHistory({
       } finally {
         if (generationRef.current === generation) {
           inFlightRef.current = false;
-          if (isCurrent()) setRefreshing(false);
+          if (isCurrent()) {
+            setRefreshing(false);
+            runQueuedRefresh();
+          }
         }
       }
     };
 
     const refresh = async () => {
-      if (!isCurrent() || document.visibilityState !== 'visible' || inFlightRef.current) return;
+      if (!isCurrent() || document.visibilityState !== 'visible') return;
+      if (inFlightRef.current) {
+        refreshRequestedRef.current = true;
+        return;
+      }
       if (!latestCursorRef.current) {
         await loadInitial();
         return;
@@ -196,7 +217,10 @@ export function useDesktopRoomChatHistory({
       } finally {
         if (generationRef.current === generation) {
           inFlightRef.current = false;
-          if (isCurrent()) setRefreshing(false);
+          if (isCurrent()) {
+            setRefreshing(false);
+            runQueuedRefresh();
+          }
         }
       }
     };
@@ -214,6 +238,7 @@ export function useDesktopRoomChatHistory({
         generationRef.current += 1;
         inFlightRef.current = false;
       }
+      refreshRequestedRef.current = false;
       refreshRef.current = null;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -252,6 +277,10 @@ export function useDesktopRoomChatHistory({
         inFlightRef.current = false;
         setLoadingEarlier(false);
         setRefreshing(false);
+        if (refreshRequestedRef.current) {
+          refreshRequestedRef.current = false;
+          refreshRef.current?.();
+        }
       }
     }
   }
@@ -280,5 +309,6 @@ export function useDesktopRoomChatHistory({
     loadEarlier,
     jumpToLatest,
     recordSentMessage,
+    markAccessRevoked,
   };
 }

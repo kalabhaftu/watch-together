@@ -4,12 +4,13 @@ use serde_json::{json, Value};
 use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, State};
 
 use crate::api_transport::{open_event_stream, ApiConfig};
+use crate::room_chat_message_contract::read_messages_changed_event;
 use crate::room_chat_typing_contract::{is_valid_uuid, read_typing_event};
 use crate::sse::BoundedSseParser;
 use crate::{current_config, ApiError, DesktopApiState};
 
 #[derive(Default)]
-pub(crate) struct RoomChatTypingRuntime {
+pub(crate) struct RoomChatEventsRuntime {
     current: Arc<Mutex<TypingStreamState>>,
 }
 
@@ -22,12 +23,12 @@ struct TypingStreamState {
 }
 
 #[tauri::command(rename_all = "camelCase")]
-pub(crate) async fn desktop_start_room_chat_typing_stream(
+pub(crate) async fn desktop_start_room_chat_events_stream(
     room_id: String,
     stream_id: String,
     app: AppHandle,
     state: State<'_, DesktopApiState>,
-    runtime: State<'_, RoomChatTypingRuntime>,
+    runtime: State<'_, RoomChatEventsRuntime>,
 ) -> Result<(), ApiError> {
     validate_stream_uuid(&room_id)?;
     validate_stream_uuid(&stream_id)?;
@@ -47,10 +48,10 @@ pub(crate) async fn desktop_start_room_chat_typing_stream(
 }
 
 #[tauri::command(rename_all = "camelCase")]
-pub(crate) fn desktop_stop_room_chat_typing_stream(
+pub(crate) fn desktop_stop_room_chat_events_stream(
     room_id: String,
     stream_id: String,
-    runtime: State<'_, RoomChatTypingRuntime>,
+    runtime: State<'_, RoomChatEventsRuntime>,
 ) -> Result<(), ApiError> {
     validate_stream_uuid(&room_id)?;
     validate_stream_uuid(&stream_id)?;
@@ -58,7 +59,7 @@ pub(crate) fn desktop_stop_room_chat_typing_stream(
     Ok(())
 }
 
-impl RoomChatTypingRuntime {
+impl RoomChatEventsRuntime {
     fn begin(&self, room_id: &str, stream_id: &str) -> u64 {
         let mut state = self
             .current
@@ -153,7 +154,7 @@ async fn run_typing_stream(
                 if matches!(error.status, Some(401 | 403 | 404)) {
                     emit_room_event(
                         &app,
-                        "desktop-room-chat-typing-revoked",
+                        "desktop-room-chat-events-revoked",
                         &room_id,
                         &stream_id,
                         None,
@@ -161,14 +162,14 @@ async fn run_typing_stream(
                 } else {
                     emit_room_event(
                         &app,
-                        "desktop-room-chat-typing-disconnected",
+                        "desktop-room-chat-events-disconnected",
                         &room_id,
                         &stream_id,
                         error.status,
                     );
                 }
             }
-            RoomChatTypingRuntime::clear_if_current(&current, &room_id, &stream_id, generation);
+            RoomChatEventsRuntime::clear_if_current(&current, &room_id, &stream_id, generation);
             return;
         }
     };
@@ -176,7 +177,7 @@ async fn run_typing_stream(
     if is_current(&current, &room_id, &stream_id, generation) {
         emit_room_event(
             &app,
-            "desktop-room-chat-typing-connected",
+            "desktop-room-chat-events-connected",
             &room_id,
             &stream_id,
             None,
@@ -196,6 +197,23 @@ async fn run_typing_stream(
         };
         for frame in frames {
             match frame.event.as_str() {
+                "messages" => {
+                    let latest_message_sequence = serde_json::from_str::<Value>(&frame.data)
+                        .ok()
+                        .and_then(|value| read_messages_changed_event(&value));
+                    if let Some(latest_message_sequence) = latest_message_sequence {
+                        if is_current(&current, &room_id, &stream_id, generation) {
+                            let _ = app.emit(
+                                "desktop-room-chat-messages-changed",
+                                json!({
+                                    "roomId": room_id,
+                                    "streamId": stream_id,
+                                    "latestMessageSequence": latest_message_sequence,
+                                }),
+                            );
+                        }
+                    }
+                }
                 "typing" => {
                     let event = serde_json::from_str::<Value>(&frame.data)
                         .ok()
@@ -217,7 +235,7 @@ async fn run_typing_stream(
                     if is_current(&current, &room_id, &stream_id, generation) {
                         emit_room_event(
                             &app,
-                            "desktop-room-chat-typing-revoked",
+                            "desktop-room-chat-events-revoked",
                             &room_id,
                             &stream_id,
                             None,
@@ -240,13 +258,13 @@ async fn run_typing_stream(
     if !access_revoked && is_current(&current, &room_id, &stream_id, generation) {
         emit_room_event(
             &app,
-            "desktop-room-chat-typing-disconnected",
+            "desktop-room-chat-events-disconnected",
             &room_id,
             &stream_id,
             None,
         );
     }
-    RoomChatTypingRuntime::clear_if_current(&current, &room_id, &stream_id, generation);
+    RoomChatEventsRuntime::clear_if_current(&current, &room_id, &stream_id, generation);
 }
 
 fn emit_room_event(

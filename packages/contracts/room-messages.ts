@@ -15,6 +15,8 @@ export type RoomTypingEvent = {
   isTyping: boolean;
 };
 
+export type RoomMessagesChangedEvent = { latestMessageSequence: number };
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
 
@@ -40,6 +42,14 @@ export function readRoomTypingEvent(value: unknown): RoomTypingEvent | null {
     typeof displayName === 'string' && displayName.trim().length > 0 && Array.from(displayName).length <= 50 &&
     typeof isTyping === 'boolean'
     ? { userId, username, displayName, isTyping }
+    : null;
+}
+
+export function readRoomMessagesChangedEvent(value: unknown): RoomMessagesChangedEvent | null {
+  return isRecord(value) && hasExactKeys(value, ['latestMessageSequence']) &&
+    typeof value.latestMessageSequence === 'number' &&
+    Number.isSafeInteger(value.latestMessageSequence) && value.latestMessageSequence > 0
+    ? { latestMessageSequence: value.latestMessageSequence }
     : null;
 }
 

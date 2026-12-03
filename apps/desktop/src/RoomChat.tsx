@@ -6,7 +6,7 @@ import { DesktopRoomMessageReactions } from './DesktopRoomMessageReactions';
 import { DesktopRoomChatHistory, formatDesktopRoomChatTime } from './DesktopRoomChatHistory';
 import { DesktopRoomTypingIndicator } from './DesktopRoomTypingIndicator';
 import { useDesktopRoomChatTyping } from './use-desktop-room-chat-typing';
-import { useDesktopRoomChatTypingStream } from './use-desktop-room-chat-typing-stream';
+import { useDesktopRoomChatEventsStream } from './use-desktop-room-chat-events-stream';
 
 export function RoomChat({ roomId }: { roomId: string }) {
   const {
@@ -29,6 +29,7 @@ export function RoomChat({ roomId }: { roomId: string }) {
     loadEarlier,
     jumpToLatest,
     sendMessage,
+    markAccessRevoked,
   } = useDesktopRoomChat(roomId);
   const visibleMessageIds = useDesktopVisibleRoomMessages(roomId, messageListRef);
   const reactions = useDesktopRoomReactions({
@@ -37,14 +38,16 @@ export function RoomChat({ roomId }: { roomId: string }) {
     enabled: syncState !== 'unavailable',
   });
   const typing = useDesktopRoomChatTyping({ roomId, disabled: syncState === 'unavailable' });
-  useDesktopRoomChatTypingStream({
+  useDesktopRoomChatEventsStream({
     roomId,
     enabled: syncState !== 'unavailable',
+    onMessagesChanged: refreshNow,
     onTypingEvent: typing.handleTypingEvent,
     onStreamStopped: typing.clearTypingUsers,
     onStreamRevoked: () => {
       typing.stopTyping();
       typing.clearTypingUsers();
+      markAccessRevoked();
     },
   });
 

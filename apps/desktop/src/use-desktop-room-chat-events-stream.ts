@@ -1,7 +1,10 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useRef } from 'react';
-import { isRoomMessageClientId } from '../../../packages/contracts/room-messages';
+import {
+  isRoomMessageClientId,
+  readRoomMessagesChangedEvent,
+} from '../../../packages/contracts/room-messages';
 
 const INITIAL_RECONNECT_MS = 2_000;
 const MAX_RECONNECT_MS = 30_000;
@@ -9,6 +12,7 @@ const RATE_LIMIT_RECONNECT_MS = 30_000;
 
 type RoomStreamEnvelope = { roomId?: unknown; streamId?: unknown; status?: unknown };
 type RoomTypingEnvelope = RoomStreamEnvelope & { event?: unknown };
+type RoomMessagesChangedEnvelope = RoomStreamEnvelope & { latestMessageSequence?: unknown };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -25,24 +29,28 @@ function terminalStatus(value: unknown): boolean {
 }
 
 /** Owns the native room event stream lifecycle and validates stream fencing before forwarding events. */
-export function useDesktopRoomChatTypingStream({
+export function useDesktopRoomChatEventsStream({
   roomId,
   enabled,
+  onMessagesChanged,
   onTypingEvent,
   onStreamStopped,
   onStreamRevoked,
 }: {
   roomId: string;
   enabled: boolean;
+  onMessagesChanged(): void;
   onTypingEvent(value: unknown): void;
   onStreamStopped(): void;
   onStreamRevoked(): void;
 }): void {
   const commandQueueRef = useRef<Promise<void>>(Promise.resolve());
   const revokedRoomRef = useRef<string | null>(null);
+  const onMessagesChangedRef = useRef(onMessagesChanged);
   const onTypingEventRef = useRef(onTypingEvent);
   const onStreamStoppedRef = useRef(onStreamStopped);
   const onStreamRevokedRef = useRef(onStreamRevoked);
+  onMessagesChangedRef.current = onMessagesChanged;
   onTypingEventRef.current = onTypingEvent;
   onStreamStoppedRef.current = onStreamStopped;
   onStreamRevokedRef.current = onStreamRevoked;
@@ -84,7 +92,7 @@ export function useDesktopRoomChatTypingStream({
       const streamId = activeStreamId;
       activeStreamId = null;
       if (streamRequested && streamId) {
-        void callStreamCommand('desktop_stop_room_chat_typing_stream', streamId).catch(() => undefined);
+        void callStreamCommand('desktop_stop_room_chat_events_stream', streamId).catch(() => undefined);
       }
       streamRequested = false;
       removeListeners();
@@ -124,6 +132,16 @@ export function useDesktopRoomChatTypingStream({
 
       connecting = true;
       try {
+        const stopMessagesChanged = await listen<RoomMessagesChangedEnvelope>('desktop-room-chat-messages-changed', (event) => {
+          const payload = event.payload;
+          if (disposed || !belongsToStream(payload, targetRoomId, activeStreamId) || !isRecord(payload)) return;
+          if (readRoomMessagesChangedEvent({ latestMessageSequence: payload.latestMessageSequence })) {
+            onMessagesChangedRef.current();
+          }
+        });
+        if (disposed) { stopMessagesChanged(); return; }
+        unlisten.push(stopMessagesChanged);
+
         const stopTyping = await listen<RoomTypingEnvelope>('desktop-room-chat-typing', (event) => {
           if (disposed || !belongsToStream(event.payload, targetRoomId, activeStreamId)) return;
           onTypingEventRef.current(isRecord(event.payload) ? event.payload.event : undefined);
@@ -131,7 +149,7 @@ export function useDesktopRoomChatTypingStream({
         if (disposed) { stopTyping(); return; }
         unlisten.push(stopTyping);
 
-        const stopConnected = await listen<RoomStreamEnvelope>('desktop-room-chat-typing-connected', (event) => {
+        const stopConnected = await listen<RoomStreamEnvelope>('desktop-room-chat-events-connected', (event) => {
           if (!disposed && belongsToStream(event.payload, targetRoomId, activeStreamId)) {
             reconnectDelayMs = INITIAL_RECONNECT_MS;
           }
@@ -139,7 +157,7 @@ export function useDesktopRoomChatTypingStream({
         if (disposed) { stopConnected(); return; }
         unlisten.push(stopConnected);
 
-        const stopDisconnected = await listen<RoomStreamEnvelope>('desktop-room-chat-typing-disconnected', (event) => {
+        const stopDisconnected = await listen<RoomStreamEnvelope>('desktop-room-chat-events-disconnected', (event) => {
           if (!disposed && belongsToStream(event.payload, targetRoomId, activeStreamId)) {
             const status = isRecord(event.payload) ? Number(event.payload.status) : 0;
             stopStream();
@@ -149,7 +167,7 @@ export function useDesktopRoomChatTypingStream({
         if (disposed) { stopDisconnected(); return; }
         unlisten.push(stopDisconnected);
 
-        const stopRevoked = await listen<RoomStreamEnvelope>('desktop-room-chat-typing-revoked', (event) => {
+        const stopRevoked = await listen<RoomStreamEnvelope>('desktop-room-chat-events-revoked', (event) => {
           if (!disposed && belongsToStream(event.payload, targetRoomId, activeStreamId)) markRevoked();
         });
         if (disposed) { stopRevoked(); return; }
@@ -162,7 +180,7 @@ export function useDesktopRoomChatTypingStream({
         const streamId = crypto.randomUUID().toLowerCase();
         activeStreamId = streamId;
         streamRequested = true;
-        await callStreamCommand('desktop_start_room_chat_typing_stream', streamId);
+        await callStreamCommand('desktop_start_room_chat_events_stream', streamId);
       } catch (error) {
         if (terminalStatus(error)) markRevoked();
         else {

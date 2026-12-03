@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { isRecord } from './room-chat-contracts';
+import { readRoomMessagesChangedEvent } from '../../../../../../packages/contracts/room-messages';
 
 const FALLBACK_POLL_INTERVAL_MS = 60_000;
 type StreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
@@ -75,10 +75,7 @@ export function useRoomChatLiveUpdates({
         if (typeof data !== 'string' || data.length > 256) return;
         try {
           const payload: unknown = JSON.parse(data);
-          if (
-            isRecord(payload) && typeof payload.latestMessageSequence === 'number' &&
-            Number.isSafeInteger(payload.latestMessageSequence) && payload.latestMessageSequence > 0
-          ) {
+          if (readRoomMessagesChangedEvent(payload)) {
             void refresh();
           }
         } catch {
