@@ -1,0 +1,27 @@
+.account-export-panel {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--watch-color-border);
+}
+
+.account-export-heading h2 {
+  margin: 0;
+  color: var(--watch-color-text-primary);
+  font-size: 17px;
+}
+
+.account-export-description,
+.account-export-privacy-note {
+  margin: 0;
+  color: var(--watch-color-text-secondary);
+  line-height: 1.55;
+}
+
+.account-export-privacy-note {
+  padding: 10px 12px;
+  border-left: 3px solid var(--watch-color-accent);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-elevated);
+}

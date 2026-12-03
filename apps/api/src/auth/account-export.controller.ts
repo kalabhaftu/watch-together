@@ -1,0 +1,29 @@
+import { Controller, Get, Header, Req } from '@nestjs/common';
+import { AccountExportService } from './account-export.service.js';
+import {
+  assertAllowedBrowserOrigin,
+  sessionFromCookieHeader,
+  type SessionRequest,
+} from './session-http.js';
+import { AuthService } from './auth.service.js';
+
+@Controller('auth/export')
+export class AccountExportController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly accountExport: AccountExportService,
+  ) {}
+
+  @Get()
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Content-Disposition', 'attachment; filename="watch-account-export-v1.json"')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async download(@Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const sessionToken = sessionFromCookieHeader(
+      request.headers.cookie,
+      this.auth.getSessionCookieName(),
+    );
+    return this.accountExport.create(sessionToken);
+  }
+}
