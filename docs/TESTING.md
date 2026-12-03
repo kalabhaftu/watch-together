@@ -4,6 +4,8 @@ Testing is a release requirement. Record commands, environment and results; a co
 
 ## Verified now
 
+| Shared design tokens | `node packages/design-tokens/generate.mjs --check`; cross-client shared-token reference scan; `git diff --check` | Passed on 2026-12-03 after adding a generated accent token and correcting undefined color references in web/desktop styles | No tests or visual runtime checks; browser, Tauri, and Android appearance remains unverified |
+
 | Scope | Command or exercise | Result | Limit |
 | --- | --- | --- | --- |
 | Repository foundation | `pnpm run check` | Passed | Checks required files and generated token drift only |

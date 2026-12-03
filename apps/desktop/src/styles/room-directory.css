@@ -16,10 +16,10 @@
 .room-card { display: flex; min-width: 0; min-height: 82px; align-items: center; gap: 7px; padding: 7px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-surface); color: var(--watch-color-text-primary); transition: border-color var(--watch-motion-fast) ease, background var(--watch-motion-fast) ease; }
 .room-card:hover { border-color: #414141; background: var(--watch-color-elevated); }
 .room-card-open { display: flex; min-width: 0; min-height: 64px; flex: 1; align-items: center; gap: 13px; padding: 5px 4px; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; }
-.room-card-open:focus-visible, .room-card-favorite:focus-visible { outline: 2px solid #c7b67a; outline-offset: 2px; }
+.room-card-open:focus-visible, .room-card-favorite:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
 .room-card-favorite { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: #111; color: var(--watch-color-text-muted); cursor: pointer; font-size: 19px; transition: border-color var(--watch-motion-fast) ease, color var(--watch-motion-fast) ease, background var(--watch-motion-fast) ease; }
-.room-card-favorite:hover:not(:disabled) { border-color: #5a4c2c; color: #f2d278; }
-.room-card-favorite-active { border-color: #5a4c2c; background: #1b180f; color: #f2d278; }
+.room-card-favorite:hover:not(:disabled) { border-color: #5a4c2c; color: var(--watch-color-accent); }
+.room-card-favorite-active { border-color: #5a4c2c; background: #1b180f; color: var(--watch-color-accent); }
 .room-card-favorite:disabled { cursor: wait; opacity: .72; }
 .room-card-art { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border: 1px solid #363636; border-radius: var(--watch-radius-medium); background: linear-gradient(135deg, #222, #101010); color: #d4d4d4; font-size: 12px; font-weight: 650; }
 .room-card-copy { display: grid; min-width: 0; flex: 1; gap: 6px; }

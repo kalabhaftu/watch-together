@@ -11,6 +11,7 @@ export const tokens = {
     "textMuted": "#737373",
     "action": "#FFFFFF",
     "actionText": "#000000",
+    "accent": "#F2D278",
     "focus": "#FFFFFF",
     "success": "#86EFAC",
     "warning": "#FDE047",

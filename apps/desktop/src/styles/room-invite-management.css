@@ -6,7 +6,7 @@
 .room-invite-management-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .room-invite-management-item { display: grid; gap: 10px; padding: 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-elevated); }
 .room-invite-management-copy { display: grid; gap: 4px; min-width: 0; }
-.room-invite-management-copy strong { color: var(--watch-color-text); font-size: 10px; font-weight: 560; }
+.room-invite-management-copy strong { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 560; }
 .room-invite-management-copy span { color: var(--watch-color-text-muted); font-size: 9px; }
 .room-invite-management-confirmation { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--watch-color-border); }
 .room-invite-management-confirmation span { color: var(--watch-color-warning); font-size: 9px; line-height: 1.5; }

@@ -3,7 +3,7 @@
 .room-ownership-card .card-description { margin: 8px 0 0; }
 .room-ownership-form { display: grid; gap: 8px; }
 .room-ownership-form select { width: 100%; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); padding: 10px 12px; background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font: inherit; font-size: 12px; }
-.room-ownership-form select:focus-visible { outline: 2px solid var(--watch-color-accent); outline-offset: 2px; }
+.room-ownership-form select:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
 .room-ownership-confirmation { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--watch-color-warning); border-radius: var(--watch-radius-medium); background: var(--watch-color-elevated); }
 .room-ownership-confirmation p, .room-ownership-empty { margin: 0; color: var(--watch-color-text-secondary); font-size: 10px; line-height: 1.5; }
 .room-ownership-actions { display: grid; gap: 7px; }

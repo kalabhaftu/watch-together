@@ -12,6 +12,7 @@ abstract final class WatchTokens {
   static const colorTextMuted = Color(0xFF737373);
   static const colorAction = Color(0xFFFFFFFF);
   static const colorActionText = Color(0xFF000000);
+  static const colorAccent = Color(0xFFF2D278);
   static const colorFocus = Color(0xFFFFFFFF);
   static const colorSuccess = Color(0xFF86EFAC);
   static const colorWarning = Color(0xFFFDE047);
