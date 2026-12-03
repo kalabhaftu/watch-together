@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
 import { parseChatPagination } from '../room-chat-proxy';
+import { parseRoomMessageSearchParams } from '../room-message-search-proxy';
 import { parseRoomActivityPagination } from '../room-activity-proxy';
 import { parseRoomReactionMessageIds } from '../room-reactions-proxy';
 import { isRecord } from '../room-proxy-utils';
@@ -148,6 +149,13 @@ async function proxy(request: NextRequest, context: RouteContext) {
       if (pagination.value.cursor !== null) endpoint.searchParams.set('cursor', pagination.value.cursor);
       if (pagination.value.after !== null) endpoint.searchParams.set('after', pagination.value.after);
     }
+  }
+  if (route.kind === 'chat-search') {
+    const search = parseRoomMessageSearchParams(request.nextUrl.searchParams);
+    if (!search.ok) return json({ message: search.message }, 400);
+    endpoint.searchParams.set('query', search.value.query);
+    endpoint.searchParams.set('limit', String(search.value.limit));
+    if (search.value.cursor) endpoint.searchParams.set('cursor', search.value.cursor);
   }
   if (route.kind === 'message-reactions-list' && reactionMessageIds) {
     endpoint.searchParams.set('messageIds', reactionMessageIds.join(','));

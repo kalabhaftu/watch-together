@@ -1,9 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
 import { markRoomMentionNotificationRead } from '../notifications/notification-writer.js';
-import type { RoomMessagePage, RoomMessagePageInput, RoomMessageView } from './room-message-types.js';
+import type { RoomMessageSearchQuery } from '../../../../packages/contracts/room-message-search.js';
+import type { RoomMessagePage, RoomMessagePageInput, RoomMessageSearchPage, RoomMessageView } from './room-message-types.js';
 
 type MessageCursor = { roomId: string; sequence: number };
 
@@ -13,6 +16,43 @@ function encodeMessageCursor(roomId: string, sequence: number): string {
 
 function encodeStartMessageCursor(roomId: string): string {
   return encodeMessageCursor(roomId, 0);
+}
+
+function searchQueryHash(query: string): string {
+  return createHash('sha256').update(query, 'utf8').digest('hex');
+}
+
+function encodeMessageSearchCursor(roomId: string, query: string, sequence: number): string {
+  return Buffer.from(JSON.stringify({ roomId, queryHash: searchQueryHash(query), sequence }), 'utf8').toString('base64url');
+}
+
+function decodeMessageSearchCursor(value: string, roomId: string, query: string): number {
+  if (!/^[A-Za-z0-9_-]{1,256}$/.test(value)) {
+    throw new BadRequestException('Message search cursor is invalid.');
+  }
+
+  try {
+    const decoded = Buffer.from(value, 'base64url');
+    if (decoded.toString('base64url') !== value) throw new Error('non-canonical cursor');
+    const parsed: unknown = JSON.parse(decoded.toString('utf8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('invalid cursor');
+    const cursor = parsed as { roomId?: unknown; queryHash?: unknown; sequence?: unknown };
+    if (
+      Object.keys(cursor).length !== 3 ||
+      typeof cursor.roomId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cursor.roomId) ||
+      cursor.roomId.toLowerCase() !== roomId.toLowerCase() ||
+      cursor.queryHash !== searchQueryHash(query) ||
+      typeof cursor.sequence !== 'number' ||
+      !Number.isSafeInteger(cursor.sequence) ||
+      cursor.sequence < 1
+    ) {
+      throw new Error('invalid search cursor');
+    }
+    return cursor.sequence;
+  } catch {
+    throw new BadRequestException('Message search cursor is invalid.');
+  }
 }
 
 function decodeMessageCursor(value: string, roomId: string, allowStart = false): MessageCursor {
@@ -45,7 +85,10 @@ function decodeMessageCursor(value: string, roomId: string, allowStart = false):
 
 @Injectable()
 export class RoomMessageReadService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly rateLimiter: AuthRateLimiter,
+  ) {}
 
   async listMessages(roomId: string, userId: string, input: RoomMessagePageInput): Promise<RoomMessagePage> {
     if (input.ids === undefined && (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50)) {
@@ -133,6 +176,76 @@ export class RoomMessageReadService {
         messages,
         nextCursor: input.ids === undefined && hasMore && lastRow ? encodeMessageCursor(roomId, lastRow.sequence) : null,
         latestCursor,
+      };
+    });
+  }
+
+  async searchMessages(
+    roomId: string,
+    userId: string,
+    input: RoomMessageSearchQuery,
+  ): Promise<RoomMessageSearchPage> {
+    this.rateLimiter.consume('room-message-search', userId, 60, 60_000);
+    const cursor = input.cursor === undefined
+      ? undefined
+      : decodeMessageSearchCursor(input.cursor, roomId, input.query);
+
+    return this.database.db.transaction(async (tx) => {
+      const [room] = await tx
+        .select({ id: rooms.id })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
+        .for('share')
+        .limit(1);
+      if (!room) throw new NotFoundException('Room not found.');
+
+      const [membership] = await tx
+        .select({ userId: roomMembers.userId })
+        .from(roomMembers)
+        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+        .limit(1);
+      if (!membership) throw new NotFoundException('Room not found.');
+
+      const predicates = [
+        eq(roomMessages.roomId, roomId),
+        isNull(roomMessages.deletedAt),
+        sql`to_tsvector('simple', ${roomMessages.content}) @@ websearch_to_tsquery('simple', ${input.query})`,
+        sql`NOT EXISTS (
+          SELECT 1 FROM user_blocks hidden_pair
+          WHERE (hidden_pair.blocker_id = ${userId} AND hidden_pair.blocked_id = ${roomMessages.userId})
+             OR (hidden_pair.blocker_id = ${roomMessages.userId} AND hidden_pair.blocked_id = ${userId})
+        )`,
+      ];
+      if (cursor !== undefined) predicates.push(lt(roomMessages.sequence, cursor));
+
+      const rows = await tx
+        .select({
+          id: roomMessages.id,
+          roomId: roomMessages.roomId,
+          sequence: roomMessages.sequence,
+          content: roomMessages.content,
+          createdAt: roomMessages.createdAt,
+          editedAt: roomMessages.editedAt,
+          deletedAt: roomMessages.deletedAt,
+          sender: {
+            userId: profiles.userId,
+            username: profiles.username,
+            displayName: profiles.displayName,
+          },
+        })
+        .from(roomMessages)
+        .innerJoin(profiles, eq(profiles.userId, roomMessages.userId))
+        .where(and(...predicates))
+        .orderBy(desc(roomMessages.sequence))
+        .limit(input.limit + 1);
+
+      const hasMore = rows.length > input.limit;
+      const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
+      const messages = pageRows as RoomMessageView[];
+      const lastRow = pageRows.at(-1);
+      return {
+        messages,
+        nextCursor: hasMore && lastRow ? encodeMessageSearchCursor(roomId, input.query, lastRow.sequence) : null,
       };
     });
   }

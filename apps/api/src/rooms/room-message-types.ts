@@ -21,3 +21,8 @@ export type RoomMessagePageInput = {
   ids?: string[];
   limit: number;
 };
+
+export type RoomMessageSearchPage = {
+  messages: RoomMessageView[];
+  nextCursor: string | null;
+};

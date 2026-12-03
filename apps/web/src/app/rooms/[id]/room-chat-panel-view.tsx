@@ -11,11 +11,14 @@ import { MAX_ROOM_MESSAGE_LENGTH, type RoomTypingEvent } from '../../../../../..
 import { RoomTypingIndicator } from './room-typing-indicator';
 import { RoomMessageActions } from './room-message-actions';
 import type { useRoomMessageActions } from './use-room-message-actions';
+import type { useRoomMessageSearch } from './use-room-message-search';
+import { RoomMessageSearchPanel } from './room-message-search-panel';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
 type ChatPanelViewProps = {
   roomId: string;
+  search: ReturnType<typeof useRoomMessageSearch>;
   messages: ChatMessage[];
   messageActions: ReturnType<typeof useRoomMessageActions>;
   reactionsByMessage: Readonly<Record<string, readonly RoomMessageReaction[]>>;
@@ -64,6 +67,7 @@ function connectionLabel(loading: boolean, connected: boolean, streamState: Chat
 
 export function ChatPanelView({
   roomId,
+  search,
   messages,
   messageActions,
   reactionsByMessage,
@@ -108,6 +112,8 @@ export function ChatPanelView({
           {connectionLabel(loading, connected, streamState)}
         </span>
       </div>
+
+      <RoomMessageSearchPanel search={search} />
 
       <div className="chat-history" ref={scrollRef} onScroll={onScroll} role="region" aria-label="Room messages">
         {olderCursor ? (

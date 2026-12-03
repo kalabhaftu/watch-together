@@ -139,6 +139,9 @@ export const roomMessages = pgTable(
       table.userId,
       table.clientMessageId,
     ),
+    contentSearch: index('room_messages_content_search_idx')
+      .using('gin', sql`to_tsvector('simple', ${table.content})`)
+      .where(sql`${table.deletedAt} IS NULL`),
     sequencePositive: check('room_messages_sequence_positive_check', sql`${table.sequence} > 0`),
     contentNotBlank: check(
       'room_messages_content_not_blank_check',

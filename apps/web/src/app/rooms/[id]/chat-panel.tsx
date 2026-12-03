@@ -9,6 +9,7 @@ import { useRoomChatSend } from './use-room-chat-send';
 import { useRoomChatTyping } from './use-room-chat-typing';
 import { useRoomChatMessageOutbox } from '../use-room-chat-message-outbox';
 import { useRoomMessageActions } from './use-room-message-actions';
+import { useRoomMessageSearch } from './use-room-message-search';
 
 export function ChatPanel({ roomId }: { roomId: string }) {
   const history = useRoomChatHistory(roomId);
@@ -24,6 +25,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     refresh: history.refresh,
   });
   const typingDisabled = history.signedOut || outbox.signedOut || history.accessRevoked;
+  const search = useRoomMessageSearch(roomId, typingDisabled);
   const messageActions = useRoomMessageActions({
     roomId,
     currentAccountId: outbox.accountId,
@@ -36,6 +38,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     roomId,
     refresh: history.refresh,
     refreshKnownMessages: history.refreshKnownMessages,
+    refreshActiveSearch: search.refreshActiveSearch,
     signedOut: history.signedOut || outbox.signedOut,
     accessRevoked: history.accessRevoked,
     markAccessRevoked: history.markAccessRevoked,
@@ -62,6 +65,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
   return (
     <ChatPanelView
       roomId={roomId}
+      search={search}
       messages={history.messages}
       messageActions={messageActions}
       reactionsByMessage={reactions.reactionsByMessage}

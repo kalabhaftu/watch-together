@@ -18,6 +18,7 @@ import type { RoomReactionMutation } from '../../../../../../packages/contracts/
 import { readRoomLiveKitTokenResponse } from './room-livekit-proxy';
 import { readRoomBanResponse, type RoomBanPagination } from './room-bans-proxy';
 import { readRoomMessageMutationResponse } from './room-message-mutation-proxy';
+import { readRoomMessageSearchResult } from './room-message-search-proxy';
 
 export function readRoomJsonResponse(
   route: RoomRoute,
@@ -54,6 +55,9 @@ export function readRoomJsonResponse(
   if (route.kind === 'create' || route.kind === 'join') return createdRoom(payload);
   if (route.kind === 'chat-list' || route.kind === 'chat-send') {
     return readChatResponse(payload, route.kind, route.roomId!, chatMessageIds);
+  }
+  if (route.kind === 'chat-search' && route.roomId) {
+    return readRoomMessageSearchResult(payload, route.roomId);
   }
   if (route.kind === 'chat-message-update' && route.roomId && route.messageId) {
     return readRoomMessageMutationResponse(payload, route.roomId, route.messageId);

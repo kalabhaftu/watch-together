@@ -20,6 +20,7 @@ import {
   readRoomMessageCreateRequest,
   readRoomMessageEditRequest,
 } from '../../../../packages/contracts/room-messages.js';
+import { readRoomMessageSearchQuery } from '../../../../packages/contracts/room-message-search.js';
 import { RoomMessageMutationsService } from './room-message-mutations.service.js';
 import { RoomMessageReadService } from './room-message-read.service.js';
 import type { RoomMessagePageInput } from './room-message-types.js';
@@ -95,6 +96,20 @@ export class RoomMessagesController {
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
     return this.messageReads.listMessages(roomId(id), user.id, messagePageInput(query));
+  }
+
+  @Get(':id/messages/search')
+  async searchMessages(
+    @Param('id') id: string,
+    @Query() query: unknown,
+    @Req() request: SessionRequest,
+  ) {
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    const input = readRoomMessageSearchQuery(query);
+    if (!input) throw new BadRequestException('Room message search parameters are invalid.');
+    return this.messageReads.searchMessages(roomId(id), user.id, input);
   }
 
   @Post(':id/messages')

@@ -20,6 +20,7 @@ export type RoomRouteKind =
   | 'invite'
   | 'leave'
   | 'chat-list'
+  | 'chat-search'
   | 'activity-list'
   | 'chat-send'
   | 'chat-message-update'
@@ -129,6 +130,13 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
       if (method === 'GET') return { path: `/rooms/${roomId}/queue`, kind: 'queue', roomId };
       if (method === 'POST') return { path: `/rooms/${roomId}/queue`, kind: 'queue-create', roomId };
     }
+  }
+  if (
+    segments.length === 3 && ID_PATTERN.test(segments[0] ?? '') &&
+    segments[1] === 'messages' && segments[2] === 'search' && method === 'GET'
+  ) {
+    const roomId = segments[0]!.toLowerCase();
+    return { path: `/rooms/${roomId}/messages/search`, kind: 'chat-search', roomId };
   }
   if (segments.length === 4 && ID_PATTERN.test(segments[0] ?? '') &&
     segments[1] === 'messages' && ID_PATTERN.test(segments[2] ?? '') &&

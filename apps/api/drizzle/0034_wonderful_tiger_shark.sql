@@ -1,0 +1,1 @@
+CREATE INDEX "room_messages_content_search_idx" ON "room_messages" USING gin (to_tsvector('simple', "content")) WHERE "room_messages"."deleted_at" IS NULL;
