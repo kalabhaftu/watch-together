@@ -124,7 +124,7 @@ pub(crate) fn validate_message_page(value: Value, room_id: &str) -> Result<Value
 pub(crate) fn validate_room_message(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
     let message = value
         .as_object()
-        .filter(|message| message.len() == 8)
+        .filter(|message| message.len() == 9)
         .ok_or_else(ApiError::response)?;
     let id = message
         .get("id")
@@ -196,5 +196,47 @@ pub(crate) fn validate_room_message(value: &Value, expected_room_id: &str) -> Re
         .and_then(Value::as_str)
         .filter(|value| !value.trim().is_empty() && value.chars().count() <= 50)
         .ok_or_else(ApiError::response)?;
+
+    if let Some(reply_to) = message.get("replyTo") {
+        validate_message_reply_preview(reply_to)?;
+    } else {
+        return Err(ApiError::response());
+    }
+    Ok(())
+}
+
+fn validate_message_reply_preview(value: &Value) -> Result<(), ApiError> {
+    if value.is_null() {
+        return Ok(());
+    }
+    let preview = value
+        .as_object()
+        .filter(|preview| preview.len() == 4)
+        .ok_or_else(ApiError::response)?;
+    let id = preview
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_message_uuid(id).map_err(|_| ApiError::response())?;
+
+    let _sequence = preview
+        .get("sequence")
+        .and_then(Value::as_u64)
+        .filter(|sequence| *sequence > 0 && *sequence <= 9_007_199_254_740_991)
+        .ok_or_else(ApiError::response)?;
+    let _sender_display_name = preview
+        .get("senderDisplayName")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty() && value.chars().count() <= 50)
+        .ok_or_else(ApiError::response)?;
+    let excerpt = preview.get("excerpt").ok_or_else(ApiError::response)?;
+    if !excerpt.is_null()
+        && excerpt
+            .as_str()
+            .filter(|value| !value.contains('\0') && value.chars().count() <= 160)
+            .is_none()
+    {
+        return Err(ApiError::response());
+    }
     Ok(())
 }

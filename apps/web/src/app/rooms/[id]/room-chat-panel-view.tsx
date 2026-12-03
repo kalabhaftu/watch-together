@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ChangeEvent, FormEvent, RefObject } from 'react';
+import { useRef, type ChangeEvent, type FormEvent, type RefObject } from 'react';
 import type { ChatMessage } from './room-chat-contracts';
 import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../packages/contracts/room-reactions';
 import { RoomMessageReactions } from './room-message-reactions';
@@ -13,6 +13,7 @@ import { RoomMessageActions } from './room-message-actions';
 import type { useRoomMessageActions } from './use-room-message-actions';
 import type { useRoomMessageSearch } from './use-room-message-search';
 import { RoomMessageSearchPanel } from './room-message-search-panel';
+import { RoomMessageReplyButton, RoomMessageReplyComposer, RoomMessageReplyContext } from './room-message-reply';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
@@ -26,6 +27,7 @@ type ChatPanelViewProps = {
   reactionError: string;
   reactionsDisabled: boolean;
   draft: string;
+  replyTarget: ChatMessage | null;
   olderCursor: string | null;
   loading: boolean;
   loadingOlder: boolean;
@@ -44,6 +46,8 @@ type ChatPanelViewProps = {
   onScroll(): void;
   onJumpToLatest(): void;
   onDraftChange(event: ChangeEvent<HTMLTextAreaElement>): void;
+  onStartReply(message: ChatMessage): void;
+  onCancelReply(): void;
   onDraftBlur(): void;
   onSendMessage(event: FormEvent<HTMLFormElement>): void | Promise<void>;
   onRetryPending(clientMessageId: string): void | Promise<void>;
@@ -75,6 +79,7 @@ export function ChatPanelView({
   reactionError,
   reactionsDisabled,
   draft,
+  replyTarget,
   olderCursor,
   loading,
   loadingOlder,
@@ -93,6 +98,8 @@ export function ChatPanelView({
   onScroll,
   onJumpToLatest,
   onDraftChange,
+  onStartReply,
+  onCancelReply,
   onDraftBlur,
   onSendMessage,
   onRetryPending,
@@ -100,6 +107,8 @@ export function ChatPanelView({
   onRetry,
   onToggleReaction,
 }: ChatPanelViewProps) {
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+
   return (
     <section className="room-chat" aria-labelledby="chat-title">
       <div className="room-section-heading">
@@ -129,6 +138,7 @@ export function ChatPanelView({
             <li className="chat-message" key={item.id}>
               <span className="chat-avatar" aria-hidden="true">{item.sender.displayName.slice(0, 1).toUpperCase()}</span>
               <div className="chat-message-body">
+                <RoomMessageReplyContext preview={item.replyTo} />
                 <div className="chat-message-heading">
                   <strong>{item.sender.displayName}</strong>
                   <span>@{item.sender.username}</span>
@@ -140,6 +150,16 @@ export function ChatPanelView({
                   <p>{item.content}</p>
                 )}
                 {item.editedAt && !item.deletedAt ? <span className="chat-message-edited">Edited</span> : null}
+                {!item.deletedAt ? (
+                  <RoomMessageReplyButton
+                    message={item}
+                    onReply={(target) => {
+                      onStartReply(target);
+                      draftRef.current?.focus();
+                    }}
+                    disabled={signedOut || accessRevoked}
+                  />
+                ) : null}
                 {!item.deletedAt ? <RoomMessageActions message={item} actions={messageActions} /> : null}
                 {!item.deletedAt ? (
                   <RoomMessageReactions
@@ -175,8 +195,10 @@ export function ChatPanelView({
       <RoomTypingIndicator users={typingUsers} />
 
       <form className="chat-compose" onSubmit={onSendMessage}>
+        <RoomMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
         <label className="visually-hidden" htmlFor="roomChatDraft">Write a message</label>
         <textarea
+          ref={draftRef}
           id="roomChatDraft"
           value={draft}
           onChange={onDraftChange}

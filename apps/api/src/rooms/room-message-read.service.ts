@@ -6,7 +6,9 @@ import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
 import { markRoomMentionNotificationRead } from '../notifications/notification-writer.js';
 import type { RoomMessageSearchQuery } from '../../../../packages/contracts/room-message-search.js';
-import type { RoomMessagePage, RoomMessagePageInput, RoomMessageSearchPage, RoomMessageView } from './room-message-types.js';
+import type { RoomMessagePage, RoomMessagePageInput, RoomMessageSearchPage } from './room-message-types.js';
+import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
+import { roomMessageVisibleToUser } from './room-message-visibility.js';
 
 type MessageCursor = { roomId: string; sequence: number };
 
@@ -134,11 +136,7 @@ export class RoomMessageReadService {
 
       const predicates = [
         eq(roomMessages.roomId, roomId),
-        sql`NOT EXISTS (
-          SELECT 1 FROM user_blocks hidden_pair
-          WHERE (hidden_pair.blocker_id = ${userId} AND hidden_pair.blocked_id = ${roomMessages.userId})
-             OR (hidden_pair.blocker_id = ${roomMessages.userId} AND hidden_pair.blocked_id = ${userId})
-        )`,
+        roomMessageVisibleToUser(userId),
       ];
       if (input.ids !== undefined) {
         predicates.push(inArray(roomMessages.id, input.ids));
@@ -156,6 +154,7 @@ export class RoomMessageReadService {
           createdAt: roomMessages.createdAt,
           editedAt: roomMessages.editedAt,
           deletedAt: roomMessages.deletedAt,
+          replyToMessageId: roomMessages.replyToMessageId,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -170,7 +169,7 @@ export class RoomMessageReadService {
 
       const hasMore = input.ids === undefined && rows.length > input.limit;
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
-      const messages = pageRows as RoomMessageView[];
+      const messages = await attachRoomMessageReplyPreviews(tx, userId, roomId, pageRows);
       const lastRow = pageRows.at(-1);
       return {
         messages,
@@ -210,11 +209,7 @@ export class RoomMessageReadService {
         eq(roomMessages.roomId, roomId),
         isNull(roomMessages.deletedAt),
         sql`to_tsvector('simple', ${roomMessages.content}) @@ websearch_to_tsquery('simple', ${input.query})`,
-        sql`NOT EXISTS (
-          SELECT 1 FROM user_blocks hidden_pair
-          WHERE (hidden_pair.blocker_id = ${userId} AND hidden_pair.blocked_id = ${roomMessages.userId})
-             OR (hidden_pair.blocker_id = ${roomMessages.userId} AND hidden_pair.blocked_id = ${userId})
-        )`,
+        roomMessageVisibleToUser(userId),
       ];
       if (cursor !== undefined) predicates.push(lt(roomMessages.sequence, cursor));
 
@@ -227,6 +222,7 @@ export class RoomMessageReadService {
           createdAt: roomMessages.createdAt,
           editedAt: roomMessages.editedAt,
           deletedAt: roomMessages.deletedAt,
+          replyToMessageId: roomMessages.replyToMessageId,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -241,7 +237,7 @@ export class RoomMessageReadService {
 
       const hasMore = rows.length > input.limit;
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
-      const messages = pageRows as RoomMessageView[];
+      const messages = await attachRoomMessageReplyPreviews(tx, userId, roomId, pageRows);
       const lastRow = pageRows.at(-1);
       return {
         messages,

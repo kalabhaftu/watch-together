@@ -18,6 +18,7 @@ export class AccountExportRoomMessagesCollectorService {
           sequence: roomMessages.sequence,
           content: roomMessages.content,
           createdAt: roomMessages.createdAt,
+          replyToMessageId: roomMessages.replyToMessageId,
         })
         .from(roomMessages)
         .where(eq(roomMessages.userId, userId))
@@ -33,6 +34,7 @@ export class AccountExportRoomMessagesCollectorService {
       sequence: row.sequence,
       content: row.content,
       createdAt: row.createdAt.toISOString(),
+      replyToMessageId: row.replyToMessageId,
     }));
   }
 }

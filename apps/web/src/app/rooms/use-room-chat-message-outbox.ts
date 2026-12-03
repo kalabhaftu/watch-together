@@ -127,7 +127,12 @@ export function useRoomChatMessageOutbox({
           const response = await roomRequest(
             `/api/rooms/${encodeURIComponent(roomId)}/messages`,
             'POST',
-            { content: item.content, clientMessageId: item.clientMessageId, expectedAccountId: item.accountId },
+            {
+              content: item.content,
+              clientMessageId: item.clientMessageId,
+              expectedAccountId: item.accountId,
+              ...(item.replyToMessageId ? { replyToMessageId: item.replyToMessageId } : {}),
+            },
           );
           const created = readCreatedMessage(response, roomId);
           if (!created) throw new RoomRequestError('The chat service returned an unexpected response.', 502);
@@ -203,7 +208,7 @@ export function useRoomChatMessageOutbox({
     };
   }, [flush]);
 
-  const enqueue = useCallback(async (content: string) => {
+  const enqueue = useCallback(async (content: string, replyToMessageId?: string) => {
     let accountId = accountIdRef.current;
     if (navigator.onLine || !accountId) accountId = await verifyAccount();
     if (!accountId) throw new Error('Reconnect once to verify your account before queuing messages.');
@@ -212,6 +217,7 @@ export function useRoomChatMessageOutbox({
       roomId,
       clientMessageId: crypto.randomUUID(),
       content,
+      replyToMessageId: replyToMessageId?.toLowerCase() ?? null,
       createdAt: new Date().toISOString(),
     });
     if (activeRef.current) setItems((current) => [...current, item].sort((left, right) => left.createdAt.localeCompare(right.createdAt)));

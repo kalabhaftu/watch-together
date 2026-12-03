@@ -65,6 +65,7 @@ export type AccountExportResponse = {
       sequence: number;
       content: string;
       createdAt: string;
+      replyToMessageId: string | null;
     }>;
     reactions: Array<{ messageId: string; roomId: string; emoji: string; createdAt: string }>;
     activity: Array<{
@@ -216,9 +217,10 @@ function isMembership(value: unknown): value is AccountExportResponse['rooms']['
 }
 
 function isRoomMessage(value: unknown): value is AccountExportResponse['rooms']['authoredMessages'][number] {
-  return isRecord(value) && hasExactKeys(value, ['id', 'roomId', 'sequence', 'content', 'createdAt']) &&
+  return isRecord(value) && hasExactKeys(value, ['id', 'roomId', 'sequence', 'content', 'createdAt', 'replyToMessageId']) &&
     isUuid(value.id) && isUuid(value.roomId) && Number.isSafeInteger(value.sequence) && (value.sequence as number) > 0 &&
-    typeof value.content === 'string' && value.content.length <= 2_000 && isDateTime(value.createdAt);
+    typeof value.content === 'string' && value.content.length <= 2_000 && isDateTime(value.createdAt) &&
+    (value.replyToMessageId === null || isUuid(value.replyToMessageId));
 }
 
 function isReaction(value: unknown): value is AccountExportResponse['rooms']['reactions'][number] {

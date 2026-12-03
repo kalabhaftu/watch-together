@@ -6,6 +6,7 @@ import { profiles, roomMembers, roomMessages, rooms, roomMessageReactions } from
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions, roomMentionRecipients } from './room-mentions.js';
 import type { RoomMessageView } from './room-message-types.js';
+import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
 import { validateRoomMessageContent } from './room-message-validation.js';
 
 type RoomMessageTransaction = Parameters<Parameters<ApplicationDatabase['transaction']>[0]>[0];
@@ -48,7 +49,7 @@ export class RoomMessageMutationsService {
       // introduced handles to avoid incrementing the same recipient on every edit.
       const previousRecipients = await roomMentionRecipients(tx, roomId, userId, current.content);
       await notifyRoomMentions(tx, roomId, userId, content, previousRecipients);
-      return { message: { ...updated, sender: current.sender }, changed: true };
+      return { message: { ...updated, sender: current.sender, replyTo: current.replyTo }, changed: true };
     });
 
     if (result.changed) this.publishMutation(roomId);
@@ -110,6 +111,7 @@ export class RoomMessageMutationsService {
         createdAt: roomMessages.createdAt,
         editedAt: roomMessages.editedAt,
         deletedAt: roomMessages.deletedAt,
+        replyToMessageId: roomMessages.replyToMessageId,
       })
       .from(roomMessages)
       .where(and(eq(roomMessages.id, messageId), eq(roomMessages.roomId, roomId)))
@@ -124,7 +126,7 @@ export class RoomMessageMutationsService {
       .limit(1);
     if (!sender) throw new NotFoundException('Message not found.');
 
-    return {
+    const [messageView] = await attachRoomMessageReplyPreviews(tx, userId, roomId, [{
       id: message.id,
       roomId: message.roomId,
       sequence: message.sequence,
@@ -133,7 +135,10 @@ export class RoomMessageMutationsService {
       editedAt: message.editedAt,
       deletedAt: message.deletedAt,
       sender,
-    };
+      replyToMessageId: message.replyToMessageId,
+    }]);
+    if (!messageView) throw new Error('Message lookup did not return a message');
+    return messageView;
   }
 
   private publishMutation(roomId: string): void {

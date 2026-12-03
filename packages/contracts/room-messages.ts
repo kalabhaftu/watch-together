@@ -1,9 +1,11 @@
 export const MAX_ROOM_MESSAGE_LENGTH = 2_000;
+export const MAX_ROOM_MESSAGE_REPLY_EXCERPT = 160;
 
 export type RoomMessageCreateRequest = {
   content: string;
   clientMessageId?: string;
   expectedAccountId?: string;
+  replyToMessageId?: string;
 };
 
 export type RoomMessageEditRequest = {
@@ -20,6 +22,14 @@ export type RoomMessage = {
   createdAt: string;
   editedAt: string | null;
   deletedAt: string | null;
+  replyTo: RoomMessageReplyPreview | null;
+};
+
+export type RoomMessageReplyPreview = {
+  id: string;
+  sequence: number;
+  senderDisplayName: string;
+  excerpt: string | null;
 };
 
 export type RoomMessageResponse = { message: RoomMessage };
@@ -101,7 +111,7 @@ export function readRoomMessageMutationEvent(value: unknown): RoomMessageMutatio
 
 export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMessage | null {
   if (!isRecord(value) || !hasExactKeys(value, [
-    'id', 'roomId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt',
+    'id', 'roomId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt', 'replyTo',
   ]) || !isRecord(value.sender) || !hasExactKeys(value.sender, ['userId', 'username', 'displayName'])) return null;
   const sender = value.sender;
   if (
@@ -119,6 +129,8 @@ export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMe
     (value.editedAt !== null && !isDateTime(value.editedAt)) ||
     (value.deletedAt !== null && !isDateTime(value.deletedAt))
   ) return null;
+  const replyTo = value.replyTo === null ? null : readRoomMessageReplyPreview(value.replyTo);
+  if (value.replyTo !== null && replyTo === null) return null;
   return {
     id: value.id.toLowerCase(),
     roomId: value.roomId.toLowerCase(),
@@ -132,7 +144,20 @@ export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMe
     createdAt: value.createdAt,
     editedAt: value.editedAt as string | null,
     deletedAt: value.deletedAt as string | null,
+    replyTo,
   };
+}
+
+function readRoomMessageReplyPreview(value: unknown): RoomMessageReplyPreview | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'sequence', 'senderDisplayName', 'excerpt'])) return null;
+  const { id, sequence, senderDisplayName, excerpt } = value;
+  if (
+    !isRoomMessageClientId(id) ||
+    typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
+    typeof senderDisplayName !== 'string' || !senderDisplayName.trim() || Array.from(senderDisplayName).length > 50 ||
+    (excerpt !== null && (typeof excerpt !== 'string' || Array.from(excerpt).length > MAX_ROOM_MESSAGE_REPLY_EXCERPT || excerpt.includes('\u0000')))
+  ) return null;
+  return { id: id.toLowerCase(), sequence, senderDisplayName, excerpt: excerpt as string | null };
 }
 
 export function readRoomMessageResponse(value: unknown, expectedRoomId: string): RoomMessageResponse | null {
@@ -164,19 +189,22 @@ export function isRoomMessageClientId(value: unknown): value is string {
 
 export function readRoomMessageCreateRequest(value: unknown): RoomMessageCreateRequest | null {
   if (!isRecord(value) || !Object.hasOwn(value, 'content')) return null;
-  if (Object.keys(value).some((key) => key !== 'content' && key !== 'clientMessageId' && key !== 'expectedAccountId')) return null;
+  if (Object.keys(value).some((key) => key !== 'content' && key !== 'clientMessageId' && key !== 'expectedAccountId' && key !== 'replyToMessageId')) return null;
 
   const content = value.content;
   if (!isMessageContent(content)) return null;
 
   const clientMessageId = value.clientMessageId;
   const expectedAccountId = readExpectedAccountId(value.expectedAccountId);
+  const replyToMessageId = value.replyToMessageId;
   if (clientMessageId !== undefined && !isRoomMessageClientId(clientMessageId)) return null;
   if (expectedAccountId === null) return null;
+  if (replyToMessageId !== undefined && !isRoomMessageClientId(replyToMessageId)) return null;
   return {
     content,
     ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
     ...(expectedAccountId !== undefined ? { expectedAccountId } : {}),
+    ...(typeof replyToMessageId === 'string' ? { replyToMessageId: replyToMessageId.toLowerCase() } : {}),
   };
 }
 

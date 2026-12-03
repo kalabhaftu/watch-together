@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { isUniqueViolation } from '../auth/database-errors.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -7,6 +7,8 @@ import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.j
 import type { RoomMessageView } from './room-message-types.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions } from './room-mentions.js';
+import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
+import { roomMessageVisibleToUser } from './room-message-visibility.js';
 import { validateRoomMessageContent } from './room-message-validation.js';
 
 const ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
@@ -26,6 +28,7 @@ export class RoomMessagesService {
     userId: string,
     content: string,
     clientMessageId?: string,
+    replyToMessageId?: string,
   ): Promise<RoomMessageView> {
     validateRoomMessageContent(content);
     this.rateLimiter.consume('room-message-post', userId, ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE, 60_000);
@@ -67,6 +70,7 @@ export class RoomMessagesService {
               createdAt: roomMessages.createdAt,
               editedAt: roomMessages.editedAt,
               deletedAt: roomMessages.deletedAt,
+              replyToMessageId: roomMessages.replyToMessageId,
               sender: {
                 userId: profiles.userId,
                 username: profiles.username,
@@ -82,14 +86,31 @@ export class RoomMessagesService {
             ))
             .limit(1);
           if (existing) {
-            if (existing.content !== content) {
+            if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null)) {
               throw new ConflictException({
                 code: 'ROOM_MESSAGE_IDEMPOTENCY_CONFLICT',
-                message: 'This client message ID was already used for different content.',
+                message: 'This client message ID was already used for a different message payload.',
               });
             }
-            return { message: existing, created: false };
+            const [message] = await attachRoomMessageReplyPreviews(tx, userId, roomId, [existing]);
+            if (!message) throw new Error('Message replay did not return a message');
+            return { message, created: false };
           }
+        }
+
+        if (replyToMessageId) {
+          const [replyTarget] = await tx
+            .select({ id: roomMessages.id })
+            .from(roomMessages)
+            .where(and(
+              eq(roomMessages.id, replyToMessageId),
+              eq(roomMessages.roomId, roomId),
+              isNull(roomMessages.deletedAt),
+              roomMessageVisibleToUser(userId),
+            ))
+            .for('share')
+            .limit(1);
+          if (!replyTarget) throw new NotFoundException('Reply target not found.');
         }
 
         const [allocation] = await tx
@@ -107,7 +128,15 @@ export class RoomMessagesService {
         const createdAt = new Date();
         const [row] = await tx
           .insert(roomMessages)
-          .values({ roomId, userId, clientMessageId, sequence: allocation.sequence, content, createdAt })
+          .values({
+            roomId,
+            userId,
+            clientMessageId,
+            replyToMessageId: replyToMessageId ?? null,
+            sequence: allocation.sequence,
+            content,
+            createdAt,
+          })
           .returning({
             id: roomMessages.id,
             roomId: roomMessages.roomId,
@@ -116,6 +145,7 @@ export class RoomMessagesService {
             createdAt: roomMessages.createdAt,
             editedAt: roomMessages.editedAt,
             deletedAt: roomMessages.deletedAt,
+            replyToMessageId: roomMessages.replyToMessageId,
           });
         if (!row) throw new Error('Message creation did not return a message');
 
@@ -128,7 +158,9 @@ export class RoomMessagesService {
 
         await notifyRoomMentions(tx, roomId, userId, content);
 
-        return { message: { ...row, sender }, created: true };
+        const [message] = await attachRoomMessageReplyPreviews(tx, userId, roomId, [{ ...row, sender }]);
+        if (!message) throw new Error('Message creation did not return a message');
+        return { message, created: true };
       });
       message = result.message;
       created = result.created;
@@ -161,6 +193,7 @@ export class RoomMessagesService {
             createdAt: roomMessages.createdAt,
             editedAt: roomMessages.editedAt,
             deletedAt: roomMessages.deletedAt,
+            replyToMessageId: roomMessages.replyToMessageId,
             sender: {
               userId: profiles.userId,
               username: profiles.username,
@@ -176,13 +209,15 @@ export class RoomMessagesService {
           ))
           .limit(1);
         if (!existing) throw error;
-        if (existing.content !== content) {
+        if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null)) {
           throw new ConflictException({
             code: 'ROOM_MESSAGE_IDEMPOTENCY_CONFLICT',
-            message: 'This client message ID was already used for different content.',
+            message: 'This client message ID was already used for a different message payload.',
           });
         }
-        return existing;
+        const [message] = await attachRoomMessageReplyPreviews(tx, userId, roomId, [existing]);
+        if (!message) throw new Error('Message replay did not return a message');
+        return message;
       });
     }
 

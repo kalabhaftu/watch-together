@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -126,6 +127,7 @@ export const roomMessages = pgTable(
     roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     clientMessageId: uuid('client_message_id'),
+    replyToMessageId: uuid('reply_to_message_id').references((): AnyPgColumn => roomMessages.id, { onDelete: 'set null' }),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),

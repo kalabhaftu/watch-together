@@ -128,7 +128,13 @@ export class RoomMessagesController {
       });
     }
     return {
-      message: await this.messages.postMessage(roomId(id), user.id, input.content, input.clientMessageId),
+      message: await this.messages.postMessage(
+        roomId(id),
+        user.id,
+        input.content,
+        input.clientMessageId,
+        input.replyToMessageId,
+      ),
     };
   }
 

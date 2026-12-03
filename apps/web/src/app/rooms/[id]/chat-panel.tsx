@@ -46,6 +46,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     handleTypingEvent: typing.handleTypingEvent,
   });
   const composer = useRoomChatSend({
+    roomId,
     disabled: history.signedOut || outbox.signedOut || history.accessRevoked,
     enqueue: outbox.enqueue,
     onRequestError: history.handleRequestError,
@@ -73,6 +74,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       reactionError={reactions.error}
       reactionsDisabled={history.signedOut || outbox.signedOut || history.accessRevoked}
       draft={composer.draft}
+      replyTarget={composer.replyTarget}
       olderCursor={history.olderCursor}
       loading={history.loading}
       loadingOlder={history.loadingOlder}
@@ -91,6 +93,8 @@ export function ChatPanel({ roomId }: { roomId: string }) {
       onScroll={history.onScroll}
       onJumpToLatest={history.jumpToLatest}
       onDraftChange={onDraftChange}
+      onStartReply={composer.startReply}
+      onCancelReply={composer.cancelReply}
       onDraftBlur={typing.stopTyping}
       onSendMessage={onSendMessage}
       onRetryPending={outbox.retry}

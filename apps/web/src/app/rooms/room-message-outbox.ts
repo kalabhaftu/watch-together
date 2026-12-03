@@ -7,6 +7,7 @@ export type RoomMessageOutboxItem = {
   roomId: string;
   clientMessageId: string;
   content: string;
+  replyToMessageId: string | null;
   createdAt: string;
   attemptCount: number;
   nextAttemptAt: number;
@@ -31,11 +32,13 @@ function validUuid(value: unknown): value is string {
 function readStoredItem(value: unknown): StoredRoomMessageOutboxItem | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const item = value as Partial<StoredRoomMessageOutboxItem>;
+  const replyToMessageId = item.replyToMessageId === undefined ? null : item.replyToMessageId;
   if (
     !validUuid(item.accountId) || !validUuid(item.roomId) || !validUuid(item.clientMessageId) ||
     typeof item.content !== 'string' || !item.content.trim() || item.content.includes('\u0000') ||
     Array.from(item.content).length > MAX_ROOM_MESSAGE_LENGTH ||
     new TextEncoder().encode(item.content).byteLength > MAX_ROOM_MESSAGE_LENGTH * 4 ||
+    (replyToMessageId !== null && !validUuid(replyToMessageId)) ||
     typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isSafeInteger(item.attemptCount) || (item.attemptCount as number) < 0 ||
     !Number.isSafeInteger(item.nextAttemptAt) ||
@@ -43,7 +46,7 @@ function readStoredItem(value: unknown): StoredRoomMessageOutboxItem | null {
     (item.lastError !== null && typeof item.lastError !== 'string') ||
     item.scopeKey !== `${item.accountId}:${item.roomId}`
   ) return null;
-  return item as StoredRoomMessageOutboxItem;
+  return { ...item, replyToMessageId } as StoredRoomMessageOutboxItem;
 }
 
 function openDatabase(): Promise<IDBDatabase> {

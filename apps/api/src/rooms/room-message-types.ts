@@ -1,3 +1,5 @@
+import type { RoomMessageReplyPreview } from '../../../../packages/contracts/room-messages.js';
+
 export type RoomMessageView = {
   id: string;
   roomId: string;
@@ -7,7 +9,10 @@ export type RoomMessageView = {
   createdAt: Date;
   editedAt: Date | null;
   deletedAt: Date | null;
+  replyTo: RoomMessageReplyPreview | null;
 };
+
+export type StoredRoomMessageView = Omit<RoomMessageView, 'replyTo'> & { replyToMessageId: string | null };
 
 export type RoomMessagePage = {
   messages: RoomMessageView[];
