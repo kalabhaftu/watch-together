@@ -1,7 +1,7 @@
 # ADR 0005: Private media library limits
 
-Date: 2026-12-01
-Status: proposed baseline; provider pricing and deployment capacity have not been measured.
+Date: 2026-12-03
+Status: proposed baseline; an initial storage-only cost model favors R2 provisionally, but no provider or deployment has been selected.
 
 ## Context
 
@@ -27,7 +27,7 @@ The first API slice should create an upload reservation, report permitted part s
 
 Store upload reservations and processing jobs durably. Use database transactions to reserve quota, persist job state and enforce per-account concurrency. Object-store completion and deletion are asynchronous boundaries; retries must be safe, and reconciliation must remove orphaned multipart uploads and objects. Emit progress from persisted job state so clients can reconnect and resume status polling.
 
-Before implementation, select an object-storage region/provider, verify multipart and private signed-URL behavior, estimate storage/egress/transcoding costs for the 10 GiB and 2 GiB ceilings, and adjust the proposed limits if the measured service budget cannot support them. Record pricing dates and assumptions in `docs/COSTS.md`.
+The initial storage-only comparison is recorded in [`docs/COSTS.md`](../COSTS.md). R2 Standard is the provisional candidate for a stream-heavy workload because its listed Internet egress has no fee; Backblaze B2 is cheaper for storage alone when monthly egress remains within its included allowance. These are not provider or deployment selections. Before implementation, prove browser multipart part signing, resumability, private HLS manifest/segment access, and deletion behavior; then measure FFmpeg worker CPU, memory and temporary disk, API/database/queue hosting, region latency, and expected playback traffic. Adjust the limits to a measured service budget before rollout.
 
 ## Consequences
 
