@@ -11,6 +11,12 @@
 .desktop-watchlist-form .primary-button { min-height: 34px; justify-self: start; }
 .desktop-watchlist-list { display: grid; max-height: 360px; overflow: auto; margin: 0; padding: 0; list-style: none; }
 .desktop-watchlist-list li { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 9px 2px; border-top: 1px solid #202020; }
+.desktop-watchlist-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 10px; }
+.desktop-watchlist-filter label { display: grid; min-width: 0; gap: 5px; color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 550; }
+.desktop-watchlist-filter input { min-height: 34px; font-size: 10px; }
+.desktop-watchlist-search-count { grid-column: 1 / -1; margin: 0; color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-watchlist-no-results { display: grid; justify-items: start; gap: 6px; }
+.desktop-watchlist-no-results p { margin: 0; }
 .desktop-watchlist-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .desktop-watchlist-copy strong, .desktop-watchlist-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desktop-watchlist-copy strong { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 540; }
