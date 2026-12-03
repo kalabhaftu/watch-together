@@ -1,5 +1,17 @@
-import type { DataSaverMode } from '../../../../../../packages/contracts/account-settings';
-import type { AdaptiveNetworkQualityCap } from './network-quality-policy';
+import type { DataSaverMode } from './account-settings';
+
+export type HlsAudioTrack = {
+  id: number;
+  name: string;
+  language: string;
+  label: string;
+};
+
+type HlsAudioTrackMetadata = {
+  id: number;
+  name: string;
+  lang?: string;
+};
 
 export type HlsQualityMode = DataSaverMode | `level:${number}`;
 export type HlsQualitySelection = 'account' | HlsQualityMode;
@@ -16,6 +28,26 @@ type HlsQualityController = {
   autoLevelCapping: number;
 };
 
+export function isHlsMediaSourceUrl(value: string): boolean {
+  try {
+    return new URL(value).pathname.toLowerCase().endsWith('.m3u8');
+  } catch {
+    return false;
+  }
+}
+
+export function readHlsAudioTracks(tracks: readonly HlsAudioTrackMetadata[]): HlsAudioTrack[] {
+  return tracks.map(({ id, name, lang }) => {
+    const normalizedName = name.trim();
+    const language = lang?.trim() ?? '';
+    const label = normalizedName && language && normalizedName.toLowerCase() !== language.toLowerCase()
+      ? `${normalizedName} · ${language}`
+      : normalizedName || language || `Audio ${id + 1}`;
+
+    return { id, name: normalizedName, language, label };
+  });
+}
+
 export function qualityLabel(height: number, bitrate: number): string {
   const resolution = height > 0 ? `${height}p` : 'Audio-only';
   let rate = '';
@@ -31,7 +63,7 @@ export function applyQualityMode(
   player: HlsQualityController,
   levels: HlsQualityLevel[],
   mode: HlsQualityMode,
-  networkCap: AdaptiveNetworkQualityCap | null,
+  networkCap: { maxHeight: number } | null,
 ): void {
   if (mode === 'auto') {
     applyAutomaticLevelCap(player, levels, networkCap?.maxHeight ?? null);
@@ -58,7 +90,10 @@ export function applyQualityMode(
   }
 }
 
-export function networkCapTightensMode(mode: HlsQualityMode, networkCap: AdaptiveNetworkQualityCap | null): boolean {
+export function networkCapTightensMode(
+  mode: HlsQualityMode,
+  networkCap: { maxHeight: number } | null,
+): boolean {
   if (!networkCap || mode === 'high' || mode.startsWith('level:')) return false;
   if (mode === 'auto') return true;
   const modeMaxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 240;

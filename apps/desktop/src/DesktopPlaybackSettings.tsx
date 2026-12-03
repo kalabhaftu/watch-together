@@ -1,9 +1,8 @@
 import { dataSaverModes, type DataSaverMode } from '../../../packages/contracts/account-settings';
-import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
+import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 
 type DesktopPlaybackSettingsProps = {
-  apiOrigin: string;
-  userId: string;
+  settings: DesktopPlaybackSettingsState;
 };
 
 const modeLabels: Record<DataSaverMode, string> = {
@@ -14,9 +13,7 @@ const modeLabels: Record<DataSaverMode, string> = {
   extreme: 'Extreme Data Saver · target 240p',
 };
 
-export function DesktopPlaybackSettings({ apiOrigin, userId }: DesktopPlaybackSettingsProps) {
-  const settings = useDesktopPlaybackSettings({ apiOrigin, userId });
-
+export function DesktopPlaybackSettings({ settings }: DesktopPlaybackSettingsProps) {
   return (
     <section className="desktop-playback-settings" aria-labelledby="desktop-playback-settings-title">
       <div>
@@ -32,7 +29,7 @@ export function DesktopPlaybackSettings({ apiOrigin, userId }: DesktopPlaybackSe
       >
         {dataSaverModes.map((mode) => <option key={mode} value={mode}>{modeLabels[mode]}</option>)}
       </select>
-      <p className="field-hint">This preference is shared with your account and used as the web HLS default. Desktop quality selection is not implemented yet.</p>
+      <p className="field-hint">This preference is shared with your account and used as the default HLS quality on web and desktop when the source exposes selectable renditions.</p>
       {settings.loading ? <p className="presence-setting-status" role="status">Loading playback preference…</p> : null}
       {settings.saving ? <p className="presence-setting-status" role="status">Saving playback preference…</p> : null}
       {settings.notice ? <p className="presence-setting-status" role="status">{settings.notice}</p> : null}

@@ -2,29 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type Hls from 'hls.js';
-import type { DataSaverMode } from '../../../../../../packages/contracts/account-settings';
-import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
-import { readAdaptiveNetworkQualityCap, type AdaptiveNetworkQualityCap } from './network-quality-policy';
-import { readHlsAudioTracks, type HlsAudioTrack } from './hls-audio-track-contracts';
 import {
   accountQualitySelection,
   applyQualityMode,
+  isHlsMediaSourceUrl,
   networkCapTightensMode,
   qualityLabel,
+  readHlsAudioTracks,
+  type HlsAudioTrack,
   type HlsQualityLevel,
-  type HlsQualityMode,
   type HlsQualitySelection,
-} from './hls-quality-policy';
+} from '../../../../../../packages/contracts/hls-playback';
+import type { DataSaverMode } from '../../../../../../packages/contracts/account-settings';
+import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
+import { readAdaptiveNetworkQualityCap, type AdaptiveNetworkQualityCap } from './network-quality-policy';
 
 export type HlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
 
-export function isHlsMediaSourceUrl(value: string): boolean {
-  try {
-    return new URL(value).pathname.toLowerCase().endsWith('.m3u8');
-  } catch {
-    return false;
-  }
-}
+export { isHlsMediaSourceUrl };
 
 export function useHlsMediaSource({
   sourceUrl,

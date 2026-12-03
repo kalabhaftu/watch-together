@@ -37,6 +37,7 @@ export function useDesktopLocalMedia({
   const [localMessage, setLocalMessage] = useState('');
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [metadataRevision, setMetadataRevision] = useState(0);
   const [localVolume, setLocalVolume] = useState(1);
   const playbackUrl = playback?.source.kind === 'url' ? playback.source.url : null;
   const mediaUrl = playbackUrl
@@ -53,25 +54,36 @@ export function useDesktopLocalMedia({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!playback?.isPlaying || !localPlayerReady || !video || !isVideoVisibleForPlayback(video)) return;
+    if (
+      !playback?.isPlaying ||
+      !localPlayerReady ||
+      !video ||
+      video.readyState < HTMLMediaElement.HAVE_METADATA ||
+      !isVideoVisibleForPlayback(video)
+    ) return;
     const timer = window.setInterval(() => {
       const current = getPlaybackSnapshot();
-      if (!isVideoVisibleForPlayback(video) || !current || !current.isPlaying) return;
+      if (
+        !isVideoVisibleForPlayback(video) ||
+        video.readyState < HTMLMediaElement.HAVE_METADATA ||
+        !current ||
+        !current.isPlaying
+      ) return;
       const target = synchronizedPosition(current, getServerOffsetMs(), Date.now(), video.duration);
       if (Math.abs(video.currentTime - target) > 1.8) video.currentTime = target;
     }, 2_000);
     return () => window.clearInterval(timer);
-  }, [getPlaybackSnapshot, getServerOffsetMs, playback?.isPlaying, localPlayerReady, mediaUrl]);
+  }, [getPlaybackSnapshot, getServerOffsetMs, playback?.isPlaying, localPlayerReady, mediaUrl, metadataRevision]);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !playback || !localPlayerReady) return;
+    if (!video || !playback || !localPlayerReady || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
     video.playbackRate = playback.playbackRate;
     video.loop = playback.loop;
     const target = synchronizedPosition(playback, getServerOffsetMs(), Date.now(), video.duration);
     if (Math.abs(video.currentTime - target) > 1.8) video.currentTime = target;
     if (!playback.isPlaying) video.pause();
-  }, [getServerOffsetMs, playback, localPlayerReady, mediaUrl]);
+  }, [getServerOffsetMs, playback, localPlayerReady, mediaUrl, metadataRevision]);
 
   function loadOnThisDevice(sourceUrl: string) {
     setLocalMessage('');
@@ -102,6 +114,7 @@ export function useDesktopLocalMedia({
     setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
     setCurrentTime(event.currentTarget.currentTime);
     event.currentTarget.volume = localVolume;
+    setMetadataRevision((revision) => revision + 1);
   }
 
   function setVolume(value: number) {

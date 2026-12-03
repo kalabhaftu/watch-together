@@ -9,8 +9,12 @@ import { useDesktopPlaybackController } from './useDesktopPlaybackController';
 import { useDesktopPlaybackActions } from './useDesktopPlaybackActions';
 import { useDesktopPlaybackSourceForm } from './useDesktopPlaybackSourceForm';
 import { useDesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
+import { useDesktopHlsMediaSource } from './useDesktopHlsMediaSource';
+import { DesktopHlsQualityControl } from './DesktopHlsQualityControl';
+import { DesktopHlsAudioTrackControl } from './DesktopHlsAudioTrackControl';
+import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 
-export function DesktopPlayback({ roomId, role }: { roomId: string; role: string }) {
+export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: string; role: string; playbackSettings: DesktopPlaybackSettingsState }) {
   const room = useDesktopPlaybackController({ roomId, role });
   const localFile = useDesktopLocalFilePlayback(room.playback);
   const subtitleMediaKey = room.playback?.source.kind === 'url'
@@ -24,6 +28,13 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
     localFileUrl: localFile.objectUrl,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
+  });
+  const hls = useDesktopHlsMediaSource({
+    sourceUrl: media.mediaUrl,
+    enabled: media.localPlayerReady,
+    videoRef: media.videoRef,
+    accountQualityMode: playbackSettings.dataSaverMode,
+    onPlaybackError: media.onVideoError,
   });
   const actions = useDesktopPlaybackActions({ room, media });
   const sourceForm = useDesktopPlaybackSourceForm({
@@ -83,6 +94,29 @@ export function DesktopPlayback({ roomId, role }: { roomId: string; role: string
         onCommitSeek={() => void actions.commitSeek()}
         subtitles={subtitles}
       />
+
+      {hls.isHlsMediaSource && media.localPlayerReady ? (
+        <div className="desktop-hls-controls" role="group" aria-label="Local HLS playback options">
+          <DesktopHlsQualityControl
+            isHlsMediaSource={hls.isHlsMediaSource}
+            qualityLevels={hls.qualityLevels}
+            qualityMode={hls.qualityMode}
+            qualitySupport={hls.qualitySupport}
+            accountQualityMode={playbackSettings.dataSaverMode}
+            accountQualityReady={!playbackSettings.loading && !playbackSettings.error}
+            accountQualityError={playbackSettings.error}
+            onRetryAccountQuality={playbackSettings.reload}
+            onQualityModeChange={hls.setQualityMode}
+          />
+          <DesktopHlsAudioTrackControl
+            isHlsMediaSource={hls.isHlsMediaSource}
+            qualitySupport={hls.qualitySupport}
+            tracks={hls.audioTracks}
+            selectedTrackId={hls.selectedAudioTrackId}
+            onTrackChange={hls.setAudioTrack}
+          />
+        </div>
+      ) : null}
 
       {room.playback ? (
         <div className="desktop-playback-controls">

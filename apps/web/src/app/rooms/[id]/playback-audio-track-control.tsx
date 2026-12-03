@@ -1,6 +1,6 @@
 'use client';
 
-import type { HlsAudioTrack } from './hls-audio-track-contracts';
+import type { HlsAudioTrack } from '../../../../../../packages/contracts/hls-playback';
 import type { HlsQualitySupport } from './use-hls-media-source';
 
 type PlaybackAudioTrackControlProps = {

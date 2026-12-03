@@ -9,6 +9,7 @@ import { DesktopMessages } from './DesktopMessages';
 import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
 import { DesktopWatchHistory } from './DesktopWatchHistory';
 import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
+import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 
 export type { DesktopMainView } from './desktop-contracts';
@@ -28,7 +29,7 @@ type DesktopAuthenticatedWorkspaceProps = {
   action: DesktopAction;
   error: string;
   notice: string;
-  rooms: ComponentProps<typeof DesktopRooms>;
+  rooms: Omit<ComponentProps<typeof DesktopRooms>, 'playbackSettings'>;
   accountSettings: ComponentProps<typeof DesktopAccountSettings>;
   apiConnection: ApiConnectionSettings;
   getInitials(value: string): string;
@@ -51,6 +52,8 @@ export function DesktopAuthenticatedWorkspace({
   onNavigate,
   onSignOut,
 }: DesktopAuthenticatedWorkspaceProps) {
+  const playbackSettings = useDesktopPlaybackSettings({ apiOrigin: apiConnection.origin, userId: user.id });
+
   return (
     <div className="desktop-shell">
       <aside className="sidebar" aria-label="Main navigation">
@@ -173,7 +176,7 @@ export function DesktopAuthenticatedWorkspace({
               </div>
               <article className="profile-card">
                 <DesktopAccountSettings {...accountSettings} />
-                <DesktopPlaybackSettings apiOrigin={apiConnection.origin} userId={user.id} />
+                <DesktopPlaybackSettings settings={playbackSettings} />
                 <section className="account-api-settings" aria-labelledby="account-api-title">
                   <div className="api-setup-heading">
                     <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>
@@ -195,7 +198,7 @@ export function DesktopAuthenticatedWorkspace({
               </article>
             </section>
           ) : (
-            <DesktopRooms {...rooms} />
+            <DesktopRooms {...rooms} playbackSettings={playbackSettings} />
           )}
         </section>
       </main>

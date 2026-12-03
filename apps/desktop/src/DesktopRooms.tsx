@@ -18,10 +18,12 @@ import { RoomChat } from './RoomChat';
 import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 import { DesktopRoomFavoriteButton } from './DesktopRoomFavoriteButton';
 import { DesktopRoomBansPanel } from './DesktopRoomBansPanel';
+import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
 type DesktopRoomsProps = {
+  playbackSettings: DesktopPlaybackSettingsState;
   rooms: RoomSummary[];
   roomsLoading: boolean;
   roomsError: string;
@@ -61,6 +63,7 @@ function formatDate(value: string): string {
 }
 
 export function DesktopRooms({
+  playbackSettings,
   rooms,
   roomsLoading,
   roomsError,
@@ -117,7 +120,7 @@ export function DesktopRooms({
 
         <div className="room-grid">
           <div className="room-main-column">
-            <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} />
+            <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} playbackSettings={playbackSettings} />
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
             <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} />
             <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />

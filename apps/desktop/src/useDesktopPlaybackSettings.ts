@@ -77,3 +77,5 @@ export function useDesktopPlaybackSettings({ apiOrigin, userId }: PlaybackSettin
     reload: () => setReloadVersion((value) => value + 1),
   };
 }
+
+export type DesktopPlaybackSettingsState = ReturnType<typeof useDesktopPlaybackSettings>;

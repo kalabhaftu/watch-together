@@ -2,6 +2,7 @@ import type { RefObject, SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import { DesktopPlaybackTimeline } from './DesktopPlaybackTimeline';
+import { isHlsMediaSourceUrl } from '../../../packages/contracts/hls-playback';
 
 type DesktopPlaybackMediaSurfaceProps = {
   playback: PlaybackSnapshot | null;
@@ -61,7 +62,7 @@ export function DesktopPlaybackMediaSurface({
       key={`${mediaSourceKey ?? ''}:${mediaUrl}`}
       ref={videoRef}
       className="desktop-playback-video"
-      src={mediaUrl}
+      src={isHlsMediaSourceUrl(mediaUrl) ? undefined : mediaUrl}
       preload="metadata"
       playsInline
       aria-label={playback.title}

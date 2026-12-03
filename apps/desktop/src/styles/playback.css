@@ -11,6 +11,11 @@
 .desktop-cinema-stage { display: grid; min-width: 0; gap: 7px; }
 .desktop-cinema-stage:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 3px; }
 .desktop-cinema-toolbar { display: flex; justify-content: flex-end; gap: 8px; }
+.desktop-hls-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.desktop-hls-quality-control, .desktop-hls-audio-track-control { display: grid; min-width: 0; gap: 6px; }
+.desktop-hls-controls select { width: 100%; min-height: 36px; padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #080808; color: var(--watch-color-text-primary); font: inherit; font-size: 10px; }
+.desktop-hls-controls .field-hint { margin-top: 0; }
+.desktop-hls-preference-error { display: flex; align-items: center; gap: 10px; color: var(--watch-color-error); font-size: 10px; line-height: 1.5; }
 .desktop-cinema-toggle { min-height: 31px; padding-inline: 10px; font-size: 9px; }
 .desktop-cinema-error { margin: 0; color: var(--watch-color-error); font-size: 10px; line-height: 1.5; }
 .desktop-playback-player { min-width: 0; overflow: hidden; border: 1px solid #262626; border-radius: var(--watch-radius-medium); background: #050505; }
