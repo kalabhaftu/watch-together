@@ -94,6 +94,8 @@ export const directMessages = pgTable(
   (table) => ({
     conversationSequenceUnique: uniqueIndex('direct_messages_conversation_sequence_unique')
       .on(table.conversationId, table.sequence),
+    contentSearch: index('direct_messages_content_search_idx')
+      .using('gin', sql`to_tsvector('simple', ${table.content})`),
     senderClientMessageUnique: uniqueIndex('direct_messages_sender_client_message_unique')
       .on(table.conversationId, table.senderId, table.clientMessageId),
     sequencePositive: check('direct_messages_sequence_positive_check', sql`${table.sequence} > 0`),

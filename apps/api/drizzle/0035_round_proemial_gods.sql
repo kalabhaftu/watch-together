@@ -1,0 +1,1 @@
+CREATE INDEX "direct_messages_content_search_idx" ON "direct_messages" USING gin (to_tsvector('simple', "content"));

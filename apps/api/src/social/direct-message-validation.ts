@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import {
   MAX_DIRECT_MESSAGE_LENGTH,
   readDirectMessageCreateRequest,
@@ -10,6 +11,10 @@ export { MAX_DIRECT_MESSAGE_LENGTH };
 export type DirectMessagePageInput = { limit: number; cursor?: string; after?: string };
 
 type ConversationCursor = { conversationId: string; sequence: number };
+
+function directMessageSearchQueryHash(query: string): string {
+  return createHash('sha256').update(query, 'utf8').digest('hex');
+}
 
 export function readDirectMessageCreateInput(value: unknown): DirectMessageCreateRequest {
   const input = readDirectMessageCreateRequest(value);
@@ -108,6 +113,40 @@ export function decodeDirectMessageCursor(
     return { conversationId: cursor.conversationId.toLowerCase(), sequence: cursor.sequence };
   } catch {
     throw new BadRequestException('Message cursor is invalid.');
+  }
+}
+
+export function encodeDirectMessageSearchCursor(conversationId: string, query: string, sequence: number): string {
+  return Buffer.from(
+    JSON.stringify({ conversationId, queryHash: directMessageSearchQueryHash(query), sequence }),
+    'utf8',
+  ).toString('base64url');
+}
+
+export function decodeDirectMessageSearchCursor(value: string, conversationId: string, query: string): number {
+  if (!/^[A-Za-z0-9_-]{1,256}$/.test(value)) {
+    throw new BadRequestException('Message search cursor is invalid.');
+  }
+
+  try {
+    const decoded = Buffer.from(value, 'base64url');
+    if (decoded.toString('base64url') !== value) throw new Error('non-canonical cursor');
+    const parsed: unknown = JSON.parse(decoded.toString('utf8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('invalid cursor');
+    const cursor = parsed as { conversationId?: unknown; queryHash?: unknown; sequence?: unknown };
+    if (
+      Object.keys(cursor).length !== 3 ||
+      typeof cursor.conversationId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cursor.conversationId) ||
+      cursor.conversationId.toLowerCase() !== conversationId.toLowerCase() ||
+      cursor.queryHash !== directMessageSearchQueryHash(query) ||
+      typeof cursor.sequence !== 'number' ||
+      !Number.isSafeInteger(cursor.sequence) ||
+      cursor.sequence < 1
+    ) throw new Error('invalid search cursor');
+    return cursor.sequence;
+  } catch {
+    throw new BadRequestException('Message search cursor is invalid.');
   }
 }
 

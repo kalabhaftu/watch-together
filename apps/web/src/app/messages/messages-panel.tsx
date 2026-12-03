@@ -10,6 +10,7 @@ import { useDirectMessageHistory } from './use-direct-message-history';
 import { useDirectMessageEvents } from './use-direct-message-events';
 import { useDirectMessageConversationListEvents } from './use-direct-message-conversation-list-events';
 import { useDirectMessageOutbox } from './use-direct-message-outbox';
+import { useDirectMessageSearch } from './use-direct-message-search';
 import { useDirectMessageTyping } from './use-direct-message-typing';
 
 export function MessagesPanel({ initialUserId = null }: { initialUserId?: string | null }) {
@@ -44,9 +45,17 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     clearThreadMessages: history.clearMessages,
     loadConversations: conversationList.loadConversations,
   });
+  const search = useDirectMessageSearch(
+    conversationList.selectedId,
+    conversationList.state !== 'ready' || outbox.signedOut || blockPeer.blocking,
+  );
   const refreshConversationList = useCallback(() => {
     void conversationList.loadConversations(true);
   }, [conversationList.loadConversations]);
+  const refreshSelectedConversation = useCallback(() => {
+    history.refreshLatest();
+    void search.refreshActiveSearch();
+  }, [history.refreshLatest, search.refreshActiveSearch]);
   useDirectMessageConversationListEvents({
     enabled: conversationList.state === 'ready' && !outbox.signedOut && !blockPeer.blocking,
     onMessagesChanged: refreshConversationList,
@@ -60,7 +69,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     conversationId: conversationList.selectedId,
     disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking,
     onTyping: typing.handleTypingEvent,
-    onMessagesChanged: history.refreshLatest,
+    onMessagesChanged: refreshSelectedConversation,
   });
   function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
     const value = event.currentTarget.value;
@@ -98,6 +107,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       selectedId={conversationList.selectedId}
       selectedConversation={conversationList.selectedConversation}
       messages={history.messages}
+      search={search}
       draft={composer.draft}
       olderCursor={history.olderCursor}
       loadingMessages={history.loadingMessages}

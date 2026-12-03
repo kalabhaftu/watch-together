@@ -5,6 +5,7 @@ import {
   readDirectMessageCreateRequest,
   readDirectMessageTypingRequest,
 } from '../../../../../../../packages/contracts/direct-messages';
+import { readDirectMessageSearchQuery } from '../../../../../../../packages/contracts/direct-message-search';
 
 const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
 const MAX_BODY_BYTES = 16 * 1024;
@@ -13,6 +14,7 @@ export type DirectMessageRoute =
   | { kind: 'conversation-list'; path: '/direct-messages/conversations' }
   | { kind: 'conversation-create'; path: '/direct-messages/conversations' }
   | { kind: 'message-list'; path: string; conversationId: string; query: URLSearchParams }
+  | { kind: 'message-search'; path: string; conversationId: string; query: URLSearchParams }
   | { kind: 'message-create'; path: string; conversationId: string }
   | { kind: 'typing-update'; path: string; conversationId: string }
   | { kind: 'account-events'; path: '/direct-messages/events' }
@@ -37,6 +39,29 @@ export function routeShape(method: string, segments: string[], request: NextRequ
   }
   if (segments.length === 1 && segments[0] === 'conversations' && method === 'POST' && query.size === 0) {
     return { kind: 'conversation-create', path: '/direct-messages/conversations' };
+  }
+  if (segments.length === 4 && segments[0] === 'conversations' &&
+    isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && segments[3] === 'search' && method === 'GET') {
+    const keys = [...query.keys()];
+    if (keys.some((key) => !['query', 'limit', 'cursor'].includes(key)) ||
+      query.getAll('query').length !== 1 || query.getAll('limit').length > 1 || query.getAll('cursor').length > 1) return null;
+    const rawLimit = query.get('limit');
+    const rawCursor = query.get('cursor');
+    const parsed = readDirectMessageSearchQuery({
+      query: query.get('query'),
+      ...(rawLimit !== null ? { limit: rawLimit } : {}),
+      ...(rawCursor !== null ? { cursor: rawCursor } : {}),
+    });
+    if (!parsed) return null;
+    const conversationId = segments[1]!.toLowerCase();
+    const normalized = new URLSearchParams({ query: parsed.query, limit: String(parsed.limit) });
+    if (parsed.cursor !== undefined) normalized.set('cursor', parsed.cursor);
+    return {
+      kind: 'message-search',
+      path: `/direct-messages/conversations/${conversationId}/messages/search`,
+      conversationId,
+      query: normalized,
+    };
   }
   if (segments.length === 3 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages') {
     const conversationId = segments[1]!.toLowerCase();

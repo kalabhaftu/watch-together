@@ -10,12 +10,15 @@ import type {
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import { DirectMessageComposer } from './direct-message-composer';
 import { DirectMessageHistoryView } from './direct-message-history-view';
+import { DirectMessageSearchPanel } from './direct-message-search-panel';
 import { DirectMessagePendingList } from './direct-message-pending-list';
 import { DirectMessageTypingIndicator } from './direct-message-typing-indicator';
+import type { useDirectMessageSearch } from './use-direct-message-search';
 
 export function DirectMessageThreadView({
   conversation,
   messages,
+  search,
   draft,
   olderCursor,
   loading,
@@ -42,6 +45,7 @@ export function DirectMessageThreadView({
 }: {
   conversation: DirectMessageSummary;
   messages: readonly DirectMessage[];
+  search: ReturnType<typeof useDirectMessageSearch>;
   draft: string;
   olderCursor: string | null;
   loading: boolean;
@@ -81,6 +85,7 @@ export function DirectMessageThreadView({
           </button>
         ) : null}
       </header>
+      <DirectMessageSearchPanel search={search} peerId={conversation.peer.id} />
       <DirectMessageHistoryView
         peerId={conversation.peer.id}
         readOnly={conversation.peer.isDeleted}

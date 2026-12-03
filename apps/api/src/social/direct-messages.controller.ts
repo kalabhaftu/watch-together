@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -14,6 +15,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { DirectMessageHistoryService } from './direct-message-history.service.js';
 import { DirectMessageSendService } from './direct-message-send.service.js';
 import { DirectMessagesService } from './direct-messages.service.js';
+import { readDirectMessageSearchQuery } from '../../../../packages/contracts/direct-message-search.js';
 import {
   readDirectMessageConversationInput,
   readDirectMessageCreateInput,
@@ -60,6 +62,22 @@ export class DirectMessagesController {
       readDirectMessageIdentifier(id, 'Conversation identifier'),
       user.id,
       readDirectMessagePageInput(query),
+    );
+  }
+
+  @Get('conversations/:id/messages/search')
+  async searchMessages(
+    @Param('id') id: string,
+    @Query() query: Record<string, unknown>,
+    @Req() request: DirectMessageRequest,
+  ) {
+    const user = await this.currentUser(request);
+    const input = readDirectMessageSearchQuery(query);
+    if (!input) throw new BadRequestException('Direct-message search parameters are invalid.');
+    return this.history.searchMessages(
+      readDirectMessageIdentifier(id, 'Conversation identifier'),
+      user.id,
+      input,
     );
   }
 

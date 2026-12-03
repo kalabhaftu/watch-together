@@ -158,7 +158,7 @@ export function readConversationFromResponse(value: unknown): DirectMessageSumma
   return isRecord(value) && hasExactKeys(value, ['conversation']) ? readConversation(value.conversation) : null;
 }
 
-function readMessage(value: unknown, conversationId: string): DirectMessage | null {
+export function readDirectMessage(value: unknown, conversationId: string): DirectMessage | null {
   if (!isRecord(value) || !hasExactKeys(value, ['id', 'conversationId', 'sequence', 'sender', 'content', 'createdAt']) ||
     !isRecord(value.sender) || !hasExactKeys(value.sender, ['userId', 'username', 'displayName'])) return null;
   const { id, sequence, content, createdAt } = value;
@@ -184,7 +184,7 @@ function readMessage(value: unknown, conversationId: string): DirectMessage | nu
 export function readMessagePage(value: unknown, conversationId: string, maxMessages = 50): DirectMessagePage | null {
   if (!isRecord(value) || !hasExactKeys(value, ['messages', 'nextCursor', 'latestCursor']) ||
     !Array.isArray(value.messages) || value.messages.length > maxMessages) return null;
-  const messages = value.messages.map((entry) => readMessage(entry, conversationId));
+  const messages = value.messages.map((entry) => readDirectMessage(entry, conversationId));
   const { nextCursor, latestCursor } = value;
   if (
     !messages.every((entry): entry is DirectMessage => entry !== null) ||
@@ -195,7 +195,7 @@ export function readMessagePage(value: unknown, conversationId: string, maxMessa
 }
 
 export function readCreatedMessage(value: unknown, conversationId: string): DirectMessage | null {
-  return isRecord(value) && hasExactKeys(value, ['message']) ? readMessage(value.message, conversationId) : null;
+  return isRecord(value) && hasExactKeys(value, ['message']) ? readDirectMessage(value.message, conversationId) : null;
 }
 
 export function isDirectMessageUserId(value: string): boolean {

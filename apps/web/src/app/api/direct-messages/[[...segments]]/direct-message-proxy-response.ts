@@ -5,6 +5,7 @@ import {
   readCreatedMessage,
   readMessagePage,
 } from '../../../../../../../packages/contracts/direct-messages';
+import { readDirectMessageSearchResponse } from '../../../../../../../packages/contracts/direct-message-search';
 import type { DirectMessageRoute } from './direct-message-proxy-input';
 
 type JsonDirectMessageRoute = Exclude<DirectMessageRoute, { kind: 'account-events' | 'conversation-events' }>;
@@ -54,6 +55,11 @@ export function shapeUpstreamResponse(route: JsonDirectMessageRoute, payload: un
     const limit = Number(route.query.get('limit'));
     const page = readMessagePage(payload, route.conversationId, limit);
     return page ? json(page, status) : errorResponse(502);
+  }
+  if (route.kind === 'message-search') {
+    const limit = Number(route.query.get('limit'));
+    const page = readDirectMessageSearchResponse(payload, route.conversationId);
+    return page && page.messages.length <= limit ? json(page, status) : errorResponse(502);
   }
   const message = readCreatedMessage(payload, route.conversationId);
   return message ? json({ message }, status) : errorResponse(502);

@@ -127,9 +127,12 @@ function invalidRouteResponse(request: NextRequest, segments: string[]) {
   const validConversationPath = segments.length === 1 && segments[0] === 'conversations';
   const validMessagesPath = segments.length === 3 && segments[0] === 'conversations' &&
     isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages';
+  const validSearchPath = segments.length === 4 && segments[0] === 'conversations' &&
+    isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && segments[3] === 'search';
   if ((validConversationPath && request.nextUrl.searchParams.size > 0) ||
-    (validMessagesPath && (request.method === 'GET' || request.method === 'POST'))) {
-    return json({ message: 'Check the message pagination parameters and try again.' }, 400);
+    (validMessagesPath && (request.method === 'GET' || request.method === 'POST')) ||
+    (validSearchPath && request.method === 'GET')) {
+    return json({ message: 'Check the message search or pagination parameters and try again.' }, 400);
   }
   return json({ message: 'Direct message route not found.' }, 404);
 }
@@ -142,7 +145,7 @@ function buildEndpoint(route: DirectMessageRoute): URL | null {
       throw new Error('invalid API URL');
     }
     const endpoint = new URL(route.path, base);
-    if (route.kind === 'message-list') {
+    if (route.kind === 'message-list' || route.kind === 'message-search') {
       route.query.forEach((value, key) => endpoint.searchParams.set(key, value));
     }
     return endpoint;
