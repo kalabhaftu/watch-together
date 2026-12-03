@@ -138,7 +138,12 @@ export function useDirectMessageOutbox({
           const payload = await directMessagesRequest(
             `/api/direct-messages/conversations/${encodeURIComponent(conversationId)}/messages`,
             'POST',
-            { content: item.content, clientMessageId: item.clientMessageId, expectedAccountId: item.accountId },
+            {
+              content: item.content,
+              clientMessageId: item.clientMessageId,
+              expectedAccountId: item.accountId,
+              ...(item.replyToMessageId ? { replyToMessageId: item.replyToMessageId } : {}),
+            },
           );
           const created = readCreatedMessage(payload, conversationId);
           if (!created) throw new DirectMessagesError('The messages service returned an unexpected response.', 502);
@@ -220,7 +225,7 @@ export function useDirectMessageOutbox({
     };
   }, [disabled, flush, loadItems, verifyAccount]);
 
-  const enqueue = useCallback(async (content: string) => {
+  const enqueue = useCallback(async (content: string, replyToMessageId?: string) => {
     if (disabled) throw new Error('This conversation is read-only.');
     if (!conversationId) throw new Error('Choose a conversation before sending a message.');
     let accountId = accountIdRef.current;
@@ -231,6 +236,7 @@ export function useDirectMessageOutbox({
       conversationId,
       clientMessageId: crypto.randomUUID(),
       content,
+      replyToMessageId: replyToMessageId?.toLowerCase() ?? null,
       createdAt: new Date().toISOString(),
     });
     if (activeRef.current && conversationIdRef.current === conversationId) {

@@ -10,6 +10,7 @@ export type DirectMessageOutboxItem = {
   conversationId: string;
   clientMessageId: string;
   content: string;
+  replyToMessageId: string | null;
   createdAt: string;
   attemptCount: number;
   nextAttemptAt: number;
@@ -34,9 +35,11 @@ function validUuid(value: unknown): value is string {
 function readStoredItem(value: unknown): StoredItem | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const item = value as Partial<StoredItem>;
+  const replyToMessageId = item.replyToMessageId === undefined ? null : item.replyToMessageId;
   if (
     !validUuid(item.accountId) || !validUuid(item.conversationId) || !validUuid(item.clientMessageId) ||
     !isValidDirectMessageContent(item.content) ||
+    (replyToMessageId !== null && (typeof replyToMessageId !== 'string' || !validUuid(replyToMessageId))) ||
     typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isSafeInteger(item.attemptCount) || (item.attemptCount as number) < 0 ||
     !Number.isSafeInteger(item.nextAttemptAt) ||
@@ -44,7 +47,7 @@ function readStoredItem(value: unknown): StoredItem | null {
     (item.lastError !== null && typeof item.lastError !== 'string') ||
     item.scopeKey !== scopeKey(item.accountId, item.conversationId)
   ) return null;
-  return item as StoredItem;
+  return { ...item, replyToMessageId } as StoredItem;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -113,7 +116,7 @@ export async function listDirectMessageOutbox(accountId: string, conversationId:
 }
 
 export async function enqueueDirectMessage(
-  item: Pick<DirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'createdAt'>,
+  item: Pick<DirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'>,
 ): Promise<DirectMessageOutboxItem> {
   const database = await openDatabase();
   const transaction = database.transaction(STORE_NAME, 'readwrite');

@@ -1,0 +1,64 @@
+.context {
+  border-left: 2px solid var(--watch-color-accent);
+  margin: 0 0 0.35rem;
+  padding: 0.1rem 0.45rem;
+  color: var(--watch-color-text-muted);
+  font-size: 0.72rem;
+}
+
+.context span,
+.composer strong {
+  color: var(--watch-color-text-secondary);
+  font-size: 0.72rem;
+}
+
+.context p,
+.composer p {
+  overflow: hidden;
+  margin: 0.1rem 0 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action {
+  align-self: start;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--watch-color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  padding: 0.18rem 0.3rem;
+}
+
+.action:hover,
+.action:focus-visible {
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-primary);
+}
+
+.action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  border-left: 2px solid var(--watch-color-accent);
+  margin-bottom: 0.45rem;
+  padding: 0.18rem 0.25rem 0.18rem 0.55rem;
+}
+
+.composer > div {
+  min-width: 0;
+}
+
+.composer p {
+  max-width: 28rem;
+  color: var(--watch-color-text-muted);
+  font-size: 0.72rem;
+}

@@ -1,29 +1,39 @@
 'use client';
 
-import type { ChangeEventHandler, FormEventHandler } from 'react';
+import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
 import type { DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
+import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
+import { DirectMessageReplyComposer } from './direct-message-reply';
 
 export function DirectMessageComposer({
   conversation,
   draft,
   queueing,
   disabled,
+  replyTarget,
   onDraftChange,
   onDraftBlur,
   onSubmit,
+  onCancelReply,
+  draftRef,
 }: {
   conversation: DirectMessageSummary;
   draft: string;
   queueing: boolean;
   disabled: boolean;
+  replyTarget: DirectMessage | null;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
   onDraftBlur(): void;
   onSubmit: FormEventHandler<HTMLFormElement>;
+  onCancelReply(): void;
+  draftRef: RefObject<HTMLTextAreaElement | null>;
 }) {
   return (
     <form className="direct-message-compose" onSubmit={onSubmit}>
+      <DirectMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
       <label htmlFor="directMessageDraft">Message</label>
       <textarea
+        ref={draftRef}
         id="directMessageDraft"
         value={draft}
         onChange={onDraftChange}

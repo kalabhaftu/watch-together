@@ -45,6 +45,7 @@ export class DirectMessageConversationAccessService {
     conversationId: string,
     userId: string,
     requireBothAccountsActive = false,
+    lockConversationForUpdate = false,
   ): Promise<AuthorizedDirectMessageConversation> {
     const [candidate] = await tx
       .select({ userOneId: directConversations.userOneId, userTwoId: directConversations.userTwoId })
@@ -72,7 +73,7 @@ export class DirectMessageConversationAccessService {
     const peerDeleted = lockedUsers.some((user) => user.id === peerId && user.deletedAt !== null);
     if (requireBothAccountsActive && peerDeleted) throw new NotFoundException('Conversation not found.');
 
-    const [conversation] = await tx
+    const conversationQuery = tx
       .select({
         id: directConversations.id,
         userOneId: directConversations.userOneId,
@@ -85,9 +86,10 @@ export class DirectMessageConversationAccessService {
           eq(directConversations.id, conversationId),
           or(eq(directConversations.userOneId, userId), eq(directConversations.userTwoId, userId)),
         ),
-      )
-      .for('share')
-      .limit(1);
+      );
+    const [conversation] = lockConversationForUpdate
+      ? await conversationQuery.for('update').limit(1)
+      : await conversationQuery.for('share').limit(1);
     if (!conversation || conversation.userOneId !== firstUserId || conversation.userTwoId !== secondUserId) {
       throw new NotFoundException('Conversation not found.');
     }

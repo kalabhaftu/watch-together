@@ -120,7 +120,11 @@ export class DirectMessagesController {
     return this.sending.postMessage(
       readDirectMessageIdentifier(id, 'Conversation identifier'),
       user.id,
-      { content: input.content, clientMessageId: input.clientMessageId },
+      {
+        content: input.content,
+        clientMessageId: input.clientMessageId,
+        replyToMessageId: input.replyToMessageId,
+      },
     );
   }
 

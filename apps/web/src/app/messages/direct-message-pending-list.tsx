@@ -32,6 +32,7 @@ export function DirectMessagePendingList({
         <ol className="chat-pending-list">
           {items.map((item) => (
             <li key={item.clientMessageId}>
+              {item.replyToMessageId ? <p className="field-hint">Reply queued</p> : null}
               <p>{item.content}</p>
               <div className="chat-pending-status" role="status">
                 {readOnly

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { MessagesPanelView } from './messages-panel-view';
 import { useBlockDirectMessagePeer } from './use-block-direct-message-peer';
 import { useConversationList } from './use-conversation-list';
@@ -26,6 +26,8 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     setFeedback,
     onHistoryRead: conversationList.markConversationRead,
   });
+  const loadedMessagesRef = useRef(history.messages);
+  loadedMessagesRef.current = history.messages;
   const outbox = useDirectMessageOutbox({
     conversationId: conversationList.selectedId,
     disabled: conversationList.selectedConversation?.peer.isDeleted ?? false,
@@ -33,6 +35,8 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     refreshConversations: conversationList.loadConversations,
   });
   const composer = useDirectMessageCompose({
+    conversationId: conversationList.selectedId,
+    messages: history.messages,
     disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages ||
       (conversationList.selectedConversation?.peer.isDeleted ?? false),
     enqueue: outbox.enqueue,
@@ -72,12 +76,9 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   }, [history.refreshLatest]);
   const refreshChangedMessage = useCallback((event: DirectMessageMessageChangeEvent) => {
     if (event.conversationId !== conversationList.selectedId) return;
-    if (event.messageId === null) {
-      void mutations.refreshChangedMessages(history.messages.map((message) => message.id));
-      return;
-    }
-    void mutations.refreshChangedMessage(event.messageId);
-  }, [conversationList.selectedId, history.messages, mutations.refreshChangedMessage, mutations.refreshChangedMessages]);
+    // A changed target also changes every loaded reply's derived preview.
+    void mutations.refreshChangedMessages(loadedMessagesRef.current.map((message) => message.id));
+  }, [conversationList.selectedId, mutations.refreshChangedMessages]);
   useDirectMessageConversationListEvents({
     enabled: conversationList.state === 'ready' && !outbox.signedOut && !blockPeer.blocking,
     onMessagesChanged: refreshConversationList,
@@ -135,6 +136,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       search={search}
       mutations={mutations}
       draft={composer.draft}
+      replyTarget={composer.replyTarget}
       olderCursor={history.olderCursor}
       loadingMessages={history.loadingMessages}
       loadingOlder={history.loadingOlder}
@@ -151,11 +153,13 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       outboxMessage={outbox.message}
       typingUser={typing.typingUser}
       onRefreshConversations={() => void conversationList.loadConversations()}
-      onSelectConversation={(id) => { conversationList.setSelectedId(id); setFeedback(''); }}
+      onSelectConversation={(id) => { composer.cancelReply(); conversationList.setSelectedId(id); setFeedback(''); }}
       onBlockSelected={() => void blockPeer.blockSelectedUser()}
       onLoadOlder={() => void history.loadOlder()}
       onDraftChange={onDraftChange}
       onDraftBlur={typing.stopTyping}
+      onStartReply={composer.startReply}
+      onCancelReply={composer.cancelReply}
       onSendMessage={onSendMessage}
       onRetryHistory={history.retryHistory}
       onRetryPending={outbox.retry}

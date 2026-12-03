@@ -10,6 +10,7 @@ import {
 import { markDirectMessageNotificationRead } from '../notifications/notification-writer.js';
 import { DirectMessageConversationAccessService } from './direct-message-conversation-access.service.js';
 import { DirectMessageEventsHub } from './direct-message-events-hub.js';
+import { attachDirectMessageReplyPreviews } from './direct-message-reply-previews.js';
 import {
   decodeDirectMessageSearchCursor,
   decodeDirectMessageCursor,
@@ -96,6 +97,7 @@ export class DirectMessageHistoryService {
           createdAt: directMessages.createdAt,
           editedAt: directMessages.editedAt,
           deletedAt: directMessages.deletedAt,
+          replyToMessageId: directMessages.replyToMessageId,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -113,12 +115,7 @@ export class DirectMessageHistoryService {
       const lastRow = pageRows.at(-1);
       return {
         page: {
-          messages: pageRows.map((row) => ({
-            ...row,
-            createdAt: row.createdAt.toISOString(),
-            editedAt: row.editedAt?.toISOString() ?? null,
-            deletedAt: row.deletedAt?.toISOString() ?? null,
-          })),
+          messages: await attachDirectMessageReplyPreviews(tx, conversationId, pageRows),
           nextCursor: hasMore && lastRow ? encodeDirectMessageCursor(conversationId, lastRow.sequence) : null,
           latestCursor: encodeDirectMessageCursor(conversationId, conversation.messageSequence),
           peerReadSequence,
@@ -160,6 +157,7 @@ export class DirectMessageHistoryService {
           createdAt: directMessages.createdAt,
           editedAt: directMessages.editedAt,
           deletedAt: directMessages.deletedAt,
+          replyToMessageId: directMessages.replyToMessageId,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -176,12 +174,7 @@ export class DirectMessageHistoryService {
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
       const lastRow = pageRows.at(-1);
       return {
-        messages: pageRows.map((row) => ({
-          ...row,
-          createdAt: row.createdAt.toISOString(),
-          editedAt: row.editedAt?.toISOString() ?? null,
-          deletedAt: row.deletedAt?.toISOString() ?? null,
-        })),
+        messages: await attachDirectMessageReplyPreviews(tx, conversationId, pageRows),
         nextCursor: hasMore && lastRow
           ? encodeDirectMessageSearchCursor(conversationId, input.query, lastRow.sequence)
           : null,
@@ -205,6 +198,7 @@ export class DirectMessageHistoryService {
           createdAt: directMessages.createdAt,
           editedAt: directMessages.editedAt,
           deletedAt: directMessages.deletedAt,
+          replyToMessageId: directMessages.replyToMessageId,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -218,12 +212,7 @@ export class DirectMessageHistoryService {
         .limit(ids.length);
 
       return {
-        messages: rows.map((row) => ({
-          ...row,
-          createdAt: row.createdAt.toISOString(),
-          editedAt: row.editedAt?.toISOString() ?? null,
-          deletedAt: row.deletedAt?.toISOString() ?? null,
-        })),
+        messages: await attachDirectMessageReplyPreviews(tx, conversationId, rows),
       };
     });
   }

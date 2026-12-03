@@ -18,6 +18,7 @@ export function MessagesPanelView({
   search,
   mutations,
   draft,
+  replyTarget,
   olderCursor,
   loadingMessages,
   loadingOlder,
@@ -39,6 +40,8 @@ export function MessagesPanelView({
   onLoadOlder,
   onDraftChange,
   onDraftBlur,
+  onStartReply,
+  onCancelReply,
   onSendMessage,
   onRetryHistory,
   onRetryPending,
@@ -52,6 +55,7 @@ export function MessagesPanelView({
   search: ReturnType<typeof useDirectMessageSearch>;
   mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
+  replyTarget: DirectMessage | null;
   olderCursor: string | null;
   loadingMessages: boolean;
   loadingOlder: boolean;
@@ -73,6 +77,8 @@ export function MessagesPanelView({
   onLoadOlder(): void;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
   onDraftBlur(): void;
+  onStartReply(message: DirectMessage): void;
+  onCancelReply(): void;
   onSendMessage: FormEventHandler<HTMLFormElement>;
   onRetryHistory(): void;
   onRetryPending(clientMessageId: string): void | Promise<void>;
@@ -95,6 +101,7 @@ export function MessagesPanelView({
           search={search}
           mutations={mutations}
           draft={draft}
+          replyTarget={replyTarget}
           olderCursor={olderCursor}
           loading={loadingMessages}
           loadingOlder={loadingOlder}
@@ -113,6 +120,8 @@ export function MessagesPanelView({
           onLoadOlder={onLoadOlder}
           onDraftChange={onDraftChange}
           onDraftBlur={onDraftBlur}
+          onStartReply={onStartReply}
+          onCancelReply={onCancelReply}
           onSubmit={onSendMessage}
           onRetryHistory={onRetryHistory}
           onRetryPending={onRetryPending}

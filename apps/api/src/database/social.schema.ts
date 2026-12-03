@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  AnyPgColumn,
   bigint,
   check,
   index,
@@ -87,6 +88,7 @@ export const directMessages = pgTable(
     conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
     senderId: uuid('sender_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     clientMessageId: uuid('client_message_id'),
+    replyToMessageId: uuid('reply_to_message_id').references((): AnyPgColumn => directMessages.id, { onDelete: 'set null' }),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),

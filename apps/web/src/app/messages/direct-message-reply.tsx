@@ -1,0 +1,58 @@
+'use client';
+
+import type { DirectMessage, DirectMessageReplyPreview } from '../../../../../packages/contracts/direct-messages';
+import styles from './direct-message-reply.module.css';
+
+export function DirectMessageReplyContext({ preview }: { preview: DirectMessageReplyPreview | null }) {
+  if (!preview) return null;
+  return (
+    <div className={styles.context} role="note" aria-label={`Reply to ${preview.senderDisplayName}`}>
+      <span>Reply to {preview.senderDisplayName}</span>
+      <p>{preview.excerpt ?? 'Message deleted'}</p>
+    </div>
+  );
+}
+
+export function DirectMessageReplyButton({
+  message,
+  disabled,
+  onReply,
+}: {
+  message: DirectMessage;
+  disabled: boolean;
+  onReply(message: DirectMessage): void;
+}) {
+  if (message.deletedAt !== null) return null;
+  return (
+    <button
+      className={styles.action}
+      type="button"
+      onClick={() => onReply(message)}
+      disabled={disabled}
+      aria-label={`Reply to ${message.sender.displayName}`}
+    >
+      Reply
+    </button>
+  );
+}
+
+export function DirectMessageReplyComposer({
+  target,
+  onCancel,
+}: {
+  target: DirectMessage | null;
+  onCancel(): void;
+}) {
+  if (!target) return null;
+  return (
+    <div className={styles.composer}>
+      <div>
+        <strong>Replying to {target.sender.displayName}</strong>
+        <p>{target.deletedAt !== null ? 'Message deleted' : target.content}</p>
+      </div>
+      <button className={styles.action} type="button" onClick={onCancel} aria-label="Cancel reply">
+        Cancel
+      </button>
+    </div>
+  );
+}

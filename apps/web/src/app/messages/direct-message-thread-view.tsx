@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
+import { useRef, type ChangeEventHandler, type FormEventHandler, type RefObject } from 'react';
 import type {
   DirectMessage,
   DirectMessageSummary,
@@ -23,6 +23,7 @@ export function DirectMessageThreadView({
   search,
   mutations,
   draft,
+  replyTarget,
   olderCursor,
   loading,
   loadingOlder,
@@ -41,6 +42,8 @@ export function DirectMessageThreadView({
   onLoadOlder,
   onDraftChange,
   onDraftBlur,
+  onStartReply,
+  onCancelReply,
   onSubmit,
   onRetryHistory,
   onRetryPending,
@@ -52,6 +55,7 @@ export function DirectMessageThreadView({
   search: ReturnType<typeof useDirectMessageSearch>;
   mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
+  replyTarget: DirectMessage | null;
   olderCursor: string | null;
   loading: boolean;
   loadingOlder: boolean;
@@ -70,11 +74,19 @@ export function DirectMessageThreadView({
   onLoadOlder(): void;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
   onDraftBlur(): void;
+  onStartReply(message: DirectMessage): void;
+  onCancelReply(): void;
   onSubmit: FormEventHandler<HTMLFormElement>;
   onRetryHistory(): void;
   onRetryPending(clientMessageId: string): void | Promise<void>;
   onRemovePending(clientMessageId: string): void | Promise<void>;
 }) {
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+  const handleReply = (message: DirectMessage) => {
+    onStartReply(message);
+    draftRef.current?.focus();
+  };
+
   return (
     <section className="direct-message-thread" aria-label={`Conversation with ${conversation.peer.displayName}`}>
       <header className="direct-message-thread-heading">
@@ -95,6 +107,7 @@ export function DirectMessageThreadView({
         peerId={conversation.peer.id}
         peerDisplayName={conversation.peer.displayName}
         readOnly={conversation.peer.isDeleted}
+        replyDisabled={!canCompose || blocking || conversation.peer.isDeleted}
         messages={messages}
         peerReadSequence={peerReadSequence}
         olderCursor={olderCursor}
@@ -105,6 +118,7 @@ export function DirectMessageThreadView({
         mutations={mutations}
         onLoadOlder={onLoadOlder}
         onRetry={onRetryHistory}
+        onReply={handleReply}
       />
       <DirectMessagePendingList
         items={pendingMessages}
@@ -120,9 +134,12 @@ export function DirectMessageThreadView({
         draft={draft}
         queueing={queueing}
         disabled={!canCompose || loading || conversation.peer.isDeleted}
+        replyTarget={replyTarget}
         onDraftChange={onDraftChange}
         onDraftBlur={onDraftBlur}
         onSubmit={onSubmit}
+        onCancelReply={onCancelReply}
+        draftRef={draftRef}
       />
       {!canCompose && !conversation.peer.isDeleted ? (
         <p className="field-hint"><Link href={`/login?next=${encodeURIComponent('/messages')}`}>Sign in again</Link> to queue a message.</p>

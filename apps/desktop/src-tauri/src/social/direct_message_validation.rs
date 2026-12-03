@@ -235,7 +235,7 @@ pub(super) fn validate_direct_message(
     expected_conversation_id: &str,
 ) -> Result<(), ApiError> {
     let message = value.as_object().ok_or_else(ApiError::response)?;
-    if message.len() != 8 {
+    if message.len() != 9 {
         return Err(ApiError::response());
     }
     let id = message
@@ -293,5 +293,44 @@ pub(super) fn validate_direct_message(
         "username": sender.get("username").and_then(Value::as_str).ok_or_else(ApiError::response)?,
         "displayName": sender.get("displayName").and_then(Value::as_str).ok_or_else(ApiError::response)?,
     }))?;
+    validate_direct_message_reply_preview(message.get("replyTo").ok_or_else(ApiError::response)?)?;
+    Ok(())
+}
+
+fn validate_direct_message_reply_preview(value: &Value) -> Result<(), ApiError> {
+    if value.is_null() {
+        return Ok(());
+    }
+    let preview = value
+        .as_object()
+        .filter(|preview| preview.len() == 4)
+        .ok_or_else(ApiError::response)?;
+    let id = preview
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    validate_room_id(id).map_err(|_| ApiError::response())?;
+    if !preview
+        .get("sequence")
+        .and_then(Value::as_u64)
+        .is_some_and(|sequence| sequence > 0 && sequence <= 9_007_199_254_740_991)
+    {
+        return Err(ApiError::response());
+    }
+    if !preview
+        .get("senderDisplayName")
+        .and_then(Value::as_str)
+        .is_some_and(|name| !name.trim().is_empty() && name.chars().count() <= 50)
+    {
+        return Err(ApiError::response());
+    }
+    let excerpt = preview.get("excerpt").ok_or_else(ApiError::response)?;
+    if !excerpt.is_null()
+        && !excerpt
+            .as_str()
+            .is_some_and(|text| !text.contains('\0') && text.chars().count() <= 160)
+    {
+        return Err(ApiError::response());
+    }
     Ok(())
 }

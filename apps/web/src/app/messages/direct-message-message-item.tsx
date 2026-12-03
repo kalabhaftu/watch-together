@@ -4,6 +4,7 @@ import type { DirectMessage } from '../../../../../packages/contracts/direct-mes
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
 import { formatDirectMessageTime } from './direct-message-format';
 import { DirectMessageMessageActions } from './direct-message-message-actions';
+import { DirectMessageReplyButton, DirectMessageReplyContext } from './direct-message-reply';
 import styles from './direct-message-message-actions.module.css';
 
 type Mutations = ReturnType<typeof useDirectMessageMutations>;
@@ -14,14 +15,18 @@ export function DirectMessageMessageItem({
   peerDisplayName,
   peerReadSequence,
   readOnly,
+  replyDisabled,
   mutations,
+  onReply,
 }: {
   message: DirectMessage;
   peerId: string;
   peerDisplayName: string;
   peerReadSequence: number | null;
   readOnly: boolean;
+  replyDisabled: boolean;
   mutations: Mutations;
+  onReply(message: DirectMessage): void;
 }) {
   const isMine = message.sender.userId !== peerId;
   const isReadByPeer = isMine && message.deletedAt === null &&
@@ -44,7 +49,9 @@ export function DirectMessageMessageItem({
           </span>
         ) : null}
       </div>
+      <DirectMessageReplyContext preview={message.replyTo} />
       {message.deletedAt ? <p className={styles.deleted}>Message deleted</p> : <p>{message.content}</p>}
+      {!readOnly ? <DirectMessageReplyButton message={message} disabled={replyDisabled} onReply={onReply} /> : null}
       {canEdit ? (
         <DirectMessageMessageActions
           messageId={message.id}

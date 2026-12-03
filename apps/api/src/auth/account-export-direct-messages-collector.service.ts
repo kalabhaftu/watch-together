@@ -19,6 +19,7 @@ export class AccountExportDirectMessagesCollectorService {
           createdAt: directMessages.createdAt,
           editedAt: directMessages.editedAt,
           deletedAt: directMessages.deletedAt,
+          replyToMessageId: directMessages.replyToMessageId,
         })
         .from(directMessages)
         .where(eq(directMessages.senderId, userId))
@@ -35,6 +36,7 @@ export class AccountExportDirectMessagesCollectorService {
       createdAt: row.createdAt.toISOString(),
       editedAt: row.editedAt?.toISOString() ?? null,
       deletedAt: row.deletedAt?.toISOString() ?? null,
+      replyToMessageId: row.replyToMessageId,
     }));
   }
 }

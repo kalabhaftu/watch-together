@@ -9,6 +9,7 @@ import {
   type DirectMessageTransaction,
 } from './direct-message-conversation-access.service.js';
 import { DirectMessageEventsHub } from './direct-message-events-hub.js';
+import { attachDirectMessageReplyPreviews } from './direct-message-reply-previews.js';
 import { validateDirectMessageContent } from './direct-message-validation.js';
 
 const MESSAGE_MUTATIONS_PER_USER_PER_MINUTE = 30;
@@ -21,6 +22,7 @@ type DirectMessageMutationRow = {
   createdAt: Date;
   editedAt: Date | null;
   deletedAt: Date | null;
+  replyToMessageId: string | null;
 };
 
 @Injectable()
@@ -61,6 +63,7 @@ export class DirectMessageMutationsService {
           createdAt: directMessages.createdAt,
           editedAt: directMessages.editedAt,
           deletedAt: directMessages.deletedAt,
+          replyToMessageId: directMessages.replyToMessageId,
         });
       if (!updated) throw new NotFoundException('Message not found.');
       return {
@@ -109,6 +112,7 @@ export class DirectMessageMutationsService {
         createdAt: directMessages.createdAt,
         editedAt: directMessages.editedAt,
         deletedAt: directMessages.deletedAt,
+        replyToMessageId: directMessages.replyToMessageId,
       })
       .from(directMessages)
       .where(and(eq(directMessages.id, messageId), eq(directMessages.conversationId, conversationId)))
@@ -123,6 +127,7 @@ export class DirectMessageMutationsService {
       createdAt: message.createdAt,
       editedAt: message.editedAt,
       deletedAt: message.deletedAt,
+      replyToMessageId: message.replyToMessageId,
     };
   }
 
@@ -137,13 +142,12 @@ export class DirectMessageMutationsService {
       .where(eq(profiles.userId, senderId))
       .limit(1);
     if (!sender) throw new NotFoundException('Message not found.');
-    return {
+    const [message] = await attachDirectMessageReplyPreviews(tx, row.conversationId, [{
       ...row,
       sender,
-      createdAt: row.createdAt.toISOString(),
-      editedAt: row.editedAt?.toISOString() ?? null,
-      deletedAt: row.deletedAt?.toISOString() ?? null,
-    };
+    }]);
+    if (!message) throw new NotFoundException('Message not found.');
+    return message;
   }
 
   private publishChange(conversationId: string, messageId: string, recipients: string[]): void {

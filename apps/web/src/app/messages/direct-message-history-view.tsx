@@ -11,6 +11,7 @@ export function DirectMessageHistoryView({
   peerId,
   peerDisplayName,
   readOnly = false,
+  replyDisabled = false,
   messages,
   peerReadSequence,
   olderCursor,
@@ -21,10 +22,12 @@ export function DirectMessageHistoryView({
   mutations,
   onLoadOlder,
   onRetry,
+  onReply,
 }: {
   peerId: string;
   peerDisplayName: string;
   readOnly?: boolean;
+  replyDisabled?: boolean;
   messages: readonly DirectMessage[];
   peerReadSequence: number | null;
   olderCursor: string | null;
@@ -35,6 +38,7 @@ export function DirectMessageHistoryView({
   mutations: Mutations;
   onLoadOlder(): void;
   onRetry(): void;
+  onReply(message: DirectMessage): void;
 }) {
   return (
     <>
@@ -54,7 +58,9 @@ export function DirectMessageHistoryView({
             peerDisplayName={peerDisplayName}
             peerReadSequence={peerReadSequence}
             readOnly={readOnly}
+            replyDisabled={replyDisabled}
             mutations={mutations}
+            onReply={onReply}
           />
         ))}
       </ol>
