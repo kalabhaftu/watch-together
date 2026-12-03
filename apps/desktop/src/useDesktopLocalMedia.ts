@@ -17,6 +17,10 @@ function synchronizedPosition(playback: PlaybackSnapshot, serverOffsetMs: number
   return target;
 }
 
+function isVideoVisibleForPlayback(video: HTMLVideoElement): boolean {
+  return document.visibilityState === 'visible' || document.pictureInPictureElement === video;
+}
+
 export function useDesktopLocalMedia({
   playback,
   localFileUrl,
@@ -48,11 +52,11 @@ export function useDesktopLocalMedia({
   const localPlayerReady = Boolean(mediaUrl);
 
   useEffect(() => {
-    if (!playback?.isPlaying || !localPlayerReady || document.visibilityState !== 'visible') return;
+    const video = videoRef.current;
+    if (!playback?.isPlaying || !localPlayerReady || !video || !isVideoVisibleForPlayback(video)) return;
     const timer = window.setInterval(() => {
-      const video = videoRef.current;
       const current = getPlaybackSnapshot();
-      if (document.visibilityState !== 'visible' || !video || !current || !current.isPlaying) return;
+      if (!isVideoVisibleForPlayback(video) || !current || !current.isPlaying) return;
       const target = synchronizedPosition(current, getServerOffsetMs(), Date.now(), video.duration);
       if (Math.abs(video.currentTime - target) > 1.8) video.currentTime = target;
     }, 2_000);

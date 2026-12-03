@@ -2,6 +2,7 @@ import type { RefObject, SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import { useDesktopCinemaMode } from './useDesktopCinemaMode';
 import { DesktopSubtitleControls } from './DesktopSubtitleControls';
+import { DesktopPictureInPictureControl } from './DesktopPictureInPictureControl';
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import { useDesktopPlaybackKeyboardShortcuts } from './useDesktopPlaybackKeyboardShortcuts';
 import { DesktopPlaybackMediaSurface } from './DesktopPlaybackMediaSurface';
@@ -65,6 +66,11 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
     >
       {shortcutHelp.length > 0 ? <p id={shortcutHelpId} className="sr-only">Keyboard shortcuts: {shortcutHelp.join(' ')}</p> : null}
       <div className="desktop-cinema-toolbar">
+        <DesktopPictureInPictureControl
+          videoRef={props.videoRef}
+          enabled={props.localPlayerReady}
+          mediaKey={`${props.mediaSourceKey ?? ''}:${props.mediaUrl ?? ''}`}
+        />
         <button
           className="secondary-button desktop-cinema-toggle"
           type="button"

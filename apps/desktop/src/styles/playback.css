@@ -10,7 +10,7 @@
 .desktop-playback-status.is-reconnecting > span { background: var(--watch-color-warning); }
 .desktop-cinema-stage { display: grid; min-width: 0; gap: 7px; }
 .desktop-cinema-stage:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 3px; }
-.desktop-cinema-toolbar { display: flex; justify-content: flex-end; }
+.desktop-cinema-toolbar { display: flex; justify-content: flex-end; gap: 8px; }
 .desktop-cinema-toggle { min-height: 31px; padding-inline: 10px; font-size: 9px; }
 .desktop-cinema-error { margin: 0; color: var(--watch-color-error); font-size: 10px; line-height: 1.5; }
 .desktop-playback-player { min-width: 0; overflow: hidden; border: 1px solid #262626; border-radius: var(--watch-radius-medium); background: #050505; }
