@@ -2,6 +2,7 @@ pub(crate) mod blocks;
 pub(crate) mod direct_message_events;
 pub(crate) mod direct_message_search;
 pub(crate) mod direct_message_typing;
+mod direct_message_validation;
 pub(crate) mod direct_messages;
 pub(crate) mod friend_search;
 pub(crate) mod friends;

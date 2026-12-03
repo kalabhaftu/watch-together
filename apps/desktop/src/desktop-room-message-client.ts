@@ -6,6 +6,16 @@ import {
   type RoomMessage,
 } from '../../../packages/contracts/room-messages';
 
+export async function readDesktopRoomMessagePage(
+  roomId: string,
+  request: { cursor: string | null; after: string | null },
+) {
+  const response = await invoke<unknown>('desktop_room_messages', { roomId, ...request });
+  const page = readRoomMessagePageResponse(response, roomId);
+  if (!page) throw new Error('The chat service returned an invalid message page.');
+  return page;
+}
+
 export async function editDesktopRoomMessage(
   roomId: string,
   messageId: string,

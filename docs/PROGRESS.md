@@ -1,6 +1,10 @@
 # Progress
 
-Last updated: 2026-12-03. Canonical project status.
+Last updated: 2026-12-04. Canonical project status.
+
+**Tauri room-history transport boundary:** Room-history paging now uses the existing domain client for native IPC and shared page-response validation; the history hook retains cursor orchestration, recovery, pagination and scroll reconciliation. TypeScript syntax transpilation passed for the client, history hook and composer; no tests were run. Desktop typecheck/native build/runtime remain unverified.
+
+**Tauri direct-message validation boundary:** Shared response validators now live in `social/direct_message_validation.rs`, used by the conversation/message commands and message search; registered command handlers remain in their domain modules. Rust formatting and diff checks passed; no tests were run. Desktop compilation/runtime remain unverified.
 
 **Tauri room-message outbox:** Room sends are saved to account/room-scoped IndexedDB before the composer clears. The queue holds at most 20 messages per room and 100 per account; each API send carries a stable client UUID and expected-account ID for idempotent replay. While the app is online and visible, queued messages retry with exponential backoff for up to eight automatic attempts. Pending messages show their state and expose explicit Retry/Remove actions. Rust formatting, syntax-only transpilation of seven touched desktop TypeScript modules, and diff checks passed; no tests were run. Migration 0026 is generated but unapplied; PostgreSQL/browser behavior and desktop typecheck, native build, and runtime remain unverified.
 

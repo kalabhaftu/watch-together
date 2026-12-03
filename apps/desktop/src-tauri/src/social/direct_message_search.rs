@@ -4,7 +4,7 @@ use reqwest::Method;
 use serde_json::Value;
 use tauri::State;
 
-use super::direct_messages::validate_direct_message;
+use super::direct_message_validation::validate_direct_message;
 use crate::validation::validate_room_id;
 use crate::{current_config, request_json, ApiError, DesktopApiState};
 

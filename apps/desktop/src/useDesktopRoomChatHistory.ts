@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import {
-  readRoomMessagePageResponse,
-  type RoomMessage,
-} from '../../../packages/contracts/room-messages';
-import { refreshDesktopRoomMessageChanges } from './desktop-room-message-client';
+import type { RoomMessage } from '../../../packages/contracts/room-messages';
+import { readDesktopRoomMessagePage, refreshDesktopRoomMessageChanges } from './desktop-room-message-client';
 import { readableRoomMessageError } from './desktop-room-message-utils';
 
 export type { RoomMessage };
@@ -175,12 +171,8 @@ export function useDesktopRoomChatHistory({
       setRefreshing(true);
       setSyncState('loading');
       try {
-        const response = await invoke<unknown>('desktop_room_messages', { roomId, cursor: null, after: null });
-        const page = readRoomMessagePageResponse(response, roomId);
+        const page = await readDesktopRoomMessagePage(roomId, { cursor: null, after: null });
         if (!isCurrent()) return;
-        if (!page) {
-          throw new Error('The chat service returned an invalid message page.');
-        }
         messagesRef.current = mergeMessages([], page.messages);
         setMessages(messagesRef.current);
         latestCursorRef.current = page.latestCursor;
@@ -228,12 +220,8 @@ export function useDesktopRoomChatHistory({
         let added: RoomMessage[] = [];
         let hasMorePages = false;
         for (let pageNumber = 0; pageNumber < MAX_DELTA_PAGES_PER_REFRESH; pageNumber += 1) {
-          const response = await invoke<unknown>('desktop_room_messages', { roomId, cursor: null, after });
-          const page = readRoomMessagePageResponse(response, roomId);
+          const page = await readDesktopRoomMessagePage(roomId, { cursor: null, after });
           if (!isCurrent()) return;
-          if (!page) {
-            throw new Error('The chat service returned an invalid message page.');
-          }
           added = added.concat(page.messages);
           if (page.nextCursor !== null) {
             after = page.nextCursor;
@@ -306,12 +294,8 @@ export function useDesktopRoomChatHistory({
     const element = messageListRef.current;
     const oldHeight = element?.scrollHeight ?? 0;
     try {
-      const response = await invoke<unknown>('desktop_room_messages', { roomId: requestRoomId, cursor, after: null });
-      const page = readRoomMessagePageResponse(response, requestRoomId);
+      const page = await readDesktopRoomMessagePage(requestRoomId, { cursor, after: null });
       if (!isCurrent()) return;
-      if (!page) {
-        throw new Error('The chat service returned an invalid message page.');
-      }
       applyMessages(page.messages, false);
       olderCursorRef.current = page.nextCursor;
       setCanLoadEarlier(page.nextCursor !== null);
