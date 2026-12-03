@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userPresence, users } from '../database/schema.js';
 import {
@@ -40,7 +40,7 @@ export class FriendshipsService {
         .innerJoin(users, eq(users.id, friendships.userTwoId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
         .leftJoin(userPresence, eq(userPresence.userId, users.id))
-        .where(eq(friendships.userOneId, userId)),
+        .where(and(eq(friendships.userOneId, userId), isNull(users.deletedAt))),
       db
         .select({
           id: users.id,
@@ -55,7 +55,7 @@ export class FriendshipsService {
         .innerJoin(users, eq(users.id, friendships.userOneId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
         .leftJoin(userPresence, eq(userPresence.userId, users.id))
-        .where(eq(friendships.userTwoId, userId)),
+        .where(and(eq(friendships.userTwoId, userId), isNull(users.deletedAt))),
       db
         .select({
           id: friendRequests.id,
@@ -65,7 +65,7 @@ export class FriendshipsService {
         .from(friendRequests)
         .innerJoin(users, eq(users.id, friendRequests.requesterId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
-        .where(eq(friendRequests.recipientId, userId))
+        .where(and(eq(friendRequests.recipientId, userId), isNull(users.deletedAt)))
         .orderBy(desc(friendRequests.createdAt), desc(friendRequests.id)),
       db
         .select({
@@ -76,7 +76,7 @@ export class FriendshipsService {
         .from(friendRequests)
         .innerJoin(users, eq(users.id, friendRequests.recipientId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
-        .where(eq(friendRequests.requesterId, userId))
+        .where(and(eq(friendRequests.requesterId, userId), isNull(users.deletedAt)))
         .orderBy(desc(friendRequests.createdAt), desc(friendRequests.id)),
     ]);
 

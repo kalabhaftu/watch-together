@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userBlocks, users } from '../database/schema.js';
@@ -49,7 +49,7 @@ export class FriendRequestsService {
       .select({ id: users.id, username: profiles.username, displayName: profiles.displayName })
       .from(profiles)
       .innerJoin(users, eq(users.id, profiles.userId))
-      .where(eq(profiles.username, username))
+      .where(and(eq(profiles.username, username), isNull(users.deletedAt)))
       .limit(1);
     if (!recipient || recipient.id === requesterId) throw new NotFoundException('That account could not be found.');
 
@@ -57,12 +57,14 @@ export class FriendRequestsService {
     try {
       return await this.database.db.transaction(async (tx) => {
         const lockedUsers = await tx
-          .select({ id: users.id })
+          .select({ id: users.id, deletedAt: users.deletedAt })
           .from(users)
           .where(inArray(users.id, [firstId, secondId]))
           .orderBy(asc(users.id))
           .for('update');
-        if (lockedUsers.length !== 2) throw new NotFoundException('That account could not be found.');
+        if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
+          throw new NotFoundException('That account could not be found.');
+        }
 
         const [first, second] = canonicalPair(requesterId, recipient.id);
         const [existingBlock] = await tx
@@ -151,12 +153,14 @@ export class FriendRequestsService {
     const [firstId, secondId] = canonicalPair(candidate.requesterId, recipientId);
     return this.database.db.transaction(async (tx) => {
       const lockedUsers = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(inArray(users.id, [firstId, secondId]))
         .orderBy(asc(users.id))
         .for('update');
-      if (lockedUsers.length !== 2) throw new NotFoundException('Friend request could not be found.');
+      if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
+        throw new NotFoundException('Friend request could not be found.');
+      }
 
       const [request] = await tx
         .select({ requesterId: friendRequests.requesterId, recipientId: friendRequests.recipientId })
@@ -181,11 +185,11 @@ export class FriendRequestsService {
       const [recipientFriendCount] = await tx
         .select({ count: sql<number>`count(*)::int` })
         .from(friendships)
-        .where(or(eq(friendships.userOneId, recipientId), eq(friendships.userTwoId, recipientId)));
+        .where(activeFriendshipPredicate(recipientId));
       const [requesterFriendCount] = await tx
         .select({ count: sql<number>`count(*)::int` })
         .from(friendships)
-        .where(or(eq(friendships.userOneId, request.requesterId), eq(friendships.userTwoId, request.requesterId)));
+        .where(activeFriendshipPredicate(request.requesterId));
       if (
         (recipientFriendCount?.count ?? 0) >= MAX_FRIENDS_PER_USER ||
         (requesterFriendCount?.count ?? 0) >= MAX_FRIENDS_PER_USER
@@ -257,4 +261,17 @@ export class FriendRequestsService {
     });
   }
 
+}
+
+function activeFriendshipPredicate(userId: string) {
+  return sql`(
+    (${friendships.userOneId} = ${userId} AND EXISTS (
+      SELECT 1 FROM ${users} active_friend
+      WHERE active_friend.id = ${friendships.userTwoId} AND active_friend.deleted_at IS NULL
+    )) OR
+    (${friendships.userTwoId} = ${userId} AND EXISTS (
+      SELECT 1 FROM ${users} active_friend
+      WHERE active_friend.id = ${friendships.userOneId} AND active_friend.deleted_at IS NULL
+    ))
+  )`;
 }

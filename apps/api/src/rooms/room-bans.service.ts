@@ -78,12 +78,12 @@ export class RoomBansService {
       }
 
       const [targetAccount] = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, targetId))
         .for('share')
         .limit(1);
-      if (!targetAccount) throw new NotFoundException('Account not found.');
+      if (!targetAccount || targetAccount.deletedAt) throw new NotFoundException('Account not found.');
 
       const [membership] = await tx
         .select({ role: roomMembers.role })

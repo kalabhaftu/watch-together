@@ -37,10 +37,12 @@ function isPageHidden(): boolean {
 export function useDesktopDirectMessageOutbox({
   accountId,
   conversationId,
+  disabled,
   onMessageCreated,
 }: {
   accountId: string;
   conversationId: string | null;
+  disabled: boolean;
   onMessageCreated(message: DirectMessage): void;
 }) {
   const [items, setItems] = useState<DesktopDirectMessageOutboxItem[]>([]);
@@ -69,7 +71,7 @@ export function useDesktopDirectMessageOutbox({
   }, [accountId, conversationId]);
 
   const flush = useCallback(async () => {
-    if (!conversationId || !accountId || !navigator.onLine || isPageHidden()) return;
+    if (disabled || !conversationId || !accountId || !navigator.onLine || isPageHidden()) return;
     if (flushingRef.current) {
       rerunFlushRef.current = true;
       return;
@@ -152,7 +154,7 @@ export function useDesktopDirectMessageOutbox({
         queueMicrotask(() => { void flushRef.current(); });
       }
     }
-  }, [accountId, conversationId, loadItems]);
+  }, [accountId, conversationId, disabled, loadItems]);
   flushRef.current = flush;
 
   useEffect(() => {
@@ -180,6 +182,7 @@ export function useDesktopDirectMessageOutbox({
   }, [accountId, conversationId, flush, loadItems]);
 
   const enqueue = useCallback(async (content: string) => {
+    if (disabled) throw new Error('This conversation is read-only.');
     if (!conversationId) throw new Error('Choose a conversation before sending a message.');
     if (!isValidDirectMessageContent(content)) throw new Error('Write a valid message before sending.');
     const item = await enqueueDesktopDirectMessage({
@@ -194,9 +197,10 @@ export function useDesktopDirectMessageOutbox({
       setStorageMessage('');
       void flushRef.current();
     }
-  }, [accountId, conversationId]);
+  }, [accountId, conversationId, disabled]);
 
   const retry = useCallback(async (clientMessageId: string) => {
+    if (disabled) return;
     const item = items.find((candidate) => candidate.clientMessageId === clientMessageId);
     if (!item || item.state !== 'failed' || accountIdRef.current !== item.accountId) return;
     const updated: DesktopDirectMessageOutboxItem = {
@@ -213,7 +217,7 @@ export function useDesktopDirectMessageOutbox({
     } catch {
       setStorageMessage('This queued message could not be updated in desktop storage.');
     }
-  }, [items]);
+  }, [disabled, items]);
 
   const remove = useCallback(async (clientMessageId: string) => {
     const item = items.find((candidate) => candidate.clientMessageId === clientMessageId);

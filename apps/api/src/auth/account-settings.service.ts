@@ -1,7 +1,7 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { profiles } from '../database/schema.js';
+import { profiles, users } from '../database/schema.js';
 import { AuthService } from './auth.service.js';
 import type {
   UpdateProfileInput,
@@ -31,10 +31,20 @@ export class AccountSettingsService {
     if (!Object.keys(changes).length) throw new BadRequestException('Provide a username or display name to update.');
 
     try {
-      await this.database.db
-        .update(profiles)
-        .set({ ...changes, updatedAt: new Date() })
-        .where(eq(profiles.userId, currentUser.id));
+      await this.database.db.transaction(async (tx) => {
+        const [account] = await tx
+          .select({ id: users.id, deletedAt: users.deletedAt })
+          .from(users)
+          .where(eq(users.id, currentUser.id))
+          .for('update')
+          .limit(1);
+        if (!account || account.deletedAt) throw new UnauthorizedException('Authentication required.');
+
+        await tx
+          .update(profiles)
+          .set({ ...changes, updatedAt: new Date() })
+          .where(eq(profiles.userId, currentUser.id));
+      });
     } catch (error) {
       if (isUniqueViolation(error, 'profiles_username_lower_unique')) {
         throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable.' });
@@ -69,15 +79,26 @@ export class AccountSettingsService {
   ): Promise<UserSettings> {
     const currentUser = await this.auth.currentUser(sessionToken);
     this.rateLimiter.consume('settings-update', currentUser.id, 20, 60 * 60 * 1_000);
-    const [profile] = await this.database.db
-      .update(profiles)
-      .set({ ...input, updatedAt: new Date() })
-      .where(eq(profiles.userId, currentUser.id))
-      .returning({
-        showPresenceToFriends: profiles.showPresenceToFriends,
-        customStatus: profiles.customStatus,
-        dataSaverMode: profiles.dataSaverMode,
-      });
+    const profile = await this.database.db.transaction(async (tx) => {
+      const [account] = await tx
+        .select({ id: users.id, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.id, currentUser.id))
+        .for('update')
+        .limit(1);
+      if (!account || account.deletedAt) throw new UnauthorizedException('Authentication required.');
+
+      const [updatedProfile] = await tx
+        .update(profiles)
+        .set({ ...input, updatedAt: new Date() })
+        .where(eq(profiles.userId, currentUser.id))
+        .returning({
+          showPresenceToFriends: profiles.showPresenceToFriends,
+          customStatus: profiles.customStatus,
+          dataSaverMode: profiles.dataSaverMode,
+        });
+      return updatedProfile;
+    });
     return {
       showPresenceToFriends: profile?.showPresenceToFriends ?? true,
       customStatus: profile?.customStatus ?? null,

@@ -34,7 +34,7 @@ type DesktopDirectThreadProps = {
   onSend(event: FormEvent<HTMLFormElement>): void;
   onRetryPending(clientMessageId: string): void;
   onRemovePending(clientMessageId: string): void;
-  onBlock(account: DirectMessagePeer): void;
+  onBlock(account: Pick<DirectMessagePeer, 'id' | 'username' | 'displayName'>): void;
 };
 
 export function DesktopDirectThread({
@@ -72,10 +72,17 @@ export function DesktopDirectThread({
       {conversation ? (
         <>
           <header className="desktop-direct-thread-heading">
-            <div><h2>{conversation.peer.displayName}</h2><p>@{conversation.peer.username} · Direct messages are available to mutual friends.</p></div>
-            <button className="quiet-danger-button desktop-thread-block" type="button" onClick={() => onBlock(conversation.peer)} disabled={blockActionId !== null}>
-              {blockActionId === conversation.peer.id ? 'Blocking…' : 'Block account'}
-            </button>
+            <div>
+              <h2>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</h2>
+              {conversation.peer.isDeleted
+                ? <p>This account was deleted. This conversation is read-only.</p>
+                : <p>@{conversation.peer.username} · Direct messages are available to mutual friends.</p>}
+            </div>
+            {!conversation.peer.isDeleted ? (
+              <button className="quiet-danger-button desktop-thread-block" type="button" onClick={() => onBlock(conversation.peer)} disabled={blockActionId !== null}>
+                {blockActionId === conversation.peer.id ? 'Blocking…' : 'Block account'}
+              </button>
+            ) : null}
             <span className={`dm-sync-state${syncing ? ' is-syncing' : ''}`} role="status" aria-live="polite">
               {loadingMessages ? 'Loading' : syncing ? 'Refreshing' : lastUpdated ? `Updated ${formatDirectMessageTime(lastUpdated)}` : 'Waiting'}
             </span>
@@ -99,17 +106,18 @@ export function DesktopDirectThread({
             items={pendingMessages}
             sendingIds={sendingMessageIds}
             storageMessage={outboxMessage}
+            readOnly={conversation.peer.isDeleted}
             onRetry={onRetryPending}
             onRemove={onRemovePending}
           />
           {newMessages ? <button className="text-button desktop-dm-jump" type="button" onClick={onJumpToLatest}>Jump to latest messages</button> : null}
-          {typingUser ? <p className="desktop-dm-typing" role="status" aria-live="polite">{typingUser.displayName} is typing…</p> : null}
+          {typingUser && !conversation.peer.isDeleted ? <p className="desktop-dm-typing" role="status" aria-live="polite">{typingUser.displayName} is typing…</p> : null}
           <form className="desktop-dm-compose" onSubmit={onSend}>
             <label className="sr-only" htmlFor="desktop-direct-message-draft">Message</label>
-            <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} onBlur={onDraftBlur} maxLength={4_000} rows={3} placeholder={`Message @${conversation.peer.username}`} disabled={sending} />
+            <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} onBlur={onDraftBlur} maxLength={4_000} rows={3} placeholder={conversation.peer.isDeleted ? 'This conversation is read-only' : `Message @${conversation.peer.username}`} disabled={sending || conversation.peer.isDeleted} />
             <div className="desktop-dm-compose-footer">
               <span>{Array.from(draft).length}/2,000 · plain text</span>
-              <button className="primary-button" type="submit" disabled={!isValidDraft || sending || loadingMessages}>{sending ? 'Sending…' : 'Send'}</button>
+              <button className="primary-button" type="submit" disabled={!isValidDraft || sending || loadingMessages || conversation.peer.isDeleted}>{sending ? 'Sending…' : 'Send'}</button>
             </div>
           </form>
         </>

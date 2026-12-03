@@ -6,6 +6,7 @@
 @import "./styles/auth-account.css";
 @import "./styles/account-sessions.css";
 @import "./styles/account-export.css";
+@import "./styles/account-deletion.css";
 @import "./styles/rooms-watchlists.css";
 @import "./styles/room-metadata.css";
 @import "./styles/room-access.css";

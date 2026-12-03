@@ -21,6 +21,7 @@ const allowedMethods: Record<string, readonly string[]> = {
   profile: ['PATCH'],
   settings: ['GET', 'PATCH'],
   sessions: ['GET', 'PATCH'],
+  account: ['DELETE'],
 };
 
 export async function GET(request: NextRequest, context: { params: Promise<{ action: string }> }) {
@@ -32,6 +33,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
 }
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ action: string }> }) {
+  return proxy(request, context);
+}
+
+export async function DELETE(request: NextRequest, context: { params: Promise<{ action: string }> }) {
   return proxy(request, context);
 }
 
@@ -70,7 +75,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
   }
   if (
     action === 'me' || action === 'logout' || action === 'profile' ||
-    action === 'settings' || action === 'sessions'
+    action === 'settings' || action === 'sessions' || action === 'account'
   ) {
     const cookie = readAuthSessionCookies(request);
     if (cookie) headers.set('cookie', cookie);

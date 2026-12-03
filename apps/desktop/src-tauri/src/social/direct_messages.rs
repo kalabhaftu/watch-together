@@ -138,7 +138,7 @@ fn validate_conversation(value: &Value) -> Result<(), ApiError> {
         .and_then(Value::as_str)
         .ok_or_else(ApiError::response)?;
     validate_room_id(id).map_err(|_| ApiError::response())?;
-    validate_profile_summary(conversation.get("peer").ok_or_else(ApiError::response)?)?;
+    validate_direct_message_peer(conversation.get("peer").ok_or_else(ApiError::response)?)?;
     if !conversation
         .get("unreadCount")
         .and_then(Value::as_u64)
@@ -153,6 +153,21 @@ fn validate_conversation(value: &Value) -> Result<(), ApiError> {
         validate_last_direct_message(last_message)?;
     }
     Ok(())
+}
+
+fn validate_direct_message_peer(value: &Value) -> Result<(), ApiError> {
+    let peer = value
+        .as_object()
+        .filter(|peer| peer.len() == 4)
+        .ok_or_else(ApiError::response)?;
+    if !peer.get("isDeleted").and_then(Value::as_bool).is_some() {
+        return Err(ApiError::response());
+    }
+    validate_profile_summary(&json!({
+        "id": peer.get("id").cloned().ok_or_else(ApiError::response)?,
+        "username": peer.get("username").cloned().ok_or_else(ApiError::response)?,
+        "displayName": peer.get("displayName").cloned().ok_or_else(ApiError::response)?,
+    }))
 }
 
 fn validate_last_direct_message(value: &Value) -> Result<(), ApiError> {

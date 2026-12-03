@@ -42,11 +42,13 @@ export class PasswordResetService {
     this.rateLimiter.consume('password-reset-request-email', emailKey, 5, 60 * 60 * 1_000);
 
     const [account] = await this.database.db
-      .select({ id: users.id })
+      .select({ id: users.id, deletedAt: users.deletedAt })
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
-    if (!account) return withPublicEmailResponseTiming(startedAt, { message: GENERIC_RESET_MESSAGE });
+    if (!account || account.deletedAt) {
+      return withPublicEmailResponseTiming(startedAt, { message: GENERIC_RESET_MESSAGE });
+    }
 
     const rawToken = createOpaqueToken();
     const tokenHash = hashOpaqueToken(rawToken);
@@ -55,12 +57,12 @@ export class PasswordResetService {
     const active = await this.database.db.transaction(async (tx) => {
       // Reset issuance and consumption both lock the account before its challenge rows.
       const [lockedUser] = await tx
-        .select({ id: users.id, email: users.email })
+        .select({ id: users.id, email: users.email, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, account.id))
         .for('update')
         .limit(1);
-      if (!lockedUser) return false;
+      if (!lockedUser || lockedUser.deletedAt) return false;
 
       await tx
         .update(authChallenges)
@@ -112,12 +114,14 @@ export class PasswordResetService {
     const [target] = await this.database.db
       .select({ userId: authChallenges.userId })
       .from(authChallenges)
+      .innerJoin(users, eq(users.id, authChallenges.userId))
       .where(
         and(
           eq(authChallenges.tokenHash, tokenHash),
           eq(authChallenges.purpose, 'reset_password'),
           isNull(authChallenges.consumedAt),
           gt(authChallenges.expiresAt, now),
+          isNull(users.deletedAt),
         ),
       )
       .limit(1);
@@ -136,12 +140,12 @@ export class PasswordResetService {
     const completed = await this.database.db.transaction(async (tx) => {
       // Lock the user first so reset requests and verification follow one lock order.
       const [lockedUser] = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, target.userId))
         .for('update')
         .limit(1);
-      if (!lockedUser) return false;
+      if (!lockedUser || lockedUser.deletedAt) return false;
 
       const [challenge] = await tx
         .select({ id: authChallenges.id })

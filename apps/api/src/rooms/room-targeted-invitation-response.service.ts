@@ -69,12 +69,14 @@ export class RoomTargetedInvitationResponseService {
       if (!roomRow) throw new NotFoundException('Room invitation not found or expired.');
 
       const lockedUsers = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(inArray(users.id, [candidate.inviterId, inviteeId]))
         .orderBy(asc(users.id))
         .for('update');
-      if (lockedUsers.length !== 2) throw new NotFoundException('Room invitation not found or expired.');
+      if (lockedUsers.length !== 2 || lockedUsers.some((account) => account.deletedAt)) {
+        throw new NotFoundException('Room invitation not found or expired.');
+      }
 
       const [invitation] = await tx
         .select({

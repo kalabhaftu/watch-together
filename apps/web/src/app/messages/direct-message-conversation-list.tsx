@@ -33,10 +33,10 @@ export function DirectMessageConversationList({
                 aria-current={selectedId === conversation.id ? 'true' : undefined}
                 onClick={() => onSelect(conversation.id)}
               >
-                <span className="friend-avatar" aria-hidden="true">{conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
+                <span className="friend-avatar" aria-hidden="true">{conversation.peer.isDeleted ? 'D' : conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
                 <span className="direct-message-conversation-copy">
-                  <strong>{conversation.peer.displayName}</strong>
-                  <span>@{conversation.peer.username}</span>
+                  <strong>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</strong>
+                  {conversation.peer.isDeleted ? <span>Read-only conversation</span> : <span>@{conversation.peer.username}</span>}
                   <span className="direct-message-preview">{directMessagePreview(conversation)}</span>
                 </span>
                 {conversation.unreadCount > 0 ? (

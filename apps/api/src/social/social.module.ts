@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { SocialAccountDeletionService } from './account-deletion-social-cleanup.service.js';
 import { DirectMessagesModule } from './direct-messages.module.js';
 import { FriendRequestsService } from './friend-requests.service.js';
 import { FriendshipsService } from './friendships.service.js';
@@ -13,6 +14,14 @@ import { FriendSearchService } from './friend-search.service.js';
 @Module({
   imports: [AuthModule, DirectMessagesModule],
   controllers: [FriendsController, FriendSearchController, PresenceController, BlocksController],
-  providers: [FriendRequestsService, FriendshipsService, FriendSearchService, PresenceService, BlocksService],
+  providers: [
+    FriendRequestsService,
+    FriendshipsService,
+    FriendSearchService,
+    PresenceService,
+    BlocksService,
+    SocialAccountDeletionService,
+  ],
+  exports: [SocialAccountDeletionService],
 })
 export class SocialModule {}

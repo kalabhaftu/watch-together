@@ -1,4 +1,4 @@
-export type DirectMessagePeer = { id: string; username: string; displayName: string };
+export type DirectMessagePeer = { id: string; username: string; displayName: string; isDeleted: boolean };
 
 export type DirectMessageSummary = {
   id: string;
@@ -113,12 +113,13 @@ function validPreview(value: unknown): value is string {
 }
 
 function readPeer(value: unknown): DirectMessagePeer | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'username', 'displayName'])) return null;
-  const { id, username, displayName } = value;
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'username', 'displayName', 'isDeleted'])) return null;
+  const { id, username, displayName, isDeleted } = value;
   return typeof id === 'string' && UUID_PATTERN.test(id) &&
     typeof username === 'string' && /^[a-z0-9_]{3,24}$/.test(username) &&
-    typeof displayName === 'string' && displayName.length >= 1 && displayName.length <= 50
-    ? { id, username, displayName }
+    typeof displayName === 'string' && displayName.length >= 1 && displayName.length <= 50 &&
+    typeof isDeleted === 'boolean'
+    ? { id, username, displayName, isDeleted }
     : null;
 }
 

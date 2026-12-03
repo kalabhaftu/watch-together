@@ -70,15 +70,20 @@ export function DirectMessageThreadView({
     <section className="direct-message-thread" aria-label={`Conversation with ${conversation.peer.displayName}`}>
       <header className="direct-message-thread-heading">
         <div>
-          <h2>{conversation.peer.displayName}</h2>
-          <p>@{conversation.peer.username} · Private direct messages</p>
+          <h2>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</h2>
+          {conversation.peer.isDeleted
+            ? <p>This account was deleted. This conversation is read-only.</p>
+            : <p>@{conversation.peer.username} · Private direct messages</p>}
         </div>
-        <button className="friend-row-action" type="button" onClick={onBlock} disabled={blocking || queueing} aria-label={`Block @${conversation.peer.username}`}>
-          {blocking ? 'Blocking…' : 'Block'}
-        </button>
+        {!conversation.peer.isDeleted ? (
+          <button className="friend-row-action" type="button" onClick={onBlock} disabled={blocking || queueing} aria-label={`Block @${conversation.peer.username}`}>
+            {blocking ? 'Blocking…' : 'Block'}
+          </button>
+        ) : null}
       </header>
       <DirectMessageHistoryView
         peerId={conversation.peer.id}
+        readOnly={conversation.peer.isDeleted}
         messages={messages}
         olderCursor={olderCursor}
         loading={loading}
@@ -92,20 +97,21 @@ export function DirectMessageThreadView({
         items={pendingMessages}
         sendingIds={pendingMessageIds}
         storageMessage={storageMessage}
+        readOnly={conversation.peer.isDeleted}
         onRetry={onRetryPending}
         onRemove={onRemovePending}
       />
-      <DirectMessageTypingIndicator user={typingUser} />
+      <DirectMessageTypingIndicator user={conversation.peer.isDeleted ? null : typingUser} />
       <DirectMessageComposer
         conversation={conversation}
         draft={draft}
         queueing={queueing}
-        disabled={!canCompose || loading}
+        disabled={!canCompose || loading || conversation.peer.isDeleted}
         onDraftChange={onDraftChange}
         onDraftBlur={onDraftBlur}
         onSubmit={onSubmit}
       />
-      {!canCompose ? (
+      {!canCompose && !conversation.peer.isDeleted ? (
         <p className="field-hint"><Link href={`/login?next=${encodeURIComponent('/messages')}`}>Sign in again</Link> to queue a message.</p>
       ) : null}
       {feedback ? <p className="friend-feedback" role="status" aria-live="polite">{feedback}</p> : null}

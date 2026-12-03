@@ -52,12 +52,12 @@ export class PersonalWatchlistService {
 
     return this.database.db.transaction(async (tx) => {
       const [user] = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, userId))
         .for('update')
         .limit(1);
-      if (!user) throw new NotFoundException('Account not found.');
+      if (!user || user.deletedAt) throw new NotFoundException('Account not found.');
 
       const [count] = await tx
         .select({ count: sql<number>`count(*)::int` })

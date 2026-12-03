@@ -1,0 +1,45 @@
+.account-deletion-panel {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--watch-color-border);
+}
+
+.account-deletion-heading h2 {
+  margin: 0;
+  color: var(--watch-color-error);
+  font-size: 17px;
+}
+
+.account-deletion-description,
+.account-deletion-room-note {
+  margin: 0;
+  color: var(--watch-color-text-secondary);
+  line-height: 1.55;
+}
+
+.account-deletion-history-note {
+  padding: 10px 12px;
+  border-left: 3px solid var(--watch-color-accent);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-secondary);
+  line-height: 1.55;
+}
+
+.account-deletion-history-note strong { color: var(--watch-color-text-primary); }
+.account-deletion-form { display: grid; gap: 12px; }
+.account-deletion-button {
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid color-mix(in srgb, var(--watch-color-error) 65%, transparent);
+  border-radius: var(--watch-radius-small);
+  background: color-mix(in srgb, var(--watch-color-error) 14%, transparent);
+  color: var(--watch-color-error);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.account-deletion-button:hover:not(:disabled) { background: color-mix(in srgb, var(--watch-color-error) 22%, transparent); }
+.account-deletion-button:disabled { cursor: not-allowed; opacity: .55; }

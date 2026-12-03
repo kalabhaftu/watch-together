@@ -30,7 +30,7 @@ export function DirectMessageComposer({
         onBlur={onDraftBlur}
         maxLength={4_000}
         rows={3}
-        placeholder={`Message @${conversation.peer.username}`}
+        placeholder={conversation.peer.isDeleted ? 'This conversation is read-only' : `Message @${conversation.peer.username}`}
         disabled={queueing || disabled}
       />
       <div className="direct-message-compose-footer">

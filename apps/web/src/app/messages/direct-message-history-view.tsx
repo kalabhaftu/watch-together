@@ -6,6 +6,7 @@ import { formatDirectMessageTime } from './direct-message-format';
 
 export function DirectMessageHistoryView({
   peerId,
+  readOnly = false,
   messages,
   olderCursor,
   loading,
@@ -16,6 +17,7 @@ export function DirectMessageHistoryView({
   onRetry,
 }: {
   peerId: string;
+  readOnly?: boolean;
   messages: readonly DirectMessage[];
   olderCursor: string | null;
   loading: boolean;
@@ -34,7 +36,7 @@ export function DirectMessageHistoryView({
       ) : null}
       <ol ref={historyRef} className="direct-message-history" aria-live="polite" aria-busy={loading}>
         {loading ? <li className="direct-message-state">Loading conversation…</li> : null}
-        {!loading && messages.length === 0 ? <li className="direct-message-state">No messages yet. Say hello.</li> : null}
+        {!loading && messages.length === 0 ? <li className="direct-message-state">{readOnly ? 'No messages in this conversation.' : 'No messages yet. Say hello.'}</li> : null}
         {messages.map((entry) => (
           <li className={`direct-message-bubble${entry.sender.userId === peerId ? '' : ' is-mine'}`} key={entry.id}>
             <div className="direct-message-meta">

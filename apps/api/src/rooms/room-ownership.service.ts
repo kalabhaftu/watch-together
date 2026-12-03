@@ -47,12 +47,12 @@ export class RoomOwnershipService {
       // Creation also locks the owner account before counting rooms. This keeps the
       // ownership cap stable across concurrent creates and transfers to this user.
       const [targetAccount] = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, targetId))
         .for('update')
         .limit(1);
-      if (!targetAccount) throw new NotFoundException('Room member not found.');
+      if (!targetAccount || targetAccount.deletedAt) throw new NotFoundException('Room member not found.');
       const [ownedRooms] = await tx
         .select({ value: sql<number>`count(*)::int` })
         .from(rooms)

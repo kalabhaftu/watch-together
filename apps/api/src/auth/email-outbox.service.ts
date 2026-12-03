@@ -134,6 +134,18 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
         .limit(1)
         .for('update', { skipLocked: true });
       if (!candidate) return null;
+      const [activeAccount] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.id, candidate.userId), isNull(users.deletedAt)))
+        .limit(1);
+      if (!activeAccount) {
+        await tx
+          .update(authEmailOutbox)
+          .set({ failedAt: now, claimedAt: null })
+          .where(eq(authEmailOutbox.id, candidate.id));
+        return null;
+      }
       const [claimed] = await tx
         .update(authEmailOutbox)
         .set({ claimedAt: now, attempts: candidate.attempts + 1 })
@@ -166,6 +178,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
     const [challenge] = await this.database.db
       .select({ id: authChallenges.id })
       .from(authChallenges)
+      .innerJoin(users, eq(users.id, authChallenges.userId))
       .where(
         and(
           eq(authChallenges.userId, job.userId),
@@ -173,6 +186,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
           eq(authChallenges.tokenHash, tokenHash),
           isNull(authChallenges.consumedAt),
           gt(authChallenges.expiresAt, now),
+          isNull(users.deletedAt),
         ),
       )
       .limit(1);
@@ -184,7 +198,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
     const [account] = await this.database.db
       .select({ email: users.email })
       .from(users)
-      .where(eq(users.id, job.userId))
+      .where(and(eq(users.id, job.userId), isNull(users.deletedAt)))
       .limit(1);
     if (!account) {
       await this.markFailed(job.id);
@@ -194,6 +208,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
     const path = job.purpose === 'verify_email' ? '/verify' : '/reset-password';
     const link = new URL(path, delivery.webUrl);
     link.hash = `token=${token}`;
+    // The account and challenge are rechecked immediately before delivery, but a provider request already in flight cannot be recalled.
     const sent = job.purpose === 'verify_email'
       ? await this.emailDelivery.sendVerificationEmail(account.email, link, delivery)
       : await this.emailDelivery.sendPasswordResetEmail(account.email, link, delivery);

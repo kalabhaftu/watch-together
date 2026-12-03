@@ -85,6 +85,14 @@ export class RoomInvitationsService {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'Unlock the room before creating invitations.' });
       }
 
+      const [creator] = await tx
+        .select({ id: users.id, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!creator || creator.deletedAt) throw new NotFoundException('Account not found.');
+
       const now = new Date();
       this.consumeInviteCreation(userId, now.getTime());
       const expiresAt = new Date(now.getTime() + expiresInMinutes * 60_000);
@@ -189,6 +197,17 @@ export class RoomInvitationsService {
       if (!room) throw new NotFoundException('Invite not found or expired.');
       await assertRoomJoinNotBanned(tx, candidate.roomId, userId);
 
+      // Lock the account before the invitation row. Account deletion also locks the
+      // account before deleting invite rows, so redemption cannot hold the invite
+      // while waiting on the account lock.
+      const [joiningUser] = await tx
+        .select({ id: users.id, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!joiningUser || joiningUser.deletedAt) throw new NotFoundException('Account not found.');
+
       const [invite] = await tx
         .select({
           id: roomInvites.id,
@@ -227,15 +246,6 @@ export class RoomInvitationsService {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
       }
       this.passwords.assertPasswordUnchanged(room.passwordHash, passwordProof);
-
-      // Room→invite→user lock order serializes this quota without reversing room/invite locks.
-      const [joiningUser] = await tx
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.id, userId))
-        .for('update')
-        .limit(1);
-      if (!joiningUser) throw new NotFoundException('Account not found.');
 
       const [membershipCount] = await tx
         .select({ value: sql<number>`count(*)::int` })

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, gte, isNotNull, isNull, lte, lt, or } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { notificationPushOutbox, notificationPushSubscriptions } from '../database/schema.js';
+import { notificationPushOutbox, notificationPushSubscriptions, users } from '../database/schema.js';
 import { NotificationPushConfigService } from './notification-push-config.js';
 import { NotificationPushSenderService } from './notification-push-sender.service.js';
 
@@ -138,6 +138,18 @@ export class NotificationPushDeliveryService implements OnModuleInit, OnApplicat
         .limit(1)
         .for('update', { skipLocked: true });
       if (!candidate) return null;
+      const [activeAccount] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.id, candidate.userId), isNull(users.deletedAt)))
+        .limit(1);
+      if (!activeAccount) {
+        await tx
+          .update(notificationPushOutbox)
+          .set({ failedAt: now, claimedAt: null })
+          .where(eq(notificationPushOutbox.id, candidate.id));
+        return null;
+      }
       const [claimed] = await tx
         .update(notificationPushOutbox)
         .set({ claimedAt: now, attempts: candidate.attempts + 1 })

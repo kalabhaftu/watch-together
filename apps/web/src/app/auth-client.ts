@@ -26,6 +26,7 @@ export type AuthAction =
   | 'profile'
   | 'settings'
   | 'sessions'
+  | 'account'
   | 'me';
 
 export class AuthRequestError extends Error {
@@ -40,7 +41,7 @@ export class AuthRequestError extends Error {
 
 export async function authRequest(
   action: AuthAction,
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   body?: Record<string, string | boolean | null>,
 ): Promise<unknown> {
   let response: Response;

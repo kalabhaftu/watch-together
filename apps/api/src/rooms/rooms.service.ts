@@ -62,12 +62,12 @@ export class RoomsService {
     }
     return this.database.db.transaction(async (tx) => {
       const [owner] = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, userId))
         .for('update')
         .limit(1);
-      if (!owner) throw new NotFoundException('Account not found.');
+      if (!owner || owner.deletedAt) throw new NotFoundException('Account not found.');
 
       const [memberships] = await tx
         .select({ value: sql<number>`count(*)::int` })

@@ -1,13 +1,15 @@
-import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../packages/contracts/direct-messages';
 import { readableDirectMessageError } from './desktop-direct-message-utils';
 
 export function useDesktopMessageSend({
   selectedId,
+  disabled,
   enqueue,
   setThreadFeedback,
 }: {
   selectedId: string | null;
+  disabled: boolean;
   enqueue(content: string): Promise<void>;
   setThreadFeedback(message: string): void;
 }) {
@@ -16,14 +18,18 @@ export function useDesktopMessageSend({
   const selectedIdRef = useRef<string | null>(null);
   selectedIdRef.current = selectedId;
 
+  useEffect(() => {
+    if (disabled) setDraft('');
+  }, [disabled]);
+
   const clearDraft = useCallback(() => setDraft(''), []);
-  const isValidDraft = draft.trim().length > 0 && Array.from(draft).length <= MAX_DIRECT_MESSAGE_LENGTH && !draft.includes('\0');
+  const isValidDraft = !disabled && draft.trim().length > 0 && Array.from(draft).length <= MAX_DIRECT_MESSAGE_LENGTH && !draft.includes('\0');
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const conversationId = selectedId;
     const content = draft.trim();
-    if (!conversationId || !content || Array.from(content).length > MAX_DIRECT_MESSAGE_LENGTH || content.includes('\0') || sending) return;
+    if (disabled || !conversationId || !content || Array.from(content).length > MAX_DIRECT_MESSAGE_LENGTH || content.includes('\0') || sending) return;
     setSending(true);
     setThreadFeedback('');
     try {

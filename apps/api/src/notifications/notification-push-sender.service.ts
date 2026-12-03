@@ -5,6 +5,7 @@ import { DatabaseService } from '../database/database.service.js';
 import {
   notificationPushOutbox,
   notificationPushSubscriptions,
+  users,
   userNotificationPreferences,
   userNotifications,
 } from '../database/schema.js';
@@ -34,6 +35,13 @@ export class NotificationPushSenderService {
 
   async deliver(job: NotificationPushDeliveryJob): Promise<NotificationPushDeliveryResult> {
     const now = new Date();
+    const [activeAccount] = await this.database.db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, job.userId), isNull(users.deletedAt)))
+      .limit(1);
+    if (!activeAccount) return { retry: false, lastStatusCode: null };
+
     await this.database.db
       .delete(notificationPushSubscriptions)
       .where(and(
@@ -59,10 +67,18 @@ export class NotificationPushSenderService {
     }
 
     const subscriptions = await this.database.db
-      .select()
+      .select({
+        id: notificationPushSubscriptions.id,
+        endpoint: notificationPushSubscriptions.endpoint,
+        p256dh: notificationPushSubscriptions.p256dh,
+        authSecret: notificationPushSubscriptions.authSecret,
+        expirationTime: notificationPushSubscriptions.expirationTime,
+      })
       .from(notificationPushSubscriptions)
+      .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
       .where(and(
         eq(notificationPushSubscriptions.userId, job.userId),
+        isNull(users.deletedAt),
         or(isNull(notificationPushSubscriptions.expirationTime), gt(notificationPushSubscriptions.expirationTime, now)),
       ));
     if (subscriptions.length === 0) return { retry: false, lastStatusCode: null };
@@ -75,6 +91,7 @@ export class NotificationPushSenderService {
         continue;
       }
       try {
+        // Deleted accounts and subscriptions are rechecked before delivery; a push already in flight cannot be recalled.
         const result = await sendNotification(
           {
             endpoint: subscription.endpoint,

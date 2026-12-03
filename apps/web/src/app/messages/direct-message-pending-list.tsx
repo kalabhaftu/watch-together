@@ -11,12 +11,14 @@ export function DirectMessagePendingList({
   items,
   sendingIds,
   storageMessage,
+  readOnly = false,
   onRetry,
   onRemove,
 }: {
   items: readonly DirectMessageOutboxItem[];
   sendingIds: ReadonlySet<string>;
   storageMessage: string;
+  readOnly?: boolean;
   onRetry(clientMessageId: string): void | Promise<void>;
   onRemove(clientMessageId: string): void | Promise<void>;
 }) {
@@ -24,7 +26,7 @@ export function DirectMessagePendingList({
   return (
     <section className="chat-pending direct-message-pending" aria-label="Pending direct messages">
       <h4>Pending messages ({items.length})</h4>
-      <p className="field-hint">Stored only in this browser until the server confirms delivery.</p>
+      <p className="field-hint">{readOnly ? 'These messages remain stored in this browser and will not be sent to a deleted account.' : 'Stored only in this browser until the server confirms delivery.'}</p>
       {storageMessage ? <p role="status">{storageMessage}</p> : null}
       {items.length ? (
         <ol className="chat-pending-list">
@@ -32,7 +34,9 @@ export function DirectMessagePendingList({
             <li key={item.clientMessageId}>
               <p>{item.content}</p>
               <div className="chat-pending-status" role="status">
-                {sendingIds.has(item.clientMessageId)
+                {readOnly
+                  ? 'Not sent · this conversation is read-only'
+                  : sendingIds.has(item.clientMessageId)
                   ? 'Sending…'
                   : item.state === 'failed'
                     ? `Needs attention${item.lastError ? ` · ${item.lastError}` : ''}`
@@ -43,7 +47,7 @@ export function DirectMessagePendingList({
                         : 'Waiting to send'}
               </div>
               <div className="chat-pending-actions">
-                {item.state === 'failed' && !sendingIds.has(item.clientMessageId) ? (
+                {!readOnly && item.state === 'failed' && !sendingIds.has(item.clientMessageId) ? (
                   <button className="text-button" type="button" onClick={() => void onRetry(item.clientMessageId)}>Retry</button>
                 ) : null}
                 {!sendingIds.has(item.clientMessageId) ? (

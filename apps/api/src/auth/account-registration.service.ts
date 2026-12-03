@@ -55,12 +55,15 @@ export class AccountRegistrationService {
     }
 
     const [existing] = await this.database.db
-      .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
+      .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
 
     if (existing) {
+      if (existing.deletedAt) {
+        return withPublicEmailResponseTiming(startedAt, { message: GENERIC_REGISTRATION_MESSAGE });
+      }
       if (!existing.emailVerifiedAt) {
         const verification = await this.issueVerification(existing.id, delivery);
         return withPublicEmailResponseTiming(startedAt, verification?.verificationUrl
@@ -109,12 +112,12 @@ export class AccountRegistrationService {
     this.rateLimiter.consume('resend-cooldown', emailKey, 1, 60 * 1_000);
     this.rateLimiter.consume('resend-email', emailKey, 5, 60 * 60 * 1_000);
     const [existing] = await this.database.db
-      .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
+      .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
 
-    if (!existing || existing.emailVerifiedAt) {
+    if (!existing || existing.deletedAt || existing.emailVerifiedAt) {
       return withPublicEmailResponseTiming(startedAt, { message: GENERIC_REGISTRATION_MESSAGE });
     }
 
@@ -155,13 +158,13 @@ export class AccountRegistrationService {
     const result = await this.database.db.transaction(async (tx) => {
       // All challenge mutations lock the owner first, avoiding a resend/verify lock-order deadlock.
       const [lockedUser] = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, target.userId))
         .for('update')
         .limit(1);
 
-      if (!lockedUser) return null;
+      if (!lockedUser || lockedUser.deletedAt) return null;
 
       const verifiedAt = new Date();
       const [challenge] = await tx
@@ -218,12 +221,12 @@ export class AccountRegistrationService {
 
     const active = await this.database.db.transaction(async (tx) => {
       const [lockedUser] = await tx
-        .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
+        .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, userId))
         .for('update')
         .limit(1);
-      if (!lockedUser || lockedUser.emailVerifiedAt) return false;
+      if (!lockedUser || lockedUser.deletedAt || lockedUser.emailVerifiedAt) return false;
 
       await tx
         .update(authChallenges)

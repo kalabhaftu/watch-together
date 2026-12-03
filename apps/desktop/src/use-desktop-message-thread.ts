@@ -10,6 +10,7 @@ export function useDesktopMessageThread({
   state,
   accountId,
   selectedId,
+  peerDeleted,
   setConversations,
   markConversationRead,
   threadFeedback,
@@ -18,6 +19,7 @@ export function useDesktopMessageThread({
   state: DesktopMessageWorkspaceState;
   accountId: string;
   selectedId: string | null;
+  peerDeleted: boolean;
   setConversations(action: SetStateAction<DirectMessageSummary[]>): void;
   markConversationRead(conversationId: string): void;
   threadFeedback: string;
@@ -32,6 +34,7 @@ export function useDesktopMessageThread({
   const outbox = useDesktopDirectMessageOutbox({
     accountId,
     conversationId: selectedId,
+    disabled: peerDeleted,
     onMessageCreated: (message: DirectMessage) => {
       history.addSentMessage(message);
       setThreadFeedback('');
@@ -54,12 +57,13 @@ export function useDesktopMessageThread({
   });
   const composer = useDesktopMessageSend({
     selectedId,
+    disabled: peerDeleted,
     enqueue: outbox.enqueue,
     setThreadFeedback,
   });
   const typing = useDesktopDirectMessageTyping({
     conversationId: selectedId,
-    disabled: state !== 'ready' || !selectedId || history.loadingMessages,
+    disabled: state !== 'ready' || !selectedId || history.loadingMessages || peerDeleted,
   });
   function handleDraftChange(value: string) {
     composer.setDraft(value);

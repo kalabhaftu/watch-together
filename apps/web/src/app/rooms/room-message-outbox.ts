@@ -174,3 +174,17 @@ export async function removeRoomOutboxItem(clientMessageId: string): Promise<voi
   transaction.objectStore(STORE_NAME).delete(clientMessageId);
   await transactionDone(transaction);
 }
+
+export async function clearRoomOutboxForAccount(accountId: string): Promise<void> {
+  const database = await openDatabase();
+  const transaction = database.transaction(STORE_NAME, 'readwrite');
+  const request = transaction.objectStore(STORE_NAME).index('accountId')
+    .openCursor(IDBKeyRange.only(accountId.toLowerCase()));
+  request.onsuccess = () => {
+    const cursor = request.result;
+    if (!cursor) return;
+    cursor.delete();
+    cursor.continue();
+  };
+  await transactionDone(transaction);
+}

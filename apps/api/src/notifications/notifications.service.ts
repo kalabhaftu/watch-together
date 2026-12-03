@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -141,10 +141,20 @@ export class NotificationsService {
     if (changes.roomMentions !== undefined) updateValues.roomMentionsEnabled = changes.roomMentions;
     if (changes.roomInvitations !== undefined) updateValues.roomInvitationsEnabled = changes.roomInvitations;
 
-    await this.database.db
-      .insert(userNotificationPreferences)
-      .values(initialValues)
-      .onConflictDoUpdate({ target: userNotificationPreferences.userId, set: updateValues });
+    await this.database.db.transaction(async (tx) => {
+      const [account] = await tx
+        .select({ id: users.id, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!account || account.deletedAt) throw new UnauthorizedException('Authentication required.');
+
+      await tx
+        .insert(userNotificationPreferences)
+        .values(initialValues)
+        .onConflictDoUpdate({ target: userNotificationPreferences.userId, set: updateValues });
+    });
     return this.preferences(userId);
   }
 

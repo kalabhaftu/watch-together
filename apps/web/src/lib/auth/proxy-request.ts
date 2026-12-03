@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { readAccountSessionMutation } from '../../../../../packages/contracts/account-sessions';
+import { readAccountDeletionRequest } from '../../../../../packages/contracts/account-deletion';
 
 export const AUTH_SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
 const MAX_REQUEST_BYTES = 16 * 1024;
@@ -33,7 +34,7 @@ export async function readAuthProxyRequestBody(
   request: NextRequest,
   action: string,
 ): Promise<string | undefined> {
-  if (request.method !== 'POST' && request.method !== 'PATCH') return undefined;
+  if (request.method !== 'POST' && request.method !== 'PATCH' && request.method !== 'DELETE') return undefined;
   const emptyLogout = action === 'logout' && request.body === null;
   if (emptyLogout) return undefined;
 
@@ -57,10 +58,23 @@ export async function readAuthProxyRequestBody(
 
   if (action === 'settings') validateSettingsBody(body);
   if (action === 'sessions') validateAccountSessionsMutationBody(body);
+  if (action === 'account') validateAccountDeletionBody(body);
   if (action === 'request-password-reset' || action === 'reset-password') {
     validatePasswordResetBody(body, action);
   }
   return body;
+}
+
+function validateAccountDeletionBody(body: string): void {
+  let submitted: unknown;
+  try {
+    submitted = JSON.parse(body);
+  } catch {
+    throw new AuthProxyRequestError('Send valid JSON.', 400);
+  }
+  if (!readAccountDeletionRequest(submitted)) {
+    throw new AuthProxyRequestError('Enter your current password and type DELETE to confirm.', 400);
+  }
 }
 
 function validateAccountSessionsMutationBody(body: string): void {

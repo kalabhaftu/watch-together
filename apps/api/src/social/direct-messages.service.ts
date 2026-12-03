@@ -13,6 +13,7 @@ import {
 } from '../database/schema.js';
 
 const peerProfiles = alias(profiles, 'direct_message_peer_profiles');
+const peerUsers = alias(users, 'direct_message_peer_users');
 const unreadMessages = alias(directMessages, 'direct_message_unread_messages');
 const unreadReadPosition = alias(directMessageReadPositions, 'direct_message_unread_read_position');
 
@@ -35,7 +36,7 @@ function mutualFriendJoin() {
 
 function mapConversation(row: {
   id: string;
-  peer: { id: string; username: string; displayName: string };
+  peer: { id: string; username: string; displayName: string; isDeleted: boolean };
   lastMessageId: string | null;
   lastMessageSenderId: string | null;
   lastMessageContent: string | null;
@@ -76,6 +77,7 @@ async function conversationSummaryWith(query: ConversationQuery, conversationId:
         id: peerProfiles.userId,
         username: peerProfiles.username,
         displayName: peerProfiles.displayName,
+        isDeleted: sql<boolean>`${peerUsers.deletedAt} IS NOT NULL`,
       },
       lastMessageId: directMessages.id,
       lastMessageSenderId: directMessages.senderId,
@@ -87,6 +89,7 @@ async function conversationSummaryWith(query: ConversationQuery, conversationId:
     .from(directConversations)
     .innerJoin(friendships, mutualFriendJoin())
     .innerJoin(peerProfiles, eq(peerProfiles.userId, peerUserIdExpression(userId)))
+    .innerJoin(peerUsers, eq(peerUsers.id, peerUserIdExpression(userId)))
     .leftJoin(
       directMessages,
       and(
@@ -118,6 +121,7 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
         id: peerProfiles.userId,
         username: peerProfiles.username,
         displayName: peerProfiles.displayName,
+        isDeleted: sql<boolean>`${peerUsers.deletedAt} IS NOT NULL`,
       },
       lastMessageId: directMessages.id,
       lastMessageSenderId: directMessages.senderId,
@@ -130,6 +134,7 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
     .from(directConversations)
     .innerJoin(friendships, mutualFriendJoin())
     .innerJoin(peerProfiles, eq(peerProfiles.userId, peerUserIdExpression(userId)))
+    .innerJoin(peerUsers, eq(peerUsers.id, peerUserIdExpression(userId)))
     .leftJoin(
       directMessages,
       and(
@@ -183,12 +188,15 @@ export class DirectMessagesService {
         .where(or(eq(directConversations.userOneId, userId), eq(directConversations.userTwoId, userId)));
       const userIds = [...new Set([userId, ...currentPeers.map(({ peerId }) => peerId)])].sort();
       const lockedUsers = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(inArray(users.id, userIds))
         .orderBy(asc(users.id))
         .for('share');
       if (lockedUsers.length !== userIds.length) throw new NotFoundException('Conversation not found.');
+      if (lockedUsers.some((user) => user.id === userId && user.deletedAt !== null)) {
+        throw new NotFoundException('Conversation not found.');
+      }
       return { conversations: await conversationListWith(tx, userId) };
     });
   }
@@ -198,12 +206,14 @@ export class DirectMessagesService {
     const [userOneId, userTwoId] = canonicalPair(userId, peerId);
     return this.database.db.transaction(async (tx) => {
       const lockedUsers = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(inArray(users.id, [userOneId, userTwoId]))
         .orderBy(asc(users.id))
         .for('update');
-      if (lockedUsers.length !== 2) throw new NotFoundException('Account not found.');
+      if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
+        throw new NotFoundException('Account not found.');
+      }
 
       const [friendship] = await tx
         .select({ userOneId: friendships.userOneId })

@@ -82,12 +82,14 @@ export class RoomTargetedInvitationsService {
       }
 
       const lockedUsers = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(inArray(users.id, [inviterId, input.recipientId]))
         .orderBy(asc(users.id))
         .for('update');
-      if (lockedUsers.length !== 2) throw new NotFoundException('Friend not available.');
+      if (lockedUsers.length !== 2 || lockedUsers.some((account) => account.deletedAt)) {
+        throw new NotFoundException('Friend not available.');
+      }
 
       const [ban] = await tx
         .select({ userId: roomBans.userId })

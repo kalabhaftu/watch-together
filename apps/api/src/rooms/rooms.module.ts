@@ -44,6 +44,7 @@ import { RoomsService } from './rooms.service.js';
 import { RoomLiveKitModule } from './room-livekit.module.js';
 import { WatchlistController } from './watchlist.controller.js';
 import { WatchlistService } from './watchlist.service.js';
+import { RoomAccountDeletionService } from './account-deletion-room-cleanup.service.js';
 
 @Module({
   imports: [AuthModule, RoomLiveKitModule],
@@ -92,7 +93,9 @@ import { WatchlistService } from './watchlist.service.js';
     PlaybackService,
     RoomQueueService,
     RoomEventHub,
+    RoomAccountDeletionService,
     WatchlistService,
   ],
+  exports: [RoomEventHub, RoomAccountDeletionService],
 })
 export class RoomsModule {}

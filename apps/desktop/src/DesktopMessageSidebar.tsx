@@ -81,10 +81,10 @@ export function DesktopMessageSidebar({
                   aria-current={selectedId === conversation.id ? 'page' : undefined}
                   onClick={() => onSelectConversation(conversation.id)}
                 >
-                  <span className="avatar" aria-hidden="true">{conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
+                  <span className="avatar" aria-hidden="true">{conversation.peer.isDeleted ? 'D' : conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
                   <span className="desktop-conversation-copy">
-                    <strong>{conversation.peer.displayName}</strong>
-                    <span>@{conversation.peer.username}</span>
+                    <strong>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</strong>
+                    {conversation.peer.isDeleted ? <span>Read-only conversation</span> : <span>@{conversation.peer.username}</span>}
                     {statusText ? <span className="desktop-conversation-status">{statusText}</span> : null}
                     <span className="desktop-conversation-preview">{conversation.lastMessage?.content ?? 'No messages yet'}</span>
                   </span>

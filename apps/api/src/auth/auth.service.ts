@@ -45,7 +45,12 @@ export class AuthService {
     validatePassword(input.password);
 
     const [account] = await this.database.db
-      .select({ id: users.id, passwordHash: users.passwordHash, emailVerifiedAt: users.emailVerifiedAt })
+      .select({
+        id: users.id,
+        passwordHash: users.passwordHash,
+        emailVerifiedAt: users.emailVerifiedAt,
+        deletedAt: users.deletedAt,
+      })
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
@@ -58,7 +63,7 @@ export class AuthService {
       throw error;
     });
 
-    if (!account || !passwordMatches || !account.emailVerifiedAt) {
+    if (!account || !passwordMatches || !account.emailVerifiedAt || account.deletedAt) {
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
@@ -69,7 +74,11 @@ export class AuthService {
       // Serialize session creation with password changes so an in-flight login cannot
       // create a valid session using a password that a concurrent reset just replaced.
       const [lockedAccount] = await tx
-        .select({ passwordHash: users.passwordHash, emailVerifiedAt: users.emailVerifiedAt })
+        .select({
+          passwordHash: users.passwordHash,
+          emailVerifiedAt: users.emailVerifiedAt,
+          deletedAt: users.deletedAt,
+        })
         .from(users)
         .where(eq(users.id, account.id))
         .for('update')
@@ -77,7 +86,8 @@ export class AuthService {
       if (
         !lockedAccount ||
         lockedAccount.passwordHash !== account.passwordHash ||
-        !lockedAccount.emailVerifiedAt
+        !lockedAccount.emailVerifiedAt ||
+        lockedAccount.deletedAt
       ) return null;
       await tx.insert(sessions).values({ userId: account.id, tokenHash: sessionHash, expiresAt });
       return getPublicUserWith(tx, account.id);
@@ -122,6 +132,7 @@ export class AuthService {
           isNull(sessions.revokedAt),
           gt(sessions.expiresAt, new Date()),
           sql`${users.emailVerifiedAt} IS NOT NULL`,
+          isNull(users.deletedAt),
         ),
       )
       .limit(1);

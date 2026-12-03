@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { and, eq, lte, sql } from 'drizzle-orm';
 import type { NotificationPushSubscription } from '../../../../packages/contracts/notification-push.js';
@@ -43,7 +43,13 @@ export class NotificationPushSubscriptionsService {
     }
 
     await this.database.db.transaction(async (tx) => {
-      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+      const [account] = await tx
+        .select({ id: users.id, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!account || account.deletedAt) throw new NotFoundException('Account not found.');
       await tx
         .delete(notificationPushSubscriptions)
         .where(and(
@@ -101,7 +107,13 @@ export class NotificationPushSubscriptionsService {
   async remove(userId: string, endpoint: string): Promise<{ removed: true }> {
     this.rateLimiter.consume('notification-push-remove', userId, 30, 60 * 60_000);
     await this.database.db.transaction(async (tx) => {
-      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+      const [account] = await tx
+        .select({ id: users.id, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!account || account.deletedAt) throw new NotFoundException('Account not found.');
       await tx
         .delete(notificationPushSubscriptions)
         .where(and(

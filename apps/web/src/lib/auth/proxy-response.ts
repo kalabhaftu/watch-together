@@ -51,6 +51,16 @@ export async function normalizeAuthUpstreamResponse(
         message: 'If the address can be used, an email with next steps will arrive shortly.',
       }, 202);
     }
+    if (action === 'account' && upstream.status === 401) {
+      const message = typeof payload === 'object' && payload !== null && 'message' in payload &&
+        payload.message === 'The current password is incorrect.'
+        ? 'The current password is incorrect.'
+        : 'Your sign-in expired.';
+      return authProxyJson({ message }, 401);
+    }
+    if (action === 'account' && upstream.status === 409) {
+      return authProxyJson(accountDeletionConflict(payload), 409);
+    }
     return genericFailure(upstream.status, action, upstream.headers.get('retry-after'));
   }
 
@@ -100,6 +110,31 @@ export async function normalizeAuthUpstreamResponse(
   const response = authProxyJson({ user }, upstream.status);
   appendCookies(upstream, response);
   return response;
+}
+
+function accountDeletionConflict(value: unknown): {
+  code: 'ROOMS_REQUIRE_TRANSFER' | 'ROOM_ACTIVITY_CHANGED';
+  message: string;
+  roomCount?: number;
+} {
+  if (
+    typeof value !== 'object' || value === null ||
+    !('code' in value) || value.code !== 'ROOMS_REQUIRE_TRANSFER'
+  ) {
+    return {
+      code: 'ROOM_ACTIVITY_CHANGED',
+      message: 'Room membership changed during deletion. Retry after room activity settles.',
+    };
+  }
+  const roomCount = typeof value === 'object' && value !== null && 'roomCount' in value &&
+    Number.isSafeInteger(value.roomCount) && Number(value.roomCount) > 0
+    ? Number(value.roomCount)
+    : undefined;
+  return {
+    code: 'ROOMS_REQUIRE_TRANSFER',
+    message: 'Transfer ownership of every room before deleting this account.',
+    ...(roomCount === undefined ? {} : { roomCount }),
+  };
 }
 
 function publicUser(value: unknown): PublicUser | null {

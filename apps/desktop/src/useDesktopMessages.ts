@@ -13,6 +13,7 @@ export function useDesktopMessages(accountId: string) {
     state: workspace.state,
     accountId,
     selectedId: workspace.selectedId,
+    peerDeleted: workspace.selectedConversation?.peer.isDeleted ?? false,
     setConversations: workspace.setConversations,
     markConversationRead: workspace.markConversationRead,
     threadFeedback,

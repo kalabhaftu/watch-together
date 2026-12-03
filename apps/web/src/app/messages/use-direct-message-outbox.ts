@@ -37,10 +37,12 @@ function isRetryable(error: unknown): error is DirectMessagesError {
 
 export function useDirectMessageOutbox({
   conversationId,
+  disabled,
   onMessageCreated,
   refreshConversations,
 }: {
   conversationId: string | null;
+  disabled: boolean;
   onMessageCreated(message: DirectMessage): void;
   refreshConversations(): Promise<boolean>;
 }) {
@@ -110,7 +112,7 @@ export function useDirectMessageOutbox({
   }, [conversationId, loadItems]);
 
   const flush = useCallback(async () => {
-    if (!activeRef.current || !conversationId || !navigator.onLine || pageIsHidden()) return;
+    if (disabled || !activeRef.current || !conversationId || !navigator.onLine || pageIsHidden()) return;
     if (flushingRef.current) {
       rerunFlushRef.current = true;
       return;
@@ -193,13 +195,19 @@ export function useDirectMessageOutbox({
         queueMicrotask(() => { void flushRef.current(); });
       }
     }
-  }, [conversationId, loadItems, verifyAccount]);
+  }, [conversationId, disabled, loadItems, verifyAccount]);
   flushRef.current = flush;
 
   useEffect(() => {
     activeRef.current = true;
     setItems([]);
-    const start = () => { void flush(); };
+    const start = () => {
+      if (disabled) {
+        void verifyAccount().then((accountId) => accountId ? loadItems(accountId) : undefined);
+      } else {
+        void flush();
+      }
+    };
     const onVisibilityChange = () => { if (document.visibilityState === 'visible') start(); };
     window.addEventListener('online', start);
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -210,9 +218,10 @@ export function useDirectMessageOutbox({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [flush]);
+  }, [disabled, flush, loadItems, verifyAccount]);
 
   const enqueue = useCallback(async (content: string) => {
+    if (disabled) throw new Error('This conversation is read-only.');
     if (!conversationId) throw new Error('Choose a conversation before sending a message.');
     let accountId = accountIdRef.current;
     if (navigator.onLine || !accountId) accountId = await verifyAccount();
@@ -228,9 +237,10 @@ export function useDirectMessageOutbox({
       setItems((current) => [...current, item].sort((left, right) => left.createdAt.localeCompare(right.createdAt)));
     }
     void flush();
-  }, [conversationId, flush, verifyAccount]);
+  }, [conversationId, disabled, flush, verifyAccount]);
 
   const retry = useCallback(async (clientMessageId: string) => {
+    if (disabled) return;
     const item = items.find((candidate) => candidate.clientMessageId === clientMessageId);
     if (!item || item.state !== 'failed' || accountIdRef.current !== item.accountId) return;
     const updated: DirectMessageOutboxItem = { ...item, attemptCount: 0, nextAttemptAt: 0, state: 'queued', lastError: null };
@@ -241,7 +251,7 @@ export function useDirectMessageOutbox({
     } catch {
       setMessage('This queued message could not be updated in browser storage.');
     }
-  }, [flush, items]);
+  }, [disabled, flush, items]);
 
   const remove = useCallback(async (clientMessageId: string) => {
     const item = items.find((candidate) => candidate.clientMessageId === clientMessageId);

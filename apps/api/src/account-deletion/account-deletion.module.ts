@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
+import { RoomLiveKitModule } from '../rooms/room-livekit.module.js';
+import { RoomsModule } from '../rooms/rooms.module.js';
+import { SocialModule } from '../social/social.module.js';
+import { AccountDeletionController } from './account-deletion.controller.js';
+import { AccountDeletionIdentityService } from './account-deletion-identity.service.js';
+import { AccountDeletionNotificationDataService } from './account-deletion-notification-data.service.js';
+import { AccountDeletionPersonalDataService } from './account-deletion-personal-data.service.js';
+import { AccountDeletionService } from './account-deletion.service.js';
+
+@Module({
+  imports: [AuthModule, RoomsModule, SocialModule, RoomLiveKitModule],
+  controllers: [AccountDeletionController],
+  providers: [
+    AccountDeletionService,
+    AccountDeletionIdentityService,
+    AccountDeletionPersonalDataService,
+    AccountDeletionNotificationDataService,
+  ],
+})
+export class AccountDeletionModule {}

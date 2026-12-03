@@ -1,0 +1,33 @@
+import { Injectable } from '@nestjs/common';
+import { and, eq, inArray, or } from 'drizzle-orm';
+import type { AccountDeletionTransaction } from '../account-deletion/account-deletion.types.js';
+import { directMessageReadPositions, friendRequests, userNotifications, userPresence } from '../database/schema.js';
+
+@Injectable()
+export class SocialAccountDeletionService {
+  async removeAccountData(userId: string, tx: AccountDeletionTransaction): Promise<void> {
+    const removedRequests = await tx
+      .delete(friendRequests)
+      .where(or(eq(friendRequests.requesterId, userId), eq(friendRequests.recipientId, userId)))
+      .returning({ id: friendRequests.id });
+
+    if (removedRequests.length > 0) {
+      await tx
+        .delete(userNotifications)
+        .where(
+          and(
+            eq(userNotifications.kind, 'friend_request'),
+            inArray(userNotifications.resourceId, removedRequests.map(({ id }) => id)),
+          ),
+        );
+    }
+
+    await tx
+      .delete(directMessageReadPositions)
+      .where(eq(directMessageReadPositions.userId, userId));
+
+    await tx
+      .delete(userPresence)
+      .where(eq(userPresence.userId, userId));
+  }
+}

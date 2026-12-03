@@ -25,11 +25,13 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   });
   const outbox = useDirectMessageOutbox({
     conversationId: conversationList.selectedId,
+    disabled: conversationList.selectedConversation?.peer.isDeleted ?? false,
     onMessageCreated: history.addMessage,
     refreshConversations: conversationList.loadConversations,
   });
   const composer = useDirectMessageCompose({
-    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages,
+    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages ||
+      (conversationList.selectedConversation?.peer.isDeleted ?? false),
     enqueue: outbox.enqueue,
     setFeedback,
   });
@@ -51,7 +53,8 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   });
   const typing = useDirectMessageTyping({
     conversationId: conversationList.selectedId,
-    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking,
+    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking ||
+      (conversationList.selectedConversation?.peer.isDeleted ?? false),
   });
   useDirectMessageEvents({
     conversationId: conversationList.selectedId,

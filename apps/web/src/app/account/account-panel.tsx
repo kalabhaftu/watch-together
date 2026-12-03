@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AuthRequestError, authRequest, readAccountSettings, readPublicUser, type AccountSettings, type PublicUser } from '../auth-client';
 import { AccountCustomStatusSettings } from './account-custom-status-settings';
 import { AccountExportPanel } from './account-export-panel';
+import { AccountDeletionPanel } from './account-deletion-panel';
 import { AccountSessionsPanel } from './account-sessions-panel';
 import { AccountMediaQualitySettings } from './account-media-quality-settings';
 import { AccountPresenceSettings } from './account-presence-settings';
@@ -70,6 +71,14 @@ export function AccountPanel() {
     setState('signed-out');
   }
 
+  function handleAccountDeleted(localDataCleared: boolean) {
+    setUser(null);
+    setSettings(null);
+    setState('signed-out');
+    router.replace(`/account/deleted?localCleanup=${localDataCleared ? 'complete' : 'incomplete'}`);
+    router.refresh();
+  }
+
   if (state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading your account…</p>;
 
   if (state === 'signed-out') {
@@ -101,6 +110,7 @@ export function AccountPanel() {
       <AccountMediaQualitySettings initialMode={settings.dataSaverMode} onSessionExpired={handleSessionExpired} />
       <AccountSessionsPanel onSessionExpired={handleSessionExpired} />
       <AccountExportPanel onSessionExpired={handleSessionExpired} />
+      <AccountDeletionPanel accountId={user.id} onSessionExpired={handleSessionExpired} onDeleted={handleAccountDeleted} />
       {message ? <p className="form-message form-message-error" role="alert">{message}</p> : null}
       <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}

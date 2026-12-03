@@ -17,24 +17,44 @@ export class PresenceService {
   async heartbeat(userId: string, roomId: string | null): Promise<void> {
     // Count every attempt, including invalid room IDs, before doing optional lookup work.
     this.rateLimiter.consume('presence-heartbeat', userId, HEARTBEATS_PER_USER_PER_MINUTE, 60_000);
-    const db = this.database.db;
-    if (roomId) {
-      const [membership] = await db
-        .select({ userId: roomMembers.userId })
-        .from(roomMembers)
-        .innerJoin(rooms, eq(rooms.id, roomMembers.roomId))
-        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
-        .limit(1);
-      if (!membership) throw new NotFoundException('Room could not be found.');
-    }
+    await this.database.db.transaction(async (tx) => {
+      // Room-scoped heartbeat follows the same room → account order as membership
+      // changes and account deletion. A no-room heartbeat needs only the account lock.
+      if (roomId) {
+        const [room] = await tx
+          .select({ id: rooms.id })
+          .from(rooms)
+          .where(eq(rooms.id, roomId))
+          .for('share')
+          .limit(1);
+        if (!room) throw new NotFoundException('Room could not be found.');
+      }
 
-    const now = new Date();
-    await db
-      .insert(userPresence)
-      .values({ userId, roomId, lastSeenAt: now })
-      .onConflictDoUpdate({
-        target: userPresence.userId,
-        set: { roomId, lastSeenAt: now },
+      const [account] = await tx
+        .select({ id: users.id, deletedAt: users.deletedAt })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!account || account.deletedAt) throw new NotFoundException('Account not found.');
+
+      if (roomId) {
+        const [membership] = await tx
+          .select({ userId: roomMembers.userId })
+          .from(roomMembers)
+          .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+          .limit(1);
+        if (!membership) throw new NotFoundException('Room could not be found.');
+      }
+
+      const now = new Date();
+      await tx
+        .insert(userPresence)
+        .values({ userId, roomId, lastSeenAt: now })
+        .onConflictDoUpdate({
+          target: userPresence.userId,
+          set: { roomId, lastSeenAt: now },
+        });
       });
   }
 

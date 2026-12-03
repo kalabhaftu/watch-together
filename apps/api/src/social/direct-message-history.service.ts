@@ -53,12 +53,15 @@ export class DirectMessageHistoryService {
       const peerId = candidate.userOneId === userId ? candidate.userTwoId : candidate.userOneId;
       const [firstUserId, secondUserId] = canonicalPair(userId, peerId);
       const lockedUsers = await tx
-        .select({ id: users.id })
+        .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
         .where(inArray(users.id, [firstUserId, secondUserId]))
         .orderBy(asc(users.id))
         .for('share');
       if (lockedUsers.length !== 2) throw new NotFoundException('Conversation not found.');
+      if (lockedUsers.some((user) => user.id === userId && user.deletedAt !== null)) {
+        throw new NotFoundException('Conversation not found.');
+      }
 
       const [conversation] = await tx
         .select({
