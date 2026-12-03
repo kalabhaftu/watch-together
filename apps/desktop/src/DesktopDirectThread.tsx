@@ -98,7 +98,8 @@ export function DesktopDirectThread({
                   <strong>{entry.sender.userId === conversation.peer.id ? entry.sender.displayName : 'You'}</strong>
                   <time dateTime={entry.createdAt}>{formatDirectMessageTime(entry.createdAt)}</time>
                 </div>
-                <p>{entry.content}</p>
+                {entry.editedAt && !entry.deletedAt ? <span className="desktop-dm-edited">Edited</span> : null}
+                <p>{entry.deletedAt ? 'Message deleted' : entry.content}</p>
               </article>
             ))}
           </div>

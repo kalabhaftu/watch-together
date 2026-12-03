@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  DirectMessageMessageChangeEvent,
   DirectMessageMessagesChangedEvent,
   DirectMessageTypingEvent,
 } from '../../../../packages/contracts/direct-messages.js';
 
 export type DirectMessageRealtimeEvent =
   | { type: 'typing'; payload: DirectMessageTypingEvent }
-  | { type: 'messages-changed'; payload: DirectMessageMessagesChangedEvent };
+  | { type: 'messages-changed'; payload: DirectMessageMessagesChangedEvent }
+  | { type: 'message-change'; payload: DirectMessageMessageChangeEvent };
 
 type Subscriber = {
   userId: string;
@@ -97,15 +99,31 @@ export class DirectMessageEventsHub {
   }
 
   publish(conversationId: string, recipientId: string, event: DirectMessageRealtimeEvent): void {
+    this.publishConversation(conversationId, recipientId, event);
+    if (event.type === 'messages-changed') this.publishAccount(recipientId, event);
+  }
+
+  publishConversation(conversationId: string, recipientId: string, event: DirectMessageRealtimeEvent): void {
     const subscribers = this.subscribersByConversation.get(conversationId);
     if (subscribers) {
       for (const subscriber of subscribers) {
         if (subscriber.userId === recipientId) subscriber.listener(event);
       }
     }
-    if (event.type === 'messages-changed') {
-      const accountSubscribers = this.accountSubscribersByUser.get(recipientId);
-      for (const subscriber of accountSubscribers ?? []) subscriber.listener(event);
-    }
+  }
+
+  publishAccountMessageChanged(recipientId: string, conversationId: string): void {
+    this.publishAccount(recipientId, {
+      type: 'messages-changed',
+      payload: { conversationId },
+    });
+  }
+
+  private publishAccount(
+    recipientId: string,
+    event: Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' }>,
+  ): void {
+    const accountSubscribers = this.accountSubscribersByUser.get(recipientId);
+    for (const subscriber of accountSubscribers ?? []) subscriber.listener(event);
   }
 }

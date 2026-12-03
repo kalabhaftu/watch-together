@@ -2,8 +2,10 @@
 
 import { useEffect } from 'react';
 import {
+  readDirectMessageMessageChangeEvent,
   readDirectMessageMessagesChangedEvent,
   readDirectMessageTypingEvent,
+  type DirectMessageMessageChangeEvent,
   type DirectMessageMessagesChangedEvent,
   type DirectMessageTypingEvent,
 } from '../../../../../packages/contracts/direct-messages';
@@ -24,11 +26,13 @@ export function useDirectMessageEvents({
   disabled,
   onTyping,
   onMessagesChanged,
+  onMessageChanged,
 }: {
   conversationId: string | null;
   disabled: boolean;
   onTyping(event: DirectMessageTypingEvent): void;
   onMessagesChanged(event: DirectMessageMessagesChangedEvent): void;
+  onMessageChanged(event: DirectMessageMessageChangeEvent): void;
 }) {
   useEffect(() => {
     if (disabled || !conversationId) return;
@@ -53,6 +57,11 @@ export function useDirectMessageEvents({
         const value = readDirectMessageMessagesChangedEvent(readEventData(event));
         if (value?.conversationId === conversationId) onMessagesChanged(value);
       });
+      current.addEventListener('message-change', (event) => {
+        if (disposed || source !== current) return;
+        const value = readDirectMessageMessageChangeEvent(readEventData(event));
+        if (value?.conversationId === conversationId) onMessageChanged(value);
+      });
       current.addEventListener('access-revoked', () => {
         if (source === current) close();
       });
@@ -69,5 +78,5 @@ export function useDirectMessageEvents({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       close();
     };
-  }, [conversationId, disabled, onMessagesChanged, onTyping]);
+  }, [conversationId, disabled, onMessageChanged, onMessagesChanged, onTyping]);
 }

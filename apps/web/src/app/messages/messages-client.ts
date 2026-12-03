@@ -10,7 +10,7 @@ export class DirectMessagesError extends Error {
 
 export async function directMessagesRequest(
   path: string,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   body?: Record<string, unknown>,
 ): Promise<unknown> {
   let response: Response;

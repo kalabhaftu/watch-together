@@ -15,6 +15,7 @@ function SearchResult({ message, peerId }: { message: DirectMessage; peerId: str
         <strong>{message.sender.userId === peerId ? message.sender.displayName : 'You'}</strong>
         {message.sender.userId === peerId ? <span>@{message.sender.username}</span> : null}
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
+        {message.editedAt ? <span className={styles.edited}>Edited</span> : null}
       </div>
       <p>{message.content}</p>
     </li>

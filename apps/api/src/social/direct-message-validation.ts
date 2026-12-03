@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto';
 import {
   MAX_DIRECT_MESSAGE_LENGTH,
   readDirectMessageCreateRequest,
+  readDirectMessageEditRequest,
   type DirectMessageCreateRequest,
+  type DirectMessageEditRequest,
 } from '../../../../packages/contracts/direct-messages.js';
 
 export { MAX_DIRECT_MESSAGE_LENGTH };
@@ -75,6 +77,35 @@ export function readDirectMessagePageInput(value: unknown): DirectMessagePageInp
     cursor: query.cursor as string | undefined,
     after: query.after as string | undefined,
   };
+}
+
+export function readDirectMessageEditInput(value: unknown): DirectMessageEditRequest {
+  const input = readDirectMessageEditRequest(value);
+  if (!input) {
+    throw new BadRequestException(
+      `Provide content and an optional expectedAccountId. Content must contain 1–${MAX_DIRECT_MESSAGE_LENGTH} characters.`,
+    );
+  }
+  return input;
+}
+
+export function readDirectMessageChangesInput(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+  }
+  const query = value as Record<string, unknown>;
+  if (Object.keys(query).length !== 1 || typeof query.ids !== 'string' || query.ids.length > 1_849) {
+    throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+  }
+  const values = query.ids.split(',');
+  if (values.length < 1 || values.length > 50) {
+    throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+  }
+  const ids = values.map((id) => readDirectMessageIdentifier(id, 'Message identifier'));
+  if (new Set(ids).size !== ids.length) {
+    throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+  }
+  return ids;
 }
 
 export function encodeDirectMessageCursor(conversationId: string, sequence: number): string {

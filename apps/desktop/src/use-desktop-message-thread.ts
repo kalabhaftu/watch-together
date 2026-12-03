@@ -49,6 +49,8 @@ export function useDesktopMessageThread({
             content: Array.from(message.content).slice(0, 240).join(''),
             createdAt: message.createdAt,
             sequence: message.sequence,
+            editedAt: message.editedAt,
+            deletedAt: message.deletedAt,
           },
         };
         return [updated, ...current.filter((entry) => entry.id.toLowerCase() !== message.conversationId.toLowerCase())];

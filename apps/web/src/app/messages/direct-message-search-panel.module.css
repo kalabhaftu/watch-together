@@ -98,6 +98,11 @@
   margin-left: auto;
 }
 
+.edited {
+  color: var(--watch-color-text-muted);
+  font-size: 8px;
+}
+
 .result p {
   overflow-wrap: anywhere;
   margin: 0;

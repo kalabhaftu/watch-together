@@ -10,6 +10,8 @@ export type DirectMessageSummary = {
     content: string;
     createdAt: string;
     sequence: number;
+    editedAt: string | null;
+    deletedAt: string | null;
   };
 };
 
@@ -20,6 +22,8 @@ export type DirectMessage = {
   sender: { userId: string; username: string; displayName: string };
   content: string;
   createdAt: string;
+  editedAt: string | null;
+  deletedAt: string | null;
 };
 
 export type DirectMessagePage = {
@@ -31,6 +35,11 @@ export type DirectMessagePage = {
 export type DirectMessageCreateRequest = {
   content: string;
   clientMessageId?: string;
+  expectedAccountId?: string;
+};
+
+export type DirectMessageEditRequest = {
+  content: string;
   expectedAccountId?: string;
 };
 
@@ -46,6 +55,9 @@ export type DirectMessageTypingEvent = {
 /** A content-free wake-up; clients fetch authorized message history separately. */
 export type DirectMessageMessagesChangedEvent = { conversationId: string };
 
+/** Identifies a message to refresh, or requests a loaded-history resync when messageId is null. */
+export type DirectMessageMessageChangeEvent = { conversationId: string; messageId: string | null };
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 export const MAX_DIRECT_MESSAGE_LENGTH = 2_000;
@@ -60,6 +72,10 @@ function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): 
 
 function validDate(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
+}
+
+function validNullableDate(value: unknown): value is string | null {
+  return value === null || validDate(value);
 }
 
 export function isValidDirectMessageContent(value: unknown): value is string {
@@ -80,6 +96,18 @@ export function readDirectMessageCreateRequest(value: unknown): DirectMessageCre
   return {
     content: value.content,
     ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
+    ...(typeof expectedAccountId === 'string' ? { expectedAccountId: expectedAccountId.toLowerCase() } : {}),
+  };
+}
+
+export function readDirectMessageEditRequest(value: unknown): DirectMessageEditRequest | null {
+  if (!isRecord(value) || !Object.hasOwn(value, 'content') ||
+    Object.keys(value).some((key) => !['content', 'expectedAccountId'].includes(key)) ||
+    !isValidDirectMessageContent(value.content)) return null;
+  const expectedAccountId = value.expectedAccountId;
+  if (expectedAccountId !== undefined && (typeof expectedAccountId !== 'string' || !UUID_PATTERN.test(expectedAccountId))) return null;
+  return {
+    content: value.content,
     ...(typeof expectedAccountId === 'string' ? { expectedAccountId: expectedAccountId.toLowerCase() } : {}),
   };
 }
@@ -107,6 +135,17 @@ export function readDirectMessageMessagesChangedEvent(value: unknown): DirectMes
     : null;
 }
 
+export function readDirectMessageMessageChangeEvent(value: unknown): DirectMessageMessageChangeEvent | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['conversationId', 'messageId'])) return null;
+  return typeof value.conversationId === 'string' && UUID_PATTERN.test(value.conversationId) &&
+    (value.messageId === null || (typeof value.messageId === 'string' && UUID_PATTERN.test(value.messageId)))
+    ? {
+        conversationId: value.conversationId.toLowerCase(),
+        messageId: typeof value.messageId === 'string' ? value.messageId.toLowerCase() : null,
+      }
+    : null;
+}
+
 function validPreview(value: unknown): value is string {
   return typeof value === 'string' && !value.includes('\0') && Array.from(value).length <= 240 &&
     new TextEncoder().encode(value).byteLength <= 960;
@@ -125,15 +164,18 @@ function readPeer(value: unknown): DirectMessagePeer | null {
 
 function readLastMessage(value: unknown): DirectMessageSummary['lastMessage'] | undefined {
   if (value === null) return null;
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'senderId', 'content', 'createdAt', 'sequence'])) return undefined;
-  const { id, senderId, content, createdAt, sequence } = value;
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'senderId', 'content', 'createdAt', 'sequence', 'editedAt', 'deletedAt'])) return undefined;
+  const { id, senderId, content, createdAt, sequence, editedAt, deletedAt } = value;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
     typeof senderId !== 'string' || !UUID_PATTERN.test(senderId) ||
     !validPreview(content) || !validDate(createdAt) ||
-    typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1
+    typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
+    !validNullableDate(editedAt) ||
+    !validNullableDate(deletedAt) ||
+    (deletedAt === null ? content === '' : content !== '')
   ) return undefined;
-  return { id, senderId, content, createdAt, sequence };
+  return { id, senderId, content, createdAt, sequence, editedAt, deletedAt };
 }
 
 function readConversation(value: unknown): DirectMessageSummary | null {
@@ -159,9 +201,9 @@ export function readConversationFromResponse(value: unknown): DirectMessageSumma
 }
 
 export function readDirectMessage(value: unknown, conversationId: string): DirectMessage | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'conversationId', 'sequence', 'sender', 'content', 'createdAt']) ||
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'conversationId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt']) ||
     !isRecord(value.sender) || !hasExactKeys(value.sender, ['userId', 'username', 'displayName'])) return null;
-  const { id, sequence, content, createdAt } = value;
+  const { id, sequence, content, createdAt, editedAt, deletedAt } = value;
   const sender = value.sender;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) || value.conversationId !== conversationId ||
@@ -169,7 +211,11 @@ export function readDirectMessage(value: unknown, conversationId: string): Direc
     typeof sender.userId !== 'string' || !UUID_PATTERN.test(sender.userId) ||
     typeof sender.username !== 'string' || !/^[a-z0-9_]{3,24}$/.test(sender.username) ||
     typeof sender.displayName !== 'string' || sender.displayName.length < 1 || sender.displayName.length > 50 ||
-    !isValidDirectMessageContent(content) || !validDate(createdAt)
+    typeof content !== 'string' ||
+    !validDate(createdAt) ||
+    !validNullableDate(editedAt) ||
+    !validNullableDate(deletedAt) ||
+    (deletedAt === null ? !isValidDirectMessageContent(content) : content !== '')
   ) return null;
   return {
     id,
@@ -178,6 +224,8 @@ export function readDirectMessage(value: unknown, conversationId: string): Direc
     sender: { userId: sender.userId, username: sender.username, displayName: sender.displayName },
     content,
     createdAt,
+    editedAt,
+    deletedAt,
   };
 }
 
@@ -196,6 +244,20 @@ export function readMessagePage(value: unknown, conversationId: string, maxMessa
 
 export function readCreatedMessage(value: unknown, conversationId: string): DirectMessage | null {
   return isRecord(value) && hasExactKeys(value, ['message']) ? readDirectMessage(value.message, conversationId) : null;
+}
+
+export function readDirectMessageChangesResponse(
+  value: unknown,
+  conversationId: string,
+): { messages: DirectMessage[] } | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['messages']) || !Array.isArray(value.messages) || value.messages.length > 50) return null;
+  const messages = value.messages.map((entry) => readDirectMessage(entry, conversationId));
+  if (!messages.every((entry): entry is DirectMessage => entry !== null)) return null;
+  if (new Set(messages.map((entry) => entry.id)).size !== messages.length) return null;
+  for (let index = 1; index < messages.length; index += 1) {
+    if (messages[index - 1]!.sequence >= messages[index]!.sequence) return null;
+  }
+  return { messages };
 }
 
 export function isDirectMessageUserId(value: string): boolean {

@@ -172,7 +172,7 @@ fn validate_direct_message_peer(value: &Value) -> Result<(), ApiError> {
 
 fn validate_last_direct_message(value: &Value) -> Result<(), ApiError> {
     let message = value.as_object().ok_or_else(ApiError::response)?;
-    if message.len() != 5 {
+    if message.len() != 7 {
         return Err(ApiError::response());
     }
     let id = message
@@ -192,7 +192,19 @@ fn validate_last_direct_message(value: &Value) -> Result<(), ApiError> {
             !content.contains('\0') && content.chars().count() <= 240 && content.len() <= 960
         })
         .ok_or_else(ApiError::response)?;
-    let _content = content;
+    let edited_at = message.get("editedAt").ok_or_else(ApiError::response)?;
+    let deleted_at = message.get("deletedAt").ok_or_else(ApiError::response)?;
+    let content_invalid = if deleted_at.is_null() {
+        content.is_empty()
+    } else {
+        !content.is_empty()
+    };
+    if !(edited_at.is_null() || edited_at.as_str().is_some_and(valid_utc_timestamp))
+        || !(deleted_at.is_null() || deleted_at.as_str().is_some_and(valid_utc_timestamp))
+        || content_invalid
+    {
+        return Err(ApiError::response());
+    }
     if !message
         .get("createdAt")
         .and_then(Value::as_str)
@@ -237,7 +249,7 @@ fn validate_direct_message_page(value: Value, conversation_id: &str) -> Result<V
 
 fn validate_direct_message(value: &Value, expected_conversation_id: &str) -> Result<(), ApiError> {
     let message = value.as_object().ok_or_else(ApiError::response)?;
-    if message.len() != 6 {
+    if message.len() != 8 {
         return Err(ApiError::response());
     }
     let id = message
@@ -264,13 +276,22 @@ fn validate_direct_message(value: &Value, expected_conversation_id: &str) -> Res
     {
         return Err(ApiError::response());
     }
-    validate_message_content(
-        message
-            .get("content")
-            .and_then(Value::as_str)
-            .ok_or_else(ApiError::response)?,
-    )
-    .map_err(|_| ApiError::response())?;
+    let content = message
+        .get("content")
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    let edited_at = message.get("editedAt").ok_or_else(ApiError::response)?;
+    let deleted_at = message.get("deletedAt").ok_or_else(ApiError::response)?;
+    if !(edited_at.is_null() || edited_at.as_str().is_some_and(valid_utc_timestamp))
+        || !(deleted_at.is_null() || deleted_at.as_str().is_some_and(valid_utc_timestamp))
+    {
+        return Err(ApiError::response());
+    }
+    if deleted_at.is_null() {
+        validate_message_content(content).map_err(|_| ApiError::response())?;
+    } else if !content.is_empty() {
+        return Err(ApiError::response());
+    }
     let sender = message
         .get("sender")
         .and_then(Value::as_object)

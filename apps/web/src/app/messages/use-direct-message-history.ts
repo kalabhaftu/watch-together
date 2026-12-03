@@ -58,6 +58,19 @@ export function useDirectMessageHistory({
     });
   }, []);
 
+  const replaceMessage = useCallback((message: DirectMessage) => {
+    if (selectedIdRef.current !== message.conversationId) return;
+    let found = false;
+    const updated = messagesRef.current.map((current) => {
+      if (current.id !== message.id) return current;
+      found = true;
+      return message;
+    });
+    if (!found) return;
+    messagesRef.current = updated;
+    setMessages(updated);
+  }, []);
+
   const clearMessages = useCallback(() => {
     messagesRef.current = [];
     latestCursorRef.current = null;
@@ -224,6 +237,7 @@ export function useDirectMessageHistory({
     historyError,
     historyRef,
     addMessage,
+    replaceMessage,
     clearMessages,
     loadOlder,
     refreshLatest,

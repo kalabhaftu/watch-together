@@ -2,7 +2,10 @@
 
 import type { RefObject } from 'react';
 import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
-import { formatDirectMessageTime } from './direct-message-format';
+import type { useDirectMessageMutations } from './use-direct-message-mutations';
+import { DirectMessageMessageItem } from './direct-message-message-item';
+
+type Mutations = ReturnType<typeof useDirectMessageMutations>;
 
 export function DirectMessageHistoryView({
   peerId,
@@ -13,6 +16,7 @@ export function DirectMessageHistoryView({
   loadingOlder,
   error,
   historyRef,
+  mutations,
   onLoadOlder,
   onRetry,
 }: {
@@ -24,6 +28,7 @@ export function DirectMessageHistoryView({
   loadingOlder: boolean;
   error: string;
   historyRef: RefObject<HTMLOListElement | null>;
+  mutations: Mutations;
   onLoadOlder(): void;
   onRetry(): void;
 }) {
@@ -38,15 +43,10 @@ export function DirectMessageHistoryView({
         {loading ? <li className="direct-message-state">Loading conversation…</li> : null}
         {!loading && messages.length === 0 ? <li className="direct-message-state">{readOnly ? 'No messages in this conversation.' : 'No messages yet. Say hello.'}</li> : null}
         {messages.map((entry) => (
-          <li className={`direct-message-bubble${entry.sender.userId === peerId ? '' : ' is-mine'}`} key={entry.id}>
-            <div className="direct-message-meta">
-              <strong>{entry.sender.userId === peerId ? entry.sender.displayName : 'You'}</strong>
-              <time dateTime={entry.createdAt}>{formatDirectMessageTime(entry.createdAt)}</time>
-            </div>
-            <p>{entry.content}</p>
-          </li>
+          <DirectMessageMessageItem key={entry.id} message={entry} peerId={peerId} readOnly={readOnly} mutations={mutations} />
         ))}
       </ol>
+      {mutations.error ? <p className="direct-message-error" role="alert">{mutations.error}</p> : null}
       {error ? (
         <div className="direct-message-error" role="alert">
           <span>{error}</span>

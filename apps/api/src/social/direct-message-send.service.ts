@@ -102,6 +102,8 @@ export class DirectMessageSendService {
             sequence: directMessages.sequence,
             content: directMessages.content,
             createdAt: directMessages.createdAt,
+            editedAt: directMessages.editedAt,
+            deletedAt: directMessages.deletedAt,
             sender: {
               userId: profiles.userId,
               username: profiles.username,
@@ -126,7 +128,14 @@ export class DirectMessageSendService {
             });
           }
           return {
-            result: { message: { ...existing, createdAt: existing.createdAt.toISOString() } },
+            result: {
+              message: {
+                ...existing,
+                createdAt: existing.createdAt.toISOString(),
+                editedAt: existing.editedAt?.toISOString() ?? null,
+                deletedAt: existing.deletedAt?.toISOString() ?? null,
+              },
+            },
             eventRecipients: null as string[] | null,
           };
         }
@@ -163,6 +172,8 @@ export class DirectMessageSendService {
           sequence: directMessages.sequence,
           content: directMessages.content,
           createdAt: directMessages.createdAt,
+          editedAt: directMessages.editedAt,
+          deletedAt: directMessages.deletedAt,
         });
       if (!row) throw new Error('Direct message insert did not return a row.');
 
@@ -174,7 +185,15 @@ export class DirectMessageSendService {
       if (!sender) throw new NotFoundException('Conversation not found.');
       await createDirectMessageNotification(tx, peerId, conversationId, userId);
       return {
-        result: { message: { ...row, sender, createdAt: row.createdAt.toISOString() } },
+        result: {
+          message: {
+            ...row,
+            sender,
+            createdAt: row.createdAt.toISOString(),
+            editedAt: row.editedAt?.toISOString() ?? null,
+            deletedAt: row.deletedAt?.toISOString() ?? null,
+          },
+        },
         eventRecipients: [peerId, userId],
       };
     });

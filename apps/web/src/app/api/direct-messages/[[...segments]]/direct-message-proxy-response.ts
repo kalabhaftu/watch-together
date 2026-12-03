@@ -3,6 +3,7 @@ import {
   readConversationFromResponse,
   readConversationList,
   readCreatedMessage,
+  readDirectMessageChangesResponse,
   readMessagePage,
 } from '../../../../../../../packages/contracts/direct-messages';
 import { readDirectMessageSearchResponse } from '../../../../../../../packages/contracts/direct-message-search';
@@ -19,7 +20,7 @@ export function errorResponse(status: number, retryAfter?: string | null, code?:
     code === 'DIRECT_MESSAGE_ACCOUNT_CHANGED' || code === 'DIRECT_MESSAGE_IDEMPOTENCY_CONFLICT'
   ) ? code : null;
   const message = knownConflict === 'DIRECT_MESSAGE_ACCOUNT_CHANGED'
-    ? 'This message was queued for a different account. Sign in to the matching account before retrying.'
+    ? 'The signed-in account changed. Sign in to the account that started this request and try again.'
     : knownConflict === 'DIRECT_MESSAGE_IDEMPOTENCY_CONFLICT'
       ? 'This retry did not match the original message. Check the conversation before removing or resending it.'
       : status === 401
@@ -61,6 +62,15 @@ export function shapeUpstreamResponse(route: JsonDirectMessageRoute, payload: un
     const page = readDirectMessageSearchResponse(payload, route.conversationId);
     return page && page.messages.length <= limit ? json(page, status) : errorResponse(502);
   }
+  if (route.kind === 'message-change-list') {
+    const page = readDirectMessageChangesResponse(payload, route.conversationId);
+    const requestedIds = new Set(route.query.get('ids')?.split(',') ?? []);
+    return page && page.messages.length <= requestedIds.size &&
+      page.messages.every((message) => requestedIds.has(message.id.toLowerCase()))
+      ? json(page, status)
+      : errorResponse(502);
+  }
+  if (route.kind === 'message-delete') return errorResponse(502);
   const message = readCreatedMessage(payload, route.conversationId);
   return message ? json({ message }, status) : errorResponse(502);
 }

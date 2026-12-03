@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import {
   BodyTooLargeError,
   parseCreateBody,
+  parseEditBody,
   parseTypingBody,
   readLimitedJson,
   readSessionCookie,
@@ -26,7 +27,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
       return errorResponse(403);
     }
   }
-  if (request.method === 'POST') {
+  if (request.method === 'POST' || request.method === 'PATCH' || request.method === 'DELETE') {
     const fetchSite = request.headers.get('sec-fetch-site');
     if ((origin === null && fetchSite !== 'same-origin') || (fetchSite !== null && fetchSite !== 'same-origin')) {
       return errorResponse(403);
@@ -43,7 +44,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
   if (cookie) headers.set('cookie', cookie);
 
   let body: string | undefined;
-  if (route.kind === 'conversation-create' || route.kind === 'message-create' || route.kind === 'typing-update') {
+  if (route.kind === 'conversation-create' || route.kind === 'message-create' || route.kind === 'typing-update' || route.kind === 'message-edit') {
     let value: unknown;
     try {
       value = await readLimitedJson(request);
@@ -51,7 +52,11 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
       const status = error instanceof BodyTooLargeError ? 413 : 400;
       return json({ message: status === 413 ? 'The request is too large.' : 'Send valid JSON.' }, status);
     }
-    const parsed = route.kind === 'typing-update' ? parseTypingBody(value) : parseCreateBody(route, value);
+    const parsed = route.kind === 'typing-update'
+      ? parseTypingBody(value)
+      : route.kind === 'message-edit'
+        ? parseEditBody(value)
+        : parseCreateBody(route, value);
     if (!parsed.ok) return json({ message: parsed.message }, 400);
     body = parsed.body;
     headers.set('content-type', 'application/json');
@@ -73,13 +78,13 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
     return errorResponse(503);
   }
   if (!upstream.ok) {
-    const conflictCode = route.kind === 'message-create' && upstream.status === 409
+    const conflictCode = (route.kind === 'message-create' || route.kind === 'message-edit') && upstream.status === 409
       ? await readDirectMessageConflictCode(upstream)
       : null;
     return errorResponse(upstream.status, upstream.headers.get('retry-after'), conflictCode);
   }
 
-  if (route.kind === 'typing-update') {
+  if (route.kind === 'typing-update' || route.kind === 'message-delete') {
     await upstream.body?.cancel().catch(() => undefined);
     return upstream.status === 204
       ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } })
@@ -129,10 +134,16 @@ function invalidRouteResponse(request: NextRequest, segments: string[]) {
     isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages';
   const validSearchPath = segments.length === 4 && segments[0] === 'conversations' &&
     isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && segments[3] === 'search';
+  const validChangesPath = segments.length === 4 && segments[0] === 'conversations' &&
+    isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && segments[3] === 'changes';
+  const validMessageMutationPath = segments.length === 4 && segments[0] === 'conversations' &&
+    isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && isDirectMessageUserId(segments[3] ?? '');
   if ((validConversationPath && request.nextUrl.searchParams.size > 0) ||
     (validMessagesPath && (request.method === 'GET' || request.method === 'POST')) ||
-    (validSearchPath && request.method === 'GET')) {
-    return json({ message: 'Check the message search or pagination parameters and try again.' }, 400);
+    (validSearchPath && request.method === 'GET') ||
+    (validChangesPath && request.method === 'GET') ||
+    (validMessageMutationPath && (request.method === 'PATCH' || request.method === 'DELETE'))) {
+    return json({ message: 'Check the message search, pagination, or mutation parameters and try again.' }, 400);
   }
   return json({ message: 'Direct message route not found.' }, 404);
 }
@@ -145,7 +156,7 @@ function buildEndpoint(route: DirectMessageRoute): URL | null {
       throw new Error('invalid API URL');
     }
     const endpoint = new URL(route.path, base);
-    if (route.kind === 'message-list' || route.kind === 'message-search') {
+    if (route.kind === 'message-list' || route.kind === 'message-search' || route.kind === 'message-change-list') {
       route.query.forEach((value, key) => endpoint.searchParams.set(key, value));
     }
     return endpoint;

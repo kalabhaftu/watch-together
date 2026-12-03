@@ -5,6 +5,7 @@ import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
 import type { DirectMessage, DirectMessageSummary, DirectMessageTypingEvent } from '../../../../../packages/contracts/direct-messages';
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import type { useDirectMessageSearch } from './use-direct-message-search';
+import type { useDirectMessageMutations } from './use-direct-message-mutations';
 import { DirectMessageConversationList } from './direct-message-conversation-list';
 import { DirectMessageThreadView } from './direct-message-thread-view';
 
@@ -14,6 +15,7 @@ export function MessagesPanelView({
   selectedConversation,
   messages,
   search,
+  mutations,
   draft,
   olderCursor,
   loadingMessages,
@@ -46,6 +48,7 @@ export function MessagesPanelView({
   selectedConversation: DirectMessageSummary | null;
   messages: DirectMessage[];
   search: ReturnType<typeof useDirectMessageSearch>;
+  mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
   olderCursor: string | null;
   loadingMessages: boolean;
@@ -87,6 +90,7 @@ export function MessagesPanelView({
           conversation={selectedConversation}
           messages={messages}
           search={search}
+          mutations={mutations}
           draft={draft}
           olderCursor={olderCursor}
           loading={loadingMessages}

@@ -3,6 +3,7 @@ import {
   isDirectMessageCursor,
   isDirectMessageUserId,
   readDirectMessageCreateRequest,
+  readDirectMessageEditRequest,
   readDirectMessageTypingRequest,
 } from '../../../../../../../packages/contracts/direct-messages';
 import { readDirectMessageSearchQuery } from '../../../../../../../packages/contracts/direct-message-search';
@@ -15,7 +16,10 @@ export type DirectMessageRoute =
   | { kind: 'conversation-create'; path: '/direct-messages/conversations' }
   | { kind: 'message-list'; path: string; conversationId: string; query: URLSearchParams }
   | { kind: 'message-search'; path: string; conversationId: string; query: URLSearchParams }
+  | { kind: 'message-change-list'; path: string; conversationId: string; query: URLSearchParams }
   | { kind: 'message-create'; path: string; conversationId: string }
+  | { kind: 'message-edit'; path: string; conversationId: string; messageId: string }
+  | { kind: 'message-delete'; path: string; conversationId: string; messageId: string }
   | { kind: 'typing-update'; path: string; conversationId: string }
   | { kind: 'account-events'; path: '/direct-messages/events' }
   | { kind: 'conversation-events'; path: string; conversationId: string };
@@ -25,7 +29,7 @@ export type RouteContext = { params: Promise<{ segments?: string[] }> };
 export class InvalidBodyError extends Error {}
 export class BodyTooLargeError extends Error {}
 
-export type CreateBodyResult =
+export type ProxyBodyResult =
   | { ok: true; body: string }
   | { ok: false; message: string };
 
@@ -80,6 +84,33 @@ export function routeShape(method: string, segments: string[], request: NextRequ
     if (cursors[0] !== undefined) normalized.set('cursor', cursors[0]);
     if (afters[0] !== undefined) normalized.set('after', afters[0]);
     return { kind: 'message-list', path, conversationId, query: normalized };
+  }
+  if (segments.length === 4 && segments[0] === 'conversations' &&
+    isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && segments[3] === 'changes' && method === 'GET') {
+    if ([...query.keys()].some((key) => key !== 'ids') || query.getAll('ids').length !== 1) return null;
+    const rawIds = query.get('ids');
+    if (!rawIds || rawIds.length > 1_849) return null;
+    const ids = rawIds.split(',');
+    const normalizedIds = ids.map((id) => id.toLowerCase());
+    if (ids.length < 1 || ids.length > 50 || !ids.every(isDirectMessageUserId) ||
+      new Set(normalizedIds).size !== normalizedIds.length) return null;
+    const conversationId = segments[1]!.toLowerCase();
+    return {
+      kind: 'message-change-list',
+      path: `/direct-messages/conversations/${conversationId}/messages/changes`,
+      conversationId,
+      query: new URLSearchParams({ ids: normalizedIds.join(',') }),
+    };
+  }
+  if (segments.length === 4 && segments[0] === 'conversations' &&
+    isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && isDirectMessageUserId(segments[3] ?? '') &&
+    (method === 'PATCH' || method === 'DELETE') && query.size === 0) {
+    const conversationId = segments[1]!.toLowerCase();
+    const messageId = segments[3]!.toLowerCase();
+    const path = `/direct-messages/conversations/${conversationId}/messages/${messageId}`;
+    return method === 'PATCH'
+      ? { kind: 'message-edit', path, conversationId, messageId }
+      : { kind: 'message-delete', path, conversationId, messageId };
   }
   if (segments.length === 3 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '')) {
     const conversationId = segments[1]!.toLowerCase();
@@ -137,7 +168,7 @@ export async function readLimitedJson(request: NextRequest): Promise<unknown> {
   }
 }
 
-export function parseCreateBody(route: Extract<DirectMessageRoute, { kind: 'conversation-create' | 'message-create' }>, value: unknown): CreateBodyResult {
+export function parseCreateBody(route: Extract<DirectMessageRoute, { kind: 'conversation-create' | 'message-create' }>, value: unknown): ProxyBodyResult {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return { ok: false, message: 'Check the request and try again.' };
   }
@@ -154,9 +185,16 @@ export function parseCreateBody(route: Extract<DirectMessageRoute, { kind: 'conv
   return { ok: true, body: JSON.stringify(createRequest) };
 }
 
-export function parseTypingBody(value: unknown): CreateBodyResult {
+export function parseTypingBody(value: unknown): ProxyBodyResult {
   const request = readDirectMessageTypingRequest(value);
   return request
     ? { ok: true, body: JSON.stringify(request) }
     : { ok: false, message: 'Typing status must be a boolean.' };
+}
+
+export function parseEditBody(value: unknown): ProxyBodyResult {
+  const request = readDirectMessageEditRequest(value);
+  return request
+    ? { ok: true, body: JSON.stringify(request) }
+    : { ok: false, message: 'Messages must be 1 to 2,000 characters.' };
 }

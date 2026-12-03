@@ -14,11 +14,13 @@ import { DirectMessageSearchPanel } from './direct-message-search-panel';
 import { DirectMessagePendingList } from './direct-message-pending-list';
 import { DirectMessageTypingIndicator } from './direct-message-typing-indicator';
 import type { useDirectMessageSearch } from './use-direct-message-search';
+import type { useDirectMessageMutations } from './use-direct-message-mutations';
 
 export function DirectMessageThreadView({
   conversation,
   messages,
   search,
+  mutations,
   draft,
   olderCursor,
   loading,
@@ -46,6 +48,7 @@ export function DirectMessageThreadView({
   conversation: DirectMessageSummary;
   messages: readonly DirectMessage[];
   search: ReturnType<typeof useDirectMessageSearch>;
+  mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
   olderCursor: string | null;
   loading: boolean;
@@ -95,6 +98,7 @@ export function DirectMessageThreadView({
         loadingOlder={loadingOlder}
         error={historyError}
         historyRef={historyRef}
+        mutations={mutations}
         onLoadOlder={onLoadOlder}
         onRetry={onRetryHistory}
       />

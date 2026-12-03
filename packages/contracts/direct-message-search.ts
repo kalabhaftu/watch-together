@@ -64,7 +64,7 @@ export function readDirectMessageSearchResponse(
     !Array.isArray(value.messages) || value.messages.length > MAX_DIRECT_MESSAGE_SEARCH_LIMIT) return null;
 
   const messages = value.messages.map((entry) => readDirectMessage(entry, conversationId));
-  if (!messages.every((message): message is DirectMessage => message !== null)) return null;
+  if (!messages.every((message): message is DirectMessage => message !== null && message.deletedAt === null)) return null;
   for (let index = 1; index < messages.length; index += 1) {
     if (messages[index - 1]!.sequence <= messages[index]!.sequence) return null;
   }

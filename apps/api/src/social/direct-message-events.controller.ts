@@ -45,6 +45,8 @@ export class DirectMessageEventsController {
     let bootstrapping = true;
     let pendingTypingEvent: Extract<DirectMessageRealtimeEvent, { type: 'typing' }> | null = null;
     let pendingMessagesChanged = false;
+    const pendingMessageChanges = new Set<string>();
+    let pendingMessageChangesOverflowed = false;
     let closed = false;
     let hijacked = false;
     let heartbeat: NodeJS.Timeout | undefined;
@@ -79,7 +81,20 @@ export class DirectMessageEventsController {
     const unsubscribe = this.events.subscribe(conversationId, user.id, (event) => {
       if (bootstrapping) {
         if (event.type === 'typing') pendingTypingEvent = event;
-        else pendingMessagesChanged = true;
+        else if (event.type === 'message-change') {
+          if (event.payload.messageId === null) {
+            pendingMessageChanges.clear();
+            pendingMessageChangesOverflowed = true;
+            return;
+          }
+          if (pendingMessageChangesOverflowed) return;
+          if (pendingMessageChanges.has(event.payload.messageId)) return;
+          if (pendingMessageChanges.size < 50) pendingMessageChanges.add(event.payload.messageId);
+          else {
+            pendingMessageChanges.clear();
+            pendingMessageChangesOverflowed = true;
+          }
+        } else pendingMessagesChanged = true;
         return;
       }
       writeRealtimeEvent(event);
@@ -122,6 +137,13 @@ export class DirectMessageEventsController {
     bootstrapping = false;
     if (pendingTypingEvent) writeRealtimeEvent(pendingTypingEvent);
     if (pendingMessagesChanged) writeEvent('messages-changed', { conversationId });
+    if (pendingMessageChangesOverflowed) {
+      writeEvent('message-change', { conversationId, messageId: null });
+    } else {
+      for (const messageId of pendingMessageChanges) {
+        writeEvent('message-change', { conversationId, messageId });
+      }
+    }
 
     heartbeat = setInterval(writeHeartbeat, STREAM_HEARTBEAT_MS);
     membershipCheck = setInterval(() => {

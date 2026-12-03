@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { DirectMessageHistoryService } from './direct-message-history.service.js';
+import { DirectMessageMutationsService } from './direct-message-mutations.service.js';
 import { DirectMessageAccountEventsController } from './direct-message-account-events.controller.js';
 import { DirectMessageConversationAccessService } from './direct-message-conversation-access.service.js';
 import { DirectMessageEventsController } from './direct-message-events.controller.js';
@@ -17,6 +18,7 @@ import { DirectMessagesService } from './direct-messages.service.js';
   providers: [
     DirectMessagesService,
     DirectMessageHistoryService,
+    DirectMessageMutationsService,
     DirectMessageSendService,
     DirectMessageConversationAccessService,
     DirectMessageEventsHub,

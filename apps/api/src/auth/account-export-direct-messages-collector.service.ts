@@ -17,6 +17,8 @@ export class AccountExportDirectMessagesCollectorService {
           sequence: directMessages.sequence,
           content: directMessages.content,
           createdAt: directMessages.createdAt,
+          editedAt: directMessages.editedAt,
+          deletedAt: directMessages.deletedAt,
         })
         .from(directMessages)
         .where(eq(directMessages.senderId, userId))
@@ -31,6 +33,8 @@ export class AccountExportDirectMessagesCollectorService {
       sequence: row.sequence,
       content: row.content,
       createdAt: row.createdAt.toISOString(),
+      editedAt: row.editedAt?.toISOString() ?? null,
+      deletedAt: row.deletedAt?.toISOString() ?? null,
     }));
   }
 }

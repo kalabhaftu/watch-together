@@ -42,6 +42,8 @@ function mapConversation(row: {
   lastMessageContent: string | null;
   lastMessageCreatedAt: Date | null;
   lastMessageSequence: number | null;
+  lastMessageEditedAt: Date | null;
+  lastMessageDeletedAt: Date | null;
   unreadCount: number;
 }) {
   const messagePreview =
@@ -65,6 +67,8 @@ function mapConversation(row: {
             content: messagePreview,
             createdAt: row.lastMessageCreatedAt.toISOString(),
             sequence: row.lastMessageSequence,
+            editedAt: row.lastMessageEditedAt?.toISOString() ?? null,
+            deletedAt: row.lastMessageDeletedAt?.toISOString() ?? null,
           },
   };
 }
@@ -84,6 +88,8 @@ async function conversationSummaryWith(query: ConversationQuery, conversationId:
       lastMessageContent: directMessages.content,
       lastMessageCreatedAt: directMessages.createdAt,
       lastMessageSequence: directMessages.sequence,
+      lastMessageEditedAt: directMessages.editedAt,
+      lastMessageDeletedAt: directMessages.deletedAt,
       unreadCount: unreadCountExpression(userId),
     })
     .from(directConversations)
@@ -128,6 +134,8 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
       lastMessageContent: directMessages.content,
       lastMessageCreatedAt: directMessages.createdAt,
       lastMessageSequence: directMessages.sequence,
+      lastMessageEditedAt: directMessages.editedAt,
+      lastMessageDeletedAt: directMessages.deletedAt,
       unreadCount: unreadCountExpression(userId),
       updatedAt: directConversations.updatedAt,
     })
@@ -162,6 +170,7 @@ function unreadCountExpression(userId: string) {
     FROM ${unreadMessages}
     WHERE ${unreadMessages.conversationId} = ${directConversations.id}
       AND ${unreadMessages.senderId} = ${peerUserIdExpression(userId)}
+      AND ${unreadMessages.deletedAt} IS NULL
       AND ${unreadMessages.sequence} > COALESCE((
         SELECT ${unreadReadPosition.lastReadSequence}
         FROM ${unreadReadPosition}

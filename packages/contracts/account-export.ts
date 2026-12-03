@@ -48,6 +48,8 @@ export type AccountExportResponse = {
       sequence: number;
       content: string;
       createdAt: string;
+      editedAt: string | null;
+      deletedAt: string | null;
     }>;
   };
   rooms: {
@@ -199,9 +201,12 @@ function isBlock(value: unknown): value is AccountExportResponse['social']['bloc
 }
 
 function isDirectMessage(value: unknown): value is AccountExportResponse['social']['directMessages'][number] {
-  return isRecord(value) && hasExactKeys(value, ['conversationId', 'sequence', 'content', 'createdAt']) &&
+  return isRecord(value) && hasExactKeys(value, ['conversationId', 'sequence', 'content', 'createdAt', 'editedAt', 'deletedAt']) &&
     isUuid(value.conversationId) && Number.isSafeInteger(value.sequence) && (value.sequence as number) > 0 &&
-    typeof value.content === 'string' && value.content.length <= 2_000 && isDateTime(value.createdAt);
+    typeof value.content === 'string' && value.content.length <= 2_000 && isDateTime(value.createdAt) &&
+    (value.editedAt === null || isDateTime(value.editedAt)) &&
+    (value.deletedAt === null || isDateTime(value.deletedAt)) &&
+    (value.deletedAt === null ? value.content.trim().length > 0 : value.content === '');
 }
 
 function isMembership(value: unknown): value is AccountExportResponse['rooms']['memberships'][number] {

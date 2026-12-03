@@ -11,7 +11,9 @@ import { useDirectMessageEvents } from './use-direct-message-events';
 import { useDirectMessageConversationListEvents } from './use-direct-message-conversation-list-events';
 import { useDirectMessageOutbox } from './use-direct-message-outbox';
 import { useDirectMessageSearch } from './use-direct-message-search';
+import { useDirectMessageMutations } from './use-direct-message-mutations';
 import { useDirectMessageTyping } from './use-direct-message-typing';
+import type { DirectMessageMessageChangeEvent } from '../../../../../packages/contracts/direct-messages';
 
 export function MessagesPanel({ initialUserId = null }: { initialUserId?: string | null }) {
   const [feedback, setFeedback] = useState('');
@@ -49,6 +51,15 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     conversationList.selectedId,
     conversationList.state !== 'ready' || outbox.signedOut || blockPeer.blocking,
   );
+  const mutations = useDirectMessageMutations({
+    conversationId: conversationList.selectedId,
+    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking ||
+      (conversationList.selectedConversation?.peer.isDeleted ?? false),
+    replaceMessage: history.replaceMessage,
+    refreshSearch: search.refreshActiveSearch,
+    setState: conversationList.setState,
+    setSelectedId: conversationList.setSelectedId,
+  });
   const refreshConversationList = useCallback(() => {
     void conversationList.loadConversations(true);
   }, [conversationList.loadConversations]);
@@ -56,6 +67,14 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     history.refreshLatest();
     void search.refreshActiveSearch();
   }, [history.refreshLatest, search.refreshActiveSearch]);
+  const refreshChangedMessage = useCallback((event: DirectMessageMessageChangeEvent) => {
+    if (event.conversationId !== conversationList.selectedId) return;
+    if (event.messageId === null) {
+      void mutations.refreshChangedMessages(history.messages.map((message) => message.id));
+      return;
+    }
+    void mutations.refreshChangedMessage(event.messageId);
+  }, [conversationList.selectedId, history.messages, mutations.refreshChangedMessage, mutations.refreshChangedMessages]);
   useDirectMessageConversationListEvents({
     enabled: conversationList.state === 'ready' && !outbox.signedOut && !blockPeer.blocking,
     onMessagesChanged: refreshConversationList,
@@ -70,6 +89,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking,
     onTyping: typing.handleTypingEvent,
     onMessagesChanged: refreshSelectedConversation,
+    onMessageChanged: refreshChangedMessage,
   });
   function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
     const value = event.currentTarget.value;
@@ -108,6 +128,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       selectedConversation={conversationList.selectedConversation}
       messages={history.messages}
       search={search}
+      mutations={mutations}
       draft={composer.draft}
       olderCursor={history.olderCursor}
       loadingMessages={history.loadingMessages}

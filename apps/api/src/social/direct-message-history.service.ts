@@ -1,17 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import {
-  directConversations,
   directMessages,
   directMessageReadPositions,
-  friendships,
   profiles,
-  userBlocks,
-  users,
 } from '../database/schema.js';
 import { markDirectMessageNotificationRead } from '../notifications/notification-writer.js';
+import { DirectMessageConversationAccessService } from './direct-message-conversation-access.service.js';
 import {
   decodeDirectMessageSearchCursor,
   decodeDirectMessageCursor,
@@ -21,24 +18,12 @@ import {
 } from './direct-message-validation.js';
 import type { DirectMessageSearchQuery } from '../../../../packages/contracts/direct-message-search.js';
 
-type DirectMessageTransaction = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0];
-
-type AuthorizedConversation = {
-  id: string;
-  userOneId: string;
-  userTwoId: string;
-  messageSequence: number;
-};
-
-function canonicalPair(left: string, right: string): [string, string] {
-  return left < right ? [left, right] : [right, left];
-}
-
 @Injectable()
 export class DirectMessageHistoryService {
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
+    private readonly access: DirectMessageConversationAccessService,
   ) {}
 
   async listMessages(conversationId: string, userId: string, input: DirectMessagePageInput) {
@@ -55,7 +40,7 @@ export class DirectMessageHistoryService {
       : decodeDirectMessageCursor(cursorValue, conversationId, isAfterPage);
 
     return this.database.db.transaction(async (tx) => {
-      const conversation = await this.authorizeConversation(tx, conversationId, userId);
+      const conversation = await this.access.authorizeInTransaction(tx, conversationId, userId);
 
       await tx
         .insert(directMessageReadPositions)
@@ -84,6 +69,8 @@ export class DirectMessageHistoryService {
           sequence: directMessages.sequence,
           content: directMessages.content,
           createdAt: directMessages.createdAt,
+          editedAt: directMessages.editedAt,
+          deletedAt: directMessages.deletedAt,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -100,7 +87,12 @@ export class DirectMessageHistoryService {
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
       const lastRow = pageRows.at(-1);
       return {
-        messages: pageRows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+        messages: pageRows.map((row) => ({
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          editedAt: row.editedAt?.toISOString() ?? null,
+          deletedAt: row.deletedAt?.toISOString() ?? null,
+        })),
         nextCursor: hasMore && lastRow ? encodeDirectMessageCursor(conversationId, lastRow.sequence) : null,
         latestCursor: encodeDirectMessageCursor(conversationId, conversation.messageSequence),
       };
@@ -114,10 +106,11 @@ export class DirectMessageHistoryService {
       : decodeDirectMessageSearchCursor(input.cursor, conversationId, input.query);
 
     return this.database.db.transaction(async (tx) => {
-      await this.authorizeConversation(tx, conversationId, userId);
+      await this.access.authorizeInTransaction(tx, conversationId, userId);
 
       const predicates = [
         eq(directMessages.conversationId, conversationId),
+        isNull(directMessages.deletedAt),
         sql`to_tsvector('simple', ${directMessages.content}) @@ websearch_to_tsquery('simple', ${input.query})`,
       ];
       if (cursor !== undefined) predicates.push(lt(directMessages.sequence, cursor));
@@ -129,6 +122,8 @@ export class DirectMessageHistoryService {
           sequence: directMessages.sequence,
           content: directMessages.content,
           createdAt: directMessages.createdAt,
+          editedAt: directMessages.editedAt,
+          deletedAt: directMessages.deletedAt,
           sender: {
             userId: profiles.userId,
             username: profiles.username,
@@ -145,7 +140,12 @@ export class DirectMessageHistoryService {
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
       const lastRow = pageRows.at(-1);
       return {
-        messages: pageRows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+        messages: pageRows.map((row) => ({
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          editedAt: row.editedAt?.toISOString() ?? null,
+          deletedAt: row.deletedAt?.toISOString() ?? null,
+        })),
         nextCursor: hasMore && lastRow
           ? encodeDirectMessageSearchCursor(conversationId, input.query, lastRow.sequence)
           : null,
@@ -153,70 +153,43 @@ export class DirectMessageHistoryService {
     });
   }
 
-  private async authorizeConversation(
-    tx: DirectMessageTransaction,
-    conversationId: string,
-    userId: string,
-  ): Promise<AuthorizedConversation> {
-    const [candidate] = await tx
-      .select({ userOneId: directConversations.userOneId, userTwoId: directConversations.userTwoId })
-      .from(directConversations)
-      .where(
-        and(
-          eq(directConversations.id, conversationId),
-          or(eq(directConversations.userOneId, userId), eq(directConversations.userTwoId, userId)),
-        ),
-      )
-      .limit(1);
-    if (!candidate) throw new NotFoundException('Conversation not found.');
-    const peerId = candidate.userOneId === userId ? candidate.userTwoId : candidate.userOneId;
-    const [firstUserId, secondUserId] = canonicalPair(userId, peerId);
-    const lockedUsers = await tx
-      .select({ id: users.id, deletedAt: users.deletedAt })
-      .from(users)
-      .where(inArray(users.id, [firstUserId, secondUserId]))
-      .orderBy(asc(users.id))
-      .for('share');
-    if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.id === userId && user.deletedAt !== null)) {
-      throw new NotFoundException('Conversation not found.');
+  async getChangedMessages(conversationId: string, userId: string, ids: string[]) {
+    if (ids.length < 1 || ids.length > 50 || new Set(ids).size !== ids.length) {
+      throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
     }
 
-    const [conversation] = await tx
-      .select({
-        id: directConversations.id,
-        userOneId: directConversations.userOneId,
-        userTwoId: directConversations.userTwoId,
-        messageSequence: directConversations.messageSequence,
-      })
-      .from(directConversations)
-      .where(
-        and(
-          eq(directConversations.id, conversationId),
-          or(eq(directConversations.userOneId, userId), eq(directConversations.userTwoId, userId)),
-        ),
-      )
-      .for('share')
-      .limit(1);
-    if (!conversation || conversation.userOneId !== firstUserId || conversation.userTwoId !== secondUserId) {
-      throw new NotFoundException('Conversation not found.');
-    }
+    return this.database.db.transaction(async (tx) => {
+      await this.access.authorizeInTransaction(tx, conversationId, userId);
+      const rows = await tx
+        .select({
+          id: directMessages.id,
+          conversationId: directMessages.conversationId,
+          sequence: directMessages.sequence,
+          content: directMessages.content,
+          createdAt: directMessages.createdAt,
+          editedAt: directMessages.editedAt,
+          deletedAt: directMessages.deletedAt,
+          sender: {
+            userId: profiles.userId,
+            username: profiles.username,
+            displayName: profiles.displayName,
+          },
+        })
+        .from(directMessages)
+        .innerJoin(profiles, eq(profiles.userId, directMessages.senderId))
+        .where(and(eq(directMessages.conversationId, conversationId), inArray(directMessages.id, ids)))
+        .orderBy(asc(directMessages.sequence))
+        .limit(ids.length);
 
-    const [friendship] = await tx
-      .select({ userOneId: friendships.userOneId })
-      .from(friendships)
-      .where(
-        and(
-          eq(friendships.userOneId, firstUserId),
-          eq(friendships.userTwoId, secondUserId),
-          sql`NOT EXISTS (
-            SELECT 1 FROM ${userBlocks} blocked_pair
-            WHERE (blocked_pair.blocker_id = ${firstUserId} AND blocked_pair.blocked_id = ${secondUserId})
-               OR (blocked_pair.blocker_id = ${secondUserId} AND blocked_pair.blocked_id = ${firstUserId})
-          )`,
-        ),
-      )
-      .limit(1);
-    if (!friendship) throw new NotFoundException('Conversation not found.');
-    return conversation;
+      return {
+        messages: rows.map((row) => ({
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          editedAt: row.editedAt?.toISOString() ?? null,
+          deletedAt: row.deletedAt?.toISOString() ?? null,
+        })),
+      };
+    });
   }
+
 }

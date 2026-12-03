@@ -8,6 +8,7 @@ Testing is a release requirement. Record commands, environment and results; a co
 
 | Scope | Command or exercise | Result | Limit |
 | --- | --- | --- | --- |
+| Direct-message edits and deletion source | API/web typechecks and production builds; API `db:check`; `cargo fmt --check`; `git diff --check` | Passed on 2026-12-03 through migration 0036 after adding author-only edits, tombstone deletion, and bounded live reconciliation | No tests or runtime checks. Migration 0036 is unapplied; PostgreSQL/browser behavior and desktop native build/runtime remain unverified (ADR 0048) |
 | Repository foundation | `pnpm run check` | Passed | Checks required files and generated token drift only |
 | API | `pnpm --filter @watch/api test` | Passed: TypeScript build and 10 Vitest cases | Covers liveness response, missing readiness route, and port parsing only |
 | API HTTP process | Start API, request `http://127.0.0.1:3001/health/live` | Returned `{"status":"ok"}` | Single local process; no dependency readiness, auth or multi-user flow |

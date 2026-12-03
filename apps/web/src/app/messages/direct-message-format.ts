@@ -5,5 +5,6 @@ export function formatDirectMessageTime(value: string): string {
 }
 
 export function directMessagePreview(conversation: DirectMessageSummary): string {
-  return conversation.lastMessage?.content ?? 'No messages yet';
+  if (!conversation.lastMessage) return 'No messages yet';
+  return conversation.lastMessage.deletedAt ? 'Message deleted' : conversation.lastMessage.content;
 }

@@ -86,7 +86,11 @@ export function DesktopMessageSidebar({
                     <strong>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</strong>
                     {conversation.peer.isDeleted ? <span>Read-only conversation</span> : <span>@{conversation.peer.username}</span>}
                     {statusText ? <span className="desktop-conversation-status">{statusText}</span> : null}
-                    <span className="desktop-conversation-preview">{conversation.lastMessage?.content ?? 'No messages yet'}</span>
+                    <span className="desktop-conversation-preview">
+                      {conversation.lastMessage?.deletedAt
+                        ? 'Message deleted'
+                        : conversation.lastMessage?.content ?? 'No messages yet'}
+                    </span>
                   </span>
                   {conversation.lastMessage ? <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time> : null}
                   {conversation.unreadCount > 0 ? (

@@ -90,16 +90,22 @@ export const directMessages = pgTable(
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    editedAt: timestamp('edited_at', { withTimezone: true, mode: 'date' }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
   },
   (table) => ({
     conversationSequenceUnique: uniqueIndex('direct_messages_conversation_sequence_unique')
       .on(table.conversationId, table.sequence),
     contentSearch: index('direct_messages_content_search_idx')
-      .using('gin', sql`to_tsvector('simple', ${table.content})`),
+      .using('gin', sql`to_tsvector('simple', ${table.content})`)
+      .where(sql`${table.deletedAt} IS NULL`),
     senderClientMessageUnique: uniqueIndex('direct_messages_sender_client_message_unique')
       .on(table.conversationId, table.senderId, table.clientMessageId),
     sequencePositive: check('direct_messages_sequence_positive_check', sql`${table.sequence} > 0`),
-    contentNotBlank: check('direct_messages_content_not_blank_check', sql`length(trim(${table.content})) > 0`),
+    contentState: check(
+      'direct_messages_content_state_check',
+      sql`(${table.deletedAt} IS NULL AND length(trim(${table.content})) > 0) OR (${table.deletedAt} IS NOT NULL AND ${table.content} = '')`,
+    ),
   }),
 );
 

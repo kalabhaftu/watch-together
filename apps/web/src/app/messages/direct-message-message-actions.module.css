@@ -1,0 +1,50 @@
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.editForm {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.editInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  padding: 7px 8px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-background);
+  color: var(--watch-color-text-primary);
+  font: inherit;
+  font-size: 10px;
+  resize: vertical;
+}
+
+.editInput:focus {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+
+.editActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.edited,
+.deleted {
+  color: var(--watch-color-text-muted) !important;
+  font-size: 8px !important;
+}
+
+.deleted {
+  font-style: italic;
+}
