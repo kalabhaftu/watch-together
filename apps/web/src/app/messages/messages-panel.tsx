@@ -7,6 +7,7 @@ import { useBlockDirectMessagePeer } from './use-block-direct-message-peer';
 import { useConversationList } from './use-conversation-list';
 import { useDirectMessageCompose } from './use-direct-message-compose';
 import { useDirectMessageHistory } from './use-direct-message-history';
+import { useDirectMessageEvents } from './use-direct-message-events';
 import { useDirectMessageOutbox } from './use-direct-message-outbox';
 import { useDirectMessageTyping } from './use-direct-message-typing';
 
@@ -43,6 +44,12 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   const typing = useDirectMessageTyping({
     conversationId: conversationList.selectedId,
     disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking,
+  });
+  useDirectMessageEvents({
+    conversationId: conversationList.selectedId,
+    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking,
+    onTyping: typing.handleTypingEvent,
+    onMessagesChanged: history.refreshLatest,
   });
   function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
     const value = event.currentTarget.value;

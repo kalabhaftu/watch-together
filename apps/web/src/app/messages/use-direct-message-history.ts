@@ -40,6 +40,7 @@ export function useDirectMessageHistory({
   const [historyError, setHistoryError] = useState('');
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const latestCursorRef = useRef<string | null>(null);
+  const refreshDeltaRef = useRef<(() => void) | null>(null);
   const messagesRef = useRef<DirectMessage[]>([]);
   const historyRef = useRef<HTMLOListElement | null>(null);
   const selectedIdRef = useRef<string | null>(selectedId);
@@ -158,6 +159,7 @@ export function useDirectMessageHistory({
       if (inFlight) { pendingRefresh = true; return; }
       void refreshDelta();
     };
+    refreshDeltaRef.current = requestRefresh;
 
     let timer: number | null = null;
     const onVisibility = () => { if (document.visibilityState === 'visible') requestRefresh(); };
@@ -169,6 +171,7 @@ export function useDirectMessageHistory({
 
     return () => {
       active = false;
+      if (refreshDeltaRef.current === requestRefresh) refreshDeltaRef.current = null;
       if (timer !== null) window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       if (selectedIdRef.current === conversationId) {
@@ -211,6 +214,8 @@ export function useDirectMessageHistory({
     }
   }, [loadingOlder, olderCursor, selectedId, setFeedback, setState]);
 
+  const refreshLatest = useCallback(() => refreshDeltaRef.current?.(), []);
+
   return {
     messages,
     olderCursor,
@@ -221,6 +226,7 @@ export function useDirectMessageHistory({
     addMessage,
     clearMessages,
     loadOlder,
+    refreshLatest,
     retryHistory: () => setHistoryAttempt((attempt) => attempt + 1),
   };
 }

@@ -5,6 +5,7 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { directConversations, directMessages, friendships, profiles, userBlocks, users } from '../database/schema.js';
 import { createDirectMessageNotification } from '../notifications/notification-writer.js';
+import { DirectMessageEventsHub } from './direct-message-events-hub.js';
 import { validateDirectMessageContent } from './direct-message-validation.js';
 
 const DIRECT_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
@@ -21,6 +22,7 @@ export class DirectMessageSendService {
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
+    private readonly events: DirectMessageEventsHub,
   ) {}
 
   async postMessage(conversationId: string, userId: string, input: DirectMessageSendInput) {
@@ -32,7 +34,7 @@ export class DirectMessageSendService {
       60_000,
     );
 
-    return this.database.db.transaction(async (tx) => {
+    const outcome = await this.database.db.transaction(async (tx) => {
       const [candidate] = await tx
         .select({ userOneId: directConversations.userOneId, userTwoId: directConversations.userTwoId })
         .from(directConversations)
@@ -121,7 +123,10 @@ export class DirectMessageSendService {
               message: 'This message identifier was already used with different content.',
             });
           }
-          return { message: { ...existing, createdAt: existing.createdAt.toISOString() } };
+          return {
+            result: { message: { ...existing, createdAt: existing.createdAt.toISOString() } },
+            eventRecipients: null as string[] | null,
+          };
         }
       }
 
@@ -166,7 +171,18 @@ export class DirectMessageSendService {
         .limit(1);
       if (!sender) throw new NotFoundException('Conversation not found.');
       await createDirectMessageNotification(tx, peerId, conversationId, userId);
-      return { message: { ...row, sender, createdAt: row.createdAt.toISOString() } };
+      return {
+        result: { message: { ...row, sender, createdAt: row.createdAt.toISOString() } },
+        eventRecipients: [peerId, userId],
+      };
     });
+
+    for (const recipientId of outcome.eventRecipients ?? []) {
+      this.events.publish(conversationId, recipientId, {
+        type: 'messages-changed',
+        payload: { conversationId },
+      });
+    }
+    return outcome.result;
   }
 }

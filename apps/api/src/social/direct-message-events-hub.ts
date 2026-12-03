@@ -1,18 +1,25 @@
 import { Injectable } from '@nestjs/common';
-import type { DirectMessageTypingEvent } from '../../../../packages/contracts/direct-messages.js';
+import type {
+  DirectMessageMessagesChangedEvent,
+  DirectMessageTypingEvent,
+} from '../../../../packages/contracts/direct-messages.js';
+
+export type DirectMessageRealtimeEvent =
+  | { type: 'typing'; payload: DirectMessageTypingEvent }
+  | { type: 'messages-changed'; payload: DirectMessageMessagesChangedEvent };
 
 type Subscriber = {
   userId: string;
-  listener(event: DirectMessageTypingEvent): void;
+  listener(event: DirectMessageRealtimeEvent): void;
 };
 
 const MAX_TOTAL_SUBSCRIBERS = 500;
 const MAX_SUBSCRIBERS_PER_CONVERSATION = 20;
 const MAX_SUBSCRIBERS_PER_USER = 10;
 
-/** Process-local, ephemeral typing delivery. It stores no message content or typing history. */
+/** Process-local wake-ups only; this hub stores no message content or history. */
 @Injectable()
-export class DirectMessageTypingHub {
+export class DirectMessageEventsHub {
   private readonly subscribersByConversation = new Map<string, Set<Subscriber>>();
   private readonly subscribersByUser = new Map<string, number>();
   private totalSubscribers = 0;
@@ -20,7 +27,7 @@ export class DirectMessageTypingHub {
   subscribe(
     conversationId: string,
     userId: string,
-    listener: (event: DirectMessageTypingEvent) => void,
+    listener: (event: DirectMessageRealtimeEvent) => void,
   ): (() => void) | null {
     const conversationSubscribers = this.subscribersByConversation.get(conversationId);
     if (
@@ -51,7 +58,7 @@ export class DirectMessageTypingHub {
     };
   }
 
-  publish(conversationId: string, recipientId: string, event: DirectMessageTypingEvent): void {
+  publish(conversationId: string, recipientId: string, event: DirectMessageRealtimeEvent): void {
     const subscribers = this.subscribersByConversation.get(conversationId);
     if (!subscribers) return;
     for (const subscriber of subscribers) {

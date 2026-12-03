@@ -1,10 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  readDirectMessageTypingEvent,
-  type DirectMessageTypingEvent,
-} from '../../../../../packages/contracts/direct-messages';
+import type { DirectMessageTypingEvent } from '../../../../../packages/contracts/direct-messages';
 import { directMessagesRequest } from './messages-client';
 
 const TYPING_IDLE_MS = 2_500;
@@ -76,9 +73,7 @@ export function useDirectMessageTyping({
     idleTimerRef.current = window.setTimeout(stopTyping, TYPING_IDLE_MS);
   }, [disabled, publishTyping, sendTypingState, stopTyping]);
 
-  const handleTypingEvent = useCallback((value: unknown) => {
-    const event = readDirectMessageTypingEvent(value);
-    if (!event) return;
+  const handleTypingEvent = useCallback((event: DirectMessageTypingEvent) => {
     if (displayTimerRef.current !== null) window.clearTimeout(displayTimerRef.current);
     displayTimerRef.current = null;
     if (!event.isTyping) {
@@ -93,58 +88,23 @@ export function useDirectMessageTyping({
   }, []);
 
   useEffect(() => {
-    if (disabled || !conversationId) return;
-    let source: EventSource | null = null;
-    let disposed = false;
-    const close = () => {
-      source?.close();
-      source = null;
-      clearTypingUser();
-    };
-    const connect = () => {
-      if (disposed || document.visibilityState !== 'visible' || source) return;
-      source = new EventSource(`/api/direct-messages/conversations/${encodeURIComponent(conversationId)}/events`);
-      const current = source;
-      current.addEventListener('typing', (event) => {
-        if (disposed || source !== current) return;
-        const data = (event as MessageEvent<string>).data;
-        if (typeof data !== 'string' || data.length > 512) return;
-        try {
-          handleTypingEvent(JSON.parse(data) as unknown);
-        } catch {
-          // Invalid transient state is ignored; received indicators expire locally.
-        }
-      });
-      current.onerror = () => {
-        if (source !== current) return;
-        clearTypingUser();
-      };
-      current.addEventListener('access-revoked', () => {
-        if (source !== current) return;
-        close();
-      });
-    };
+    if (disabled) return;
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') connect();
-      else {
-        close();
-        stopTyping();
-      }
+      if (document.visibilityState !== 'visible') stopTyping();
     };
-    connect();
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      disposed = true;
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      close();
-    };
-  }, [clearTypingUser, conversationId, disabled, handleTypingEvent, stopTyping]);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [disabled, stopTyping]);
 
   useEffect(() => {
     if (!disabled) return;
     stopTyping();
     clearTypingUser();
   }, [clearTypingUser, disabled, stopTyping]);
+
+  useEffect(() => {
+    clearTypingUser();
+  }, [clearTypingUser, conversationId]);
 
   useEffect(() => () => {
     stopTyping();

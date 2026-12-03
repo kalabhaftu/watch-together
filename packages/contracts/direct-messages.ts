@@ -43,6 +43,9 @@ export type DirectMessageTypingEvent = {
   isTyping: boolean;
 };
 
+/** A content-free wake-up; clients fetch authorized message history separately. */
+export type DirectMessageMessagesChangedEvent = { conversationId: string };
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 export const MAX_DIRECT_MESSAGE_LENGTH = 2_000;
@@ -94,6 +97,13 @@ export function readDirectMessageTypingEvent(value: unknown): DirectMessageTypin
     typeof displayName === 'string' && displayName.length >= 1 && displayName.length <= 50 &&
     typeof isTyping === 'boolean'
     ? { userId, username, displayName, isTyping }
+    : null;
+}
+
+export function readDirectMessageMessagesChangedEvent(value: unknown): DirectMessageMessagesChangedEvent | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['conversationId'])) return null;
+  return typeof value.conversationId === 'string' && UUID_PATTERN.test(value.conversationId)
+    ? { conversationId: value.conversationId.toLowerCase() }
     : null;
 }
 

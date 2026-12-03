@@ -1,0 +1,73 @@
+'use client';
+
+import { useEffect } from 'react';
+import {
+  readDirectMessageMessagesChangedEvent,
+  readDirectMessageTypingEvent,
+  type DirectMessageMessagesChangedEvent,
+  type DirectMessageTypingEvent,
+} from '../../../../../packages/contracts/direct-messages';
+
+const MAX_EVENT_BYTES = 512;
+
+function readEventData(event: Event): unknown {
+  if (!(event instanceof MessageEvent) || typeof event.data !== 'string' || event.data.length > MAX_EVENT_BYTES) return null;
+  try {
+    return JSON.parse(event.data) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+export function useDirectMessageEvents({
+  conversationId,
+  disabled,
+  onTyping,
+  onMessagesChanged,
+}: {
+  conversationId: string | null;
+  disabled: boolean;
+  onTyping(event: DirectMessageTypingEvent): void;
+  onMessagesChanged(event: DirectMessageMessagesChangedEvent): void;
+}) {
+  useEffect(() => {
+    if (disabled || !conversationId) return;
+    let source: EventSource | null = null;
+    let disposed = false;
+
+    const close = () => {
+      source?.close();
+      source = null;
+    };
+    const connect = () => {
+      if (disposed || document.visibilityState !== 'visible' || source) return;
+      source = new EventSource(`/api/direct-messages/conversations/${encodeURIComponent(conversationId)}/events`);
+      const current = source;
+      current.addEventListener('typing', (event) => {
+        if (disposed || source !== current) return;
+        const value = readDirectMessageTypingEvent(readEventData(event));
+        if (value) onTyping(value);
+      });
+      current.addEventListener('messages-changed', (event) => {
+        if (disposed || source !== current) return;
+        const value = readDirectMessageMessagesChangedEvent(readEventData(event));
+        if (value?.conversationId === conversationId) onMessagesChanged(value);
+      });
+      current.addEventListener('access-revoked', () => {
+        if (source === current) close();
+      });
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') connect();
+      else close();
+    };
+
+    connect();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      close();
+    };
+  }, [conversationId, disabled, onMessagesChanged, onTyping]);
+}
