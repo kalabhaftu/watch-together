@@ -19,6 +19,10 @@ import { readRoomLiveKitTokenResponse } from './room-livekit-proxy';
 import { readRoomBanResponse, type RoomBanPagination } from './room-bans-proxy';
 import { readRoomMessageMutationResponse } from './room-message-mutation-proxy';
 import { readRoomMessageSearchResult } from './room-message-search-proxy';
+import {
+  readRoomMessagePinMutationResponse,
+  readRoomMessagePinsResponse,
+} from '../../../../../../packages/contracts/room-message-pins';
 
 export function readRoomJsonResponse(
   route: RoomRoute,
@@ -58,6 +62,12 @@ export function readRoomJsonResponse(
   }
   if (route.kind === 'chat-search' && route.roomId) {
     return readRoomMessageSearchResult(payload, route.roomId);
+  }
+  if (route.kind === 'message-pins-list' && route.roomId) {
+    return readRoomMessagePinsResponse(payload, route.roomId);
+  }
+  if ((route.kind === 'message-pin' || route.kind === 'message-unpin') && route.messageId) {
+    return readRoomMessagePinMutationResponse(payload, route.messageId, route.kind === 'message-pin');
   }
   if (route.kind === 'chat-message-update' && route.roomId && route.messageId) {
     return readRoomMessageMutationResponse(payload, route.roomId, route.messageId);

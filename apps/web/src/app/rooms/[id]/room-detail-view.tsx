@@ -121,7 +121,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
       <RoomCommunicationPanel roomId={details.room.id} />
       <WatchlistPanel key={details.room.id} roomId={details.room.id} role={details.room.role} members={details.members} />
-      <ChatPanel key={details.room.id} roomId={details.room.id} />
+      <ChatPanel key={details.room.id} roomId={details.room.id} role={details.room.role} />
 
       <section className="room-members" aria-labelledby="members-title">
         <div className="room-section-heading">

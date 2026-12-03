@@ -14,12 +14,16 @@ import type { useRoomMessageActions } from './use-room-message-actions';
 import type { useRoomMessageSearch } from './use-room-message-search';
 import { RoomMessageSearchPanel } from './room-message-search-panel';
 import { RoomMessageReplyButton, RoomMessageReplyComposer, RoomMessageReplyContext } from './room-message-reply';
+import { RoomMessagePinButton, RoomMessagePinsPanel } from './room-message-pins';
+import type { useRoomMessagePins } from './use-room-message-pins';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
 type ChatPanelViewProps = {
   roomId: string;
   search: ReturnType<typeof useRoomMessageSearch>;
+  pinsState: ReturnType<typeof useRoomMessagePins>;
+  isOwner: boolean;
   messages: ChatMessage[];
   messageActions: ReturnType<typeof useRoomMessageActions>;
   reactionsByMessage: Readonly<Record<string, readonly RoomMessageReaction[]>>;
@@ -72,6 +76,8 @@ function connectionLabel(loading: boolean, connected: boolean, streamState: Chat
 export function ChatPanelView({
   roomId,
   search,
+  pinsState,
+  isOwner,
   messages,
   messageActions,
   reactionsByMessage,
@@ -122,6 +128,7 @@ export function ChatPanelView({
         </span>
       </div>
 
+      {!signedOut && !accessRevoked ? <RoomMessagePinsPanel pins={pinsState.pins} isOwner={isOwner} state={pinsState} /> : null}
       <RoomMessageSearchPanel search={search} />
 
       <div className="chat-history" ref={scrollRef} onScroll={onScroll} role="region" aria-label="Room messages">
@@ -160,6 +167,7 @@ export function ChatPanelView({
                     disabled={signedOut || accessRevoked}
                   />
                 ) : null}
+                <RoomMessagePinButton message={item} isOwner={isOwner} state={pinsState} />
                 {!item.deletedAt ? <RoomMessageActions message={item} actions={messageActions} /> : null}
                 {!item.deletedAt ? (
                   <RoomMessageReactions

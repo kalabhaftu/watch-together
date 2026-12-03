@@ -10,8 +10,9 @@ import { useRoomChatTyping } from './use-room-chat-typing';
 import { useRoomChatMessageOutbox } from '../use-room-chat-message-outbox';
 import { useRoomMessageActions } from './use-room-message-actions';
 import { useRoomMessageSearch } from './use-room-message-search';
+import { useRoomMessagePins } from './use-room-message-pins';
 
-export function ChatPanel({ roomId }: { roomId: string }) {
+export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
   const history = useRoomChatHistory(roomId);
   const messageIds = useMemo(() => history.messages.map((item) => item.id), [history.messages]);
   const reactions = useRoomMessageReactions({
@@ -25,6 +26,12 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     refresh: history.refresh,
   });
   const typingDisabled = history.signedOut || outbox.signedOut || history.accessRevoked;
+  const isOwner = role.toLowerCase() === 'owner';
+  const pins = useRoomMessagePins({
+    roomId,
+    enabled: !history.signedOut && !outbox.signedOut && !history.accessRevoked,
+    isOwner,
+  });
   const search = useRoomMessageSearch(roomId, typingDisabled);
   const messageActions = useRoomMessageActions({
     roomId,
@@ -39,6 +46,7 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     refresh: history.refresh,
     refreshKnownMessages: history.refreshKnownMessages,
     refreshActiveSearch: search.refreshActiveSearch,
+    refreshPins: pins.refresh,
     signedOut: history.signedOut || outbox.signedOut,
     accessRevoked: history.accessRevoked,
     markAccessRevoked: history.markAccessRevoked,
@@ -67,6 +75,8 @@ export function ChatPanel({ roomId }: { roomId: string }) {
     <ChatPanelView
       roomId={roomId}
       search={search}
+      pinsState={pins}
+      isOwner={isOwner}
       messages={history.messages}
       messageActions={messageActions}
       reactionsByMessage={reactions.reactionsByMessage}

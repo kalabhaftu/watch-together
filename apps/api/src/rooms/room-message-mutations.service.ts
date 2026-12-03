@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { and, eq, isNull } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
-import { profiles, roomMembers, roomMessages, rooms, roomMessageReactions } from '../database/schema.js';
+import { profiles, roomMembers, roomMessagePins, roomMessages, rooms, roomMessageReactions } from '../database/schema.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions, roomMentionRecipients } from './room-mentions.js';
 import type { RoomMessageView } from './room-message-types.js';
@@ -71,6 +71,10 @@ export class RoomMessageMutationsService {
         .returning({ id: roomMessages.id });
       if (!deleted) throw new ConflictException('This message is no longer available for deletion.');
 
+      await tx.delete(roomMessagePins).where(and(
+        eq(roomMessagePins.roomId, roomId),
+        eq(roomMessagePins.messageId, messageId),
+      ));
       await tx.delete(roomMessageReactions).where(eq(roomMessageReactions.messageId, messageId));
     });
 

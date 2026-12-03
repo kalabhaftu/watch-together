@@ -14,6 +14,7 @@ export function useRoomChatLiveUpdates({
   refresh,
   refreshKnownMessages,
   refreshActiveSearch,
+  refreshPins,
   signedOut,
   accessRevoked,
   markAccessRevoked,
@@ -24,6 +25,7 @@ export function useRoomChatLiveUpdates({
   refresh(initial?: boolean): Promise<void>;
   refreshKnownMessages(): Promise<void>;
   refreshActiveSearch(): Promise<void>;
+  refreshPins(): Promise<void>;
   signedOut: boolean;
   accessRevoked: boolean;
   markAccessRevoked(): void;
@@ -32,10 +34,15 @@ export function useRoomChatLiveUpdates({
 }) {
   const [streamState, setStreamState] = useState<StreamState>('connecting');
   const refreshActiveSearchRef = useRef(refreshActiveSearch);
+  const refreshPinsRef = useRef(refreshPins);
 
   useEffect(() => {
     refreshActiveSearchRef.current = refreshActiveSearch;
   }, [refreshActiveSearch]);
+
+  useEffect(() => {
+    refreshPinsRef.current = refreshPins;
+  }, [refreshPins]);
 
   useEffect(() => {
     void refresh(true);
@@ -74,7 +81,10 @@ export function useRoomChatLiveUpdates({
         if (disposed || source !== stream || signedOut || accessRevoked) return;
         setStreamState('live');
         // The database cursor is the recovery point; SSE event IDs are process-local.
-        void refresh().then(refreshKnownMessages).then(() => refreshActiveSearchRef.current());
+        void refresh().then(refreshKnownMessages).then(() => Promise.all([
+          refreshActiveSearchRef.current(),
+          refreshPinsRef.current(),
+        ]).then(() => undefined));
       };
       stream.onerror = () => {
         if (!disposed && source === stream && !signedOut && !accessRevoked) {
@@ -101,7 +111,11 @@ export function useRoomChatLiveUpdates({
         try {
           const mutation = readRoomMessageMutationEvent(JSON.parse(data) as unknown);
           if (mutation) {
-            void Promise.all([refreshKnownMessages(), refreshActiveSearchRef.current()]);
+            void Promise.all([
+              refreshKnownMessages(),
+              refreshActiveSearchRef.current(),
+              refreshPinsRef.current(),
+            ]);
           }
         } catch {
           // Ignore malformed transient notifications; the next visible sync reconciles loaded rows.
@@ -132,7 +146,10 @@ export function useRoomChatLiveUpdates({
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         openStream();
-        void refresh().then(refreshKnownMessages).then(() => refreshActiveSearchRef.current());
+        void refresh().then(refreshKnownMessages).then(() => Promise.all([
+          refreshActiveSearchRef.current(),
+          refreshPinsRef.current(),
+        ]).then(() => undefined));
       } else {
         closeStream();
         setStreamState('paused');
@@ -142,7 +159,10 @@ export function useRoomChatLiveUpdates({
     openStream();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void refresh().then(refreshKnownMessages).then(() => refreshActiveSearchRef.current());
+        void refresh().then(refreshKnownMessages).then(() => Promise.all([
+          refreshActiveSearchRef.current(),
+          refreshPinsRef.current(),
+        ]).then(() => undefined));
       }
     }, FALLBACK_POLL_INTERVAL_MS);
     document.addEventListener('visibilitychange', onVisibilityChange);

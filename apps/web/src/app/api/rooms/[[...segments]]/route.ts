@@ -76,6 +76,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   ) {
     return json({ message: 'Message routes do not accept query parameters.' }, 400);
   }
+  if ((route.kind === 'message-pins-list' || route.kind === 'message-pin' || route.kind === 'message-unpin') &&
+    request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Message pin routes do not accept query parameters.' }, 400);
+  }
   if ((route.kind === 'invite-list' || route.kind === 'invite-revoke') && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room invitation management routes do not accept query parameters.' }, 400);
   }
@@ -100,6 +104,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
   if (route.kind === 'favorite-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'message-reaction-update' && !isSameOriginWrite(request)) return genericError(403);
+  if ((route.kind === 'message-pin' || route.kind === 'message-unpin') && !isSameOriginWrite(request)) return genericError(403);
   if ((route.kind === 'chat-message-update' || route.kind === 'chat-message-delete') && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'chat-typing' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'livekit-token' && !isSameOriginWrite(request)) return genericError(403);
@@ -222,7 +227,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
-  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke' || route.kind === 'ban-create' || route.kind === 'ban-delete' || route.kind === 'chat-message-delete') {
+  } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke' || route.kind === 'ban-create' || route.kind === 'ban-delete' || route.kind === 'chat-message-delete' || route.kind === 'message-pin' || route.kind === 'message-unpin') {
     const contentType = request.headers.get('content-type');
     const hasBody = route.kind === 'member-remove'
       ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)

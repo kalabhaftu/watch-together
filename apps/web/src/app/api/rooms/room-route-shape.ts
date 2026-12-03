@@ -25,6 +25,9 @@ export type RoomRouteKind =
   | 'chat-send'
   | 'chat-message-update'
   | 'chat-message-delete'
+  | 'message-pins-list'
+  | 'message-pin'
+  | 'message-unpin'
   | 'chat-typing'
   | 'message-reactions-list'
   | 'message-reaction-update'
@@ -120,6 +123,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
     if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };
     if (segments[1] === 'messages' && method === 'GET') return { path: `/rooms/${roomId}/messages`, kind: 'chat-list', roomId };
     if (segments[1] === 'messages' && method === 'POST') return { path: `/rooms/${roomId}/messages`, kind: 'chat-send', roomId };
+    if (segments[1] === 'message-pins' && method === 'GET') {
+      return { path: `/rooms/${roomId}/message-pins`, kind: 'message-pins-list', roomId };
+    }
     if (segments[1] === 'message-reactions' && method === 'GET') {
       return { path: `/rooms/${roomId}/message-reactions`, kind: 'message-reactions-list', roomId };
     }
@@ -160,6 +166,13 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
         ? 'chat-message-delete'
         : null;
     if (kind) return { path: `/rooms/${roomId}/messages/${messageId}`, kind, roomId, messageId };
+  }
+  if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '') &&
+    segments[1] === 'message-pins' && ID_PATTERN.test(segments[2] ?? '')) {
+    const roomId = segments[0]!.toLowerCase();
+    const messageId = segments[2]!.toLowerCase();
+    const kind = method === 'POST' ? 'message-pin' : method === 'DELETE' ? 'message-unpin' : null;
+    if (kind) return { path: `/rooms/${roomId}/message-pins/${messageId}`, kind, roomId, messageId };
   }
   if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();

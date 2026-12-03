@@ -4,6 +4,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -136,6 +137,7 @@ export const roomMessages = pgTable(
   },
   (table) => ({
     roomSequenceUnique: uniqueIndex('room_messages_room_sequence_unique').on(table.roomId, table.sequence),
+    roomMessageIdUnique: uniqueIndex('room_messages_room_id_id_unique').on(table.roomId, table.id),
     roomUserClientMessageUnique: uniqueIndex('room_messages_room_user_client_message_id_unique').on(
       table.roomId,
       table.userId,
@@ -149,6 +151,26 @@ export const roomMessages = pgTable(
       'room_messages_content_not_blank_check',
       sql`(length(trim(${table.content})) > 0 AND ${table.deletedAt} IS NULL) OR (${table.deletedAt} IS NOT NULL AND ${table.content} = '')`,
     ),
+  }),
+);
+
+export const roomMessagePins = pgTable(
+  'room_message_pins',
+  {
+    roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    messageId: uuid('message_id').notNull(),
+    pinnedBy: uuid('pinned_by').references(() => users.id, { onDelete: 'set null' }),
+    pinnedAt: timestamp('pinned_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    primaryKey: primaryKey({ columns: [table.roomId, table.messageId] }),
+    roomMessageUnique: uniqueIndex('room_message_pins_message_unique').on(table.messageId),
+    roomPinnedAt: index('room_message_pins_room_pinned_at_idx').on(table.roomId, table.pinnedAt),
+    messageInRoom: foreignKey({
+      name: 'room_message_pins_room_message_fk',
+      columns: [table.roomId, table.messageId],
+      foreignColumns: [roomMessages.roomId, roomMessages.id],
+    }).onDelete('cascade'),
   }),
 );
 
