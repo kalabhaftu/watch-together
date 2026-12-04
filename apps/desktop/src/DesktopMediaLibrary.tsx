@@ -1,4 +1,5 @@
 import { DesktopMediaUploadList } from './DesktopMediaUploadList';
+import { DesktopMediaLibraryDropZone } from './DesktopMediaLibraryDropZone';
 import { formatMediaBytes, formatMediaDate } from './desktop-media-library-format';
 import { MAX_MEDIA_LIBRARY_BYTES } from './desktop-media-library-contracts';
 import { useDesktopMediaLibrary } from './useDesktopMediaLibrary';
@@ -23,7 +24,7 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
         ) : null}
       </header>
 
-      <p className="desktop-media-library-description">Review and manage videos saved to your private Watch library. Add uploads from Watch on the web; desktop playback still uses a media URL or a local file on this device.</p>
+      <p className="desktop-media-library-description">Review and manage videos saved to your private Watch library. Drop a video here to upload or resume it; desktop playback still uses a media URL or a local file on this device.</p>
       {library.state === 'ready' ? <div className="desktop-media-library-storage">
         <div className="desktop-media-library-storage-label"><span>Storage reserved</span><span>{formatMediaBytes(reservedBytes)} / {formatMediaBytes(MAX_MEDIA_LIBRARY_BYTES)}</span></div>
         <div className="desktop-media-library-storage-track" role="progressbar" aria-label="Media library storage used" aria-valuemin={0} aria-valuemax={MAX_MEDIA_LIBRARY_BYTES} aria-valuenow={Math.min(reservedBytes, MAX_MEDIA_LIBRARY_BYTES)}>
@@ -34,6 +35,13 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
 
       {library.error ? <p className="desktop-media-library-error" role="alert">{library.error}</p> : null}
       {library.notice ? <p className="desktop-media-library-notice" role="status">{library.notice}</p> : null}
+      {library.state === 'ready' ? (
+        <DesktopMediaLibraryDropZone
+          disabled={library.busyActionId !== null}
+          onDropPath={(path) => void library.startUploadFromPath(path)}
+          onError={library.reportError}
+        />
+      ) : null}
       {library.state === 'loading' ? <p className="desktop-media-library-empty" role="status">Loading your media library…</p> : null}
       {library.state === 'signed-out' ? <p className="desktop-media-library-empty" role="status">Sign in again to access your private media library.</p> : null}
       {library.state === 'unavailable' ? (
@@ -43,13 +51,14 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
         </div>
       ) : null}
       {library.state === 'ready' && library.items.length === 0 ? (
-        <p className="desktop-media-library-empty">{library.uploads.length ? 'No completed videos yet. Your upload will appear here when it finishes.' : 'Your private library is empty. Upload a video from Watch on the web to see it here.'}</p>
+        <p className="desktop-media-library-empty">{library.uploads.length ? 'No completed videos yet. Your upload will appear here when it finishes.' : 'Your private library is empty. Drop a video above or upload one from Watch on the web.'}</p>
       ) : null}
       {library.state === 'ready' ? (
         <DesktopMediaUploadList
           uploads={library.uploads}
-          busyUploadId={library.busyActionId?.startsWith('upload:') ? library.busyActionId.slice('upload:'.length) : null}
-          disabled={library.busyActionId !== null}
+          transferProgress={library.transferProgress}
+          cancellingUploadId={library.cancellingUploadId}
+          busyActionId={library.busyActionId}
           onCancel={(upload) => void library.cancelUpload(upload)}
         />
       ) : null}

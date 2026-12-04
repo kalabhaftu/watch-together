@@ -5,6 +5,9 @@ mod account_sessions;
 mod api_config;
 mod api_transport;
 mod media_library;
+mod media_library_response;
+mod media_upload_file;
+mod media_uploads;
 mod notifications;
 mod password_recovery;
 mod personal_watchlist;
@@ -47,6 +50,7 @@ pub(crate) use api_transport::{
     current_config, request_empty, request_json, request_json_with_limits, request_no_content,
     request_no_content_json, ApiError,
 };
+use tauri::Manager;
 pub(crate) use validation::{
     valid_utc_timestamp, validate_media_title, validate_media_url, validate_text,
 };
@@ -64,6 +68,7 @@ fn desktop_runtime_info(app: tauri::AppHandle) -> String {
 pub fn run() {
     tauri::Builder::default()
         .manage(DesktopApiState::default())
+        .manage(media_upload_file::MediaUploadDropState::default())
         .manage(social::direct_message_events::DirectMessageEventsRuntime::default())
         .manage(social::direct_message_typing::DirectMessageTypingRuntime::default())
         .manage(room_chat_events::RoomChatEventsRuntime::default())
@@ -73,9 +78,17 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if window.label() == "main" {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = window.hide();
+                match event {
+                    tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
+                        window
+                            .state::<media_upload_file::MediaUploadDropState>()
+                            .remember_dropped_paths(paths);
+                    }
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                    _ => {}
                 }
             }
         })
@@ -122,6 +135,10 @@ pub fn run() {
             media_library::desktop_delete_media_asset,
             media_library::desktop_list_media_uploads,
             media_library::desktop_cancel_media_upload,
+            media_uploads::desktop_media_file_info,
+            media_uploads::desktop_create_media_upload,
+            media_uploads::desktop_get_media_upload,
+            media_uploads::desktop_upload_media_file,
             playback::desktop_get_playback,
             playback::desktop_control_playback,
             queue::desktop_get_queue,

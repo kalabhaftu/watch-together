@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cancelDesktopMediaUpload, deleteDesktopMediaAsset, loadDesktopMediaLibrary, loadDesktopMediaUploads } from './desktop-media-library-client';
+import {
+  cancelDesktopMediaUpload,
+  createDesktopMediaUpload,
+  deleteDesktopMediaAsset,
+  getDesktopMediaFileInfo,
+  loadDesktopMediaLibrary,
+  loadDesktopMediaUpload,
+  loadDesktopMediaUploads,
+  transferDesktopMediaFile,
+} from './desktop-media-library-client';
 import type { MediaAsset, MediaUploadSession } from './desktop-media-library-contracts';
+import { isSupportedMediaFileName, MAX_MEDIA_ASSET_BYTES, type DesktopMediaUploadProgress } from './desktop-media-upload-contracts';
 
 type LibraryState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
+type ActiveTransfer = { uploadId: string | null; accountId: string; cancelled: boolean };
 
 function isUnauthorized(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -10,14 +21,20 @@ function isUnauthorized(error: unknown): boolean {
   return value.status === 401 || value.code === 'unauthorized';
 }
 
-function readableError(error: unknown): string {
+function isConflict(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const value = error as Record<string, unknown>;
+  return value.status === 409 || value.code === 'conflict';
+}
+
+function readableError(error: unknown, fallback = 'The media library could not complete the request. Try again.'): string {
   if (isUnauthorized(error)) return 'Your sign-in has expired. Sign in again to access your private library.';
   if (typeof error === 'string') return error;
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message;
   }
-  return 'The media library could not complete the request. Try again.';
+  return fallback;
 }
 
 export function useDesktopMediaLibrary(accountId: string) {
@@ -26,11 +43,16 @@ export function useDesktopMediaLibrary(accountId: string) {
   const [uploads, setUploads] = useState<MediaUploadSession[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [busyActionId, setBusyActionId] = useState<string | null>(null);
+  const [cancellingUploadId, setCancellingUploadId] = useState<string | null>(null);
+  const [transferProgress, setTransferProgress] = useState<DesktopMediaUploadProgress | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [stateAccountId, setStateAccountId] = useState(accountId);
   const requestVersionRef = useRef(0);
   const accountIdRef = useRef(accountId);
   const busyActionRef = useRef<string | null>(null);
+  const activeTransferRef = useRef<ActiveTransfer | null>(null);
+  const mountedRef = useRef(false);
   accountIdRef.current = accountId;
   busyActionRef.current = busyActionId;
 
@@ -58,12 +80,21 @@ export function useDesktopMediaLibrary(accountId: string) {
   }, [accountId]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    busyActionRef.current = null;
+    setStateAccountId(accountId);
     setItems([]);
     setUploads([]);
+    setError('');
     setNotice('');
     setBusyActionId(null);
+    setCancellingUploadId(null);
+    setTransferProgress(null);
     void refresh(true);
-    return () => { requestVersionRef.current += 1; };
+    return () => {
+      mountedRef.current = false;
+      requestVersionRef.current += 1;
+    };
   }, [accountId, refresh]);
 
   useEffect(() => {
@@ -81,11 +112,14 @@ export function useDesktopMediaLibrary(accountId: string) {
   }, [refresh]);
 
   const remove = useCallback(async (item: MediaAsset) => {
-    if (busyActionId !== null) return;
+    if (busyActionRef.current !== null) return;
     if (!window.confirm(`Permanently delete ${item.fileName} from your private library?`)) return;
+    if (busyActionRef.current !== null) return;
     const requestedAccountId = accountId;
     const requestVersion = ++requestVersionRef.current;
-    setBusyActionId(`asset:${item.id}`);
+    const actionId = `asset:${item.id}`;
+    busyActionRef.current = actionId;
+    setBusyActionId(actionId);
     setRefreshing(false);
     setError('');
     setNotice('');
@@ -103,26 +137,151 @@ export function useDesktopMediaLibrary(accountId: string) {
       }
       setError(readableError(cause));
     } finally {
-      if (accountIdRef.current === requestedAccountId && requestVersion === requestVersionRef.current) setBusyActionId(null);
+      if (accountIdRef.current === requestedAccountId && requestVersion === requestVersionRef.current) {
+        busyActionRef.current = null;
+        setBusyActionId(null);
+      }
     }
-  }, [accountId, busyActionId]);
+  }, [accountId]);
 
-  const cancelUpload = useCallback(async (upload: MediaUploadSession) => {
-    if (busyActionId !== null) return;
-    if (!window.confirm(`Cancel the upload for ${upload.fileName}? Its temporary parts will be removed.`)) return;
+  const startUploadFromPath = useCallback(async (path: string) => {
+    if (busyActionRef.current !== null) return;
     const requestedAccountId = accountId;
     const requestVersion = ++requestVersionRef.current;
-    setBusyActionId(`upload:${upload.id}`);
+    const activeTransfer: ActiveTransfer = { uploadId: null, accountId: requestedAccountId, cancelled: false };
+    activeTransferRef.current = activeTransfer;
+    busyActionRef.current = 'upload:starting';
+    setBusyActionId('upload:starting');
+    setRefreshing(false);
+    setTransferProgress(null);
+    setError('');
+    setNotice('');
+
+    try {
+      if (typeof crypto === 'undefined' || !crypto.randomUUID) {
+        throw new Error('Secure upload IDs are unavailable in this desktop session.');
+      }
+      const file = await getDesktopMediaFileInfo(path);
+      if (!isSupportedMediaFileName(file.fileName) || file.fileSizeBytes < 1 || file.fileSizeBytes > MAX_MEDIA_ASSET_BYTES) {
+        throw new Error('Choose a supported, non-empty video no larger than 2 GiB.');
+      }
+      if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
+
+      const currentUploads = await loadDesktopMediaUploads();
+      if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
+      if (mountedRef.current) setUploads(currentUploads);
+      const matchingSessions = currentUploads.filter((upload) => upload.fileName === file.fileName && upload.fileSizeBytes === file.fileSizeBytes);
+      if (matchingSessions.length > 1) {
+        throw new Error('More than one upload matches this file. Cancel the duplicate session, then drop the file again.');
+      }
+
+      let session: MediaUploadSession | null = matchingSessions[0] ?? null;
+      if (session) {
+        session = await loadDesktopMediaUpload(session.id);
+      } else {
+        const created = await createDesktopMediaUpload({
+          clientUploadId: crypto.randomUUID(),
+          fileName: file.fileName,
+          fileSizeBytes: file.fileSizeBytes,
+        });
+        if ('item' in created) {
+          if (created.item.fileName !== file.fileName || created.item.fileSizeBytes !== file.fileSizeBytes) {
+            throw new Error('The existing library item does not match the selected file.');
+          }
+          if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
+          setItems((current) => [created.item, ...current.filter((item) => item.id !== created.item.id)]);
+          setNotice(`${file.fileName} is already stored in your private library.`);
+          return;
+        }
+        session = created.upload;
+      }
+
+      if (session.fileName !== file.fileName || session.fileSizeBytes !== file.fileSizeBytes) {
+        throw new Error('The selected file does not match this upload session.');
+      }
+      if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
+
+      activeTransfer.uploadId = session.id;
+      setUploads((current) => [session!, ...current.filter((upload) => upload.id !== session!.id)]);
+      setBusyActionId(`upload:${session.id}`);
+      setTransferProgress({
+        uploadId: session.id,
+        uploadedBytes: session.completedParts.reduce((total, part) => total + part.sizeBytes, 0),
+        totalBytes: session.fileSizeBytes,
+        partNumber: session.completedParts.length,
+        partCount: session.partCount,
+      });
+
+      const item = await transferDesktopMediaFile(path, session.id, (progress) => {
+        if (mountedRef.current && accountIdRef.current === requestedAccountId &&
+          progress.totalBytes === session!.fileSizeBytes && progress.partCount === session!.partCount) {
+          setTransferProgress(progress);
+        }
+      });
+      if (item.fileName !== session.fileName || item.fileSizeBytes !== session.fileSizeBytes) {
+        throw new Error('The uploaded file metadata did not match the selected video.');
+      }
+      if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
+      if (activeTransfer.cancelled) {
+        setNotice(`${item.fileName} finished uploading before cancellation completed.`);
+      } else {
+        setNotice(`${item.fileName} is now stored in your private library.`);
+      }
+      setItems((current) => [item, ...current.filter((entry) => entry.id !== item.id)]);
+      setUploads((current) => current.filter((upload) => upload.id !== session!.id));
+    } catch (cause) {
+      if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
+      if (!activeTransfer.cancelled) {
+        setError(readableError(cause, 'The upload stopped. Drop the same file again to resume its saved parts.'));
+      }
+    } finally {
+      if (mountedRef.current && accountIdRef.current === requestedAccountId) {
+        if (activeTransferRef.current === activeTransfer) {
+          activeTransferRef.current = null;
+          busyActionRef.current = null;
+        }
+        setBusyActionId(null);
+        setCancellingUploadId(null);
+        setTransferProgress(null);
+        await refresh();
+      }
+    }
+  }, [accountId, refresh]);
+
+  const reportError = useCallback((message: string) => setError(message), []);
+
+  const cancelUpload = useCallback(async (upload: MediaUploadSession) => {
+    const activeTransfer = activeTransferRef.current;
+    const isActiveTransfer = activeTransfer?.uploadId === upload.id && activeTransfer.accountId === accountId;
+    if (busyActionRef.current !== null && !isActiveTransfer) return;
+    if (!window.confirm(`Cancel the upload for ${upload.fileName}? Its temporary parts will be removed.`)) return;
+    if (busyActionRef.current !== null && !isActiveTransfer) return;
+    const requestedAccountId = accountId;
+    if (!isActiveTransfer) {
+      busyActionRef.current = `upload:${upload.id}`;
+      setBusyActionId(`upload:${upload.id}`);
+    }
+    if (isActiveTransfer && activeTransfer) activeTransfer.cancelled = true;
+    setCancellingUploadId(upload.id);
     setRefreshing(false);
     setError('');
     setNotice('');
     try {
       await cancelDesktopMediaUpload(upload.id);
-      if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
+      if (accountIdRef.current !== requestedAccountId) return;
       setUploads((current) => current.filter((entry) => entry.id !== upload.id));
       setNotice(`The upload for ${upload.fileName} was cancelled.`);
     } catch (cause) {
-      if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
+      if (accountIdRef.current !== requestedAccountId) return;
+      if (isActiveTransfer && isConflict(cause)) {
+        if (activeTransfer) activeTransfer.cancelled = false;
+        setCancellingUploadId(null);
+        setError('');
+        setNotice(`${upload.fileName} finished uploading before cancellation could complete.`);
+        return;
+      }
+      if (isActiveTransfer && activeTransfer) activeTransfer.cancelled = false;
+      setCancellingUploadId(null);
       if (isUnauthorized(cause)) {
         setItems([]);
         setUploads([]);
@@ -130,9 +289,33 @@ export function useDesktopMediaLibrary(accountId: string) {
       }
       setError(readableError(cause));
     } finally {
-      if (accountIdRef.current === requestedAccountId && requestVersion === requestVersionRef.current) setBusyActionId(null);
+      if (accountIdRef.current === requestedAccountId) {
+        if (!isActiveTransfer) {
+          busyActionRef.current = null;
+          setBusyActionId(null);
+        }
+        if (!isActiveTransfer) setCancellingUploadId(null);
+        await refresh();
+      }
     }
-  }, [accountId, busyActionId]);
+  }, [accountId, refresh]);
 
-  return { state, items, uploads, refreshing, busyActionId, error, notice, refresh, remove, cancelUpload };
+  const accountStateIsCurrent = stateAccountId === accountId;
+
+  return {
+    state: accountStateIsCurrent ? state : 'loading',
+    items: accountStateIsCurrent ? items : [],
+    uploads: accountStateIsCurrent ? uploads : [],
+    refreshing: accountStateIsCurrent && refreshing,
+    busyActionId: accountStateIsCurrent ? busyActionId : null,
+    cancellingUploadId: accountStateIsCurrent ? cancellingUploadId : null,
+    transferProgress: accountStateIsCurrent ? transferProgress : null,
+    error: accountStateIsCurrent ? error : '',
+    notice: accountStateIsCurrent ? notice : '',
+    refresh,
+    remove,
+    cancelUpload,
+    startUploadFromPath,
+    reportError,
+  };
 }

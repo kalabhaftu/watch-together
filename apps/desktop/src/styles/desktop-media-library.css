@@ -23,6 +23,13 @@
 .desktop-media-library-file-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desktop-media-library-file-copy span { color: var(--muted, #a3a3ad); font-size: .8rem; }
 .desktop-media-library-delete { color: #ffaaa6; }
+.desktop-media-drop-zone { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 18px; border: 1px dashed rgba(186,161,255,.55); border-radius: 14px; background: rgba(157,114,255,.055); transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.desktop-media-drop-zone.is-dragging { transform: translateY(-1px); border-color: #c5afff; background: rgba(157,114,255,.14); }
+.desktop-media-drop-zone.is-disabled { opacity: .65; }
+.desktop-media-drop-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; color: #d4c5ff; background: rgba(157,114,255,.16); font-size: 1.3rem; }
+.desktop-media-drop-zone strong { display: block; }
+.desktop-media-drop-zone p { margin: 4px 0 0; color: var(--muted, #a3a3ad); line-height: 1.45; }
+.desktop-media-drop-state { margin-left: auto; color: #c6b3ff; font-size: .78rem; text-align: right; }
 .desktop-media-library-empty { margin: 0; padding: 18px; border-radius: 12px; color: var(--muted, #a3a3ad); background: rgba(255,255,255,.035); text-align: center; }
 .desktop-media-library-empty p { margin: 0 0 12px; }
 .desktop-media-library-error, .desktop-media-library-notice { margin: 0; color: #ffaaa6; }
@@ -30,6 +37,8 @@
 @media (max-width: 620px) {
   .desktop-media-library-item { align-items: flex-start; flex-wrap: wrap; }
   .desktop-media-upload-item { align-items: flex-start; flex-wrap: wrap; }
+  .desktop-media-drop-zone { align-items: flex-start; flex-wrap: wrap; }
+  .desktop-media-drop-state { margin-left: 58px; text-align: left; }
   .desktop-media-library-delete { margin-left: auto; }
   .desktop-media-library-storage-label { align-items: flex-start; flex-direction: column; gap: 4px; }
 }

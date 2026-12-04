@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import {
   readMediaActionResponse,
   readMediaLibraryResponse,
@@ -6,6 +6,18 @@ import {
   type MediaAsset,
   type MediaUploadSession,
 } from './desktop-media-library-contracts';
+import {
+  readDesktopCreateMediaUploadInput,
+  readDesktopCreateMediaUploadResponse,
+  readDesktopMediaAssetResponse,
+  readDesktopMediaFileInfo,
+  readDesktopMediaUploadProgress,
+  readDesktopMediaUploadSessionResponse,
+  type CreateMediaUploadInput,
+  type CreateMediaUploadResponse,
+  type DesktopMediaFileInfo,
+  type DesktopMediaUploadProgress,
+} from './desktop-media-upload-contracts';
 
 export async function loadDesktopMediaLibrary(): Promise<MediaAsset[]> {
   const result: unknown = await invoke('desktop_list_media_library');
@@ -33,4 +45,43 @@ export async function cancelDesktopMediaUpload(uploadId: string): Promise<void> 
   if (!readMediaActionResponse(result, 'cancelled')) {
     throw new Error('The media library returned an unexpected cancellation response.');
   }
+}
+
+export async function getDesktopMediaFileInfo(path: string): Promise<DesktopMediaFileInfo> {
+  const result: unknown = await invoke('desktop_media_file_info', { path });
+  const file = readDesktopMediaFileInfo(result);
+  if (!file) throw new Error('Choose a supported video file no larger than 2 GiB.');
+  return file;
+}
+
+export async function createDesktopMediaUpload(input: CreateMediaUploadInput): Promise<CreateMediaUploadResponse> {
+  const safeInput = readDesktopCreateMediaUploadInput(input);
+  if (!safeInput) throw new Error('The selected video upload details are invalid.');
+  const result: unknown = await invoke('desktop_create_media_upload', safeInput);
+  const response = readDesktopCreateMediaUploadResponse(result);
+  if (!response) throw new Error('The upload service returned an unexpected response.');
+  return response;
+}
+
+export async function loadDesktopMediaUpload(uploadId: string): Promise<MediaUploadSession> {
+  const result: unknown = await invoke('desktop_get_media_upload', { uploadId });
+  const upload = readDesktopMediaUploadSessionResponse(result);
+  if (!upload || upload.id !== uploadId.toLowerCase()) throw new Error('This upload could not be resumed.');
+  return upload;
+}
+
+export async function transferDesktopMediaFile(
+  path: string,
+  uploadId: string,
+  onProgress: (progress: DesktopMediaUploadProgress) => void,
+): Promise<MediaAsset> {
+  const channel = new Channel<unknown>();
+  channel.onmessage = (value) => {
+    const progress = readDesktopMediaUploadProgress(value, uploadId);
+    if (progress) onProgress(progress);
+  };
+  const result: unknown = await invoke('desktop_upload_media_file', { path, uploadId, onProgress: channel });
+  const item = readDesktopMediaAssetResponse(result);
+  if (!item) throw new Error('The uploaded video could not be verified.');
+  return item;
 }

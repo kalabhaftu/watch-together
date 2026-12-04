@@ -9,8 +9,9 @@ use serde_json::Value;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(4);
-const MAX_RESPONSE_BYTES: usize = 1_048_576;
+pub(crate) const MAX_RESPONSE_BYTES: usize = 1_048_576;
 const EVENT_STREAM_TIMEOUT: Duration = Duration::from_secs(16 * 60);
+const MEDIA_PART_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 
 #[derive(Clone)]
 pub(crate) struct ApiConfig {
@@ -219,6 +220,33 @@ pub(crate) async fn request_json_with_limits(
         return Ok(Value::Null);
     }
     read_json_bounded(response, max_response_bytes).await
+}
+
+pub(crate) async fn request_media_upload_part(
+    config: &ApiConfig,
+    path: &str,
+    bytes: Vec<u8>,
+    sha256: &str,
+) -> Result<Value, ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .request(Method::PUT, url)
+        .timeout(MEDIA_PART_REQUEST_TIMEOUT)
+        .header(reqwest::header::ACCEPT, "application/json")
+        .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
+        .header("X-Part-SHA256", sha256)
+        .body(bytes)
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    if !response.status().is_success() {
+        return Err(ApiError::http(response.status()));
+    }
+    read_json_bounded(response, MAX_RESPONSE_BYTES).await
 }
 
 pub(crate) async fn request_empty(
