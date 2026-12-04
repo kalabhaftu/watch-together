@@ -52,7 +52,7 @@ pub(crate) use api_transport::{
 };
 use tauri::Manager;
 pub(crate) use validation::{
-    valid_utc_timestamp, validate_media_title, validate_media_url, validate_text,
+    valid_utc_timestamp, validate_media_title, validate_media_url, validate_room_id, validate_text,
 };
 #[tauri::command(rename_all = "camelCase")]
 fn desktop_runtime_info(app: tauri::AppHandle) -> String {
@@ -64,7 +64,6 @@ fn desktop_runtime_info(app: tauri::AppHandle) -> String {
     )
 }
 
-#[tauri::command(rename_all = "camelCase")]
 pub fn run() {
     tauri::Builder::default()
         .manage(DesktopApiState::default())

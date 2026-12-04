@@ -203,7 +203,7 @@ pub(crate) fn prepare_dropped_media_file(
     }
     ensure_media_file_size(&media.file, media.file_size_bytes)?;
     let digest = full_hash.finalize();
-    let sha256 = format!("{digest:x}");
+    let sha256 = digest_hex(&digest);
     let client_upload_id = derive_upload_uuid_v8(
         &account_id.to_ascii_lowercase(),
         &media.file_name,
@@ -296,7 +296,17 @@ pub(crate) fn ensure_media_file_size(file: &File, expected_size: u64) -> Result<
 }
 
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    digest_hex(&Sha256::digest(bytes))
+}
+
+fn digest_hex(digest: &[u8]) -> String {
+    use std::fmt::Write as _;
+
+    let mut encoded = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        write!(&mut encoded, "{byte:02x}").expect("writing to a String cannot fail");
+    }
+    encoded
 }
 
 fn canonical_dropped_path(path: &str) -> Result<PathBuf, ApiError> {

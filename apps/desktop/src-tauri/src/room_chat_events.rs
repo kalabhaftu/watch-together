@@ -36,14 +36,18 @@ pub(crate) async fn desktop_start_room_chat_events_stream(
     let generation = runtime.begin(&room_id, &stream_id);
     let path = format!("rooms/{room_id}/playback/events");
     let current = Arc::clone(&runtime.current);
-    runtime.set_task(
-        &room_id,
-        &stream_id,
+    let stream_room_id = room_id.clone();
+    let stream_stream_id = stream_id.clone();
+    let task = tauri::async_runtime::spawn(run_typing_stream(
+        config,
+        path,
+        stream_room_id,
+        stream_stream_id,
         generation,
-        tauri::async_runtime::spawn(run_typing_stream(
-            config, path, room_id, stream_id, generation, app, current,
-        )),
-    );
+        app,
+        current,
+    ));
+    runtime.set_task(&room_id, &stream_id, generation, task);
     Ok(())
 }
 

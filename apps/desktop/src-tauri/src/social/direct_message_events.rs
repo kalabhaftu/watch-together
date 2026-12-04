@@ -33,14 +33,17 @@ pub(crate) async fn desktop_start_direct_message_events_stream(
     let config = current_config(&state)?;
     let generation = runtime.begin(&account_id, &stream_id);
     let current = Arc::clone(&runtime.current);
-    runtime.set_task(
-        &account_id,
-        &stream_id,
+    let stream_account_id = account_id.clone();
+    let stream_stream_id = stream_id.clone();
+    let task = tauri::async_runtime::spawn(run_events_stream(
+        config,
+        stream_account_id,
+        stream_stream_id,
         generation,
-        tauri::async_runtime::spawn(run_events_stream(
-            config, account_id, stream_id, generation, app, current,
-        )),
-    );
+        app,
+        current,
+    ));
+    runtime.set_task(&account_id, &stream_id, generation, task);
     Ok(())
 }
 

@@ -4,10 +4,10 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, State};
 
-use crate::api_transport::{open_event_stream, ApiConfig};
+use crate::api_transport::{open_event_stream, request_no_content_json, ApiConfig};
 use crate::sse::BoundedSseParser;
 use crate::validation::validate_room_id;
-use crate::{current_config, request_no_content, ApiError, DesktopApiState};
+use crate::{current_config, ApiError, DesktopApiState};
 
 #[derive(Default)]
 pub(crate) struct DirectMessageTypingRuntime {
@@ -29,11 +29,11 @@ pub(crate) async fn desktop_set_direct_message_typing(
     state: State<'_, DesktopApiState>,
 ) -> Result<(), ApiError> {
     validate_room_id(&conversation_id)?;
-    request_no_content(
+    request_no_content_json(
         &current_config(&state)?,
         Method::POST,
         &format!("direct-messages/conversations/{conversation_id}/typing"),
-        Some(json!({ "isTyping": is_typing })),
+        json!({ "isTyping": is_typing }),
     )
     .await
 }
@@ -52,20 +52,18 @@ pub(crate) async fn desktop_start_direct_message_typing_stream(
     let generation = runtime.begin(&conversation_id, &stream_id);
     let path = format!("direct-messages/conversations/{conversation_id}/events");
     let current = Arc::clone(&runtime.current);
-    runtime.set_task(
-        &conversation_id,
-        &stream_id,
+    let stream_conversation_id = conversation_id.clone();
+    let stream_stream_id = stream_id.clone();
+    let task = tauri::async_runtime::spawn(run_typing_stream(
+        config,
+        path,
+        stream_conversation_id,
+        stream_stream_id,
         generation,
-        tauri::async_runtime::spawn(run_typing_stream(
-            config,
-            path,
-            conversation_id,
-            stream_id,
-            generation,
-            app,
-            current,
-        )),
-    );
+        app,
+        current,
+    ));
+    runtime.set_task(&conversation_id, &stream_id, generation, task);
     Ok(())
 }
 

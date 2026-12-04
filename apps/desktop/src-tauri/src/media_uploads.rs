@@ -14,7 +14,7 @@ use crate::media_library_response::{
 pub(crate) use crate::media_upload_file::MediaUploadDropState;
 use crate::media_upload_file::{
     ensure_media_file_size, open_dropped_media_file, prepare_dropped_media_file, read_media_part,
-    seek_to_media_part, sha256_hex, PreparedMediaFile,
+    seek_to_media_part, sha256_hex,
 };
 use crate::validation::validate_room_id;
 use crate::{current_config, request_json, request_json_with_limits, ApiError, DesktopApiState};
