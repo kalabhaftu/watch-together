@@ -91,6 +91,7 @@ export default function HomePage() {
           <a href="/discover">Discover</a>
           <a href="/rooms">Rooms</a>
           <a href="/watchlist">Watchlist</a>
+          <a href="/media-library">Media library</a>
           <a href="/watch-history">History</a>
           <a href="/friends">Friends</a>
           <a href="/messages">Messages</a>

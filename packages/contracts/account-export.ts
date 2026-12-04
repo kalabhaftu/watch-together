@@ -15,7 +15,7 @@ export type AccountExportProfile = {
 };
 
 export type AccountExportResponse = {
-  formatVersion: 1;
+  formatVersion: 2;
   exportedAt: string;
   account: {
     id: string;
@@ -91,6 +91,7 @@ export type AccountExportResponse = {
   };
   personal: {
     watchlist: Array<{ id: string; title: string; sourceUrl: string; addedAt: string }>;
+    mediaLibrary: Array<{ id: string; fileName: string; fileSizeBytes: number; sha256: string; createdAt: string }>;
     watchHistory: Array<{
       id: string;
       title: string;
@@ -125,7 +126,7 @@ export function countAccountExportRecords(exportData: AccountExportResponse): nu
     exportData.social.friendships.length + exportData.social.blocks.length + exportData.social.directMessages.length +
     exportData.rooms.memberships.length + exportData.rooms.authoredMessages.length + exportData.rooms.reactions.length +
     exportData.rooms.activity.length + exportData.rooms.targetedInvitations.length + exportData.personal.watchlist.length +
-    exportData.personal.watchHistory.length + exportData.notifications.records.length;
+    exportData.personal.mediaLibrary.length + exportData.personal.watchHistory.length + exportData.notifications.records.length;
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -260,6 +261,14 @@ function isHistoryItem(value: unknown): value is AccountExportResponse['personal
     Number.isSafeInteger(value.durationMs) && (value.durationMs as number) >= 0 && isDateTime(value.lastWatchedAt);
 }
 
+function isMediaLibraryItem(value: unknown): value is AccountExportResponse['personal']['mediaLibrary'][number] {
+  return isRecord(value) && hasExactKeys(value, ['id', 'fileName', 'fileSizeBytes', 'sha256', 'createdAt']) &&
+    isUuid(value.id) && typeof value.fileName === 'string' && value.fileName.length > 0 && value.fileName.length <= 180 &&
+    Number.isSafeInteger(value.fileSizeBytes) && (value.fileSizeBytes as number) > 0 &&
+    (value.fileSizeBytes as number) <= 2 * 1024 * 1024 * 1024 &&
+    typeof value.sha256 === 'string' && /^[0-9a-f]{64}$/.test(value.sha256) && isDateTime(value.createdAt);
+}
+
 function isNotificationPreferences(value: unknown): value is NonNullable<AccountExportResponse['notifications']['preferences']> {
   return isRecord(value) && hasExactKeys(value, [
     'friendRequestsEnabled', 'directMessagesEnabled', 'roomMentionsEnabled', 'roomInvitationsEnabled', 'updatedAt',
@@ -280,7 +289,7 @@ function isNotification(value: unknown): value is AccountExportResponse['notific
 export function readAccountExport(value: unknown): AccountExportResponse | null {
   if (!isRecord(value) || !hasExactKeys(value, [
     'formatVersion', 'exportedAt', 'account', 'sessions', 'social', 'rooms', 'personal', 'notifications',
-  ]) || value.formatVersion !== 1 || !isDateTime(value.exportedAt) || !isAccount(value.account) ||
+  ]) || value.formatVersion !== 2 || !isDateTime(value.exportedAt) || !isAccount(value.account) ||
     !isBoundedArray(value.sessions, isSession)) return null;
 
   const social = value.social;
@@ -296,8 +305,9 @@ export function readAccountExport(value: unknown): AccountExportResponse | null 
     !isBoundedArray(rooms.activity, isRoomActivity) || !isBoundedArray(rooms.targetedInvitations, isTargetedInvitation)) return null;
 
   const personal = value.personal;
-  if (!isRecord(personal) || !hasExactKeys(personal, ['watchlist', 'watchHistory']) ||
-    !isBoundedArray(personal.watchlist, isWatchlistItem) || !isBoundedArray(personal.watchHistory, isHistoryItem)) return null;
+  if (!isRecord(personal) || !hasExactKeys(personal, ['watchlist', 'mediaLibrary', 'watchHistory']) ||
+    !isBoundedArray(personal.watchlist, isWatchlistItem) || !isBoundedArray(personal.mediaLibrary, isMediaLibraryItem) ||
+    !isBoundedArray(personal.watchHistory, isHistoryItem)) return null;
 
   const notifications = value.notifications;
   if (!isRecord(notifications) || !hasExactKeys(notifications, ['preferences', 'records']) ||

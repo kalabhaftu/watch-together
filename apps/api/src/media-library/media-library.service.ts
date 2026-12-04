@@ -1,0 +1,110 @@
+import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { and, desc, eq } from 'drizzle-orm';
+import { MAX_MEDIA_LIBRARY_ITEMS, type MediaAsset } from '../../../../packages/contracts/media-library.js';
+import { AuthRateLimiter } from '../auth/rate-limiter.js';
+import { DatabaseService } from '../database/database.service.js';
+import { mediaAssets } from '../database/schema.js';
+import { LocalMediaStorageService } from './local-media-storage.service.js';
+
+const MEDIA_DELETES_PER_HOUR = 120;
+
+function toAsset(row: {
+  id: string;
+  fileName: string;
+  fileSizeBytes: number;
+  sha256: string;
+  createdAt: Date;
+}): MediaAsset {
+  return {
+    id: row.id,
+    fileName: row.fileName,
+    fileSizeBytes: row.fileSizeBytes,
+    sha256: row.sha256,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+@Injectable()
+export class MediaLibraryService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly rateLimiter: AuthRateLimiter,
+    private readonly storage: LocalMediaStorageService,
+  ) {}
+
+  async list(userId: string): Promise<{ items: MediaAsset[] }> {
+    const rows = await this.database.db
+      .select({
+        id: mediaAssets.id,
+        fileName: mediaAssets.fileName,
+        fileSizeBytes: mediaAssets.fileSizeBytes,
+        sha256: mediaAssets.sha256,
+        createdAt: mediaAssets.createdAt,
+      })
+      .from(mediaAssets)
+      .where(eq(mediaAssets.ownerId, userId))
+      .orderBy(desc(mediaAssets.createdAt), desc(mediaAssets.id))
+      .limit(MAX_MEDIA_LIBRARY_ITEMS);
+    return { items: rows.map(toAsset) };
+  }
+
+  async downloadInfo(userId: string, assetId: string) {
+    const [asset] = await this.database.db
+      .select({
+        id: mediaAssets.id,
+        fileName: mediaAssets.fileName,
+        fileSizeBytes: mediaAssets.fileSizeBytes,
+        sha256: mediaAssets.sha256,
+        storageKey: mediaAssets.storageKey,
+        createdAt: mediaAssets.createdAt,
+      })
+      .from(mediaAssets)
+      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)))
+      .limit(1);
+    if (!asset) throw new NotFoundException('Media library item not found.');
+    if (asset.storageKey !== this.storage.storageKey(userId, assetId)) {
+      throw new InternalServerErrorException('Media library storage metadata is invalid.');
+    }
+
+    try {
+      const sizeBytes = await this.storage.assetSize(userId, assetId);
+      if (sizeBytes !== asset.fileSizeBytes) {
+        throw new InternalServerErrorException('Stored media size does not match its record.');
+      }
+      return {
+        item: toAsset(asset),
+        sizeBytes,
+      };
+    } catch (error) {
+      if (error instanceof InternalServerErrorException) throw error;
+      throw new NotFoundException('Media file is not available.');
+    }
+  }
+
+  async openContent(userId: string, assetId: string, range?: { start: number; end: number }) {
+    return this.storage.openAsset(userId, assetId, range);
+  }
+
+  async remove(userId: string, assetId: string): Promise<{ deleted: true }> {
+    this.rateLimiter.consume('media-library-delete', userId, MEDIA_DELETES_PER_HOUR, 60 * 60 * 1_000);
+    const [asset] = await this.database.db
+      .select({ id: mediaAssets.id, storageKey: mediaAssets.storageKey })
+      .from(mediaAssets)
+      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)))
+      .limit(1);
+    if (!asset) throw new NotFoundException('Media library item not found.');
+    if (asset.storageKey !== this.storage.storageKey(userId, assetId)) {
+      throw new InternalServerErrorException('Media library storage metadata is invalid.');
+    }
+
+    try {
+      await this.storage.deleteAsset(userId, assetId);
+    } catch {
+      throw new ConflictException('Media file could not be removed. Retry the deletion.');
+    }
+    await this.database.db
+      .delete(mediaAssets)
+      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)));
+    return { deleted: true };
+  }
+}

@@ -1,0 +1,195 @@
+export const MAX_MEDIA_ASSET_BYTES = 2 * 1024 * 1024 * 1024;
+export const MAX_MEDIA_LIBRARY_BYTES = 10 * 1024 * 1024 * 1024;
+export const MAX_MEDIA_LIBRARY_ITEMS = 1_000;
+export const MAX_ACTIVE_MEDIA_UPLOADS = 2;
+export const MEDIA_UPLOAD_PART_BYTES = 4 * 1024 * 1024;
+export const MEDIA_UPLOAD_EXPIRY_HOURS = 24;
+const SUPPORTED_VIDEO_FILE_NAME = /\.(?:mp4|m4v|mov|webm|mkv)$/i;
+
+export type CreateMediaUploadInput = {
+  clientUploadId: string;
+  fileName: string;
+  fileSizeBytes: number;
+};
+
+export type MediaUploadSession = {
+  id: string;
+  clientUploadId: string;
+  fileName: string;
+  fileSizeBytes: number;
+  partSizeBytes: number;
+  partCount: number;
+  completedParts: MediaUploadPart[];
+  expiresAt: string;
+};
+
+export type MediaUploadPart = { partNumber: number; sizeBytes: number; sha256: string };
+
+export type MediaAsset = {
+  id: string;
+  fileName: string;
+  fileSizeBytes: number;
+  sha256: string;
+  createdAt: string;
+};
+
+export type MediaUploadSessionResponse = { upload: MediaUploadSession };
+export type MediaUploadSessionsResponse = { uploads: MediaUploadSession[] };
+export type MediaLibraryResponse = { items: MediaAsset[] };
+export type MediaAssetResponse = { item: MediaAsset };
+export type CreateMediaUploadResponse = MediaUploadSessionResponse | MediaAssetResponse;
+export type MediaUploadPartResponse = MediaUploadPart;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+function isSha256(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
+function isSafeVideoFileName(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 180 &&
+    !/[\\/\u0000-\u001f\u007f-\u009f]/u.test(value) && SUPPORTED_VIDEO_FILE_NAME.test(value);
+}
+
+export function readCreateMediaUploadInput(value: unknown): CreateMediaUploadInput | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['clientUploadId', 'fileName', 'fileSizeBytes']) ||
+    !isUuid(value.clientUploadId) || !isSafeVideoFileName(value.fileName) ||
+    !Number.isSafeInteger(value.fileSizeBytes) || (value.fileSizeBytes as number) < 1 ||
+    (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES) return null;
+  return {
+    clientUploadId: value.clientUploadId.toLowerCase(),
+    fileName: value.fileName,
+    fileSizeBytes: value.fileSizeBytes as number,
+  };
+}
+
+export function isSupportedMediaFileName(value: string): boolean {
+  return isSafeVideoFileName(value);
+}
+
+export function isMediaSha256(value: unknown): value is string {
+  return isSha256(value);
+}
+
+export function readMediaActionResponse(value: unknown, action: 'cancelled' | 'deleted'): { [K in typeof action]: true } | null {
+  if (!isRecord(value) || !hasExactKeys(value, [action]) || value[action] !== true) return null;
+  return { [action]: true } as { [K in typeof action]: true };
+}
+
+function readAsset(value: unknown): MediaAsset | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'fileName', 'fileSizeBytes', 'sha256', 'createdAt']) ||
+    !isUuid(value.id) || !isSafeVideoFileName(value.fileName) || !Number.isSafeInteger(value.fileSizeBytes) ||
+    (value.fileSizeBytes as number) < 1 || (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES ||
+    !isSha256(value.sha256) || typeof value.createdAt !== 'string' ||
+    value.createdAt.length > 40 || !Number.isFinite(Date.parse(value.createdAt))) return null;
+  return {
+    id: value.id.toLowerCase(),
+    fileName: value.fileName,
+    fileSizeBytes: value.fileSizeBytes as number,
+    sha256: value.sha256,
+    createdAt: value.createdAt,
+  };
+}
+
+export function readMediaUploadSessionResponse(value: unknown): MediaUploadSessionResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['upload']) || !isRecord(value.upload)) return null;
+  const upload = value.upload;
+  if (!hasExactKeys(upload, [
+    'id', 'clientUploadId', 'fileName', 'fileSizeBytes', 'partSizeBytes', 'partCount', 'completedParts', 'expiresAt',
+  ]) || !isUuid(upload.id) || !isUuid(upload.clientUploadId) || !isSafeVideoFileName(upload.fileName) ||
+    !Number.isSafeInteger(upload.fileSizeBytes) ||
+    (upload.fileSizeBytes as number) < 1 || (upload.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES ||
+    upload.partSizeBytes !== MEDIA_UPLOAD_PART_BYTES || !Number.isSafeInteger(upload.partCount) ||
+    (upload.partCount as number) !== Math.ceil((upload.fileSizeBytes as number) / MEDIA_UPLOAD_PART_BYTES) ||
+    !Array.isArray(upload.completedParts) || upload.completedParts.length > (upload.partCount as number) ||
+    typeof upload.expiresAt !== 'string' ||
+    upload.expiresAt.length > 40 || !Number.isFinite(Date.parse(upload.expiresAt))) return null;
+  const completedParts: MediaUploadPart[] = [];
+  const seenParts = new Set<number>();
+  for (const part of upload.completedParts) {
+    if (!isRecord(part) || !hasExactKeys(part, ['partNumber', 'sizeBytes', 'sha256']) ||
+      !Number.isSafeInteger(part.partNumber) || (part.partNumber as number) < 0 ||
+      (part.partNumber as number) >= (upload.partCount as number) || seenParts.has(part.partNumber as number) ||
+      !Number.isSafeInteger(part.sizeBytes) || !isSha256(part.sha256)) return null;
+    const expectedSize = part.partNumber === (upload.partCount as number) - 1
+      ? (upload.fileSizeBytes as number) - (part.partNumber as number) * MEDIA_UPLOAD_PART_BYTES
+      : MEDIA_UPLOAD_PART_BYTES;
+    if (part.sizeBytes !== expectedSize) return null;
+    seenParts.add(part.partNumber as number);
+    completedParts.push({
+      partNumber: part.partNumber as number,
+      sizeBytes: part.sizeBytes as number,
+      sha256: part.sha256,
+    });
+  }
+  completedParts.sort((left, right) => left.partNumber - right.partNumber);
+  return { upload: {
+    id: upload.id.toLowerCase(),
+    clientUploadId: upload.clientUploadId.toLowerCase(),
+    fileName: upload.fileName,
+    fileSizeBytes: upload.fileSizeBytes as number,
+    partSizeBytes: MEDIA_UPLOAD_PART_BYTES,
+    partCount: upload.partCount as number,
+    completedParts,
+    expiresAt: upload.expiresAt,
+  } };
+}
+
+export function readCreateMediaUploadResponse(value: unknown): CreateMediaUploadResponse | null {
+  if (!isRecord(value)) return null;
+  if (hasExactKeys(value, ['upload'])) return readMediaUploadSessionResponse(value);
+  if (hasExactKeys(value, ['item'])) return readMediaAssetResponse(value);
+  return null;
+}
+
+export function readMediaUploadSessionsResponse(value: unknown): MediaUploadSessionsResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['uploads']) || !Array.isArray(value.uploads) ||
+    value.uploads.length > MAX_ACTIVE_MEDIA_UPLOADS) return null;
+  const uploads: MediaUploadSession[] = [];
+  const seenIds = new Set<string>();
+  for (const entry of value.uploads) {
+    const response = readMediaUploadSessionResponse({ upload: entry });
+    if (!response || seenIds.has(response.upload.id)) return null;
+    seenIds.add(response.upload.id);
+    uploads.push(response.upload);
+  }
+  return { uploads };
+}
+
+export function readMediaLibraryResponse(value: unknown): MediaLibraryResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['items']) || !Array.isArray(value.items) || value.items.length > MAX_MEDIA_LIBRARY_ITEMS) return null;
+  const items: MediaAsset[] = [];
+  const seenIds = new Set<string>();
+  for (const entry of value.items) {
+    const item = readAsset(entry);
+    if (!item || seenIds.has(item.id)) return null;
+    seenIds.add(item.id);
+    items.push(item);
+  }
+  return { items };
+}
+
+export function readMediaAssetResponse(value: unknown, expectedId?: string): MediaAssetResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['item'])) return null;
+  const item = readAsset(value.item);
+  if (!item || (expectedId && item.id !== expectedId.toLowerCase())) return null;
+  return { item };
+}
+
+export function readMediaUploadPartResponse(value: unknown, expectedPartNumber: number): MediaUploadPartResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['partNumber', 'sizeBytes', 'sha256']) ||
+    value.partNumber !== expectedPartNumber || !Number.isSafeInteger(value.sizeBytes) ||
+    (value.sizeBytes as number) < 1 || (value.sizeBytes as number) > MEDIA_UPLOAD_PART_BYTES || !isSha256(value.sha256)) return null;
+  return { partNumber: expectedPartNumber, sizeBytes: value.sizeBytes as number, sha256: value.sha256 };
+}

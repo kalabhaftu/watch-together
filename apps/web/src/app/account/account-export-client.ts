@@ -36,7 +36,7 @@ export async function downloadAccountExportFile(): Promise<void> {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
-  anchor.download = 'watch-account-export-v1.json';
+  anchor.download = 'watch-account-export-v2.json';
   anchor.hidden = true;
   document.body.append(anchor);
   anchor.click();

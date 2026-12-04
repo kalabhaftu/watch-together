@@ -16,7 +16,7 @@ export class AccountExportController {
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  @Header('Content-Disposition', 'attachment; filename="watch-account-export-v1.json"')
+  @Header('Content-Disposition', 'attachment; filename="watch-account-export-v2.json"')
   @Header('X-Content-Type-Options', 'nosniff')
   async download(@Req() request: SessionRequest) {
     assertAllowedBrowserOrigin(request);

@@ -15,6 +15,7 @@ import { roomPlayback, roomQueueItems } from './playback.schema.js';
 import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watchlists.schema.js';
 import { notificationPushOutbox, notificationPushSubscriptions } from './notification-push.schema.js';
 import { userNotificationPreferences, userNotifications } from './notifications.schema.js';
+import { mediaAssets, mediaUploadParts, mediaUploadSessions } from './media-library.schema.js';
 
 export const schema = {
   users,
@@ -44,4 +45,7 @@ export const schema = {
   userWatchlistItems,
   userWatchHistory,
   roomPlayback,
+  mediaAssets,
+  mediaUploadSessions,
+  mediaUploadParts,
 };

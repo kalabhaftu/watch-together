@@ -1,0 +1,31 @@
+import type { MediaAsset } from '../../../../packages/contracts/media-library.js';
+import type { ApplicationDatabase } from '../database/database.service.js';
+
+export type MediaUploadRow = {
+  id: string;
+  clientUploadId: string;
+  ownerId: string;
+  fileName: string;
+  fileSizeBytes: number;
+  partSizeBytes: number;
+  partCount: number;
+  expiresAt: Date;
+};
+
+export type MediaLibraryTransaction = Parameters<Parameters<ApplicationDatabase['transaction']>[0]>[0];
+
+export function mediaAssetView(row: {
+  id: string;
+  fileName: string;
+  fileSizeBytes: number;
+  sha256: string;
+  createdAt: Date;
+}): MediaAsset {
+  return {
+    id: row.id,
+    fileName: row.fileName,
+    fileSizeBytes: row.fileSizeBytes,
+    sha256: row.sha256,
+    createdAt: row.createdAt.toISOString(),
+  };
+}

@@ -19,10 +19,10 @@ export function AccountExportPanel({ onSessionExpired }: AccountExportPanelProps
       </header>
       <p className="account-export-description">
         Download a JSON copy of your profile and settings, sign-in timestamps, social records, authored messages and reactions,
-        room activity and invitations, personal watchlist and history, and notifications.
+        room activity and invitations, personal watchlist, uploaded media metadata, watch history, and notifications.
       </p>
       <p className="account-export-privacy-note">
-        The file includes private message text and media source URLs. A URL may contain sensitive values in its query string;
+        The file includes private message text, media-library file details, and media source URLs. A URL may contain sensitive values in its query string;
         keep the downloaded file private.
       </p>
       {exportState.error ? <p className="form-message form-message-error" role="alert">{exportState.error}</p> : null}

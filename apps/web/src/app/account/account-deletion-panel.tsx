@@ -31,7 +31,7 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
         </div>
       </header>
       <p className="account-deletion-description">
-        Your private watch history, personal watchlist, notifications, and sign-in sessions will be removed. Your profile will be anonymized.
+        Your private media files, watch history, personal watchlist, notifications, and sign-in sessions will be removed. Your profile will be anonymized.
         You will leave every room and lose access to this account.
       </p>
       <div className="account-deletion-history-note">

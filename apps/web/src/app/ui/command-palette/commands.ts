@@ -6,6 +6,7 @@ export type WebCommandRoute =
   | '/messages'
   | '/notifications'
   | '/watchlist'
+  | '/media-library'
   | '/watch-history'
   | '/account'
   | '/login'
@@ -27,6 +28,7 @@ export const WEB_NAVIGATION_COMMANDS: readonly NavigationCommand[] = [
   { id: 'messages', label: 'Open messages', href: '/messages', keywords: 'direct chat inbox conversations' },
   { id: 'notifications', label: 'Open notifications', href: '/notifications', keywords: 'alerts invitations activity unread' },
   { id: 'watchlist', label: 'Open my watchlist', href: '/watchlist', keywords: 'saved media movies shows' },
+  { id: 'media-library', label: 'Open media library', href: '/media-library', keywords: 'uploads private videos files storage' },
   { id: 'history', label: 'Open watch history', href: '/watch-history', keywords: 'recent resume progress played' },
   { id: 'account', label: 'Open account settings', href: '/account', keywords: 'profile preferences password data saver' },
   { id: 'login', label: 'Sign in', href: '/login', keywords: 'log in session' },

@@ -1,13 +1,29 @@
 import { Injectable } from '@nestjs/common';
 import { desc, eq } from 'drizzle-orm';
 import type { AccountExportResponse } from '../../../../packages/contracts/account-export.js';
-import { userWatchHistory, userWatchlistItems } from '../database/schema.js';
+import { mediaAssets, userWatchHistory, userWatchlistItems } from '../database/schema.js';
 import { collectAccountExportRows, type AccountExportQueryExecutor } from './account-export-page.js';
 
 @Injectable()
 export class AccountExportPersonalCollectorService {
   async collect(userId: string, query: AccountExportQueryExecutor): Promise<AccountExportResponse['personal']> {
-    const [watchlist, watchHistory] = await Promise.all([
+    const [mediaLibrary, watchlist, watchHistory] = await Promise.all([
+      collectAccountExportRows(
+        (offset, limit) => query
+          .select({
+            id: mediaAssets.id,
+            fileName: mediaAssets.fileName,
+            fileSizeBytes: mediaAssets.fileSizeBytes,
+            sha256: mediaAssets.sha256,
+            createdAt: mediaAssets.createdAt,
+          })
+          .from(mediaAssets)
+          .where(eq(mediaAssets.ownerId, userId))
+          .orderBy(desc(mediaAssets.createdAt), desc(mediaAssets.id))
+          .limit(limit)
+          .offset(offset),
+        'personal media library',
+      ),
       collectAccountExportRows(
         (offset, limit) => query
           .select({
@@ -44,6 +60,7 @@ export class AccountExportPersonalCollectorService {
 
     return {
       watchlist: watchlist.map((row) => ({ ...row, addedAt: row.addedAt.toISOString() })),
+      mediaLibrary: mediaLibrary.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
       watchHistory: watchHistory.map((row) => ({ ...row, lastWatchedAt: row.lastWatchedAt.toISOString() })),
     };
   }

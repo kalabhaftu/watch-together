@@ -11,7 +11,7 @@ const PRIVATE_HEADERS = {
 
 const EXPORT_HEADERS = {
   ...PRIVATE_HEADERS,
-  'Content-Disposition': 'attachment; filename="watch-account-export-v1.json"',
+  'Content-Disposition': 'attachment; filename="watch-account-export-v2.json"',
   'Content-Type': 'application/json; charset=utf-8',
 } satisfies Record<string, string>;
 

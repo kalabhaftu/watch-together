@@ -14,6 +14,7 @@ import { WatchHistoryModule } from './media/watch-history.module.js';
 import { DiscoveryModule } from './discovery/discovery.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { AccountDeletionModule } from './account-deletion/account-deletion.module.js';
+import { MediaLibraryModule } from './media-library/media-library.module.js';
 
 @Controller('health')
 class HealthController {
@@ -45,6 +46,7 @@ class HealthController {
     DiscoveryModule,
     NotificationsModule,
     AccountDeletionModule,
+    MediaLibraryModule,
   ],
   controllers: [HealthController],
 })

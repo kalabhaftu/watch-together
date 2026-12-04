@@ -42,7 +42,7 @@ export class AccountExportService {
       ]);
 
       return {
-        formatVersion: 1 as const,
+        formatVersion: 2 as const,
         exportedAt: new Date().toISOString(),
         account,
         sessions: exportedSessions,

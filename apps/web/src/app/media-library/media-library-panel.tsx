@@ -1,0 +1,124 @@
+'use client';
+
+import Link from 'next/link';
+import { useRef, type ChangeEvent } from 'react';
+import { MEDIA_UPLOAD_EXPIRY_HOURS, MEDIA_UPLOAD_PART_BYTES, type MediaUploadSession } from './media-library-contract';
+import { formatMediaBytes } from './media-library-format';
+import { MediaAssetList, MediaUploadList } from './media-library-item-list';
+import { useMediaLibrary } from './use-media-library';
+import styles from './media-library.module.css';
+
+function friendlyPanelError(error: string, state: string): string {
+  if (state === 'unavailable') return error || 'Your media library is unavailable right now.';
+  return error;
+}
+
+export function MediaLibraryPanel() {
+  const library = useMediaLibrary();
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const resumeTargetRef = useRef<string | null>(null);
+
+  function openPicker(upload?: MediaUploadSession) {
+    resumeTargetRef.current = upload?.id ?? null;
+    pickerRef.current?.click();
+  }
+
+  function onFileSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    const expectedUploadId = resumeTargetRef.current ?? undefined;
+    resumeTargetRef.current = null;
+    event.currentTarget.value = '';
+    if (file) void library.startUpload(file, expectedUploadId);
+  }
+
+  if (library.state === 'loading') {
+    return <p className={styles.status} role="status">Loading your private library…</p>;
+  }
+  if (library.state === 'signed-out') {
+    return (
+      <div className={styles.signedOut} role="status">
+        <p>Sign in to view your private media library.</p>
+        <Link className={styles.primaryButton} href={`/login?next=${encodeURIComponent('/media-library')}`}>Sign in</Link>
+      </div>
+    );
+  }
+  if (library.state === 'unavailable') {
+    return (
+      <div className={styles.statusBlock} role="status">
+        <p>{friendlyPanelError(library.error, library.state)}</p>
+        <button className={styles.secondaryButton} type="button" onClick={() => void library.refresh(true)}>Try again</button>
+      </div>
+    );
+  }
+
+  const percentUsed = Math.min(100, Math.round((library.usedBytes / library.quotaBytes) * 100));
+  const activeUploadId = library.progress?.uploadId ?? null;
+  const progressPercent = library.progress
+    ? Math.min(100, Math.floor((library.progress.uploadedBytes / Math.max(1, library.progress.totalBytes)) * 100))
+    : 0;
+
+  return (
+    <section className={styles.panel} aria-labelledby="media-library-title">
+      <div className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>Private video storage</p>
+          <h2 id="media-library-title">Your media library <span>{library.items.length}</span></h2>
+        </div>
+        <div className={styles.headerActions}>
+          <button className={styles.textButton} type="button" onClick={() => void library.refresh()} disabled={library.busyAction !== null}>Refresh</button>
+          <button className={styles.primaryButton} type="button" onClick={() => openPicker()} disabled={library.busyAction !== null}>
+            Choose video
+          </button>
+        </div>
+      </div>
+
+      <input
+        ref={pickerRef}
+        className={styles.fileInput}
+        type="file"
+        accept=".mp4,.m4v,.mov,.webm,.mkv"
+        aria-label="Choose a video file to upload"
+        onChange={onFileSelected}
+      />
+
+      <div className={styles.privacyNotice}>
+        <strong>Files stay private.</strong> Nothing uploads until you choose a file. Videos are not shared with rooms or played until media processing is available.
+      </div>
+
+      <div className={styles.quota}>
+        <div className={styles.quotaLabel}>
+          <span>Storage used, including resumable uploads</span>
+          <strong>{formatMediaBytes(library.usedBytes)} of {formatMediaBytes(library.quotaBytes)}</strong>
+        </div>
+        <div className={styles.progressTrack} role="progressbar" aria-label="Private media storage used" aria-valuemin={0} aria-valuemax={library.quotaBytes} aria-valuenow={Math.min(library.usedBytes, library.quotaBytes)}>
+          <span style={{ width: `${percentUsed}%` }} />
+        </div>
+        <p>Up to 2 GiB per file · {formatMediaBytes(MEDIA_UPLOAD_PART_BYTES)} verified upload parts · {MEDIA_UPLOAD_EXPIRY_HOURS}-hour resumable sessions</p>
+      </div>
+
+      {library.error ? <p className={styles.error} role="alert">{library.error}</p> : null}
+      {library.notice ? <p className={styles.notice} role="status">{library.notice}</p> : null}
+
+      {library.progress ? (
+        <div className={styles.uploadProgress} role="status" aria-live="polite">
+          <div className={styles.quotaLabel}>
+            <strong>Uploading verified parts</strong>
+            <span>{formatMediaBytes(library.progress.uploadedBytes)} of {formatMediaBytes(library.progress.totalBytes)} · {progressPercent}% confirmed</span>
+          </div>
+          <div className={styles.progressTrack} role="progressbar" aria-label="Verified upload progress" aria-valuemin={0} aria-valuemax={library.progress.totalBytes} aria-valuenow={library.progress.uploadedBytes}>
+            <span style={{ width: `${progressPercent}%` }} />
+          </div>
+        </div>
+      ) : null}
+
+      <MediaUploadList
+        uploads={library.uploads}
+        activeUploadId={activeUploadId}
+        busyAction={library.busyAction}
+        onResume={(upload) => openPicker(upload)}
+        onCancel={(upload) => void library.cancelUpload(upload.id)}
+      />
+      <MediaAssetList items={library.items} busyAction={library.busyAction} onDelete={(item) => void library.removeAsset(item)} />
+    </section>
+  );
+}

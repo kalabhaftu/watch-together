@@ -13,6 +13,7 @@ import { sessions, users } from '../database/schema.js';
 import { RoomEventHub } from '../rooms/room-event-hub.js';
 import { RoomAccountDeletionService } from '../rooms/account-deletion-room-cleanup.service.js';
 import { RoomLiveKitParticipantService } from '../rooms/room-livekit-participant.service.js';
+import { LocalMediaStorageService } from '../media-library/local-media-storage.service.js';
 import { SocialAccountDeletionService } from '../social/account-deletion-social-cleanup.service.js';
 import { AccountDeletionIdentityService } from './account-deletion-identity.service.js';
 import { AccountDeletionNotificationDataService } from './account-deletion-notification-data.service.js';
@@ -36,6 +37,7 @@ export class AccountDeletionService {
     private readonly notificationData: AccountDeletionNotificationDataService,
     private readonly roomEvents: RoomEventHub,
     private readonly liveKitParticipants: RoomLiveKitParticipantService,
+    private readonly mediaStorage: LocalMediaStorageService,
   ) {}
 
   async deleteAccount(
@@ -150,6 +152,13 @@ export class AccountDeletionService {
       }
     }
     if (roomIds === null) throw new ConflictException('Room membership changed during deletion. Retry after room activity settles.');
+
+    try {
+      await this.mediaStorage.deleteOwnerData(userId);
+    } catch {
+      // The media-storage reconciler retries cleanup for tombstoned accounts after process restarts.
+      this.logger.warn('Private media file cleanup is pending for a deleted account.');
+    }
 
     // The DB commit revokes API authorization. These external provider updates are
     // best effort; LiveKit access tokens expire within five minutes if unreachable.
