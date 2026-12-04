@@ -36,7 +36,7 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
       </p>
       <div className="account-deletion-history-note">
         <strong>Shared history stays.</strong> Your authored direct and room messages remain visible under “Deleted account.”
-        Shared room activity, queues, and watchlists are kept. Your personal data is removed.
+        Shared room activity, pins, queues, watchlists, friendships, and blocks remain. Private account data is removed.
       </div>
       <p className="account-deletion-room-note">
         Transfer ownership of every room you own before continuing. The request will be blocked until all rooms have another owner.
