@@ -8,6 +8,7 @@ import { DesktopNotificationNavItem } from './DesktopNotificationNavItem';
 import { DesktopMessages } from './DesktopMessages';
 import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
 import { DesktopWatchHistory } from './DesktopWatchHistory';
+import { DesktopMediaLibrary } from './DesktopMediaLibrary';
 import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
@@ -78,6 +79,9 @@ export function DesktopAuthenticatedWorkspace({
           </button>
           <button aria-current={view === 'history' ? 'page' : undefined} className={`nav-item${view === 'history' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('history')} type="button">
             <span className="nav-indicator" aria-hidden="true" />History
+          </button>
+          <button aria-current={view === 'media-library' ? 'page' : undefined} className={`nav-item${view === 'media-library' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('media-library')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Media library
           </button>
           <button aria-current={view === 'messages' ? 'page' : undefined} className={`nav-item${view === 'messages' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('messages')} type="button">
             <span className="nav-indicator" aria-hidden="true" />Messages
@@ -161,6 +165,13 @@ export function DesktopAuthenticatedWorkspace({
                 <div><p className="eyebrow">Your recent media</p><h1 id="watch-history-page-title" className="section-title">History</h1></div>
               </div>
               <DesktopWatchHistory />
+            </section>
+          ) : view === 'media-library' ? (
+            <section aria-labelledby="media-library-page-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Your stored videos</p><h1 id="media-library-page-title" className="section-title">Media library</h1></div>
+              </div>
+              <DesktopMediaLibrary key={user.id} accountId={user.id} />
             </section>
           ) : view === 'messages' ? (
             <section aria-labelledby="messages-title">

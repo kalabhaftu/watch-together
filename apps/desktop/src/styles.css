@@ -25,6 +25,7 @@
 @import "./styles/playback.css";
 @import "./styles/watchlist.css";
 @import "./styles/history.css";
+@import "./styles/desktop-media-library.css";
 @import "./styles/friends.css";
 @import "./styles/notifications.css";
 @import "./styles/command-palette.css";

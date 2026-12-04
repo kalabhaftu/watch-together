@@ -14,6 +14,7 @@ const COMMANDS: DesktopCommand[] = [
   { id: 'messages', label: 'Open messages', keywords: 'direct messages inbox chat' },
   { id: 'watchlist', label: 'Open my watchlist', keywords: 'saved media films shows' },
   { id: 'history', label: 'Open watch history', keywords: 'recently watched progress' },
+  { id: 'media-library', label: 'Open media library', keywords: 'private uploads stored videos files' },
   { id: 'account', label: 'Open account settings', keywords: 'profile preferences settings' },
 ];
 

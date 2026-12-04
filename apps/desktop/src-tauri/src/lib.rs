@@ -4,6 +4,7 @@ mod account_export;
 mod account_sessions;
 mod api_config;
 mod api_transport;
+mod media_library;
 mod notifications;
 mod password_recovery;
 mod personal_watchlist;
@@ -117,6 +118,10 @@ pub fn run() {
             watch_history::desktop_record_watch_history,
             watch_history::desktop_remove_watch_history_item,
             watch_history::desktop_clear_watch_history,
+            media_library::desktop_list_media_library,
+            media_library::desktop_delete_media_asset,
+            media_library::desktop_list_media_uploads,
+            media_library::desktop_cancel_media_upload,
             playback::desktop_get_playback,
             playback::desktop_control_playback,
             queue::desktop_get_queue,
