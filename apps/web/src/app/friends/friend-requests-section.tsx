@@ -1,6 +1,7 @@
 'use client';
 
 import type { FriendRequest } from './friends-client';
+import { ProfileAvatar } from '../profile-photos/profile-avatar';
 import styles from './friends-panel.module.css';
 
 export function FriendRequestsSection({
@@ -79,7 +80,7 @@ function RequestRow({ request, mode, busy, onAccept, onRemove, onBlock }: {
 }) {
   return (
     <li className={styles.friendRow}>
-      <span className={styles.avatar} aria-hidden="true">{request.user.displayName.slice(0, 1).toUpperCase()}</span>
+      <ProfileAvatar userId={request.user.id} initials={Array.from(request.user.displayName.trim())[0]?.toUpperCase() ?? 'W'} className={styles.avatar} />
       <span className={styles.friendCopy}>
         <strong>{request.user.displayName}</strong>
         <span>@{request.user.username}</span>

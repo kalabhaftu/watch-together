@@ -16,6 +16,7 @@ import { RoomMessageSearchPanel } from './room-message-search-panel';
 import { RoomMessageReplyButton, RoomMessageReplyComposer, RoomMessageReplyContext } from './room-message-reply';
 import { RoomMessagePinButton, RoomMessagePinsPanel } from './room-message-pins';
 import type { useRoomMessagePins } from './use-room-message-pins';
+import { ProfileAvatar } from '../../profile-photos/profile-avatar';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
@@ -143,7 +144,7 @@ export function ChatPanelView({
         <ol className="chat-message-list">
           {messages.map((item) => (
             <li className="chat-message" key={item.id}>
-              <span className="chat-avatar" aria-hidden="true">{item.sender.displayName.slice(0, 1).toUpperCase()}</span>
+              <ProfileAvatar userId={item.sender.userId} initials={Array.from(item.sender.displayName.trim())[0]?.toUpperCase() ?? 'W'} className="chat-avatar" />
               <div className="chat-message-body">
                 <RoomMessageReplyContext preview={item.replyTo} />
                 <div className="chat-message-heading">

@@ -15,6 +15,7 @@ import { DiscoveryModule } from './discovery/discovery.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { AccountDeletionModule } from './account-deletion/account-deletion.module.js';
 import { MediaLibraryModule } from './media-library/media-library.module.js';
+import { ProfilePhotosModule } from './profile-photos/profile-photos.module.js';
 
 @Controller('health')
 class HealthController {
@@ -47,6 +48,7 @@ class HealthController {
     NotificationsModule,
     AccountDeletionModule,
     MediaLibraryModule,
+    ProfilePhotosModule,
   ],
   controllers: [HealthController],
 })

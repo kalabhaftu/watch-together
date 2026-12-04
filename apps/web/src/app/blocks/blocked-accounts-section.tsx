@@ -1,6 +1,7 @@
 'use client';
 
 import type { BlockedUser } from './blocks-client';
+import { ProfileAvatar } from '../profile-photos/profile-avatar';
 
 type BlockedAccountsSectionProps = {
   users: BlockedUser[];
@@ -38,7 +39,7 @@ export function BlockedAccountsSection({
         <ul className="friend-list">
           {users.map((blocked) => (
             <li className="friend-row" key={blocked.userId}>
-              <span className="friend-avatar" aria-hidden="true">{blocked.displayName.slice(0, 1).toUpperCase()}</span>
+              <ProfileAvatar userId={blocked.userId} initials={Array.from(blocked.displayName.trim())[0]?.toUpperCase() ?? 'W'} className="friend-avatar" />
               <span className="friend-copy"><strong>{blocked.displayName}</strong><span>@{blocked.username}</span></span>
               <button className="friend-row-action" type="button" onClick={() => onUnblock(blocked.userId, blocked.username)} disabled={busy}>
                 {unblockingUserId === blocked.userId ? 'Unblocking…' : 'Unblock'}

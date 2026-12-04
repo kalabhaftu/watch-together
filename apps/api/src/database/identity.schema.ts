@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -62,6 +63,32 @@ export const profiles = pgTable(
     customStatusValid: check(
       'profiles_custom_status_valid_check',
       sql`${table.customStatus} IS NULL OR (length(trim(${table.customStatus})) > 0 AND ${table.customStatus} !~ '[[:cntrl:]]')`,
+    ),
+  }),
+);
+
+export const profilePhotos = pgTable(
+  'profile_photos',
+  {
+    userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+    storageKey: varchar('storage_key', { length: 128 }).notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    sha256: varchar('sha256', { length: 64 }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    storageKeyUnique: uniqueIndex('profile_photos_storage_key_unique').on(table.storageKey),
+    sizeRange: check(
+      'profile_photos_size_range_check',
+      sql`${table.sizeBytes} BETWEEN 57 AND 524288`,
+    ),
+    sha256Format: check(
+      'profile_photos_sha256_format_check',
+      sql`${table.sha256} ~ '^[a-f0-9]{64}$'`,
+    ),
+    storageKeyFormat: check(
+      'profile_photos_storage_key_format_check',
+      sql`${table.storageKey} ~ '^[0-9a-f-]{36}/profile-photos/[0-9a-f-]{36}\\.png$'`,
     ),
   }),
 );

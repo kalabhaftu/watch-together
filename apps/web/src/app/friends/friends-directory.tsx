@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Friend } from './friends-client';
+import { ProfileAvatar } from '../profile-photos/profile-avatar';
 import styles from './friends-panel.module.css';
 
 export function FriendsDirectory({
@@ -74,7 +75,7 @@ function FriendRow({ friend, busy, onRemove, onBlock }: {
 }) {
   return (
     <li className={styles.friendRow}>
-      <span className={styles.avatar} aria-hidden="true">{friend.displayName.slice(0, 1).toUpperCase()}</span>
+      <ProfileAvatar userId={friend.id} initials={Array.from(friend.displayName.trim())[0]?.toUpperCase() ?? 'W'} className={styles.avatar} />
       <span className={styles.friendCopy}>
         <strong>{friend.displayName}</strong>
         <span>@{friend.username}</span>

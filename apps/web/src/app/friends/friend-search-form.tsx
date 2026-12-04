@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { normalizeFriendSearchQuery } from '../../../../../packages/contracts/friends';
 import { useFriendSearch } from './use-friend-search';
+import { ProfileAvatar } from '../profile-photos/profile-avatar';
 import styles from './friends-panel.module.css';
 
 export function FriendSearchForm({
@@ -85,7 +86,7 @@ export function FriendSearchForm({
       {resultUser ? (
         <ul className={styles.friendList} aria-label="Search result">
           <li className={styles.friendRow}>
-            <span className={styles.avatar} aria-hidden="true">{resultUser.displayName.slice(0, 1).toUpperCase()}</span>
+            <ProfileAvatar userId={resultUser.id} initials={Array.from(resultUser.displayName.trim())[0]?.toUpperCase() ?? 'W'} className={styles.avatar} />
             <span className={styles.friendCopy}>
               <strong>{resultUser.displayName}</strong>
               <span>@{resultUser.username}</span>

@@ -11,6 +11,7 @@ import { RoomRemoteAudio } from './room-remote-audio';
 import { RoomNetworkQualityStatus } from './room-network-quality-status';
 import { RoomMicrophoneControls } from './room-microphone-controls';
 import { useAccountDataSaverPreference } from '../use-account-data-saver-preference';
+import { ProfileAvatar } from '../../../profile-photos/profile-avatar';
 
 export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const audio = useRoomAudio(roomId);
@@ -98,7 +99,7 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
           </li>
           {audio.participants.map((participant) => (
             <li className={styles.participant} key={participant.identity}>
-              <span className={styles.avatar} aria-hidden="true">{Array.from(participant.displayName)[0]?.toUpperCase() ?? 'M'}</span>
+            <ProfileAvatar userId={participant.identity} initials={Array.from(participant.displayName)[0]?.toUpperCase() ?? 'M'} className={styles.avatar} />
               <span>{participant.displayName}</span>
             </li>
           ))}

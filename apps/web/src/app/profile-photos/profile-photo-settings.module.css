@@ -1,0 +1,65 @@
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: 14px;
+  background: var(--watch-color-surface);
+}
+
+.previewRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.previewRow h3 {
+  margin: 0;
+  color: var(--watch-color-text-primary);
+  font-size: 14px;
+}
+
+.previewRow p,
+.hint,
+.message {
+  margin: 4px 0 0;
+  color: var(--watch-color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border-radius: 50%;
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-secondary);
+  font-size: 22px;
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hint {
+  margin: 0;
+}
+
+.message {
+  margin: 0;
+}

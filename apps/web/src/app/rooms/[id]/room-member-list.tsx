@@ -2,6 +2,7 @@
 
 import type { RoomMember } from '../../room-contracts';
 import styles from './room-ban-management.module.css';
+import { ProfileAvatar } from '../../profile-photos/profile-avatar';
 import { useRoomMemberModeration } from './use-room-member-moderation';
 
 type PresenceState = 'loading' | 'ready' | 'unavailable';
@@ -50,7 +51,7 @@ export function RoomMemberList({
           const pending = pendingMemberId === member.userId;
           return (
             <li key={member.userId}>
-              <span className="member-avatar" aria-hidden="true">{Array.from(member.displayName)[0]?.toUpperCase() ?? 'W'}</span>
+              <ProfileAvatar userId={member.userId} initials={Array.from(member.displayName)[0]?.toUpperCase() ?? 'W'} className="member-avatar" />
               <span className="member-copy">
                 <strong>{member.displayName}</strong>
                 <span>@{member.username}</span>

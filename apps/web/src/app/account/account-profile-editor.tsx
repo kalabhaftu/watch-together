@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { AuthRequestError, authRequest, readPublicUser, type PublicUser } from '../auth-client';
+import { ProfilePhotoSettings } from '../profile-photos/profile-photo-settings';
 
 type AccountProfileEditorProps = {
   user: PublicUser;
@@ -44,7 +45,7 @@ export function AccountProfileEditor({ user, onUserChange, onSessionExpired }: A
 
   return (
     <>
-      <div className="profile-avatar" aria-hidden="true">{user.profile.displayName.slice(0, 1).toUpperCase()}</div>
+      <ProfilePhotoSettings userId={user.id} displayName={user.profile.displayName} onSessionExpired={onSessionExpired} />
       <h2>{user.profile.displayName}</h2>
       <p className="profile-handle">@{user.profile.username}</p>
       <dl className="profile-details">

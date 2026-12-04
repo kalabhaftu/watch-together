@@ -9,7 +9,7 @@ import {
 } from './social.schema.js';
 import { roomTargetedInvitations } from './room-targeted-invitations.schema.js';
 import { roomMessageReactions } from './room-reactions.schema.js';
-import { profiles, users } from './identity.schema.js';
+import { profilePhotos, profiles, users } from './identity.schema.js';
 import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
 import { roomPlayback, roomQueueItems } from './playback.schema.js';
 import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watchlists.schema.js';
@@ -20,6 +20,7 @@ import { mediaAssets, mediaUploadParts, mediaUploadSessions } from './media-libr
 export const schema = {
   users,
   profiles,
+  profilePhotos,
   notificationPushSubscriptions,
   notificationPushOutbox,
   userNotificationPreferences,

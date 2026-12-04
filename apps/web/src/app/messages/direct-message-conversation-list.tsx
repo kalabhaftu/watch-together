@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
 import { directMessagePreview, formatDirectMessageTime } from './direct-message-format';
+import { ProfileAvatar } from '../profile-photos/profile-avatar';
 
 export function DirectMessageConversationList({
   conversations,
@@ -33,7 +34,11 @@ export function DirectMessageConversationList({
                 aria-current={selectedId === conversation.id ? 'true' : undefined}
                 onClick={() => onSelect(conversation.id)}
               >
-                <span className="friend-avatar" aria-hidden="true">{conversation.peer.isDeleted ? 'D' : conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
+                {conversation.peer.isDeleted ? (
+                  <span className="friend-avatar" aria-hidden="true">D</span>
+                ) : (
+                  <ProfileAvatar userId={conversation.peer.id} initials={Array.from(conversation.peer.displayName.trim())[0]?.toUpperCase() ?? 'W'} className="friend-avatar" />
+                )}
                 <span className="direct-message-conversation-copy">
                   <strong>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</strong>
                   {conversation.peer.isDeleted ? <span>Read-only conversation</span> : <span>@{conversation.peer.username}</span>}

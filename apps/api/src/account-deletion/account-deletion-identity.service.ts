@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { createOpaqueToken } from '../auth/crypto.js';
-import { authChallenges, authEmailOutbox, profiles, sessions, users } from '../database/schema.js';
+import { authChallenges, authEmailOutbox, profilePhotos, profiles, sessions, users } from '../database/schema.js';
 import type { AccountDeletionTransaction } from './account-deletion.types.js';
 
 @Injectable()
@@ -30,6 +30,7 @@ export class AccountDeletionIdentityService {
       updatedAt: now,
     }).where(eq(profiles.userId, userId));
 
+    await tx.delete(profilePhotos).where(eq(profilePhotos.userId, userId));
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(authChallenges).where(eq(authChallenges.userId, userId));
     await tx.delete(authEmailOutbox).where(eq(authEmailOutbox.userId, userId));
