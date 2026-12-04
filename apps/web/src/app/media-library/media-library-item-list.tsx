@@ -3,6 +3,7 @@ import { browserPlaybackMediaType } from './media-library-contract';
 import { formatMediaBytes, formatMediaDate } from './media-library-format';
 import Link from 'next/link';
 import styles from './media-library.module.css';
+import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
 
 type UploadListProps = {
   uploads: MediaUploadSession[];
@@ -52,10 +53,11 @@ export function MediaUploadList({ uploads, activeUploadId, busyAction, onResume,
 type AssetListProps = {
   items: MediaAsset[];
   busyAction: string | null;
+  onLibraryChanged(): Promise<void> | void;
   onDelete: (item: MediaAsset) => void;
 };
 
-export function MediaAssetList({ items, busyAction, onDelete }: AssetListProps) {
+export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }: AssetListProps) {
   return (
     <section className={styles.section} aria-labelledby="media-assets-title">
       <div className={styles.sectionHeading}>
@@ -73,8 +75,12 @@ export function MediaAssetList({ items, busyAction, onDelete }: AssetListProps) 
               <div className={styles.itemCopy}>
                 <strong title={item.fileName}>{item.fileName}</strong>
                 <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>
+                {item.subtitleBytes > 0 ? <span>{formatMediaBytes(item.subtitleBytes)} saved subtitle data</span> : null}
                 <span className={styles.hash}>Verified SHA-256 · {item.sha256.slice(0, 12)}…</span>
               </div>
+              {browserPlaybackMediaType(item.fileName)
+                ? <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
+                : null}
               <div className={styles.itemActions}>
                 {browserPlaybackMediaType(item.fileName) && (
                   <Link

@@ -25,6 +25,8 @@
 .playback-subtitle-file input { width: min(190px, 42vw); color: var(--watch-color-text-muted); font: inherit; font-size: 9px; }
 .playback-subtitle-option input { accent-color: var(--watch-color-text-primary); }
 .playback-subtitle-option select { min-height: 34px; padding: 0 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font: inherit; font-size: 10px; }
+.playback-shared-subtitle-selector { display: grid; gap: 4px; min-width: min(100%, 170px); color: var(--watch-color-text-secondary); font-size: 10px; }
+.playback-shared-subtitle-selector select { min-height: 34px; max-width: 220px; padding: 0 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font: inherit; font-size: 10px; }
 .playback-subtitle-settings :disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }
 .playback-subtitle-error { margin: 0; color: var(--watch-color-error); font-size: 10px; }
 .playback-cinema-stage { display: grid; gap: 14px; min-width: 0; }

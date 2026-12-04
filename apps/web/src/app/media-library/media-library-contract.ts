@@ -1,4 +1,5 @@
 export {
+  MAX_SHARED_SUBTITLE_BYTES,
   MAX_ACTIVE_MEDIA_UPLOADS,
   MAX_MEDIA_ASSET_BYTES,
   MAX_MEDIA_LIBRARY_BYTES,
@@ -15,6 +16,11 @@ export {
   readMediaUploadSessionResponse,
   readMediaUploadSessionsResponse,
 } from '../../../../../packages/contracts/media-library';
+export {
+  readSharedSubtitleInput,
+  readSharedSubtitleTrackResponse,
+  readSharedSubtitleTracksResponse,
+} from '../../../../../packages/contracts/subtitles';
 export type {
   CreateMediaUploadInput,
   CreateMediaUploadResponse,
@@ -22,3 +28,4 @@ export type {
   MediaUploadPartResponse,
   MediaUploadSession,
 } from '../../../../../packages/contracts/media-library';
+export type { SharedSubtitleInput, SharedSubtitleTrack } from '../../../../../packages/contracts/subtitles';

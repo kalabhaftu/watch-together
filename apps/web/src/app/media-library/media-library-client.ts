@@ -7,6 +7,11 @@ import {
   readMediaUploadPartResponse,
   readMediaUploadSessionResponse,
   readMediaUploadSessionsResponse,
+  readSharedSubtitleInput,
+  readSharedSubtitleTrackResponse,
+  readSharedSubtitleTracksResponse,
+  type SharedSubtitleInput,
+  type SharedSubtitleTrack,
   type CreateMediaUploadInput,
   type MediaAsset,
   type MediaUploadSession,
@@ -148,4 +153,26 @@ export async function cancelMediaUpload(uploadId: string): Promise<void> {
 export async function deleteMediaAsset(assetId: string): Promise<void> {
   const result = readMediaActionResponse(await request('DELETE', `/${encodeURIComponent(assetId)}`), 'deleted');
   if (!result) throw new MediaLibraryError('The stored file could not be deleted.', 502);
+}
+
+export async function loadMediaAssetSubtitles(assetId: string): Promise<SharedSubtitleTrack[]> {
+  const result = readSharedSubtitleTracksResponse(await request('GET', `/${encodeURIComponent(assetId)}/subtitles`));
+  if (!result) throw new MediaLibraryError('The saved subtitle list returned an unexpected response.', 502);
+  return result.items;
+}
+
+export async function addMediaAssetSubtitle(assetId: string, input: SharedSubtitleInput): Promise<SharedSubtitleTrack> {
+  const safeInput = readSharedSubtitleInput(input);
+  if (!safeInput) throw new MediaLibraryError('Check the subtitle language, label, and WebVTT content. Saved subtitles must be 512 KiB or smaller.', 400);
+  const result = readSharedSubtitleTrackResponse(await request('POST', `/${encodeURIComponent(assetId)}/subtitles`, safeInput));
+  if (!result) throw new MediaLibraryError('The saved subtitle response was unexpected.', 502);
+  return result.item;
+}
+
+export async function deleteMediaAssetSubtitle(assetId: string, subtitleId: string): Promise<void> {
+  const result = readMediaActionResponse(
+    await request('DELETE', `/${encodeURIComponent(assetId)}/subtitles/${encodeURIComponent(subtitleId)}`),
+    'deleted',
+  );
+  if (!result) throw new MediaLibraryError('The saved subtitle could not be removed.', 502);
 }

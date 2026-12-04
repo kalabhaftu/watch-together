@@ -2,37 +2,53 @@
 
 import type { ChangeEvent } from 'react';
 import type { SubtitleAppearance, SubtitleFontSize } from './use-local-subtitle-track';
+import type { SharedSubtitleTrack } from '../../../../../../packages/contracts/subtitles';
+import { SharedSubtitleSelector } from './shared-subtitle-selector';
 
 type SubtitleControlsProps = {
   roomId: string;
-  fileName: string;
   loading: boolean;
   error: string;
   enabled: boolean;
   fontSize: SubtitleFontSize;
   appearance: SubtitleAppearance;
+  hasSelectedTrack: boolean;
+  selectedTrackLabel: string;
+  sharedAvailable: boolean;
+  sharedTracks: SharedSubtitleTrack[];
+  sharedTrackId: string;
+  sharedLoading: boolean;
+  sharedError: string;
   disabled: boolean;
   onFileSelected(file: File): void;
   onClear(): void;
   onEnabledChange(enabled: boolean): void;
   onFontSizeChange(size: SubtitleFontSize): void;
   onAppearanceChange(appearance: SubtitleAppearance): void;
+  onSharedTrackChange(subtitleId: string): void;
 };
 
 export function SubtitleControls({
   roomId,
-  fileName,
   loading,
   error,
   enabled,
   fontSize,
   appearance,
+  hasSelectedTrack,
+  selectedTrackLabel,
+  sharedAvailable,
+  sharedTracks,
+  sharedTrackId,
+  sharedLoading,
+  sharedError,
   disabled,
   onFileSelected,
   onClear,
   onEnabledChange,
   onFontSizeChange,
   onAppearanceChange,
+  onSharedTrackChange,
 }: SubtitleControlsProps) {
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -45,9 +61,9 @@ export function SubtitleControls({
       <div className="playback-subtitles-heading">
         <div>
           <h4 id={`subtitles-title-${roomId}`}>Subtitles</h4>
-          <p className="field-hint">Choose an external SRT or VTT file. It stays on this device and is not uploaded.</p>
+          <p className="field-hint">Local SRT/VTT files stay on this device. Saved tracks are private to the media owner.</p>
         </div>
-        {fileName ? <span className="playback-subtitle-filename" title={fileName}>{fileName}</span> : null}
+        {hasSelectedTrack ? <span className="playback-subtitle-filename" title={selectedTrackLabel}>{selectedTrackLabel}</span> : null}
       </div>
 
       <div className="playback-subtitle-settings">
@@ -62,12 +78,23 @@ export function SubtitleControls({
           />
         </label>
 
+        <SharedSubtitleSelector
+          roomId={roomId}
+          available={sharedAvailable}
+          tracks={sharedTracks}
+          selectedTrackId={sharedTrackId}
+          loading={sharedLoading}
+          error={sharedError}
+          disabled={disabled}
+          onChange={onSharedTrackChange}
+        />
+
         <label className="playback-subtitle-option" htmlFor={`subtitle-enabled-${roomId}`}>
           <input
             id={`subtitle-enabled-${roomId}`}
             type="checkbox"
             checked={enabled}
-            disabled={disabled || !fileName}
+            disabled={disabled || !hasSelectedTrack}
             onChange={(event) => onEnabledChange(event.currentTarget.checked)}
           />
           Show subtitles
@@ -78,7 +105,7 @@ export function SubtitleControls({
           <select
             id={`subtitle-size-${roomId}`}
             value={fontSize}
-            disabled={disabled || !fileName}
+            disabled={disabled || !hasSelectedTrack}
             onChange={(event) => onFontSizeChange(event.currentTarget.value as SubtitleFontSize)}
           >
             <option value="small">Small</option>
@@ -92,7 +119,7 @@ export function SubtitleControls({
           <select
             id={`subtitle-appearance-${roomId}`}
             value={appearance}
-            disabled={disabled || !fileName}
+            disabled={disabled || !hasSelectedTrack}
             onChange={(event) => onAppearanceChange(event.currentTarget.value as SubtitleAppearance)}
           >
             <option value="standard">Standard</option>
@@ -100,7 +127,7 @@ export function SubtitleControls({
           </select>
         </label>
 
-        {fileName ? <button className="text-button" type="button" disabled={disabled} onClick={onClear}>Remove subtitles</button> : null}
+        {hasSelectedTrack ? <button className="text-button" type="button" disabled={disabled} onClick={onClear}>Remove subtitles</button> : null}
       </div>
 
       {error ? <p className="playback-subtitle-error" role="alert">{error}</p> : null}

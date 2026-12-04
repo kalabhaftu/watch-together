@@ -10,5 +10,6 @@ export * from './rooms.schema.js';
 export * from './playback.schema.js';
 export * from './watchlists.schema.js';
 export * from './media-library.schema.js';
+export * from './media-subtitles.schema.js';
 export * from './room-media.schema.js';
 export { schema } from './drizzle-schema.js';

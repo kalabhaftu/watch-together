@@ -230,6 +230,21 @@
 }
 
 .hash { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.subtitleManager { display: grid; min-width: min(100%, 16rem); align-content: center; }
+.subtitleManagerContent { display: grid; gap: .65rem; width: min(100%, 30rem); padding-top: .65rem; }
+.subtitleHint { margin: 0; color: #a7a4ad; font-size: .75rem; line-height: 1.5; }
+.subtitleList { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.subtitleRow { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .45rem .6rem; border: 1px solid rgb(255 255 255 / 8%); border-radius: .65rem; }
+.subtitleRow > span { display: grid; min-width: 0; gap: .15rem; }
+.subtitleRow strong { overflow: hidden; color: #f1eff4; font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.subtitleRow small { color: #a7a4ad; font-size: .72rem; }
+.subtitleForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; align-items: end; }
+.subtitleFile,
+.subtitleField { display: grid; gap: .3rem; color: #c6c3ca; font-size: .74rem; }
+.subtitleFile { min-height: 2.55rem; grid-column: 1 / -1; align-content: center; padding: .45rem .65rem; border: 1px dashed rgb(255 255 255 / 22%); border-radius: .65rem; cursor: pointer; }
+.subtitleFile input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); }
+.subtitleField input { min-width: 0; width: 100%; min-height: 2.2rem; padding: .4rem .55rem; border: 1px solid rgb(255 255 255 / 16%); border-radius: .55rem; background: #141419; color: #f6f4f8; font: inherit; }
+.subtitleForm > button { grid-column: 1 / -1; justify-self: start; }
 .empty,
 .status { margin: 0; color: #aaa7b0; font-size: .9rem; line-height: 1.6; }
 .statusBlock,

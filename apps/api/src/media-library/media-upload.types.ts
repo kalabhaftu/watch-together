@@ -18,6 +18,7 @@ export function mediaAssetView(row: {
   id: string;
   fileName: string;
   fileSizeBytes: number;
+  subtitleBytes: number;
   sha256: string;
   createdAt: Date;
 }): MediaAsset {
@@ -25,6 +26,7 @@ export function mediaAssetView(row: {
     id: row.id,
     fileName: row.fileName,
     fileSizeBytes: row.fileSizeBytes,
+    subtitleBytes: row.subtitleBytes,
     sha256: row.sha256,
     createdAt: row.createdAt.toISOString(),
   };

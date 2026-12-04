@@ -52,6 +52,8 @@ import { WatchlistService } from './watchlist.service.js';
 import { RoomAccountDeletionService } from './account-deletion-room-cleanup.service.js';
 import { RoomMediaPlaybackController } from './room-media-playback.controller.js';
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
+import { RoomMediaSubtitlesController } from './room-media-subtitles.controller.js';
+import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
 
 @Module({
   imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule],
@@ -76,6 +78,7 @@ import { RoomMediaPlaybackService } from './room-media-playback.service.js';
     PlaybackController,
     RoomQueueController,
     RoomMediaPlaybackController,
+    RoomMediaSubtitlesController,
     PlaybackEventsController,
     WatchlistController,
   ],
@@ -105,6 +108,7 @@ import { RoomMediaPlaybackService } from './room-media-playback.service.js';
     PlaybackService,
     RoomQueueService,
     RoomMediaPlaybackService,
+    RoomMediaSubtitlesService,
     RoomEventHub,
     RoomAccountDeletionService,
     WatchlistService,

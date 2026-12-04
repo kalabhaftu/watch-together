@@ -21,6 +21,7 @@ export const mediaAssets = pgTable(
     clientUploadId: uuid('client_upload_id').notNull(),
     fileName: varchar('file_name', { length: 180 }).notNull(),
     fileSizeBytes: bigint('file_size_bytes', { mode: 'number' }).notNull(),
+    subtitleBytes: integer('subtitle_bytes').default(0).notNull(),
     sha256: varchar('sha256', { length: 64 }).notNull(),
     storageKey: varchar('storage_key', { length: 160 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -36,6 +37,10 @@ export const mediaAssets = pgTable(
     fileSizeRange: check(
       'media_assets_file_size_range_check',
       sql`${table.fileSizeBytes} BETWEEN 1 AND 2147483648`,
+    ),
+    subtitleBytesRange: check(
+      'media_assets_subtitle_bytes_range_check',
+      sql`${table.subtitleBytes} BETWEEN 0 AND 4194304`,
     ),
     sha256Format: check('media_assets_sha256_format_check', sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
   }),

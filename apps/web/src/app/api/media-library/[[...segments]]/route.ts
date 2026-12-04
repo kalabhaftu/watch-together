@@ -11,6 +11,7 @@ import {
   readMediaUploadSessionsResponse,
 } from '../../../media-library/media-library-contract';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson, readSessionCookie } from '../../proxy-http';
+import { isMediaLibrarySubtitlePath, proxyMediaLibrarySubtitle } from '../media-library-subtitle-proxy';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -143,7 +144,9 @@ function parseStreamHeaders(upstream: Response): Headers {
 
 async function proxy(request: NextRequest, context: RouteContext): Promise<Response> {
   const { segments: rawSegments } = await context.params;
-  const route = matchRoute(request.method, rawSegments ?? []);
+  const segments = rawSegments ?? [];
+  if (isMediaLibrarySubtitlePath(segments)) return proxyMediaLibrarySubtitle(request, segments);
+  const route = matchRoute(request.method, segments);
   if (!route) return NextResponse.json({ message: 'Media-library route not found.' }, { status: 404 });
   if (request.nextUrl.searchParams.size > 0) return NextResponse.json({ message: 'Media-library routes do not accept query parameters.' }, { status: 400 });
   if (route.method !== 'GET' && !isSameOriginWrite(request)) return errorResponse(403);

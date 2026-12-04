@@ -6,7 +6,7 @@ import { useDesktopMediaLibrary } from './useDesktopMediaLibrary';
 
 export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
   const library = useDesktopMediaLibrary(accountId);
-  const storedBytes = library.items.reduce((total, item) => total + item.fileSizeBytes, 0);
+  const storedBytes = library.items.reduce((total, item) => total + item.fileSizeBytes + item.subtitleBytes, 0);
   const reservedBytes = storedBytes + library.uploads.reduce((total, upload) => total + upload.fileSizeBytes, 0);
   const usedPercent = Math.min(100, reservedBytes / MAX_MEDIA_LIBRARY_BYTES * 100);
 

@@ -5,7 +5,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, lte } from 'drizzle-orm';
 import {
   MAX_ACTIVE_MEDIA_UPLOADS,
   MAX_MEDIA_ASSET_BYTES,
@@ -23,6 +23,7 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssets, mediaUploadParts, mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
+import { readMediaStorageUsage } from './media-storage-usage.js';
 import { mediaAssetView, type MediaUploadRow } from './media-upload.types.js';
 
 const CREATE_UPLOADS_PER_HOUR = 30;
@@ -80,6 +81,7 @@ export class MediaUploadSessionsService {
           id: mediaAssets.id,
           fileName: mediaAssets.fileName,
           fileSizeBytes: mediaAssets.fileSizeBytes,
+          subtitleBytes: mediaAssets.subtitleBytes,
           sha256: mediaAssets.sha256,
           createdAt: mediaAssets.createdAt,
         })
@@ -133,16 +135,9 @@ export class MediaUploadSessionsService {
         throw new ConflictException('Your media library is full. Remove an item before uploading another.');
       }
 
-      const [assetBytes] = await tx
-        .select({ value: sql<number>`coalesce(sum(${mediaAssets.fileSizeBytes}), 0)::float8` })
-        .from(mediaAssets)
-        .where(eq(mediaAssets.ownerId, userId));
-      const [reservedBytes] = await tx
-        .select({ value: sql<number>`coalesce(sum(${mediaUploadSessions.fileSizeBytes}), 0)::float8` })
-        .from(mediaUploadSessions)
-        .where(and(eq(mediaUploadSessions.ownerId, userId), gt(mediaUploadSessions.expiresAt, new Date())));
-      const usedBytes = Number(assetBytes?.value ?? 0) + Number(reservedBytes?.value ?? 0);
-      if (!Number.isSafeInteger(usedBytes) || usedBytes + input.fileSizeBytes > MAX_MEDIA_LIBRARY_BYTES) {
+      const usage = await readMediaStorageUsage(tx, userId);
+      if (!Number.isSafeInteger(usage.usedBytes) || !Number.isSafeInteger(usage.reservedBytes) ||
+        usage.usedBytes + usage.reservedBytes + input.fileSizeBytes > MAX_MEDIA_LIBRARY_BYTES) {
         throw new ConflictException('Your media storage limit would be exceeded.');
       }
 

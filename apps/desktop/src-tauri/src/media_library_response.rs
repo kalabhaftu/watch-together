@@ -6,6 +6,7 @@ use crate::validation::validate_room_id;
 use crate::ApiError;
 
 pub(crate) const MAX_MEDIA_ASSET_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+const MAX_MEDIA_ASSET_SUBTITLE_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_MEDIA_LIBRARY_ITEMS: usize = 1_000;
 const MAX_ACTIVE_MEDIA_UPLOADS: usize = 2;
 pub(crate) const MEDIA_UPLOAD_PART_BYTES: u64 = 4 * 1024 * 1024;
@@ -15,6 +16,7 @@ pub(crate) struct MediaAsset {
     pub(crate) id: String,
     pub(crate) file_name: String,
     pub(crate) file_size_bytes: u64,
+    pub(crate) subtitle_bytes: u64,
     pub(crate) sha256: String,
 }
 
@@ -286,7 +288,7 @@ fn read_media_upload_session(value: &Value) -> Result<MediaUploadSession, ApiErr
 fn read_media_asset(value: &Value) -> Result<MediaAsset, ApiError> {
     let asset = value
         .as_object()
-        .filter(|asset| asset.len() == 5)
+        .filter(|asset| asset.len() == 6)
         .ok_or_else(ApiError::response)?;
     let id = read_uuid(asset.get("id"))?;
     let file_name = asset
@@ -299,6 +301,11 @@ fn read_media_asset(value: &Value) -> Result<MediaAsset, ApiError> {
         .get("fileSizeBytes")
         .and_then(Value::as_u64)
         .filter(|size| (1..=MAX_MEDIA_ASSET_BYTES).contains(size))
+        .ok_or_else(ApiError::response)?;
+    let subtitle_bytes = asset
+        .get("subtitleBytes")
+        .and_then(Value::as_u64)
+        .filter(|size| *size <= MAX_MEDIA_ASSET_SUBTITLE_BYTES)
         .ok_or_else(ApiError::response)?;
     let sha256 = asset
         .get("sha256")
@@ -317,6 +324,7 @@ fn read_media_asset(value: &Value) -> Result<MediaAsset, ApiError> {
         id,
         file_name,
         file_size_bytes,
+        subtitle_bytes,
         sha256,
     })
 }

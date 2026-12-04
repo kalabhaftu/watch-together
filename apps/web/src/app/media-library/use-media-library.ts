@@ -288,7 +288,8 @@ export function useMediaLibrary() {
   }, [busyAction, refresh]);
 
   const usedBytes = useMemo(() =>
-    items.reduce((sum, item) => sum + item.fileSizeBytes, 0) + uploads.reduce((sum, upload) => sum + upload.fileSizeBytes, 0),
+    items.reduce((sum, item) => sum + item.fileSizeBytes + item.subtitleBytes, 0) +
+      uploads.reduce((sum, upload) => sum + upload.fileSizeBytes, 0),
   [items, uploads]);
 
   return {

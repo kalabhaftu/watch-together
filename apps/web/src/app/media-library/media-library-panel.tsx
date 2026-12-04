@@ -118,7 +118,7 @@ export function MediaLibraryPanel() {
         onResume={(upload) => openPicker(upload)}
         onCancel={(upload) => void library.cancelUpload(upload.id)}
       />
-      <MediaAssetList items={library.items} busyAction={library.busyAction} onDelete={(item) => void library.removeAsset(item)} />
+      <MediaAssetList items={library.items} busyAction={library.busyAction} onLibraryChanged={library.refresh} onDelete={(item) => void library.removeAsset(item)} />
     </section>
   );
 }

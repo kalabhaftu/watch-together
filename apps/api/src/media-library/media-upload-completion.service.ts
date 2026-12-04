@@ -44,6 +44,7 @@ export class MediaUploadCompletionService {
         id: mediaAssets.id,
         fileName: mediaAssets.fileName,
         fileSizeBytes: mediaAssets.fileSizeBytes,
+        subtitleBytes: mediaAssets.subtitleBytes,
         sha256: mediaAssets.sha256,
         createdAt: mediaAssets.createdAt,
       })
@@ -153,6 +154,7 @@ export class MediaUploadCompletionService {
               id: mediaAssets.id,
               fileName: mediaAssets.fileName,
               fileSizeBytes: mediaAssets.fileSizeBytes,
+              subtitleBytes: mediaAssets.subtitleBytes,
               sha256: mediaAssets.sha256,
               createdAt: mediaAssets.createdAt,
             })
@@ -181,6 +183,7 @@ export class MediaUploadCompletionService {
             id: mediaAssets.id,
             fileName: mediaAssets.fileName,
             fileSizeBytes: mediaAssets.fileSizeBytes,
+            subtitleBytes: mediaAssets.subtitleBytes,
             sha256: mediaAssets.sha256,
             createdAt: mediaAssets.createdAt,
           });

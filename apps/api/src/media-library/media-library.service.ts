@@ -12,6 +12,7 @@ function toAsset(row: {
   id: string;
   fileName: string;
   fileSizeBytes: number;
+  subtitleBytes: number;
   sha256: string;
   createdAt: Date;
 }): MediaAsset {
@@ -19,6 +20,7 @@ function toAsset(row: {
     id: row.id,
     fileName: row.fileName,
     fileSizeBytes: row.fileSizeBytes,
+    subtitleBytes: row.subtitleBytes,
     sha256: row.sha256,
     createdAt: row.createdAt.toISOString(),
   };
@@ -38,6 +40,7 @@ export class MediaLibraryService {
         id: mediaAssets.id,
         fileName: mediaAssets.fileName,
         fileSizeBytes: mediaAssets.fileSizeBytes,
+        subtitleBytes: mediaAssets.subtitleBytes,
         sha256: mediaAssets.sha256,
         createdAt: mediaAssets.createdAt,
       })
@@ -54,6 +57,7 @@ export class MediaLibraryService {
         id: mediaAssets.id,
         fileName: mediaAssets.fileName,
         fileSizeBytes: mediaAssets.fileSizeBytes,
+        subtitleBytes: mediaAssets.subtitleBytes,
         sha256: mediaAssets.sha256,
         storageKey: mediaAssets.storageKey,
         createdAt: mediaAssets.createdAt,

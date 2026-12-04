@@ -4,6 +4,9 @@ export const MAX_MEDIA_LIBRARY_ITEMS = 1_000;
 export const MAX_ACTIVE_MEDIA_UPLOADS = 2;
 export const MEDIA_UPLOAD_PART_BYTES = 4 * 1024 * 1024;
 export const MEDIA_UPLOAD_EXPIRY_HOURS = 24;
+export const MAX_SHARED_SUBTITLE_BYTES = 512 * 1024;
+export const MAX_SHARED_SUBTITLES_PER_ASSET = 8;
+export const MAX_MEDIA_ASSET_SUBTITLE_BYTES = MAX_SHARED_SUBTITLE_BYTES * MAX_SHARED_SUBTITLES_PER_ASSET;
 const SUPPORTED_VIDEO_FILE_NAME = /\.(?:mp4|m4v|mov|webm|mkv)$/i;
 
 export type CreateMediaUploadInput = {
@@ -30,6 +33,7 @@ export type MediaAsset = {
   id: string;
   fileName: string;
   fileSizeBytes: number;
+  subtitleBytes: number;
   sha256: string;
   createdAt: string;
 };
@@ -154,15 +158,18 @@ export function readMediaActionResponse(value: unknown, action: 'cancelled' | 'd
 }
 
 function readAsset(value: unknown): MediaAsset | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'fileName', 'fileSizeBytes', 'sha256', 'createdAt']) ||
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'fileName', 'fileSizeBytes', 'subtitleBytes', 'sha256', 'createdAt']) ||
     !isUuid(value.id) || !isSafeVideoFileName(value.fileName) || !Number.isSafeInteger(value.fileSizeBytes) ||
     (value.fileSizeBytes as number) < 1 || (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES ||
+    !Number.isSafeInteger(value.subtitleBytes) || (value.subtitleBytes as number) < 0 ||
+    (value.subtitleBytes as number) > MAX_MEDIA_ASSET_SUBTITLE_BYTES ||
     !isSha256(value.sha256) || typeof value.createdAt !== 'string' ||
     value.createdAt.length > 40 || !Number.isFinite(Date.parse(value.createdAt))) return null;
   return {
     id: value.id.toLowerCase(),
     fileName: value.fileName,
     fileSizeBytes: value.fileSizeBytes as number,
+    subtitleBytes: value.subtitleBytes as number,
     sha256: value.sha256,
     createdAt: value.createdAt,
   };
