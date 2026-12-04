@@ -4,6 +4,7 @@ export {
   MAX_MEDIA_LIBRARY_BYTES,
   MEDIA_UPLOAD_EXPIRY_HOURS,
   MEDIA_UPLOAD_PART_BYTES,
+  browserPlaybackMediaType,
   isMediaSha256,
   readCreateMediaUploadInput,
   readCreateMediaUploadResponse,

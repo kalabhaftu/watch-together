@@ -24,10 +24,14 @@ type Route =
   | { kind: 'upload-cancel'; path: string; method: 'DELETE'; uploadId: string }
   | { kind: 'upload-part'; path: string; method: 'PUT'; uploadId: string; partNumber: number }
   | { kind: 'upload-complete'; path: string; method: 'POST'; uploadId: string }
-  | { kind: 'asset-download'; path: string; method: 'GET'; assetId: string }
+  | { kind: 'asset-download' | 'asset-playback'; path: string; method: 'GET'; assetId: string }
   | { kind: 'asset-delete'; path: string; method: 'DELETE'; assetId: string };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isAssetStreamRoute(route: Route): boolean {
+  return route.kind === 'asset-download' || route.kind === 'asset-playback';
+}
 
 function matchRoute(method: string, segments: string[]): Route | null {
   if (segments.length === 0 && method === 'GET') return { kind: 'assets-list', path: '/media-library', method: 'GET' };
@@ -57,9 +61,16 @@ function matchRoute(method: string, segments: string[]): Route | null {
     const uploadId = segments[1]!.toLowerCase();
     return { kind: 'upload-complete', path: `/media-library/uploads/${uploadId}/complete`, method: 'POST', uploadId };
   }
-  if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'content' && method === 'GET') {
+  if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') &&
+    (segments[1] === 'content' || segments[1] === 'playback') && method === 'GET') {
     const assetId = segments[0]!.toLowerCase();
-    return { kind: 'asset-download', path: `/media-library/${assetId}/content`, method: 'GET', assetId };
+    const isPlayback = segments[1] === 'playback';
+    return {
+      kind: isPlayback ? 'asset-playback' : 'asset-download',
+      path: `/media-library/${assetId}/${isPlayback ? 'playback' : 'content'}`,
+      method: 'GET',
+      assetId,
+    };
   }
   if (segments.length === 1 && UUID_PATTERN.test(segments[0] ?? '') && method === 'DELETE') {
     const assetId = segments[0]!.toLowerCase();
@@ -92,7 +103,7 @@ function errorResponse(status: number, retryAfter?: string | null) {
 }
 
 function requestHeaders(request: NextRequest, route: Route): Headers {
-  const headers = new Headers({ accept: route.kind === 'asset-download' ? 'application/octet-stream' : 'application/json' });
+  const headers = new Headers({ accept: isAssetStreamRoute(route) ? 'application/octet-stream' : 'application/json' });
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
   const origin = request.headers.get('origin');
@@ -103,7 +114,7 @@ function requestHeaders(request: NextRequest, route: Route): Headers {
     const digest = request.headers.get('x-part-sha256');
     if (digest && isMediaSha256(digest)) headers.set('x-part-sha256', digest);
   }
-  if (route.kind === 'asset-download') {
+  if (isAssetStreamRoute(route)) {
     const range = request.headers.get('range');
     if (range && /^bytes=(?:\d+-\d*|\d*-\d+)$/.test(range) && range.length <= 80) headers.set('range', range);
     const ifRange = request.headers.get('if-range');
@@ -138,7 +149,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   if (route.method !== 'GET' && !isSameOriginWrite(request)) return errorResponse(403);
   if (route.method === 'GET' && request.body !== null) return errorResponse(415);
 
-  if (route.kind === 'asset-download') {
+  if (isAssetStreamRoute(route)) {
     const range = request.headers.get('range');
     if (range && (!/^bytes=(?:\d+-\d*|\d*-\d+)$/.test(range) || range.length > 80)) return errorResponse(416);
   }
@@ -167,6 +178,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   }
 
   let upstream: Response;
+  const streamTimeoutController = isAssetStreamRoute(route) ? new AbortController() : null;
+  const headerTimeout = streamTimeoutController
+    ? setTimeout(() => streamTimeoutController.abort(), 30_000)
+    : undefined;
   try {
     const init: RequestInit & { duplex?: 'half' } = {
       method: route.method,
@@ -175,14 +190,20 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
       cache: 'no-store',
       redirect: 'manual',
       ...(route.kind === 'upload-part' ? { duplex: 'half' as const } : {}),
-      ...(route.kind === 'upload-part' ? {} : { signal: AbortSignal.timeout(30_000) }),
+      ...(route.kind === 'upload-part'
+        ? {}
+        : streamTimeoutController
+          ? { signal: streamTimeoutController.signal }
+          : { signal: AbortSignal.timeout(30_000) }),
     };
     upstream = await fetch(endpoint, init);
+    if (headerTimeout !== undefined) clearTimeout(headerTimeout);
   } catch {
+    if (headerTimeout !== undefined) clearTimeout(headerTimeout);
     return errorResponse(503);
   }
   if (!upstream.ok) {
-    if (route.kind === 'asset-download' && upstream.status === 416) {
+    if (isAssetStreamRoute(route) && upstream.status === 416) {
       const contentRange = upstream.headers.get('content-range');
       const headers = new Headers({ 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff' });
       if (contentRange && /^bytes \*\/\d+$/.test(contentRange)) headers.set('content-range', contentRange);
@@ -191,7 +212,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     return errorResponse(upstream.status, upstream.headers.get('retry-after'));
   }
 
-  if (route.kind === 'asset-download') {
+  if (isAssetStreamRoute(route)) {
     if ((upstream.status !== 200 && upstream.status !== 206) || !upstream.body) return errorResponse(502);
     return new Response(upstream.body, { status: upstream.status, headers: parseStreamHeaders(upstream) });
   }

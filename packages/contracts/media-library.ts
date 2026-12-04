@@ -137,6 +137,13 @@ export function isSupportedMediaFileName(value: string): boolean {
   return isSafeVideoFileName(value);
 }
 
+export function browserPlaybackMediaType(fileName: string): 'video/mp4' | 'video/webm' | null {
+  const extension = fileName.slice(fileName.lastIndexOf('.')).toLowerCase();
+  if (extension === '.mp4') return 'video/mp4';
+  if (extension === '.webm') return 'video/webm';
+  return null;
+}
+
 export function isMediaSha256(value: unknown): value is string {
   return isSha256(value);
 }

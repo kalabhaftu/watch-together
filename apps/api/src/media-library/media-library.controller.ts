@@ -11,12 +11,10 @@ import {
   Put,
   Query,
   Req,
-  Res,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { readCreateMediaUploadInput, isMediaSha256 } from '../../../../packages/contracts/media-library.js';
-import { parseMediaRange } from './media-download-range.js';
 import { MediaLibraryService } from './media-library.service.js';
 import { MediaUploadCompletionService } from './media-upload-completion.service.js';
 import { MediaUploadPartsService } from './media-upload-parts.service.js';
@@ -28,15 +26,7 @@ type MediaRequest = SessionRequest & {
     'content-type'?: string | string[];
     'content-length'?: string | string[];
     'x-part-sha256'?: string | string[];
-    range?: string | string[];
-    'if-range'?: string | string[];
   };
-};
-
-type MediaReply = {
-  header(name: string, value: string | number): MediaReply;
-  code(status: number): MediaReply;
-  send(body?: unknown): unknown;
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -70,11 +60,6 @@ function readableBody(value: unknown): Readable {
     throw new BadRequestException('An octet-stream upload part is required.');
   }
   return value as Readable;
-}
-
-function encodeDispositionFilename(value: string): string {
-  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
-    `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 
 @Controller('media-library')
@@ -179,59 +164,6 @@ export class MediaLibraryController {
     rejectEmptyBody(request, body);
     const user = await this.currentUser(request);
     return this.uploadCompletion.cancelUpload(user.id, readId(rawId, 'Upload identifier'));
-  }
-
-  @Get(':id/content')
-  async download(
-    @Param('id') rawId: string,
-    @Query() query: unknown,
-    @Req() request: MediaRequest,
-    @Res() response: MediaReply,
-  ) {
-    rejectQuery(query);
-    const user = await this.currentUser(request);
-    const assetId = readId(rawId, 'Media identifier');
-    const item = await this.library.downloadInfo(user.id, assetId);
-    const rawRange = request.headers.range;
-    const etag = `"${item.item.sha256}"`;
-    const lastModified = new Date(item.item.createdAt).toUTCString();
-    const rawIfRange = request.headers['if-range'];
-    const ifRangeMatches = rawIfRange === undefined ||
-      (typeof rawIfRange === 'string' && (rawIfRange === etag || (
-        Number.isFinite(Date.parse(rawIfRange)) &&
-        Date.parse(rawIfRange) >= Math.floor(Date.parse(item.item.createdAt) / 1_000) * 1_000
-      )));
-    const selectedRange = ifRangeMatches ? rawRange : undefined;
-    const range = typeof selectedRange === 'string' ? parseMediaRange(selectedRange, item.sizeBytes) :
-      selectedRange === undefined ? parseMediaRange(undefined, item.sizeBytes) : { kind: 'invalid' as const };
-
-    response
-      .header('accept-ranges', 'bytes')
-      .header('cache-control', 'private, no-store')
-      .header('content-type', 'application/octet-stream')
-      .header('content-disposition', `attachment; filename*=UTF-8''${encodeDispositionFilename(item.item.fileName)}`)
-      .header('etag', etag)
-      .header('last-modified', lastModified)
-      .header('x-content-type-options', 'nosniff');
-
-    if (range.kind === 'invalid') {
-      response.header('content-range', `bytes */${item.sizeBytes}`);
-      return response.code(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE).send();
-    }
-
-    const start = range.kind === 'partial' ? range.range.start : 0;
-    const end = range.kind === 'partial' ? range.range.end : item.sizeBytes - 1;
-    response.header('content-length', end - start + 1);
-    if (range.kind === 'partial') {
-      response
-        .header('content-range', `bytes ${start}-${end}/${item.sizeBytes}`)
-        .code(HttpStatus.PARTIAL_CONTENT);
-    }
-    return response.send(await this.library.openContent(
-      user.id,
-      assetId,
-      range.kind === 'partial' ? range.range : undefined,
-    ));
   }
 
   @Delete(':id')

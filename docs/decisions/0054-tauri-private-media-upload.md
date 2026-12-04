@@ -14,7 +14,7 @@ The desktop client needs to add files to the private media library while keeping
 - Keep the authenticated session and HTTP transfer in the Rust API client. Rust reads the file in bounded 4 MiB parts, computes SHA-256 for every part and the complete file, verifies saved part hashes before sending any new part, and validates the API's part and completion responses.
 - Send each raw part with its SHA-256 header and a 120-second request timeout. Give cancellation a 150-second timeout so it can wait for the API's per-upload lock while an in-flight part finishes. Send progress metadata over a Tauri IPC channel; do not send the video bytes through React.
 - Resume only an active session whose content-derived clientUploadId matches the dropped file. Web and Tauri share the same fingerprint protocol so either client can continue a session created by the other. The API remains authoritative for account ownership, quotas, part integrity, and completion.
-- Keep the current file-drop workflow dependency-free. File picker support, desktop download, and playback from the private library remain separate work.
+- Keep the current file-drop workflow dependency-free. File picker support, desktop download, and desktop playback from the private library remain separate work.
 
 ## Consequences
 

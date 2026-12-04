@@ -1,5 +1,7 @@
 import type { MediaAsset, MediaUploadSession } from './media-library-contract';
+import { browserPlaybackMediaType } from './media-library-contract';
 import { formatMediaBytes, formatMediaDate } from './media-library-format';
+import Link from 'next/link';
 import styles from './media-library.module.css';
 
 type UploadListProps = {
@@ -74,6 +76,14 @@ export function MediaAssetList({ items, busyAction, onDelete }: AssetListProps) 
                 <span className={styles.hash}>Verified SHA-256 · {item.sha256.slice(0, 12)}…</span>
               </div>
               <div className={styles.itemActions}>
+                {browserPlaybackMediaType(item.fileName) && (
+                  <Link
+                    className={styles.secondaryButton}
+                    href={`/media-library/playback/${encodeURIComponent(item.id)}`}
+                  >
+                    Play in browser
+                  </Link>
+                )}
                 <a
                   className={styles.secondaryButton}
                   href={`/api/media-library/${encodeURIComponent(item.id)}/content`}

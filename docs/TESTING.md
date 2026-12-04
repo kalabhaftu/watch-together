@@ -4,6 +4,7 @@ Testing is a release requirement. Record commands, environment and results; a co
 
 ## Verified now
 
+| Private media browser playback | `pnpm --filter @watch/api typecheck`; `pnpm --filter @watch/web typecheck`; `pnpm --filter @watch/api build`; `pnpm --filter @watch/web build`; `git diff --check` | Passed on 2026-12-05. A focused owner-authorized API controller and same-origin proxy serve MP4/WebM inline with range support; stream connections get a 30-second response-header deadline without aborting long bodies | No tests or browser run. Codec, seek/range behavior, session authorization and PostgreSQL-backed access remain runtime-unverified. Migration 0040 is unapplied (ADR 0055) |
 | Shared-history hard-delete guards | `pnpm --filter @watch/api typecheck`; `pnpm --filter @watch/api db:check`; `git diff --check` | Passed on 2026-12-04; migration 0041 changes seven user foreign keys to RESTRICT, and API typecheck/Drizzle consistency passed | No tests. Migrations 0032 and 0041 remain unapplied; physical deletion behavior, tombstone flow, and shared-history retention require PostgreSQL runtime verification (ADR 0044) |
 | Shared design tokens | `node packages/design-tokens/generate.mjs --check`; cross-client shared-token reference scan; `git diff --check` | Passed on 2026-12-03 after adding a generated accent token and correcting undefined color references in web/desktop styles | No tests or visual runtime checks; browser, Tauri, and Android appearance remains unverified |
 

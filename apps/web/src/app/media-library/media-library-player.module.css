@@ -1,0 +1,57 @@
+.player {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.backLink {
+  width: fit-content;
+  color: #e5c27d;
+  font-size: .9rem;
+  text-decoration: none;
+}
+
+.backLink:hover { color: #ffe3a7; text-decoration: underline; }
+
+.backLink:focus-visible {
+  border-radius: .25rem;
+  outline: 2px solid #f5cf82;
+  outline-offset: 3px;
+}
+
+.player h2 {
+  margin: 0;
+  color: #f7f7f8;
+  font-size: 1.1rem;
+}
+
+.description,
+.error {
+  margin: 0;
+  color: #b7b4bd;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
+.error {
+  padding: .75rem .9rem;
+  border: 1px solid rgb(235 113 113 / 30%);
+  border-radius: .75rem;
+  background: rgb(175 49 49 / 11%);
+  color: #ffb5b5;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  max-height: min(72vh, 52rem);
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 1rem;
+  background: #080809;
+  object-fit: contain;
+}
+
+@media (max-width: 600px) {
+  .video { border-radius: .65rem; }
+}
