@@ -8,6 +8,7 @@ export function DesktopRoomChatHistory({
   accountId,
   mutations,
   onReply,
+  renderPinAction,
   syncState,
   listRef,
   renderReactions,
@@ -16,6 +17,7 @@ export function DesktopRoomChatHistory({
   accountId: string;
   mutations: ReturnType<typeof useDesktopRoomMessageMutations>;
   onReply(message: RoomMessage): void;
+  renderPinAction(message: RoomMessage): ReactNode;
   syncState: SyncState;
   listRef: Ref<HTMLDivElement>;
   renderReactions(messageId: string): ReactNode;
@@ -36,6 +38,7 @@ export function DesktopRoomChatHistory({
           accountId={accountId}
           actions={mutations}
           onReply={onReply}
+          renderPinAction={renderPinAction}
           renderReactions={renderReactions}
         />
       )) : (

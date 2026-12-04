@@ -15,12 +15,14 @@ export function DesktopRoomMessage({
   accountId,
   actions,
   onReply,
+  renderPinAction,
   renderReactions,
 }: {
   message: RoomMessage;
   accountId: string;
   actions: MessageActions;
   onReply(message: RoomMessage): void;
+  renderPinAction(message: RoomMessage): ReactNode;
   renderReactions(messageId: string): ReactNode;
 }) {
   return (
@@ -38,6 +40,7 @@ export function DesktopRoomMessage({
           {message.deletedAt ? 'Message deleted' : message.content}
         </p>
         <DesktopRoomMessageReplyButton message={message} onReply={onReply} />
+        {renderPinAction(message)}
         {message.deletedAt ? null : renderReactions(message.id)}
         {message.sender.userId.toLowerCase() === accountId.toLowerCase()
           ? <DesktopRoomMessageActions message={message} actions={actions} />

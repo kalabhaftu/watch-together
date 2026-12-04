@@ -124,7 +124,7 @@ export function DesktopRooms({
             <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} playbackSettings={playbackSettings} />
             <DesktopRoomVoice key={`voice-${selectedRoom.id}`} roomId={selectedRoom.id} />
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
-            <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} />
+            <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} ownerId={selectedRoom.ownerId} />
             <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />
 
             <DesktopRoomMembers

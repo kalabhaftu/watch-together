@@ -14,8 +14,10 @@ import { useDesktopRoomChatTyping } from './use-desktop-room-chat-typing';
 import { useDesktopRoomChatEventsStream } from './use-desktop-room-chat-events-stream';
 import { useDesktopRoomMessageReply } from './useDesktopRoomMessageReply';
 import { DesktopRoomMessageReplyComposerContext } from './DesktopRoomMessageReply';
+import { DesktopRoomMessagePinButton, DesktopRoomMessagePinsPanel } from './DesktopRoomMessagePins';
+import { useDesktopRoomMessagePins } from './useDesktopRoomMessagePins';
 
-export function RoomChat({ roomId, accountId }: { roomId: string; accountId: string }) {
+export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accountId: string; ownerId: string }) {
   const chat = useDesktopRoomChat(roomId, accountId);
   const {
     messages,
@@ -42,6 +44,8 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
   const search = useDesktopRoomMessageSearch({ roomId, accountId, disabled: syncState === 'unavailable' });
   const visibleMessageIds = useDesktopVisibleRoomMessages(roomId, messageListRef);
   const reply = useDesktopRoomMessageReply({ accountId, roomId, messages });
+  const isOwner = ownerId.toLowerCase() === accountId.toLowerCase();
+  const pins = useDesktopRoomMessagePins({ roomId, accountId, enabled: syncState !== 'unavailable', isOwner });
   const reactions = useDesktopRoomReactions({
     roomId,
     messageIds: visibleMessageIds,
@@ -93,6 +97,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
     void chat.refreshKnownMessages();
     void reactions.refreshReactions();
     void search.refreshActiveSearch();
+    void pins.refresh();
   }
 
   function handleMessagesChanged() {
@@ -119,6 +124,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
       </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
+      <DesktopRoomMessagePinsPanel state={pins} isOwner={isOwner} />
       <DesktopRoomPendingMessages
         items={chat.items}
         sendingIds={chat.sendingIds}
@@ -141,6 +147,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
         accountId={accountId}
         mutations={mutations}
         onReply={reply.startReply}
+        renderPinAction={(message) => <DesktopRoomMessagePinButton message={message} state={pins} isOwner={isOwner} />}
         syncState={syncState}
         listRef={messageListRef}
         renderReactions={(messageId) => (

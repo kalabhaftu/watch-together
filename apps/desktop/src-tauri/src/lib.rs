@@ -26,6 +26,7 @@ mod room_invites;
 mod room_livekit;
 mod room_members;
 mod room_message_mutations;
+mod room_message_pins;
 mod room_message_search;
 mod room_metadata;
 mod room_ownership;
@@ -127,6 +128,9 @@ pub fn run() {
             room_message_mutations::desktop_edit_room_message,
             room_message_mutations::desktop_delete_room_message,
             room_message_mutations::desktop_room_message_changes,
+            room_message_pins::desktop_list_room_message_pins,
+            room_message_pins::desktop_pin_room_message,
+            room_message_pins::desktop_unpin_room_message,
             room_message_search::desktop_search_room_messages,
             room_chat_typing::desktop_set_room_chat_typing,
             room_chat_events::desktop_start_room_chat_events_stream,

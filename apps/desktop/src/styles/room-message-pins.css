@@ -1,0 +1,84 @@
+.desktop-room-pins {
+  display: grid;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-surface);
+}
+
+.desktop-room-pins-heading,
+.desktop-room-pins-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.desktop-room-pins-heading h3 {
+  margin: 0;
+  color: var(--watch-color-text-primary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.desktop-room-pins-heading span,
+.desktop-room-pins-meta time {
+  color: var(--watch-color-text-muted);
+  font-size: 8px;
+}
+
+.desktop-room-pins-list {
+  display: grid;
+  gap: 7px;
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.desktop-room-pins-list li {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-elevated);
+}
+
+.desktop-room-pins-meta strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--watch-color-text-secondary);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-room-pins-list p,
+.desktop-room-pins-empty,
+.desktop-room-pins-error {
+  margin: 0;
+  color: var(--watch-color-text-muted);
+  font-size: 9px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.desktop-room-pins-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--watch-color-error);
+}
+
+.desktop-room-pin-action {
+  justify-self: start;
+  min-height: 22px;
+  margin-top: 4px;
+  padding: 0;
+  font-size: 8px;
+}
