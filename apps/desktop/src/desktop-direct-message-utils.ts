@@ -9,7 +9,11 @@ export function mergeDirectMessages(current: DirectMessage[], incoming: DirectMe
       existing.content !== message.content || existing.createdAt !== message.createdAt ||
       existing.editedAt !== message.editedAt || existing.deletedAt !== message.deletedAt ||
       existing.sender.userId !== message.sender.userId || existing.sender.username !== message.sender.username ||
-      existing.sender.displayName !== message.sender.displayName) changed = true;
+      existing.sender.displayName !== message.sender.displayName ||
+      existing.replyTo?.id !== message.replyTo?.id ||
+      existing.replyTo?.sequence !== message.replyTo?.sequence ||
+      existing.replyTo?.senderDisplayName !== message.replyTo?.senderDisplayName ||
+      existing.replyTo?.excerpt !== message.replyTo?.excerpt) changed = true;
     bySequence.set(message.sequence, message);
   }
   return changed ? [...bySequence.values()].sort((left, right) => left.sequence - right.sequence) : current;

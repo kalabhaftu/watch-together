@@ -81,21 +81,29 @@ pub(crate) async fn desktop_post_direct_message(
     content: String,
     client_message_id: String,
     expected_account_id: String,
+    reply_to_message_id: Option<String>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&conversation_id)?;
     validate_message_content(&content)?;
     validate_room_id(&client_message_id)?;
     validate_room_id(&expected_account_id)?;
+    if let Some(message_id) = &reply_to_message_id {
+        validate_room_id(message_id)?;
+    }
+    let mut payload = json!({
+        "content": &content,
+        "clientMessageId": &client_message_id,
+        "expectedAccountId": &expected_account_id,
+    });
+    if let Some(message_id) = &reply_to_message_id {
+        payload["replyToMessageId"] = json!(message_id);
+    }
     let result = request_json(
         &current_config(&state)?,
         Method::POST,
         &format!("direct-messages/conversations/{conversation_id}/messages"),
-        Some(json!({
-            "content": content,
-            "clientMessageId": client_message_id,
-            "expectedAccountId": expected_account_id,
-        })),
+        Some(payload),
     )
     .await?;
     let object = result.as_object().ok_or_else(ApiError::response)?;
@@ -104,6 +112,27 @@ pub(crate) async fn desktop_post_direct_message(
     }
     let message = object.get("message").ok_or_else(ApiError::response)?;
     validate_direct_message(message, &conversation_id)?;
+    let sender_id = message
+        .get("sender")
+        .and_then(Value::as_object)
+        .and_then(|sender| sender.get("userId"))
+        .and_then(Value::as_str)
+        .ok_or_else(ApiError::response)?;
+    let reply_to_matches = match (&reply_to_message_id, message.get("replyTo")) {
+        (None, Some(reply_to)) => reply_to.is_null(),
+        (Some(expected_id), Some(reply_to)) => reply_to
+            .get("id")
+            .and_then(Value::as_str)
+            .is_some_and(|actual_id| actual_id.eq_ignore_ascii_case(expected_id)),
+        _ => false,
+    };
+    let returned_content = message.get("content").and_then(Value::as_str);
+    if !sender_id.eq_ignore_ascii_case(&expected_account_id)
+        || returned_content != Some(content.as_str())
+        || !reply_to_matches
+    {
+        return Err(ApiError::response());
+    }
     Ok(result)
 }
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted and implemented in web/API source; migration 0038 is generated but unapplied.
+Accepted and implemented in Web/API/Tauri source; migration 0038 is generated but unapplied.
 
 ## Context
 
@@ -14,8 +14,8 @@ The product brief expects replies in private messaging. A reply must preserve th
 - Return a derived preview containing target ID, sequence, current sender display name, and at most 160 Unicode code points of current content. A tombstoned target has no excerpt. The preview lookup is scoped to the authorized conversation.
 - Include the reply target ID in the shared request and response contracts, browser IndexedDB outbox, account export, and idempotency comparison. Matching retries must use the same content and reply target.
 - Refresh loaded direct messages after a message-change event so replies whose target was edited or deleted receive updated previews. Deleted-peer history remains readable and read-only under the account-deletion policy in ADR 0044.
-- Keep the Tauri parser strict for the new preview shape. Native reply controls and sends remain future work; Android support is also open.
+- Keep the Tauri parser strict for the new preview shape. The desktop reply UI scopes selection to account and conversation, shows current context, blocks unavailable targets until cleared, and stores only the target ID in its local outbox. Rust checks returned sender, content, and reply target. Android support remains open.
 
 ## Consequences
 
-Migration 0038 adds a nullable self-reference with `ON DELETE SET NULL`. Ordinary message deletion remains a tombstone and keeps the reference; a physical target deletion clears it, so a later retry carrying the original target may conflict with that stored row. API/web source checks and Drizzle consistency are recorded in `docs/TESTING.md`; no tests or PostgreSQL/browser/native runtime checks were run. Apply migration 0038 and verify two-account authorization, edit/delete preview refresh, deleted-peer read-only history, idempotent retry behavior, and export fidelity before release.
+Migration 0038 adds a nullable self-reference with `ON DELETE SET NULL`. Ordinary message deletion remains a tombstone and keeps the reference; a physical target deletion clears it, so a later retry carrying the original target may conflict with that stored row. API/web source checks, desktop Rust formatting, syntax-only TypeScript transpilation, and Drizzle consistency are recorded in `docs/TESTING.md`; no tests or PostgreSQL/browser/native runtime checks were run. Apply migration 0038 and verify two-account authorization, edit/delete preview refresh, deleted-peer read-only history, idempotent retry behavior, and export fidelity before release.

@@ -54,6 +54,9 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
         outboxMessage={messages.outboxMessage}
         typingUser={messages.typingUser}
         draft={messages.draft}
+        replyTarget={messages.replyTarget}
+        replyUnavailable={messages.replyUnavailable}
+        replyUnavailableMessage={messages.replyUnavailableMessage}
         feedback={messages.threadFeedback}
         loadingMessages={messages.loadingMessages}
         loadingOlder={messages.loadingOlder}
@@ -74,6 +77,8 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
           messages.setNewMessages(false);
         }}
         onDraftChange={(value) => messages.setDraft(Array.from(value).slice(0, 2_000).join(''))}
+        onReplyTo={messages.chooseReply}
+        onClearReply={messages.clearReply}
         onDraftBlur={messages.stopTyping}
         onSend={(event) => void messages.sendMessage(event)}
         onRetryPending={(messageId) => void messages.retryPendingMessage(messageId)}

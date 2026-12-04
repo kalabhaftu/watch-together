@@ -114,6 +114,7 @@ export function useDesktopRoomMessageOutbox({
             content: item.content,
             clientMessageId: item.clientMessageId,
             expectedAccountId: item.accountId,
+            replyToMessageId: item.replyToMessageId,
           });
           await removeDesktopRoomMessageOutboxItem(item.clientMessageId);
           if (
@@ -201,7 +202,12 @@ export function useDesktopRoomMessageOutbox({
     };
   }, [accountId, currentScopeKey, disabled, flush, loadItems, roomId]);
 
-  const enqueue = useCallback(async (content: string, expectedRoomId: string, expectedAccountId: string) => {
+  const enqueue = useCallback(async (
+    content: string,
+    expectedRoomId: string,
+    expectedAccountId: string,
+    replyToMessageId?: string,
+  ) => {
     if (
       roomIdRef.current.toLowerCase() !== expectedRoomId.toLowerCase() ||
       accountIdRef.current.toLowerCase() !== expectedAccountId.toLowerCase()
@@ -215,6 +221,7 @@ export function useDesktopRoomMessageOutbox({
       content,
       clientMessageId,
       expectedAccountId,
+      ...(replyToMessageId ? { replyToMessageId } : {}),
     });
     if (!request) throw new Error('Write a valid 1–2,000 character message before sending.');
 
@@ -223,6 +230,7 @@ export function useDesktopRoomMessageOutbox({
       roomId: expectedRoomId,
       clientMessageId: request.clientMessageId!,
       content: request.content,
+      replyToMessageId: request.replyToMessageId ?? null,
       createdAt: new Date().toISOString(),
     });
     if (

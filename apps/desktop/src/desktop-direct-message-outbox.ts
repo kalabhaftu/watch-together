@@ -11,6 +11,7 @@ export type DesktopDirectMessageOutboxItem = {
   conversationId: string;
   clientMessageId: string;
   content: string;
+  replyToMessageId: string | null;
   createdAt: string;
   attemptCount: number;
   nextAttemptAt: number;
@@ -35,11 +36,13 @@ function scopeKey(accountId: string, conversationId: string): string {
 function readStoredItem(value: unknown): StoredItem | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const item = value as Partial<StoredItem>;
+  const replyToMessageId = item.replyToMessageId ?? null;
   if (
     !isDirectMessageUserId(item.accountId ?? '') ||
     !isDirectMessageUserId(item.conversationId ?? '') ||
     !isDirectMessageUserId(item.clientMessageId ?? '') ||
     !isValidDirectMessageContent(item.content) ||
+    (replyToMessageId !== null && !isDirectMessageUserId(replyToMessageId)) ||
     typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isSafeInteger(item.attemptCount) || (item.attemptCount as number) < 0 ||
     !Number.isSafeInteger(item.nextAttemptAt) ||
@@ -47,7 +50,7 @@ function readStoredItem(value: unknown): StoredItem | null {
     (item.lastError !== null && typeof item.lastError !== 'string') ||
     item.scopeKey !== scopeKey(item.accountId ?? '', item.conversationId ?? '')
   ) return null;
-  return item as StoredItem;
+  return { ...item, replyToMessageId } as StoredItem;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -117,13 +120,16 @@ export async function listDesktopDirectMessageOutbox(
 }
 
 export async function enqueueDesktopDirectMessage(
-  item: Pick<DesktopDirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'createdAt'>,
+  item: Pick<DesktopDirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'>,
 ): Promise<DesktopDirectMessageOutboxItem> {
   if (!isDirectMessageUserId(item.accountId)) {
     throw new Error('Direct message account identifier is invalid.');
   }
   if (isDesktopAccountDeleted(item.accountId)) {
     throw new Error('Messages cannot be queued for a deleted account.');
+  }
+  if (item.replyToMessageId !== null && !isDirectMessageUserId(item.replyToMessageId)) {
+    throw new Error('Direct message reply identifier is invalid.');
   }
   const database = await openDatabase();
   if (isDesktopAccountDeleted(item.accountId)) {
@@ -138,6 +144,7 @@ export async function enqueueDesktopDirectMessage(
     accountId,
     conversationId,
     clientMessageId: item.clientMessageId.toLowerCase(),
+    replyToMessageId: item.replyToMessageId?.toLowerCase() ?? null,
     scopeKey: scopeKey(accountId, conversationId),
     attemptCount: 0,
     nextAttemptAt: 0,

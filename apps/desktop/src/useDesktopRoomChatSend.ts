@@ -13,7 +13,7 @@ export function useDesktopRoomChatSend({
   roomId: string;
   disabled: boolean;
   setError(message: string): void;
-  onQueueMessage(content: string, roomId: string, accountId: string): Promise<void>;
+  onQueueMessage(content: string, roomId: string, accountId: string, replyToMessageId?: string): Promise<void>;
 }) {
   const [draft, setDraft] = useState('');
   const [queueing, setQueueing] = useState(false);
@@ -31,7 +31,7 @@ export function useDesktopRoomChatSend({
     setDraft('');
   }, [accountId, roomId]);
 
-  const sendMessage = useCallback(async (event: FormEvent<HTMLFormElement>) => {
+  const sendMessage = useCallback(async (event: FormEvent<HTMLFormElement>, replyToMessageId?: string): Promise<boolean> => {
     event.preventDefault();
     const content = draft;
     const characterCount = Array.from(content).length;
@@ -41,25 +41,27 @@ export function useDesktopRoomChatSend({
     if (
       disabled || !content.trim() || characterCount > MAX_ROOM_MESSAGE_LENGTH || content.includes('\0') ||
       sendingScopeRef.current === targetScope
-    ) return;
+    ) return false;
 
     const requestRevision = ++requestRevisionRef.current;
     sendingScopeRef.current = targetScope;
     setQueueing(true);
     setError('');
     try {
-      await onQueueMessage(content, targetRoomId, targetAccountId);
+      await onQueueMessage(content, targetRoomId, targetAccountId, replyToMessageId);
       if (
         currentRoomIdRef.current !== targetRoomId || currentAccountIdRef.current !== targetAccountId ||
         requestRevisionRef.current !== requestRevision
-      ) return;
+      ) return false;
       setDraft('');
       setError('');
+      return true;
     } catch (cause) {
       if (
         currentRoomIdRef.current === targetRoomId && currentAccountIdRef.current === targetAccountId &&
         requestRevisionRef.current === requestRevision
       ) setError(readableRoomMessageError(cause));
+      return false;
     } finally {
       if (requestRevisionRef.current === requestRevision) {
         sendingScopeRef.current = null;

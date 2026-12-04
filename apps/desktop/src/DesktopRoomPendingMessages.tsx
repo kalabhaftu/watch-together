@@ -31,6 +31,7 @@ export function DesktopRoomPendingMessages({
             return (
               <li key={item.clientMessageId}>
                 <p className="desktop-room-pending-content">{item.content}</p>
+                {item.replyToMessageId ? <p className="desktop-room-pending-status">Reply queued</p> : null}
                 <p className="desktop-room-pending-status" role="status">
                   {disabled
                     ? 'Not sent · room access is unavailable'

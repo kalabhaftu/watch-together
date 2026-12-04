@@ -12,6 +12,8 @@ import { DesktopRoomPendingMessages } from './DesktopRoomPendingMessages';
 import { DesktopRoomTypingIndicator } from './DesktopRoomTypingIndicator';
 import { useDesktopRoomChatTyping } from './use-desktop-room-chat-typing';
 import { useDesktopRoomChatEventsStream } from './use-desktop-room-chat-events-stream';
+import { useDesktopRoomMessageReply } from './useDesktopRoomMessageReply';
+import { DesktopRoomMessageReplyComposerContext } from './DesktopRoomMessageReply';
 
 export function RoomChat({ roomId, accountId }: { roomId: string; accountId: string }) {
   const chat = useDesktopRoomChat(roomId, accountId);
@@ -39,6 +41,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
   } = chat;
   const search = useDesktopRoomMessageSearch({ roomId, accountId, disabled: syncState === 'unavailable' });
   const visibleMessageIds = useDesktopVisibleRoomMessages(roomId, messageListRef);
+  const reply = useDesktopRoomMessageReply({ accountId, roomId, messages });
   const reactions = useDesktopRoomReactions({
     roomId,
     messageIds: visibleMessageIds,
@@ -81,7 +84,9 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
 
   function submitMessage(event: FormEvent<HTMLFormElement>) {
     typing.stopTyping();
-    void sendMessage(event);
+    void sendMessage(event, reply.replyTo?.id).then((sent) => {
+      if (sent) reply.cancelReply();
+    });
   }
 
   function refreshMessageState() {
@@ -135,6 +140,7 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
         messages={messages}
         accountId={accountId}
         mutations={mutations}
+        onReply={reply.startReply}
         syncState={syncState}
         listRef={messageListRef}
         renderReactions={(messageId) => (
@@ -150,6 +156,9 @@ export function RoomChat({ roomId, accountId }: { roomId: string; accountId: str
       />
       <DesktopRoomTypingIndicator users={typing.typingUsers} />
       <form className="chat-compose-form" onSubmit={submitMessage}>
+        {reply.replyTo ? (
+          <DesktopRoomMessageReplyComposerContext target={reply.replyTo} onCancel={reply.cancelReply} />
+        ) : null}
         <label className="sr-only" htmlFor={`desktop-chat-${roomId}`}>Message</label>
         <textarea
           id={`desktop-chat-${roomId}`}

@@ -1,0 +1,8 @@
+.desktop-dm-reply-preview { margin: 7px 0 0; padding: 6px 8px; border-left: 2px solid var(--watch-color-action); border-radius: 0 5px 5px 0; background: #111; }
+.desktop-dm-reply-preview span, .desktop-dm-reply-context strong { display: block; color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 600; }
+.desktop-dm-reply-preview p, .desktop-dm-reply-context p { margin: 3px 0 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.desktop-dm-reply-button { margin-top: 6px; padding: 0; font-size: 9px; }
+.desktop-dm-reply-context { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--watch-color-border); border-left: 2px solid var(--watch-color-action); border-radius: 6px; background: #101010; }
+.desktop-dm-reply-context > div { min-width: 0; }
+.desktop-dm-reply-context p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-dm-pending-reply { color: var(--watch-color-text-muted); font-size: 8px; }

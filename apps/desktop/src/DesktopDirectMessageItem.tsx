@@ -2,6 +2,7 @@ import type { DirectMessage } from '../../../packages/contracts/direct-messages'
 import type { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
 import { DesktopDirectMessageActions } from './DesktopDirectMessageActions';
+import { DesktopDirectMessageReplyPreview } from './DesktopDirectMessageReplyPreview';
 
 type Mutations = ReturnType<typeof useDesktopDirectMessageMutations>;
 
@@ -12,6 +13,7 @@ export function DesktopDirectMessageItem({
   peerReadSequence,
   readOnly,
   mutations,
+  onReplyTo,
 }: {
   accountId: string;
   peerId: string;
@@ -19,10 +21,12 @@ export function DesktopDirectMessageItem({
   peerReadSequence: number | null;
   readOnly: boolean;
   mutations: Mutations;
+  onReplyTo(message: DirectMessage): void;
 }) {
   const isMine = message.sender.userId.toLowerCase() === accountId.toLowerCase();
   const fromPeer = message.sender.userId.toLowerCase() === peerId.toLowerCase();
   const canMutate = isMine && !readOnly && !mutations.disabled && message.deletedAt === null;
+  const canReply = !readOnly && !mutations.disabled && message.deletedAt === null;
   const isRead = isMine && message.deletedAt === null && peerReadSequence !== null && message.sequence <= peerReadSequence;
   const busy = mutations.mutatingMessageIds.has(message.id);
 
@@ -33,12 +37,14 @@ export function DesktopDirectMessageItem({
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
       </div>
       {message.editedAt && !message.deletedAt ? <span className="desktop-dm-edited">Edited</span> : null}
+      {message.replyTo ? <DesktopDirectMessageReplyPreview preview={message.replyTo} /> : null}
       <p>{message.deletedAt ? 'Message deleted' : message.content}</p>
       {isMine && message.deletedAt === null ? (
         <span className="desktop-dm-message-status" aria-label={isRead ? 'Read' : 'Sent'}>
           {isRead ? 'Read' : 'Sent'}
         </span>
       ) : null}
+      {canReply ? <button className="text-button desktop-dm-reply-button" type="button" onClick={() => onReplyTo(message)}>Reply</button> : null}
       {canMutate ? (
         <DesktopDirectMessageActions
           messageId={message.id}

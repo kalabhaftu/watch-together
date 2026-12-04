@@ -7,6 +7,7 @@ import { useDesktopDirectMessageOutbox } from './useDesktopDirectMessageOutbox';
 import { useDesktopDirectMessageTyping } from './use-desktop-direct-message-typing';
 import { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
 import { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
+import { useDesktopDirectMessageReply } from './use-desktop-direct-message-reply';
 
 export function useDesktopMessageThread({
   state,
@@ -61,6 +62,15 @@ export function useDesktopMessageThread({
     conversationId: selectedId,
     disabled: state !== 'ready' || !selectedId,
   });
+  const reply = useDesktopDirectMessageReply({
+    accountId,
+    conversationId: selectedId,
+    messages: history.messages,
+    disabled: state !== 'ready' || !selectedId || history.loadingMessages || peerDeleted,
+    loadingMessages: history.loadingMessages,
+    historyUnavailable: history.historyUnavailable,
+    setThreadFeedback,
+  });
   const outbox = useDesktopDirectMessageOutbox({
     accountId,
     conversationId: selectedId,
@@ -90,7 +100,10 @@ export function useDesktopMessageThread({
   const composer = useDesktopMessageSend({
     selectedId,
     disabled: peerDeleted,
-    enqueue: outbox.enqueue,
+    enqueue: (content: string, replyToMessageId: string | null) => outbox.enqueue(content, replyToMessageId),
+    replyToMessageId: reply.replyToMessageId,
+    replyUnavailable: reply.replyUnavailable,
+    clearReply: reply.clearReply,
     setThreadFeedback,
   });
   const typing = useDesktopDirectMessageTyping({
@@ -129,6 +142,11 @@ export function useDesktopMessageThread({
     setNewMessages: history.setNewMessages,
     refreshNewMessages: history.refreshNewMessages,
     draft: composer.draft,
+    replyTarget: reply.replyTarget,
+    replyUnavailable: reply.replyUnavailable,
+    replyUnavailableMessage: reply.replyUnavailableMessage,
+    chooseReply: reply.chooseReply,
+    clearReply: reply.clearReply,
     typingUser: typing.typingUser,
     sending: composer.sending,
     isValidDraft: composer.isValidDraft,

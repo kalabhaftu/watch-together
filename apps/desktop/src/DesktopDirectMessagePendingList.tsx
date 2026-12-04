@@ -25,6 +25,7 @@ export function DesktopDirectMessagePendingList({
         <ol className="desktop-dm-pending-list">
           {items.map((item) => (
             <li key={item.clientMessageId}>
+              {item.replyToMessageId ? <span className="desktop-dm-pending-reply">Reply to an earlier message</span> : null}
               <p>{item.content}</p>
               <div className="desktop-dm-pending-status" role="status">
                 {readOnly

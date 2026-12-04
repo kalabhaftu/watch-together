@@ -2,6 +2,10 @@ import type { ReactNode } from 'react';
 import type { RoomMessage } from '../../../packages/contracts/room-messages';
 import type { useDesktopRoomMessageMutations } from './useDesktopRoomMessageMutations';
 import { DesktopRoomMessageActions } from './DesktopRoomMessageActions';
+import {
+  DesktopRoomMessageReplyButton,
+  DesktopRoomMessageReplyContext,
+} from './DesktopRoomMessageReply';
 import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
 
 type MessageActions = ReturnType<typeof useDesktopRoomMessageMutations>;
@@ -10,11 +14,13 @@ export function DesktopRoomMessage({
   message,
   accountId,
   actions,
+  onReply,
   renderReactions,
 }: {
   message: RoomMessage;
   accountId: string;
   actions: MessageActions;
+  onReply(message: RoomMessage): void;
   renderReactions(messageId: string): ReactNode;
 }) {
   return (
@@ -26,10 +32,12 @@ export function DesktopRoomMessage({
           <span>@{message.sender.username}</span>
           <time dateTime={message.createdAt}>{formatDesktopRoomChatTime(message.createdAt)}</time>
         </div>
+        {message.deletedAt ? null : <DesktopRoomMessageReplyContext preview={message.replyTo} />}
         {message.editedAt && !message.deletedAt ? <span className="desktop-room-message-edited">Edited</span> : null}
         <p className={message.deletedAt ? 'desktop-room-message-deleted' : undefined}>
           {message.deletedAt ? 'Message deleted' : message.content}
         </p>
+        <DesktopRoomMessageReplyButton message={message} onReply={onReply} />
         {message.deletedAt ? null : renderReactions(message.id)}
         {message.sender.userId.toLowerCase() === accountId.toLowerCase()
           ? <DesktopRoomMessageActions message={message} actions={actions} />

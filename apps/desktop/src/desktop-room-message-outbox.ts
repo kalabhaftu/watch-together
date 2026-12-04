@@ -11,6 +11,7 @@ export type DesktopRoomMessageOutboxItem = {
   roomId: string;
   clientMessageId: string;
   content: string;
+  replyToMessageId: string | null;
   createdAt: string;
   attemptCount: number;
   nextAttemptAt: number;
@@ -33,13 +34,16 @@ function scopeKey(accountId: string, roomId: string): string {
 }
 
 function hasValidContentAndIds(item: Partial<DesktopRoomMessageOutboxItem>): boolean {
+  const replyToMessageId = item.replyToMessageId;
   return isRoomMessageClientId(item.accountId) &&
     isRoomMessageClientId(item.roomId) &&
     isRoomMessageClientId(item.clientMessageId) &&
+    (replyToMessageId === undefined || replyToMessageId === null || isRoomMessageClientId(replyToMessageId)) &&
     readRoomMessageCreateRequest({
       content: item.content,
       clientMessageId: item.clientMessageId,
       expectedAccountId: item.accountId,
+      ...(typeof replyToMessageId === 'string' ? { replyToMessageId } : {}),
     }) !== null;
 }
 
@@ -58,7 +62,7 @@ function readStoredItem(value: unknown): StoredItem | null {
     (item.lastError !== null && (typeof item.lastError !== 'string' || item.lastError.length > 2_000)) ||
     item.scopeKey !== scopeKey(item.accountId ?? '', item.roomId ?? '')
   ) return null;
-  return item as StoredItem;
+  return { ...item, replyToMessageId: item.replyToMessageId ?? null } as StoredItem;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -131,7 +135,7 @@ export async function listDesktopRoomMessageOutbox(
 }
 
 export async function enqueueDesktopRoomMessageOutbox(
-  item: Pick<DesktopRoomMessageOutboxItem, 'accountId' | 'roomId' | 'clientMessageId' | 'content' | 'createdAt'>,
+  item: Pick<DesktopRoomMessageOutboxItem, 'accountId' | 'roomId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'>,
 ): Promise<DesktopRoomMessageOutboxItem> {
   if (!hasValidContentAndIds(item) || typeof item.createdAt !== 'string' ||
     item.createdAt.length > 40 || !Number.isFinite(Date.parse(item.createdAt))) {

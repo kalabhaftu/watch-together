@@ -98,9 +98,12 @@ export function useDesktopDirectMessageOutbox({
             content: item.content,
             clientMessageId: item.clientMessageId,
             expectedAccountId: item.accountId,
+            replyToMessageId: item.replyToMessageId,
           });
           const created = readCreatedMessage(payload, conversationId);
-          if (!created || created.content !== item.content || created.sender.userId.toLowerCase() !== item.accountId) {
+          const expectedReplyId = item.replyToMessageId?.toLowerCase() ?? null;
+          const actualReplyId = created?.replyTo?.id.toLowerCase() ?? null;
+          if (!created || created.content !== item.content || created.sender.userId.toLowerCase() !== item.accountId || actualReplyId !== expectedReplyId) {
             throw new Error('The messages service returned an unexpected response.');
           }
           await removeDesktopDirectMessageOutboxItem(item.clientMessageId);
@@ -181,7 +184,7 @@ export function useDesktopDirectMessageOutbox({
     };
   }, [accountId, conversationId, flush, loadItems]);
 
-  const enqueue = useCallback(async (content: string) => {
+  const enqueue = useCallback(async (content: string, replyToMessageId: string | null = null) => {
     if (disabled) throw new Error('This conversation is read-only.');
     if (!conversationId) throw new Error('Choose a conversation before sending a message.');
     if (!isValidDirectMessageContent(content)) throw new Error('Write a valid message before sending.');
@@ -190,6 +193,7 @@ export function useDesktopDirectMessageOutbox({
       conversationId,
       clientMessageId: crypto.randomUUID(),
       content,
+      replyToMessageId,
       createdAt: new Date().toISOString(),
     });
     if (activeRef.current && conversationIdRef.current === conversationId && accountIdRef.current === accountId) {

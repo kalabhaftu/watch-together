@@ -7,6 +7,7 @@ import { DesktopDirectMessageItem } from './DesktopDirectMessageItem';
 import type { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
 import { DesktopDirectMessageSearch } from './DesktopDirectMessageSearch';
 import type { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
+import { DesktopDirectMessageReplyContext } from './DesktopDirectMessageReplyPreview';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -21,6 +22,9 @@ type DesktopDirectThreadProps = {
   sendingMessageIds: ReadonlySet<string>;
   outboxMessage: string;
   draft: string;
+  replyTarget: DirectMessage | null;
+  replyUnavailable: boolean;
+  replyUnavailableMessage: string;
   feedback: string;
   typingUser: DirectMessageTypingEvent | null;
   loadingMessages: boolean;
@@ -38,6 +42,8 @@ type DesktopDirectThreadProps = {
   onLoadOlder(): void;
   onJumpToLatest(): void;
   onDraftChange(value: string): void;
+  onReplyTo(message: DirectMessage): void;
+  onClearReply(): void;
   onDraftBlur(): void;
   onSend(event: FormEvent<HTMLFormElement>): void;
   onRetryPending(clientMessageId: string): void;
@@ -56,6 +62,9 @@ export function DesktopDirectThread({
   sendingMessageIds,
   outboxMessage,
   draft,
+  replyTarget,
+  replyUnavailable,
+  replyUnavailableMessage,
   feedback,
   typingUser,
   loadingMessages,
@@ -73,6 +82,8 @@ export function DesktopDirectThread({
   onLoadOlder,
   onJumpToLatest,
   onDraftChange,
+  onReplyTo,
+  onClearReply,
   onDraftBlur,
   onSend,
   onRetryPending,
@@ -114,6 +125,7 @@ export function DesktopDirectThread({
                 peerReadSequence={peerReadSequence}
                 readOnly={conversation.peer.isDeleted}
                 mutations={mutations}
+                onReplyTo={onReplyTo}
               />
             ))}
           </div>
@@ -128,6 +140,12 @@ export function DesktopDirectThread({
           {newMessages ? <button className="text-button desktop-dm-jump" type="button" onClick={onJumpToLatest}>Jump to latest messages</button> : null}
           {typingUser && !conversation.peer.isDeleted ? <p className="desktop-dm-typing" role="status" aria-live="polite">{typingUser.displayName} is typing…</p> : null}
           <form className="desktop-dm-compose" onSubmit={onSend}>
+            {replyUnavailable ? (
+              <div className="desktop-dm-reply-context" role="status" aria-live="polite">
+                <strong>{replyUnavailableMessage}</strong>
+                <button className="text-button" type="button" onClick={onClearReply}>Cancel reply</button>
+              </div>
+            ) : replyTarget ? <DesktopDirectMessageReplyContext message={replyTarget} onClear={onClearReply} /> : null}
             <label className="sr-only" htmlFor="desktop-direct-message-draft">Message</label>
             <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} onBlur={onDraftBlur} maxLength={4_000} rows={3} placeholder={conversation.peer.isDeleted ? 'This conversation is read-only' : `Message @${conversation.peer.username}`} disabled={sending || conversation.peer.isDeleted} />
             <div className="desktop-dm-compose-footer">
