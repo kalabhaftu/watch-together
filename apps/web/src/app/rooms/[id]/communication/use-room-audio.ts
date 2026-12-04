@@ -1,40 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Room,
-  RoomEvent,
-  Track,
-  type RemoteAudioTrack,
-  type RemoteParticipant,
-  type RemoteTrack,
-  type RemoteTrackPublication,
-} from 'livekit-client';
+import { Room, RoomEvent } from 'livekit-client';
 import { requestRoomLiveKitSession } from './room-livekit-client';
 import { roomAudioErrorMessage } from './room-audio-errors';
+import {
+  bindRoomAudioParticipantEvents,
+  readRoomAudioParticipants,
+  type RoomAudioParticipant,
+  type RoomRemoteAudioTrack,
+} from './room-audio-participant-events';
+
+export type { RoomAudioParticipant, RoomRemoteAudioTrack } from './room-audio-participant-events';
 
 export type RoomAudioState = 'idle' | 'joining' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
-
-export type RoomAudioParticipant = {
-  identity: string;
-  displayName: string;
-};
-
-export type RoomRemoteAudioTrack = {
-  key: string;
-  participantId: string;
-  participantName: string;
-  track: RemoteAudioTrack;
-};
-
-function participantName(participant: RemoteParticipant): string {
-  return participant.name?.trim() || 'Room member';
-}
-
-function readParticipants(room: Room): RoomAudioParticipant[] {
-  return Array.from(room.remoteParticipants.values(), (participant) => ({
-    identity: participant.identity,
-    displayName: participantName(participant),
-  }));
-}
 
 export function useRoomAudio(roomId: string) {
   const [state, setState] = useState<RoomAudioState>('idle');
@@ -105,29 +82,12 @@ export function useRoomAudio(roomId: string) {
       room = new Room({ adaptiveStream: true, dynacast: true });
       roomRef.current = room;
 
-      const updateRoster = () => {
-        if (attempt === attemptRef.current) setParticipants(readParticipants(room!));
-      };
-      const onParticipantConnected = () => updateRoster();
-      const onParticipantDisconnected = (participant: RemoteParticipant) => {
-        updateRoster();
-        setRemoteTracks((current) => current.filter((entry) => entry.participantId !== participant.identity));
-      };
-      const trackSubscribed = (track: RemoteTrack, _publication: RemoteTrackPublication, participant: RemoteParticipant) => {
-        if (track.kind !== Track.Kind.Audio || attempt !== attemptRef.current) return;
-        const audioTrack = track as RemoteAudioTrack;
-        const key = `${participant.identity}-${++trackKeyRef.current}`;
-        setRemoteTracks((current) => [...current.filter((entry) => entry.track !== audioTrack), {
-          key,
-          participantId: participant.identity,
-          participantName: participantName(participant),
-          track: audioTrack,
-        }]);
-        updateRoster();
-      };
-      const trackUnsubscribed = (track: Track, _publication: RemoteTrackPublication, _participant: RemoteParticipant) => {
-        setRemoteTracks((current) => current.filter((entry) => entry.track !== track));
-      };
+      const teardownParticipantEvents = bindRoomAudioParticipantEvents(room, {
+        isAttemptCurrent: () => attempt === attemptRef.current,
+        nextTrackKey: () => ++trackKeyRef.current,
+        setParticipants,
+        setRemoteTracks,
+      });
       const onReconnecting = () => {
         if (attempt === attemptRef.current) {
           stateRef.current = 'reconnecting';
@@ -138,7 +98,7 @@ export function useRoomAudio(roomId: string) {
         if (attempt === attemptRef.current) {
           stateRef.current = 'connected';
           setState('connected');
-          setParticipants(readParticipants(room!));
+          setParticipants(readRoomAudioParticipants(room!));
         }
       };
       const onAudioPlaybackStatusChanged = () => {
@@ -156,19 +116,15 @@ export function useRoomAudio(roomId: string) {
         setError('Voice connection ended. Choose Join voice to reconnect.');
       };
 
-      room.on(RoomEvent.ParticipantConnected, onParticipantConnected);
-      room.on(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
-      room.on(RoomEvent.TrackSubscribed, trackSubscribed);
-      room.on(RoomEvent.TrackUnsubscribed, trackUnsubscribed);
       room.on(RoomEvent.Reconnecting, onReconnecting);
       room.on(RoomEvent.Reconnected, onReconnected);
       room.on(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
       room.on(RoomEvent.Disconnected, onDisconnected);
+      let tornDown = false;
       teardownRef.current = () => {
-        room?.off(RoomEvent.ParticipantConnected, onParticipantConnected);
-        room?.off(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
-        room?.off(RoomEvent.TrackSubscribed, trackSubscribed);
-        room?.off(RoomEvent.TrackUnsubscribed, trackUnsubscribed);
+        if (tornDown) return;
+        tornDown = true;
+        teardownParticipantEvents();
         room?.off(RoomEvent.Reconnecting, onReconnecting);
         room?.off(RoomEvent.Reconnected, onReconnected);
         room?.off(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
@@ -187,7 +143,7 @@ export function useRoomAudio(roomId: string) {
         return;
       }
       setMuted(false);
-      setParticipants(readParticipants(room));
+      setParticipants(readRoomAudioParticipants(room));
       setAudioPlaybackBlocked(!room.canPlaybackAudio);
       stateRef.current = 'connected';
       setState('connected');
