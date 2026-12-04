@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { expectedRevision, queueAddInput, queueMoveInput } from './playback-input.js';
@@ -29,6 +29,29 @@ export class RoomQueueController {
     );
     const input = queueAddInput(body);
     return this.queue.addQueueItem(normalizeRoomId(id), user.id, input.sourceUrl, input.title);
+  }
+
+  @Post(':id/queue/media-assets/:assetId')
+  @HttpCode(HttpStatus.CREATED)
+  async addMediaAssetQueueItem(
+    @Param('id') id: string,
+    @Param('assetId') assetId: string,
+    @Req() request: SessionRequest,
+  ) {
+    assertAllowedBrowserOrigin(request);
+    const originHeader = request.headers.origin;
+    if (typeof originHeader !== 'string') throw new ForbiddenException('A browser origin is required.');
+    const origin = new URL(originHeader);
+    if (origin.origin !== originHeader) throw new ForbiddenException('A browser origin is required.');
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return this.queue.addMediaAssetQueueItem(
+      normalizeRoomId(id),
+      user.id,
+      normalizeRoomId(assetId),
+      origin.origin,
+    );
   }
 
   @Post(':id/queue/:itemId/remove')

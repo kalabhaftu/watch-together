@@ -1,7 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
+import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
+import { roomMediaPlaybackPath } from '../../../../packages/contracts/room-media.js';
 import { DatabaseService } from '../database/database.service.js';
-import { roomPlayback, roomQueueItems } from '../database/schema.js';
+import { mediaAssets, roomMediaShares, roomPlayback, roomQueueItems } from '../database/schema.js';
 import type { PlaybackSnapshot, QueueState } from './playback-contracts.js';
 import { RoomEventHub } from './room-event-hub.js';
 import {
@@ -13,6 +15,7 @@ import {
   validateRevision,
 } from './playback-validation.js';
 import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
+import { isRoomMediaPlaybackUrl } from './room-media-url.js';
 import { playbackView, readPlayback } from './playback-query.js';
 import { bumpQueueRevision, queueItemView, readQueueState, reorderQueue } from './room-queue-data.js';
 
@@ -32,6 +35,9 @@ export class RoomQueueService {
 
   async addQueueItem(roomId: string, userId: string, sourceUrlValue: string, titleValue?: string) {
     const url = new URL(validatePlayableSourceUrl(sourceUrlValue));
+    if (isRoomMediaPlaybackUrl(url.toString())) {
+      throw new BadRequestException('Private media must be shared through the room media endpoint.');
+    }
     const title = cleanTitle(titleValue, url);
     const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
@@ -49,6 +55,51 @@ export class RoomQueueService {
         .values({ roomId, sourceUrl: url.toString(), title, position: count?.value ?? 0, addedByUserId: userId })
         .returning();
       if (!row) throw new Error('Queue insertion did not return an item');
+      const revision = await bumpQueueRevision(tx, room);
+      const queue = await readQueueState(tx, roomId, revision);
+      return { item: queueItemView(row), queue };
+    });
+
+    this.events.publishQueue(roomId, result.queue);
+    return { item: result.item, revision: result.queue.revision };
+  }
+
+  async addMediaAssetQueueItem(roomId: string, userId: string, assetId: string, origin: string) {
+    const result = await this.database.db.transaction(async (tx) => {
+      const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
+      assertPlaybackOwner(room, userId);
+
+      const [asset] = await tx
+        .select({ id: mediaAssets.id, fileName: mediaAssets.fileName })
+        .from(mediaAssets)
+        .where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.ownerId, userId)))
+        .for('update')
+        .limit(1);
+      if (!asset) throw new NotFoundException('Media library item not found.');
+      if (!browserPlaybackMediaType(asset.fileName)) {
+        throw new UnsupportedMediaTypeException('Only MP4 and WebM media can be shared for browser playback.');
+      }
+
+      const [count] = await tx
+        .select({ value: sql<number>`count(*)::int` })
+        .from(roomQueueItems)
+        .where(eq(roomQueueItems.roomId, roomId));
+      if ((count?.value ?? 0) >= MAX_QUEUE_LENGTH) {
+        throw new ConflictException({ code: 'QUEUE_LIMIT_REACHED', message: 'The room queue is full.' });
+      }
+
+      const playbackUrl = new URL(roomMediaPlaybackPath(roomId, assetId), origin);
+      const sourceUrl = validatePlayableSourceUrl(playbackUrl.toString());
+      const baseTitle = asset.fileName.replace(/\.[^.]+$/, '').trim();
+      const titleValue = Array.from(baseTitle || asset.fileName).slice(0, 120).join('');
+      const title = cleanTitle(titleValue, playbackUrl);
+      const [row] = await tx
+        .insert(roomQueueItems)
+        .values({ roomId, sourceUrl, title, position: count?.value ?? 0, addedByUserId: userId })
+        .returning();
+      if (!row) throw new Error('Queue insertion did not return an item');
+      await tx.insert(roomMediaShares).values({ roomId, queueItemId: row.id, assetId });
+
       const revision = await bumpQueueRevision(tx, room);
       const queue = await readQueueState(tx, roomId, revision);
       return { item: queueItemView(row), queue };

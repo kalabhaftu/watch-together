@@ -3,9 +3,9 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { roomPlayback, roomQueueItems } from '../database/schema.js';
+import { roomMediaShares, roomPlayback, roomQueueItems } from '../database/schema.js';
 import type { PlaybackCommand } from './playback-contracts.js';
 import { RoomEventHub } from './room-event-hub.js';
 import {
@@ -23,6 +23,7 @@ import {
 import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
 import { playbackView, readPlayback } from './playback-query.js';
 import { readQueueState } from './room-queue-data.js';
+import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -185,6 +186,27 @@ export class PlaybackService {
           code: 'QUEUE_ITEM_NOT_PLAYABLE',
           message: 'This queue item is a catalog link. Remove it before continuing playback.',
         });
+      }
+
+      if (isRoomMediaPlaybackUrl(nextItem.sourceUrl)) {
+        const sharedAssetId = roomMediaAssetIdForQueueUrl(nextItem.sourceUrl, roomId);
+        const [share] = sharedAssetId
+          ? await tx
+            .select({ queueItemId: roomMediaShares.queueItemId })
+            .from(roomMediaShares)
+            .where(and(
+              eq(roomMediaShares.roomId, roomId),
+              eq(roomMediaShares.queueItemId, nextItem.id),
+              eq(roomMediaShares.assetId, sharedAssetId),
+            ))
+            .limit(1)
+          : [];
+        if (!share) {
+          throw new ConflictException({
+            code: 'QUEUE_ITEM_NOT_PLAYABLE',
+            message: 'This private media share is no longer available. Remove it before continuing playback.',
+          });
+        }
       }
 
       const revision = nextRevision(current?.revision ?? 0);

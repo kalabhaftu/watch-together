@@ -2,6 +2,7 @@
 
 import type { FormEvent } from 'react';
 import type { RoomQueue } from '../../playback-contracts';
+import { roomMediaAssetIdFromPlaybackUrl } from '../../../../../../packages/contracts/room-media';
 
 type QueueItemAction = 'remove' | 'move';
 type MoveDirection = 'up' | 'down';
@@ -71,7 +72,10 @@ export function PlaybackQueuePanel({
               <li key={item.id} className={item.id === currentQueueItemId ? 'queue-current' : undefined}>
                 <button className="queue-select" type="button" onClick={() => onSelectItem(item.id)} aria-pressed={selectedItemId === item.id}>
                   <span className="queue-index">{item.position + 1}</span>
-                  <span className="queue-item-copy"><strong>{item.title}</strong><span>{item.sourceUrl}</span></span>
+                  <span className="queue-item-copy">
+                    <strong>{item.title}</strong>
+                    <span>{roomMediaAssetIdFromPlaybackUrl(item.sourceUrl, roomId) ? 'Shared upload · private room access' : item.sourceUrl}</span>
+                  </span>
                   {item.id === currentQueueItemId ? <span className="queue-playing">Current</span> : null}
                 </button>
                 {isOwner ? (

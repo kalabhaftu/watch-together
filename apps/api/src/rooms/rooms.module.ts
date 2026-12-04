@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { MediaLibraryModule } from '../media-library/media-library.module.js';
 import { PlaybackController } from './playback.controller.js';
 import { PlaybackEventsController } from './playback-events.controller.js';
 import { PlaybackService } from './playback.service.js';
@@ -49,9 +50,11 @@ import { RoomLiveKitModule } from './room-livekit.module.js';
 import { WatchlistController } from './watchlist.controller.js';
 import { WatchlistService } from './watchlist.service.js';
 import { RoomAccountDeletionService } from './account-deletion-room-cleanup.service.js';
+import { RoomMediaPlaybackController } from './room-media-playback.controller.js';
+import { RoomMediaPlaybackService } from './room-media-playback.service.js';
 
 @Module({
-  imports: [AuthModule, RoomLiveKitModule],
+  imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule],
   controllers: [
     RoomsController,
     RoomCapacityController,
@@ -72,6 +75,7 @@ import { RoomAccountDeletionService } from './account-deletion-room-cleanup.serv
     RoomFavoritesController,
     PlaybackController,
     RoomQueueController,
+    RoomMediaPlaybackController,
     PlaybackEventsController,
     WatchlistController,
   ],
@@ -100,6 +104,7 @@ import { RoomAccountDeletionService } from './account-deletion-room-cleanup.serv
     RoomLockService,
     PlaybackService,
     RoomQueueService,
+    RoomMediaPlaybackService,
     RoomEventHub,
     RoomAccountDeletionService,
     WatchlistService,

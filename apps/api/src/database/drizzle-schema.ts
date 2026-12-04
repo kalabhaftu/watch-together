@@ -16,6 +16,7 @@ import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watc
 import { notificationPushOutbox, notificationPushSubscriptions } from './notification-push.schema.js';
 import { userNotificationPreferences, userNotifications } from './notifications.schema.js';
 import { mediaAssets, mediaUploadParts, mediaUploadSessions } from './media-library.schema.js';
+import { roomMediaShares } from './room-media.schema.js';
 
 export const schema = {
   users,
@@ -49,4 +50,5 @@ export const schema = {
   mediaAssets,
   mediaUploadSessions,
   mediaUploadParts,
+  roomMediaShares,
 };

@@ -9,6 +9,7 @@ import { useLocalFilePlayback } from './use-local-file-playback';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { useWatchHistoryRecording } from './use-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
+import { SharedMediaQueuePicker } from './shared-media-queue-picker';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
   const room = useRoomPlaybackController({ roomId, role });
@@ -149,6 +150,16 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
         onFileSelected={(file) => void localFile.selectFile(file)}
         onClear={localFile.clear}
         onShare={(source, title) => void room.runCommand({ command: 'load', source, title })}
+      />
+
+      <SharedMediaQueuePicker
+        roomId={roomId}
+        isOwner={room.isOwner}
+        busy={room.busy}
+        onAdded={(item) => {
+          room.setSelectedItemId(item.id);
+          void room.refresh();
+        }}
       />
 
       <PlaybackQueuePanel
