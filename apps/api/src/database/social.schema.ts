@@ -63,8 +63,8 @@ export const directConversations = pgTable(
   'direct_conversations',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    userOneId: uuid('user_one_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    userTwoId: uuid('user_two_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    userOneId: uuid('user_one_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+    userTwoId: uuid('user_two_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
     messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -86,7 +86,7 @@ export const directMessages = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
-    senderId: uuid('sender_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    senderId: uuid('sender_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
     clientMessageId: uuid('client_message_id'),
     replyToMessageId: uuid('reply_to_message_id').references((): AnyPgColumn => directMessages.id, { onDelete: 'set null' }),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),

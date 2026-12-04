@@ -23,7 +23,7 @@ export const roomQueueItems = pgTable(
     sourceUrl: text('source_url').notNull(),
     title: varchar('title', { length: 120 }).notNull(),
     position: integer('position').notNull(),
-    addedByUserId: uuid('added_by_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    addedByUserId: uuid('added_by_user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
     addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({

@@ -20,7 +20,7 @@ export const roomWatchlistItems = pgTable(
     roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
     sourceUrl: text('source_url').notNull(),
     title: varchar('title', { length: 120 }).notNull(),
-    addedByUserId: uuid('added_by_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    addedByUserId: uuid('added_by_user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
     addedAt: timestamp('added_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({

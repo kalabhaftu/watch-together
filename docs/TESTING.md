@@ -4,6 +4,7 @@ Testing is a release requirement. Record commands, environment and results; a co
 
 ## Verified now
 
+| Shared-history hard-delete guards | `pnpm --filter @watch/api typecheck`; `pnpm --filter @watch/api db:check`; `git diff --check` | Passed on 2026-12-04; migration 0041 changes seven user foreign keys to RESTRICT, and API typecheck/Drizzle consistency passed | No tests. Migrations 0032 and 0041 remain unapplied; physical deletion behavior, tombstone flow, and shared-history retention require PostgreSQL runtime verification (ADR 0044) |
 | Shared design tokens | `node packages/design-tokens/generate.mjs --check`; cross-client shared-token reference scan; `git diff --check` | Passed on 2026-12-03 after adding a generated accent token and correcting undefined color references in web/desktop styles | No tests or visual runtime checks; browser, Tauri, and Android appearance remains unverified |
 
 | Scope | Command or exercise | Result | Limit |

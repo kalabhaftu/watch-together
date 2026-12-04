@@ -43,7 +43,7 @@ export const rooms = pgTable(
   'rooms',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
     name: varchar('name', { length: 80 }).notNull(),
     description: varchar('description', { length: 500 }).notNull().default(''),
     locked: boolean('locked').notNull().default(false),
@@ -126,7 +126,7 @@ export const roomMessages = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
     clientMessageId: uuid('client_message_id'),
     replyToMessageId: uuid('reply_to_message_id').references((): AnyPgColumn => roomMessages.id, { onDelete: 'set null' }),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
