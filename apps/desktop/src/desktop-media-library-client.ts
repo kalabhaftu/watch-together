@@ -47,8 +47,8 @@ export async function cancelDesktopMediaUpload(uploadId: string): Promise<void> 
   }
 }
 
-export async function getDesktopMediaFileInfo(path: string): Promise<DesktopMediaFileInfo> {
-  const result: unknown = await invoke('desktop_media_file_info', { path });
+export async function getDesktopMediaFileInfo(path: string, accountId: string): Promise<DesktopMediaFileInfo> {
+  const result: unknown = await invoke('desktop_media_file_info', { path, accountId });
   const file = readDesktopMediaFileInfo(result);
   if (!file) throw new Error('Choose a supported video file no larger than 2 GiB.');
   return file;

@@ -1,3 +1,5 @@
+import { getMediaFileFingerprint, type SavedPartFingerprint } from './media-file-fingerprint';
+
 const DATABASE_NAME = 'watch-private-media-uploads';
 const DATABASE_VERSION = 2;
 const STORE_NAME = 'client-upload-identities';
@@ -9,12 +11,11 @@ type UploadIdentity = {
   clientUploadId: string;
   fileName: string;
   fileSizeBytes: number;
-  lastModified: number;
   updatedAt: number;
   partFingerprints?: SavedPartFingerprint[];
 };
 
-export type SavedPartFingerprint = { partNumber: number; sizeBytes: number; sha256: string };
+export type { SavedPartFingerprint } from './media-file-fingerprint';
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') return Promise.reject(new Error('This browser does not support resumable upload storage.'));
@@ -43,15 +44,9 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-async function fingerprint(file: File, accountId: string): Promise<string> {
-  if (!globalThis.crypto?.subtle) throw new Error('Secure browser cryptography is unavailable. Use this page over HTTPS.');
-  const identity = `${accountId.toLowerCase()}\u0000${file.name}\u0000${file.size}\u0000${file.lastModified}`;
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity));
-  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
-}
-
 export async function getOrCreateClientUploadId(file: File, accountId: string): Promise<string> {
-  const key = await fingerprint(file, accountId);
+  const identity = await getMediaFileFingerprint(file, accountId);
+  const key = identity.key;
   const database = await openDatabase();
   try {
     const transaction = database.transaction(STORE_NAME, 'readwrite');
@@ -61,22 +56,23 @@ export async function getOrCreateClientUploadId(file: File, accountId: string): 
       const request = store.get(key);
       request.onsuccess = () => {
         const existing = request.result as UploadIdentity | undefined;
-        if (existing && existing.accountId === accountId.toLowerCase() && existing.fileName === file.name &&
-          existing.fileSizeBytes === file.size && existing.lastModified === file.lastModified) {
-          resolve(existing.clientUploadId);
+        const clientUploadId = identity.clientUploadId;
+        if (existing?.clientUploadId === clientUploadId && existing.accountId === accountId.toLowerCase() &&
+          existing.fileName === file.name && existing.fileSizeBytes === file.size) {
+          store.put({ ...existing, partFingerprints: identity.partFingerprints, updatedAt: Date.now() });
+          resolve(clientUploadId);
           return;
         }
-        const nextId = crypto.randomUUID();
         store.put({
           fingerprint: key,
           accountId: accountId.toLowerCase(),
-          clientUploadId: nextId,
+          clientUploadId,
           fileName: file.name,
           fileSizeBytes: file.size,
-          lastModified: file.lastModified,
           updatedAt: Date.now(),
+          partFingerprints: identity.partFingerprints,
         } satisfies UploadIdentity);
-        resolve(nextId);
+        resolve(clientUploadId);
       };
       request.onerror = () => reject(request.error ?? new Error('The previous upload identity could not be read.'));
     });
@@ -88,30 +84,25 @@ export async function getOrCreateClientUploadId(file: File, accountId: string): 
 }
 
 export async function rememberClientUploadId(file: File, accountId: string, clientUploadId: string): Promise<void> {
+  const identity = await getMediaFileFingerprint(file, accountId);
+  if (clientUploadId !== identity.clientUploadId || clientUploadId !== await getOrCreateClientUploadId(file, accountId)) {
+    throw new Error('The upload session does not match this file content.');
+  }
   const database = await openDatabase();
   try {
-    const key = await fingerprint(file, accountId);
+    const key = identity.key;
     const transaction = database.transaction(STORE_NAME, 'readwrite');
     const transactionFinished = transactionDone(transaction);
     const store = transaction.objectStore(STORE_NAME);
-    const request = store.get(key);
-    request.onsuccess = () => {
-      const existing = request.result as UploadIdentity | undefined;
-      const partFingerprints = existing?.accountId === accountId.toLowerCase() && existing.clientUploadId === clientUploadId
-        ? existing.partFingerprints
-        : undefined;
-      store.put({
-        fingerprint: key,
-        accountId: accountId.toLowerCase(),
-        clientUploadId,
-        fileName: file.name,
-        fileSizeBytes: file.size,
-        lastModified: file.lastModified,
-        updatedAt: Date.now(),
-        partFingerprints,
-      } satisfies UploadIdentity);
-    };
-    request.onerror = () => transaction.abort();
+    store.put({
+      fingerprint: key,
+      accountId: accountId.toLowerCase(),
+      clientUploadId,
+      fileName: file.name,
+      fileSizeBytes: file.size,
+      updatedAt: Date.now(),
+      partFingerprints: identity.partFingerprints,
+    } satisfies UploadIdentity);
     await transactionFinished;
   } finally {
     database.close();
@@ -141,9 +132,13 @@ export async function rememberClientUploadPart(
   clientUploadId: string,
   partFingerprint: SavedPartFingerprint,
 ): Promise<void> {
+  const identity = await getMediaFileFingerprint(file, accountId);
+  if (clientUploadId !== identity.clientUploadId) {
+    throw new Error('The upload session does not match this file content.');
+  }
   const database = await openDatabase();
   try {
-    const key = await fingerprint(file, accountId);
+    const key = identity.key;
     const transaction = database.transaction(STORE_NAME, 'readwrite');
     const transactionFinished = transactionDone(transaction);
     const store = transaction.objectStore(STORE_NAME);

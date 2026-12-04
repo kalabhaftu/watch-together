@@ -96,6 +96,7 @@ pub(crate) fn validate_create_media_upload_response(
     client_upload_id: &str,
     file_name: &str,
     file_size_bytes: u64,
+    expected_sha256: &str,
 ) -> Result<(), ApiError> {
     let response = value
         .as_object()
@@ -112,7 +113,10 @@ pub(crate) fn validate_create_media_upload_response(
         return Ok(());
     }
     let item = read_media_asset(response.get("item").ok_or_else(ApiError::response)?)?;
-    if item.file_name != file_name || item.file_size_bytes != file_size_bytes {
+    if item.file_name != file_name
+        || item.file_size_bytes != file_size_bytes
+        || item.sha256 != expected_sha256
+    {
         return Err(ApiError::response());
     }
     Ok(())

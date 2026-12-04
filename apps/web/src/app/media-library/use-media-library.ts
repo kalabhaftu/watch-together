@@ -14,6 +14,7 @@ import {
 } from './media-library-client';
 import { matchesCompletedMediaUpload, transferMediaFile, type UploadProgress } from './media-library-upload';
 import { forgetClientUploadId, getOrCreateClientUploadId, rememberClientUploadId } from './media-upload-recovery';
+import { getMediaFileFingerprint } from './media-file-fingerprint';
 
 type PanelState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const ACCOUNT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -123,14 +124,9 @@ export function useMediaLibrary() {
   const startUpload = useCallback(async (file: File, expectedUploadId?: string) => {
     if (busyAction) return;
     if (file.size < 1 || file.size > MAX_MEDIA_ASSET_BYTES) {
-      setError('Choose a non-empty video smaller than 2 GiB.');
+      setError('Choose a non-empty video no larger than 2 GiB.');
       return;
     }
-    if (typeof crypto === 'undefined' || !crypto.randomUUID) {
-      setError('This browser cannot securely start an upload. Use a current browser over HTTPS.');
-      return;
-    }
-
     const uploadOwnerId = accountIdRef.current;
     if (!uploadOwnerId) {
       setError('Confirm your sign-in before uploading. Refresh the library and try again.');
@@ -146,53 +142,67 @@ export function useMediaLibrary() {
     const activeUpload = { id: null as string | null, accountId: uploadOwnerId, controller };
     activeUploadRef.current = activeUpload;
     try {
-      const matches = uploads.filter((upload) => upload.fileName === file.name && upload.fileSizeBytes === file.size);
+      setNotice('Preparing file contents for a safe resumable upload…');
+      let lastPreparationPercent = -1;
+      await getMediaFileFingerprint(file, uploadOwnerId, {
+        signal: controller.signal,
+        onProgress: (completedParts, totalParts) => {
+          if (!mountedRef.current || accountIdRef.current !== uploadOwnerId) return;
+          const percent = Math.floor(completedParts / Math.max(1, totalParts) * 100);
+          if (percent === lastPreparationPercent) return;
+          lastPreparationPercent = percent;
+          setNotice(`Preparing file contents for a safe resumable upload… ${percent}%`);
+        },
+      });
+      if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
+      const contentClientUploadId = await getOrCreateClientUploadId(file, uploadOwnerId);
+      clientUploadId = contentClientUploadId;
+      if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
+      setNotice('Checking for an exact resumable upload…');
+
+      const matches = uploads.filter((upload) => upload.fileName === file.name && upload.fileSizeBytes === file.size &&
+        upload.clientUploadId === contentClientUploadId);
       if (!expectedUploadId && matches.length > 1) {
-        throw new Error('More than one upload matches this file. Choose “Choose file to resume” beside the upload you want.');
+        throw new Error('More than one upload matches this exact file. Choose “Choose file to resume” beside the upload you want.');
       }
-      const resumable = expectedUploadId
-        ? uploads.find((upload) => upload.id === expectedUploadId)
-        : matches[0];
+      const resumable = expectedUploadId ? uploads.find((upload) => upload.id === expectedUploadId) : matches[0];
       if (expectedUploadId && (!resumable || resumable.fileName !== file.name || resumable.fileSizeBytes !== file.size)) {
         throw new Error('The selected file does not match this upload. Choose the same name and size to resume.');
+      }
+      if (expectedUploadId && resumable?.clientUploadId !== contentClientUploadId) {
+        throw new Error('The selected file contents do not match this upload. Choose the original file to resume.');
       }
       let session: MediaUploadSession;
       if (resumable) {
         session = await loadMediaUpload(resumable.id);
+        if (session.fileName !== file.name || session.fileSizeBytes !== file.size || session.clientUploadId !== contentClientUploadId) {
+          throw new Error('The selected file contents do not match this upload. Choose the original file to resume.');
+        }
         await rememberClientUploadId(file, uploadOwnerId, session.clientUploadId);
-        clientUploadId = session.clientUploadId;
       } else {
-        clientUploadId = await getOrCreateClientUploadId(file, uploadOwnerId);
-        let created = await createMediaUpload({
-          clientUploadId,
+        const created = await createMediaUpload({
+          clientUploadId: contentClientUploadId,
           fileName: file.name,
           fileSizeBytes: file.size,
+          expectedAccountId: uploadOwnerId,
         }, controller.signal);
         if ('item' in created) {
-          const matchesStoredFile = await matchesCompletedMediaUpload(file, uploadOwnerId, clientUploadId, created.item, controller.signal);
+          const matchesStoredFile = await matchesCompletedMediaUpload(file, uploadOwnerId, contentClientUploadId, created.item, controller.signal);
           if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
           if (matchesStoredFile) {
-            await forgetClientUploadId(uploadOwnerId, clientUploadId);
             setNotice('This exact file is already stored in your private library.');
             await refresh();
             return;
           }
-          await forgetClientUploadId(uploadOwnerId, clientUploadId);
-          clientUploadId = await getOrCreateClientUploadId(file, uploadOwnerId);
-          if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
-          created = await createMediaUpload({
-            clientUploadId,
-            fileName: file.name,
-            fileSizeBytes: file.size,
-          }, controller.signal);
-          if ('item' in created) throw new Error('The previous upload could not be matched to this file. Choose the file again to start a fresh upload.');
+          throw new Error('The completed upload could not be verified against this exact file. Select the file again to retry.');
         }
         session = created.upload;
       }
       if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
+      if (session.clientUploadId !== contentClientUploadId) throw new Error('The selected file contents do not match this upload.');
       uploadId = session.id;
-      clientUploadId = session.clientUploadId;
       activeUpload.id = session.id;
+      setNotice('');
       const stored = await transferMediaFile(file, session, uploadOwnerId, controller.signal, (next) => {
         if (mountedRef.current) setProgress(next);
       });
@@ -200,7 +210,6 @@ export function useMediaLibrary() {
       if (!mountedRef.current) return;
       setItems((current) => [stored, ...current.filter((item) => item.id !== stored.id)]);
       setUploads((current) => current.filter((upload) => upload.id !== session.id));
-      discardUploadIdentity(uploadOwnerId, session.clientUploadId);
       setProgress(null);
       setNotice(`${file.name} is now stored in your private library.`);
     } catch (cause) {

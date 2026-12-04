@@ -3,11 +3,12 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 
 type DesktopMediaLibraryDropZoneProps = {
   disabled: boolean;
+  preparing: boolean;
   onDropPath(path: string): void;
   onError(message: string): void;
 };
 
-export function DesktopMediaLibraryDropZone({ disabled, onDropPath, onError }: DesktopMediaLibraryDropZoneProps) {
+export function DesktopMediaLibraryDropZone({ disabled, preparing, onDropPath, onError }: DesktopMediaLibraryDropZoneProps) {
   const [dragging, setDragging] = useState(false);
   const callbacksRef = useRef({ disabled, onDropPath, onError });
   callbacksRef.current = { disabled, onDropPath, onError };
@@ -63,11 +64,11 @@ export function DesktopMediaLibraryDropZone({ disabled, onDropPath, onError }: D
     <section className={`desktop-media-drop-zone${dragging && !disabled ? ' is-dragging' : ''}${disabled ? ' is-disabled' : ''}`} aria-label="Add a video to your private library">
       <span className="desktop-media-drop-icon" aria-hidden="true">⇩</span>
       <div>
-      <strong>{disabled ? 'Media-library action in progress' : 'Drop a video to upload or resume'}</strong>
-      <p>Drag one MP4, M4V, MOV, WebM, or MKV file into this desktop window from your file manager. Transfers use bounded native chunks.</p>
+      <strong>{preparing ? 'Preparing video…' : disabled ? 'Media-library action in progress' : 'Drop a video to upload or resume'}</strong>
+      <p>{preparing ? 'Watch is checking the file and calculating its SHA-256 before upload. Large files may take a while.' : 'Drag one MP4, M4V, MOV, WebM, or MKV file into this desktop window from your file manager. Transfers use bounded native chunks.'}</p>
       </div>
       <span className="desktop-media-drop-state" role="status" aria-live="polite">
-        {dragging && !disabled ? 'Release to start the upload' : disabled ? 'Finish or cancel the current action first' : 'One file at a time · up to 2 GiB'}
+        {preparing ? 'Hashing in native code…' : dragging && !disabled ? 'Release to start the upload' : disabled ? 'Finish the current action first' : 'One file at a time · up to 2 GiB'}
       </span>
     </section>
   );

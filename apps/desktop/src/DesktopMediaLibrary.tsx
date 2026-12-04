@@ -38,6 +38,7 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
       {library.state === 'ready' ? (
         <DesktopMediaLibraryDropZone
           disabled={library.busyActionId !== null}
+          preparing={library.busyActionId === 'upload:starting'}
           onDropPath={(path) => void library.startUploadFromPath(path)}
           onError={library.reportError}
         />

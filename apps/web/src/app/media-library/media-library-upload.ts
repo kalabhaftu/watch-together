@@ -1,14 +1,15 @@
 import {
-  MEDIA_UPLOAD_PART_BYTES,
   type MediaAsset,
   type MediaUploadSession,
 } from './media-library-contract';
 import { completeMediaUpload, uploadMediaPart } from './media-library-client';
 import {
+  getOrCreateClientUploadId,
   readClientUploadPartFingerprints,
   rememberClientUploadPart,
   type SavedPartFingerprint,
 } from './media-upload-recovery';
+import { getMediaFileFingerprint } from './media-file-fingerprint';
 
 export type UploadProgress = { uploadId: string; uploadedBytes: number; totalBytes: number };
 
@@ -32,6 +33,9 @@ export async function transferMediaFile(
 ): Promise<MediaAsset> {
   if (file.name !== session.fileName || file.size !== session.fileSizeBytes) {
     throw new Error('Select the same file name and size to resume this upload.');
+  }
+  if (session.clientUploadId !== await getOrCreateClientUploadId(file, accountId)) {
+    throw new Error('This upload belongs to different file contents. Select the exact original file to resume.');
   }
 
   const completed = new Map(session.completedParts.map((part) => [part.partNumber, part]));
@@ -81,18 +85,11 @@ export async function matchesCompletedMediaUpload(
   item: MediaAsset,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (file.size !== item.fileSizeBytes) return false;
-  const partCount = Math.ceil(file.size / MEDIA_UPLOAD_PART_BYTES);
-  const saved = await readClientUploadPartFingerprints(accountId, clientUploadId);
-  if (saved.length !== partCount) return false;
-  const byPart = new Map(saved.map((part) => [part.partNumber, part]));
-  for (let partNumber = 0; partNumber < partCount; partNumber += 1) {
-    if (signal.aborted) throw new Error('Upload cancelled.');
-    const expectedSize = Math.min(MEDIA_UPLOAD_PART_BYTES, file.size - partNumber * MEDIA_UPLOAD_PART_BYTES);
-    const expected = byPart.get(partNumber);
-    if (!expected || expected.sizeBytes !== expectedSize) return false;
-    const actual = await partSha256(file.slice(partNumber * MEDIA_UPLOAD_PART_BYTES, (partNumber + 1) * MEDIA_UPLOAD_PART_BYTES));
-    if (actual !== expected.sha256) return false;
-  }
-  return !signal.aborted;
+  if (signal.aborted) throw new Error('Upload cancelled.');
+  const identity = await getMediaFileFingerprint(file, accountId, { signal });
+  if (signal.aborted) throw new Error('Upload cancelled.');
+  if (file.name !== item.fileName || file.size !== item.fileSizeBytes ||
+    clientUploadId !== identity.clientUploadId) return false;
+  if (signal.aborted) throw new Error('Upload cancelled.');
+  return true;
 }

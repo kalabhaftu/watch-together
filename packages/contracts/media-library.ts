@@ -10,6 +10,7 @@ export type CreateMediaUploadInput = {
   clientUploadId: string;
   fileName: string;
   fileSizeBytes: number;
+  expectedAccountId?: string;
 };
 
 export type MediaUploadSession = {
@@ -57,20 +58,78 @@ function isSha256(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 }
 
+export function mediaUploadClientIdFromFingerprint(fingerprintSha256: string): string {
+  if (!/^[0-9a-f]{64}$/i.test(fingerprintSha256)) {
+    throw new TypeError('Media fingerprint must be a 64-character SHA-256 hex string.');
+  }
+
+  const bytes: number[] = [];
+  for (let index = 0; index < 16; index += 1) {
+    bytes.push(Number.parseInt(fingerprintSha256.slice(index * 2, index * 2 + 2), 16));
+  }
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+
+  const hex = bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function mediaUploadFingerprintInput(
+  accountId: string,
+  fileName: string,
+  fileSizeBytes: number,
+  orderedParts: readonly MediaUploadPart[],
+): string | null {
+  if (!isUuid(accountId) || !isSafeVideoFileName(fileName) ||
+    !Number.isSafeInteger(fileSizeBytes) || fileSizeBytes < 1 || fileSizeBytes > MAX_MEDIA_ASSET_BYTES ||
+    !Array.isArray(orderedParts)) return null;
+
+  const partCount = Math.ceil(fileSizeBytes / MEDIA_UPLOAD_PART_BYTES);
+  if (orderedParts.length !== partCount) return null;
+
+  const fields = [
+    'watch-media-content-v1',
+    accountId.toLowerCase(),
+    fileName,
+    String(fileSizeBytes),
+    String(partCount),
+  ];
+  for (let index = 0; index < orderedParts.length; index += 1) {
+    const part: unknown = orderedParts[index];
+    if (!isRecord(part) || !hasExactKeys(part, ['partNumber', 'sizeBytes', 'sha256']) ||
+      part.partNumber !== index || !Number.isSafeInteger(part.sizeBytes) ||
+      typeof part.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(part.sha256)) return null;
+
+    const expectedSize = index === partCount - 1
+      ? fileSizeBytes - index * MEDIA_UPLOAD_PART_BYTES
+      : MEDIA_UPLOAD_PART_BYTES;
+    if (part.sizeBytes !== expectedSize) return null;
+    fields.push(`${part.partNumber}:${part.sizeBytes}:${part.sha256.toLowerCase()}`);
+  }
+  return fields.join('\0');
+}
+
 function isSafeVideoFileName(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 180 &&
     !/[\\/\u0000-\u001f\u007f-\u009f]/u.test(value) && SUPPORTED_VIDEO_FILE_NAME.test(value);
 }
 
 export function readCreateMediaUploadInput(value: unknown): CreateMediaUploadInput | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['clientUploadId', 'fileName', 'fileSizeBytes']) ||
+  if (!isRecord(value)) return null;
+  const hasExpectedAccountId = Object.hasOwn(value, 'expectedAccountId');
+  const expectedKeys = hasExpectedAccountId
+    ? ['clientUploadId', 'fileName', 'fileSizeBytes', 'expectedAccountId']
+    : ['clientUploadId', 'fileName', 'fileSizeBytes'];
+  if (!hasExactKeys(value, expectedKeys) ||
     !isUuid(value.clientUploadId) || !isSafeVideoFileName(value.fileName) ||
+    (hasExpectedAccountId && !isUuid(value.expectedAccountId)) ||
     !Number.isSafeInteger(value.fileSizeBytes) || (value.fileSizeBytes as number) < 1 ||
     (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES) return null;
   return {
     clientUploadId: value.clientUploadId.toLowerCase(),
     fileName: value.fileName,
     fileSizeBytes: value.fileSizeBytes as number,
+    ...(hasExpectedAccountId ? { expectedAccountId: (value.expectedAccountId as string).toLowerCase() } : {}),
   };
 }
 

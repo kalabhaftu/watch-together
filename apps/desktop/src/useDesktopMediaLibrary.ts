@@ -27,6 +27,10 @@ function isConflict(error: unknown): boolean {
   return value.status === 409 || value.code === 'conflict';
 }
 
+function isContentDerivedUploadId(clientUploadId: string): boolean {
+  return clientUploadId.toLowerCase().split('-')[2]?.startsWith('8') === true;
+}
+
 function readableError(error: unknown, fallback = 'The media library could not complete the request. Try again.'): string {
   if (isUnauthorized(error)) return 'Your sign-in has expired. Sign in again to access your private library.';
   if (typeof error === 'string') return error;
@@ -158,34 +162,42 @@ export function useDesktopMediaLibrary(accountId: string) {
     setNotice('');
 
     try {
-      if (typeof crypto === 'undefined' || !crypto.randomUUID) {
-        throw new Error('Secure upload IDs are unavailable in this desktop session.');
-      }
-      const file = await getDesktopMediaFileInfo(path);
+      const file = await getDesktopMediaFileInfo(path, requestedAccountId);
       if (!isSupportedMediaFileName(file.fileName) || file.fileSizeBytes < 1 || file.fileSizeBytes > MAX_MEDIA_ASSET_BYTES) {
         throw new Error('Choose a supported, non-empty video no larger than 2 GiB.');
       }
       if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
 
-      const currentUploads = await loadDesktopMediaUploads();
+      const [currentItems, currentUploads] = await Promise.all([loadDesktopMediaLibrary(), loadDesktopMediaUploads()]);
       if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
+      if (mountedRef.current) setItems(currentItems);
       if (mountedRef.current) setUploads(currentUploads);
+      const existingItem = currentItems.find((item) => item.fileName === file.fileName &&
+        item.fileSizeBytes === file.fileSizeBytes && item.sha256 === file.sha256);
+      if (existingItem) {
+        setNotice(`${file.fileName} is already stored in your private library.`);
+        return;
+      }
       const matchingSessions = currentUploads.filter((upload) => upload.fileName === file.fileName && upload.fileSizeBytes === file.fileSizeBytes);
-      if (matchingSessions.length > 1) {
-        throw new Error('More than one upload matches this file. Cancel the duplicate session, then drop the file again.');
+      const matchingSession = matchingSessions.find((upload) => upload.clientUploadId.toLowerCase() === file.clientUploadId);
+      const legacySessions = matchingSessions.filter((upload) => !isContentDerivedUploadId(upload.clientUploadId));
+      if (!matchingSession && legacySessions.length > 0) {
+        throw new Error('A matching upload was started by an older or web client. Resume it there, or cancel it before starting this file on desktop.');
       }
 
-      let session: MediaUploadSession | null = matchingSessions[0] ?? null;
+      let session: MediaUploadSession | null = matchingSession ?? null;
       if (session) {
         session = await loadDesktopMediaUpload(session.id);
       } else {
         const created = await createDesktopMediaUpload({
-          clientUploadId: crypto.randomUUID(),
+          clientUploadId: file.clientUploadId,
+          expectedAccountId: requestedAccountId,
           fileName: file.fileName,
           fileSizeBytes: file.fileSizeBytes,
         });
         if ('item' in created) {
-          if (created.item.fileName !== file.fileName || created.item.fileSizeBytes !== file.fileSizeBytes) {
+          if (created.item.fileName !== file.fileName || created.item.fileSizeBytes !== file.fileSizeBytes ||
+            created.item.sha256 !== file.sha256) {
             throw new Error('The existing library item does not match the selected file.');
           }
           if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
@@ -218,7 +230,7 @@ export function useDesktopMediaLibrary(accountId: string) {
           setTransferProgress(progress);
         }
       });
-      if (item.fileName !== session.fileName || item.fileSizeBytes !== session.fileSizeBytes) {
+      if (item.fileName !== session.fileName || item.fileSizeBytes !== session.fileSizeBytes || item.sha256 !== file.sha256) {
         throw new Error('The uploaded file metadata did not match the selected video.');
       }
       if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;

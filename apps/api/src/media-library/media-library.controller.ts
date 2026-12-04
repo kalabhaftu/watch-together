@@ -103,6 +103,9 @@ export class MediaLibraryController {
     const input = readCreateMediaUploadInput(body);
     if (!input) throw new BadRequestException('Upload description is invalid.');
     const user = await this.currentUser(request);
+    if (input.expectedAccountId && input.expectedAccountId !== user.id.toLowerCase()) {
+      throw new BadRequestException('Expected account does not match the signed-in account.');
+    }
     return this.uploadSessions.createUpload(user.id, input);
   }
 

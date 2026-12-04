@@ -5,8 +5,13 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { and, asc, eq } from 'drizzle-orm';
-import type { MediaAsset } from '../../../../packages/contracts/media-library.js';
+import {
+  mediaUploadClientIdFromFingerprint,
+  mediaUploadFingerprintInput,
+  type MediaAsset,
+} from '../../../../packages/contracts/media-library.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssets, mediaUploadParts, mediaUploadSessions, users } from '../database/schema.js';
@@ -60,6 +65,22 @@ export class MediaUploadCompletionService {
 
     if (parts.length !== upload.partCount || parts.some((part, index) => part.partNumber !== index)) {
       throw new ConflictException('Upload is incomplete. Retry the missing parts before completing it.');
+    }
+
+    if (upload.clientUploadId[14]?.toLowerCase() === '8') {
+      const fingerprintInput = mediaUploadFingerprintInput(
+        userId,
+        upload.fileName,
+        upload.fileSizeBytes,
+        parts,
+      );
+      if (!fingerprintInput) {
+        throw new ConflictException('Stored upload part fingerprints are invalid.');
+      }
+      const fingerprintSha256 = createHash('sha256').update(fingerprintInput, 'utf8').digest('hex');
+      if (mediaUploadClientIdFromFingerprint(fingerprintSha256) !== upload.clientUploadId.toLowerCase()) {
+        throw new ConflictException('Upload ID does not match its stored content fingerprint.');
+      }
     }
 
     const mediaParts: MediaPartFile[] = parts.map((part) => ({

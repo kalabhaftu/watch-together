@@ -1,5 +1,6 @@
 import {
   MAX_MEDIA_ASSET_BYTES,
+  isMediaSha256,
   isSupportedMediaFileName,
   readCreateMediaUploadInput,
   readCreateMediaUploadResponse,
@@ -13,7 +14,12 @@ import {
 
 export { MAX_MEDIA_ASSET_BYTES, isSupportedMediaFileName };
 
-export type DesktopMediaFileInfo = { fileName: string; fileSizeBytes: number };
+export type DesktopMediaFileInfo = {
+  fileName: string;
+  fileSizeBytes: number;
+  sha256: string;
+  clientUploadId: string;
+};
 export type DesktopMediaUploadProgress = {
   uploadId: string;
   uploadedBytes: number;
@@ -31,11 +37,15 @@ function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): 
 }
 
 export function readDesktopMediaFileInfo(value: unknown): DesktopMediaFileInfo | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['fileName', 'fileSizeBytes']) ||
-    typeof value.fileName !== 'string' || !isSupportedMediaFileName(value.fileName) ||
-    !Number.isSafeInteger(value.fileSizeBytes) || (value.fileSizeBytes as number) < 1 ||
-    (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES) return null;
-  return { fileName: value.fileName as string, fileSizeBytes: value.fileSizeBytes as number };
+  if (!isRecord(value) || !hasExactKeys(value, ['fileName', 'fileSizeBytes', 'sha256', 'clientUploadId']) ||
+    typeof value.fileName !== 'string' || !isSupportedMediaFileName(value.fileName) || !isMediaSha256(value.sha256)) return null;
+  const input = readCreateMediaUploadInput({
+    clientUploadId: value.clientUploadId,
+    fileName: value.fileName,
+    fileSizeBytes: value.fileSizeBytes,
+  });
+  if (!input) return null;
+  return { ...input, sha256: value.sha256 };
 }
 
 export function readDesktopMediaUploadProgress(value: unknown, expectedUploadId: string): DesktopMediaUploadProgress | null {
