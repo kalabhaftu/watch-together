@@ -1,6 +1,7 @@
 import { DesktopMediaUploadList } from './DesktopMediaUploadList';
+import { DesktopMediaAssetList } from './DesktopMediaAssetList';
 import { DesktopMediaLibraryDropZone } from './DesktopMediaLibraryDropZone';
-import { formatMediaBytes, formatMediaDate } from './desktop-media-library-format';
+import { formatMediaBytes } from './desktop-media-library-format';
 import { MAX_MEDIA_LIBRARY_BYTES } from './desktop-media-library-contracts';
 import { useDesktopMediaLibrary } from './useDesktopMediaLibrary';
 
@@ -64,20 +65,11 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
         />
       ) : null}
       {library.state === 'ready' && library.items.length > 0 ? (
-        <ul className="desktop-media-library-list" aria-label="Stored videos">
-          {library.items.map((item) => (
-            <li className="desktop-media-library-item" key={item.id}>
-              <div className="desktop-media-library-file-icon" aria-hidden="true">▶</div>
-              <div className="desktop-media-library-file-copy">
-                <strong title={item.fileName}>{item.fileName}</strong>
-                <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>
-              </div>
-              <button className="text-button desktop-media-library-delete" type="button" onClick={() => void library.remove(item)} disabled={library.busyActionId !== null}>
-                {library.busyActionId === `asset:${item.id}` ? 'Deleting…' : 'Delete'}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <DesktopMediaAssetList
+          items={library.items}
+          busyActionId={library.busyActionId}
+          onDelete={library.remove}
+        />
       ) : null}
     </article>
   );
