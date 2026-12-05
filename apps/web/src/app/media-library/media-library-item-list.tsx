@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { MediaAsset, MediaUploadSession } from './media-library-contract';
 import { browserPlaybackMediaType } from './media-library-contract';
 import { formatMediaBytes, formatMediaDate } from './media-library-format';
@@ -59,6 +60,12 @@ type AssetListProps = {
 };
 
 export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }: AssetListProps) {
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const filteredItems = query
+    ? items.filter((item) => item.fileName.toLowerCase().includes(query))
+    : items;
+
   return (
     <section className={styles.section} aria-labelledby="media-assets-title">
       <div className={styles.sectionHeading}>
@@ -70,46 +77,69 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
       {items.length === 0 ? (
         <p className={styles.empty}>Your library is empty. Choose a video when you are ready to upload it.</p>
       ) : (
-        <ul className={styles.list}>
-          {items.map((item) => (
-            <li className={styles.listItem} key={item.id}>
-              <div className={styles.itemCopy}>
-                <strong title={item.fileName}>{item.fileName}</strong>
-                <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>
-                {item.subtitleBytes > 0 ? <span>{formatMediaBytes(item.subtitleBytes)} saved subtitle data</span> : null}
-                <span className={styles.hash}>Verified SHA-256 · {item.sha256.slice(0, 12)}…</span>
-              </div>
-              {browserPlaybackMediaType(item.fileName)
-                ? <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
-                : null}
-              <div className={styles.itemActions}>
-                {browserPlaybackMediaType(item.fileName) && (
-                  <Link
-                    className={styles.secondaryButton}
-                    href={mediaLibraryPlaybackPath(item.id)}
-                  >
-                    Play in browser
-                  </Link>
-                )}
-                <a
-                  className={styles.secondaryButton}
-                  href={`/api/media-library/${encodeURIComponent(item.id)}/content`}
-                  download={item.fileName}
-                >
-                  Download original
-                </a>
-                <button
-                  className={styles.textButton}
-                  type="button"
-                  onClick={() => onDelete(item)}
-                  disabled={busyAction !== null}
-                >
-                  {busyAction === `delete:${item.id}` ? 'Deleting…' : 'Delete'}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className={styles.assetFilter}>
+            <label className={styles.assetSearch}>
+              <span>Search stored videos</span>
+              <input
+                type="search"
+                value={search}
+                maxLength={180}
+                autoComplete="off"
+                onChange={(event) => setSearch(event.currentTarget.value)}
+              />
+            </label>
+            {search ? (
+              <button className={styles.textButton} type="button" onClick={() => setSearch('')}>
+                Clear search
+              </button>
+            ) : null}
+          </div>
+          {filteredItems.length === 0 ? (
+            <p className={styles.empty} role="status">No stored videos match that name.</p>
+          ) : (
+            <ul className={styles.list}>
+              {filteredItems.map((item) => (
+                <li className={styles.listItem} key={item.id}>
+                  <div className={styles.itemCopy}>
+                    <strong title={item.fileName}>{item.fileName}</strong>
+                    <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>
+                    {item.subtitleBytes > 0 ? <span>{formatMediaBytes(item.subtitleBytes)} saved subtitle data</span> : null}
+                    <span className={styles.hash}>Verified SHA-256 · {item.sha256.slice(0, 12)}…</span>
+                  </div>
+                  {browserPlaybackMediaType(item.fileName)
+                    ? <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
+                    : null}
+                  <div className={styles.itemActions}>
+                    {browserPlaybackMediaType(item.fileName) ? (
+                      <Link
+                        className={styles.secondaryButton}
+                        href={mediaLibraryPlaybackPath(item.id)}
+                      >
+                        Play in browser
+                      </Link>
+                    ) : null}
+                    <a
+                      className={styles.secondaryButton}
+                      href={`/api/media-library/${encodeURIComponent(item.id)}/content`}
+                      download={item.fileName}
+                    >
+                      Download original
+                    </a>
+                    <button
+                      className={styles.textButton}
+                      type="button"
+                      onClick={() => onDelete(item)}
+                      disabled={busyAction !== null}
+                    >
+                      {busyAction === `delete:${item.id}` ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );

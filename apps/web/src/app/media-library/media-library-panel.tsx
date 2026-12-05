@@ -82,7 +82,7 @@ export function MediaLibraryPanel() {
       />
 
       <div className={styles.privacyNotice}>
-        <strong>Files stay private.</strong> Nothing uploads until you choose a file. Videos are not shared with rooms or played until media processing is available.
+        <strong>Files stay private.</strong> Nothing uploads until you choose a file. Room owners can play their own MP4/WebM files in the browser or add them to a room queue. Other accepted formats are download-only; uploads are not transcoded.
       </div>
 
       <div className={styles.quota}>

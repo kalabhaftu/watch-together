@@ -191,6 +191,36 @@
   padding-bottom: .1rem;
 }
 
+.assetFilter {
+  display: flex;
+  align-items: end;
+  gap: .75rem;
+}
+
+.assetSearch {
+  display: grid;
+  width: min(100%, 30rem);
+  gap: .3rem;
+  color: #c6c3ca;
+  font-size: .78rem;
+}
+
+.assetSearch input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: .45rem .65rem;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: .65rem;
+  background: #141419;
+  color: #f6f4f8;
+  font: inherit;
+}
+
+.assetSearch input:focus-visible {
+  outline: 2px solid #f5cf82;
+  outline-offset: 2px;
+}
+
 .list {
   display: grid;
   gap: .65rem;
@@ -260,6 +290,8 @@
   .header,
   .listItem { align-items: flex-start; flex-direction: column; }
   .headerActions { width: 100%; justify-content: flex-start; }
+  .assetFilter { align-items: flex-start; flex-direction: column; }
+  .assetSearch { width: 100%; }
   .itemActions { width: 100%; justify-content: flex-start; }
   .itemActions > * { flex: 1 1 auto; }
 }
