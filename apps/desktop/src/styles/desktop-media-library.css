@@ -27,6 +27,9 @@
 .desktop-media-library-file-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .desktop-media-library-file-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desktop-media-library-file-copy span { color: var(--muted, #a3a3ad); font-size: .8rem; }
+.desktop-media-download-progress { display: grid; gap: 4px; color: var(--muted, #a3a3ad); font-variant-numeric: tabular-nums; }
+.desktop-media-download-progress-track { height: 5px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.1); }
+.desktop-media-download-progress-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9d72ff, #66d5ff); transition: width .18s ease; }
 .desktop-media-library-delete { color: #ffaaa6; }
 .desktop-media-drop-zone { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 18px; border: 1px dashed rgba(186,161,255,.55); border-radius: 14px; background: rgba(157,114,255,.055); transition: border-color .16s ease, background .16s ease, transform .16s ease; }
 .desktop-media-drop-zone.is-dragging { transform: translateY(-1px); border-color: #c5afff; background: rgba(157,114,255,.14); }

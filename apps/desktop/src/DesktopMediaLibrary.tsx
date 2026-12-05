@@ -4,9 +4,11 @@ import { DesktopMediaLibraryDropZone } from './DesktopMediaLibraryDropZone';
 import { formatMediaBytes } from './desktop-media-library-format';
 import { MAX_MEDIA_LIBRARY_BYTES } from './desktop-media-library-contracts';
 import { useDesktopMediaLibrary } from './useDesktopMediaLibrary';
+import { useDesktopMediaDownload } from './useDesktopMediaDownload';
 
 export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
   const library = useDesktopMediaLibrary(accountId);
+  const download = useDesktopMediaDownload(accountId);
   const storedBytes = library.items.reduce((total, item) => total + item.fileSizeBytes + item.subtitleBytes, 0);
   const reservedBytes = storedBytes + library.uploads.reduce((total, upload) => total + upload.fileSizeBytes, 0);
   const usedPercent = Math.min(100, reservedBytes / MAX_MEDIA_LIBRARY_BYTES * 100);
@@ -19,13 +21,13 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
           <h2 id="desktop-media-library-heading">Media library <span>{library.items.length}</span></h2>
         </div>
         {library.state === 'ready' ? (
-          <button className="text-button" type="button" onClick={() => void library.refresh()} disabled={library.refreshing || library.busyActionId !== null}>
+          <button className="text-button" type="button" onClick={() => void library.refresh()} disabled={library.refreshing || library.busyActionId !== null || download.progress !== null}>
             {library.refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         ) : null}
       </header>
 
-      <p className="desktop-media-library-description">Review and manage videos saved to your private Watch library. Drop a video here to upload or resume it; desktop playback still uses a media URL or a local file on this device.</p>
+      <p className="desktop-media-library-description">Review and manage videos saved to your private Watch library. Drop a video here to upload or resume it, or download an original to use with the desktop local-file player.</p>
       {library.state === 'ready' ? <div className="desktop-media-library-storage">
         <div className="desktop-media-library-storage-label"><span>Storage reserved</span><span>{formatMediaBytes(reservedBytes)} / {formatMediaBytes(MAX_MEDIA_LIBRARY_BYTES)}</span></div>
         <div className="desktop-media-library-storage-track" role="progressbar" aria-label="Media library storage used" aria-valuemin={0} aria-valuemax={MAX_MEDIA_LIBRARY_BYTES} aria-valuenow={Math.min(reservedBytes, MAX_MEDIA_LIBRARY_BYTES)}>
@@ -36,9 +38,11 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
 
       {library.error ? <p className="desktop-media-library-error" role="alert">{library.error}</p> : null}
       {library.notice ? <p className="desktop-media-library-notice" role="status">{library.notice}</p> : null}
+      {download.error ? <p className="desktop-media-library-error" role="alert">{download.error}</p> : null}
+      {download.notice ? <p className="desktop-media-library-notice" role="status">{download.notice}</p> : null}
       {library.state === 'ready' ? (
         <DesktopMediaLibraryDropZone
-          disabled={library.busyActionId !== null}
+          disabled={library.busyActionId !== null || download.progress !== null}
           preparing={library.busyActionId === 'upload:starting'}
           onDropPath={(path) => void library.startUploadFromPath(path)}
           onError={library.reportError}
@@ -69,6 +73,8 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
           items={library.items}
           busyActionId={library.busyActionId}
           onDelete={library.remove}
+          onDownload={(item) => void download.download(item)}
+          downloadProgress={download.progress}
         />
       ) : null}
     </article>

@@ -12,6 +12,7 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(4);
 pub(crate) const MAX_RESPONSE_BYTES: usize = 1_048_576;
 const EVENT_STREAM_TIMEOUT: Duration = Duration::from_secs(16 * 60);
 const MEDIA_PART_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+const MEDIA_DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(12 * 60 * 60);
 
 #[derive(Clone)]
 pub(crate) struct ApiConfig {
@@ -85,6 +86,14 @@ impl ApiError {
         Self {
             code: "invalid_api_response",
             message: "The API returned an invalid or oversized response.",
+            status: None,
+        }
+    }
+
+    pub(crate) fn media_download_failed() -> Self {
+        Self {
+            code: "media_download_failed",
+            message: "The video could not be saved to your Downloads folder.",
             status: None,
         }
     }
@@ -247,6 +256,28 @@ pub(crate) async fn request_media_upload_part(
         return Err(ApiError::http(response.status()));
     }
     read_json_bounded(response, MAX_RESPONSE_BYTES).await
+}
+
+pub(crate) async fn request_media_download(
+    config: &ApiConfig,
+    path: &str,
+) -> Result<reqwest::Response, ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .get(url)
+        .timeout(MEDIA_DOWNLOAD_TIMEOUT)
+        .header(reqwest::header::ACCEPT, "application/octet-stream")
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    if !response.status().is_success() {
+        return Err(ApiError::http(response.status()));
+    }
+    Ok(response)
 }
 
 pub(crate) async fn request_empty(

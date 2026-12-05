@@ -6,9 +6,17 @@ type DesktopMediaAssetListProps = {
   items: MediaAsset[];
   busyActionId: string | null;
   onDelete: (item: MediaAsset) => void;
+  onDownload: (item: MediaAsset) => void;
+  downloadProgress: { assetId: string; downloadedBytes: number; totalBytes: number } | null;
 };
 
-export function DesktopMediaAssetList({ items, busyActionId, onDelete }: DesktopMediaAssetListProps) {
+export function DesktopMediaAssetList({
+  items,
+  busyActionId,
+  onDelete,
+  onDownload,
+  downloadProgress,
+}: DesktopMediaAssetListProps) {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const filteredItems = query
@@ -44,12 +52,38 @@ export function DesktopMediaAssetList({ items, busyActionId, onDelete }: Desktop
               <div className="desktop-media-library-file-copy">
                 <strong title={item.fileName}>{item.fileName}</strong>
                 <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>
+                {downloadProgress?.assetId === item.id ? (
+                  <div
+                    className="desktop-media-download-progress"
+                    role="progressbar"
+                    aria-label={`Downloading ${item.fileName}`}
+                    aria-valuemin={0}
+                    aria-valuemax={downloadProgress.totalBytes}
+                    aria-valuenow={downloadProgress.downloadedBytes}
+                    aria-valuetext={`${formatMediaBytes(downloadProgress.downloadedBytes)} of ${formatMediaBytes(downloadProgress.totalBytes)} · ${Math.floor(downloadProgress.downloadedBytes / downloadProgress.totalBytes * 100)}%`}
+                  >
+                    <span className="desktop-media-download-progress-track" aria-hidden="true">
+                      <span style={{ width: `${Math.floor(downloadProgress.downloadedBytes / downloadProgress.totalBytes * 100)}%` }} />
+                    </span>
+                    <small>{formatMediaBytes(downloadProgress.downloadedBytes)} of {formatMediaBytes(downloadProgress.totalBytes)} · {Math.floor(downloadProgress.downloadedBytes / downloadProgress.totalBytes * 100)}%</small>
+                  </div>
+                ) : null}
               </div>
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => onDownload(item)}
+                disabled={busyActionId !== null || downloadProgress !== null}
+              >
+                {downloadProgress?.assetId === item.id
+                  ? `Downloading ${Math.floor(downloadProgress.downloadedBytes / downloadProgress.totalBytes * 100)}%`
+                  : 'Download to Downloads'}
+              </button>
               <button
                 className="text-button desktop-media-library-delete"
                 type="button"
                 onClick={() => onDelete(item)}
-                disabled={busyActionId !== null}
+                disabled={busyActionId !== null || downloadProgress !== null}
               >
                 {busyActionId === `asset:${item.id}` ? 'Deleting…' : 'Delete'}
               </button>

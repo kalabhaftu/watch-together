@@ -5,6 +5,7 @@ mod account_sessions;
 mod api_config;
 mod api_transport;
 mod media_library;
+mod media_library_download;
 mod media_library_response;
 mod media_upload_file;
 mod media_uploads;
@@ -47,8 +48,8 @@ mod watchlist;
 
 use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
-    current_config, request_empty, request_json, request_json_with_limits, request_no_content,
-    request_no_content_json, ApiError,
+    current_config, request_empty, request_json, request_json_with_limits, request_media_download,
+    request_no_content, request_no_content_json, ApiConfig, ApiError,
 };
 use tauri::Manager;
 pub(crate) use validation::{
@@ -134,6 +135,7 @@ pub fn run() {
             media_library::desktop_delete_media_asset,
             media_library::desktop_list_media_uploads,
             media_library::desktop_cancel_media_upload,
+            media_library_download::desktop_download_media_asset,
             media_uploads::desktop_media_file_info,
             media_uploads::desktop_create_media_upload,
             media_uploads::desktop_get_media_upload,

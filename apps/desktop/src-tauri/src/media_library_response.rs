@@ -57,6 +57,27 @@ pub(crate) fn validate_media_library_response(value: &Value) -> Result<(), ApiEr
     Ok(())
 }
 
+pub(crate) fn read_media_asset_by_id(
+    value: &Value,
+    expected_id: &str,
+) -> Result<MediaAsset, ApiError> {
+    validate_media_library_response(value)?;
+    let items = value
+        .as_object()
+        .and_then(|response| response.get("items"))
+        .and_then(Value::as_array)
+        .ok_or_else(ApiError::response)?;
+    let asset_value = items
+        .iter()
+        .find(|item| item.get("id").and_then(Value::as_str) == Some(expected_id))
+        .ok_or_else(ApiError::response)?;
+    let asset = read_media_asset(asset_value)?;
+    if asset.id != expected_id {
+        return Err(ApiError::response());
+    }
+    Ok(asset)
+}
+
 pub(crate) fn validate_media_uploads_response(value: &Value) -> Result<(), ApiError> {
     let response = value
         .as_object()

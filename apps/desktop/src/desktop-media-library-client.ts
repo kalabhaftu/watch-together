@@ -18,6 +18,14 @@ import {
   type DesktopMediaFileInfo,
   type DesktopMediaUploadProgress,
 } from './desktop-media-upload-contracts';
+import {
+  readDesktopMediaDownloadProgress,
+  readDesktopMediaDownloadResult,
+  type DesktopMediaDownloadProgress,
+  type DesktopMediaDownloadResult,
+} from './desktop-media-download-contracts';
+
+export type { DesktopMediaDownloadProgress } from './desktop-media-download-contracts';
 
 export async function loadDesktopMediaLibrary(): Promise<MediaAsset[]> {
   const result: unknown = await invoke('desktop_list_media_library');
@@ -38,6 +46,26 @@ export async function deleteDesktopMediaAsset(assetId: string): Promise<void> {
   if (!readMediaActionResponse(result, 'deleted')) {
     throw new Error('The media library returned an unexpected deletion response.');
   }
+}
+
+export async function downloadDesktopMediaAsset(
+  assetId: string,
+  expectedAccountId: string,
+  onProgress: (progress: DesktopMediaDownloadProgress) => void,
+): Promise<DesktopMediaDownloadResult> {
+  const channel = new Channel<unknown>();
+  channel.onmessage = (value) => {
+    const progress = readDesktopMediaDownloadProgress(value, assetId);
+    if (progress) onProgress(progress);
+  };
+  const result: unknown = await invoke('desktop_download_media_asset', {
+    assetId,
+    expectedAccountId,
+    onProgress: channel,
+  });
+  const downloaded = readDesktopMediaDownloadResult(result, assetId);
+  if (!downloaded) throw new Error('The downloaded video could not be verified.');
+  return downloaded;
 }
 
 export async function cancelDesktopMediaUpload(uploadId: string): Promise<void> {
