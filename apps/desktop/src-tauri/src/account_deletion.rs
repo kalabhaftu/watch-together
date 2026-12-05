@@ -1,8 +1,7 @@
-use reqwest::Method;
 use serde_json::json;
 use tauri::State;
 
-use crate::{current_config, request_no_content_json, validate_text, ApiError, DesktopApiState};
+use crate::{current_config, request_account_deletion, validate_text, ApiError, DesktopApiState};
 
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_delete_account(
@@ -20,10 +19,8 @@ pub(super) async fn desktop_delete_account(
         return Err(ApiError::validation("Confirmation must be exactly DELETE."));
     }
 
-    request_no_content_json(
+    request_account_deletion(
         &current_config(&state)?,
-        Method::DELETE,
-        "auth/account",
         json!({
             "currentPassword": current_password,
             "confirmation": confirmation,

@@ -48,8 +48,9 @@ mod watchlist;
 
 use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
-    current_config, request_empty, request_json, request_json_with_limits, request_media_download,
-    request_no_content, request_no_content_json, ApiConfig, ApiError,
+    current_config, request_account_deletion, request_empty, request_json,
+    request_json_with_limits, request_media_download, request_no_content, request_no_content_json,
+    ApiConfig, ApiError,
 };
 use tauri::Manager;
 pub(crate) use validation::{

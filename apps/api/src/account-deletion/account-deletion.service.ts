@@ -145,13 +145,13 @@ export class AccountDeletionService {
       } catch (error) {
         if (!(error instanceof MembershipChangedDuringDeletion) || attempt === 2) {
           if (error instanceof MembershipChangedDuringDeletion) {
-            throw new ConflictException('Room membership changed during deletion. Retry after room activity settles.');
+            throw roomMembershipChangedConflict();
           }
           throw error;
         }
       }
     }
-    if (roomIds === null) throw new ConflictException('Room membership changed during deletion. Retry after room activity settles.');
+    if (roomIds === null) throw roomMembershipChangedConflict();
 
     try {
       await this.mediaStorage.deleteOwnerData(userId);
@@ -170,6 +170,13 @@ export class AccountDeletionService {
       this.logger.warn('Live media cleanup failed after account deletion; remaining participant tokens expire within five minutes.');
     }
   }
+}
+
+function roomMembershipChangedConflict(): ConflictException {
+  return new ConflictException({
+    code: 'ROOM_MEMBERSHIP_CHANGED',
+    message: 'Room membership changed during deletion. Retry after room activity settles.',
+  });
 }
 
 function sameIds(left: readonly string[], right: readonly string[]): boolean {
