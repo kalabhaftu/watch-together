@@ -14,35 +14,14 @@ import {
   mediaLibraryPlaybackPath,
   mediaLibraryPlaybackResumePath,
 } from '../media-library/media-library-playback-route';
+import {
+  formatWatchHistoryDate,
+  formatWatchHistoryProgress,
+  formatWatchHistorySourceHost,
+  formatWatchHistoryTime,
+} from './watch-history-format';
 
 type PanelState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
-
-function watchedAtLabel(value: string): string {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime())
-    ? date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-    : 'Recently';
-}
-
-function sourceHost(value: string): string {
-  try { return new URL(value).hostname; }
-  catch { return 'Media source'; }
-}
-
-function timeLabel(valueMs: number): string {
-  const totalSeconds = Math.floor(valueMs / 1_000);
-  const hours = Math.floor(totalSeconds / 3_600);
-  const minutes = Math.floor((totalSeconds % 3_600) / 60);
-  const seconds = totalSeconds % 60;
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-    : `${minutes}:${String(seconds).padStart(2, '0')}`;
-}
-
-function progressLabel(item: WatchHistoryItem): string {
-  if (item.durationMs === 0) return item.positionMs > 0 ? `At ${timeLabel(item.positionMs)}` : 'Position not available';
-  return `${timeLabel(item.positionMs)} of ${timeLabel(item.durationMs)}`;
-}
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof WatchHistoryError ? error.message : fallback;
@@ -190,14 +169,14 @@ export function WatchHistoryPanel() {
               const isComplete = item.durationMs > 0 && item.positionMs >= item.durationMs;
               const resumePositionMs = assetId && item.positionMs > 0 && !isComplete ? item.positionMs : null;
               const playLabel = resumePositionMs !== null
-                ? `Resume at ${timeLabel(resumePositionMs)}`
+                ? `Resume at ${formatWatchHistoryTime(resumePositionMs)}`
                 : isComplete ? 'Play again' : 'Play video';
               return (
                 <li key={item.id}>
                   <div className="watch-history-copy">
                     <strong>{item.title}</strong>
-                    <span>{assetId ? 'Private media library' : sourceHost(item.sourceUrl)}</span>
-                    <span className="watch-history-meta">{progressLabel(item)} · Watched {watchedAtLabel(item.lastWatchedAt)}</span>
+                    <span>{assetId ? 'Private media library' : formatWatchHistorySourceHost(item.sourceUrl)}</span>
+                    <span className="watch-history-meta">{formatWatchHistoryProgress(item)} · Watched {formatWatchHistoryDate(item.lastWatchedAt)}</span>
                   </div>
                   <div className="watch-history-actions">
                     {assetId ? (

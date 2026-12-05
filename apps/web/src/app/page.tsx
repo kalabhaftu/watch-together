@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Refresh01Icon } from '@hugeicons/core-free-icons';
 import { NotificationNavLink } from './notifications/notification-nav-link';
+import { HomeRecentHistory } from './watch-history/home-recent-history';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 type DatabaseStatus = 'checking' | 'ready' | 'unavailable' | 'unknown';
@@ -160,6 +161,8 @@ export default function HomePage() {
           </div>
         </section>
       </div>
+
+      <HomeRecentHistory />
 
       <footer className="footer">
         <span>Watch together, at your own pace.</span>
