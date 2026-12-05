@@ -7,7 +7,7 @@ import { useDevicePlayback } from './use-device-playback';
 import { LocalFileSourcePicker } from './local-file-source-picker';
 import { useLocalFilePlayback } from './use-local-file-playback';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
-import { useWatchHistoryRecording } from './use-watch-history-recording';
+import { useWatchHistoryRecording } from '../../watch-history/use-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
 import { SharedMediaQueuePicker } from './shared-media-queue-picker';
 

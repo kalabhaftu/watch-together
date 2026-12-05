@@ -1,14 +1,53 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { isPlainMediaTitle } from '../media-source';
+import { useWatchHistoryRecording } from '../watch-history/use-watch-history-recording';
+import { loadMediaLibrary } from './media-library-client';
+import { mediaLibraryPlaybackPath } from './media-library-playback-route';
 import styles from './media-library-player.module.css';
 
 type MediaLibraryPlayerProps = { assetId: string };
 
+function readHistoryTitle(fileName: string | undefined): string {
+  const title = Array.from((fileName ?? '').replace(/\.[^.]+$/u, '').trim()).slice(0, 120).join('');
+  return isPlainMediaTitle(title) ? title : 'Private library video';
+}
+
 export function MediaLibraryPlayer({ assetId }: MediaLibraryPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState('');
+  const [historyInfo, setHistoryInfo] = useState<{ assetId: string; title: string } | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const historySourceUrl = mediaLibraryPlaybackPath(assetId);
   const source = `/api/media-library/${encodeURIComponent(assetId)}/playback`;
+
+  useEffect(() => {
+    let current = true;
+    setHistoryInfo(null);
+    setIsLoaded(false);
+    void loadMediaLibrary()
+      .then((items) => {
+        if (current) {
+          setHistoryInfo({
+            assetId,
+            title: readHistoryTitle(items.find((item) => item.id === assetId)?.fileName),
+          });
+        }
+      })
+      .catch(() => {
+        if (current) setHistoryInfo({ assetId, title: 'Private library video' });
+      });
+    return () => { current = false; };
+  }, [assetId]);
+
+  useWatchHistoryRecording({
+    videoRef,
+    sourceUrl: historySourceUrl,
+    title: historyInfo?.assetId === assetId ? historyInfo.title : 'Private library video',
+    isLoaded: isLoaded && historyInfo?.assetId === assetId,
+  });
 
   return (
     <section className={styles.player} aria-labelledby="private-media-player-title">
@@ -19,13 +58,21 @@ export function MediaLibraryPlayer({ assetId }: MediaLibraryPlayerProps) {
       </p>
       {error && <p className={styles.error} role="alert">{error}</p>}
       <video
+        ref={videoRef}
         aria-label="Private media library video"
         className={styles.video}
         controls
         playsInline
         preload="metadata"
-        onError={() => setError('This upload is unavailable or your browser cannot play its video format.')}
-        onLoadedMetadata={() => setError('')}
+        onEmptied={() => setIsLoaded(false)}
+        onError={() => {
+          setIsLoaded(false);
+          setError('This upload is unavailable or your browser cannot play its video format.');
+        }}
+        onLoadedMetadata={() => {
+          setError('');
+          setIsLoaded(true);
+        }}
       >
         <source src={source} />
         Your browser does not support video playback.

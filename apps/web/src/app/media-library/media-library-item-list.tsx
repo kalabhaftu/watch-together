@@ -1,6 +1,7 @@
 import type { MediaAsset, MediaUploadSession } from './media-library-contract';
 import { browserPlaybackMediaType } from './media-library-contract';
 import { formatMediaBytes, formatMediaDate } from './media-library-format';
+import { mediaLibraryPlaybackPath } from './media-library-playback-route';
 import Link from 'next/link';
 import styles from './media-library.module.css';
 import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
@@ -85,7 +86,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                 {browserPlaybackMediaType(item.fileName) && (
                   <Link
                     className={styles.secondaryButton}
-                    href={`/media-library/playback/${encodeURIComponent(item.id)}`}
+                    href={mediaLibraryPlaybackPath(item.id)}
                   >
                     Play in browser
                   </Link>

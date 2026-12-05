@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
-import { recordWatchHistory } from '../../watch-history/watch-history-client';
+import { normalizeMediaUrl } from '../media-source';
+import { recordWatchHistory } from './watch-history-client';
 
 const MAX_MEDIA_TIME_MS = 7 * 24 * 60 * 60 * 1_000;
 const PROGRESS_INTERVAL_MS = 60_000;
@@ -16,6 +17,16 @@ type RecordingSession = {
 function mediaTimeMs(seconds: number): number {
   if (!Number.isFinite(seconds) || seconds <= 0) return 0;
   return Math.min(MAX_MEDIA_TIME_MS, Math.floor(seconds * 1_000));
+}
+
+function historySourceUrl(value: string): string | null {
+  try {
+    const url = value.startsWith('/') ? new URL(value, window.location.origin) : new URL(value);
+    if (value.startsWith('/') && url.origin !== window.location.origin) return null;
+    return normalizeMediaUrl(url.toString());
+  } catch {
+    return null;
+  }
 }
 
 export function useWatchHistoryRecording({
@@ -36,14 +47,15 @@ export function useWatchHistoryRecording({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!isLoaded || !sourceUrl || !video) {
+    const resolvedSourceUrl = sourceUrl ? historySourceUrl(sourceUrl) : null;
+    if (!isLoaded || !resolvedSourceUrl || !video) {
       sessionRef.current = null;
       return;
     }
     const recordingVideo: HTMLVideoElement = video;
 
     const session: RecordingSession = {
-      sourceUrl,
+      sourceUrl: resolvedSourceUrl,
       initialRecorded: false,
       lastAttemptAt: 0,
     };
@@ -69,12 +81,12 @@ export function useWatchHistoryRecording({
         positionMs: mediaTimeMs(recordingVideo.currentTime),
         durationMs: mediaTimeMs(recordingVideo.duration),
       }).catch(() => {
-        // History is optional and must not interrupt local playback.
+        // History is optional and must not interrupt playback.
       });
     }
 
     const onLoadedMetadata = () => {
-      // Let the room playback handler first apply the synchronized starting position.
+      // Let room playback apply its synchronized starting position first.
       queueMicrotask(() => recordProgress(true));
     };
     const onTimeUpdate = () => recordProgress(false);

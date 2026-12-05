@@ -9,6 +9,10 @@ import {
   WatchHistoryError,
   type WatchHistoryItem,
 } from './watch-history-client';
+import {
+  mediaLibraryPlaybackAssetIdFromHistoryUrl,
+  mediaLibraryPlaybackPath,
+} from '../media-library/media-library-playback-route';
 
 type PanelState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 
@@ -50,10 +54,12 @@ export function WatchHistoryPanel() {
   const [notice, setNotice] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [action, setAction] = useState<string | null>(null);
+  const [appOrigin, setAppOrigin] = useState('');
   const mountedRef = useRef(true);
   const requestVersionRef = useRef(0);
 
   useEffect(() => {
+    setAppOrigin(window.location.origin);
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
@@ -156,7 +162,7 @@ export function WatchHistoryPanel() {
       </div>
 
       <aside className="watch-history-privacy">
-        This history is private to your account. Links and progress are saved only after you load media on this device, and stay here until you remove them. The server does not fetch or relay sources.
+        This history is private to your account. Source links and progress are saved only after you load media on this device. The server does not fetch or relay sources; private library videos reopen in Watch.
       </aside>
 
       {state === 'loading' ? <p className="watch-history-empty" role="status">Loading your watch history…</p> : null}
@@ -176,35 +182,50 @@ export function WatchHistoryPanel() {
       {state === 'ready' ? (
         items.length > 0 ? (
           <ul className="watch-history-list">
-            {items.map((item) => (
-              <li key={item.id}>
-                <div className="watch-history-copy">
-                  <strong>{item.title}</strong>
-                  <span>{sourceHost(item.sourceUrl)}</span>
-                  <span className="watch-history-meta">{progressLabel(item)} · Watched {watchedAtLabel(item.lastWatchedAt)}</span>
-                </div>
-                <div className="watch-history-actions">
-                  <a
-                    className="button-secondary"
-                    href={item.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${item.title} source in a new tab`}
-                  >
-                    Open source
-                  </a>
-                  <button
-                    className="text-action"
-                    type="button"
-                    onClick={() => void remove(item)}
-                    disabled={action !== null}
-                    aria-label={`Remove ${item.title} from watch history`}
-                  >
-                    {action === `remove:${item.id}` ? 'Removing…' : 'Remove'}
-                  </button>
-                </div>
-              </li>
-            ))}
+            {items.map((item) => {
+              const assetId = appOrigin
+                ? mediaLibraryPlaybackAssetIdFromHistoryUrl(item.sourceUrl, appOrigin)
+                : null;
+              return (
+                <li key={item.id}>
+                  <div className="watch-history-copy">
+                    <strong>{item.title}</strong>
+                    <span>{assetId ? 'Private media library' : sourceHost(item.sourceUrl)}</span>
+                    <span className="watch-history-meta">{progressLabel(item)} · Watched {watchedAtLabel(item.lastWatchedAt)}</span>
+                  </div>
+                  <div className="watch-history-actions">
+                    {assetId ? (
+                      <Link
+                        className="button-secondary"
+                        href={mediaLibraryPlaybackPath(assetId)}
+                        aria-label={`Play ${item.title} from your private media library`}
+                      >
+                        Play video
+                      </Link>
+                    ) : (
+                      <a
+                        className="button-secondary"
+                        href={item.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Open ${item.title} source in a new tab`}
+                      >
+                        Open source
+                      </a>
+                    )}
+                    <button
+                      className="text-action"
+                      type="button"
+                      onClick={() => void remove(item)}
+                      disabled={action !== null}
+                      aria-label={`Remove ${item.title} from watch history`}
+                    >
+                      {action === `remove:${item.id}` ? 'Removing…' : 'Remove'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : <p className="watch-history-empty">Your watch history is empty. It will appear here after you load media on this device.</p>
       ) : null}
