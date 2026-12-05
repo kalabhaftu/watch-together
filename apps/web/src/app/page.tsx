@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Refresh01Icon } from '@hugeicons/core-free-icons';
+import { HomeOnlineFriendsPreview } from './friends/home-online-friends-preview';
 import { NotificationNavLink } from './notifications/notification-nav-link';
 import { HomeRecentHistory } from './watch-history/home-recent-history';
 
@@ -163,6 +164,7 @@ export default function HomePage() {
       </div>
 
       <HomeRecentHistory />
+      <HomeOnlineFriendsPreview />
 
       <footer className="footer">
         <span>Watch together, at your own pace.</span>
