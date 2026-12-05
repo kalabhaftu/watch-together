@@ -8,19 +8,21 @@ import { loadMediaLibrary } from './media-library-client';
 import { mediaLibraryPlaybackPath } from './media-library-playback-route';
 import styles from './media-library-player.module.css';
 
-type MediaLibraryPlayerProps = { assetId: string };
+type MediaLibraryPlayerProps = { assetId: string; initialPositionMs: number | null };
 
 function readHistoryTitle(fileName: string | undefined): string {
   const title = Array.from((fileName ?? '').replace(/\.[^.]+$/u, '').trim()).slice(0, 120).join('');
   return isPlainMediaTitle(title) ? title : 'Private library video';
 }
 
-export function MediaLibraryPlayer({ assetId }: MediaLibraryPlayerProps) {
+export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const resumeAppliedRef = useRef<string | null>(null);
   const [error, setError] = useState('');
   const [historyInfo, setHistoryInfo] = useState<{ assetId: string; title: string } | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const historySourceUrl = mediaLibraryPlaybackPath(assetId);
+  const resumeKey = `${assetId}:${initialPositionMs ?? 'none'}`;
   const source = `/api/media-library/${encodeURIComponent(assetId)}/playback`;
 
   useEffect(() => {
@@ -70,6 +72,14 @@ export function MediaLibraryPlayer({ assetId }: MediaLibraryPlayerProps) {
           setError('This upload is unavailable or your browser cannot play its video format.');
         }}
         onLoadedMetadata={() => {
+          const video = videoRef.current;
+          if (video && resumeAppliedRef.current !== resumeKey) {
+            resumeAppliedRef.current = resumeKey;
+            const durationMs = video.duration * 1_000;
+            if (initialPositionMs !== null && Number.isFinite(durationMs) && initialPositionMs < durationMs) {
+              video.currentTime = initialPositionMs / 1_000;
+            }
+          }
           setError('');
           setIsLoaded(true);
         }}

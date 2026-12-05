@@ -12,6 +12,7 @@ import {
 import {
   mediaLibraryPlaybackAssetIdFromHistoryUrl,
   mediaLibraryPlaybackPath,
+  mediaLibraryPlaybackResumePath,
 } from '../media-library/media-library-playback-route';
 
 type PanelState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
@@ -186,6 +187,11 @@ export function WatchHistoryPanel() {
               const assetId = appOrigin
                 ? mediaLibraryPlaybackAssetIdFromHistoryUrl(item.sourceUrl, appOrigin)
                 : null;
+              const isComplete = item.durationMs > 0 && item.positionMs >= item.durationMs;
+              const resumePositionMs = assetId && item.positionMs > 0 && !isComplete ? item.positionMs : null;
+              const playLabel = resumePositionMs !== null
+                ? `Resume at ${timeLabel(resumePositionMs)}`
+                : isComplete ? 'Play again' : 'Play video';
               return (
                 <li key={item.id}>
                   <div className="watch-history-copy">
@@ -197,10 +203,12 @@ export function WatchHistoryPanel() {
                     {assetId ? (
                       <Link
                         className="button-secondary"
-                        href={mediaLibraryPlaybackPath(assetId)}
-                        aria-label={`Play ${item.title} from your private media library`}
+                        href={resumePositionMs !== null
+                          ? mediaLibraryPlaybackResumePath(assetId, resumePositionMs)
+                          : mediaLibraryPlaybackPath(assetId)}
+                        aria-label={`${playLabel} ${item.title} from your private media library`}
                       >
-                        Play video
+                        {playLabel}
                       </Link>
                     ) : (
                       <a
