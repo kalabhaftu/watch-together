@@ -14,12 +14,31 @@ pub(super) async fn desktop_get_profile_photo(
 ) -> Result<Option<Vec<u8>>, ApiError> {
     let account_id = validate_account_id(&account_id)?;
     let config = current_config(&state)?;
-    require_current_account(&config, &account_id).await?;
+    get_visible_profile_photo(&config, &account_id, &account_id).await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(super) async fn desktop_get_visible_profile_photo(
+    account_id: String,
+    target_user_id: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Option<Vec<u8>>, ApiError> {
+    let account_id = validate_account_id(&account_id)?;
+    let target_user_id = validate_account_id(&target_user_id)?;
+    get_visible_profile_photo(&current_config(&state)?, &account_id, &target_user_id).await
+}
+
+async fn get_visible_profile_photo(
+    config: &crate::ApiConfig,
+    account_id: &str,
+    target_user_id: &str,
+) -> Result<Option<Vec<u8>>, ApiError> {
+    require_current_account(config, account_id).await?;
 
     let photo = request_bounded_bytes(
-        &config,
+        config,
         Method::GET,
-        &format!("profile-photos/{account_id}"),
+        &format!("profile-photos/{target_user_id}"),
         None,
         "image/png",
         None,
@@ -27,7 +46,7 @@ pub(super) async fn desktop_get_profile_photo(
         MAX_PROFILE_PHOTO_BYTES,
     )
     .await;
-    require_current_account(&config, &account_id).await?;
+    require_current_account(config, account_id).await?;
 
     match photo {
         Ok(bytes) => {

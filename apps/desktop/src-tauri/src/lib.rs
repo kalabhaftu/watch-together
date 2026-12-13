@@ -111,6 +111,7 @@ pub fn run() {
             account_deletion::desktop_delete_account,
             account_export::desktop_export_account_data,
             profile_photos::desktop_get_profile_photo,
+            profile_photos::desktop_get_visible_profile_photo,
             profile_photos::desktop_save_profile_photo,
             profile_photos::desktop_remove_profile_photo,
             account_sessions::desktop_list_account_sessions,

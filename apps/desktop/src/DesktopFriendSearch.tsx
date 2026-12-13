@@ -1,6 +1,8 @@
 import { useDesktopFriendSearch } from './useDesktopFriendSearch';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 export function DesktopFriendSearch({
+  accountId,
   busy,
   sending,
   requestLimitReached,
@@ -9,6 +11,7 @@ export function DesktopFriendSearch({
   onSend,
   onUnauthorized,
 }: {
+  accountId: string;
   busy: boolean;
   sending: boolean;
   requestLimitReached: boolean;
@@ -62,7 +65,7 @@ export function DesktopFriendSearch({
       {resultUser ? (
         <ul className="desktop-friends-list" aria-label="Search result">
           <li className="desktop-friend-row">
-            <span className="desktop-friend-avatar" aria-hidden="true">{Array.from(resultUser.displayName)[0]?.toUpperCase() ?? 'W'}</span>
+            <DesktopProfileAvatar viewerId={accountId} targetId={resultUser.id} initials={Array.from(resultUser.displayName)[0]?.toUpperCase() ?? 'W'} />
             <span className="desktop-friend-copy"><strong>{resultUser.displayName}</strong><span>@{resultUser.username}</span></span>
             <button
               className="primary-button desktop-friend-action"

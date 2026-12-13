@@ -138,7 +138,7 @@ export function DesktopAuthenticatedWorkspace({
               <div className="section-heading">
                 <div><p className="eyebrow">Your social circle</p><h1 id="friends-page-title" className="section-title">Friends</h1></div>
               </div>
-              <DesktopFriends />
+              <DesktopFriends accountId={user.id} />
             </section>
           ) : view === 'notifications' ? (
             <section aria-labelledby="notifications-page-title">

@@ -1,4 +1,5 @@
 import type { FriendRequest } from '../../../packages/contracts/friends';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 function requestDateLabel(value: string): string {
   const date = new Date(value);
@@ -11,6 +12,7 @@ function avatarLetter(displayName: string): string {
 }
 
 export function DesktopFriendRequests({
+  accountId,
   incomingRequests,
   outgoingRequests,
   busy,
@@ -19,6 +21,7 @@ export function DesktopFriendRequests({
   onDecline,
   onCancel,
 }: {
+  accountId: string;
   incomingRequests: FriendRequest[];
   outgoingRequests: FriendRequest[];
   busy: boolean;
@@ -30,6 +33,7 @@ export function DesktopFriendRequests({
   return (
     <>
       <RequestSection
+        accountId={accountId}
         title="Incoming requests"
         description="People who would like to add you."
         requests={incomingRequests}
@@ -40,6 +44,7 @@ export function DesktopFriendRequests({
         onRemove={onDecline}
       />
       <RequestSection
+        accountId={accountId}
         title="Sent requests"
         description="Requests waiting for a response."
         requests={outgoingRequests}
@@ -53,6 +58,7 @@ export function DesktopFriendRequests({
 }
 
 function RequestSection({
+  accountId,
   title,
   description,
   requests,
@@ -62,6 +68,7 @@ function RequestSection({
   onAccept,
   onRemove,
 }: {
+  accountId: string;
   title: string;
   description: string;
   requests: FriendRequest[];
@@ -80,7 +87,7 @@ function RequestSection({
         <ul className="desktop-friends-list">
           {requests.map((request) => (
             <li className="desktop-friend-row" key={request.id}>
-              <span className="desktop-friend-avatar" aria-hidden="true">{avatarLetter(request.user.displayName)}</span>
+              <DesktopProfileAvatar viewerId={accountId} targetId={request.user.id} initials={avatarLetter(request.user.displayName)} />
               <span className="desktop-friend-copy"><strong>{request.user.displayName}</strong><span>@{request.user.username}</span><small>{requestDateLabel(request.createdAt)}</small></span>
               <span className="desktop-friend-request-actions">
                 {onAccept ? <button className="primary-button" type="button" onClick={() => onAccept(request)} disabled={busy}>{action(request, 'accept') ?? 'Accept'}</button> : null}

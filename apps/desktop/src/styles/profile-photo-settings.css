@@ -9,6 +9,7 @@
 .desktop-profile-photo-actions .secondary-button, .desktop-profile-photo-actions .text-button { min-height: 34px; }
 .desktop-profile-photo-hint { margin-top: 10px; }
 .desktop-profile-photo-message { color: var(--watch-color-text-secondary); }
+.desktop-profile-avatar-photo { display: block; object-fit: cover; }
 @media (max-width: 520px) {
   .desktop-profile-photo-settings { padding: 14px; }
   .desktop-profile-photo-preview-row { align-items: flex-start; }

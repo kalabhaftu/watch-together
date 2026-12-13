@@ -3,7 +3,7 @@ import { DesktopFriendsDirectory } from './DesktopFriendsDirectory';
 import { DesktopFriendRequests } from './DesktopFriendRequests';
 import { useDesktopFriends } from './useDesktopFriends';
 
-export function DesktopFriends() {
+export function DesktopFriends({ accountId }: { accountId: string }) {
   const {
     state,
     book,
@@ -46,6 +46,7 @@ export function DesktopFriends() {
   return (
     <div className="desktop-friends">
       <DesktopFriendSearch
+        accountId={accountId}
         busy={busy}
         sending={busyAction === 'send'}
         requestLimitReached={requestLimitReached}
@@ -59,11 +60,13 @@ export function DesktopFriends() {
       {feedback ? <p className="desktop-friends-feedback" role="status" aria-live="polite">{feedback}</p> : null}
 
       <DesktopFriendsDirectory
+        accountId={accountId}
         friends={book.friends}
         busy={busy}
         onRemove={(friend) => { void removeFriend(friend); }}
       />
       <DesktopFriendRequests
+        accountId={accountId}
         incomingRequests={book.incomingRequests}
         outgoingRequests={book.outgoingRequests}
         busy={busy}

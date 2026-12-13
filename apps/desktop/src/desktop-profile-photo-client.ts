@@ -50,9 +50,11 @@ function readActionResponse(value: unknown, action: 'saved' | 'removed'): void {
   }
 }
 
-export async function getDesktopProfilePhoto(accountId: string): Promise<Uint8Array | null> {
+export async function getDesktopProfilePhoto(accountId: string, targetUserId = accountId): Promise<Uint8Array | null> {
   try {
-    return readPhotoBytes(await invoke<unknown>('desktop_get_profile_photo', { accountId }));
+    const command = targetUserId === accountId ? 'desktop_get_profile_photo' : 'desktop_get_visible_profile_photo';
+    const args = targetUserId === accountId ? { accountId } : { accountId, targetUserId };
+    return readPhotoBytes(await invoke<unknown>(command, args));
   } catch (error) {
     if (error instanceof DesktopProfilePhotoError) throw error;
     const status = requestStatus(error);

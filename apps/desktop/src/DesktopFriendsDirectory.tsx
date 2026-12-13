@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Friend } from '../../../packages/contracts/friends';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 function dateLabel(value: string | null): string {
   if (!value) return 'Last seen is hidden';
@@ -13,10 +14,12 @@ function avatarLetter(displayName: string): string {
 }
 
 export function DesktopFriendsDirectory({
+  accountId,
   friends,
   busy,
   onRemove,
 }: {
+  accountId: string;
   friends: Friend[];
   busy: boolean;
   onRemove(friend: Friend): void;
@@ -38,7 +41,7 @@ export function DesktopFriendsDirectory({
           {visibleFriends.length ? (
             <ul className="desktop-friends-list">
               {visibleFriends.map((friend) => (
-                <FriendRow key={friend.id} friend={friend} busy={busy} onRemove={() => {
+                <FriendRow key={friend.id} accountId={accountId} friend={friend} busy={busy} onRemove={() => {
                   if (window.confirm(`Remove @${friend.username} from your friends?`)) onRemove(friend);
                 }} />
               ))}
@@ -50,14 +53,15 @@ export function DesktopFriendsDirectory({
   );
 }
 
-function FriendRow({ friend, busy, onRemove }: {
+function FriendRow({ accountId, friend, busy, onRemove }: {
+  accountId: string;
   friend: Friend;
   busy: boolean;
   onRemove(): void;
 }) {
   return (
     <li className="desktop-friend-row">
-      <span className="desktop-friend-avatar" aria-hidden="true">{avatarLetter(friend.displayName)}</span>
+      <DesktopProfileAvatar viewerId={accountId} targetId={friend.id} initials={avatarLetter(friend.displayName)} />
       <span className="desktop-friend-copy"><strong>{friend.displayName}</strong><span>@{friend.username}</span>{friend.statusText ? <small>{friend.statusText}</small> : null}</span>
       <span className={`desktop-friend-presence is-${friend.presence.status}`}>
         <span aria-hidden="true" />{friend.presence.status === 'online' ? 'Online' : 'Offline'}
