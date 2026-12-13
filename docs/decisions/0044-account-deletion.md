@@ -1,7 +1,7 @@
 # ADR 0044: Account deletion preserves shared watch-party history
 
 Date: 2026-12-03
-Status: accepted; API/web/Tauri source is implemented. PostgreSQL, browser, desktop, and LiveKit behavior remain unverified.
+Status: accepted; API/web/Tauri source is implemented. Migrations are applied in the isolated verification database. Feature-specific PostgreSQL authorization/concurrency, browser, desktop, filesystem recovery, and LiveKit behavior remain unverified.
 
 ## Context
 
@@ -20,4 +20,4 @@ Deleting a user row would cascade through direct conversations and room-owned re
 
 ## Consequences and limits
 
-Migrations `0032`, `0040`, `0041`, and `0042` add the account tombstone, private media records, database-level shared-history guards, and private profile-photo records; they are generated but unapplied. Existing room queues, playback, room messages, activity, room pins, and room watchlists do not cascade because their parent user row remains. Migration `0041` additionally restricts physical deletion of users referenced by direct conversations, direct or room messages, room ownership, queues, and shared room-watchlists; this prevents a future hard-delete path from erasing shared history. Deletion fails with `409 ROOMS_REQUIRE_TRANSFER` while the account owns rooms. API/web checks and builds, API typecheck, Drizzle consistency through 0041, and diff checks passed for the shared-history guard update; no tests were run. PostgreSQL concurrency and cleanup, filesystem recovery, browser interaction, desktop UI/native behavior, LiveKit/provider behavior, and in-flight outbox delivery remain unverified. Database backups and local drafts on other devices are outside the deletion transaction.
+Migrations `0032`, `0040`, `0041`, and `0042` add the account tombstone, private media records, database-level shared-history guards, and private profile-photo records; they are applied in the isolated `watch_verify_20261213` database. The pre-existing `watch` database was left unchanged because it has no Drizzle migration journal. Existing room queues, playback, room messages, activity, room pins, and room watchlists do not cascade because their parent user row remains. Migration `0041` additionally restricts physical deletion of users referenced by direct conversations, direct or room messages, room ownership, queues, and shared room-watchlists; this prevents a future hard-delete path from erasing shared history. Deletion fails with `409 ROOMS_REQUIRE_TRANSFER` while the account owns rooms. API/web checks and builds, API typecheck, Drizzle consistency and diff checks passed; API readiness returned `ok` against the isolated database; no tests were run. PostgreSQL concurrency and cleanup, filesystem recovery, browser interaction, desktop UI/native behavior, LiveKit/provider behavior, and in-flight outbox delivery remain unverified. Database backups and local drafts on other devices are outside the deletion transaction.
