@@ -14,6 +14,7 @@ mod password_recovery;
 mod personal_watchlist;
 mod playback;
 mod playback_response;
+mod profile_photos;
 mod queue;
 mod queue_response;
 mod room_access;
@@ -48,7 +49,7 @@ mod watchlist;
 
 use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
-    current_config, request_account_deletion, request_empty, request_json,
+    current_config, request_account_deletion, request_bounded_bytes, request_empty, request_json,
     request_json_with_limits, request_media_download, request_no_content, request_no_content_json,
     ApiConfig, ApiError,
 };
@@ -109,6 +110,9 @@ pub fn run() {
             account::desktop_logout,
             account_deletion::desktop_delete_account,
             account_export::desktop_export_account_data,
+            profile_photos::desktop_get_profile_photo,
+            profile_photos::desktop_save_profile_photo,
+            profile_photos::desktop_remove_profile_photo,
             account_sessions::desktop_list_account_sessions,
             account_sessions::desktop_revoke_account_session,
             account_sessions::desktop_revoke_other_account_sessions,

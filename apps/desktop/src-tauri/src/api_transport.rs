@@ -296,6 +296,48 @@ pub(crate) async fn request_media_download(
     Ok(response)
 }
 
+pub(crate) async fn request_bounded_bytes(
+    config: &ApiConfig,
+    method: Method,
+    path: &str,
+    request_content_type: Option<&str>,
+    accept: &str,
+    body: Option<Vec<u8>>,
+    expected_response_content_type: &str,
+    max_response_bytes: usize,
+) -> Result<Vec<u8>, ApiError> {
+    let url = config
+        .base_url
+        .join(path)
+        .map_err(|_| ApiError::internal())?;
+    let mut request = config
+        .client
+        .request(method, url)
+        .timeout(REQUEST_TIMEOUT)
+        .header(reqwest::header::ACCEPT, accept);
+    if let Some(content_type) = request_content_type {
+        request = request.header(reqwest::header::CONTENT_TYPE, content_type);
+    }
+    if let Some(body) = body {
+        request = request.body(body);
+    }
+
+    let response = request.send().await.map_err(map_request_error)?;
+    if !response.status().is_success() {
+        return Err(ApiError::http(response.status()));
+    }
+    let response_content_type = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .map(str::trim);
+    if response_content_type != Some(expected_response_content_type) {
+        return Err(ApiError::response());
+    }
+    read_bytes_bounded(response, max_response_bytes).await
+}
+
 pub(crate) async fn request_empty(
     config: &ApiConfig,
     method: Method,
@@ -457,6 +499,27 @@ async fn read_json_bounded(
         bytes.extend_from_slice(&chunk);
     }
     serde_json::from_slice(&bytes).map_err(|_| ApiError::response())
+}
+
+async fn read_bytes_bounded(
+    mut response: reqwest::Response,
+    max_response_bytes: usize,
+) -> Result<Vec<u8>, ApiError> {
+    if response
+        .content_length()
+        .is_some_and(|length| length > max_response_bytes as u64)
+    {
+        return Err(ApiError::response());
+    }
+
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(map_request_error)? {
+        if bytes.len().saturating_add(chunk.len()) > max_response_bytes {
+            return Err(ApiError::response());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
 }
 
 fn map_request_error(error: reqwest::Error) -> ApiError {

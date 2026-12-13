@@ -49,6 +49,7 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
         onUsernameChange={props.onProfileUsernameChange}
         onDisplayNameChange={props.onProfileDisplayNameChange}
         onSave={props.onSaveProfile}
+        onSessionExpired={props.onSessionExpired}
       />
       <DesktopCustomStatusSettings
         value={props.customStatus}

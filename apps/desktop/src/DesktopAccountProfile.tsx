@@ -1,5 +1,6 @@
 import type { FormEventHandler } from 'react';
 import type { DesktopUser } from './desktop-contracts';
+import { DesktopProfilePhotoSettings } from './DesktopProfilePhotoSettings';
 
 type DesktopAccountProfileProps = {
   user: DesktopUser;
@@ -12,6 +13,7 @@ type DesktopAccountProfileProps = {
   onUsernameChange(value: string): void;
   onDisplayNameChange(value: string): void;
   onSave: FormEventHandler<HTMLFormElement>;
+  onSessionExpired(): void;
 };
 
 export function DesktopAccountProfile({
@@ -25,6 +27,7 @@ export function DesktopAccountProfile({
   onUsernameChange,
   onDisplayNameChange,
   onSave,
+  onSessionExpired,
 }: DesktopAccountProfileProps) {
   return (
     <>
@@ -32,6 +35,11 @@ export function DesktopAccountProfile({
         <span className="avatar avatar-large" aria-hidden="true">{initials}</span>
         <div><h2>{user.profile.displayName}</h2><p>@{user.profile.username}</p></div>
       </div>
+      <DesktopProfilePhotoSettings
+        accountId={user.id}
+        initials={initials}
+        onSessionExpired={onSessionExpired}
+      />
       <dl className="account-details">
         <div><dt>Email</dt><dd>{user.email}</dd></div>
         <div><dt>Email status</dt><dd>{user.emailVerifiedAt ? 'Verified' : 'Not verified'}</dd></div>
