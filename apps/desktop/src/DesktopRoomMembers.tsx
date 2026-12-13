@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import type { RoomDetail } from './desktop-contracts';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 type DesktopRoomMembersProps = {
   room: RoomDetail;
+  viewerId: string;
   getInitials(value: string): string;
   moderationPending: boolean;
   onRemoveMember(memberId: string): Promise<void>;
   onBanMember(memberId: string): Promise<void>;
 };
 
-export function DesktopRoomMembers({ room, getInitials, moderationPending, onRemoveMember, onBanMember }: DesktopRoomMembersProps) {
+export function DesktopRoomMembers({ room, viewerId, getInitials, moderationPending, onRemoveMember, onBanMember }: DesktopRoomMembersProps) {
   const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
   const [confirmingBanId, setConfirmingBanId] = useState<string | null>(null);
 
@@ -42,7 +44,7 @@ export function DesktopRoomMembers({ room, getInitials, moderationPending, onRem
             const isPending = pendingMemberId === member.userId;
             return (
               <li key={member.userId} className="member-row" aria-busy={isPending || undefined}>
-                <span className="avatar" aria-hidden="true">{getInitials(member.displayName)}</span>
+                <DesktopProfileAvatar viewerId={viewerId} targetId={member.userId} initials={getInitials(member.displayName)} className="avatar" />
                 <span className="member-copy"><strong>{member.displayName}</strong><small>@{member.username}</small></span>
                 <span className={`role-badge${member.role === 'owner' ? ' role-owner' : ''}`}>{member.role === 'owner' ? 'Owner' : 'Member'}</span>
                 {canRemove && (

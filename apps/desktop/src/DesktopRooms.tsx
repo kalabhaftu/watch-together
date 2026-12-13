@@ -129,6 +129,7 @@ export function DesktopRooms({
 
             <DesktopRoomMembers
               room={selectedRoom}
+              viewerId={userId}
               getInitials={getInitials}
               moderationPending={action === 'remove-room-member' || action === 'ban-room-member'}
               onRemoveMember={onRemoveRoomMember}

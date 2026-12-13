@@ -7,6 +7,7 @@ import {
   DesktopRoomMessageReplyContext,
 } from './DesktopRoomMessageReply';
 import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 type MessageActions = ReturnType<typeof useDesktopRoomMessageMutations>;
 
@@ -27,7 +28,7 @@ export function DesktopRoomMessage({
 }) {
   return (
     <div className="chat-message" data-reaction-message-id={message.deletedAt ? undefined : message.id}>
-      <span className="chat-avatar" aria-hidden="true">{message.sender.displayName.slice(0, 1).toUpperCase()}</span>
+      <DesktopProfileAvatar viewerId={accountId} targetId={message.sender.userId} initials={message.sender.displayName.slice(0, 1).toUpperCase()} className="chat-avatar" />
       <div className="chat-message-content">
         <div className="chat-message-meta">
           <strong>{message.sender.displayName}</strong>
