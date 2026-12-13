@@ -21,6 +21,7 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
   return (
     <div className="desktop-messages">
       <DesktopMessageSidebar
+        accountId={accountId}
         friends={messages.friends}
         conversations={messages.conversations}
         blocks={messages.blocks}

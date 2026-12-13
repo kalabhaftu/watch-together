@@ -4,8 +4,10 @@ import type { BlockedAccount } from './desktop-social-contracts';
 import type { DirectMessageSummary } from '../../../packages/contracts/direct-messages';
 import type { DirectMessageFriend } from './desktop-direct-message-contracts';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 type DesktopMessageSidebarProps = {
+  accountId: string;
   friends: DirectMessageFriend[];
   conversations: DirectMessageSummary[];
   blocks: BlockedAccount[];
@@ -25,6 +27,7 @@ type DesktopMessageSidebarProps = {
 };
 
 export function DesktopMessageSidebar({
+  accountId,
   friends,
   conversations,
   blocks,
@@ -81,7 +84,9 @@ export function DesktopMessageSidebar({
                   aria-current={selectedId === conversation.id ? 'page' : undefined}
                   onClick={() => onSelectConversation(conversation.id)}
                 >
-                  <span className="avatar" aria-hidden="true">{conversation.peer.isDeleted ? 'D' : conversation.peer.displayName.slice(0, 1).toUpperCase()}</span>
+                  {conversation.peer.isDeleted
+                    ? <span className="avatar" aria-hidden="true">D</span>
+                    : <DesktopProfileAvatar viewerId={accountId} targetId={conversation.peer.id} initials={conversation.peer.displayName.slice(0, 1).toUpperCase()} className="avatar" />}
                   <span className="desktop-conversation-copy">
                     <strong>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</strong>
                     {conversation.peer.isDeleted ? <span>Read-only conversation</span> : <span>@{conversation.peer.username}</span>}
@@ -107,6 +112,7 @@ export function DesktopMessageSidebar({
         <div className="desktop-message-empty"><p>No conversations yet.</p><span>Choose a friend above to start one.</span></div>
       )}
       <DesktopBlockedAccounts
+        viewerId={accountId}
         accounts={blocks}
         actionId={blockActionId}
         onUnblock={onUnblock}
