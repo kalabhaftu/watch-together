@@ -1,10 +1,16 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadNotifications, NotificationRequestError } from './notifications-client';
 
-export function NotificationNavLink() {
+export function NotificationNavLink({ className = 'notification-nav-link', current = false, onNavigate, children }: {
+  className?: string;
+  current?: boolean;
+  onNavigate?(): void;
+  children?: ReactNode;
+}) {
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const mountedRef = useRef(false);
 
@@ -50,11 +56,13 @@ export function NotificationNavLink() {
 
   return (
     <Link
-      className="notification-nav-link"
+      className={className}
       href="/notifications"
       aria-label={unreadCount !== null && unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+      aria-current={current ? 'page' : undefined}
+      onClick={onNavigate}
     >
-      Notifications
+      {children ?? 'Notifications'}
       {unreadCount !== null && unreadCount > 0 ? <span className="notification-nav-count">{unreadCount > 99 ? '99+' : unreadCount}</span> : null}
     </Link>
   );

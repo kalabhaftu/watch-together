@@ -11,11 +11,7 @@
 }
 
 @media (max-width: 560px) {
-  .topbar { min-height: 72px; flex-wrap: wrap; gap: 10px; padding: 12px 0; }
   .shell { padding: 0 20px; }
-  .account-nav, .app-nav { gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-  .account-nav .account-create-link { min-height: 36px; padding: 0 10px; }
-  .account-nav a, .app-nav a { font-size: 10px; }
   .home-grid { gap: 40px; padding: 64px 0; }
   h1 { margin-top: 24px; font-size: clamp(48px, 13vw, 66px); }
   .intro { font-size: 15px; }

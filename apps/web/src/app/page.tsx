@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Refresh01Icon } from '@hugeicons/core-free-icons';
 import { HomeOnlineFriendsPreview } from './friends/home-online-friends-preview';
-import { NotificationNavLink } from './notifications/notification-nav-link';
 import { HomeRecentHistory } from './watch-history/home-recent-history';
+import { WebAppShell } from './web-app-shell';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 type DatabaseStatus = 'checking' | 'ready' | 'unavailable' | 'unknown';
@@ -83,41 +83,23 @@ export default function HomePage() {
         : 'Checking whether the API can reach its database.';
 
   return (
-    <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Watch home">
-          <img src="/mark.svg" width="36" height="36" alt="" />
-          <span>watch</span>
-        </a>
-        <nav className="account-nav" aria-label="Account actions">
-          <a href="/discover">Discover</a>
-          <a href="/rooms">Rooms</a>
-          <a href="/watchlist">Watchlist</a>
-          <a href="/media-library">Media library</a>
-          <a href="/watch-history">History</a>
-          <a href="/friends">Friends</a>
-          <a href="/messages">Messages</a>
-          <NotificationNavLink />
-          <a href="/login">Sign in</a>
-          <a className="account-create-link" href="/register">Create account</a>
-        </nav>
-      </header>
-
-      <div className="home-grid">
-        <section className="hero" aria-labelledby="hero-title">
-          <p className="eyebrow"><span className="eyebrow-line" />A place for movie night</p>
-          <h1 id="hero-title">Good stories<br />bring us <span>together.</span></h1>
-          <p className="intro">
-            We’re building a private place to share a screen and spend time together, even when the connection is not perfect.
-          </p>
-          <p className="build-note">
-            Source now includes private rooms, plain-text chat, shared playback, friends, and room presence. Database-backed behavior is still being verified.
-          </p>
-          <div className="platform-note" aria-label="Development order">
-            <span className="platform-current">Web first</span>
-            <span className="platform-separator" aria-hidden="true" />
-            <span>Desktop and Android follow</span>
-          </div>
+    <WebAppShell variant="home">
+      <main className="shell">
+        <div className="home-grid">
+          <section className="hero" aria-labelledby="hero-title">
+            <p className="eyebrow"><span className="eyebrow-line" />A place for movie night</p>
+            <h1 id="hero-title">Good stories<br />bring us <span>together.</span></h1>
+            <p className="intro">
+              We’re building a private place to share a screen and spend time together, even when the connection is not perfect.
+            </p>
+            <p className="build-note">
+              Source now includes private rooms, plain-text chat, shared playback, friends, and room presence. Database-backed behavior is still being verified.
+            </p>
+            <div className="platform-note" aria-label="Development order">
+              <span className="platform-current">Web first</span>
+              <span className="platform-separator" aria-hidden="true" />
+              <span>Desktop and Android follow</span>
+           </div>
         </section>
 
         <section className="status-card" aria-labelledby="status-title">
@@ -161,7 +143,7 @@ export default function HomePage() {
             </button>
           </div>
         </section>
-      </div>
+        </div>
 
       <HomeRecentHistory />
       <HomeOnlineFriendsPreview />
@@ -170,6 +152,7 @@ export default function HomePage() {
         <span>Watch together, at your own pace.</span>
         <span>Made for closer hangouts and slower connections.</span>
       </footer>
-    </main>
+      </main>
+    </WebAppShell>
   );
 }

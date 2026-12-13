@@ -5,58 +5,6 @@
   padding: 0 clamp(20px, 6vw, 88px);
 }
 
-.topbar {
-  display: flex;
-  min-height: 84px;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--watch-color-border);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--watch-color-text-primary);
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.06em;
-  text-decoration: none;
-}
-
-.brand img { display: block; }
-
-.account-nav {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.app-nav { display: flex; align-items: center; gap: 18px; }
-.app-nav a { color: var(--watch-color-text-secondary); font-size: 12px; text-decoration: none; }
-.app-nav a:hover { color: var(--watch-color-text-primary); }
-
-.account-nav a, .auth-home-link {
-  color: var(--watch-color-text-secondary);
-  font-size: 12px;
-  text-decoration: none;
-}
-
-.account-nav a:hover, .auth-home-link:hover { color: var(--watch-color-text-primary); }
-
-.account-nav .account-create-link {
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  padding: 0 13px;
-  border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
-  background: var(--watch-color-elevated);
-  color: var(--watch-color-text-primary);
-}
-
-.account-create-link:hover { background: var(--watch-color-hover); }
-
 .release-label {
   display: inline-flex;
   align-items: center;

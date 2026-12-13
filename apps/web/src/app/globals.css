@@ -2,6 +2,7 @@
 @import "tailwindcss";
 
 @import "./styles/foundation.css";
+@import "./styles/navigation.css";
 @import "./styles/shell-home.css";
 @import "./styles/auth-account.css";
 @import "./styles/account-sessions.css";
