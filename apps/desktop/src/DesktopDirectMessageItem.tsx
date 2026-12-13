@@ -3,6 +3,7 @@ import type { useDesktopDirectMessageMutations } from './useDesktopDirectMessage
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
 import { DesktopDirectMessageActions } from './DesktopDirectMessageActions';
 import { DesktopDirectMessageReplyPreview } from './DesktopDirectMessageReplyPreview';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 type Mutations = ReturnType<typeof useDesktopDirectMessageMutations>;
 
@@ -33,6 +34,12 @@ export function DesktopDirectMessageItem({
   return (
     <article className={`desktop-dm-message${fromPeer ? '' : ' is-mine'}`}>
       <div className="desktop-dm-message-meta">
+        <DesktopProfileAvatar
+          viewerId={accountId}
+          targetId={message.sender.userId}
+          initials={isMine ? 'Y' : Array.from(message.sender.displayName.trim())[0]?.toUpperCase() ?? 'W'}
+          className="desktop-dm-message-avatar"
+        />
         <strong>{isMine ? 'You' : message.sender.displayName}</strong>
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
       </div>
