@@ -122,7 +122,7 @@ export function DesktopRooms({
         <div className="room-grid">
           <div className="room-main-column">
             <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} playbackSettings={playbackSettings} />
-            <DesktopRoomVoice key={`voice-${selectedRoom.id}`} roomId={selectedRoom.id} />
+            <DesktopRoomVoice key={`voice-${selectedRoom.id}`} roomId={selectedRoom.id} accountId={userId} />
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
             <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} ownerId={selectedRoom.ownerId} />
             <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />

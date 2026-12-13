@@ -1,5 +1,6 @@
 import { DesktopRoomRemoteAudio } from './DesktopRoomRemoteAudio';
 import { useDesktopRoomAudio } from './useDesktopRoomAudio';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 function stateLabel(state: ReturnType<typeof useDesktopRoomAudio>['state']): string {
   if (state === 'joining') return 'Connecting to room voice…';
@@ -10,7 +11,7 @@ function stateLabel(state: ReturnType<typeof useDesktopRoomAudio>['state']): str
   return 'Not connected';
 }
 
-export function DesktopRoomVoice({ roomId }: { roomId: string }) {
+export function DesktopRoomVoice({ roomId, accountId }: { roomId: string; accountId: string }) {
   const voice = useDesktopRoomAudio(roomId);
   const canControlMicrophone = voice.state === 'connected' || voice.state === 'reconnecting';
   const canJoin = voice.state === 'idle' || voice.state === 'disconnected' || voice.state === 'error';
@@ -53,7 +54,14 @@ export function DesktopRoomVoice({ roomId }: { roomId: string }) {
         <ul className="desktop-room-voice-participants" aria-label="Voice participants">
           <li>You <span>{voice.muted ? '· microphone muted' : '· microphone on'}</span></li>
           {voice.participants.map((participant) => (
-            <li key={participant.identity}>{participant.displayName}</li>
+            <li key={participant.identity} className="desktop-room-voice-participant">
+              <DesktopProfileAvatar
+                viewerId={accountId}
+                targetId={participant.identity}
+                initials={Array.from(participant.displayName)[0]?.toUpperCase() ?? 'W'}
+              />
+              {participant.displayName}
+            </li>
           ))}
         </ul>
       ) : null}
