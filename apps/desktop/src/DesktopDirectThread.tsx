@@ -8,6 +8,7 @@ import type { useDesktopDirectMessageMutations } from './useDesktopDirectMessage
 import { DesktopDirectMessageSearch } from './DesktopDirectMessageSearch';
 import type { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
 import { DesktopDirectMessageReplyContext } from './DesktopDirectMessageReplyPreview';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -95,6 +96,11 @@ export function DesktopDirectThread({
       {conversation ? (
         <>
           <header className="desktop-direct-thread-heading">
+            <DesktopProfileAvatar
+              viewerId={accountId}
+              targetId={conversation.peer.id}
+              initials={Array.from(conversation.peer.displayName.trim())[0]?.toUpperCase() ?? 'W'}
+            />
             <div>
               <h2>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</h2>
               {conversation.peer.isDeleted
