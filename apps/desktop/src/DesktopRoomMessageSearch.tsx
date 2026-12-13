@@ -4,15 +4,17 @@ import {
 } from '../../../packages/contracts/room-message-search';
 import type { RoomMessage } from '../../../packages/contracts/room-messages';
 import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import type { useDesktopRoomMessageSearch } from './useDesktopRoomMessageSearch';
 import './styles/room-message-search.css';
 
 type SearchState = ReturnType<typeof useDesktopRoomMessageSearch>;
 
-function RoomMessageSearchResult({ message }: { message: RoomMessage }) {
+function RoomMessageSearchResult({ message, accountId }: { message: RoomMessage; accountId: string }) {
   return (
     <li className="desktop-room-search-result">
       <div className="desktop-room-search-result-meta">
+        <DesktopProfileAvatar viewerId={accountId} targetId={message.sender.userId} initials={Array.from(message.sender.displayName.trim())[0]?.toUpperCase() ?? 'W'} />
         <strong>{message.sender.displayName}</strong>
         <span>@{message.sender.username}</span>
         <time dateTime={message.createdAt}>{formatDesktopRoomChatTime(message.createdAt)}</time>
@@ -23,9 +25,10 @@ function RoomMessageSearchResult({ message }: { message: RoomMessage }) {
   );
 }
 
-export function DesktopRoomMessageSearch({ search, roomId }: {
+export function DesktopRoomMessageSearch({ search, roomId, accountId }: {
   search: SearchState;
   roomId: string;
+  accountId: string;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = `desktop-room-message-search-${roomId}`;
@@ -92,7 +95,7 @@ export function DesktopRoomMessageSearch({ search, roomId }: {
                 {search.loadingOlder ? 'Loading older results…' : `Showing ${search.messages.length} result${search.messages.length === 1 ? '' : 's'} for “${search.query}”.`}
               </p>
               <ol className="desktop-room-search-results" aria-label="Room message search results" aria-busy={search.searching || search.loadingOlder}>
-                {search.messages.map((message) => <RoomMessageSearchResult key={message.id} message={message} />)}
+                {search.messages.map((message) => <RoomMessageSearchResult key={message.id} message={message} accountId={accountId} />)}
               </ol>
               {search.nextCursor ? (
                 <button className="secondary-button" type="button" onClick={search.loadOlder} disabled={search.disabled || search.searching || search.loadingOlder}>

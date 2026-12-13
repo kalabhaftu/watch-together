@@ -1,5 +1,6 @@
 import type { RoomMessage } from '../../../packages/contracts/room-messages';
 import type { useDesktopRoomMessagePins } from './useDesktopRoomMessagePins';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import './styles/room-message-pins.css';
 
 type PinsState = ReturnType<typeof useDesktopRoomMessagePins>;
@@ -11,7 +12,7 @@ function formatPinnedAt(value: string): string {
     : 'Unknown time';
 }
 
-export function DesktopRoomMessagePinsPanel({ state, isOwner }: { state: PinsState; isOwner: boolean }) {
+export function DesktopRoomMessagePinsPanel({ state, isOwner, accountId }: { state: PinsState; isOwner: boolean; accountId: string }) {
   return (
     <section className="desktop-room-pins" aria-labelledby="desktop-room-pins-title" aria-busy={state.loading}>
       <div className="desktop-room-pins-heading">
@@ -41,6 +42,7 @@ export function DesktopRoomMessagePinsPanel({ state, isOwner }: { state: PinsSta
           {state.pins.map(({ message, pinnedAt }) => (
             <li key={message.id}>
               <div className="desktop-room-pins-meta">
+                <DesktopProfileAvatar viewerId={accountId} targetId={message.sender.userId} initials={Array.from(message.sender.displayName.trim())[0]?.toUpperCase() ?? 'W'} />
                 <strong>{message.sender.displayName}</strong>
                 <time dateTime={pinnedAt}>{formatPinnedAt(pinnedAt)}</time>
               </div>

@@ -124,7 +124,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
       </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
-      <DesktopRoomMessagePinsPanel state={pins} isOwner={isOwner} />
+      <DesktopRoomMessagePinsPanel state={pins} isOwner={isOwner} accountId={accountId} />
       <DesktopRoomPendingMessages
         items={chat.items}
         sendingIds={chat.sendingIds}
@@ -133,7 +133,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         onRetry={chat.retry}
         onRemove={chat.remove}
       />
-      <DesktopRoomMessageSearch search={search} roomId={roomId} />
+      <DesktopRoomMessageSearch search={search} roomId={roomId} accountId={accountId} />
       <div className="chat-history-toolbar">
         {canLoadEarlier ? (
           <button className="text-button" type="button" onClick={() => void loadEarlier()} disabled={loadingEarlier || hasInFlightRequest}>

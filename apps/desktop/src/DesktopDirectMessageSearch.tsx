@@ -4,16 +4,18 @@ import {
 } from '../../../packages/contracts/direct-message-search';
 import type { DirectMessage } from '../../../packages/contracts/direct-messages';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import type { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
 import './styles/direct-message-search.css';
 
 type SearchState = ReturnType<typeof useDesktopDirectMessageSearch>;
 
-function DirectMessageSearchResult({ message, peerId }: { message: DirectMessage; peerId: string }) {
+function DirectMessageSearchResult({ message, peerId, accountId }: { message: DirectMessage; peerId: string; accountId: string }) {
   const fromPeer = message.sender.userId.toLowerCase() === peerId.toLowerCase();
   return (
     <li className="desktop-dm-search-result">
       <div className="desktop-dm-search-result-meta">
+        <DesktopProfileAvatar viewerId={accountId} targetId={message.sender.userId} initials={Array.from(message.sender.displayName.trim())[0]?.toUpperCase() ?? 'W'} />
         <strong>{fromPeer ? message.sender.displayName : 'You'}</strong>
         {fromPeer ? <span>@{message.sender.username}</span> : null}
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
@@ -24,9 +26,10 @@ function DirectMessageSearchResult({ message, peerId }: { message: DirectMessage
   );
 }
 
-export function DesktopDirectMessageSearch({ search, peerId }: {
+export function DesktopDirectMessageSearch({ search, peerId, accountId }: {
   search: SearchState;
   peerId: string;
+  accountId: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -90,7 +93,7 @@ export function DesktopDirectMessageSearch({ search, peerId }: {
               </p>
               <ol className="desktop-dm-search-results" aria-label="Direct message search results" aria-busy={search.searching || search.loadingOlder}>
                 {search.messages.map((message) => (
-                  <DirectMessageSearchResult key={message.id} message={message} peerId={peerId} />
+                  <DirectMessageSearchResult key={message.id} message={message} peerId={peerId} accountId={accountId} />
                 ))}
               </ol>
               {search.nextCursor ? (
