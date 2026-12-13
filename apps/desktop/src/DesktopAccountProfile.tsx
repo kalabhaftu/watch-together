@@ -1,6 +1,7 @@
 import type { FormEventHandler } from 'react';
 import type { DesktopUser } from './desktop-contracts';
 import { DesktopProfilePhotoSettings } from './DesktopProfilePhotoSettings';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 type DesktopAccountProfileProps = {
   user: DesktopUser;
@@ -32,7 +33,7 @@ export function DesktopAccountProfile({
   return (
     <>
       <div className="profile-identity">
-        <span className="avatar avatar-large" aria-hidden="true">{initials}</span>
+        <DesktopProfileAvatar viewerId={user.id} targetId={user.id} initials={initials} className="avatar avatar-large" />
         <div><h2>{user.profile.displayName}</h2><p>@{user.profile.username}</p></div>
       </div>
       <DesktopProfilePhotoSettings

@@ -4,13 +4,15 @@ export function DesktopProfileAvatar({
   viewerId,
   targetId,
   initials,
+  className = 'desktop-friend-avatar',
 }: {
   viewerId: string;
   targetId: string;
   initials: string;
+  className?: string;
 }) {
   const photoUrl = useDesktopProfileAvatar(viewerId, targetId);
   return photoUrl
-    ? <img className="desktop-friend-avatar desktop-profile-avatar-photo" src={photoUrl} alt="" />
-    : <span className="desktop-friend-avatar" aria-hidden="true">{initials}</span>;
+    ? <img className={`${className} desktop-profile-avatar-photo`} src={photoUrl} alt="" />
+    : <span className={className} aria-hidden="true">{initials}</span>;
 }

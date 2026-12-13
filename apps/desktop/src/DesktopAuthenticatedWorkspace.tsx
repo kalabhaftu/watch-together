@@ -12,6 +12,7 @@ import { DesktopMediaLibrary } from './DesktopMediaLibrary';
 import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
+import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
 export type { DesktopMainView } from './desktop-contracts';
 
@@ -114,7 +115,7 @@ export function DesktopAuthenticatedWorkspace({
         )}
 
         <div className="sidebar-account">
-          <span className="avatar" aria-hidden="true">{getInitials(user.profile.displayName)}</span>
+          <DesktopProfileAvatar viewerId={user.id} targetId={user.id} initials={getInitials(user.profile.displayName)} className="avatar" />
           <span className="sidebar-account-copy"><strong>{user.profile.displayName}</strong><small>@{user.profile.username}</small></span>
           <button className="icon-button signout-button" type="button" onClick={onSignOut} disabled={action === 'logout'} aria-label="Sign out" title="Sign out">↗</button>
         </div>
