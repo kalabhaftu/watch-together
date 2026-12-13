@@ -1,5 +1,7 @@
 # Issues
 
+Current schema baseline: migrations 0000–0044 are applied in isolated `watch_verify_20261213`. The existing `watch` database was left unchanged and has no Drizzle journal; migration references in older issue records apply to that database. Feature-specific runtime verification remains open.
+
 | ID | Severity | Platform | Description and reproduction | Expected / actual | Cause / resolution | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | PROFILE-PHOTO-001 | Medium | Web / API / PostgreSQL / storage / privacy | Upload, replace, remove, or view a profile photo during a block change, account deletion, database outage, or filesystem interruption | API source restricts mutations to active accounts, filters both block directions, returns private no-store PNG bytes, and clears photo rows during account tombstoning / browser, PostgreSQL, and persistent-volume behavior are unverified | Apply migration 0042; verify authenticated ownership, selected-file normalization, 404 behavior for absent/deleted/blocked targets, no-cache behavior, replacement/removal races, and both active-owner and tombstoned-owner orphan cleanup | Web/API source implemented; migration, browser, PostgreSQL, filesystem, and block-change verification pending (ADR 0056) |

@@ -1,5 +1,7 @@
 # Blockers
 
+The verification database has migrations 0000–0044 applied. Migration references below describe the untouched legacy `watch` database, which has no Drizzle migration journal; do not interpret them as missing from `watch_verify_20261213`.
+
 - **Profile-photo runtime verification:** Migration 0042 is generated but unapplied. Verify authenticated upload/read/remove, both block directions, PNG behavior in supported browsers, tombstone cleanup, and orphan reconciliation on a persistent `MEDIA_STORAGE_PATH` volume before treating photos as runtime-ready (ADR 0056).
 - **Local infrastructure verification:** Docker Desktop and cached PostgreSQL/Redis images are available. PostgreSQL 17.12 is running; migrations 0000–0044 were applied to the isolated `watch_verify_20261213` database, and API readiness returned `ok`. The existing `watch` database has no migration journal and was not changed. Compose Redis could not bind 127.0.0.1:6379 because Windows reports the port as unavailable; Redis and full Compose behavior remain unverified.
 - **Android verification:** Flutter and Dart are not on PATH. Install Flutter stable and configure the Android SDK before the Android milestone. The SDK and native device/emulator setup remain unverified.
