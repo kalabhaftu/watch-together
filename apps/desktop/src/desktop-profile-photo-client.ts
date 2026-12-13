@@ -4,7 +4,7 @@ import {
   PROFILE_PHOTO_CONTENT_TYPE,
   readProfilePhotoActionResponse,
 } from '../../../packages/contracts/profile-photos';
-import { notifyDesktopProfilePhotoChanged } from './desktop-profile-photo-events';
+import { notifyDesktopProfilePhotoAccessChanged } from './desktop-profile-photo-events';
 
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
@@ -80,7 +80,7 @@ export async function saveDesktopProfilePhoto(accountId: string, image: Blob): P
       image: Array.from(bytes),
     });
     readActionResponse(response, 'saved');
-    notifyDesktopProfilePhotoChanged(accountId);
+    notifyDesktopProfilePhotoAccessChanged(accountId);
     return bytes;
   } catch (error) {
     if (error instanceof DesktopProfilePhotoError) throw error;
@@ -96,7 +96,7 @@ export async function removeDesktopProfilePhoto(accountId: string): Promise<void
   try {
     const response = await invoke<unknown>('desktop_remove_profile_photo', { accountId });
     readActionResponse(response, 'removed');
-    notifyDesktopProfilePhotoChanged(accountId);
+    notifyDesktopProfilePhotoAccessChanged(accountId);
   } catch (error) {
     if (error instanceof DesktopProfilePhotoError) throw error;
     const status = requestStatus(error);

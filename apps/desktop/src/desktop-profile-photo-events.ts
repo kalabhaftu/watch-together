@@ -1,9 +1,9 @@
-export const DESKTOP_PROFILE_PHOTO_CHANGED_EVENT = 'watch:desktop-profile-photo-changed';
+export const DESKTOP_PROFILE_PHOTO_ACCESS_CHANGED_EVENT = 'watch:desktop-profile-photo-access-changed';
 
 type ProfilePhotoChangedDetail = { userId?: unknown };
 
-export function notifyDesktopProfilePhotoChanged(userId: string): void {
-  window.dispatchEvent(new CustomEvent<ProfilePhotoChangedDetail>(DESKTOP_PROFILE_PHOTO_CHANGED_EVENT, {
+export function notifyDesktopProfilePhotoAccessChanged(userId: string): void {
+  window.dispatchEvent(new CustomEvent<ProfilePhotoChangedDetail>(DESKTOP_PROFILE_PHOTO_ACCESS_CHANGED_EVENT, {
     detail: { userId: userId.toLowerCase() },
   }));
 }

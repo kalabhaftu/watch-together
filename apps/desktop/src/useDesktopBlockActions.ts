@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useState } from 'react';
 import type { BlockedAccount } from './desktop-social-contracts';
+import { notifyDesktopProfilePhotoAccessChanged } from './desktop-profile-photo-events';
 
 type BlockableAccount = { id: string; username: string };
 
@@ -29,6 +30,7 @@ export function useDesktopBlockActions({
     setBlockFeedback('');
     try {
       const result = await invoke<{ block: BlockedAccount }>('desktop_create_block', { userId: account.id });
+      notifyDesktopProfilePhotoAccessChanged(account.id);
       onBlockCreated(account, result.block);
       setBlockFeedback(`Blocked @${account.username}. The friendship and pending requests were removed; shared rooms remain unchanged.`);
       await onRefreshWorkspace();
@@ -45,6 +47,7 @@ export function useDesktopBlockActions({
     setBlockFeedback('');
     try {
       await invoke<{ removed: true }>('desktop_remove_block', { userId: account.userId });
+      notifyDesktopProfilePhotoAccessChanged(account.userId);
       onBlockRemoved(account.userId);
       setBlockFeedback(`Unblocked @${account.username}. Friendship and requests were not restored.`);
       await onRefreshWorkspace();

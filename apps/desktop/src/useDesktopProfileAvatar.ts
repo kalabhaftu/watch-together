@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefCallback } from 'react';
 import { getDesktopProfilePhoto } from './desktop-profile-photo-client';
 import {
-  DESKTOP_PROFILE_PHOTO_CHANGED_EVENT,
+  DESKTOP_PROFILE_PHOTO_ACCESS_CHANGED_EVENT,
   readDesktopProfilePhotoChangedUserId,
 } from './desktop-profile-photo-events';
 
@@ -40,10 +40,10 @@ export function useDesktopProfileAvatar(viewerId: string, targetId: string): [st
         setRevision((value) => value + 1);
       }
     };
-    window.addEventListener(DESKTOP_PROFILE_PHOTO_CHANGED_EVENT, onPhotoChanged);
+    window.addEventListener(DESKTOP_PROFILE_PHOTO_ACCESS_CHANGED_EVENT, onPhotoChanged);
     document.addEventListener('visibilitychange', refreshIfVisible);
     return () => {
-      window.removeEventListener(DESKTOP_PROFILE_PHOTO_CHANGED_EVENT, onPhotoChanged);
+      window.removeEventListener(DESKTOP_PROFILE_PHOTO_ACCESS_CHANGED_EVENT, onPhotoChanged);
       document.removeEventListener('visibilitychange', refreshIfVisible);
     };
   }, [targetId, visible]);
