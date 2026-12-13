@@ -15,7 +15,7 @@ export default async function AccountDeletedPage({
     <AuthFrame
       eyebrow="Account deleted"
       title="You’re signed out."
-      description="Your account and private data were removed. Shared conversations and room history remain under an anonymous Deleted account identity."
+      description="Your profile was anonymized and private account data was removed. Shared conversations and room history remain under a Deleted account identity."
     >
       <div className="auth-result">
         <h2>Account deletion complete</h2>
