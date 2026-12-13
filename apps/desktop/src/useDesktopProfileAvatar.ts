@@ -1,5 +1,9 @@
 import { useEffect, useState, type RefCallback } from 'react';
 import { getDesktopProfilePhoto } from './desktop-profile-photo-client';
+import {
+  DESKTOP_PROFILE_PHOTO_CHANGED_EVENT,
+  readDesktopProfilePhotoChangedUserId,
+} from './desktop-profile-photo-events';
 
 type AvatarPhoto = { viewerId: string; targetId: string; url: string };
 
@@ -7,6 +11,7 @@ export function useDesktopProfileAvatar(viewerId: string, targetId: string): [st
   const [photo, setPhoto] = useState<AvatarPhoto | null>(null);
   const [element, setElement] = useState<HTMLSpanElement | null>(null);
   const [visible, setVisible] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     setVisible(false);
@@ -24,6 +29,24 @@ export function useDesktopProfileAvatar(viewerId: string, targetId: string): [st
     observer.observe(element);
     return () => observer.disconnect();
   }, [element]);
+
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (visible && document.visibilityState === 'visible') setRevision((value) => value + 1);
+    };
+    const onPhotoChanged = (event: Event) => {
+      const changedUserId = readDesktopProfilePhotoChangedUserId(event);
+      if (visible && (changedUserId === null || changedUserId === targetId.toLowerCase())) {
+        setRevision((value) => value + 1);
+      }
+    };
+    window.addEventListener(DESKTOP_PROFILE_PHOTO_CHANGED_EVENT, onPhotoChanged);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => {
+      window.removeEventListener(DESKTOP_PROFILE_PHOTO_CHANGED_EVENT, onPhotoChanged);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
+  }, [targetId, visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -46,7 +69,7 @@ export function useDesktopProfileAvatar(viewerId: string, targetId: string): [st
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [viewerId, targetId, visible]);
+  }, [viewerId, targetId, visible, revision]);
 
   return [photo?.viewerId === viewerId && photo.targetId === targetId ? photo.url : null, setElement];
 }
