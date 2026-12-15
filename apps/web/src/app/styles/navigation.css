@@ -134,6 +134,9 @@
     transition: transform var(--watch-motion-normal) ease, visibility var(--watch-motion-normal) ease;
   }
 
+  :dir(rtl) .watch-sidebar,
+  :dir(rtl) .watch-sidebar.is-collapsed { transform: translateX(105%); }
+
   .watch-sidebar.is-mobile-open { transform: translateX(0); visibility: visible; }
   .watch-sidebar.is-collapsed .watch-sidebar-brand { display: inline-flex; }
   .watch-sidebar.is-collapsed .watch-nav-section-title,
