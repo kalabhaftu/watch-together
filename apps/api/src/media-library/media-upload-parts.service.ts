@@ -90,12 +90,21 @@ export class MediaUploadPartsService {
         if (!user || user.deletedAt) throw new NotFoundException('Account not found.');
 
         const [current] = await tx
-          .select({ id: mediaUploadSessions.id, expiresAt: mediaUploadSessions.expiresAt })
+          .select({
+            id: mediaUploadSessions.id,
+            expiresAt: mediaUploadSessions.expiresAt,
+            completionState: mediaUploadSessions.completionState,
+            completionError: mediaUploadSessions.completionError,
+          })
           .from(mediaUploadSessions)
           .where(and(eq(mediaUploadSessions.id, uploadId), eq(mediaUploadSessions.ownerId, userId)))
           .for('update')
           .limit(1);
         if (!current || current.expiresAt <= new Date()) throw new NotFoundException('Upload session not found.');
+        if (current.completionState === 'processing' ||
+          (current.completionState === 'failed' && current.completionError === 'invalid_container')) {
+          throw new ConflictException('This upload cannot accept more parts.');
+        }
 
         const [existing] = await tx
           .select({ sizeBytes: mediaUploadParts.sizeBytes, sha256: mediaUploadParts.sha256 })
@@ -123,6 +132,9 @@ export class MediaUploadPartsService {
           sha256: staged.sha256,
         });
         await this.storage.finalizePart(userId, uploadId, partNumber, staged);
+        await tx.update(mediaUploadSessions)
+          .set({ completionState: 'uploading', completionError: null })
+          .where(eq(mediaUploadSessions.id, uploadId));
       });
       await this.storage.discardStagedPart(staged);
       return { partNumber, sizeBytes: staged.sizeBytes, sha256: staged.sha256 };

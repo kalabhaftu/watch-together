@@ -102,18 +102,23 @@ export function MediaLibraryPanel() {
       {library.progress ? (
         <div className={styles.uploadProgress} role="status" aria-live="polite">
           <div className={styles.quotaLabel}>
-            <strong>Uploading verified parts</strong>
-            <span>{formatMediaBytes(library.progress.uploadedBytes)} of {formatMediaBytes(library.progress.totalBytes)} · {progressPercent}% confirmed</span>
+            <strong>{library.progress.phase === 'processing' ? 'Finalizing upload on the server' : 'Uploading verified parts'}</strong>
+            <span>{library.progress.phase === 'processing'
+              ? 'All parts are saved. The server is checking and assembling the video; you can leave this page open or come back later.'
+              : `${formatMediaBytes(library.progress.uploadedBytes)} of ${formatMediaBytes(library.progress.totalBytes)} · ${progressPercent}% confirmed`}</span>
           </div>
-          <div className={styles.progressTrack} role="progressbar" aria-label="Verified upload progress" aria-valuemin={0} aria-valuemax={library.progress.totalBytes} aria-valuenow={library.progress.uploadedBytes}>
-            <span style={{ width: `${progressPercent}%` }} />
-          </div>
+          {library.progress.phase === 'uploading' ? (
+            <div className={styles.progressTrack} role="progressbar" aria-label="Verified upload progress" aria-valuemin={0} aria-valuemax={library.progress.totalBytes} aria-valuenow={library.progress.uploadedBytes}>
+              <span style={{ width: `${progressPercent}%` }} />
+            </div>
+          ) : null}
         </div>
       ) : null}
 
       <MediaUploadList
         uploads={library.uploads}
         activeUploadId={activeUploadId}
+        activePhase={library.progress?.phase ?? null}
         busyAction={library.busyAction}
         onResume={(upload) => openPicker(upload)}
         onCancel={(upload) => void library.cancelUpload(upload.id)}

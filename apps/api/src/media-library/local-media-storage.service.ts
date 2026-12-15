@@ -237,6 +237,19 @@ export class LocalMediaStorageService {
       .map((entry) => entry.name.toLowerCase());
   }
 
+  async listUploadDirectoryIds(ownerId: string): Promise<string[]> {
+    const uploadRoot = join(this.ownerPath(ownerId), 'uploads');
+    try {
+      const entries = await readdir(uploadRoot, { withFileTypes: true });
+      return entries
+        .filter((entry) => entry.isDirectory() && UUID_PATTERN.test(entry.name))
+        .map((entry) => entry.name.toLowerCase());
+    } catch (error) {
+      if (this.isMissing(error)) return [];
+      throw error;
+    }
+  }
+
   private async writeAll(handle: Awaited<ReturnType<typeof open>>, bytes: Buffer): Promise<void> {
     let offset = 0;
     while (offset < bytes.byteLength) {

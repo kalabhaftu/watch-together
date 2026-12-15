@@ -1,11 +1,10 @@
 import {
   readCreateMediaUploadInput,
   readCreateMediaUploadResponse,
+  type CreateMediaUploadResponse,
   readMediaActionResponse,
-  readMediaAssetResponse,
   readMediaLibraryResponse,
   readMediaUploadPartResponse,
-  readMediaUploadSessionResponse,
   readMediaUploadSessionsResponse,
   readSharedSubtitleInput,
   readSharedSubtitleTrackResponse,
@@ -84,12 +83,13 @@ export async function loadMediaUploads(): Promise<MediaUploadSession[]> {
   return result.uploads;
 }
 
-export async function loadMediaUpload(uploadId: string): Promise<MediaUploadSession> {
-  const result = readMediaUploadSessionResponse(await request('GET', `/uploads/${encodeURIComponent(uploadId)}`));
-  if (!result || result.upload.id !== uploadId.toLowerCase()) {
+export async function loadMediaUpload(uploadId: string): Promise<CreateMediaUploadResponse> {
+  const result = readCreateMediaUploadResponse(await request('GET', `/uploads/${encodeURIComponent(uploadId)}`));
+  if (!result || ('upload' in result && result.upload.id !== uploadId.toLowerCase()) ||
+    ('item' in result && result.item.id !== uploadId.toLowerCase())) {
     throw new MediaLibraryError('This upload could not be resumed.', 502);
   }
-  return result.upload;
+  return result;
 }
 
 export async function createMediaUpload(
@@ -138,11 +138,99 @@ export async function uploadMediaPart(
   }
 }
 
-export async function completeMediaUpload(uploadId: string, signal?: AbortSignal): Promise<MediaAsset> {
-  const result = readMediaAssetResponse(await request('POST', `/uploads/${encodeURIComponent(uploadId)}/complete`, undefined, signal));
+function abortIfNeeded(signal?: AbortSignal): void {
   if (signal?.aborted) throw new MediaLibraryError('Upload cancelled.', 0);
-  if (!result) throw new MediaLibraryError('The completed file could not be verified.', 502);
-  return result.item;
+}
+
+function waitForUploadPoll(delayMs: number, signal?: AbortSignal): Promise<void> {
+  abortIfNeeded(signal);
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, delayMs);
+    function onAbort() {
+      clearTimeout(timeout);
+      reject(new MediaLibraryError('Upload cancelled.', 0));
+    }
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function completionFailure(upload: MediaUploadSession): MediaLibraryError | null {
+  if (upload.completionState === 'processing') return null;
+  if (upload.completionError === 'invalid_container') {
+    return new MediaLibraryError('This file is not a supported video container. Cancel the upload to remove it.', 400);
+  }
+  if (upload.completionError === 'part_missing') {
+    return new MediaLibraryError('A file part was missing or corrupt during finalization. Select the same file again to resume that part.', 409);
+  }
+  if (upload.completionError === 'storage_error') {
+    return new MediaLibraryError('The server could not finish saving this file. Select the same file again to retry finalization.', 503);
+  }
+  return new MediaLibraryError('This upload is no longer being finalized. Select the same file again to resume.', 409);
+}
+
+export async function waitForMediaUpload(
+  uploadId: string,
+  signal?: AbortSignal,
+  onProcessing?: () => void,
+): Promise<MediaAsset> {
+  let delayMs = 1_000;
+  for (;;) {
+    abortIfNeeded(signal);
+    let payload: unknown;
+    try {
+      payload = await request('GET', `/uploads/${encodeURIComponent(uploadId)}`, undefined, signal);
+    } catch (cause) {
+      if (signal?.aborted) throw new MediaLibraryError('Upload cancelled.', 0);
+      if (!(cause instanceof MediaLibraryError) || (cause.status !== 0 && cause.status < 500)) throw cause;
+      await waitForUploadPoll(delayMs, signal);
+      delayMs = Math.min(15_000, delayMs * 2);
+      continue;
+    }
+    const result = readCreateMediaUploadResponse(payload);
+    if (!result) throw new MediaLibraryError('The upload service returned an unexpected status.', 502);
+    if ('item' in result) {
+      if (result.item.id !== uploadId.toLowerCase()) throw new MediaLibraryError('The completed file could not be verified.', 502);
+      return result.item;
+    }
+    if (result.upload.id !== uploadId.toLowerCase()) throw new MediaLibraryError('This upload could not be resumed.', 502);
+    if (result.upload.completionState !== 'processing') {
+      throw completionFailure(result.upload) ?? new MediaLibraryError('The upload is not being finalized.', 409);
+    }
+    onProcessing?.();
+    if (Date.now() >= Date.parse(result.upload.expiresAt)) {
+      throw new MediaLibraryError('The finalization session expired. Refresh the library and check whether the video was saved.', 410);
+    }
+    await waitForUploadPoll(delayMs, signal);
+    delayMs = Math.min(15_000, delayMs * 2);
+  }
+}
+
+export async function completeMediaUpload(
+  uploadId: string,
+  signal?: AbortSignal,
+  onProcessing?: () => void,
+): Promise<MediaAsset> {
+  abortIfNeeded(signal);
+  const result = readCreateMediaUploadResponse(await request(
+    'POST',
+    `/uploads/${encodeURIComponent(uploadId)}/complete`,
+    undefined,
+    signal,
+  ));
+  abortIfNeeded(signal);
+  if (!result) throw new MediaLibraryError('The upload service returned an unexpected completion response.', 502);
+  if ('item' in result) {
+    if (result.item.id !== uploadId.toLowerCase()) throw new MediaLibraryError('The completed file could not be verified.', 502);
+    return result.item;
+  }
+  if (result.upload.id !== uploadId.toLowerCase()) throw new MediaLibraryError('This upload could not be resumed.', 502);
+  const failure = completionFailure(result.upload);
+  if (failure) throw failure;
+  onProcessing?.();
+  return waitForMediaUpload(uploadId, signal, onProcessing);
 }
 
 export async function cancelMediaUpload(uploadId: string): Promise<void> {

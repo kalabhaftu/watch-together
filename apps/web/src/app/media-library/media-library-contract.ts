@@ -25,6 +25,8 @@ export type {
   CreateMediaUploadInput,
   CreateMediaUploadResponse,
   MediaAsset,
+  MediaUploadCompletionError,
+  MediaUploadCompletionState,
   MediaUploadPartResponse,
   MediaUploadSession,
 } from '../../../../../packages/contracts/media-library';

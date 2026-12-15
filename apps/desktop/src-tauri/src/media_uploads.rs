@@ -1,15 +1,20 @@
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::HashMap,
+    thread,
+    time::{Duration, Instant},
+};
 
 use reqwest::Method;
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{ipc::Channel, State};
 
-use crate::api_transport::{request_media_upload_part, MAX_RESPONSE_BYTES};
+use crate::api_transport::request_media_upload_part;
 use crate::media_library_response::{
-    read_media_asset_response, read_media_upload_session_response,
-    validate_create_media_upload_response, validate_media_asset_matches,
-    validate_media_part_response, validate_media_upload_input, MediaUploadPart, MediaUploadSession,
+    read_media_upload_status_response, validate_create_media_upload_response,
+    validate_media_asset_matches, validate_media_part_response, validate_media_upload_input,
+    MediaUploadCompletionError, MediaUploadCompletionState, MediaUploadPart, MediaUploadSession,
+    MediaUploadStatusResponse,
 };
 pub(crate) use crate::media_upload_file::MediaUploadDropState;
 use crate::media_upload_file::{
@@ -17,9 +22,11 @@ use crate::media_upload_file::{
     seek_to_media_part, sha256_hex,
 };
 use crate::validation::validate_room_id;
-use crate::{current_config, request_json, request_json_with_limits, ApiError, DesktopApiState};
+use crate::{current_config, request_json, ApiError, DesktopApiState};
 
-const MEDIA_COMPLETE_TIMEOUT: Duration = Duration::from_secs(120);
+const MEDIA_COMPLETION_MAX_WAIT: Duration = Duration::from_secs(24 * 60 * 60);
+const MEDIA_COMPLETION_POLL_START: Duration = Duration::from_secs(1);
+const MEDIA_COMPLETION_POLL_MAX: Duration = Duration::from_secs(5);
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,6 +36,7 @@ pub(super) struct UploadProgress {
     total_bytes: u64,
     part_number: u64,
     part_count: u64,
+    phase: &'static str,
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -123,7 +131,7 @@ pub(super) async fn desktop_get_media_upload(
         None,
     )
     .await?;
-    read_media_upload_session_response(&response, Some(&upload_id))?;
+    read_media_upload_status_response(&response, &upload_id)?;
     Ok(response)
 }
 
@@ -148,7 +156,7 @@ pub(super) async fn desktop_upload_media_file(
         None,
     )
     .await?;
-    let session = read_media_upload_session_response(&session_response, Some(&upload_id))?;
+    let status = read_media_upload_status_response(&session_response, &upload_id)?;
     let cached_preparation = drop_state.prepared_file(&path).ok();
     let prepared = match cached_preparation {
         Some(prepared) => prepared,
@@ -163,6 +171,18 @@ pub(super) async fn desktop_upload_media_file(
             .map_err(|_| ApiError::validation("The dropped video file could not be prepared."))??
         }
     };
+    let session = match status {
+        MediaUploadStatusResponse::Item(asset) => {
+            validate_media_asset_matches(
+                &asset,
+                &prepared.file_name,
+                prepared.file_size_bytes,
+                &prepared.sha256,
+            )?;
+            return Ok(session_response);
+        }
+        MediaUploadStatusResponse::Upload(session) => session,
+    };
     if prepared.account_id != authenticated_account_id
         || session.client_upload_id != prepared.client_upload_id
         || session.file_name != prepared.file_name
@@ -174,6 +194,27 @@ pub(super) async fn desktop_upload_media_file(
         return Err(ApiError::validation(
             "Choose the same video file that was used to start this upload.",
         ));
+    }
+
+    if session.completion_state == MediaUploadCompletionState::Failed
+        && session.completion_error == Some(MediaUploadCompletionError::InvalidContainer)
+    {
+        return Err(ApiError::validation(
+            "This upload is not a supported video container. Cancel it and choose another file.",
+        ));
+    }
+
+    if session.completion_state == MediaUploadCompletionState::Processing {
+        let _ = on_progress.send(UploadProgress {
+            upload_id: session.id.clone(),
+            uploaded_bytes: session.file_size_bytes,
+            total_bytes: session.file_size_bytes,
+            part_number: session.part_count,
+            part_count: session.part_count,
+            phase: "processing",
+        });
+        return wait_for_media_upload_completion(&config, &session, &prepared.sha256, &on_progress)
+            .await;
     }
 
     let completed_parts: HashMap<u64, &MediaUploadPart> = session
@@ -241,23 +282,39 @@ pub(super) async fn desktop_upload_media_file(
     }
     ensure_media_file_size(&media.file, media.file_size_bytes)?;
 
-    let complete_response = request_json_with_limits(
+    let complete_response = request_json(
         &config,
         Method::POST,
         &format!("media-library/uploads/{upload_id}/complete"),
         None,
-        MAX_RESPONSE_BYTES,
-        MEDIA_COMPLETE_TIMEOUT,
     )
     .await?;
-    let asset = read_media_asset_response(&complete_response)?;
-    validate_media_asset_matches(
-        &asset,
-        &session.file_name,
-        session.file_size_bytes,
-        &prepared.sha256,
-    )?;
-    Ok(complete_response)
+    match read_media_upload_status_response(&complete_response, &upload_id)? {
+        MediaUploadStatusResponse::Item(asset) => {
+            validate_media_asset_matches(
+                &asset,
+                &session.file_name,
+                session.file_size_bytes,
+                &prepared.sha256,
+            )?;
+            Ok(complete_response)
+        }
+        MediaUploadStatusResponse::Upload(status) => {
+            match status.completion_state {
+                MediaUploadCompletionState::Processing => {}
+                MediaUploadCompletionState::Uploading => {
+                    return Err(ApiError::validation(
+                        "A stored part was missing. Drop the same file again to resume completion.",
+                    ));
+                }
+                MediaUploadCompletionState::Failed => {
+                    return Err(completion_failure(status.completion_error));
+                }
+            }
+            wait_for_media_upload_completion(&config, &session, &prepared.sha256, &on_progress)
+                .await
+        }
+    }
 }
 
 fn send_progress(
@@ -272,7 +329,80 @@ fn send_progress(
         total_bytes: session.file_size_bytes,
         part_number,
         part_count: session.part_count,
+        phase: "uploading",
     });
+}
+
+async fn wait_for_media_upload_completion(
+    config: &crate::api_transport::ApiConfig,
+    session: &MediaUploadSession,
+    expected_sha256: &str,
+    on_progress: &Channel<UploadProgress>,
+) -> Result<Value, ApiError> {
+    let started = Instant::now();
+    let mut delay = MEDIA_COMPLETION_POLL_START;
+    loop {
+        if started.elapsed() >= MEDIA_COMPLETION_MAX_WAIT {
+            return Err(ApiError::validation(
+                "Video finalization is still pending. Drop the same file later to resume.",
+            ));
+        }
+        let response = request_json(
+            config,
+            Method::GET,
+            &format!("media-library/uploads/{}", session.id),
+            None,
+        )
+        .await?;
+        match read_media_upload_status_response(&response, &session.id)? {
+            MediaUploadStatusResponse::Item(asset) => {
+                validate_media_asset_matches(
+                    &asset,
+                    &session.file_name,
+                    session.file_size_bytes,
+                    expected_sha256,
+                )?;
+                return Ok(response);
+            }
+            MediaUploadStatusResponse::Upload(status) => match status.completion_state {
+                MediaUploadCompletionState::Processing => {
+                    let _ = on_progress.send(UploadProgress {
+                        upload_id: session.id.clone(),
+                        uploaded_bytes: session.file_size_bytes,
+                        total_bytes: session.file_size_bytes,
+                        part_number: session.part_count,
+                        part_count: session.part_count,
+                        phase: "processing",
+                    });
+                }
+                MediaUploadCompletionState::Uploading => {
+                    return Err(ApiError::validation(
+                        "The upload needs another part. Drop the same file again to resume it.",
+                    ));
+                }
+                MediaUploadCompletionState::Failed => {
+                    return Err(completion_failure(status.completion_error));
+                }
+            },
+        }
+        let _ = tauri::async_runtime::spawn_blocking(move || thread::sleep(delay)).await;
+        delay = (delay * 2).min(MEDIA_COMPLETION_POLL_MAX);
+    }
+}
+
+fn completion_failure(error: Option<MediaUploadCompletionError>) -> ApiError {
+    match error {
+        Some(MediaUploadCompletionError::InvalidContainer) => ApiError::validation(
+            "This upload is not a supported video container. Cancel it and choose another file.",
+        ),
+        Some(MediaUploadCompletionError::PartMissing) => ApiError::validation(
+            "A stored part is missing. Drop the same file again to resume completion.",
+        ),
+        Some(MediaUploadCompletionError::StorageError) => ApiError::validation(
+            "The video could not be finalized. Drop the same file again to retry.",
+        ),
+        None => ApiError::response(),
+    }
 }
 
 fn read_current_account_id(value: &Value) -> Result<String, ApiError> {

@@ -1,4 +1,4 @@
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, or, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
 import { mediaAssets, mediaUploadSessions } from '../database/schema.js';
 
@@ -18,7 +18,13 @@ export async function readMediaStorageUsage(
   const [reservations] = await query
     .select({ value: sql<number>`coalesce(sum(${mediaUploadSessions.fileSizeBytes}), 0)::float8` })
     .from(mediaUploadSessions)
-    .where(and(eq(mediaUploadSessions.ownerId, ownerId), gt(mediaUploadSessions.expiresAt, now)));
+    .where(and(
+      eq(mediaUploadSessions.ownerId, ownerId),
+      or(
+        gt(mediaUploadSessions.expiresAt, now),
+        eq(mediaUploadSessions.completionState, 'processing'),
+      ),
+    ));
 
   const usedBytes = Number(assets?.value ?? 0);
   const reservedBytes = Number(reservations?.value ?? 0);

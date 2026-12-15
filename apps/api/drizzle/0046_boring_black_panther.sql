@@ -1,0 +1,1 @@
+CREATE INDEX "media_upload_sessions_completion_queue_idx" ON "media_upload_sessions" USING btree ("created_at","id") WHERE "media_upload_sessions"."completion_state" = 'processing';

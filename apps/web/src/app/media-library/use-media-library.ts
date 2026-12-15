@@ -11,6 +11,7 @@ import {
   loadMediaUpload,
   loadMediaUploads,
   MediaLibraryError,
+  waitForMediaUpload,
 } from './media-library-client';
 import { matchesCompletedMediaUpload, transferMediaFile, type UploadProgress } from './media-library-upload';
 import { forgetClientUploadId, getOrCreateClientUploadId, rememberClientUploadId } from './media-upload-recovery';
@@ -37,7 +38,8 @@ export function useMediaLibrary() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const requestVersionRef = useRef(0);
-  const activeUploadRef = useRef<{ id: string | null; accountId: string; controller: AbortController } | null>(null);
+  const activeUploadRef = useRef<{ id: string | null; accountId: string; controller: AbortController; phase: 'uploading' | 'processing' } | null>(null);
+  const completionPollsRef = useRef(new Map<string, AbortController>());
   const accountIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -45,6 +47,8 @@ export function useMediaLibrary() {
     return () => {
       mountedRef.current = false;
       activeUploadRef.current?.controller.abort();
+      for (const controller of completionPollsRef.current.values()) controller.abort();
+      completionPollsRef.current.clear();
     };
   }, []);
 
@@ -59,6 +63,8 @@ export function useMediaLibrary() {
       if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
       if (accountIdRef.current !== nextAccountId) {
         if (activeUploadRef.current?.accountId !== nextAccountId) activeUploadRef.current?.controller.abort();
+        for (const controller of completionPollsRef.current.values()) controller.abort();
+        completionPollsRef.current.clear();
         setItems([]);
         setUploads([]);
         setProgress(null);
@@ -75,6 +81,8 @@ export function useMediaLibrary() {
       if (confirmedIdentity.id.toLowerCase() !== nextAccountId) {
         accountIdRef.current = null;
         activeUploadRef.current?.controller.abort();
+        for (const controller of completionPollsRef.current.values()) controller.abort();
+        completionPollsRef.current.clear();
         setItems([]);
         setUploads([]);
         setProgress(null);
@@ -108,6 +116,46 @@ export function useMediaLibrary() {
   useEffect(() => { void refresh(true); }, [refresh]);
 
   useEffect(() => {
+    const processingIds = new Set(uploads
+      .filter((upload) => upload.completionState === 'processing')
+      .map((upload) => upload.id));
+
+    for (const [uploadId, controller] of completionPollsRef.current) {
+      if (!processingIds.has(uploadId)) {
+        controller.abort();
+        completionPollsRef.current.delete(uploadId);
+      }
+    }
+
+    const uploadOwnerId = accountIdRef.current;
+    if (!uploadOwnerId) return;
+    for (const upload of uploads) {
+      if (upload.completionState !== 'processing' || activeUploadRef.current?.id === upload.id ||
+        completionPollsRef.current.has(upload.id)) continue;
+      const controller = new AbortController();
+      completionPollsRef.current.set(upload.id, controller);
+      void waitForMediaUpload(upload.id, controller.signal)
+        .then((item) => {
+          if (!mountedRef.current || controller.signal.aborted || accountIdRef.current !== uploadOwnerId) return;
+          setItems((current) => [item, ...current.filter((entry) => entry.id !== item.id)]);
+          setUploads((current) => current.filter((entry) => entry.id !== upload.id));
+          setNotice(`${item.fileName} is now stored in your private library.`);
+        })
+        .catch((cause) => {
+          if (!mountedRef.current || controller.signal.aborted || accountIdRef.current !== uploadOwnerId) return;
+          void refresh().finally(() => {
+            if (mountedRef.current && accountIdRef.current === uploadOwnerId) {
+              setError(friendlyError(cause, 'The file could not be finalized. Refresh and try again.'));
+            }
+          });
+        })
+        .finally(() => {
+          if (completionPollsRef.current.get(upload.id) === controller) completionPollsRef.current.delete(upload.id);
+        });
+    }
+  }, [refresh, uploads]);
+
+  useEffect(() => {
     const recheckWhenActive = () => {
       if (document.visibilityState === 'visible') void refresh();
     };
@@ -139,7 +187,12 @@ export function useMediaLibrary() {
     let uploadId: string | null = null;
     let clientUploadId: string | null = null;
     const controller = new AbortController();
-    const activeUpload = { id: null as string | null, accountId: uploadOwnerId, controller };
+    const activeUpload: { id: string | null; accountId: string; controller: AbortController; phase: 'uploading' | 'processing' } = {
+      id: null,
+      accountId: uploadOwnerId,
+      controller,
+      phase: 'uploading',
+    };
     activeUploadRef.current = activeUpload;
     try {
       setNotice('Preparing file contents for a safe resumable upload…');
@@ -174,7 +227,15 @@ export function useMediaLibrary() {
       }
       let session: MediaUploadSession;
       if (resumable) {
-        session = await loadMediaUpload(resumable.id);
+        const loaded = await loadMediaUpload(resumable.id);
+        if ('item' in loaded) {
+          const matchesStoredFile = await matchesCompletedMediaUpload(file, uploadOwnerId, contentClientUploadId, loaded.item, controller.signal);
+          if (!matchesStoredFile) throw new Error('The completed upload could not be verified against this exact file.');
+          setNotice('This exact file is already stored in your private library.');
+          await refresh();
+          return;
+        }
+        session = loaded.upload;
         if (session.fileName !== file.name || session.fileSizeBytes !== file.size || session.clientUploadId !== contentClientUploadId) {
           throw new Error('The selected file contents do not match this upload. Choose the original file to resume.');
         }
@@ -202,9 +263,21 @@ export function useMediaLibrary() {
       if (session.clientUploadId !== contentClientUploadId) throw new Error('The selected file contents do not match this upload.');
       uploadId = session.id;
       activeUpload.id = session.id;
+      const existingPoll = completionPollsRef.current.get(session.id);
+      if (session.completionState === 'processing' && existingPoll) {
+        existingPoll.abort();
+        completionPollsRef.current.delete(session.id);
+      }
       setNotice('');
       const stored = await transferMediaFile(file, session, uploadOwnerId, controller.signal, (next) => {
-        if (mountedRef.current) setProgress(next);
+        if (!mountedRef.current) return;
+        setProgress(next);
+        if (next.phase === 'processing') {
+          activeUpload.phase = 'processing';
+          setUploads((current) => current.map((upload) => upload.id === next.uploadId
+            ? { ...upload, completionState: 'processing', completionError: null }
+            : upload));
+        }
       });
       if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
       if (!mountedRef.current) return;
@@ -240,6 +313,10 @@ export function useMediaLibrary() {
   const cancelUpload = useCallback(async (uploadId: string) => {
     const active = activeUploadRef.current;
     if (active?.id === uploadId) {
+      if (active.phase === 'processing') {
+        setError('Finalization is running on the server and cannot be safely stopped. You can leave this page while it finishes.');
+        return;
+      }
       active.controller.abort();
       return;
     }

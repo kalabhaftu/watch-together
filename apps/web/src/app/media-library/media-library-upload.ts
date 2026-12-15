@@ -2,7 +2,7 @@ import {
   type MediaAsset,
   type MediaUploadSession,
 } from './media-library-contract';
-import { completeMediaUpload, uploadMediaPart } from './media-library-client';
+import { completeMediaUpload, MediaLibraryError, uploadMediaPart, waitForMediaUpload } from './media-library-client';
 import {
   getOrCreateClientUploadId,
   readClientUploadPartFingerprints,
@@ -11,7 +11,12 @@ import {
 } from './media-upload-recovery';
 import { getMediaFileFingerprint } from './media-file-fingerprint';
 
-export type UploadProgress = { uploadId: string; uploadedBytes: number; totalBytes: number };
+export type UploadProgress = {
+  uploadId: string;
+  uploadedBytes: number;
+  totalBytes: number;
+  phase: 'uploading' | 'processing';
+};
 
 function digestHex(bytes: ArrayBuffer): string {
   return Array.from(new Uint8Array(bytes), (value) => value.toString(16).padStart(2, '0')).join('');
@@ -38,10 +43,26 @@ export async function transferMediaFile(
     throw new Error('This upload belongs to different file contents. Select the exact original file to resume.');
   }
 
+  if (session.completionError === 'invalid_container') {
+    throw new MediaLibraryError('This file is not a supported video container. Cancel the upload to remove it.', 400);
+  }
+  if (session.completionState === 'processing') {
+    onProgress({ uploadId: session.id, uploadedBytes: session.fileSizeBytes, totalBytes: session.fileSizeBytes, phase: 'processing' });
+    return waitForMediaUpload(session.id, signal, () => {
+      onProgress({ uploadId: session.id, uploadedBytes: session.fileSizeBytes, totalBytes: session.fileSizeBytes, phase: 'processing' });
+    });
+  }
+  if (session.completionError === 'storage_error') {
+    onProgress({ uploadId: session.id, uploadedBytes: session.fileSizeBytes, totalBytes: session.fileSizeBytes, phase: 'processing' });
+    return completeMediaUpload(session.id, signal, () => {
+      onProgress({ uploadId: session.id, uploadedBytes: session.fileSizeBytes, totalBytes: session.fileSizeBytes, phase: 'processing' });
+    });
+  }
+
   const completed = new Map(session.completedParts.map((part) => [part.partNumber, part]));
   const savedFingerprints = new Map((await readClientUploadPartFingerprints(accountId, session.clientUploadId)).map((part) => [part.partNumber, part]));
   let uploadedBytes = session.completedParts.reduce((sum, part) => sum + part.sizeBytes, 0);
-  onProgress({ uploadId: session.id, uploadedBytes, totalBytes: session.fileSizeBytes });
+  onProgress({ uploadId: session.id, uploadedBytes, totalBytes: session.fileSizeBytes, phase: 'uploading' });
 
   for (let partNumber = 0; partNumber < session.partCount; partNumber += 1) {
     if (signal.aborted) throw new Error('Upload cancelled.');
@@ -70,12 +91,15 @@ export async function transferMediaFile(
     await uploadMediaPart(session.id, partNumber, part, sha256, signal);
     uploadedBytes += part.size;
     completed.set(partNumber, { partNumber, sizeBytes: part.size, sha256 });
-    onProgress({ uploadId: session.id, uploadedBytes, totalBytes: session.fileSizeBytes });
+    onProgress({ uploadId: session.id, uploadedBytes, totalBytes: session.fileSizeBytes, phase: 'uploading' });
   }
 
   if (signal.aborted) throw new Error('Upload cancelled.');
   if (completed.size !== session.partCount) throw new Error('Some file parts still need to be uploaded.');
-  return completeMediaUpload(session.id, signal);
+  onProgress({ uploadId: session.id, uploadedBytes: session.fileSizeBytes, totalBytes: session.fileSizeBytes, phase: 'processing' });
+  return completeMediaUpload(session.id, signal, () => {
+    onProgress({ uploadId: session.id, uploadedBytes: session.fileSizeBytes, totalBytes: session.fileSizeBytes, phase: 'processing' });
+  });
 }
 
 export async function matchesCompletedMediaUpload(

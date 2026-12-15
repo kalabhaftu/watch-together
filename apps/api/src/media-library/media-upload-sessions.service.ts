@@ -5,7 +5,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, gt, lte } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, lte, ne, or } from 'drizzle-orm';
 import {
   MAX_ACTIVE_MEDIA_UPLOADS,
   MAX_MEDIA_ASSET_BYTES,
@@ -18,6 +18,7 @@ import {
   type MediaUploadPart,
   type MediaUploadSession,
   type MediaUploadSessionsResponse,
+  type MediaAsset,
 } from '../../../../packages/contracts/media-library.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -47,10 +48,15 @@ export class MediaUploadSessionsService {
         fileSizeBytes: mediaUploadSessions.fileSizeBytes,
         partSizeBytes: mediaUploadSessions.partSizeBytes,
         partCount: mediaUploadSessions.partCount,
+        completionState: mediaUploadSessions.completionState,
+        completionError: mediaUploadSessions.completionError,
         expiresAt: mediaUploadSessions.expiresAt,
       })
       .from(mediaUploadSessions)
-      .where(and(eq(mediaUploadSessions.ownerId, userId), gt(mediaUploadSessions.expiresAt, now)))
+      .where(and(
+        eq(mediaUploadSessions.ownerId, userId),
+        or(gt(mediaUploadSessions.expiresAt, now), eq(mediaUploadSessions.completionState, 'processing')),
+      ))
       .orderBy(desc(mediaUploadSessions.createdAt), desc(mediaUploadSessions.id))
       .limit(MAX_ACTIVE_MEDIA_UPLOADS);
 
@@ -104,13 +110,18 @@ export class MediaUploadSessionsService {
           fileSizeBytes: mediaUploadSessions.fileSizeBytes,
           partSizeBytes: mediaUploadSessions.partSizeBytes,
           partCount: mediaUploadSessions.partCount,
+          completionState: mediaUploadSessions.completionState,
+          completionError: mediaUploadSessions.completionError,
           expiresAt: mediaUploadSessions.expiresAt,
         })
         .from(mediaUploadSessions)
         .where(and(
           eq(mediaUploadSessions.ownerId, userId),
           eq(mediaUploadSessions.clientUploadId, input.clientUploadId),
-          gt(mediaUploadSessions.expiresAt, new Date()),
+          or(
+            gt(mediaUploadSessions.expiresAt, new Date()),
+            eq(mediaUploadSessions.completionState, 'processing'),
+          ),
         ))
         .limit(1);
       if (existing) {
@@ -127,7 +138,13 @@ export class MediaUploadSessionsService {
       const [activeCount] = await tx
         .select({ value: count() })
         .from(mediaUploadSessions)
-        .where(and(eq(mediaUploadSessions.ownerId, userId), gt(mediaUploadSessions.expiresAt, new Date())));
+        .where(and(
+          eq(mediaUploadSessions.ownerId, userId),
+          or(
+            gt(mediaUploadSessions.expiresAt, new Date()),
+            eq(mediaUploadSessions.completionState, 'processing'),
+          ),
+        ));
       if ((activeCount?.value ?? 0) >= MAX_ACTIVE_MEDIA_UPLOADS) {
         throw new ConflictException('You already have the maximum number of active uploads.');
       }
@@ -161,6 +178,8 @@ export class MediaUploadSessionsService {
           fileSizeBytes: mediaUploadSessions.fileSizeBytes,
           partSizeBytes: mediaUploadSessions.partSizeBytes,
           partCount: mediaUploadSessions.partCount,
+          completionState: mediaUploadSessions.completionState,
+          completionError: mediaUploadSessions.completionError,
           expiresAt: mediaUploadSessions.expiresAt,
         });
       if (!upload) throw new InternalServerErrorException('Upload session could not be created.');
@@ -170,11 +189,29 @@ export class MediaUploadSessionsService {
     return { upload: await this.toUpload(result.row) } satisfies CreateMediaUploadResponse;
   }
 
-  async getUpload(userId: string, uploadId: string): Promise<{ upload: MediaUploadSession }> {
-    return { upload: await this.toUpload(await this.findUpload(userId, uploadId)) };
+  async getUpload(userId: string, uploadId: string): Promise<{ upload: MediaUploadSession } | { item: MediaAsset }> {
+    const item = await this.findAsset(userId, uploadId);
+    if (item) return { item };
+    return { upload: await this.toUpload(await this.findUpload(userId, uploadId, true)) };
   }
 
-  async findUpload(userId: string, uploadId: string): Promise<MediaUploadRow> {
+  async findAsset(userId: string, uploadId: string): Promise<MediaAsset | null> {
+    const [asset] = await this.database.db
+      .select({
+        id: mediaAssets.id,
+        fileName: mediaAssets.fileName,
+        fileSizeBytes: mediaAssets.fileSizeBytes,
+        subtitleBytes: mediaAssets.subtitleBytes,
+        sha256: mediaAssets.sha256,
+        createdAt: mediaAssets.createdAt,
+      })
+      .from(mediaAssets)
+      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, uploadId)))
+      .limit(1);
+    return asset ? mediaAssetView(asset) : null;
+  }
+
+  async findUpload(userId: string, uploadId: string, keepProcessing = false): Promise<MediaUploadRow> {
     const [row] = await this.database.db
       .select({
         id: mediaUploadSessions.id,
@@ -184,20 +221,25 @@ export class MediaUploadSessionsService {
         fileSizeBytes: mediaUploadSessions.fileSizeBytes,
         partSizeBytes: mediaUploadSessions.partSizeBytes,
         partCount: mediaUploadSessions.partCount,
+        completionState: mediaUploadSessions.completionState,
+        completionError: mediaUploadSessions.completionError,
         expiresAt: mediaUploadSessions.expiresAt,
       })
       .from(mediaUploadSessions)
       .where(and(
         eq(mediaUploadSessions.id, uploadId),
         eq(mediaUploadSessions.ownerId, userId),
-        gt(mediaUploadSessions.expiresAt, new Date()),
+        or(
+          gt(mediaUploadSessions.expiresAt, new Date()),
+          ...(keepProcessing ? [eq(mediaUploadSessions.completionState, 'processing')] : []),
+        ),
       ))
       .limit(1);
     if (!row) throw new NotFoundException('Upload session not found.');
     return row;
   }
 
-  private async toUpload(row: MediaUploadRow): Promise<MediaUploadSession> {
+  async toUpload(row: MediaUploadRow): Promise<MediaUploadSession> {
     const parts = await this.database.db
       .select({
         partNumber: mediaUploadParts.partNumber,
@@ -211,7 +253,8 @@ export class MediaUploadSessionsService {
     for (const part of parts) {
       const view = { partNumber: part.partNumber, sizeBytes: part.sizeBytes, sha256: part.sha256 };
       const expectedSize = Math.min(row.partSizeBytes, row.fileSizeBytes - part.partNumber * row.partSizeBytes);
-      if (part.sizeBytes === expectedSize && await this.storage.hasPart(row.ownerId, row.id, view)) {
+      if (part.sizeBytes === expectedSize &&
+        (row.completionState === 'processing' || await this.storage.hasPart(row.ownerId, row.id, view))) {
         completedParts.push(view);
       }
     }
@@ -222,6 +265,8 @@ export class MediaUploadSessionsService {
       fileSizeBytes: row.fileSizeBytes,
       partSizeBytes: row.partSizeBytes,
       partCount: row.partCount,
+      completionState: row.completionState,
+      completionError: row.completionError,
       completedParts,
       expiresAt: row.expiresAt.toISOString(),
     };
@@ -232,12 +277,20 @@ export class MediaUploadSessionsService {
     const expired = await this.database.db
       .select({ id: mediaUploadSessions.id })
       .from(mediaUploadSessions)
-      .where(and(eq(mediaUploadSessions.ownerId, userId), lte(mediaUploadSessions.expiresAt, now)));
+      .where(and(
+        eq(mediaUploadSessions.ownerId, userId),
+        lte(mediaUploadSessions.expiresAt, now),
+        ne(mediaUploadSessions.completionState, 'processing'),
+      ));
     for (const upload of expired) await this.storage.deleteUploadFiles(userId, upload.id, true);
     if (expired.length > 0) {
       await this.database.db
         .delete(mediaUploadSessions)
-        .where(and(eq(mediaUploadSessions.ownerId, userId), lte(mediaUploadSessions.expiresAt, now)));
+        .where(and(
+          eq(mediaUploadSessions.ownerId, userId),
+          lte(mediaUploadSessions.expiresAt, now),
+          ne(mediaUploadSessions.completionState, 'processing'),
+        ));
     }
   }
 }

@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { and, desc, eq, inArray, isNotNull, lte } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, lte, ne } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
@@ -41,6 +41,8 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
           .from(users)
           .where(and(inArray(users.id, batch), isNotNull(users.deletedAt)));
         for (const tombstone of tombstones) await this.storage.deleteOwnerData(tombstone.id);
+        const activeOwners = batch.filter((ownerId) => !tombstones.some((row) => row.id === ownerId));
+        if (activeOwners.length > 0) await this.removeOrphanUploadDirectories(activeOwners);
       }
     } catch (error) {
       const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
@@ -57,7 +59,10 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
     const expired = await this.database.db
       .select({ id: mediaUploadSessions.id, ownerId: mediaUploadSessions.ownerId })
       .from(mediaUploadSessions)
-      .where(lte(mediaUploadSessions.expiresAt, now))
+      .where(and(
+        lte(mediaUploadSessions.expiresAt, now),
+        ne(mediaUploadSessions.completionState, 'processing'),
+      ))
       .orderBy(desc(mediaUploadSessions.expiresAt))
       .limit(STORAGE_RECONCILE_BATCH_SIZE);
     for (const upload of expired) {
@@ -68,7 +73,29 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
           eq(mediaUploadSessions.id, upload.id),
           eq(mediaUploadSessions.ownerId, upload.ownerId),
           lte(mediaUploadSessions.expiresAt, now),
+          ne(mediaUploadSessions.completionState, 'processing'),
         ));
+    }
+  }
+
+  private async removeOrphanUploadDirectories(ownerIds: readonly string[]): Promise<void> {
+    const sessions = await this.database.db
+      .select({ id: mediaUploadSessions.id, ownerId: mediaUploadSessions.ownerId })
+      .from(mediaUploadSessions)
+      .where(inArray(mediaUploadSessions.ownerId, [...ownerIds]));
+    const sessionIdsByOwner = new Map<string, Set<string>>();
+    for (const session of sessions) {
+      const ids = sessionIdsByOwner.get(session.ownerId) ?? new Set<string>();
+      ids.add(session.id.toLowerCase());
+      sessionIdsByOwner.set(session.ownerId, ids);
+    }
+
+    for (const ownerId of ownerIds) {
+      const activeSessions = sessionIdsByOwner.get(ownerId) ?? new Set<string>();
+      const directoryIds = await this.storage.listUploadDirectoryIds(ownerId);
+      for (const uploadId of directoryIds) {
+        if (!activeSessions.has(uploadId)) await this.storage.deleteUploadFiles(ownerId, uploadId);
+      }
     }
   }
 }

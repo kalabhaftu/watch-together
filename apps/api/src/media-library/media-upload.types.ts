@@ -9,6 +9,8 @@ export type MediaUploadRow = {
   fileSizeBytes: number;
   partSizeBytes: number;
   partCount: number;
+  completionState: 'uploading' | 'processing' | 'failed';
+  completionError: 'part_missing' | 'invalid_container' | 'storage_error' | null;
   expiresAt: Date;
 };
 

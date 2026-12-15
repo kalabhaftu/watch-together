@@ -35,6 +35,27 @@ pub(crate) struct MediaUploadSession {
     pub(crate) file_size_bytes: u64,
     pub(crate) part_count: u64,
     pub(crate) completed_parts: Vec<MediaUploadPart>,
+    pub(crate) completion_state: MediaUploadCompletionState,
+    pub(crate) completion_error: Option<MediaUploadCompletionError>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MediaUploadCompletionState {
+    Uploading,
+    Processing,
+    Failed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MediaUploadCompletionError {
+    PartMissing,
+    InvalidContainer,
+    StorageError,
+}
+
+pub(crate) enum MediaUploadStatusResponse {
+    Upload(MediaUploadSession),
+    Item(MediaAsset),
 }
 
 pub(crate) fn validate_media_library_response(value: &Value) -> Result<(), ApiError> {
@@ -98,20 +119,26 @@ pub(crate) fn validate_media_uploads_response(value: &Value) -> Result<(), ApiEr
     Ok(())
 }
 
-pub(crate) fn read_media_upload_session_response(
+pub(crate) fn read_media_upload_status_response(
     value: &Value,
-    expected_id: Option<&str>,
-) -> Result<MediaUploadSession, ApiError> {
+    expected_id: &str,
+) -> Result<MediaUploadStatusResponse, ApiError> {
     let response = value
         .as_object()
         .filter(|response| response.len() == 1)
         .ok_or_else(ApiError::response)?;
-    let session =
-        read_media_upload_session(response.get("upload").ok_or_else(ApiError::response)?)?;
-    if expected_id.is_some_and(|expected| session.id != expected.to_ascii_lowercase()) {
+    if let Some(upload) = response.get("upload") {
+        let session = read_media_upload_session(upload)?;
+        if session.id != expected_id.to_ascii_lowercase() {
+            return Err(ApiError::response());
+        }
+        return Ok(MediaUploadStatusResponse::Upload(session));
+    }
+    let asset = read_media_asset(response.get("item").ok_or_else(ApiError::response)?)?;
+    if asset.id != expected_id.to_ascii_lowercase() {
         return Err(ApiError::response());
     }
-    Ok(session)
+    Ok(MediaUploadStatusResponse::Item(asset))
 }
 
 pub(crate) fn validate_create_media_upload_response(
@@ -143,14 +170,6 @@ pub(crate) fn validate_create_media_upload_response(
         return Err(ApiError::response());
     }
     Ok(())
-}
-
-pub(crate) fn read_media_asset_response(value: &Value) -> Result<MediaAsset, ApiError> {
-    let response = value
-        .as_object()
-        .filter(|response| response.len() == 1)
-        .ok_or_else(ApiError::response)?;
-    read_media_asset(response.get("item").ok_or_else(ApiError::response)?)
 }
 
 pub(crate) fn validate_media_asset_matches(
@@ -221,7 +240,7 @@ pub(crate) fn is_supported_file_name(value: &str) -> bool {
 fn read_media_upload_session(value: &Value) -> Result<MediaUploadSession, ApiError> {
     let upload = value
         .as_object()
-        .filter(|upload| upload.len() == 8)
+        .filter(|upload| upload.len() == 10)
         .ok_or_else(ApiError::response)?;
     let id = read_uuid(upload.get("id"))?;
     let client_upload_id = read_uuid(upload.get("clientUploadId"))?;
@@ -296,6 +315,34 @@ fn read_media_upload_session(value: &Value) -> Result<MediaUploadSession, ApiErr
         return Err(ApiError::response());
     }
 
+    let completion_state = match upload.get("completionState").and_then(Value::as_str) {
+        Some("uploading") => MediaUploadCompletionState::Uploading,
+        Some("processing") => MediaUploadCompletionState::Processing,
+        Some("failed") => MediaUploadCompletionState::Failed,
+        _ => return Err(ApiError::response()),
+    };
+    let completion_error = match upload.get("completionError") {
+        Some(Value::Null) => None,
+        Some(Value::String(value)) if value == "part_missing" => {
+            Some(MediaUploadCompletionError::PartMissing)
+        }
+        Some(Value::String(value)) if value == "invalid_container" => {
+            Some(MediaUploadCompletionError::InvalidContainer)
+        }
+        Some(Value::String(value)) if value == "storage_error" => {
+            Some(MediaUploadCompletionError::StorageError)
+        }
+        _ => return Err(ApiError::response()),
+    };
+    if (completion_state == MediaUploadCompletionState::Processing && completion_error.is_some())
+        || (completion_state == MediaUploadCompletionState::Failed
+            && completion_error != Some(MediaUploadCompletionError::InvalidContainer))
+        || (completion_state != MediaUploadCompletionState::Failed
+            && completion_error == Some(MediaUploadCompletionError::InvalidContainer))
+    {
+        return Err(ApiError::response());
+    }
+
     Ok(MediaUploadSession {
         id,
         client_upload_id,
@@ -303,6 +350,8 @@ fn read_media_upload_session(value: &Value) -> Result<MediaUploadSession, ApiErr
         file_size_bytes,
         part_count,
         completed_parts,
+        completion_state,
+        completion_error,
     })
 }
 

@@ -1,0 +1,4 @@
+ALTER TABLE "media_upload_sessions" ADD COLUMN "completion_state" varchar(16) DEFAULT 'uploading' NOT NULL;--> statement-breakpoint
+ALTER TABLE "media_upload_sessions" ADD COLUMN "completion_error" varchar(32);--> statement-breakpoint
+ALTER TABLE "media_upload_sessions" ADD CONSTRAINT "media_upload_sessions_completion_state_check" CHECK ("media_upload_sessions"."completion_state" IN ('uploading', 'processing', 'failed'));--> statement-breakpoint
+ALTER TABLE "media_upload_sessions" ADD CONSTRAINT "media_upload_sessions_completion_error_check" CHECK ("media_upload_sessions"."completion_error" IS NULL OR "media_upload_sessions"."completion_error" IN ('part_missing', 'invalid_container', 'storage_error'));

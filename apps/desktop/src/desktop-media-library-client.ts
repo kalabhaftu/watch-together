@@ -12,11 +12,12 @@ import {
   readDesktopMediaAssetResponse,
   readDesktopMediaFileInfo,
   readDesktopMediaUploadProgress,
-  readDesktopMediaUploadSessionResponse,
+  readDesktopMediaUploadStatusResponse,
   type CreateMediaUploadInput,
   type CreateMediaUploadResponse,
   type DesktopMediaFileInfo,
   type DesktopMediaUploadProgress,
+  type DesktopMediaUploadStatus,
 } from './desktop-media-upload-contracts';
 import {
   readDesktopMediaDownloadProgress,
@@ -91,11 +92,11 @@ export async function createDesktopMediaUpload(input: CreateMediaUploadInput): P
   return response;
 }
 
-export async function loadDesktopMediaUpload(uploadId: string): Promise<MediaUploadSession> {
+export async function loadDesktopMediaUpload(uploadId: string): Promise<DesktopMediaUploadStatus> {
   const result: unknown = await invoke('desktop_get_media_upload', { uploadId });
-  const upload = readDesktopMediaUploadSessionResponse(result);
-  if (!upload || upload.id !== uploadId.toLowerCase()) throw new Error('This upload could not be resumed.');
-  return upload;
+  const status = readDesktopMediaUploadStatusResponse(result, uploadId);
+  if (!status) throw new Error('This upload could not be resumed.');
+  return status;
 }
 
 export async function transferDesktopMediaFile(

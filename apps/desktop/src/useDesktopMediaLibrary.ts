@@ -115,6 +115,14 @@ export function useDesktopMediaLibrary(accountId: string) {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (!uploads.some((upload) => upload.completionState === 'processing')) return;
+    const timer = window.setInterval(() => {
+      if (busyActionRef.current === null) void refresh();
+    }, 5_000);
+    return () => window.clearInterval(timer);
+  }, [uploads, refresh]);
+
   const remove = useCallback(async (item: MediaAsset) => {
     if (busyActionRef.current !== null) return;
     if (!window.confirm(`Permanently delete ${item.fileName} from your private library?`)) return;
@@ -187,7 +195,19 @@ export function useDesktopMediaLibrary(accountId: string) {
 
       let session: MediaUploadSession | null = matchingSession ?? null;
       if (session) {
-        session = await loadDesktopMediaUpload(session.id);
+        const uploadStatus = await loadDesktopMediaUpload(session.id);
+        if (uploadStatus.kind === 'item') {
+          if (uploadStatus.item.fileName !== file.fileName || uploadStatus.item.fileSizeBytes !== file.fileSizeBytes ||
+            uploadStatus.item.sha256 !== file.sha256) {
+            throw new Error('The existing library item does not match the selected file.');
+          }
+          if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
+          setItems((current) => [uploadStatus.item, ...current.filter((item) => item.id !== uploadStatus.item.id)]);
+          setUploads((current) => current.filter((upload) => upload.id !== uploadStatus.item.id));
+          setNotice(`${file.fileName} finished uploading and is already stored in your private library.`);
+          return;
+        }
+        session = uploadStatus.upload;
       } else {
         const created = await createDesktopMediaUpload({
           clientUploadId: file.clientUploadId,
@@ -222,6 +242,7 @@ export function useDesktopMediaLibrary(accountId: string) {
         totalBytes: session.fileSizeBytes,
         partNumber: session.completedParts.length,
         partCount: session.partCount,
+        phase: 'uploading',
       });
 
       const item = await transferDesktopMediaFile(path, session.id, (progress) => {

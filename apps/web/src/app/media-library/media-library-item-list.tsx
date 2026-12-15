@@ -10,12 +10,13 @@ import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
 type UploadListProps = {
   uploads: MediaUploadSession[];
   activeUploadId: string | null;
+  activePhase: 'uploading' | 'processing' | null;
   busyAction: string | null;
   onResume: (upload: MediaUploadSession) => void;
   onCancel: (upload: MediaUploadSession) => void;
 };
 
-export function MediaUploadList({ uploads, activeUploadId, busyAction, onResume, onCancel }: UploadListProps) {
+export function MediaUploadList({ uploads, activeUploadId, activePhase, busyAction, onResume, onCancel }: UploadListProps) {
   if (uploads.length === 0) return null;
   return (
     <section className={styles.section} aria-labelledby="media-uploads-title">
@@ -28,6 +29,9 @@ export function MediaUploadList({ uploads, activeUploadId, busyAction, onResume,
       <ul className={styles.list}>
         {uploads.map((upload) => {
           const active = activeUploadId === upload.id;
+          const processing = upload.completionState === 'processing' || active && activePhase === 'processing';
+          const invalidContainer = upload.completionError === 'invalid_container';
+          const storageError = upload.completionError === 'storage_error';
           const canceling = busyAction === `cancel:${upload.id}`;
           return (
             <li className={styles.listItem} key={upload.id}>
@@ -35,13 +39,17 @@ export function MediaUploadList({ uploads, activeUploadId, busyAction, onResume,
                 <strong title={upload.fileName}>{upload.fileName}</strong>
                 <span>{formatMediaBytes(upload.fileSizeBytes)} · {upload.completedParts.length} of {upload.partCount} parts saved</span>
                 <span>Upload expires {formatMediaDate(upload.expiresAt)}</span>
+                {processing ? <span role="status">Finalizing on the server. You can leave this page while it finishes.</span> : null}
+                {invalidContainer ? <span>This file is not a supported video container. Cancel it to remove the upload.</span> : null}
+                {storageError ? <span>Finalization failed temporarily. Choose the same file to retry.</span> : null}
+                {upload.completionError === 'part_missing' ? <span>A part needs to be sent again. Choose the same file to resume.</span> : null}
               </div>
               <div className={styles.itemActions}>
-                <button className={styles.secondaryButton} type="button" onClick={() => onResume(upload)} disabled={busyAction !== null || active}>
-                  {active ? 'Uploading…' : 'Choose file to resume'}
+                <button className={styles.secondaryButton} type="button" onClick={() => onResume(upload)} disabled={busyAction !== null || active || processing || invalidContainer}>
+                  {processing ? 'Finalizing…' : active ? 'Uploading…' : storageError ? 'Choose same file to retry' : invalidContainer ? 'Cannot resume' : 'Choose file to resume'}
                 </button>
-                <button className={styles.textButton} type="button" onClick={() => onCancel(upload)} disabled={(busyAction !== null && !active) || canceling}>
-                  {canceling ? 'Cancelling…' : active ? 'Stop and remove' : 'Cancel upload'}
+                <button className={styles.textButton} type="button" onClick={() => onCancel(upload)} disabled={processing || (busyAction !== null && !active) || canceling} title={processing ? 'Finalization cannot be safely cancelled once it starts.' : undefined}>
+                  {canceling ? 'Cancelling…' : processing ? 'Cannot stop finalization' : active ? 'Stop and remove' : 'Cancel upload'}
                 </button>
               </div>
             </li>

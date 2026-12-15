@@ -56,6 +56,12 @@ export const mediaUploadSessions = pgTable(
     fileSizeBytes: bigint('file_size_bytes', { mode: 'number' }).notNull(),
     partSizeBytes: integer('part_size_bytes').notNull(),
     partCount: integer('part_count').notNull(),
+    completionState: varchar('completion_state', { length: 16 })
+      .$type<'uploading' | 'processing' | 'failed'>()
+      .default('uploading')
+      .notNull(),
+    completionError: varchar('completion_error', { length: 32 })
+      .$type<'part_missing' | 'invalid_container' | 'storage_error'>(),
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
@@ -66,6 +72,9 @@ export const mediaUploadSessions = pgTable(
     ),
     ownerExpiry: index('media_upload_sessions_owner_expiry_idx').on(table.ownerId, table.expiresAt),
     expiry: index('media_upload_sessions_expiry_idx').on(table.expiresAt),
+    completionQueue: index('media_upload_sessions_completion_queue_idx')
+      .on(table.createdAt, table.id)
+      .where(sql`${table.completionState} = 'processing'`),
     fileNameNotBlank: check(
       'media_upload_sessions_file_name_not_blank_check',
       sql`length(trim(${table.fileName})) > 0`,
@@ -79,6 +88,14 @@ export const mediaUploadSessions = pgTable(
     partCountMatchesSize: check(
       'media_upload_sessions_part_count_matches_size_check',
       sql`${table.partCount} = ceil(${table.fileSizeBytes}::numeric / ${table.partSizeBytes})`,
+    ),
+    completionStateValid: check(
+      'media_upload_sessions_completion_state_check',
+      sql`${table.completionState} IN ('uploading', 'processing', 'failed')`,
+    ),
+    completionErrorValid: check(
+      'media_upload_sessions_completion_error_check',
+      sql`${table.completionError} IS NULL OR ${table.completionError} IN ('part_missing', 'invalid_container', 'storage_error')`,
     ),
   }),
 );

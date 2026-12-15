@@ -25,7 +25,12 @@ export type MediaUploadSession = {
   partCount: number;
   completedParts: MediaUploadPart[];
   expiresAt: string;
+  completionState: MediaUploadCompletionState;
+  completionError: MediaUploadCompletionError | null;
 };
+
+export type MediaUploadCompletionState = 'uploading' | 'processing' | 'failed';
+export type MediaUploadCompletionError = 'part_missing' | 'invalid_container' | 'storage_error';
 
 export type MediaUploadPart = { partNumber: number; sizeBytes: number; sha256: string };
 
@@ -180,6 +185,7 @@ export function readMediaUploadSessionResponse(value: unknown): MediaUploadSessi
   const upload = value.upload;
   if (!hasExactKeys(upload, [
     'id', 'clientUploadId', 'fileName', 'fileSizeBytes', 'partSizeBytes', 'partCount', 'completedParts', 'expiresAt',
+    'completionState', 'completionError',
   ]) || !isUuid(upload.id) || !isUuid(upload.clientUploadId) || !isSafeVideoFileName(upload.fileName) ||
     !Number.isSafeInteger(upload.fileSizeBytes) ||
     (upload.fileSizeBytes as number) < 1 || (upload.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES ||
@@ -187,7 +193,10 @@ export function readMediaUploadSessionResponse(value: unknown): MediaUploadSessi
     (upload.partCount as number) !== Math.ceil((upload.fileSizeBytes as number) / MEDIA_UPLOAD_PART_BYTES) ||
     !Array.isArray(upload.completedParts) || upload.completedParts.length > (upload.partCount as number) ||
     typeof upload.expiresAt !== 'string' ||
-    upload.expiresAt.length > 40 || !Number.isFinite(Date.parse(upload.expiresAt))) return null;
+    upload.expiresAt.length > 40 || !Number.isFinite(Date.parse(upload.expiresAt)) ||
+    (upload.completionState !== 'uploading' && upload.completionState !== 'processing' && upload.completionState !== 'failed') ||
+    (upload.completionError !== null && upload.completionError !== 'part_missing' &&
+      upload.completionError !== 'invalid_container' && upload.completionError !== 'storage_error')) return null;
   const completedParts: MediaUploadPart[] = [];
   const seenParts = new Set<number>();
   for (const part of upload.completedParts) {
@@ -216,6 +225,8 @@ export function readMediaUploadSessionResponse(value: unknown): MediaUploadSessi
     partCount: upload.partCount as number,
     completedParts,
     expiresAt: upload.expiresAt,
+    completionState: upload.completionState,
+    completionError: upload.completionError,
   } };
 }
 

@@ -4,10 +4,8 @@ import {
   readCreateMediaUploadInput,
   readCreateMediaUploadResponse,
   readMediaActionResponse,
-  readMediaAssetResponse,
   readMediaLibraryResponse,
   readMediaUploadPartResponse,
-  readMediaUploadSessionResponse,
   readMediaUploadSessionsResponse,
 } from '../../../media-library/media-library-contract';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson, readSessionCookie } from '../../proxy-http';
@@ -233,10 +231,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);
   }
   if (route.kind === 'upload-create' || route.kind === 'upload-get') {
-    const result = route.kind === 'upload-create'
-      ? readCreateMediaUploadResponse(payload)
-      : readMediaUploadSessionResponse(payload);
-    if (!result || (route.kind === 'upload-get' && ('item' in result || result.upload.id !== route.uploadId))) return errorResponse(502);
+    const result = readCreateMediaUploadResponse(payload);
+    if (!result || (route.kind === 'upload-get' &&
+      (('item' in result && result.item.id !== route.uploadId) ||
+        ('upload' in result && result.upload.id !== route.uploadId)))) return errorResponse(502);
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
   }
   if (route.kind === 'upload-part') {
@@ -244,8 +242,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);
   }
   if (route.kind === 'upload-complete') {
-    const result = readMediaAssetResponse(payload);
-    return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);
+    const result = readCreateMediaUploadResponse(payload);
+    if (!result || ('item' in result && result.item.id !== route.uploadId) ||
+      ('upload' in result && result.upload.id !== route.uploadId)) return errorResponse(502);
+    return NextResponse.json(result, { status: upstream.status, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
   }
   const result = readMediaActionResponse(payload, route.kind === 'upload-cancel' ? 'cancelled' : 'deleted');
   return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);
