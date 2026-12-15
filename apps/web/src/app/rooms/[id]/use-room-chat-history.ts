@@ -163,17 +163,9 @@ export function useRoomChatHistory(roomId: string) {
       );
       const page = readPage(result, roomId);
       if (!page) throw new RoomRequestError('The chat service returned an unexpected response.', 502);
-      const before = scrollRef.current?.scrollHeight ?? 0;
       atBottomRef.current = false;
       mergeMessages([...page.messages].reverse(), 'older');
       setOlderCursor(page.nextCursor);
-      requestAnimationFrame(() => {
-        const element = scrollRef.current;
-        if (element) {
-          element.scrollTop += element.scrollHeight - before;
-          atBottomRef.current = false;
-        }
-      });
     } catch (error) {
       handleRequestError(error, 'Older messages could not be loaded.');
     } finally {

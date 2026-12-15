@@ -1,22 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useCallback, useRef, type ChangeEvent, type FormEvent, type RefObject } from 'react';
 import type { ChatMessage } from './room-chat-contracts';
 import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../packages/contracts/room-reactions';
-import { RoomMessageReactions } from './room-message-reactions';
 import { RoomPendingMessages } from '../room-pending-messages';
 import type { RoomMessageOutboxItem } from '../room-message-outbox';
 import { MAX_ROOM_MESSAGE_LENGTH, type RoomTypingEvent } from '../../../../../../packages/contracts/room-messages';
 import { RoomTypingIndicator } from './room-typing-indicator';
-import { RoomMessageActions } from './room-message-actions';
 import type { useRoomMessageActions } from './use-room-message-actions';
 import type { useRoomMessageSearch } from './use-room-message-search';
 import { RoomMessageSearchPanel } from './room-message-search-panel';
-import { RoomMessageReplyButton, RoomMessageReplyComposer, RoomMessageReplyContext } from './room-message-reply';
-import { RoomMessagePinButton, RoomMessagePinsPanel } from './room-message-pins';
+import { RoomMessageReplyComposer } from './room-message-reply';
+import { RoomMessagePinsPanel } from './room-message-pins';
 import type { useRoomMessagePins } from './use-room-message-pins';
-import { ProfileAvatar } from '../../profile-photos/profile-avatar';
+import { RoomChatMessageItem } from './room-chat-message-item';
+import { VirtualizedMessageList } from '../../virtualized-message-list';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
@@ -60,10 +59,6 @@ type ChatPanelViewProps = {
   onRetry(): void | Promise<void>;
   onToggleReaction(messageId: string, emoji: RoomReactionEmoji): void | Promise<void>;
 };
-
-function messageTime(value: string) {
-  return new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' }).format(new Date(value));
-}
 
 function connectionLabel(loading: boolean, connected: boolean, streamState: ChatStreamState) {
   if (loading || streamState === 'connecting') return 'Connecting';
@@ -115,6 +110,11 @@ export function ChatPanelView({
   onToggleReaction,
 }: ChatPanelViewProps) {
   const draftRef = useRef<HTMLTextAreaElement>(null);
+  const messageListRef = useRef<HTMLOListElement>(null);
+  const handleReply = useCallback((target: ChatMessage) => {
+    onStartReply(target);
+    draftRef.current?.focus();
+  }, [onStartReply]);
 
   return (
     <section className="room-chat" aria-labelledby="chat-title">
@@ -132,57 +132,41 @@ export function ChatPanelView({
       {!signedOut && !accessRevoked ? <RoomMessagePinsPanel pins={pinsState.pins} isOwner={isOwner} state={pinsState} /> : null}
       <RoomMessageSearchPanel search={search} />
 
+      {loading ? <p className="room-empty" role="status">Loading chat…</p> : null}
+      {!loading && messages.length === 0 ? <p className="room-empty">No messages yet. Start the conversation.</p> : null}
+      {olderCursor ? (
+        <button className="button-secondary chat-older-button" type="button" onClick={() => void onLoadOlder()} disabled={loadingOlder}>
+          {loadingOlder ? 'Loading…' : 'Load earlier messages'}
+        </button>
+      ) : null}
+      {reactionError ? <p className="form-message" role="status">{reactionError}</p> : null}
       <div className="chat-history" ref={scrollRef} onScroll={onScroll} role="region" aria-label="Room messages">
-        {olderCursor ? (
-          <button className="button-secondary chat-older-button" type="button" onClick={() => void onLoadOlder()} disabled={loadingOlder}>
-            {loadingOlder ? 'Loading…' : 'Load earlier messages'}
-          </button>
-        ) : null}
-        {loading ? <p className="room-empty">Loading chat…</p> : null}
-        {!loading && messages.length === 0 ? <p className="room-empty">No messages yet. Start the conversation.</p> : null}
-        {reactionError ? <p className="form-message" role="status">{reactionError}</p> : null}
-        <ol className="chat-message-list">
-          {messages.map((item) => (
-            <li className="chat-message" key={item.id}>
-              <ProfileAvatar userId={item.sender.userId} initials={Array.from(item.sender.displayName.trim())[0]?.toUpperCase() ?? 'W'} className="chat-avatar" />
-              <div className="chat-message-body">
-                <RoomMessageReplyContext preview={item.replyTo} />
-                <div className="chat-message-heading">
-                  <strong>{item.sender.displayName}</strong>
-                  <span>@{item.sender.username}</span>
-                  <time dateTime={item.createdAt}>{messageTime(item.createdAt)}</time>
-                </div>
-                {item.deletedAt ? (
-                  <p className="chat-message-deleted">Message deleted</p>
-                ) : messageActions.editingMessageId === item.id ? null : (
-                  <p>{item.content}</p>
-                )}
-                {item.editedAt && !item.deletedAt ? <span className="chat-message-edited">Edited</span> : null}
-                {!item.deletedAt ? (
-                  <RoomMessageReplyButton
-                    message={item}
-                    onReply={(target) => {
-                      onStartReply(target);
-                      draftRef.current?.focus();
-                    }}
-                    disabled={signedOut || accessRevoked}
-                  />
-                ) : null}
-                <RoomMessagePinButton message={item} isOwner={isOwner} state={pinsState} />
-                {!item.deletedAt ? <RoomMessageActions message={item} actions={messageActions} /> : null}
-                {!item.deletedAt ? (
-                  <RoomMessageReactions
-                    messageId={item.id}
-                    reactions={reactionsByMessage[item.id] ?? []}
-                    pendingReactions={pendingReactions}
-                    disabled={reactionsDisabled}
-                    onToggle={(emoji) => onToggleReaction(item.id, emoji)}
-                  />
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ol>
+        <VirtualizedMessageList
+          items={messages}
+          scrollElementRef={scrollRef}
+          listRef={messageListRef}
+          className="chat-message-list"
+          estimatedRowHeight={88}
+          scrollMargin={10}
+          getItemKey={(item) => item.id}
+          getItemClassName={() => 'chat-message'}
+          ariaLabel="Room chat history"
+          renderItem={(item) => (
+            <RoomChatMessageItem
+              message={item}
+              isOwner={isOwner}
+              signedOut={signedOut}
+              accessRevoked={accessRevoked}
+              actions={messageActions}
+              pins={pinsState}
+              reactions={reactionsByMessage[item.id] ?? []}
+              pendingReactions={pendingReactions}
+              reactionsDisabled={reactionsDisabled}
+              onToggleReaction={onToggleReaction}
+              onReply={handleReply}
+            />
+          )}
+        />
         {unreadCount > 0 ? (
           <button className="chat-new-messages" type="button" onClick={onJumpToLatest}>
             {unreadCount} new {unreadCount === 1 ? 'message' : 'messages'} · Jump to latest

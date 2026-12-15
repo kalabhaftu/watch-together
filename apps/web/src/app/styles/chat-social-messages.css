@@ -5,8 +5,8 @@
 .chat-connected .badge-dot { background: var(--watch-color-success); }
 .chat-history { display: grid; align-content: start; gap: 10px; min-height: 160px; max-height: 360px; overflow: auto; padding: 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); overscroll-behavior: contain; }
 .chat-older-button { justify-self: center; min-height: 34px; font-size: 10px; }
-.chat-message-list { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
-.chat-message { display: flex; min-width: 0; align-items: flex-start; gap: 9px; }
+.chat-message-list { position: relative; display: block; margin: 0; padding: 0; list-style: none; }
+.chat-message { display: flex; min-width: 0; align-items: flex-start; gap: 9px; margin-block-end: 13px; }
 .chat-avatar { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 600; }
 .chat-message-body { min-width: 0; flex: 1; }
 .chat-message-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }

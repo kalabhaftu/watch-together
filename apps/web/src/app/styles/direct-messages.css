@@ -17,8 +17,10 @@
 .direct-message-thread-heading { padding-bottom: 10px; border-bottom: 1px solid var(--watch-color-border); }
 .direct-message-thread-heading p { margin: 4px 0 0; color: var(--watch-color-text-muted); font-size: 9px; }
 .direct-message-older { justify-self: center; min-height: 28px; }
-.direct-message-history { display: grid; align-content: start; gap: 9px; min-height: 200px; max-height: 380px; overflow: auto; margin: 0; padding: 6px 2px; list-style: none; overscroll-behavior: contain; }
-.direct-message-bubble { width: fit-content; max-width: 86%; min-width: 90px; padding: 8px 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-surface); }
+.direct-message-history { position: relative; display: block; min-height: 200px; max-height: 380px; overflow: auto; margin: 0; padding: 6px 2px; list-style: none; overscroll-behavior: contain; }
+.direct-message-virtual-row { display: flex; justify-content: flex-start; margin-block-end: 9px; }
+.direct-message-virtual-row.is-mine { justify-content: flex-end; }
+.direct-message-bubble { box-sizing: border-box; width: fit-content; max-width: 86%; min-width: 90px; padding: 8px 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-surface); }
 .direct-message-bubble.is-mine { justify-self: end; border-color: color-mix(in srgb, var(--watch-color-focus) 44%, var(--watch-color-border)); }
 .direct-message-meta { display: flex; align-items: baseline; gap: 8px; }
 .direct-message-meta strong { color: var(--watch-color-text-primary); font-size: 9px; font-weight: 560; }

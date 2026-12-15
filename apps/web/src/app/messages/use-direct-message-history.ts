@@ -204,9 +204,6 @@ export function useDirectMessageHistory({
     setLoadingOlder(true);
     setFeedback('');
     try {
-      const history = historyRef.current;
-      const previousHeight = history?.scrollHeight ?? 0;
-      const previousTop = history?.scrollTop ?? 0;
       const query = new URLSearchParams({ limit: String(INITIAL_PAGE_SIZE), cursor: olderCursor });
       const result = await directMessagesRequest(
         `/api/direct-messages/conversations/${encodeURIComponent(conversationId)}/messages?${query.toString()}`,
@@ -220,10 +217,6 @@ export function useDirectMessageHistory({
       setMessages(merged);
       setPeerReadSequence(page.peerReadSequence);
       setOlderCursor(page.nextCursor);
-      requestAnimationFrame(() => {
-        if (!historyRef.current) return;
-        historyRef.current.scrollTop = previousTop + historyRef.current.scrollHeight - previousHeight;
-      });
     } catch (error) {
       if (error instanceof DirectMessagesError && error.status === 401) setState('signed-out');
       setFeedback(error instanceof DirectMessagesError ? error.message : 'Older messages could not be loaded.');

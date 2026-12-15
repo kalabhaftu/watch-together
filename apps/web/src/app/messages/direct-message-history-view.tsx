@@ -4,6 +4,7 @@ import type { RefObject } from 'react';
 import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
 import { DirectMessageMessageItem } from './direct-message-message-item';
+import { VirtualizedMessageList } from '../virtualized-message-list';
 
 type Mutations = ReturnType<typeof useDirectMessageMutations>;
 
@@ -47,12 +48,22 @@ export function DirectMessageHistoryView({
           {loadingOlder ? 'Loading…' : 'Load older messages'}
         </button>
       ) : null}
-      <ol ref={historyRef} className="direct-message-history" aria-live="polite" aria-busy={loading}>
-        {loading ? <li className="direct-message-state">Loading conversation…</li> : null}
-        {!loading && messages.length === 0 ? <li className="direct-message-state">{readOnly ? 'No messages in this conversation.' : 'No messages yet. Say hello.'}</li> : null}
-        {messages.map((entry) => (
+      {loading ? <p className="direct-message-state" role="status">Loading conversation…</p> : null}
+      {!loading && messages.length === 0 ? <p className="direct-message-state">{readOnly ? 'No messages in this conversation.' : 'No messages yet. Say hello.'}</p> : null}
+      <VirtualizedMessageList
+        items={messages}
+        scrollElementRef={historyRef}
+        listRef={historyRef}
+        className="direct-message-history"
+        estimatedRowHeight={72}
+        scrollMargin={0}
+        getItemKey={(entry) => entry.id}
+        getItemClassName={(entry) => `direct-message-virtual-row${entry.sender.userId !== peerId ? ' is-mine' : ''}`}
+        ariaLabel="Conversation messages"
+        ariaLive="polite"
+        ariaBusy={loading}
+        renderItem={(entry) => (
           <DirectMessageMessageItem
-            key={entry.id}
             message={entry}
             peerId={peerId}
             peerDisplayName={peerDisplayName}
@@ -62,8 +73,8 @@ export function DirectMessageHistoryView({
             mutations={mutations}
             onReply={onReply}
           />
-        ))}
-      </ol>
+        )}
+      />
       {mutations.error ? <p className="direct-message-error" role="alert">{mutations.error}</p> : null}
       {error ? (
         <div className="direct-message-error" role="alert">

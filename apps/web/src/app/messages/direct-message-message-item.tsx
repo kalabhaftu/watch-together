@@ -35,7 +35,7 @@ export function DirectMessageMessageItem({
   const busy = mutations.mutatingMessageIds.has(message.id);
 
   return (
-    <li className={`direct-message-bubble${isMine ? ' is-mine' : ''}`}>
+    <div className={`direct-message-bubble${isMine ? ' is-mine' : ''}`}>
       <div className="direct-message-meta">
         <strong>{isMine ? 'You' : message.sender.displayName}</strong>
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
@@ -62,6 +62,6 @@ export function DirectMessageMessageItem({
           onDelete={() => mutations.deleteMessage(message)}
         />
       ) : null}
-    </li>
+    </div>
   );
 }
