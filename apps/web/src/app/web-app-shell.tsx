@@ -8,11 +8,12 @@ export function WebAppShell({ children, variant = 'app' }: { children: ReactNode
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigationRef = useRef<HTMLElement | null>(null);
   const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
+  const restoreToggleFocusRef = useRef(true);
 
   const closeMobileNavigation = useCallback(() => {
+    if (!mobileOpen) return;
     setMobileOpen(false);
-    mobileToggleRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [mobileOpen]);
 
   useLayoutEffect(() => {
     if (!mobileOpen) return;
@@ -51,11 +52,23 @@ export function WebAppShell({ children, variant = 'app' }: { children: ReactNode
       }
     }
 
+    const desktopViewport = window.matchMedia('(min-width: 861px)');
+    function handleViewportChange(event: MediaQueryListEvent) {
+      if (!event.matches) return;
+      // The desktop sidebar remains visible, so leave focus where it is instead of
+      // moving it to the mobile-only Menu button as the drawer closes.
+      restoreToggleFocusRef.current = false;
+      setMobileOpen(false);
+    }
+
     document.addEventListener('keydown', handleKeyDown);
+    desktopViewport.addEventListener('change', handleViewportChange);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', handleKeyDown);
-      mobileToggleRef.current?.focus();
+      desktopViewport.removeEventListener('change', handleViewportChange);
+      if (restoreToggleFocusRef.current) mobileToggleRef.current?.focus({ preventScroll: true });
+      restoreToggleFocusRef.current = true;
     };
   }, [closeMobileNavigation, mobileOpen]);
 
