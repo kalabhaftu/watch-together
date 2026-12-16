@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readAccountDeletionConflict } from '../../../../../packages/contracts/account-deletion';
 import { readAccountSessionsResponse } from '../../../../../packages/contracts/account-sessions';
 import { appendAuthSessionCookies } from './proxy-cookies';
 
@@ -113,27 +114,21 @@ export async function normalizeAuthUpstreamResponse(
 }
 
 function accountDeletionConflict(value: unknown): {
-  code: 'ROOMS_REQUIRE_TRANSFER' | 'ROOM_ACTIVITY_CHANGED';
+  code: 'ROOMS_REQUIRE_TRANSFER' | 'ROOM_MEMBERSHIP_CHANGED';
   message: string;
   roomCount?: number;
 } {
-  if (
-    typeof value !== 'object' || value === null ||
-    !('code' in value) || value.code !== 'ROOMS_REQUIRE_TRANSFER'
-  ) {
+  const conflict = readAccountDeletionConflict(value);
+  if (!conflict || conflict.code === 'ROOM_MEMBERSHIP_CHANGED') {
     return {
-      code: 'ROOM_ACTIVITY_CHANGED',
+      code: 'ROOM_MEMBERSHIP_CHANGED',
       message: 'Room membership changed during deletion. Retry after room activity settles.',
     };
   }
-  const roomCount = typeof value === 'object' && value !== null && 'roomCount' in value &&
-    Number.isSafeInteger(value.roomCount) && Number(value.roomCount) > 0
-    ? Number(value.roomCount)
-    : undefined;
   return {
     code: 'ROOMS_REQUIRE_TRANSFER',
     message: 'Transfer ownership of every room before deleting this account.',
-    ...(roomCount === undefined ? {} : { roomCount }),
+    ...(conflict.roomCount === undefined ? {} : { roomCount: conflict.roomCount }),
   };
 }
 

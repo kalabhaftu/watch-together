@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { and, eq, gt, isNull } from 'drizzle-orm';
+import type { AccountDeletionConflict } from '../../../../packages/contracts/account-deletion.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { hashOpaqueToken, ScryptCapacityError, verifyPassword } from '../auth/crypto.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -128,11 +129,12 @@ export class AccountDeletionService {
 
           const ownedRoomIds = await this.roomCleanup.ownedRoomIds(userId, tx);
           if (ownedRoomIds.length > 0) {
-            throw new ConflictException({
+            const conflict: AccountDeletionConflict = {
               code: 'ROOMS_REQUIRE_TRANSFER',
               message: 'Transfer ownership of every room before deleting this account.',
               roomCount: ownedRoomIds.length,
-            });
+            };
+            throw new ConflictException(conflict);
           }
 
           await this.roomCleanup.removeAccountFromRooms(userId, memberRoomIds, tx);
@@ -173,10 +175,11 @@ export class AccountDeletionService {
 }
 
 function roomMembershipChangedConflict(): ConflictException {
-  return new ConflictException({
+  const conflict: AccountDeletionConflict = {
     code: 'ROOM_MEMBERSHIP_CHANGED',
     message: 'Room membership changed during deletion. Retry after room activity settles.',
-  });
+  };
+  return new ConflictException(conflict);
 }
 
 function sameIds(left: readonly string[], right: readonly string[]): boolean {

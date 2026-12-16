@@ -83,6 +83,18 @@ h1 span { color: var(--watch-color-text-secondary); }
   font-size: 12px;
 }
 
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.home-actions a:focus-visible {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 3px;
+}
+
 .platform-current { color: var(--watch-color-text-primary); font-weight: 600; }
 .platform-separator { width: 1px; height: 14px; background: var(--watch-color-border); }
 
