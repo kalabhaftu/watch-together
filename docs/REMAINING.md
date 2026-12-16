@@ -2,6 +2,8 @@
 
 Schema note: migrations 0000–0044 have been applied to the isolated `watch_verify_20261213` database. Media-upload completion migrations 0045–0046 are generated but unapplied. The existing `watch` database remains untouched with no Drizzle migration journal; older migration-status notes refer to it. Feature behavior still needs domain-specific verification.
 
+The API now enforces a configured aggregate logical media-storage limit across accounts, including upload reservations and profile photos. Production needs `MEDIA_STORAGE_LIMIT_BYTES` set below the persistent volume capacity; temporary assembly, staging, and orphan files still require separate headroom and disk monitoring. PostgreSQL quota races and persistent-volume behavior remain unverified (ADR 0061).
+
 Web room and direct-message histories now use one measured, variable-height virtual list that keeps rendered row count bounded, retains the focused row, follows new messages at the end, and anchors older-page prepends. Verify long-history rendering and keyboard/screen-reader behavior in the browser.
 
 The Web home and shared app pages now use a route-aware collapsible sidebar with a narrow-screen drawer, keyboard containment, Escape dismissal, focus restoration, and unread notifications. It was rendered at 600px with the API and database ready; verify 320px, 200% zoom, RTL, desktop collapsed rail, and route behavior before calling responsive navigation complete.

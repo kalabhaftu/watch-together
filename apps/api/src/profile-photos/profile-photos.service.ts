@@ -5,6 +5,7 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profilePhotos, userBlocks, users } from '../database/schema.js';
 import { ProfilePhotoStorageService } from './profile-photo-storage.service.js';
+import { reservePrivateMediaStorage } from '../media-storage/media-storage-quota.js';
 
 const PROFILE_PHOTO_MUTATIONS_PER_HOUR = 30;
 
@@ -34,11 +35,15 @@ export class ProfilePhotosService {
         if (!account || !account.emailVerifiedAt || account.deletedAt) throw new UnauthorizedException('Authentication required.');
 
         const [currentPhoto] = await tx
-          .select({ storageKey: profilePhotos.storageKey })
+          .select({ storageKey: profilePhotos.storageKey, sizeBytes: profilePhotos.sizeBytes })
           .from(profilePhotos)
           .where(eq(profilePhotos.userId, userId))
           .limit(1);
 
+        await reservePrivateMediaStorage(tx, {
+          addedBytes: staged.sizeBytes,
+          replacedProfilePhotoBytes: currentPhoto?.sizeBytes ?? 0,
+        });
         await this.storage.publish(userId, staged);
         await tx.insert(profilePhotos).values({
           userId,

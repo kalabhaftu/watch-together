@@ -17,6 +17,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { users } from '../database/identity.schema.js';
 import { mediaAssetSubtitles, mediaAssets } from '../database/schema.js';
 import { readMediaStorageUsage } from './media-storage-usage.js';
+import { reservePrivateMediaStorage } from '../media-storage/media-storage-quota.js';
 
 const SUBTITLE_WRITES_PER_HOUR = 120;
 
@@ -115,6 +116,7 @@ export class MediaSubtitlesService {
         usage.usedBytes + usage.reservedBytes + sizeBytes > MAX_MEDIA_LIBRARY_BYTES) {
         throw new ConflictException('Your media storage limit would be exceeded.');
       }
+      await reservePrivateMediaStorage(tx, { addedBytes: sizeBytes });
 
       const [created] = await tx
         .insert(mediaAssetSubtitles)

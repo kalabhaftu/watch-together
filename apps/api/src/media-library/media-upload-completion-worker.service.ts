@@ -14,6 +14,7 @@ import {
   type MediaAsset,
 } from '../../../../packages/contracts/media-library.js';
 import { DatabaseService } from '../database/database.service.js';
+import { lockPrivateMediaStorage } from '../media-storage/media-storage-quota.js';
 import { mediaAssets, mediaUploadParts, mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService, MediaStoragePartError, type MediaPartFile } from './local-media-storage.service.js';
 import { mediaFileNameMatchesContainer } from './media-container-validation.js';
@@ -211,6 +212,9 @@ export class MediaUploadCompletionWorkerService implements OnApplicationBootstra
         .for('update')
         .limit(1);
       if (!user || user.deletedAt) throw new NotFoundException('Account not found.');
+
+      // Keep the existing upload reservation visible as the completed asset is persisted.
+      await lockPrivateMediaStorage(tx);
 
       const [current] = await tx
         .select({

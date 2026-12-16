@@ -26,6 +26,7 @@ import { mediaAssets, mediaUploadParts, mediaUploadSessions, users } from '../da
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { readMediaStorageUsage } from './media-storage-usage.js';
 import { mediaAssetView, type MediaUploadRow } from './media-upload.types.js';
+import { reservePrivateMediaStorage } from '../media-storage/media-storage-quota.js';
 
 const CREATE_UPLOADS_PER_HOUR = 30;
 
@@ -157,6 +158,7 @@ export class MediaUploadSessionsService {
         usage.usedBytes + usage.reservedBytes + input.fileSizeBytes > MAX_MEDIA_LIBRARY_BYTES) {
         throw new ConflictException('Your media storage limit would be exceeded.');
       }
+      await reservePrivateMediaStorage(tx, { addedBytes: input.fileSizeBytes });
 
       const expiresAt = new Date(Date.now() + MEDIA_UPLOAD_EXPIRY_HOURS * 60 * 60 * 1_000);
       const [upload] = await tx
