@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { NetworkQualitySnapshot } from '../../../../../../packages/contracts/network-quality';
+import type { NetworkQualitySnapshot } from '../../../../../packages/contracts/network-quality';
 
-export type { NetworkQualitySnapshot } from '../../../../../../packages/contracts/network-quality';
+export type { NetworkQualitySnapshot } from '../../../../../packages/contracts/network-quality';
 
 type NetworkInformation = EventTarget & {
   effectiveType?: string;

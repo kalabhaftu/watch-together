@@ -1,7 +1,7 @@
 'use client';
 
 import styles from './room-communication.module.css';
-import { useBrowserNetworkEstimate } from '../use-browser-network-estimate';
+import { useBrowserNetworkEstimate } from '../../../media-playback/use-browser-network-estimate';
 
 function effectiveTypeLabel(effectiveType: string | null): string | null {
   switch (effectiveType) {

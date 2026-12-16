@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { NetworkQualitySnapshot } from '../use-browser-network-estimate';
+import type { NetworkQualitySnapshot } from '../../../media-playback/use-browser-network-estimate';
 import {
   isVeryPoorCameraConnection,
   ROOM_CAMERA_AUTO_DISABLE_DELAY_MS,

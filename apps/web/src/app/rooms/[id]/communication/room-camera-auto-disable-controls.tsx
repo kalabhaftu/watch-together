@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import type { NetworkQualitySnapshot } from '../use-browser-network-estimate';
+import type { NetworkQualitySnapshot } from '../../../media-playback/use-browser-network-estimate';
 import styles from './room-camera-auto-disable-controls.module.css';
 import { useRoomCameraAutoDisable } from './use-room-camera-auto-disable';
 

@@ -5,12 +5,12 @@ import type { PlaybackSnapshot } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
 import { PlaybackAudioTrackControl } from './playback-audio-track-control';
-import { PlaybackQualityControl } from './playback-quality-control';
+import { HlsQualityControl } from '../../media-playback/hls-quality-control';
 import { SubtitleControls } from './subtitle-controls';
-import { isHlsMediaSourceUrl, useHlsMediaSource } from './use-hls-media-source';
+import { isHlsMediaSourceUrl, useHlsMediaSource } from '../../media-playback/use-hls-media-source';
 import { useLocalSubtitleTrack } from './use-local-subtitle-track';
 import { usePlaybackKeyboardShortcuts } from './use-playback-keyboard-shortcuts';
-import { useAccountDataSaverPreference } from './use-account-data-saver-preference';
+import { useAccountDataSaverPreference } from '../../media-playback/use-account-data-saver-preference';
 import { useRoomSharedSubtitles } from './use-room-shared-subtitles';
 
 type PlaybackPlayerViewProps = {
@@ -270,8 +270,8 @@ export function PlaybackPlayerView({
         </p>
       ) : null}
 
-      <PlaybackQualityControl
-        roomId={roomId}
+      <HlsQualityControl
+        id={roomId}
         isHlsMediaSource={hlsMediaSource}
         enabled={localSourceLoaded && (!hlsMediaSource || accountQuality.ready)}
         qualityLevels={hlsQuality.qualityLevels}

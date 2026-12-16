@@ -10,7 +10,7 @@ import { RoomParticipantVolumeControls } from './room-participant-volume-control
 import { RoomRemoteAudio } from './room-remote-audio';
 import { RoomNetworkQualityStatus } from './room-network-quality-status';
 import { RoomMicrophoneControls } from './room-microphone-controls';
-import { useAccountDataSaverPreference } from '../use-account-data-saver-preference';
+import { useAccountDataSaverPreference } from '../../../media-playback/use-account-data-saver-preference';
 import { ProfileAvatar } from '../../../profile-photos/profile-avatar';
 
 export function RoomCommunicationPanel({ roomId }: { roomId: string }) {

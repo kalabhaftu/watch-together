@@ -14,8 +14,8 @@ import {
   type HlsAudioTrack,
   type HlsQualityLevel,
   type HlsQualitySelection,
-} from '../../../../../../packages/contracts/hls-playback';
-import type { DataSaverMode } from '../../../../../../packages/contracts/account-settings';
+} from '../../../../../packages/contracts/hls-playback';
+import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
 import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
 
 export type HlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';

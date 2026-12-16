@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { authRequest, readAccountSettings, type DataSaverMode } from '../../auth-client';
+import { authRequest, readAccountSettings, type DataSaverMode } from '../auth-client';
 
 const SETTINGS_WAIT_MS = 1_200;
 

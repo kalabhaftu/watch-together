@@ -1,4 +1,4 @@
-import type { NetworkQualitySnapshot } from '../use-browser-network-estimate';
+import type { NetworkQualitySnapshot } from '../../../media-playback/use-browser-network-estimate';
 
 export const ROOM_CAMERA_AUTO_DISABLE_DELAY_MS = 15_000;
 

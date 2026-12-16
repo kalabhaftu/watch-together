@@ -4,12 +4,12 @@ import type {
   HlsQualityLevel,
   HlsQualitySelection,
   AdaptiveNetworkQualityCap,
-} from '../../../../../../packages/contracts/hls-playback';
+} from '../../../../../packages/contracts/hls-playback';
 import type { HlsQualitySupport } from './use-hls-media-source';
-import type { DataSaverMode } from '../../../../../../packages/contracts/account-settings';
+import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
 
-type PlaybackQualityControlProps = {
-  roomId: string;
+type HlsQualityControlProps = {
+  id: string;
   isHlsMediaSource: boolean;
   enabled: boolean;
   qualityLevels: HlsQualityLevel[];
@@ -35,8 +35,8 @@ const networkCapReasonLabel: Record<AdaptiveNetworkQualityCap['reason'], string>
   'browser-data-saver': 'browser Data Saver preference',
 };
 
-export function PlaybackQualityControl({
-  roomId,
+export function HlsQualityControl({
+  id,
   isHlsMediaSource,
   enabled,
   qualityLevels,
@@ -46,7 +46,7 @@ export function PlaybackQualityControl({
   networkQualityCap,
   networkCapApplied,
   onQualityModeChange,
-}: PlaybackQualityControlProps) {
+}: HlsQualityControlProps) {
   if (!isHlsMediaSource || !enabled || qualitySupport === 'idle' || qualitySupport === 'unavailable') return null;
 
   if (qualitySupport === 'native') {
@@ -63,9 +63,9 @@ export function PlaybackQualityControl({
 
   return (
     <div className="playback-quality-control">
-      <label htmlFor={`quality-${roomId}`}>Quality</label>
+      <label htmlFor={`quality-${id}`}>Quality</label>
       <select
-        id={`quality-${roomId}`}
+        id={`quality-${id}`}
         value={qualityMode}
         disabled={qualitySupport !== 'hls'}
         onChange={(event) => onQualityModeChange(event.currentTarget.value as HlsQualitySelection)}

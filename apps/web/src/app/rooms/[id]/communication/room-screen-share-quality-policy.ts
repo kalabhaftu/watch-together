@@ -4,7 +4,7 @@ import {
   type ScreenShareCaptureOptions,
   type VideoEncoding,
 } from 'livekit-client';
-import type { NetworkQualitySnapshot } from '../use-browser-network-estimate';
+import type { NetworkQualitySnapshot } from '../../../media-playback/use-browser-network-estimate';
 import type { DataSaverMode } from '../../../auth-client';
 
 export type RoomScreenShareQualityMode = 'automatic' | 'extreme-data-saver' | 'data-saver' | 'standard' | 'high';

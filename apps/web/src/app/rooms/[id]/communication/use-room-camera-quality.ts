@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LocalVideoTrack, Room, VideoCaptureOptions } from 'livekit-client';
 import { roomCameraQualityModeForAccount, roomCameraQualityProfile, type RoomCameraQualityMode } from './room-camera-quality-policy';
-import { useBrowserNetworkEstimate } from '../use-browser-network-estimate';
+import { useBrowserNetworkEstimate } from '../../../media-playback/use-browser-network-estimate';
 import type { DataSaverMode } from '../../../auth-client';
 import type { RoomCameraOperationRunner } from './use-room-camera-operations';
 

@@ -6,6 +6,9 @@ import { isPlainMediaTitle } from '../media-source';
 import { useWatchHistoryRecording } from '../watch-history/use-watch-history-recording';
 import { loadMediaLibrary, loadMediaProcessing } from './media-library-client';
 import { mediaLibraryPlaybackPath } from './media-library-playback-route';
+import { useHlsMediaSource } from '../media-playback/use-hls-media-source';
+import { useAccountDataSaverPreference } from '../media-playback/use-account-data-saver-preference';
+import { HlsQualityControl } from '../media-playback/hls-quality-control';
 import styles from './media-library-player.module.css';
 
 type MediaLibraryPlayerProps = { assetId: string; initialPositionMs: number | null };
@@ -28,9 +31,20 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
   const historySourceUrl = mediaLibraryPlaybackPath(assetId);
   const resumeKey = `${assetId}:${initialPositionMs ?? 'none'}`;
   const originalSource = `/api/media-library/${encodeURIComponent(assetId)}/playback`;
-  const source = hasHlsRendition && !forceOriginal
-    ? `/api/media-library/${encodeURIComponent(assetId)}/hls/master.m3u8`
-    : originalSource;
+  const useHls = hasHlsRendition && !forceOriginal;
+  const hlsSource = useHls ? `/api/media-library/${encodeURIComponent(assetId)}/hls/master.m3u8` : null;
+  const accountQuality = useAccountDataSaverPreference(useHls);
+  const quality = useHlsMediaSource({
+    sourceUrl: hlsSource,
+    enabled: useHls && accountQuality.ready,
+    videoRef,
+    accountQualityMode: accountQuality.mode,
+    onPlaybackError: () => {
+      setError('The prepared HLS stream could not be loaded. The original upload will be used instead.');
+      setForceOriginal(true);
+    },
+  });
+  const hlsEnabled = useHls && accountQuality.ready;
 
   useEffect(() => {
     let disposed = false;
@@ -63,56 +77,20 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
   }, [assetId]);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    let disposed = false;
-    let hls: import('hls.js').default | null = null;
-    setIsLoaded(false);
-
     if (transitionAssetIdRef.current !== assetId) {
       transitionPositionRef.current = null;
       transitionAssetIdRef.current = assetId;
     }
-
-    if (source !== originalSource && Number.isFinite(video.currentTime) && video.currentTime > 0) {
-      transitionPositionRef.current = video.currentTime;
-    }
-
-    if (source !== originalSource && !video.canPlayType('application/vnd.apple.mpegurl')) {
-      void import('hls.js').then(({ default: Hls }) => {
-        if (disposed) return;
-        if (!Hls.isSupported()) {
-          setForceOriginal(true);
-          return;
-        }
-        hls = new Hls({ xhrSetup: (xhr) => { xhr.withCredentials = true; } });
-        hls.on(Hls.Events.ERROR, (_event, details) => {
-          if (!details.fatal || disposed) return;
-          setError('The prepared HLS stream could not be loaded. The original upload will be used instead.');
-          setForceOriginal(true);
-        });
-        hls.loadSource(source);
-        hls.attachMedia(video);
-      }).catch(() => {
-        if (!disposed) setForceOriginal(true);
-      });
-    } else {
-      video.src = source;
-      video.load();
-    }
-
     return () => {
-      disposed = true;
+      const video = videoRef.current;
+      if (!video) return;
       if (Number.isFinite(video.currentTime) && video.currentTime > 0) {
         transitionPositionRef.current = video.currentTime;
         transitionAssetIdRef.current = assetId;
       }
-      hls?.destroy();
       video.pause();
-      video.removeAttribute('src');
-      video.load();
     };
-  }, [assetId, originalSource, source]);
+  }, [assetId, hlsEnabled, videoRef]);
 
   useEffect(() => {
     let current = true;
@@ -152,15 +130,20 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
       {error && <p className={styles.error} role="alert">{error}</p>}
       <video
         ref={videoRef}
+        src={hlsEnabled ? undefined : originalSource}
         aria-label="Private media library video"
         className={styles.video}
         controls
         playsInline
         preload="metadata"
         onEmptied={() => setIsLoaded(false)}
+        onTimeUpdate={(event) => {
+          const time = event.currentTarget.currentTime;
+          if (Number.isFinite(time) && time > 0) transitionPositionRef.current = time;
+        }}
         onError={() => {
           setIsLoaded(false);
-          if (source !== originalSource) {
+          if (hlsEnabled) {
             setError('The prepared stream could not be loaded. The original upload will be used instead.');
             setForceOriginal(true);
           } else {
@@ -186,6 +169,18 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
           setIsLoaded(true);
         }}
       >Your browser does not support video playback.</video>
+      <HlsQualityControl
+        id={assetId}
+        isHlsMediaSource={useHls}
+        enabled={hlsEnabled}
+        qualityLevels={quality.qualityLevels}
+        qualityMode={quality.qualityMode}
+        qualitySupport={quality.qualitySupport}
+        accountQualityMode={accountQuality.mode}
+        networkQualityCap={quality.networkQualityCap}
+        networkCapApplied={quality.networkCapApplied}
+        onQualityModeChange={quality.setQualityMode}
+      />
     </section>
   );
 }

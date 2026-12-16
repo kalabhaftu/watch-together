@@ -12,7 +12,7 @@ import {
   type RoomScreenShareQualityMode,
 } from './room-screen-share-quality-policy';
 import { useRoomScreenShare } from './use-room-screen-share';
-import { useBrowserNetworkEstimate } from '../use-browser-network-estimate';
+import { useBrowserNetworkEstimate } from '../../../media-playback/use-browser-network-estimate';
 
 export function RoomScreenShareControls({
   room,

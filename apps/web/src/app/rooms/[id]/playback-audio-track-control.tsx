@@ -1,7 +1,7 @@
 'use client';
 
 import type { HlsAudioTrack } from '../../../../../../packages/contracts/hls-playback';
-import type { HlsQualitySupport } from './use-hls-media-source';
+import type { HlsQualitySupport } from '../../media-playback/use-hls-media-source';
 
 type PlaybackAudioTrackControlProps = {
   roomId: string;
