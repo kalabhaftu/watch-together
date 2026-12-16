@@ -4,6 +4,7 @@ node_modules/
 dist/
 coverage/
 **/.data/media/
+**/.data/media-processing/
 *.log
 .env
 .env.*

@@ -15,6 +15,10 @@ import {
   type MediaAsset,
   type MediaUploadSession,
 } from './media-library-contract';
+import {
+  readMediaProcessingJobResponse,
+  type MediaProcessingJobResponse,
+} from '../../../../../packages/contracts/media-processing';
 
 export class MediaLibraryError extends Error {
   constructor(message: string, readonly status: number) {
@@ -241,6 +245,29 @@ export async function cancelMediaUpload(uploadId: string): Promise<void> {
 export async function deleteMediaAsset(assetId: string): Promise<void> {
   const result = readMediaActionResponse(await request('DELETE', `/${encodeURIComponent(assetId)}`), 'deleted');
   if (!result) throw new MediaLibraryError('The stored file could not be deleted.', 502);
+}
+
+function mediaProcessingResponse(value: unknown): MediaProcessingJobResponse {
+  const result = readMediaProcessingJobResponse(value);
+  if (!result) throw new MediaLibraryError('The media-processing status was unexpected.', 502);
+  return result;
+}
+
+export async function loadMediaProcessing(assetId: string, signal?: AbortSignal): Promise<MediaProcessingJobResponse> {
+  return mediaProcessingResponse(await request(
+    'GET',
+    `/${encodeURIComponent(assetId)}/processing`,
+    undefined,
+    signal,
+  ));
+}
+
+export async function cancelMediaProcessing(assetId: string): Promise<MediaProcessingJobResponse> {
+  return mediaProcessingResponse(await request('DELETE', `/${encodeURIComponent(assetId)}/processing`));
+}
+
+export async function retryMediaProcessing(assetId: string): Promise<MediaProcessingJobResponse> {
+  return mediaProcessingResponse(await request('POST', `/${encodeURIComponent(assetId)}/processing/retry`));
 }
 
 export async function loadMediaAssetSubtitles(assetId: string): Promise<SharedSubtitleTrack[]> {

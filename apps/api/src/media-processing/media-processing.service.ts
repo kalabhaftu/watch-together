@@ -1,0 +1,170 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { and, eq } from 'drizzle-orm';
+import type { MediaProcessingJobResponse } from '../../../../packages/contracts/media-processing.js';
+import { DatabaseService } from '../database/database.service.js';
+import { mediaAssetMetadata, mediaAssets, mediaProcessingJobs, users } from '../database/schema.js';
+import { MediaProcessingQueueService } from './media-processing-queue.service.js';
+
+@Injectable()
+export class MediaProcessingService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly queue: MediaProcessingQueueService,
+  ) {}
+
+  async get(ownerId: string, assetId: string): Promise<MediaProcessingJobResponse> {
+    const [row] = await this.database.db
+      .select({
+        id: mediaProcessingJobs.id,
+        state: mediaProcessingJobs.state,
+        stage: mediaProcessingJobs.stage,
+        progressPercent: mediaProcessingJobs.progressPercent,
+        attemptCount: mediaProcessingJobs.attemptCount,
+        errorCode: mediaProcessingJobs.errorCode,
+        createdAt: mediaProcessingJobs.createdAt,
+        updatedAt: mediaProcessingJobs.updatedAt,
+        completedAt: mediaProcessingJobs.completedAt,
+        durationMs: mediaAssetMetadata.durationMs,
+        width: mediaAssetMetadata.width,
+        height: mediaAssetMetadata.height,
+        videoCodec: mediaAssetMetadata.videoCodec,
+        audioCodec: mediaAssetMetadata.audioCodec,
+        videoBitrateBps: mediaAssetMetadata.videoBitrateBps,
+        audioBitrateBps: mediaAssetMetadata.audioBitrateBps,
+      })
+      .from(mediaProcessingJobs)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, mediaProcessingJobs.assetId))
+      .leftJoin(mediaAssetMetadata, eq(mediaAssetMetadata.assetId, mediaProcessingJobs.assetId))
+      .where(and(
+        eq(mediaProcessingJobs.ownerId, ownerId),
+        eq(mediaProcessingJobs.assetId, assetId),
+        eq(mediaAssets.ownerId, ownerId),
+      ))
+      .limit(1);
+    if (!row) throw new NotFoundException('Media processing job not found.');
+
+    const metadata = row.durationMs === null || row.width === null || row.height === null || row.videoCodec === null
+      ? null
+      : {
+          durationMs: row.durationMs,
+          width: row.width,
+          height: row.height,
+          videoCodec: row.videoCodec,
+          audioCodec: row.audioCodec,
+          videoBitrateBps: row.videoBitrateBps,
+          audioBitrateBps: row.audioBitrateBps,
+        };
+    if (row.state === 'ready' && !metadata) throw new Error('MEDIA_PROCESSING_READY_METADATA_MISSING');
+
+    return {
+      job: {
+        id: row.id,
+        state: row.state,
+        stage: row.stage,
+        progressPercent: row.progressPercent,
+        attemptCount: row.attemptCount,
+        errorCode: row.errorCode,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        completedAt: row.completedAt?.toISOString() ?? null,
+      },
+      metadata,
+    };
+  }
+
+  async retry(ownerId: string, assetId: string): Promise<MediaProcessingJobResponse> {
+    const jobId = await this.database.db.transaction(async (tx) => {
+      const [owner] = await tx.select({ id: users.id }).from(users)
+        .where(eq(users.id, ownerId)).for('update').limit(1);
+      if (!owner) throw new NotFoundException('Media processing job not found.');
+      const [job] = await tx.select({ id: mediaProcessingJobs.id, state: mediaProcessingJobs.state })
+        .from(mediaProcessingJobs)
+        .innerJoin(mediaAssets, eq(mediaAssets.id, mediaProcessingJobs.assetId))
+        .where(and(
+          eq(mediaProcessingJobs.ownerId, ownerId),
+          eq(mediaProcessingJobs.assetId, assetId),
+          eq(mediaAssets.ownerId, ownerId),
+        ))
+        .for('update', { of: mediaProcessingJobs })
+        .limit(1);
+      if (!job) throw new NotFoundException('Media processing job not found.');
+      if (job.state !== 'failed' && job.state !== 'canceled') {
+        throw new ConflictException('Only failed or canceled media processing jobs can be retried.');
+      }
+      return job.id;
+    });
+
+    // Remove a retained failed BullMQ record so the stable job ID can be added again.
+    await this.queue.remove(jobId).catch(() => {
+      throw new ConflictException('The previous media processing attempt is still active.');
+    });
+
+    await this.database.db.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update').limit(1);
+      const [job] = await tx.select({ id: mediaProcessingJobs.id, state: mediaProcessingJobs.state })
+        .from(mediaProcessingJobs)
+        .where(and(eq(mediaProcessingJobs.id, jobId), eq(mediaProcessingJobs.ownerId, ownerId)))
+        .for('update')
+        .limit(1);
+      if (!job || (job.state !== 'failed' && job.state !== 'canceled')) {
+        throw new ConflictException('The media processing job changed before it could be retried.');
+      }
+      const now = new Date();
+      await tx.update(mediaProcessingJobs).set({
+        state: 'waiting_capacity',
+        stage: 'capacity',
+        progressPercent: null,
+        errorCode: null,
+        nextDispatchAt: now,
+        dispatchedAt: null,
+        cancelRequestedAt: null,
+        activeAttemptId: null,
+        startedAt: null,
+        completedAt: null,
+        updatedAt: now,
+      }).where(eq(mediaProcessingJobs.id, jobId));
+    });
+    return this.get(ownerId, assetId);
+  }
+
+  async cancel(ownerId: string, assetId: string): Promise<MediaProcessingJobResponse> {
+    const canceled = await this.database.db.transaction(async (tx) => {
+      const [owner] = await tx.select({ id: users.id }).from(users)
+        .where(eq(users.id, ownerId)).for('update').limit(1);
+      if (!owner) throw new NotFoundException('Media processing job not found.');
+      const [job] = await tx.select({ id: mediaProcessingJobs.id, state: mediaProcessingJobs.state })
+        .from(mediaProcessingJobs)
+        .innerJoin(mediaAssets, eq(mediaAssets.id, mediaProcessingJobs.assetId))
+        .where(and(
+          eq(mediaProcessingJobs.ownerId, ownerId),
+          eq(mediaProcessingJobs.assetId, assetId),
+          eq(mediaAssets.ownerId, ownerId),
+        ))
+        .for('update', { of: mediaProcessingJobs })
+        .limit(1);
+      if (!job) throw new NotFoundException('Media processing job not found.');
+      if (job.state === 'ready' || job.state === 'failed' || job.state === 'canceled') return false;
+      const now = new Date();
+      await tx.update(mediaProcessingJobs).set({
+        state: job.state === 'waiting_capacity' ? 'canceled' : 'cancel_requested',
+        cancelRequestedAt: now,
+        ...(job.state === 'waiting_capacity' ? { completedAt: now } : {}),
+        updatedAt: now,
+      }).where(eq(mediaProcessingJobs.id, job.id));
+      return job.state === 'queued' ? job.id : false;
+    });
+
+    if (canceled) {
+      const removed = await this.queue.remove(canceled).catch(() => false);
+      if (removed) {
+        const now = new Date();
+        await this.database.db.update(mediaProcessingJobs).set({
+          state: 'canceled',
+          completedAt: now,
+          updatedAt: now,
+        }).where(and(eq(mediaProcessingJobs.id, canceled), eq(mediaProcessingJobs.state, 'cancel_requested')));
+      }
+    }
+    return this.get(ownerId, assetId);
+  }
+}

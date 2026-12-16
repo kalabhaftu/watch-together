@@ -27,6 +27,68 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  media-worker:
+    profiles: ["media-processing"]
+    build:
+      context: .
+      dockerfile: apps/media-worker/Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://watch:watch_dev_only@postgres:5432/watch
+      REDIS_URL: redis://redis:6379
+      MEDIA_PROCESSING_IPC_PATH: /ipc
+      MEDIA_PROBE_TIMEOUT_MS: ${MEDIA_PROBE_TIMEOUT_MS:-120000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    volumes:
+      - type: bind
+        source: ${MEDIA_PROCESSING_IPC_PATH:-./.data/media-processing}
+        target: /ipc
+  media-processor:
+    profiles: ["media-processing"]
+    build:
+      context: .
+      dockerfile: apps/media-processor/Dockerfile
+    network_mode: none
+    user: "1000:1000"
+    environment:
+      MEDIA_STORAGE_PATH: /media
+      MEDIA_PROCESSING_IPC_PATH: /ipc
+      MEDIA_PROBE_TIMEOUT_MS: ${MEDIA_PROBE_TIMEOUT_MS:-120000}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 1g
+    cpus: 1.0
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    volumes:
+      - type: bind
+        source: ${MEDIA_STORAGE_PATH:-./.data/media}
+        target: /media
+        read_only: true
+      - type: bind
+        source: ${MEDIA_PROCESSING_IPC_PATH:-./.data/media-processing}/inbox
+        target: /ipc/inbox
+        read_only: true
+      - type: bind
+        source: ${MEDIA_PROCESSING_IPC_PATH:-./.data/media-processing}/cancel
+        target: /ipc/cancel
+        read_only: true
+      - type: bind
+        source: ${MEDIA_PROCESSING_IPC_PATH:-./.data/media-processing}/outbox
+        target: /ipc/outbox
 volumes:
   postgres_data:
   redis_data:

@@ -15,7 +15,7 @@ import {
 } from '../../../../packages/contracts/media-library.js';
 import { DatabaseService } from '../database/database.service.js';
 import { lockPrivateMediaStorage } from '../media-storage/media-storage-quota.js';
-import { mediaAssets, mediaUploadParts, mediaUploadSessions, users } from '../database/schema.js';
+import { mediaAssets, mediaProcessingJobs, mediaUploadParts, mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService, MediaStoragePartError, type MediaPartFile } from './local-media-storage.service.js';
 import { mediaFileNameMatchesContainer } from './media-container-validation.js';
 import { MediaUploadLockService } from './media-upload-lock.service.js';
@@ -242,7 +242,12 @@ export class MediaUploadCompletionWorkerService implements OnApplicationBootstra
           .from(mediaAssets)
           .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, upload.id)))
           .limit(1);
-        return alreadyComplete ? mediaAssetView(alreadyComplete) : null;
+        if (!alreadyComplete) return null;
+        await tx.insert(mediaProcessingJobs).values({
+          ownerId: userId,
+          assetId: alreadyComplete.id,
+        }).onConflictDoNothing({ target: mediaProcessingJobs.assetId });
+        return mediaAssetView(alreadyComplete);
       }
       if (current.completionState !== 'processing' ||
         current.fileName !== upload.fileName || current.fileSizeBytes !== upload.fileSizeBytes) return null;
@@ -267,6 +272,10 @@ export class MediaUploadCompletionWorkerService implements OnApplicationBootstra
           createdAt: mediaAssets.createdAt,
         });
       if (!asset) throw new Error('MEDIA_ASSET_INSERT_FAILED');
+      await tx.insert(mediaProcessingJobs).values({
+        ownerId: userId,
+        assetId: asset.id,
+      }).onConflictDoNothing({ target: mediaProcessingJobs.assetId });
       await tx.delete(mediaUploadSessions).where(eq(mediaUploadSessions.id, upload.id));
       return mediaAssetView(asset);
     });

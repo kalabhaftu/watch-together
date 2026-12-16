@@ -8,6 +8,7 @@ import {
   readMediaUploadPartResponse,
   readMediaUploadSessionsResponse,
 } from '../../../media-library/media-library-contract';
+import { readMediaProcessingJobResponse } from '../../../../../../../packages/contracts/media-processing';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson, readSessionCookie } from '../../proxy-http';
 import { isMediaLibrarySubtitlePath, proxyMediaLibrarySubtitle } from '../media-library-subtitle-proxy';
 
@@ -24,6 +25,7 @@ type Route =
   | { kind: 'upload-part'; path: string; method: 'PUT'; uploadId: string; partNumber: number }
   | { kind: 'upload-complete'; path: string; method: 'POST'; uploadId: string }
   | { kind: 'asset-download' | 'asset-playback'; path: string; method: 'GET'; assetId: string }
+  | { kind: 'processing-status' | 'processing-retry' | 'processing-cancel'; path: string; method: 'GET' | 'POST' | 'DELETE'; assetId: string }
   | { kind: 'asset-delete'; path: string; method: 'DELETE'; assetId: string };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -70,6 +72,19 @@ function matchRoute(method: string, segments: string[]): Route | null {
       method: 'GET',
       assetId,
     };
+  }
+  if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'processing' && method === 'GET') {
+    const assetId = segments[0]!.toLowerCase();
+    return { kind: 'processing-status', path: `/media-library/${assetId}/processing`, method: 'GET', assetId };
+  }
+  if (segments.length === 3 && UUID_PATTERN.test(segments[0] ?? '') &&
+    segments[1] === 'processing' && segments[2] === 'retry' && method === 'POST') {
+    const assetId = segments[0]!.toLowerCase();
+    return { kind: 'processing-retry', path: `/media-library/${assetId}/processing/retry`, method: 'POST', assetId };
+  }
+  if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'processing' && method === 'DELETE') {
+    const assetId = segments[0]!.toLowerCase();
+    return { kind: 'processing-cancel', path: `/media-library/${assetId}/processing`, method: 'DELETE', assetId };
   }
   if (segments.length === 1 && UUID_PATTERN.test(segments[0] ?? '') && method === 'DELETE') {
     const assetId = segments[0]!.toLowerCase();
@@ -246,6 +261,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     if (!result || ('item' in result && result.item.id !== route.uploadId) ||
       ('upload' in result && result.upload.id !== route.uploadId)) return errorResponse(502);
     return NextResponse.json(result, { status: upstream.status, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
+  }
+  if (route.kind === 'processing-status' || route.kind === 'processing-retry' || route.kind === 'processing-cancel') {
+    const result = readMediaProcessingJobResponse(payload);
+    return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);
   }
   const result = readMediaActionResponse(payload, route.kind === 'upload-cancel' ? 'cancelled' : 'deleted');
   return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);

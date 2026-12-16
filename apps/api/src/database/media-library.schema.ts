@@ -32,6 +32,7 @@ export const mediaAssets = pgTable(
       table.ownerId,
       table.clientUploadId,
     ),
+    ownerAssetUnique: uniqueIndex('media_assets_owner_id_id_unique').on(table.ownerId, table.id),
     storageKeyUnique: uniqueIndex('media_assets_storage_key_unique').on(table.storageKey),
     fileNameNotBlank: check('media_assets_file_name_not_blank_check', sql`length(trim(${table.fileName})) > 0`),
     fileSizeRange: check(

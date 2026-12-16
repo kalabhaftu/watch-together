@@ -1,0 +1,13 @@
+.git
+.codex
+.next
+.turbo
+**/node_modules
+**/dist
+**/target
+**/coverage
+**/.data
+apps/web/tsconfig.tsbuildinfo
+apps/api/tsconfig.tsbuildinfo
+apps/desktop
+*.log

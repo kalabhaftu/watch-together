@@ -12,10 +12,14 @@ import { MediaUploadCompletionWorkerService } from './media-upload-completion-wo
 import { MediaUploadLockService } from './media-upload-lock.service.js';
 import { MediaUploadPartsService } from './media-upload-parts.service.js';
 import { MediaUploadSessionsService } from './media-upload-sessions.service.js';
+import { MediaProcessingController } from '../media-processing/media-processing.controller.js';
+import { MediaProcessingDispatcherService } from '../media-processing/media-processing-dispatcher.service.js';
+import { MediaProcessingQueueService } from '../media-processing/media-processing-queue.service.js';
+import { MediaProcessingService } from '../media-processing/media-processing.service.js';
 
 @Module({
   imports: [AuthModule],
-  controllers: [MediaLibraryController, MediaContentController, MediaSubtitlesController],
+  controllers: [MediaLibraryController, MediaContentController, MediaSubtitlesController, MediaProcessingController],
   providers: [
     LocalMediaStorageService,
     MediaLibraryService,
@@ -26,6 +30,9 @@ import { MediaUploadSessionsService } from './media-upload-sessions.service.js';
     MediaUploadLockService,
     MediaUploadPartsService,
     MediaUploadSessionsService,
+    MediaProcessingDispatcherService,
+    MediaProcessingQueueService,
+    MediaProcessingService,
   ],
   exports: [LocalMediaStorageService],
 })

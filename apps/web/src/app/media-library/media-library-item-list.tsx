@@ -6,6 +6,7 @@ import { mediaLibraryPlaybackPath } from './media-library-playback-route';
 import Link from 'next/link';
 import styles from './media-library.module.css';
 import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
+import { MediaProcessingStatus } from './media-processing-status';
 
 type UploadListProps = {
   uploads: MediaUploadSession[];
@@ -114,6 +115,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                     <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>
                     {item.subtitleBytes > 0 ? <span>{formatMediaBytes(item.subtitleBytes)} saved subtitle data</span> : null}
                     <span className={styles.hash}>Verified SHA-256 · {item.sha256.slice(0, 12)}…</span>
+                    <MediaProcessingStatus assetId={item.id} />
                   </div>
                   {browserPlaybackMediaType(item.fileName)
                     ? <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
