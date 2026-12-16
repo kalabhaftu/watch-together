@@ -1,10 +1,11 @@
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
+import type { MediaProcessingRendition, MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 import { roomMediaAssetIdFromPlaybackUrl } from '../../../../packages/contracts/room-media.js';
 import { users } from '../database/identity.schema.js';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssets, roomMediaShares, roomQueueItems } from '../database/schema.js';
+import { mediaAssetRenditions, mediaAssets, mediaProcessingJobs, roomMediaShares, roomQueueItems } from '../database/schema.js';
 import { LocalMediaStorageService } from '../media-library/local-media-storage.service.js';
 import { lockRoomForPlayback } from './playback-room-access.js';
 
@@ -76,5 +77,167 @@ export class RoomMediaPlaybackService {
 
   openContent(ownerId: string, assetId: string, range?: { start: number; end: number }) {
     return this.storage.openAsset(ownerId, assetId, range);
+  }
+
+  async hlsRenditions(roomId: string, userId: string, assetId: string): Promise<MediaProcessingRendition[]> {
+    const rows = await this.database.db.transaction(async (tx) => {
+      await lockRoomForPlayback(tx, roomId, userId, 'share');
+      return tx
+        .select({
+          ownerId: mediaAssets.ownerId,
+          profile: mediaAssetRenditions.profile,
+          width: mediaAssetRenditions.width,
+          height: mediaAssetRenditions.height,
+          videoCodec: mediaAssetRenditions.videoCodec,
+          audioCodec: mediaAssetRenditions.audioCodec,
+          videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
+          audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
+          segmentCount: mediaAssetRenditions.segmentCount,
+          totalBytes: mediaAssetRenditions.totalBytes,
+          storageKey: mediaAssetRenditions.storageKey,
+          sourceUrl: roomQueueItems.sourceUrl,
+        })
+        .from(roomMediaShares)
+        .innerJoin(roomQueueItems, and(
+          eq(roomQueueItems.roomId, roomMediaShares.roomId),
+          eq(roomQueueItems.id, roomMediaShares.queueItemId),
+        ))
+        .innerJoin(mediaAssets, eq(mediaAssets.id, roomMediaShares.assetId))
+        .innerJoin(mediaAssetRenditions, and(
+          eq(mediaAssetRenditions.assetId, mediaAssets.id),
+          eq(mediaAssetRenditions.ownerId, mediaAssets.ownerId),
+        ))
+        .innerJoin(mediaProcessingJobs, and(
+          eq(mediaProcessingJobs.assetId, mediaAssets.id),
+          eq(mediaProcessingJobs.ownerId, mediaAssets.ownerId),
+          eq(mediaProcessingJobs.state, 'ready'),
+        ))
+        .innerJoin(users, and(eq(users.id, mediaAssets.ownerId), isNull(users.deletedAt)))
+        .where(and(
+          eq(roomMediaShares.roomId, roomId),
+          eq(roomMediaShares.assetId, assetId),
+        ));
+    });
+    if (rows.length === 0 || rows.some((row) => roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, roomId) !== assetId)) {
+      throw new NotFoundException('Room HLS media is not available.');
+    }
+    return rows.map((row) => {
+      if (row.storageKey !== this.storage.renditionStorageKey(row.ownerId, assetId, row.profile)) {
+        throw new InternalServerErrorException('Media rendition storage metadata is invalid.');
+      }
+      if (row.videoCodec !== 'h264' || (row.audioCodec !== null && row.audioCodec !== 'aac')) {
+        throw new InternalServerErrorException('Media rendition codec metadata is invalid.');
+      }
+      return {
+        profile: row.profile,
+        width: row.width,
+        height: row.height,
+        videoCodec: row.videoCodec,
+        audioCodec: row.audioCodec,
+        videoBitrateBps: row.videoBitrateBps,
+        audioBitrateBps: row.audioBitrateBps,
+        segmentCount: row.segmentCount,
+        totalBytes: row.totalBytes,
+      };
+    });
+  }
+
+  async openHlsFile(
+    roomId: string,
+    userId: string,
+    assetId: string,
+    profile: MediaRenditionProfile,
+    fileName: string,
+  ) {
+    const { ownerId, rendition } = await this.roomRendition(roomId, userId, assetId, profile);
+    const file = await this.storage.openRenditionFile(ownerId, assetId, rendition.profile, fileName);
+    if (file.sizeBytes < 1 || file.sizeBytes > rendition.totalBytes) {
+      file.stream.destroy();
+      throw new InternalServerErrorException('Media rendition file size is invalid.');
+    }
+    return file;
+  }
+
+  async readHlsVariantPlaylist(roomId: string, userId: string, assetId: string, profile: MediaRenditionProfile) {
+    const { ownerId, rendition } = await this.roomRendition(roomId, userId, assetId, profile);
+    const playlist = await this.storage.readRenditionPlaylist(ownerId, assetId, profile);
+    if (Buffer.byteLength(playlist) > rendition.totalBytes) {
+      throw new InternalServerErrorException('Media rendition playlist size is invalid.');
+    }
+    return {
+      rendition,
+      playlist,
+    };
+  }
+
+  private async roomRendition(
+    roomId: string,
+    userId: string,
+    assetId: string,
+    profile: MediaRenditionProfile,
+  ): Promise<{ ownerId: string; rendition: MediaProcessingRendition }> {
+    const [row] = await this.database.db.transaction(async (tx) => {
+      await lockRoomForPlayback(tx, roomId, userId, 'share');
+      return tx
+        .select({
+          ownerId: mediaAssets.ownerId,
+          profile: mediaAssetRenditions.profile,
+          width: mediaAssetRenditions.width,
+          height: mediaAssetRenditions.height,
+          videoCodec: mediaAssetRenditions.videoCodec,
+          audioCodec: mediaAssetRenditions.audioCodec,
+          videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
+          audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
+          segmentCount: mediaAssetRenditions.segmentCount,
+          totalBytes: mediaAssetRenditions.totalBytes,
+          storageKey: mediaAssetRenditions.storageKey,
+          sourceUrl: roomQueueItems.sourceUrl,
+        })
+        .from(roomMediaShares)
+        .innerJoin(roomQueueItems, and(
+          eq(roomQueueItems.roomId, roomMediaShares.roomId),
+          eq(roomQueueItems.id, roomMediaShares.queueItemId),
+        ))
+        .innerJoin(mediaAssets, eq(mediaAssets.id, roomMediaShares.assetId))
+        .innerJoin(mediaAssetRenditions, and(
+          eq(mediaAssetRenditions.assetId, mediaAssets.id),
+          eq(mediaAssetRenditions.ownerId, mediaAssets.ownerId),
+          eq(mediaAssetRenditions.profile, profile),
+        ))
+        .innerJoin(mediaProcessingJobs, and(
+          eq(mediaProcessingJobs.assetId, mediaAssets.id),
+          eq(mediaProcessingJobs.ownerId, mediaAssets.ownerId),
+          eq(mediaProcessingJobs.state, 'ready'),
+        ))
+        .innerJoin(users, and(eq(users.id, mediaAssets.ownerId), isNull(users.deletedAt)))
+        .where(and(
+          eq(roomMediaShares.roomId, roomId),
+          eq(roomMediaShares.assetId, assetId),
+        ))
+        .limit(1);
+    });
+    if (!row || roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, roomId) !== assetId) {
+      throw new NotFoundException('Room HLS rendition is not available.');
+    }
+    if (row.storageKey !== this.storage.renditionStorageKey(row.ownerId, assetId, row.profile)) {
+      throw new InternalServerErrorException('Media rendition storage metadata is invalid.');
+    }
+    if (row.videoCodec !== 'h264' || (row.audioCodec !== null && row.audioCodec !== 'aac')) {
+      throw new InternalServerErrorException('Media rendition codec metadata is invalid.');
+    }
+    return {
+      ownerId: row.ownerId,
+      rendition: {
+        profile: row.profile,
+        width: row.width,
+        height: row.height,
+        videoCodec: row.videoCodec,
+        audioCodec: row.audioCodec,
+        videoBitrateBps: row.videoBitrateBps,
+        audioBitrateBps: row.audioBitrateBps,
+        segmentCount: row.segmentCount,
+        totalBytes: row.totalBytes,
+      },
+    };
   }
 }

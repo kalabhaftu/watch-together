@@ -1,17 +1,22 @@
 import { ConflictException } from '@nestjs/common';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { roomQueueItems, rooms } from '../database/schema.js';
+import { mediaAssetRenditions, mediaProcessingJobs, roomMediaShares, roomQueueItems, rooms } from '../database/schema.js';
 import type { QueueItemView, QueueState } from './playback-contracts.js';
 import { MAX_REVISION } from './playback-validation.js';
 import type { RoomPlaybackLock } from './playback-room-access.js';
 import { readPlayback } from './playback-query.js';
+import { roomMediaAssetIdFromPlaybackUrl, roomMediaHlsMasterPath } from '../../../../packages/contracts/room-media.js';
 
-export function queueItemView(row: typeof roomQueueItems.$inferSelect): QueueItemView {
+export function queueItemView(row: typeof roomQueueItems.$inferSelect, hlsReady = false): QueueItemView {
+  const sharedAssetId = roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, row.roomId);
+  const sourceUrl = hlsReady && sharedAssetId
+    ? new URL(roomMediaHlsMasterPath(row.roomId, sharedAssetId), row.sourceUrl).toString()
+    : row.sourceUrl;
   return {
     id: row.id,
     roomId: row.roomId,
-    sourceUrl: row.sourceUrl,
+    sourceUrl,
     title: row.title,
     position: row.position,
     addedAt: row.addedAt,
@@ -29,9 +34,31 @@ export async function readQueueState(
     .from(roomQueueItems)
     .where(eq(roomQueueItems.roomId, roomId))
     .orderBy(asc(roomQueueItems.position));
+  const readyRenditions = await query
+    .select({
+      queueItemId: roomMediaShares.queueItemId,
+      assetId: roomMediaShares.assetId,
+      sourceUrl: roomQueueItems.sourceUrl,
+    })
+    .from(roomMediaShares)
+    .innerJoin(roomQueueItems, and(
+      eq(roomQueueItems.roomId, roomMediaShares.roomId),
+      eq(roomQueueItems.id, roomMediaShares.queueItemId),
+    ))
+    .innerJoin(mediaAssetRenditions, eq(mediaAssetRenditions.assetId, roomMediaShares.assetId))
+    .innerJoin(mediaProcessingJobs, and(
+      eq(mediaProcessingJobs.assetId, roomMediaShares.assetId),
+      eq(mediaProcessingJobs.state, 'ready'),
+    ))
+    .where(eq(roomMediaShares.roomId, roomId));
+  const hlsReadyQueueItemIds = new Set(
+    readyRenditions
+      .filter((row) => roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, roomId) === row.assetId)
+      .map((row) => row.queueItemId),
+  );
   const playback = await readPlayback(query, roomId);
   return {
-    items: rows.map(queueItemView),
+    items: rows.map((row) => queueItemView(row, hlsReadyQueueItemIds.has(row.id))),
     revision: queueRevision,
     currentQueueItemId: playback?.currentQueueItemId ?? null,
   };

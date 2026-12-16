@@ -57,7 +57,7 @@ export class RoomQueueService {
       if (!row) throw new Error('Queue insertion did not return an item');
       const revision = await bumpQueueRevision(tx, room);
       const queue = await readQueueState(tx, roomId, revision);
-      return { item: queueItemView(row), queue };
+      return { item: queue.items.find((item) => item.id === row.id) ?? queueItemView(row), queue };
     });
 
     this.events.publishQueue(roomId, result.queue);
@@ -102,7 +102,7 @@ export class RoomQueueService {
 
       const revision = await bumpQueueRevision(tx, room);
       const queue = await readQueueState(tx, roomId, revision);
-      return { item: queueItemView(row), queue };
+      return { item: queue.items.find((item) => item.id === row.id) ?? queueItemView(row), queue };
     });
 
     this.events.publishQueue(roomId, result.queue);

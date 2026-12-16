@@ -22,6 +22,7 @@ export const mediaAssets = pgTable(
     fileName: varchar('file_name', { length: 180 }).notNull(),
     fileSizeBytes: bigint('file_size_bytes', { mode: 'number' }).notNull(),
     subtitleBytes: integer('subtitle_bytes').default(0).notNull(),
+    derivedBytes: bigint('derived_bytes', { mode: 'number' }).default(0).notNull(),
     sha256: varchar('sha256', { length: 64 }).notNull(),
     storageKey: varchar('storage_key', { length: 160 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -42,6 +43,10 @@ export const mediaAssets = pgTable(
     subtitleBytesRange: check(
       'media_assets_subtitle_bytes_range_check',
       sql`${table.subtitleBytes} BETWEEN 0 AND 4194304`,
+    ),
+    derivedBytesRange: check(
+      'media_assets_derived_bytes_range_check',
+      sql`${table.derivedBytes} BETWEEN 0 AND 2147483648`,
     ),
     sha256Format: check('media_assets_sha256_format_check', sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
   }),

@@ -6,6 +6,7 @@ export type MediaWorkerConfig = {
   databaseUrl: string;
   redis: ConnectionOptions;
   ipcRoot: string;
+  mediaStorageRoot: string;
 };
 
 export function mediaWorkerConfig(environment: NodeJS.ProcessEnv = process.env): MediaWorkerConfig {
@@ -27,6 +28,8 @@ export function mediaWorkerConfig(environment: NodeJS.ProcessEnv = process.env):
 
   const configuredIpcRoot = environment.MEDIA_PROCESSING_IPC_PATH?.trim();
   const ipcRoot = configuredIpcRoot || resolve(process.cwd(), '../../.data/media-processing');
+  const configuredStorageRoot = environment.MEDIA_STORAGE_PATH?.trim();
+  const mediaStorageRoot = configuredStorageRoot || resolve(process.cwd(), '../../.data/media');
 
   return {
     databaseUrl,
@@ -41,14 +44,20 @@ export function mediaWorkerConfig(environment: NodeJS.ProcessEnv = process.env):
       enableReadyCheck: true,
     },
     ipcRoot: resolve(ipcRoot),
+    mediaStorageRoot: resolve(mediaStorageRoot),
   };
 }
 
 export async function ensureMediaProcessingIpcDirectories(ipcRoot: string): Promise<void> {
   await ensurePrivateDirectory(ipcRoot);
-  for (const name of ['inbox', 'cancel', 'outbox']) {
+  for (const name of ['cancel', 'outbox']) {
     await ensurePrivateDirectory(join(ipcRoot, name));
   }
+}
+
+export async function ensureMediaProcessingInputDirectory(storageRoot: string): Promise<void> {
+  await ensurePrivateDirectory(storageRoot);
+  await ensurePrivateDirectory(join(storageRoot, '.processing-input'));
 }
 
 async function ensurePrivateDirectory(path: string): Promise<void> {

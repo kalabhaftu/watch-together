@@ -1,9 +1,10 @@
 FROM node:24-bookworm-slim
 
 ENV NODE_ENV=production \
-    MEDIA_STORAGE_PATH=/media \
+    MEDIA_PROCESSING_INPUT_PATH=/input \
     MEDIA_PROCESSING_IPC_PATH=/ipc \
-    FFPROBE_PATH=/usr/bin/ffprobe
+    FFPROBE_PATH=/usr/bin/ffprobe \
+    FFMPEG_PATH=/usr/bin/ffmpeg
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ffmpeg \

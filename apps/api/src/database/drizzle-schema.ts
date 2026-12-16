@@ -16,7 +16,7 @@ import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watc
 import { notificationPushOutbox, notificationPushSubscriptions } from './notification-push.schema.js';
 import { userNotificationPreferences, userNotifications } from './notifications.schema.js';
 import { mediaAssets, mediaUploadParts, mediaUploadSessions } from './media-library.schema.js';
-import { mediaAssetMetadata, mediaProcessingJobs } from './media-processing.schema.js';
+import { mediaAssetMetadata, mediaAssetRenditions, mediaProcessingJobs } from './media-processing.schema.js';
 import { mediaAssetSubtitles } from './media-subtitles.schema.js';
 import { roomMediaShares } from './room-media.schema.js';
 
@@ -51,6 +51,7 @@ export const schema = {
   roomPlayback,
   mediaAssets,
   mediaAssetMetadata,
+  mediaAssetRenditions,
   mediaProcessingJobs,
   mediaAssetSubtitles,
   mediaUploadSessions,

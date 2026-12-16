@@ -4,7 +4,7 @@ import { loadEnvFile } from 'node:process';
 import { Worker, type Job } from 'bullmq';
 import { Pool } from 'pg';
 import { MEDIA_PROCESSING_QUEUE_NAME } from '../../../packages/contracts/media-processing.js';
-import { ensureMediaProcessingIpcDirectories, mediaWorkerConfig } from './media-worker-config.js';
+import { ensureMediaProcessingInputDirectory, ensureMediaProcessingIpcDirectories, mediaWorkerConfig } from './media-worker-config.js';
 import { MediaProbeDispatcher } from './media-probe-dispatcher.js';
 
 const rootEnvFile = resolve(__dirname, '../../../.env');
@@ -13,6 +13,7 @@ if (existsSync(rootEnvFile)) loadEnvFile(rootEnvFile);
 async function bootstrap(): Promise<void> {
   const config = mediaWorkerConfig();
   await ensureMediaProcessingIpcDirectories(config.ipcRoot);
+  await ensureMediaProcessingInputDirectory(config.mediaStorageRoot);
   const database = new Pool({
     connectionString: config.databaseUrl,
     max: 2,

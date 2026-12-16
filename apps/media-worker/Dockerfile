@@ -13,6 +13,7 @@ COPY apps/web/package.json ./apps/web/package.json
 RUN pnpm install --filter @watch/media-worker --frozen-lockfile --ignore-scripts
 
 COPY apps/media-worker ./apps/media-worker
+COPY packages/contracts/media-library.ts ./packages/contracts/media-library.ts
 COPY packages/contracts/media-processing.ts ./packages/contracts/media-processing.ts
 
 RUN pnpm --filter @watch/media-worker build

@@ -21,6 +21,8 @@ export type MediaProcessingErrorCode =
   | 'invalid_media'
   | 'unsupported_codec'
   | 'probe_timeout'
+  | 'transcode_timeout'
+  | 'storage_limit'
   | 'worker_error';
 
 export type MediaProcessingMetadata = {
@@ -31,6 +33,24 @@ export type MediaProcessingMetadata = {
   audioCodec: string | null;
   videoBitrateBps: number | null;
   audioBitrateBps: number | null;
+};
+
+export const MEDIA_RENDITION_PROFILES = ['240p', '480p', '720p', '1080p'] as const;
+export type MediaRenditionProfile = (typeof MEDIA_RENDITION_PROFILES)[number];
+export const MAX_MEDIA_RENDITION_OUTPUT_BYTES = 2 * 1024 * 1024 * 1024;
+export const MAX_MEDIA_RENDITION_DURATION_MS = 24 * 60 * 60 * 1_000;
+export const MEDIA_RENDITION_SEGMENT_SECONDS = 6;
+
+export type MediaProcessingRendition = {
+  profile: MediaRenditionProfile;
+  width: number;
+  height: number;
+  videoCodec: 'h264';
+  audioCodec: 'aac' | null;
+  videoBitrateBps: number;
+  audioBitrateBps: number | null;
+  segmentCount: number;
+  totalBytes: number;
 };
 
 export type MediaProcessingJob = {
@@ -48,6 +68,7 @@ export type MediaProcessingJob = {
 export type MediaProcessingJobResponse = {
   job: MediaProcessingJob;
   metadata: MediaProcessingMetadata | null;
+  renditions: MediaProcessingRendition[];
 };
 
 export const MEDIA_PROCESSING_QUEUE_NAME = 'watch-media-processing';
@@ -57,6 +78,9 @@ export const MEDIA_PROCESSING_QUEUE_NAME = 'watch-media-processing';
 export const MEDIA_PROBE_TIMEOUT_DEFAULT_MS = 120_000;
 export const MEDIA_PROBE_TIMEOUT_MAX_MS = 300_000;
 export const MEDIA_PROBE_COORDINATOR_GRACE_MS = 60_000;
+export const MEDIA_TRANSCODE_TIMEOUT_DEFAULT_MS = 1_800_000;
+export const MEDIA_TRANSCODE_TIMEOUT_MAX_MS = 7_200_000;
+export const MEDIA_TRANSCODE_COORDINATOR_GRACE_MS = 60_000;
 
 export function readMediaProbeTimeoutMs(value: string | undefined): number {
   if (value === undefined || value.trim() === '') return MEDIA_PROBE_TIMEOUT_DEFAULT_MS;
@@ -69,13 +93,24 @@ export function readMediaProbeTimeoutMs(value: string | undefined): number {
   return parsed;
 }
 
+export function readMediaTranscodeTimeoutMs(value: string | undefined): number {
+  if (value === undefined || value.trim() === '') return MEDIA_TRANSCODE_TIMEOUT_DEFAULT_MS;
+  const trimmed = value.trim();
+  if (!/^[1-9]\d*$/.test(trimmed)) throw new Error('MEDIA_TRANSCODE_TIMEOUT_MS must be a positive integer.');
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed > MEDIA_TRANSCODE_TIMEOUT_MAX_MS) {
+    throw new Error('MEDIA_TRANSCODE_TIMEOUT_MS is outside the permitted range.');
+  }
+  return parsed;
+}
+
 export type MediaProbeJobPayload = {
   jobId: string;
   ownerId: string;
   assetId: string;
 };
 
-export type MediaProbeIpcPayload = MediaProbeJobPayload & { attemptId: string };
+export type MediaProbeIpcPayload = MediaProbeJobPayload & { attemptId: string; outputBudgetBytes: number };
 
 export type MediaProbeResult =
   | {
@@ -85,6 +120,7 @@ export type MediaProbeResult =
       attemptId: string;
       outcome: 'ready';
       metadata: MediaProcessingMetadata;
+      renditions: MediaProcessingRendition[];
     }
   | {
       jobId: string;
@@ -103,8 +139,9 @@ const JOB_STAGES: readonly MediaProcessingStage[] = [
   'capacity', 'dispatch', 'probe', 'transcode', 'thumbnail', 'finalize', 'complete',
 ];
 const ERROR_CODES: readonly MediaProcessingErrorCode[] = [
-  'probe_unavailable', 'invalid_media', 'unsupported_codec', 'probe_timeout', 'worker_error',
+  'probe_unavailable', 'invalid_media', 'unsupported_codec', 'probe_timeout', 'transcode_timeout', 'storage_limit', 'worker_error',
 ];
+const RENDITION_PROFILES: readonly MediaRenditionProfile[] = MEDIA_RENDITION_PROFILES;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CODEC_PATTERN = /^[A-Za-z0-9_.+-]{1,64}$/;
 
@@ -136,6 +173,26 @@ function isMetadata(value: unknown): value is MediaProcessingMetadata {
     isNullableSafePositiveInteger(value.videoBitrateBps) && isNullableSafePositiveInteger(value.audioBitrateBps);
 }
 
+function isRendition(value: unknown): value is MediaProcessingRendition {
+  if (!isRecord(value) || !hasExactKeys(value, [
+    'profile', 'width', 'height', 'videoCodec', 'audioCodec', 'videoBitrateBps', 'audioBitrateBps',
+    'segmentCount', 'totalBytes',
+  ]) || typeof value.profile !== 'string' || !RENDITION_PROFILES.includes(value.profile as MediaRenditionProfile)) {
+    return false;
+  }
+  const profileHeight = Number(value.profile.slice(0, -1));
+  const profileWidth = profileHeight === 240 ? 426 : profileHeight === 480 ? 854 : profileHeight === 720 ? 1_280 : 1_920;
+  return Number.isSafeInteger(value.width) && (value.width as number) >= 2 && (value.width as number) <= profileWidth &&
+    (value.width as number) % 2 === 0 && Number.isSafeInteger(value.height) &&
+    (value.height as number) >= 2 && (value.height as number) <= profileHeight && (value.height as number) % 2 === 0 &&
+    value.videoCodec === 'h264' && (value.audioCodec === null || value.audioCodec === 'aac') &&
+    Number.isSafeInteger(value.videoBitrateBps) && (value.videoBitrateBps as number) > 0 &&
+    isNullableSafePositiveInteger(value.audioBitrateBps) &&
+    Number.isSafeInteger(value.segmentCount) && (value.segmentCount as number) >= 1 && (value.segmentCount as number) <= 14_400 &&
+    Number.isSafeInteger(value.totalBytes) && (value.totalBytes as number) > 0 &&
+    (value.totalBytes as number) <= MAX_MEDIA_RENDITION_OUTPUT_BYTES;
+}
+
 export function readMediaProbeJobPayload(value: unknown): MediaProbeJobPayload | null {
   if (!isRecord(value) || !hasExactKeys(value, ['jobId', 'ownerId', 'assetId']) ||
     !isUuid(value.jobId) || !isUuid(value.ownerId) || !isUuid(value.assetId)) return null;
@@ -147,13 +204,16 @@ export function readMediaProbeJobPayload(value: unknown): MediaProbeJobPayload |
 }
 
 export function readMediaProbeIpcPayload(value: unknown): MediaProbeIpcPayload | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['jobId', 'ownerId', 'assetId', 'attemptId']) ||
-    !isUuid(value.jobId) || !isUuid(value.ownerId) || !isUuid(value.assetId) || !isUuid(value.attemptId)) return null;
+  if (!isRecord(value) || !hasExactKeys(value, ['jobId', 'ownerId', 'assetId', 'attemptId', 'outputBudgetBytes']) ||
+    !isUuid(value.jobId) || !isUuid(value.ownerId) || !isUuid(value.assetId) || !isUuid(value.attemptId) ||
+    !Number.isSafeInteger(value.outputBudgetBytes) || (value.outputBudgetBytes as number) < 0 ||
+    (value.outputBudgetBytes as number) > MAX_MEDIA_RENDITION_OUTPUT_BYTES) return null;
   return {
     jobId: value.jobId.toLowerCase(),
     ownerId: value.ownerId.toLowerCase(),
     assetId: value.assetId.toLowerCase(),
     attemptId: value.attemptId.toLowerCase(),
+    outputBudgetBytes: value.outputBudgetBytes as number,
   };
 }
 
@@ -167,8 +227,14 @@ export function readMediaProbeResult(value: unknown): MediaProbeResult | null {
     assetId: value.assetId.toLowerCase(),
     attemptId: value.attemptId.toLowerCase(),
   };
-  if (value.outcome === 'ready' && hasExactKeys(value, ['jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'metadata']) &&
-    isMetadata(value.metadata)) return { ...ids, outcome: 'ready', metadata: value.metadata };
+  if (value.outcome === 'ready' && hasExactKeys(value, [
+    'jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'metadata', 'renditions',
+  ]) && isMetadata(value.metadata) && Array.isArray(value.renditions) &&
+    value.renditions.length <= RENDITION_PROFILES.length && value.renditions.every(isRendition) &&
+    new Set(value.renditions.map((rendition) => rendition.profile)).size === value.renditions.length &&
+    value.renditions.reduce((sum, rendition) => sum + rendition.totalBytes, 0) <= MAX_MEDIA_RENDITION_OUTPUT_BYTES) {
+    return { ...ids, outcome: 'ready', metadata: value.metadata, renditions: value.renditions };
+  }
   if (value.outcome === 'failed' && hasExactKeys(value, ['jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'errorCode']) &&
     typeof value.errorCode === 'string' && ERROR_CODES.includes(value.errorCode as MediaProcessingErrorCode)) {
     return { ...ids, outcome: 'failed', errorCode: value.errorCode as MediaProcessingErrorCode };
@@ -180,7 +246,7 @@ export function readMediaProbeResult(value: unknown): MediaProbeResult | null {
 }
 
 export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJobResponse | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['job', 'metadata']) || !isRecord(value.job)) return null;
+  if (!isRecord(value) || !hasExactKeys(value, ['job', 'metadata', 'renditions']) || !isRecord(value.job)) return null;
   const job = value.job;
   if (!hasExactKeys(job, [
     'id', 'state', 'stage', 'progressPercent', 'attemptCount', 'errorCode', 'createdAt', 'updatedAt', 'completedAt',
@@ -196,7 +262,11 @@ export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJ
     return null;
   }
   if (value.metadata !== null && !isMetadata(value.metadata)) return null;
-  if ((job.state === 'ready') !== (value.metadata !== null)) return null;
+  if (!Array.isArray(value.renditions) || value.renditions.length > RENDITION_PROFILES.length ||
+    !value.renditions.every(isRendition) ||
+    new Set(value.renditions.map((rendition) => (rendition as MediaProcessingRendition).profile)).size !== value.renditions.length ||
+    value.renditions.reduce((sum, rendition) => sum + (rendition as MediaProcessingRendition).totalBytes, 0) > MAX_MEDIA_RENDITION_OUTPUT_BYTES ||
+    (job.state === 'ready') !== (value.metadata !== null) || (job.state !== 'ready' && value.renditions.length > 0)) return null;
   return {
     job: {
       id: job.id.toLowerCase(),
@@ -210,5 +280,6 @@ export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJ
       completedAt: job.completedAt as string | null,
     },
     metadata: value.metadata as MediaProcessingMetadata | null,
+    renditions: value.renditions as MediaProcessingRendition[],
   };
 }

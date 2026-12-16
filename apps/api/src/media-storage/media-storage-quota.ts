@@ -1,7 +1,7 @@
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { and, eq, gt, or, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { mediaAssets, mediaUploadSessions, profilePhotos } from '../database/schema.js';
+import { mediaAssets, mediaProcessingJobs, mediaUploadSessions, profilePhotos } from '../database/schema.js';
 
 type QuotaQuery = Pick<
   Parameters<Parameters<ApplicationDatabase['transaction']>[0]>[0],
@@ -30,7 +30,7 @@ export async function reservePrivateMediaStorage(query: QuotaQuery, change: Stor
 
   const now = new Date();
   const [assets] = await query
-    .select({ value: sql<string>`coalesce(sum(${mediaAssets.fileSizeBytes} + ${mediaAssets.subtitleBytes}), 0)::text` })
+    .select({ value: sql<string>`coalesce(sum(${mediaAssets.fileSizeBytes} + ${mediaAssets.subtitleBytes} + ${mediaAssets.derivedBytes}), 0)::text` })
     .from(mediaAssets);
   const [uploads] = await query
     .select({ value: sql<string>`coalesce(sum(${mediaUploadSessions.fileSizeBytes}), 0)::text` })
@@ -42,8 +42,12 @@ export async function reservePrivateMediaStorage(query: QuotaQuery, change: Stor
   const [photos] = await query
     .select({ value: sql<string>`coalesce(sum(${profilePhotos.sizeBytes}), 0)::text` })
     .from(profilePhotos);
+  const [processingReservations] = await query
+    .select({ value: sql<string>`coalesce(sum(${mediaProcessingJobs.reservedOutputBytes}), 0)::text` })
+    .from(mediaProcessingJobs)
+    .where(gt(mediaProcessingJobs.reservedOutputBytes, 0));
 
-  const currentBytes = [assets?.value, uploads?.value, photos?.value]
+  const currentBytes = [assets?.value, uploads?.value, photos?.value, processingReservations?.value]
     .reduce((sum, value) => sum + Number(value ?? 0), 0);
   const projectedBytes = currentBytes - replacedProfilePhotoBytes + change.addedBytes;
   if (!Number.isSafeInteger(currentBytes) || !Number.isSafeInteger(projectedBytes) || projectedBytes < 0) {

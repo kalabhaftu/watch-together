@@ -10,6 +10,7 @@ import {
 } from '../../../media-library/media-library-contract';
 import { readMediaProcessingJobResponse } from '../../../../../../../packages/contracts/media-processing';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson, readSessionCookie } from '../../proxy-http';
+import { proxyMediaLibraryHls } from '../media-library-hls-proxy';
 import { isMediaLibrarySubtitlePath, proxyMediaLibrarySubtitle } from '../media-library-subtitle-proxy';
 
 export const dynamic = 'force-dynamic';
@@ -158,6 +159,9 @@ function parseStreamHeaders(upstream: Response): Headers {
 async function proxy(request: NextRequest, context: RouteContext): Promise<Response> {
   const { segments: rawSegments } = await context.params;
   const segments = rawSegments ?? [];
+  if (segments.length >= 3 && segments[1] === 'hls') {
+    return proxyMediaLibraryHls(request, segments[0] ?? '', segments.slice(2));
+  }
   if (isMediaLibrarySubtitlePath(segments)) return proxyMediaLibrarySubtitle(request, segments);
   const route = matchRoute(request.method, segments);
   if (!route) return NextResponse.json({ message: 'Media-library route not found.' }, { status: 404 });

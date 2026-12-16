@@ -1,9 +1,10 @@
 import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import { MAX_MEDIA_LIBRARY_ITEMS, type MediaAsset } from '../../../../packages/contracts/media-library.js';
+import type { MediaProcessingRendition, MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssets } from '../database/schema.js';
+import { mediaAssetRenditions, mediaAssets, mediaProcessingJobs } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 
 const MEDIA_DELETES_PER_HOUR = 120;
@@ -83,6 +84,78 @@ export class MediaLibraryService {
       if (error instanceof InternalServerErrorException) throw error;
       throw new NotFoundException('Media file is not available.');
     }
+  }
+
+  async hlsRenditions(userId: string, assetId: string): Promise<MediaProcessingRendition[]> {
+    const rows = await this.database.db
+      .select({
+        profile: mediaAssetRenditions.profile,
+        width: mediaAssetRenditions.width,
+        height: mediaAssetRenditions.height,
+        videoCodec: mediaAssetRenditions.videoCodec,
+        audioCodec: mediaAssetRenditions.audioCodec,
+        videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
+        audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
+        segmentCount: mediaAssetRenditions.segmentCount,
+        totalBytes: mediaAssetRenditions.totalBytes,
+        storageKey: mediaAssetRenditions.storageKey,
+      })
+      .from(mediaAssetRenditions)
+      .innerJoin(mediaAssets, and(
+        eq(mediaAssets.id, mediaAssetRenditions.assetId),
+        eq(mediaAssets.ownerId, mediaAssetRenditions.ownerId),
+      ))
+      .innerJoin(mediaProcessingJobs, and(
+        eq(mediaProcessingJobs.assetId, mediaAssetRenditions.assetId),
+        eq(mediaProcessingJobs.ownerId, mediaAssetRenditions.ownerId),
+        eq(mediaProcessingJobs.state, 'ready'),
+      ))
+      .where(and(
+        eq(mediaAssetRenditions.ownerId, userId),
+        eq(mediaAssetRenditions.assetId, assetId),
+      ))
+      .orderBy(desc(mediaAssetRenditions.height));
+    if (rows.length === 0) throw new NotFoundException('HLS renditions are not available.');
+    return rows.map((row) => {
+      if (row.storageKey !== this.storage.renditionStorageKey(userId, assetId, row.profile)) {
+        throw new InternalServerErrorException('Media rendition storage metadata is invalid.');
+      }
+      if (row.videoCodec !== 'h264' || (row.audioCodec !== null && row.audioCodec !== 'aac')) {
+        throw new InternalServerErrorException('Media rendition codec metadata is invalid.');
+      }
+      return {
+        profile: row.profile,
+        width: row.width,
+        height: row.height,
+        videoCodec: row.videoCodec,
+        audioCodec: row.audioCodec,
+        videoBitrateBps: row.videoBitrateBps,
+        audioBitrateBps: row.audioBitrateBps,
+        segmentCount: row.segmentCount,
+        totalBytes: row.totalBytes,
+      };
+    });
+  }
+
+  async openHlsFile(userId: string, assetId: string, profile: MediaRenditionProfile, fileName: string) {
+    const rendition = (await this.hlsRenditions(userId, assetId)).find((item) => item.profile === profile);
+    if (!rendition) throw new NotFoundException('HLS rendition is not available.');
+    const file = await this.storage.openRenditionFile(userId, assetId, rendition.profile, fileName);
+    if (file.sizeBytes < 1 || file.sizeBytes > rendition.totalBytes) {
+      file.stream.destroy();
+      throw new InternalServerErrorException('Media rendition file size is invalid.');
+    }
+    return file;
+  }
+
+  async readHlsVariantPlaylist(userId: string, assetId: string, profile: MediaRenditionProfile): Promise<string> {
+    const rendition = (await this.hlsRenditions(userId, assetId)).find((item) => item.profile === profile);
+    if (!rendition) throw new NotFoundException('HLS rendition is not available.');
+    const playlist = await this.storage.readRenditionPlaylist(userId, assetId, rendition.profile);
+    if (Buffer.byteLength(playlist) > rendition.totalBytes) {
+      throw new InternalServerErrorException('Media rendition playlist size is invalid.');
+    }
+    return playlist;
   }
 
   async openContent(userId: string, assetId: string, range?: { start: number; end: number }) {

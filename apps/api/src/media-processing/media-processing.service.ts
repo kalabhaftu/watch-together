@@ -1,8 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { and, asc, eq } from 'drizzle-orm';
 import type { MediaProcessingJobResponse } from '../../../../packages/contracts/media-processing.js';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssetMetadata, mediaAssets, mediaProcessingJobs, users } from '../database/schema.js';
+import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs, users } from '../database/schema.js';
 import { MediaProcessingQueueService } from './media-processing-queue.service.js';
 
 @Injectable()
@@ -55,6 +55,34 @@ export class MediaProcessingService {
           audioBitrateBps: row.audioBitrateBps,
         };
     if (row.state === 'ready' && !metadata) throw new Error('MEDIA_PROCESSING_READY_METADATA_MISSING');
+    const renditionRows = await this.database.db
+      .select({
+        profile: mediaAssetRenditions.profile,
+        width: mediaAssetRenditions.width,
+        height: mediaAssetRenditions.height,
+        videoCodec: mediaAssetRenditions.videoCodec,
+        audioCodec: mediaAssetRenditions.audioCodec,
+        videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
+        audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
+        segmentCount: mediaAssetRenditions.segmentCount,
+        totalBytes: mediaAssetRenditions.totalBytes,
+      })
+      .from(mediaAssetRenditions)
+      .where(and(
+        eq(mediaAssetRenditions.ownerId, ownerId),
+        eq(mediaAssetRenditions.assetId, assetId),
+      ))
+      .orderBy(asc(mediaAssetRenditions.height));
+    const renditions = row.state === 'ready' ? renditionRows.map((rendition) => {
+      if (rendition.videoCodec !== 'h264' || (rendition.audioCodec !== null && rendition.audioCodec !== 'aac')) {
+        throw new InternalServerErrorException('Media rendition codec metadata is invalid.');
+      }
+      return {
+        ...rendition,
+        videoCodec: 'h264' as const,
+        audioCodec: rendition.audioCodec === 'aac' ? 'aac' as const : null,
+      };
+    }) : [];
 
     return {
       job: {
@@ -69,6 +97,7 @@ export class MediaProcessingService {
         completedAt: row.completedAt?.toISOString() ?? null,
       },
       metadata,
+      renditions,
     };
   }
 
@@ -118,7 +147,6 @@ export class MediaProcessingService {
         nextDispatchAt: now,
         dispatchedAt: null,
         cancelRequestedAt: null,
-        activeAttemptId: null,
         startedAt: null,
         completedAt: null,
         updatedAt: now,

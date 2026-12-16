@@ -36,13 +36,21 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://watch:watch_dev_only@postgres:5432/watch
       REDIS_URL: redis://redis:6379
+      MEDIA_STORAGE_PATH: /media
+      MEDIA_STORAGE_LIMIT_BYTES: ${MEDIA_STORAGE_LIMIT_BYTES:-}
       MEDIA_PROCESSING_IPC_PATH: /ipc
       MEDIA_PROBE_TIMEOUT_MS: ${MEDIA_PROBE_TIMEOUT_MS:-120000}
+      MEDIA_TRANSCODE_TIMEOUT_MS: ${MEDIA_TRANSCODE_TIMEOUT_MS:-1800000}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:fs').accessSync('/media/.processing-input', require('node:fs').constants.W_OK)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
@@ -50,6 +58,9 @@ services:
       - no-new-privileges:true
     pids_limit: 64
     volumes:
+      - type: bind
+        source: ${MEDIA_STORAGE_PATH:-./.data/media}
+        target: /media
       - type: bind
         source: ${MEDIA_PROCESSING_IPC_PATH:-./.data/media-processing}
         target: /ipc
@@ -61,9 +72,14 @@ services:
     network_mode: none
     user: "1000:1000"
     environment:
-      MEDIA_STORAGE_PATH: /media
+      MEDIA_PROCESSING_INPUT_PATH: /input
       MEDIA_PROCESSING_IPC_PATH: /ipc
       MEDIA_PROBE_TIMEOUT_MS: ${MEDIA_PROBE_TIMEOUT_MS:-120000}
+      MEDIA_TRANSCODE_TIMEOUT_MS: ${MEDIA_TRANSCODE_TIMEOUT_MS:-1800000}
+    restart: unless-stopped
+    depends_on:
+      media-worker:
+        condition: service_healthy
     read_only: true
     cap_drop: [ALL]
     security_opt:
@@ -75,12 +91,8 @@ services:
       - /tmp:size=64m,noexec,nosuid,nodev
     volumes:
       - type: bind
-        source: ${MEDIA_STORAGE_PATH:-./.data/media}
-        target: /media
-        read_only: true
-      - type: bind
-        source: ${MEDIA_PROCESSING_IPC_PATH:-./.data/media-processing}/inbox
-        target: /ipc/inbox
+        source: ${MEDIA_STORAGE_PATH:-./.data/media}/.processing-input
+        target: /input
         read_only: true
       - type: bind
         source: ${MEDIA_PROCESSING_IPC_PATH:-./.data/media-processing}/cancel

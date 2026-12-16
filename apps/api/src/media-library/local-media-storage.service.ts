@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { constants, createReadStream, createWriteStream } from 'node:fs';
 import { chmod, lstat, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { pipeline } from 'node:stream/promises';
 import { Transform, type Readable } from 'node:stream';
 import { MAX_MEDIA_ASSET_BYTES, MEDIA_UPLOAD_PART_BYTES } from '../../../../packages/contracts/media-library.js';
+import { MEDIA_RENDITION_PROFILES, type MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 
 export type StagedMediaPart = {
   temporaryPath: string;
@@ -17,6 +18,17 @@ export type MediaPartFile = {
   partNumber: number;
   sizeBytes: number;
   sha256: string;
+};
+
+export type ProcessingRenditionAttempt = {
+  path: string;
+  modifiedAt: Date;
+};
+
+export type RenditionPromotionMarker = {
+  ownerId: string;
+  assetId: string;
+  value: string;
 };
 
 export class MediaStoragePartError extends Error {
@@ -32,6 +44,9 @@ export type AssembledMediaFile = {
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PROCESSING_ATTEMPT_PATTERN = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const RENDITION_FILE_PATTERN = /^(?:index\.m3u8|init\.mp4|segment_\d{5}\.m4s)$/;
+const MAX_RENDITION_PLAYLIST_BYTES = 1024 * 1024;
 
 @Injectable()
 export class LocalMediaStorageService {
@@ -45,6 +60,152 @@ export class LocalMediaStorageService {
 
   async ensureReady(): Promise<void> {
     await this.ensurePrivateDirectory(this.root);
+    await this.ensurePrivateDirectory(this.processingInputRoot());
+    await this.ensurePrivateDirectory(this.processingRenditionsRoot());
+  }
+
+  async listProcessingInputAttempts(): Promise<ProcessingRenditionAttempt[]> {
+    const path = this.processingInputRoot();
+    try {
+      await this.assertRealDirectory(path);
+      const entries = await readdir(path, { withFileTypes: true });
+      const attempts: ProcessingRenditionAttempt[] = [];
+      for (const entry of entries) {
+        if (!PROCESSING_ATTEMPT_PATTERN.test(entry.name)) continue;
+        const entryPath = join(path, entry.name);
+        const info = await lstat(entryPath);
+        if (!info.isDirectory() || info.isSymbolicLink()) continue;
+        attempts.push({ path: entry.name.toLowerCase(), modifiedAt: info.mtime });
+      }
+      return attempts;
+    } catch (error) {
+      if (this.isMissing(error)) return [];
+      throw error;
+    }
+  }
+
+  async deleteProcessingInputAttempt(attemptPath: string, olderThan: Date): Promise<boolean> {
+    if (!PROCESSING_ATTEMPT_PATTERN.test(attemptPath)) throw new Error('MEDIA_PROCESSING_ATTEMPT_INVALID');
+    await this.assertRealDirectory(this.processingInputRoot());
+    const path = join(this.processingInputRoot(), attemptPath.toLowerCase());
+    let info;
+    try {
+      info = await lstat(path);
+    } catch (error) {
+      if (this.isMissing(error)) return false;
+      throw error;
+    }
+    if (!info.isDirectory() || info.isSymbolicLink() || info.mtime >= olderThan) return false;
+    await rm(path, { recursive: true, force: true });
+    return true;
+  }
+
+  async listProcessingRenditionAttempts(): Promise<ProcessingRenditionAttempt[]> {
+    const path = this.processingRenditionsRoot();
+    try {
+      await this.assertRealDirectory(path);
+      const entries = await readdir(path, { withFileTypes: true });
+      const attempts: ProcessingRenditionAttempt[] = [];
+      for (const entry of entries) {
+        if (!PROCESSING_ATTEMPT_PATTERN.test(entry.name)) continue;
+        const entryPath = join(path, entry.name);
+        const info = await lstat(entryPath);
+        if (!info.isDirectory() || info.isSymbolicLink()) continue;
+        attempts.push({ path: entry.name.toLowerCase(), modifiedAt: info.mtime });
+      }
+      return attempts;
+    } catch (error) {
+      if (this.isMissing(error)) return [];
+      throw error;
+    }
+  }
+
+  async deleteProcessingRenditionAttempt(attemptPath: string, olderThan: Date): Promise<boolean> {
+    if (!PROCESSING_ATTEMPT_PATTERN.test(attemptPath)) throw new Error('MEDIA_PROCESSING_ATTEMPT_INVALID');
+    await this.assertRealDirectory(this.processingRenditionsRoot());
+    const path = join(this.processingRenditionsRoot(), attemptPath.toLowerCase());
+    let info;
+    try {
+      info = await lstat(path);
+    } catch (error) {
+      if (this.isMissing(error)) return false;
+      throw error;
+    }
+    if (!info.isDirectory() || info.isSymbolicLink() || info.mtime >= olderThan) return false;
+    await rm(path, { recursive: true, force: true });
+    return true;
+  }
+
+  async listRenditionPromotionMarkers(): Promise<RenditionPromotionMarker[]> {
+    const markers: RenditionPromotionMarker[] = [];
+    for (const ownerId of await this.listOwnerDirectoryIds()) {
+      const renditionRoot = join(this.ownerPath(ownerId), 'renditions');
+      try {
+        await this.assertRealDirectory(this.ownerPath(ownerId));
+        await this.assertRealDirectory(renditionRoot);
+      } catch (error) {
+        if (this.isMissing(error)) continue;
+        throw error;
+      }
+      const assets = await readdir(renditionRoot, { withFileTypes: true });
+      for (const asset of assets) {
+        if (!asset.isDirectory() || asset.isSymbolicLink() || !UUID_PATTERN.test(asset.name)) continue;
+        const assetId = asset.name.toLowerCase();
+        const assetPath = join(renditionRoot, asset.name);
+        await this.assertRealDirectory(assetPath);
+        const markerPath = join(assetPath, '.processing-attempt');
+        let before;
+        try {
+          before = await lstat(markerPath);
+        } catch (error) {
+          if (this.isMissing(error)) continue;
+          throw error;
+        }
+        if (!before.isFile() || before.isSymbolicLink() || before.size > 128) continue;
+        const handle = await open(markerPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+        let value: string;
+        try {
+          const opened = await handle.stat();
+          if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) continue;
+          value = await handle.readFile('utf8');
+        } finally {
+          await handle.close();
+        }
+        if (PROCESSING_ATTEMPT_PATTERN.test(value)) markers.push({ ownerId, assetId, value: value.toLowerCase() });
+      }
+    }
+    return markers;
+  }
+
+  async deleteRenditionPromotionMarker(ownerId: string, assetId: string, expectedValue: string): Promise<void> {
+    this.assertUuid(ownerId);
+    this.assertUuid(assetId);
+    if (!PROCESSING_ATTEMPT_PATTERN.test(expectedValue)) throw new Error('MEDIA_PROCESSING_ATTEMPT_INVALID');
+    const assetPath = this.renditionAssetPath(ownerId, assetId);
+    await this.assertRealDirectory(this.ownerPath(ownerId));
+    await this.assertRealDirectory(join(this.ownerPath(ownerId), 'renditions'));
+    await this.assertRealDirectory(assetPath);
+    const markerPath = join(assetPath, '.processing-attempt');
+    let before;
+    try {
+      before = await lstat(markerPath);
+    } catch (error) {
+      if (this.isMissing(error)) return;
+      throw error;
+    }
+    if (!before.isFile() || before.isSymbolicLink() || before.size > 128) return;
+    const handle = await open(markerPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    try {
+      const opened = await handle.stat();
+      if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size ||
+        (await handle.readFile('utf8')).toLowerCase() !== expectedValue.toLowerCase()) return;
+    } finally {
+      await handle.close();
+    }
+    const current = await lstat(markerPath);
+    if (!current.isFile() || current.isSymbolicLink() || current.dev !== before.dev || current.ino !== before.ino ||
+      current.size !== before.size) return;
+    await rm(markerPath, { force: true });
   }
 
   async stagePart(
@@ -211,8 +372,63 @@ export class LocalMediaStorageService {
     }
   }
 
+  renditionStorageKey(ownerId: string, assetId: string, profile: MediaRenditionProfile): string {
+    this.assertRenditionIds(ownerId, assetId, profile);
+    return `${ownerId.toLowerCase()}/renditions/${assetId.toLowerCase()}/${profile}`;
+  }
+
+  async openRenditionFile(
+    ownerId: string,
+    assetId: string,
+    profile: MediaRenditionProfile,
+    fileName: string,
+  ): Promise<{ stream: ReturnType<typeof createReadStream>; sizeBytes: number }> {
+    const path = this.renditionFilePath(ownerId, assetId, profile, fileName);
+    const directoryPaths = [
+      this.root,
+      this.ownerPath(ownerId),
+      join(this.ownerPath(ownerId), 'renditions'),
+      this.renditionAssetPath(ownerId, assetId),
+      this.renditionProfilePath(ownerId, assetId, profile),
+    ];
+    for (const directoryPath of directoryPaths) await this.assertRealDirectory(directoryPath);
+    const beforeOpen = await lstat(path);
+    if (!beforeOpen.isFile() || beforeOpen.isSymbolicLink()) throw new Error('MEDIA_RENDITION_FILE_INVALID');
+    const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    try {
+      const opened = await handle.stat();
+      if (!opened.isFile() || opened.dev !== beforeOpen.dev || opened.ino !== beforeOpen.ino ||
+        opened.size !== beforeOpen.size) throw new Error('MEDIA_RENDITION_FILE_INVALID');
+      return {
+        stream: handle.createReadStream({ autoClose: true }),
+        sizeBytes: opened.size,
+      };
+    } catch (error) {
+      await handle.close().catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async readRenditionPlaylist(ownerId: string, assetId: string, profile: MediaRenditionProfile): Promise<string> {
+    const opened = await this.openRenditionFile(ownerId, assetId, profile, 'index.m3u8');
+    if (opened.sizeBytes < 1 || opened.sizeBytes > MAX_RENDITION_PLAYLIST_BYTES) {
+      opened.stream.destroy();
+      throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const value of opened.stream) {
+      const chunk = Buffer.isBuffer(value) ? value : Buffer.from(value);
+      size += chunk.byteLength;
+      if (size > MAX_RENDITION_PLAYLIST_BYTES) throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks, size).toString('utf8');
+  }
+
   async deleteAsset(ownerId: string, assetId: string): Promise<void> {
     await rm(this.assetPath(ownerId, assetId), { force: true });
+    await rm(this.renditionAssetPath(ownerId, assetId), { recursive: true, force: true });
   }
 
   async deleteUploadFiles(ownerId: string, uploadId: string, removePendingAssembly = false): Promise<void> {
@@ -248,6 +464,23 @@ export class LocalMediaStorageService {
       if (this.isMissing(error)) return [];
       throw error;
     }
+  }
+
+  async listRenditionAssetIds(ownerId: string): Promise<string[]> {
+    const renditionRoot = join(this.ownerPath(ownerId), 'renditions');
+    try {
+      const entries = await readdir(renditionRoot, { withFileTypes: true });
+      return entries
+        .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink() && UUID_PATTERN.test(entry.name))
+        .map((entry) => entry.name.toLowerCase());
+    } catch (error) {
+      if (this.isMissing(error)) return [];
+      throw error;
+    }
+  }
+
+  async deleteRenditionAsset(ownerId: string, assetId: string): Promise<void> {
+    await rm(this.renditionAssetPath(ownerId, assetId), { recursive: true, force: true });
   }
 
   private async writeAll(handle: Awaited<ReturnType<typeof open>>, bytes: Buffer): Promise<void> {
@@ -287,6 +520,45 @@ export class LocalMediaStorageService {
   private assetPath(ownerId: string, assetId: string): string {
     this.assertUuid(assetId);
     return join(this.ownerPath(ownerId), 'assets', `${assetId.toLowerCase()}.bin`);
+  }
+
+  private renditionAssetPath(ownerId: string, assetId: string): string {
+    this.assertUuid(assetId);
+    return join(this.ownerPath(ownerId), 'renditions', `${assetId.toLowerCase()}`);
+  }
+
+  private processingInputRoot(): string {
+    return join(this.root, '.processing-input');
+  }
+
+  private processingRenditionsRoot(): string {
+    return join(this.root, '.processing-renditions');
+  }
+
+  private renditionProfilePath(ownerId: string, assetId: string, profile: MediaRenditionProfile): string {
+    this.assertRenditionIds(ownerId, assetId, profile);
+    return join(this.renditionAssetPath(ownerId, assetId), profile);
+  }
+
+  private renditionFilePath(
+    ownerId: string,
+    assetId: string,
+    profile: MediaRenditionProfile,
+    fileName: string,
+  ): string {
+    if (!RENDITION_FILE_PATTERN.test(fileName)) throw new Error('MEDIA_RENDITION_FILE_INVALID');
+    return join(this.renditionProfilePath(ownerId, assetId, profile), fileName);
+  }
+
+  private assertRenditionIds(ownerId: string, assetId: string, profile: MediaRenditionProfile): void {
+    this.assertUuid(ownerId);
+    this.assertUuid(assetId);
+    if (!MEDIA_RENDITION_PROFILES.includes(profile)) throw new Error('MEDIA_RENDITION_PROFILE_INVALID');
+  }
+
+  private async assertRealDirectory(path: string): Promise<void> {
+    const info = await lstat(path);
+    if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('MEDIA_RENDITION_DIRECTORY_INVALID');
   }
 
   private assertUuid(value: string): void {

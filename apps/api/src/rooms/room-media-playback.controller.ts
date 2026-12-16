@@ -8,10 +8,12 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+import { MEDIA_RENDITION_PROFILES, type MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 import { AuthService } from '../auth/auth.service.js';
 import { sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { parseMediaRange } from '../media-library/media-download-range.js';
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
+import { buildHlsMasterPlaylist, hlsContentType, validateHlsVariantPlaylist } from '../media-library/hls-playlist.js';
 
 type RoomMediaRequest = SessionRequest & {
   headers: SessionRequest['headers'] & {
@@ -27,10 +29,18 @@ type MediaReply = {
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HLS_FILE_PATTERN = /^(?:index\.m3u8|init\.mp4|segment_\d{5}\.m4s)$/;
 
 function readId(value: string): string {
   if (!UUID_PATTERN.test(value)) throw new BadRequestException('Room media identifier is invalid.');
   return value.toLowerCase();
+}
+
+function readProfile(value: string): MediaRenditionProfile {
+  if (!MEDIA_RENDITION_PROFILES.includes(value as MediaRenditionProfile)) {
+    throw new BadRequestException('HLS rendition profile is invalid.');
+  }
+  return value as MediaRenditionProfile;
 }
 
 function rejectQuery(value: unknown): void {
@@ -102,5 +112,72 @@ export class RoomMediaPlaybackController {
       item.assetId,
       range.kind === 'partial' ? range.range : undefined,
     ));
+  }
+
+  @Get(':roomId/:assetId/hls/master.m3u8')
+  async hlsMaster(
+    @Param('roomId') rawRoomId: string,
+    @Param('assetId') rawAssetId: string,
+    @Query() query: unknown,
+    @Req() request: RoomMediaRequest,
+    @Res() response: MediaReply,
+  ) {
+    rejectQuery(query);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    const roomId = readId(rawRoomId);
+    const assetId = readId(rawAssetId);
+    const renditions = await this.media.hlsRenditions(roomId, user.id, assetId);
+    const body = buildHlsMasterPlaylist(renditions);
+    return response
+      .header('cache-control', 'private, no-store')
+      .header('content-type', hlsContentType('master.m3u8'))
+      .header('content-disposition', 'inline')
+      .header('content-length', Buffer.byteLength(body))
+      .header('vary', 'Cookie')
+      .header('x-content-type-options', 'nosniff')
+      .send(body);
+  }
+
+  @Get(':roomId/:assetId/hls/:profile/:file')
+  async hlsFile(
+    @Param('roomId') rawRoomId: string,
+    @Param('assetId') rawAssetId: string,
+    @Param('profile') rawProfile: string,
+    @Param('file') fileName: string,
+    @Query() query: unknown,
+    @Req() request: RoomMediaRequest,
+    @Res() response: MediaReply,
+  ) {
+    rejectQuery(query);
+    if (!HLS_FILE_PATTERN.test(fileName)) throw new BadRequestException('HLS file identifier is invalid.');
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    const roomId = readId(rawRoomId);
+    const assetId = readId(rawAssetId);
+    const profile = readProfile(rawProfile);
+    if (fileName === 'index.m3u8') {
+      const { rendition, playlist } = await this.media.readHlsVariantPlaylist(roomId, user.id, assetId, profile);
+      const body = validateHlsVariantPlaylist(playlist, rendition.segmentCount);
+      return response
+        .header('cache-control', 'private, no-store')
+        .header('content-type', hlsContentType(fileName))
+        .header('content-disposition', 'inline')
+        .header('content-length', Buffer.byteLength(body))
+        .header('vary', 'Cookie')
+        .header('x-content-type-options', 'nosniff')
+        .send(body);
+    }
+    const file = await this.media.openHlsFile(roomId, user.id, assetId, profile, fileName);
+    return response
+      .header('cache-control', 'private, no-store')
+      .header('content-type', hlsContentType(fileName))
+      .header('content-disposition', 'inline')
+      .header('content-length', file.sizeBytes)
+      .header('vary', 'Cookie')
+      .header('x-content-type-options', 'nosniff')
+      .send(file.stream);
   }
 }

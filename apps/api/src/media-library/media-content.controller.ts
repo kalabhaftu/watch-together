@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpStatus,
+  NotFoundException,
   Param,
   Query,
   Req,
@@ -10,10 +11,12 @@ import {
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
+import { MEDIA_RENDITION_PROFILES, type MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 import { AuthService } from '../auth/auth.service.js';
 import { sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { parseMediaRange } from './media-download-range.js';
 import { MediaLibraryService } from './media-library.service.js';
+import { buildHlsMasterPlaylist, hlsContentType, validateHlsVariantPlaylist } from './hls-playlist.js';
 
 type MediaRequest = SessionRequest & {
   headers: SessionRequest['headers'] & {
@@ -31,10 +34,18 @@ type MediaReply = {
 type ContentDisposition = 'attachment' | 'inline';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HLS_FILE_PATTERN = /^(?:index\.m3u8|init\.mp4|segment_\d{5}\.m4s)$/;
 
 function readId(value: string): string {
   if (!UUID_PATTERN.test(value)) throw new BadRequestException('Media identifier is invalid.');
   return value.toLowerCase();
+}
+
+function readProfile(value: string): MediaRenditionProfile {
+  if (!MEDIA_RENDITION_PROFILES.includes(value as MediaRenditionProfile)) {
+    throw new BadRequestException('HLS rendition profile is invalid.');
+  }
+  return value as MediaRenditionProfile;
 }
 
 function rejectQuery(value: unknown): void {
@@ -85,6 +96,67 @@ export class MediaContentController {
       throw new UnsupportedMediaTypeException('Only MP4 and WebM media can be played in the browser.');
     }
     return this.stream(request, response, user.id, assetId, item, contentType, 'inline');
+  }
+
+  @Get(':id/hls/master.m3u8')
+  async hlsMaster(
+    @Param('id') rawId: string,
+    @Query() query: unknown,
+    @Req() request: MediaRequest,
+    @Res() response: MediaReply,
+  ) {
+    rejectQuery(query);
+    const user = await this.currentUser(request);
+    const renditions = await this.library.hlsRenditions(user.id, readId(rawId));
+    const body = buildHlsMasterPlaylist(renditions);
+    return response
+      .header('cache-control', 'private, no-store')
+      .header('content-type', hlsContentType('master.m3u8'))
+      .header('content-disposition', 'inline')
+      .header('content-length', Buffer.byteLength(body))
+      .header('vary', 'Cookie')
+      .header('x-content-type-options', 'nosniff')
+      .send(body);
+  }
+
+  @Get(':id/hls/:profile/:file')
+  async hlsFile(
+    @Param('id') rawId: string,
+    @Param('profile') rawProfile: string,
+    @Param('file') fileName: string,
+    @Query() query: unknown,
+    @Req() request: MediaRequest,
+    @Res() response: MediaReply,
+  ) {
+    rejectQuery(query);
+    if (!HLS_FILE_PATTERN.test(fileName)) throw new BadRequestException('HLS file identifier is invalid.');
+    const user = await this.currentUser(request);
+    const assetId = readId(rawId);
+    const profile = readProfile(rawProfile);
+    if (fileName === 'index.m3u8') {
+      const renditions = await this.library.hlsRenditions(user.id, assetId);
+      const rendition = renditions.find((candidate) => candidate.profile === profile);
+      if (!rendition) throw new NotFoundException('HLS rendition is not available.');
+      const source = await this.library.readHlsVariantPlaylist(user.id, assetId, profile);
+      const body = validateHlsVariantPlaylist(source, rendition.segmentCount);
+      return response
+        .header('cache-control', 'private, no-store')
+        .header('content-type', hlsContentType(fileName))
+        .header('content-disposition', 'inline')
+        .header('content-length', Buffer.byteLength(body))
+        .header('vary', 'Cookie')
+        .header('x-content-type-options', 'nosniff')
+        .send(body);
+    }
+    const file = await this.library.openHlsFile(user.id, assetId, profile, fileName);
+    return response
+      .header('cache-control', 'private, no-store')
+      .header('content-type', hlsContentType(fileName))
+      .header('content-disposition', 'inline')
+      .header('content-length', file.sizeBytes)
+      .header('vary', 'Cookie')
+      .header('x-content-type-options', 'nosniff')
+      .send(file.stream);
   }
 
   private async stream(

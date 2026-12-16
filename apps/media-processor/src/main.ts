@@ -1,4 +1,3 @@
-import { constants as fsConstants } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -7,6 +6,7 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import type { Readable } from 'node:stream';
 import { MAX_MEDIA_ASSET_BYTES } from '../../../packages/contracts/media-library.ts';
 import {
+  readMediaTranscodeTimeoutMs,
   readMediaProbeTimeoutMs,
   readMediaProbeIpcPayload,
   type MediaProcessingErrorCode,
@@ -15,6 +15,7 @@ import {
   type MediaProbeIpcPayload,
   type MediaProbeResult,
 } from '../../../packages/contracts/media-processing.ts';
+import { HlsTranscodeError, stopHlsTranscode, transcodeHls } from './hls-transcoder.ts';
 
 const POLL_INTERVAL_MS = 500;
 const MAX_STDOUT_BYTES = 1024 * 1024;
@@ -40,10 +41,12 @@ class ProbeError extends Error {
   }
 }
 
-const storageRoot = resolve(requiredEnv('MEDIA_STORAGE_PATH'));
+const inputRoot = resolve(requiredEnv('MEDIA_PROCESSING_INPUT_PATH'));
 const ipcRoot = resolve(requiredEnv('MEDIA_PROCESSING_IPC_PATH'));
 const ffprobePath = process.env.FFPROBE_PATH?.trim() || 'ffprobe';
+const ffmpegPath = process.env.FFMPEG_PATH?.trim() || 'ffmpeg';
 const probeTimeoutMs = readMediaProbeTimeoutMs(process.env.MEDIA_PROBE_TIMEOUT_MS);
+const transcodeTimeoutMs = readMediaTranscodeTimeoutMs(process.env.MEDIA_TRANSCODE_TIMEOUT_MS);
 const maximumFileBytes = positiveIntegerEnv('MEDIA_PROCESSOR_MAX_INPUT_BYTES', MAX_MEDIA_ASSET_BYTES, MAX_MEDIA_ASSET_BYTES);
 let stopped = false;
 let activeChild: ChildProcessByStdio<null, Readable, Readable> | undefined;
@@ -108,13 +111,12 @@ async function readPayload(
   }
 }
 
-async function sourceFilePath(payload: MediaProbeJobPayload): Promise<string> {
-  await assertRealDirectory(storageRoot);
-  const ownerPath = join(storageRoot, payload.ownerId);
-  const sourcePath = join(ownerPath, payload.assetId);
-  assertContained(storageRoot, ownerPath);
-  assertContained(ownerPath, sourcePath);
-  await assertRealDirectory(ownerPath);
+async function sourceFilePath(inputDirectory: string): Promise<string> {
+  await assertRealDirectory(inputRoot);
+  assertContained(inputRoot, inputDirectory);
+  await assertRealDirectory(inputDirectory);
+  const sourcePath = join(inputDirectory, 'source.bin');
+  assertContained(inputDirectory, sourcePath);
   const sourceInfo = await lstat(sourcePath);
   if (!sourceInfo.isFile() || sourceInfo.isSymbolicLink() ||
     sourceInfo.size < 1 || sourceInfo.size > maximumFileBytes) throw new ProbeError('invalid_media');
@@ -298,66 +300,103 @@ async function writeAtomicResult(result: MediaProbeResult): Promise<void> {
 async function processJob(
   jobId: string,
   attemptId: string,
-  jobDirectory: string,
+  inputDirectory: string,
   manifestPath: string,
-): Promise<void> {
-  if (stopped) return;
+): Promise<boolean> {
+  if (stopped) return false;
   let payload: MediaProbeIpcPayload | null = null;
   let result: MediaProbeResult;
   try {
-    if (!isUuid(jobId) || !isUuid(attemptId) || basename(jobDirectory) !== jobId) {
+    if (!isUuid(jobId) || !isUuid(attemptId) || basename(inputDirectory) !== `${jobId}.${attemptId}`) {
       throw new ProbeError('invalid_media');
     }
-    payload = await readPayload(jobDirectory, jobId, attemptId, manifestPath);
+    payload = await readPayload(inputDirectory, jobId, attemptId, manifestPath);
+    const resultIds = {
+      jobId: payload.jobId,
+      ownerId: payload.ownerId,
+      assetId: payload.assetId,
+      attemptId: payload.attemptId,
+    };
     const cancelPath = join(ipcRoot, 'cancel', jobId, `cancel.${attemptId}`);
     if (await markerExists(cancelPath)) {
-      result = { ...payload, outcome: 'canceled' };
+      result = { ...resultIds, outcome: 'canceled' };
     } else {
-      const input = await sourceFilePath(payload);
+      const input = await sourceFilePath(inputDirectory);
       const output = await runProbe(input, cancelPath);
-      result = output === null
-        ? { ...payload, outcome: 'canceled' }
-        : { ...payload, outcome: 'ready', metadata: parseMetadata(output) };
+      if (output === null) {
+        result = { ...resultIds, outcome: 'canceled' };
+      } else {
+        const metadata = parseMetadata(output);
+        const outputDirectory = join(ipcRoot, 'outbox', `renditions.${payload.jobId}.${payload.attemptId}`);
+        await writeTranscodingMarker(payload.jobId, payload.attemptId);
+        const renditions = await transcodeHls(
+          ffmpegPath,
+          input,
+          outputDirectory,
+          cancelPath,
+          metadata,
+          payload.outputBudgetBytes,
+          transcodeTimeoutMs,
+        );
+        if (await markerExists(cancelPath)) {
+          await rm(outputDirectory, { recursive: true, force: true });
+          result = { ...resultIds, outcome: 'canceled' };
+        } else {
+          result = { ...resultIds, outcome: 'ready', metadata, renditions };
+        }
+      }
     }
   } catch (error) {
-    if (stopped) return;
+    await rm(join(ipcRoot, 'outbox', `renditions.${jobId}.${attemptId}`), { recursive: true, force: true })
+      .catch(() => undefined);
+    if (stopped) return false;
     if (!payload) {
       // The coordinator treats a malformed job manifest as a failed dispatch and can reconcile it.
-      return;
+      return false;
     }
-    const code = error instanceof ProbeError ? error.code : isMissing(error) ? 'invalid_media' : 'worker_error';
+    const code = isStorageExhaustion(error) ? 'storage_limit' : error instanceof ProbeError || error instanceof HlsTranscodeError
+      ? error.code
+      : isMissing(error) ? 'invalid_media' : 'worker_error';
     result = { ...payload, outcome: 'failed', errorCode: code };
   }
   await writeAtomicResult(result);
+  return true;
 }
 
 function isMissing(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 }
 
-async function findJobDirectories(): Promise<string[]> {
-  const inbox = join(ipcRoot, 'inbox');
-  await assertRealDirectory(inbox);
-  const entries = await readdir(inbox, { withFileTypes: true });
-  return entries
-    .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink() && isUuid(entry.name))
-    .map((entry) => join(inbox, entry.name));
+function isStorageExhaustion(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return false;
+  return error.code === 'ENOSPC' || error.code === 'EDQUOT';
 }
 
-async function findAttemptManifests(jobDirectory: string): Promise<Array<{ attemptId: string; path: string }>> {
-  const entries = await readdir(jobDirectory, { withFileTypes: true });
-  const matches: Array<{ attemptId: string; path: string }> = [];
-  for (const entry of entries) {
-    const match = /^job\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.json$/i.exec(entry.name);
-    if (!match || !entry.isFile() || entry.isSymbolicLink()) continue;
-    matches.push({ attemptId: match[1]!.toLowerCase(), path: join(jobDirectory, entry.name) });
+async function writeTranscodingMarker(jobId: string, attemptId: string): Promise<void> {
+  const outboxDirectory = join(ipcRoot, 'outbox');
+  await assertRealDirectory(outboxDirectory);
+  const path = join(outboxDirectory, `stage.${jobId}.${attemptId}.transcode`);
+  try {
+    await open(path, 'wx', 0o600).then((handle) => handle.close());
+  } catch (error) {
+    if (!isMissing(error) && !(typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST')) {
+      throw error;
+    }
   }
-  return matches;
+}
+
+async function findJobDirectories(): Promise<string[]> {
+  await assertRealDirectory(inputRoot);
+  const entries = await readdir(inputRoot, { withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink() &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entry.name))
+    .map((entry) => join(inputRoot, entry.name));
 }
 
 async function poll(): Promise<void> {
   await assertRealDirectory(ipcRoot);
-  await assertRealDirectory(join(ipcRoot, 'inbox'));
+  await assertRealDirectory(inputRoot);
   await assertRealDirectory(join(ipcRoot, 'cancel'));
   await assertRealDirectory(join(ipcRoot, 'outbox'));
   while (!stopped) {
@@ -370,24 +409,21 @@ async function poll(): Promise<void> {
     }
     for (const directory of jobs) {
       if (stopped) break;
-      const jobId = basename(directory);
-      let attempts: Array<{ attemptId: string; path: string }> = [];
+      const match = /^([0-9a-f-]{36})\.([0-9a-f-]{36})$/i.exec(basename(directory));
+      const jobId = match?.[1]?.toLowerCase();
+      const attemptId = match?.[2]?.toLowerCase();
+      if (!jobId || !attemptId || !isUuid(jobId) || !isUuid(attemptId)) continue;
+      const manifestPath = join(directory, 'job.json');
+      const resultPath = join(ipcRoot, 'outbox', `result.${jobId}.${attemptId}.json`);
       try {
-        attempts = await findAttemptManifests(directory);
-      } catch {
-        continue;
+        const existingResult = await lstat(resultPath);
+        if (existingResult.isFile() && !existingResult.isSymbolicLink()) continue;
+      } catch (error) {
+        if (!isMissing(error)) continue;
       }
-      for (const attempt of attempts) {
-        if (stopped) break;
-        const resultPath = join(ipcRoot, 'outbox', `result.${jobId}.${attempt.attemptId}.json`);
-        try {
-          await lstat(resultPath);
-          continue;
-        } catch (error) {
-          if (!isMissing(error)) continue;
-        }
-        await processJob(jobId, attempt.attemptId, directory, attempt.path);
-      }
+      const manifestInfo = await lstat(manifestPath).catch((error: unknown) => isMissing(error) ? null : Promise.reject(error));
+      if (!manifestInfo?.isFile() || manifestInfo.isSymbolicLink()) continue;
+      if (await processJob(jobId, attemptId, directory, manifestPath)) return;
     }
     await delay(POLL_INTERVAL_MS);
   }
@@ -395,6 +431,7 @@ async function poll(): Promise<void> {
 
 function stop(): void {
   stopped = true;
+  stopHlsTranscode();
   activeChild?.kill('SIGTERM');
   setTimeout(() => activeChild?.kill('SIGKILL'), CANCEL_GRACE_MS).unref?.();
 }

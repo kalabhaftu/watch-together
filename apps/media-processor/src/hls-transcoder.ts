@@ -1,0 +1,313 @@
+import { readdir, lstat, readFile, mkdir } from 'node:fs/promises';
+import { spawn, type ChildProcessByStdio } from 'node:child_process';
+import { join } from 'node:path';
+import type { Readable } from 'node:stream';
+import {
+  MAX_MEDIA_RENDITION_DURATION_MS,
+  MAX_MEDIA_RENDITION_OUTPUT_BYTES,
+  MEDIA_RENDITION_PROFILES,
+  MEDIA_RENDITION_SEGMENT_SECONDS,
+  type MediaProcessingMetadata,
+  type MediaProcessingRendition,
+  type MediaRenditionProfile,
+} from '../../../packages/contracts/media-processing.ts';
+
+const PROFILE_TARGETS: Readonly<Record<MediaRenditionProfile, { width: number; height: number; videoBps: number; audioBps: number }>> = {
+  '240p': { width: 426, height: 240, videoBps: 300_000, audioBps: 64_000 },
+  '480p': { width: 854, height: 480, videoBps: 700_000, audioBps: 96_000 },
+  '720p': { width: 1_280, height: 720, videoBps: 1_800_000, audioBps: 128_000 },
+  '1080p': { width: 1_920, height: 1_080, videoBps: 3_500_000, audioBps: 160_000 },
+};
+const MAX_PLAYLIST_BYTES = 1024 * 1024;
+const OUTPUT_CHECK_INTERVAL_MS = 500;
+const PROCESS_STOP_GRACE_MS = 2_000;
+const MAX_TOTAL_OUTPUT_BYTES = MAX_MEDIA_RENDITION_OUTPUT_BYTES;
+const SEGMENT_NAME_PATTERN = /^segment_\d{5}\.m4s$/;
+let activeChild: ChildProcessByStdio<null, Readable, Readable> | undefined;
+
+export class HlsTranscodeError extends Error {
+  constructor(readonly code: 'storage_limit' | 'transcode_timeout' | 'worker_error' | 'invalid_media') {
+    super(code);
+  }
+}
+
+export function stopHlsTranscode(): void {
+  activeChild?.kill('SIGTERM');
+  const child = activeChild;
+  setTimeout(() => child?.kill('SIGKILL'), PROCESS_STOP_GRACE_MS).unref?.();
+}
+
+export async function transcodeHls(
+  ffmpegPath: string,
+  inputPath: string,
+  outputDirectory: string,
+  cancelPath: string,
+  metadata: MediaProcessingMetadata,
+  outputBudgetBytes: number,
+  timeoutMs: number,
+): Promise<MediaProcessingRendition[]> {
+  if (metadata.durationMs > MAX_MEDIA_RENDITION_DURATION_MS) throw new HlsTranscodeError('invalid_media');
+  if (outputBudgetBytes < 1) throw new HlsTranscodeError('storage_limit');
+  const profiles = selectProfiles(metadata, outputBudgetBytes);
+  if (profiles.length === 0) throw new HlsTranscodeError('storage_limit');
+
+  await mkdir(outputDirectory, { recursive: true, mode: 0o700 });
+  const startSize = await directoryBytes(outputDirectory);
+  if (startSize > outputBudgetBytes) throw new HlsTranscodeError('storage_limit');
+
+  const results: MediaProcessingRendition[] = [];
+  const deadline = Date.now() + timeoutMs;
+  for (const profile of profiles) {
+    if (await fileExists(cancelPath)) return [];
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw new HlsTranscodeError('transcode_timeout');
+    const profileDirectory = join(outputDirectory, profile);
+    await mkdir(profileDirectory, { recursive: true, mode: 0o700 });
+    const target = PROFILE_TARGETS[profile];
+    const copyTopRung = canRemux(metadata, profile);
+    await runFfmpeg({
+      ffmpegPath,
+      inputPath,
+      outputDirectory: profileDirectory,
+      cancelPath,
+      timeoutMs: remainingMs,
+      onProgress: async () => {
+        const totalBytes = await directoryBytes(outputDirectory);
+        if (totalBytes > outputBudgetBytes) throw new HlsTranscodeError('storage_limit');
+      },
+      profile,
+      metadata,
+      target,
+      copyTopRung,
+    });
+    if (await fileExists(cancelPath)) return [];
+    results.push(await validateProfile(profileDirectory, profile, metadata, target, copyTopRung));
+  }
+  const totalBytes = await directoryBytes(outputDirectory);
+  if (totalBytes > outputBudgetBytes || totalBytes > MAX_TOTAL_OUTPUT_BYTES) {
+    throw new HlsTranscodeError('storage_limit');
+  }
+  return results;
+}
+
+function selectProfiles(metadata: MediaProcessingMetadata, outputBudgetBytes: number): MediaRenditionProfile[] {
+  const sourceHeight = metadata.height;
+  const profiles = MEDIA_RENDITION_PROFILES.filter((profile) => {
+    const target = PROFILE_TARGETS[profile];
+    return sourceHeight >= target.height;
+  });
+  const selected: MediaRenditionProfile[] = [];
+  let estimatedBytes = 0;
+  for (const profile of profiles) {
+    const target = PROFILE_TARGETS[profile];
+    const audioBps = metadata.audioCodec ? target.audioBps : 0;
+    const estimate = Math.ceil(metadata.durationMs * (target.videoBps + audioBps) / 8_000 * 1.25);
+    if (estimatedBytes + estimate > outputBudgetBytes) break;
+    estimatedBytes += estimate;
+    selected.push(profile);
+  }
+  return selected;
+}
+
+function canRemux(metadata: MediaProcessingMetadata, profile: MediaRenditionProfile): boolean {
+  const target = PROFILE_TARGETS[profile];
+  return metadata.height <= target.height && metadata.width <= target.width &&
+    metadata.videoCodec.toLowerCase() === 'h264' &&
+    (metadata.videoBitrateBps === null || metadata.videoBitrateBps <= target.videoBps) &&
+    (!metadata.audioCodec || (metadata.audioCodec.toLowerCase() === 'aac' &&
+      (metadata.audioBitrateBps === null || metadata.audioBitrateBps <= target.audioBps)));
+}
+
+async function runFfmpeg(options: {
+  ffmpegPath: string;
+  inputPath: string;
+  outputDirectory: string;
+  cancelPath: string;
+  timeoutMs: number;
+  onProgress: () => Promise<void>;
+  profile: MediaRenditionProfile;
+  metadata: MediaProcessingMetadata;
+  target: { videoBps: number; audioBps: number };
+  copyTopRung: boolean;
+}): Promise<void> {
+  const { ffmpegPath, inputPath, outputDirectory, cancelPath, timeoutMs, onProgress, profile, metadata, target, copyTopRung } = options;
+  const videoHeight = Number(profile.slice(0, -1));
+  const args = [
+    '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
+    '-protocol_whitelist', 'file,pipe',
+    '-i', inputPath,
+    '-map', '0:v:0',
+    ...(metadata.audioCodec ? ['-map', '0:a:0?'] : []),
+  ];
+  if (copyTopRung) {
+    args.push('-c:v', 'copy');
+    if (metadata.audioCodec) args.push('-c:a', 'copy');
+  } else {
+    args.push(
+      '-vf', `scale=${target.width}:${videoHeight}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1`,
+      '-c:v', 'libx264', '-preset', 'veryfast', '-profile:v', 'main', '-pix_fmt', 'yuv420p',
+      '-b:v', String(target.videoBps), '-maxrate', String(target.videoBps), '-bufsize', String(target.videoBps * 2),
+      '-g', '180', '-keyint_min', '1', '-sc_threshold', '0', '-force_key_frames', `expr:gte(t,n_forced*${MEDIA_RENDITION_SEGMENT_SECONDS})`,
+    );
+    if (metadata.audioCodec) args.push('-c:a', 'aac', '-b:a', String(target.audioBps), '-ac', '2', '-ar', '48000');
+  }
+  args.push(
+    '-f', 'hls',
+    '-hls_segment_type', 'fmp4',
+    '-hls_time', String(MEDIA_RENDITION_SEGMENT_SECONDS),
+    '-hls_playlist_type', 'vod',
+    '-hls_fmp4_init_filename', 'init.mp4',
+    '-hls_segment_filename', join(outputDirectory, 'segment_%05d.m4s'),
+    join(outputDirectory, 'index.m3u8'),
+  );
+
+  const child = spawn(ffmpegPath, args, {
+    shell: false,
+    windowsHide: true,
+    stdio: ['ignore', 'ignore', 'pipe'],
+    env: { PATH: process.env.PATH ?? '', LANG: 'C', LC_ALL: 'C' },
+  });
+  activeChild = child;
+  // Drain stderr while discarding media-controlled diagnostics.
+  child.stderr.resume();
+  let canceled = false;
+  let timedOut = false;
+  let outputFailure: Error | undefined;
+  const stop = (error?: Error) => {
+    if (error) outputFailure = error;
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    child.kill('SIGTERM');
+    const hardKill = setTimeout(() => child.kill('SIGKILL'), PROCESS_STOP_GRACE_MS);
+    hardKill.unref?.();
+  };
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    stop();
+  }, timeoutMs);
+  const monitor = setInterval(() => {
+    void Promise.all([fileExists(cancelPath), onProgress()]).then(([shouldCancel]) => {
+      if (shouldCancel) {
+        canceled = true;
+        stop();
+      }
+    }).catch((error: unknown) => {
+      stop(error instanceof Error ? error : new HlsTranscodeError('worker_error'));
+    });
+  }, OUTPUT_CHECK_INTERVAL_MS);
+  monitor.unref?.();
+
+  try {
+    const exitCode = await new Promise<number>((resolveExit, reject) => {
+      child.once('error', reject);
+      child.once('close', (code) => resolveExit(code ?? -1));
+    });
+    if (canceled) return;
+    if (outputFailure) throw outputFailure;
+    if (timedOut) throw new HlsTranscodeError('transcode_timeout');
+    if (exitCode !== 0) throw new HlsTranscodeError('invalid_media');
+  } catch (error) {
+    if (canceled) return;
+    if (error instanceof HlsTranscodeError) throw error;
+    if (isMissing(error)) throw new HlsTranscodeError('worker_error');
+    throw new HlsTranscodeError('worker_error');
+  } finally {
+    clearTimeout(timeout);
+    clearInterval(monitor);
+    if (activeChild === child) activeChild = undefined;
+  }
+}
+
+async function validateProfile(
+  profileDirectory: string,
+  profile: MediaRenditionProfile,
+  metadata: MediaProcessingMetadata,
+  target: { videoBps: number; audioBps: number },
+  copyTopRung: boolean,
+): Promise<MediaProcessingRendition> {
+  const entries = await readdir(profileDirectory, { withFileTypes: true });
+  const allowed = new Set(['index.m3u8', 'init.mp4']);
+  let segmentCount = 0;
+  let totalBytes = 0;
+  for (const entry of entries) {
+    if (!entry.isFile() || entry.isSymbolicLink() ||
+      (entry.name !== 'index.m3u8' && entry.name !== 'init.mp4' && !SEGMENT_NAME_PATTERN.test(entry.name))) {
+      throw new HlsTranscodeError('invalid_media');
+    }
+    const filePath = join(profileDirectory, entry.name);
+    const info = await lstat(filePath);
+    if (!info.isFile() || info.isSymbolicLink() || info.size < 1) throw new HlsTranscodeError('invalid_media');
+    totalBytes += info.size;
+    if (!Number.isSafeInteger(totalBytes) || totalBytes > MAX_TOTAL_OUTPUT_BYTES) {
+      throw new HlsTranscodeError('storage_limit');
+    }
+    if (SEGMENT_NAME_PATTERN.test(entry.name)) {
+      if (allowed.has(entry.name)) throw new HlsTranscodeError('invalid_media');
+      allowed.add(entry.name);
+      segmentCount += 1;
+    }
+  }
+  if (!allowed.has('index.m3u8') || !allowed.has('init.mp4') || segmentCount < 1 || segmentCount > 14_400) {
+    throw new HlsTranscodeError('invalid_media');
+  }
+  const playlistPath = join(profileDirectory, 'index.m3u8');
+  const playlistInfo = await lstat(playlistPath);
+  if (!playlistInfo.isFile() || playlistInfo.isSymbolicLink() || playlistInfo.size > MAX_PLAYLIST_BYTES) {
+    throw new HlsTranscodeError('invalid_media');
+  }
+  const playlist = await readFile(playlistPath, 'utf8');
+  const lines = playlist.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const listedSegments = lines.filter((line) => !line.startsWith('#'));
+  if (!lines.includes('#EXTM3U') || !lines.includes('#EXT-X-ENDLIST') || listedSegments.length !== segmentCount ||
+    listedSegments.some((name) => !SEGMENT_NAME_PATTERN.test(name) || !allowed.has(name)) ||
+    !lines.some((line) => line === '#EXT-X-MAP:URI="init.mp4"' || line === '#EXT-X-MAP:URI=init.mp4')) {
+    throw new HlsTranscodeError('invalid_media');
+  }
+  const { width: targetWidth, height: targetHeight } = PROFILE_TARGETS[profile];
+  const scale = Math.min(targetWidth / metadata.width, targetHeight / metadata.height, 1);
+  const width = Math.max(2, Math.floor((metadata.width * scale) / 2) * 2);
+  const outputHeight = Math.max(2, Math.floor((metadata.height * scale) / 2) * 2);
+  return {
+    profile,
+    width,
+    height: Math.min(targetHeight, outputHeight),
+    videoCodec: 'h264',
+    audioCodec: metadata.audioCodec ? 'aac' : null,
+    videoBitrateBps: copyTopRung ? metadata.videoBitrateBps ?? target.videoBps : target.videoBps,
+    audioBitrateBps: metadata.audioCodec
+      ? copyTopRung ? metadata.audioBitrateBps ?? target.audioBps : target.audioBps
+      : null,
+    segmentCount,
+    totalBytes,
+  };
+}
+
+async function directoryBytes(path: string): Promise<number> {
+  let total = 0;
+  const entries = await readdir(path, { withFileTypes: true });
+  for (const entry of entries) {
+    const childPath = join(path, entry.name);
+    if (entry.isSymbolicLink()) throw new HlsTranscodeError('invalid_media');
+    if (entry.isDirectory()) total += await directoryBytes(childPath);
+    else if (entry.isFile()) {
+      const info = await lstat(childPath);
+      if (!info.isFile() || info.isSymbolicLink()) throw new HlsTranscodeError('invalid_media');
+      total += info.size;
+    } else throw new HlsTranscodeError('invalid_media');
+    if (!Number.isSafeInteger(total) || total > MAX_TOTAL_OUTPUT_BYTES) throw new HlsTranscodeError('storage_limit');
+  }
+  return total;
+}
+
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    const info = await lstat(path);
+    return info.isFile() && !info.isSymbolicLink();
+  } catch (error) {
+    if (isMissing(error)) return false;
+    throw error;
+  }
+}
+
+function isMissing(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
+}

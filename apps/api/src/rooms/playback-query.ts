@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { readPlaybackSource } from '../../../../packages/contracts/room-playback.js';
+import { roomMediaAssetIdFromPlaybackUrl, roomMediaHlsMasterPath } from '../../../../packages/contracts/room-media.js';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { roomPlayback } from '../database/schema.js';
+import { mediaAssetRenditions, mediaProcessingJobs, roomMediaShares, roomPlayback, roomQueueItems } from '../database/schema.js';
 import type { PlaybackSnapshot } from './playback-contracts.js';
 
 export function playbackView(row: typeof roomPlayback.$inferSelect): PlaybackSnapshot {
@@ -31,5 +32,29 @@ export async function readPlayback(
   roomId: string,
 ): Promise<PlaybackSnapshot | null> {
   const [row] = await query.select().from(roomPlayback).where(eq(roomPlayback.roomId, roomId)).limit(1);
-  return row ? playbackView(row) : null;
+  if (!row) return null;
+  if (row.sourceKind !== 'url' || !row.sourceUrl || !row.currentQueueItemId) return playbackView(row);
+  const assetId = roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, roomId);
+  if (!assetId) return playbackView(row);
+  const [ready] = await query
+    .select({ assetId: roomMediaShares.assetId })
+    .from(roomMediaShares)
+    .innerJoin(roomQueueItems, and(
+      eq(roomQueueItems.roomId, roomMediaShares.roomId),
+      eq(roomQueueItems.id, roomMediaShares.queueItemId),
+    ))
+    .innerJoin(mediaAssetRenditions, eq(mediaAssetRenditions.assetId, roomMediaShares.assetId))
+    .innerJoin(mediaProcessingJobs, and(
+      eq(mediaProcessingJobs.assetId, roomMediaShares.assetId),
+      eq(mediaProcessingJobs.state, 'ready'),
+    ))
+    .where(and(
+      eq(roomMediaShares.roomId, roomId),
+      eq(roomMediaShares.queueItemId, row.currentQueueItemId),
+      eq(roomMediaShares.assetId, assetId),
+    ))
+    .limit(1);
+  if (!ready) return playbackView(row);
+  const sourceUrl = new URL(roomMediaHlsMasterPath(roomId, assetId), row.sourceUrl).toString();
+  return playbackView({ ...row, sourceUrl });
 }

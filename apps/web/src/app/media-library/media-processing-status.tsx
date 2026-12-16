@@ -49,6 +49,8 @@ const errorMessages: Record<MediaProcessingErrorCode, string> = {
   invalid_media: 'The file could not be read as supported media.',
   unsupported_codec: 'This video uses a codec the service cannot process.',
   probe_timeout: 'Media inspection took too long. You can retry it.',
+  transcode_timeout: 'Preparing playback versions took too long. You can retry processing.',
+  storage_limit: 'There is not enough media storage available to prepare playback versions.',
   worker_error: 'The media worker could not finish this job. You can retry it.',
 };
 
@@ -188,6 +190,12 @@ export function MediaProcessingStatus({ assetId }: Props) {
               : null}
             {job.state === 'ready' && result.metadata
               ? <MetadataDetails metadata={result.metadata} />
+              : null}
+            {job.state === 'ready' && result.renditions.length > 0
+              ? <p>Adaptive playback ready: {result.renditions.map((rendition) => rendition.profile).join(', ')}.</p>
+              : null}
+            {job.state === 'ready' && result.renditions.length === 0
+              ? <p>No adaptive version was generated. The original upload remains available.</p>
               : null}
             {active ? (
               <div className={styles.processingActions}>

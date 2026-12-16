@@ -21,7 +21,7 @@ import {
   validatePlayableSourceUrl,
 } from './playback-validation.js';
 import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
-import { playbackView, readPlayback } from './playback-query.js';
+import { readPlayback } from './playback-query.js';
 import { readQueueState } from './room-queue-data.js';
 import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
 
@@ -153,7 +153,9 @@ export class PlaybackService {
         }).returning();
       }
       if (!row) throw new Error('Playback update did not return a snapshot');
-      return playbackView(row);
+      const snapshot = await readPlayback(tx, roomId);
+      if (!snapshot) throw new Error('Playback update did not return a snapshot');
+      return snapshot;
     });
 
     const serverTime = new Date();
@@ -229,7 +231,9 @@ export class PlaybackService {
         ? await tx.update(roomPlayback).set(values).where(eq(roomPlayback.roomId, roomId)).returning()
         : await tx.insert(roomPlayback).values(values).returning();
       if (!row) throw new Error('Playback update did not return a snapshot');
-      return playbackView(row);
+      const snapshot = await readPlayback(tx, roomId);
+      if (!snapshot) throw new Error('Playback update did not return a snapshot');
+      return snapshot;
     });
 
     const serverTime = new Date();

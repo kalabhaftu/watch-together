@@ -1,27 +1,33 @@
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { link, lstat, mkdir, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import type { Pool } from 'pg';
 import type { Job } from 'bullmq';
 import {
-  MEDIA_PROBE_COORDINATOR_GRACE_MS,
+  MEDIA_TRANSCODE_COORDINATOR_GRACE_MS,
   readMediaProbeTimeoutMs,
+  readMediaTranscodeTimeoutMs,
   readMediaProbeJobPayload,
   readMediaProbeResult,
   type MediaProbeIpcPayload,
   type MediaProbeJobPayload,
   type MediaProbeResult,
 } from '../../../packages/contracts/media-processing.js';
+import { cleanupRenditionAttempt, cleanupRenditionPromotion } from './media-rendition-storage.js';
+import { reserveProcessingAttempt } from './media-processing-quota.js';
+import { finalizeProbeResult } from './media-processing-finalizer.js';
 
 const RESULT_MAX_BYTES = 32 * 1024;
 const PROCESSING_TIMEOUT_MS = readMediaProbeTimeoutMs(process.env.MEDIA_PROBE_TIMEOUT_MS) +
-  MEDIA_PROBE_COORDINATOR_GRACE_MS;
+  readMediaTranscodeTimeoutMs(process.env.MEDIA_TRANSCODE_TIMEOUT_MS) + MEDIA_TRANSCODE_COORDINATOR_GRACE_MS;
 const CANCELLATION_POLL_INTERVAL_MS = 250;
 const CANCELLATION_ACK_TIMEOUT_MS = 5_000;
 const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class MediaProbeDispatcher {
+  private readonly storageRoot = resolve(process.env.MEDIA_STORAGE_PATH || resolve(process.cwd(), '../../.data/media'));
+
   constructor(
     private readonly database: Pool,
     private readonly ipcRoot: string,
@@ -30,8 +36,8 @@ export class MediaProbeDispatcher {
   async process(job: Job<unknown>): Promise<void> {
     const payload = readMediaProbeJobPayload(job.data);
     if (!payload) throw new Error('MEDIA_JOB_PAYLOAD_INVALID');
-    const attemptId = await this.startAttempt(payload);
-    if (!attemptId) {
+    const attempt = await this.startAttempt(payload);
+    if (!attempt) {
       const currentJob = await this.readCurrentJob(payload);
       if (currentJob?.state === 'cancel_requested' || currentJob === null ||
         currentJob.state === 'ready' || currentJob.state === 'failed' || currentJob.state === 'canceled') {
@@ -40,27 +46,42 @@ export class MediaProbeDispatcher {
       if (currentJob?.state === 'cancel_requested') await this.markCanceled(payload);
       return;
     }
+    const { attemptId, outputBudgetBytes } = attempt;
 
-    const jobDirectory = this.jobDirectory(payload.jobId);
-    await mkdir(jobDirectory, { recursive: true, mode: 0o700 });
-    await this.writeManifest(jobDirectory, payload, attemptId);
+    const inputDirectory = this.inputDirectory(payload.jobId, attemptId);
+    try {
+      await this.stageInput(inputDirectory, payload, attemptId, outputBudgetBytes);
+    } catch (error) {
+      const failed = await this.failAttempt(payload, attemptId, isStorageExhaustion(error) ? 'storage_limit' : 'invalid_media');
+      if (failed) await this.cleanupAttempt(payload.jobId, attemptId);
+      throw error;
+    }
 
     const deadline = Date.now() + PROCESSING_TIMEOUT_MS;
     while (Date.now() < deadline) {
       const currentJob = await this.readCurrentJob(payload);
       if (currentJob?.state !== 'probing' || currentJob.activeAttemptId !== attemptId) {
         await this.writeCancelMarker(payload.jobId, attemptId);
-        const acknowledged = await this.waitForAttemptResult(payload, attemptId);
+        await this.waitForAttemptResultUntilAcknowledged(payload, attemptId);
         if (currentJob?.state === 'cancel_requested' && currentJob.activeAttemptId === attemptId) {
           await this.markCanceled(payload, attemptId);
         }
-        await this.cleanupAttempt(payload.jobId, attemptId, !acknowledged);
+        await this.cleanupAttempt(payload.jobId, attemptId);
         return;
+      }
+
+      if (currentJob.stage !== 'transcode' && await this.hasTranscodingMarker(payload.jobId, attemptId)) {
+        await this.database.query(
+          `UPDATE media_processing_jobs SET stage = 'transcode', updated_at = now()
+           WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'probing'
+             AND active_attempt_id = $4`,
+          [payload.jobId, payload.ownerId, payload.assetId, attemptId],
+        );
       }
 
       const result = await this.readResult(payload, attemptId);
       if (result) {
-        await this.persistResult(payload, attemptId, result);
+        await this.persistResult(payload, attemptId, outputBudgetBytes, result);
         await this.cleanupAttempt(payload.jobId, attemptId);
         return;
       }
@@ -68,9 +89,9 @@ export class MediaProbeDispatcher {
     }
 
     await this.writeCancelMarker(payload.jobId, attemptId);
-    const acknowledged = await this.waitForAttemptResult(payload, attemptId);
+    await this.waitForAttemptResultUntilAcknowledged(payload, attemptId);
     await this.resetForRetry(payload, attemptId);
-    await this.cleanupAttempt(payload.jobId, attemptId, !acknowledged);
+    await this.cleanupAttempt(payload.jobId, attemptId);
     throw new Error('MEDIA_PROCESSOR_TIMEOUT');
   }
 
@@ -80,29 +101,26 @@ export class MediaProbeDispatcher {
     if (!payload) return;
     await this.database.query(
       `UPDATE media_processing_jobs
-       SET state = CASE WHEN state = 'cancel_requested' THEN 'canceled' ELSE 'failed' END,
+       SET state = 'failed',
            stage = 'complete', progress_percent = NULL,
-           error_code = CASE WHEN state = 'cancel_requested' THEN NULL ELSE 'worker_error' END,
-           active_attempt_id = NULL, completed_at = now(), updated_at = now()
+           error_code = 'worker_error', active_attempt_id = NULL,
+           reserved_output_bytes = 0, completed_at = now(), updated_at = now()
        WHERE id = $1 AND owner_id = $2 AND asset_id = $3
-         AND attempt_count = $4 AND state IN ('queued', 'probing', 'cancel_requested')`,
+         AND attempt_count = $4 AND state = 'queued'`,
       [payload.jobId, payload.ownerId, payload.assetId, job.attemptsMade],
     );
   }
 
-  private async startAttempt(payload: MediaProbeJobPayload): Promise<string | null> {
+  private async startAttempt(payload: MediaProbeJobPayload): Promise<{ attemptId: string; outputBudgetBytes: number } | null> {
     const attemptId = randomUUID();
-    const { rowCount } = await this.database.query(
-      `UPDATE media_processing_jobs
-       SET state = 'probing', stage = 'probe', progress_percent = NULL,
-           attempt_count = attempt_count + 1, dispatched_at = now(),
-           active_attempt_id = $4, started_at = COALESCE(started_at, now()), updated_at = now()
-       WHERE id = $1 AND owner_id = $2 AND asset_id = $3
-         AND state IN ('queued', 'probing')
-       RETURNING state`,
-      [payload.jobId, payload.ownerId, payload.assetId, attemptId],
-    );
-    if (rowCount && rowCount > 0) return attemptId;
+    const client = await this.database.connect();
+    let attempt: { attemptId: string; outputBudgetBytes: number } | null;
+    try {
+      attempt = await reserveProcessingAttempt(client, payload, attemptId);
+    } finally {
+      client.release();
+    }
+    if (attempt !== null) return attempt;
 
     const state = await this.readCurrentState(payload);
     if (state === 'cancel_requested') return null;
@@ -110,10 +128,45 @@ export class MediaProbeDispatcher {
     throw new Error('MEDIA_JOB_STATE_INVALID');
   }
 
-  private async writeManifest(directory: string, payload: MediaProbeJobPayload, attemptId: string): Promise<void> {
+  private async stageInput(
+    directory: string,
+    payload: MediaProbeJobPayload,
+    attemptId: string,
+    outputBudgetBytes: number,
+  ): Promise<void> {
+    const inputRoot = join(this.storageRoot, '.processing-input');
+    await assertDirectory(inputRoot);
+    try {
+      await assertDirectory(directory);
+      const sourceInfo = await lstat(join(directory, 'source.bin'));
+      const manifestInfo = await lstat(join(directory, 'job.json'));
+      if (sourceInfo.isFile() && !sourceInfo.isSymbolicLink() && manifestInfo.isFile() && !manifestInfo.isSymbolicLink()) return;
+      throw new Error('MEDIA_INPUT_ATTEMPT_INCOMPLETE');
+    } catch (error) {
+      if (!hasCode(error, 'ENOENT')) throw error;
+    }
+    await assertDirectory(this.storageRoot);
+    const ownerDirectory = join(this.storageRoot, payload.ownerId);
+    await assertDirectory(ownerDirectory);
+    const sourceDirectory = join(ownerDirectory, 'assets');
+    await assertDirectory(sourceDirectory);
+    const sourcePath = join(sourceDirectory, `${payload.assetId}.bin`);
+    const sourceStat = await lstat(sourcePath);
+    if (!sourceStat.isFile() || sourceStat.isSymbolicLink() || sourceStat.size < 1) {
+      throw new Error('MEDIA_SOURCE_INVALID');
+    }
+    await mkdir(directory, { mode: 0o700 });
+    const stagedSource = join(directory, 'source.bin');
+    // Fail closed on EXDEV: copying large source media would defeat the bounded storage reservation.
+    await link(sourcePath, stagedSource);
+    const stagedStat = await lstat(stagedSource);
+    if (!stagedStat.isFile() || stagedStat.isSymbolicLink() || stagedStat.dev !== sourceStat.dev ||
+      stagedStat.ino !== sourceStat.ino || stagedStat.size !== sourceStat.size) {
+      throw new Error('MEDIA_SOURCE_STAGE_INVALID');
+    }
     const temporaryPath = join(directory, `.job.${randomUUID()}.tmp`);
-    const manifestPath = join(directory, `job.${attemptId}.json`);
-    const manifest: MediaProbeIpcPayload = { ...payload, attemptId };
+    const manifestPath = join(directory, 'job.json');
+    const manifest: MediaProbeIpcPayload = { ...payload, attemptId, outputBudgetBytes };
     try {
       await writeFile(temporaryPath, JSON.stringify(manifest), { flag: 'wx', mode: 0o600 });
       await rename(temporaryPath, manifestPath);
@@ -135,18 +188,20 @@ export class MediaProbeDispatcher {
 
   private async cancelKnownAttempts(payload: MediaProbeJobPayload): Promise<void> {
     const jobId = payload.jobId;
-    const jobDirectory = this.jobDirectory(jobId);
+    const inputRoot = join(this.storageRoot, '.processing-input');
     let names: string[];
     try {
-      names = await readdir(jobDirectory);
+      names = await readdir(inputRoot);
     } catch (error) {
       if (hasCode(error, 'ENOENT')) return;
       throw error;
     }
     for (const name of names) {
-      const match = /^job\.([0-9a-f-]{36})\.json$/i.exec(name);
-      const attemptId = match?.[1];
-      if (!attemptId || !JOB_ID_PATTERN.test(attemptId)) continue;
+      const match = /^([0-9a-f-]{36})\.([0-9a-f-]{36})$/i.exec(name);
+      const stagedJobId = match?.[1];
+      const attemptId = match?.[2];
+      if (!stagedJobId || stagedJobId.toLowerCase() !== jobId.toLowerCase() ||
+        !attemptId || !JOB_ID_PATTERN.test(attemptId)) continue;
       await this.writeCancelMarker(jobId, attemptId);
       const acknowledged = await this.waitForAttemptResult(payload, attemptId);
       const currentJob = await this.readCurrentJob(payload);
@@ -171,6 +226,13 @@ export class MediaProbeDispatcher {
     return false;
   }
 
+  private async waitForAttemptResultUntilAcknowledged(payload: MediaProbeJobPayload, attemptId: string): Promise<void> {
+    while (true) {
+      if (await this.waitForAttemptResult(payload, attemptId)) return;
+      await this.writeCancelMarker(payload.jobId, attemptId);
+    }
+  }
+
   private async readCurrentState(payload: MediaProbeJobPayload): Promise<string | null> {
     const { rows } = await this.database.query<{ state: string }>(
       `SELECT state FROM media_processing_jobs
@@ -182,14 +244,25 @@ export class MediaProbeDispatcher {
 
   private async readCurrentJob(
     payload: MediaProbeJobPayload,
-  ): Promise<{ state: string; activeAttemptId: string | null } | null> {
-    const { rows } = await this.database.query<{ state: string; active_attempt_id: string | null }>(
-      `SELECT state, active_attempt_id FROM media_processing_jobs
+  ): Promise<{ state: string; stage: string; activeAttemptId: string | null } | null> {
+    const { rows } = await this.database.query<{ state: string; stage: string; active_attempt_id: string | null }>(
+      `SELECT state, stage, active_attempt_id FROM media_processing_jobs
        WHERE id = $1 AND owner_id = $2 AND asset_id = $3`,
       [payload.jobId, payload.ownerId, payload.assetId],
     );
     const row = rows[0];
-    return row ? { state: row.state, activeAttemptId: row.active_attempt_id } : null;
+    return row ? { state: row.state, stage: row.stage, activeAttemptId: row.active_attempt_id } : null;
+  }
+
+  private async hasTranscodingMarker(jobId: string, attemptId: string): Promise<boolean> {
+    const path = join(this.ipcRoot, 'outbox', `stage.${jobId}.${attemptId}.transcode`);
+    try {
+      const info = await lstat(path);
+      return info.isFile() && !info.isSymbolicLink() && info.size === 0;
+    } catch (error) {
+      if (hasCode(error, 'ENOENT')) return false;
+      throw error;
+    }
   }
 
   private async readResult(payload: MediaProbeJobPayload, attemptId: string): Promise<MediaProbeResult | null> {
@@ -240,6 +313,7 @@ export class MediaProbeDispatcher {
   private async persistResult(
     payload: MediaProbeJobPayload,
     attemptId: string,
+    outputBudgetBytes: number,
     result: MediaProbeResult,
   ): Promise<void> {
     if (result.outcome === 'canceled') {
@@ -250,7 +324,8 @@ export class MediaProbeDispatcher {
       const { rowCount } = await this.database.query(
         `UPDATE media_processing_jobs
          SET state = 'failed', stage = 'complete', progress_percent = NULL,
-             error_code = $4, active_attempt_id = NULL, completed_at = now(), updated_at = now()
+             error_code = $4, active_attempt_id = NULL, reserved_output_bytes = 0,
+             completed_at = now(), updated_at = now()
          WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'probing'
            AND active_attempt_id = $5`,
         [payload.jobId, payload.ownerId, payload.assetId, result.errorCode, attemptId],
@@ -263,86 +338,63 @@ export class MediaProbeDispatcher {
       }
       return;
     }
-
-    const client = await this.database.connect();
     try {
-      await client.query('BEGIN');
-      const asset = await client.query(
-        `SELECT id FROM media_assets WHERE id = $1 AND owner_id = $2 FOR UPDATE`,
-        [payload.assetId, payload.ownerId],
+      await finalizeProbeResult(
+        this.database,
+        this.ipcRoot,
+        this.storageRoot,
+        payload,
+        attemptId,
+        result,
+        outputBudgetBytes,
       );
-      if (asset.rowCount === 0) {
-        await client.query('COMMIT');
-        return;
-      }
-      const updated = await client.query(
-        `UPDATE media_processing_jobs
-         SET state = 'ready', stage = 'complete', progress_percent = 100,
-             error_code = NULL, active_attempt_id = NULL, completed_at = now(), updated_at = now()
-         WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'probing'
-           AND active_attempt_id = $4
-         RETURNING id`,
-        [payload.jobId, payload.ownerId, payload.assetId, attemptId],
-      );
-      if (updated.rowCount === 0) {
-        const current = await client.query<{ state: string; active_attempt_id: string | null }>(
-          `SELECT state, active_attempt_id FROM media_processing_jobs
-           WHERE id = $1 AND owner_id = $2 AND asset_id = $3 FOR UPDATE`,
-          [payload.jobId, payload.ownerId, payload.assetId],
-        );
-        if (current.rows[0]?.state === 'cancel_requested' && current.rows[0]?.active_attempt_id === attemptId) {
-          await client.query(
-            `UPDATE media_processing_jobs
-             SET state = 'canceled', stage = 'complete', progress_percent = NULL,
-                 active_attempt_id = NULL, completed_at = now(), updated_at = now()
-             WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'cancel_requested'
-               AND active_attempt_id = $4`,
-            [payload.jobId, payload.ownerId, payload.assetId, attemptId],
-          );
-        }
-        await client.query('COMMIT');
-        return;
-      }
-
-      await client.query(
-        `INSERT INTO media_asset_metadata (
-           asset_id, duration_ms, width, height, video_codec, audio_codec,
-           video_bitrate_bps, audio_bitrate_bps, updated_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
-         ON CONFLICT (asset_id) DO UPDATE SET
-           duration_ms = EXCLUDED.duration_ms,
-           width = EXCLUDED.width,
-           height = EXCLUDED.height,
-           video_codec = EXCLUDED.video_codec,
-           audio_codec = EXCLUDED.audio_codec,
-           video_bitrate_bps = EXCLUDED.video_bitrate_bps,
-           audio_bitrate_bps = EXCLUDED.audio_bitrate_bps,
-           updated_at = now()`,
-        [
-          payload.assetId,
-          result.metadata.durationMs,
-          result.metadata.width,
-          result.metadata.height,
-          result.metadata.videoCodec,
-          result.metadata.audioCodec,
-          result.metadata.videoBitrateBps,
-          result.metadata.audioBitrateBps,
-        ],
-      );
-      await client.query('COMMIT');
     } catch (error) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      const failure = error instanceof Error ? error.message : '';
+      if (failure === 'MEDIA_RENDITION_OUTPUT_LIMIT' || isStorageExhaustion(error)) {
+        const failed = await this.failAttempt(payload, attemptId, 'storage_limit');
+        if (failed) {
+          await cleanupRenditionPromotion(this.storageRoot, payload, attemptId, result.renditions.map((rendition) => rendition.profile));
+          await cleanupRenditionAttempt(this.ipcRoot, payload.jobId, attemptId);
+        }
+        return;
+      }
+      if (failure.startsWith('MEDIA_RENDITION_') || failure === 'MEDIA_OUTPUT_BUDGET_INVALID') {
+        const failed = await this.failAttempt(payload, attemptId, 'invalid_media');
+        if (failed) {
+          await cleanupRenditionPromotion(this.storageRoot, payload, attemptId, result.renditions.map((rendition) => rendition.profile));
+          await cleanupRenditionAttempt(this.ipcRoot, payload.jobId, attemptId);
+        }
+        return;
+      }
       throw error;
-    } finally {
-      client.release();
     }
+  }
+
+  private async failAttempt(
+    payload: MediaProbeJobPayload,
+    attemptId: string,
+    errorCode: 'invalid_media' | 'storage_limit',
+  ): Promise<boolean> {
+    const { rowCount } = await this.database.query(
+      `UPDATE media_processing_jobs
+       SET state = CASE WHEN state = 'cancel_requested' THEN 'canceled' ELSE 'failed' END,
+           stage = 'complete', progress_percent = NULL,
+           error_code = CASE WHEN state = 'cancel_requested' THEN NULL ELSE $5 END,
+           active_attempt_id = NULL, reserved_output_bytes = 0,
+           completed_at = now(), updated_at = now()
+       WHERE id = $1 AND owner_id = $2 AND asset_id = $3
+         AND active_attempt_id = $4 AND state IN ('probing', 'cancel_requested')`,
+      [payload.jobId, payload.ownerId, payload.assetId, attemptId, errorCode],
+    );
+    return rowCount === 1;
   }
 
   private async markCanceled(payload: MediaProbeJobPayload, attemptId?: string): Promise<void> {
     await this.database.query(
       `UPDATE media_processing_jobs
        SET state = 'canceled', stage = 'complete', progress_percent = NULL,
-           error_code = NULL, active_attempt_id = NULL, completed_at = now(), updated_at = now()
+           error_code = NULL, active_attempt_id = NULL, reserved_output_bytes = 0,
+           completed_at = now(), updated_at = now()
        WHERE id = $1 AND owner_id = $2 AND asset_id = $3
          AND state IN ('queued', 'probing', 'cancel_requested')
          AND (($4::uuid IS NULL AND state = 'cancel_requested') OR
@@ -352,27 +404,42 @@ export class MediaProbeDispatcher {
   }
 
   private async cleanupAttempt(jobId: string, attemptId: string, preserveCancelMarker = false): Promise<void> {
-    const files = [join(this.jobDirectory(jobId), `job.${attemptId}.json`)];
+    const inputDirectory = this.inputDirectory(jobId, attemptId);
+    const files: string[] = [];
     if (!preserveCancelMarker) files.push(join(this.ipcRoot, 'cancel', jobId.toLowerCase(), `cancel.${attemptId}`));
     files.push(join(this.ipcRoot, 'outbox', `result.${jobId.toLowerCase()}.${attemptId}.json`));
+    files.push(join(this.ipcRoot, 'outbox', `stage.${jobId.toLowerCase()}.${attemptId}.transcode`));
     for (const filePath of files) await removeRegularFile(filePath);
+    if (!preserveCancelMarker) await rm(inputDirectory, { recursive: true, force: true });
+    if (!preserveCancelMarker) await cleanupRenditionAttempt(this.ipcRoot, jobId, attemptId);
   }
 
   private async resetForRetry(payload: MediaProbeJobPayload, attemptId: string): Promise<void> {
     await this.database.query(
       `UPDATE media_processing_jobs
        SET state = 'queued', stage = 'dispatch', progress_percent = NULL,
-           next_dispatch_at = now(), dispatched_at = NULL, active_attempt_id = NULL, updated_at = now()
+           next_dispatch_at = now(), dispatched_at = NULL, active_attempt_id = NULL,
+           reserved_output_bytes = 0, updated_at = now()
        WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'probing'
          AND active_attempt_id = $4`,
       [payload.jobId, payload.ownerId, payload.assetId, attemptId],
     );
   }
 
-  private jobDirectory(jobId: string): string {
-    if (!JOB_ID_PATTERN.test(jobId)) throw new Error('MEDIA_JOB_ID_INVALID');
-    return join(this.ipcRoot, 'inbox', jobId.toLowerCase());
+  private inputDirectory(jobId: string, attemptId: string): string {
+    if (!JOB_ID_PATTERN.test(jobId) || !JOB_ID_PATTERN.test(attemptId)) throw new Error('MEDIA_JOB_ID_INVALID');
+    return join(this.storageRoot, '.processing-input', `${jobId.toLowerCase()}.${attemptId.toLowerCase()}`);
   }
+}
+
+async function assertDirectory(path: string): Promise<void> {
+  const info = await lstat(path);
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('MEDIA_INPUT_DIRECTORY_INVALID');
+}
+
+function isStorageExhaustion(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return false;
+  return error.code === 'ENOSPC' || error.code === 'EDQUOT';
 }
 
 function hasCode(error: unknown, code: string): boolean {

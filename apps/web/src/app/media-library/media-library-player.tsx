@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { isPlainMediaTitle } from '../media-source';
 import { useWatchHistoryRecording } from '../watch-history/use-watch-history-recording';
-import { loadMediaLibrary } from './media-library-client';
+import { loadMediaLibrary, loadMediaProcessing } from './media-library-client';
 import { mediaLibraryPlaybackPath } from './media-library-playback-route';
 import styles from './media-library-player.module.css';
 
@@ -21,9 +21,98 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
   const [error, setError] = useState('');
   const [historyInfo, setHistoryInfo] = useState<{ assetId: string; title: string } | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hasHlsRendition, setHasHlsRendition] = useState(false);
+  const [forceOriginal, setForceOriginal] = useState(false);
+  const transitionPositionRef = useRef<number | null>(null);
+  const transitionAssetIdRef = useRef(assetId);
   const historySourceUrl = mediaLibraryPlaybackPath(assetId);
   const resumeKey = `${assetId}:${initialPositionMs ?? 'none'}`;
-  const source = `/api/media-library/${encodeURIComponent(assetId)}/playback`;
+  const originalSource = `/api/media-library/${encodeURIComponent(assetId)}/playback`;
+  const source = hasHlsRendition && !forceOriginal
+    ? `/api/media-library/${encodeURIComponent(assetId)}/hls/master.m3u8`
+    : originalSource;
+
+  useEffect(() => {
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let consecutiveFailures = 0;
+
+    async function refreshProcessingStatus(): Promise<void> {
+      try {
+        const status = await loadMediaProcessing(assetId);
+        if (disposed) return;
+        consecutiveFailures = 0;
+        setHasHlsRendition(status.job.state === 'ready' && status.renditions.length > 0);
+        if (status.job.state === 'waiting_capacity' || status.job.state === 'queued' ||
+          status.job.state === 'probing' || status.job.state === 'cancel_requested') {
+          timer = setTimeout(() => void refreshProcessingStatus(), 5_000);
+        }
+      } catch {
+        if (disposed || ++consecutiveFailures > 5) return;
+        timer = setTimeout(() => void refreshProcessingStatus(), 15_000);
+      }
+    }
+
+    setHasHlsRendition(false);
+    setForceOriginal(false);
+    void refreshProcessingStatus();
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [assetId]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let disposed = false;
+    let hls: import('hls.js').default | null = null;
+    setIsLoaded(false);
+
+    if (transitionAssetIdRef.current !== assetId) {
+      transitionPositionRef.current = null;
+      transitionAssetIdRef.current = assetId;
+    }
+
+    if (source !== originalSource && Number.isFinite(video.currentTime) && video.currentTime > 0) {
+      transitionPositionRef.current = video.currentTime;
+    }
+
+    if (source !== originalSource && !video.canPlayType('application/vnd.apple.mpegurl')) {
+      void import('hls.js').then(({ default: Hls }) => {
+        if (disposed) return;
+        if (!Hls.isSupported()) {
+          setForceOriginal(true);
+          return;
+        }
+        hls = new Hls({ xhrSetup: (xhr) => { xhr.withCredentials = true; } });
+        hls.on(Hls.Events.ERROR, (_event, details) => {
+          if (!details.fatal || disposed) return;
+          setError('The prepared HLS stream could not be loaded. The original upload will be used instead.');
+          setForceOriginal(true);
+        });
+        hls.loadSource(source);
+        hls.attachMedia(video);
+      }).catch(() => {
+        if (!disposed) setForceOriginal(true);
+      });
+    } else {
+      video.src = source;
+      video.load();
+    }
+
+    return () => {
+      disposed = true;
+      if (Number.isFinite(video.currentTime) && video.currentTime > 0) {
+        transitionPositionRef.current = video.currentTime;
+        transitionAssetIdRef.current = assetId;
+      }
+      hls?.destroy();
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    };
+  }, [assetId, originalSource, source]);
 
   useEffect(() => {
     let current = true;
@@ -56,7 +145,9 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
       <Link className={styles.backLink} href="/media-library">Back to your media library</Link>
       <h2 id="private-media-player-title">Private video playback</h2>
       <p className={styles.description}>
-        This plays the original upload from your private library. Playback support depends on your browser and the file’s codecs; files are not transcoded.
+        {hasHlsRendition && !forceOriginal
+          ? 'This uses private adaptive playback versions prepared for your video.'
+          : 'This plays the original upload while adaptive playback versions are prepared or when your browser needs the original.'}
       </p>
       {error && <p className={styles.error} role="alert">{error}</p>}
       <video
@@ -69,11 +160,22 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
         onEmptied={() => setIsLoaded(false)}
         onError={() => {
           setIsLoaded(false);
-          setError('This upload is unavailable or your browser cannot play its video format.');
+          if (source !== originalSource) {
+            setError('The prepared stream could not be loaded. The original upload will be used instead.');
+            setForceOriginal(true);
+          } else {
+            setError('This upload is unavailable or your browser cannot play its video format.');
+          }
         }}
         onLoadedMetadata={() => {
           const video = videoRef.current;
-          if (video && resumeAppliedRef.current !== resumeKey) {
+          if (video && transitionPositionRef.current !== null) {
+            const duration = video.duration;
+            if (Number.isFinite(duration) && transitionPositionRef.current < duration) {
+              video.currentTime = transitionPositionRef.current;
+            }
+            transitionPositionRef.current = null;
+          } else if (video && resumeAppliedRef.current !== resumeKey) {
             resumeAppliedRef.current = resumeKey;
             const durationMs = video.duration * 1_000;
             if (initialPositionMs !== null && Number.isFinite(durationMs) && initialPositionMs < durationMs) {
@@ -83,10 +185,7 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
           setError('');
           setIsLoaded(true);
         }}
-      >
-        <source src={source} />
-        Your browser does not support video playback.
-      </video>
+      >Your browser does not support video playback.</video>
     </section>
   );
 }

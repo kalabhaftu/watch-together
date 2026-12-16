@@ -1,5 +1,8 @@
 import { sql } from 'drizzle-orm';
-import type { MediaProcessingErrorCode } from '../../../../packages/contracts/media-processing.js';
+import type {
+  MediaProcessingErrorCode,
+  MediaRenditionProfile,
+} from '../../../../packages/contracts/media-processing.js';
 import {
   bigint,
   check,
@@ -7,6 +10,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   timestamp,
   uniqueIndex,
   uuid,
@@ -30,6 +34,7 @@ export const mediaProcessingJobs = pgTable(
       .default('capacity')
       .notNull(),
     progressPercent: integer('progress_percent'),
+    reservedOutputBytes: bigint('reserved_output_bytes', { mode: 'number' }).default(0).notNull(),
     activeAttemptId: uuid('active_attempt_id'),
     attemptCount: integer('attempt_count').default(0).notNull(),
     dispatchAttemptCount: integer('dispatch_attempt_count').default(0).notNull(),
@@ -65,6 +70,14 @@ export const mediaProcessingJobs = pgTable(
       'media_processing_jobs_progress_range_check',
       sql`${table.progressPercent} IS NULL OR ${table.progressPercent} BETWEEN 0 AND 100`,
     ),
+    reservedOutputBytesRange: check(
+      'media_processing_jobs_reserved_output_bytes_range_check',
+      sql`${table.reservedOutputBytes} BETWEEN 0 AND 2147483648`,
+    ),
+    reservedOutputBytesState: check(
+      'media_processing_jobs_reserved_output_bytes_state_check',
+      sql`${table.reservedOutputBytes} = 0 OR ${table.state} IN ('probing', 'cancel_requested')`,
+    ),
     attemptCountRange: check(
       'media_processing_jobs_attempt_count_range_check',
       sql`${table.attemptCount} BETWEEN 0 AND 100000`,
@@ -75,7 +88,69 @@ export const mediaProcessingJobs = pgTable(
     ),
     errorCodeSafe: check(
       'media_processing_jobs_error_code_valid_check',
-      sql`${table.errorCode} IS NULL OR ${table.errorCode} IN ('probe_unavailable', 'invalid_media', 'unsupported_codec', 'probe_timeout', 'worker_error')`,
+      sql`${table.errorCode} IS NULL OR ${table.errorCode} IN ('probe_unavailable', 'invalid_media', 'unsupported_codec', 'probe_timeout', 'transcode_timeout', 'storage_limit', 'worker_error')`,
+    ),
+  }),
+);
+
+export const mediaAssetRenditions = pgTable(
+  'media_asset_renditions',
+  {
+    ownerId: uuid('owner_id').notNull(),
+    assetId: uuid('asset_id').notNull(),
+    profile: varchar('profile', { length: 8 }).$type<MediaRenditionProfile>().notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    videoCodec: varchar('video_codec', { length: 16 }).notNull(),
+    audioCodec: varchar('audio_codec', { length: 16 }),
+    videoBitrateBps: bigint('video_bitrate_bps', { mode: 'number' }).notNull(),
+    audioBitrateBps: bigint('audio_bitrate_bps', { mode: 'number' }),
+    segmentCount: integer('segment_count').notNull(),
+    totalBytes: bigint('total_bytes', { mode: 'number' }).notNull(),
+    storageKey: varchar('storage_key', { length: 200 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+  },
+  (table) => ({
+    primary: primaryKey({ columns: [table.assetId, table.profile] }),
+    ownerAsset: foreignKey({
+      columns: [table.ownerId, table.assetId],
+      foreignColumns: [mediaAssets.ownerId, mediaAssets.id],
+      name: 'media_asset_renditions_owner_asset_fk',
+    }).onDelete('cascade'),
+    storageKeyUnique: uniqueIndex('media_asset_renditions_storage_key_unique').on(table.storageKey),
+    ownerAssetProfile: index('media_asset_renditions_owner_asset_idx').on(table.ownerId, table.assetId, table.profile),
+    profileValid: check(
+      'media_asset_renditions_profile_check',
+      sql`${table.profile} IN ('240p', '480p', '720p', '1080p')`,
+    ),
+    dimensionsValid: check(
+      'media_asset_renditions_dimensions_check',
+      sql`${table.width} BETWEEN 2 AND CASE ${table.profile} WHEN '240p' THEN 426 WHEN '480p' THEN 854 WHEN '720p' THEN 1280 ELSE 1920 END AND ${table.height} BETWEEN 2 AND regexp_replace(${table.profile}, '[^0-9]', '', 'g')::integer AND ${table.width} % 2 = 0 AND ${table.height} % 2 = 0`,
+    ),
+    videoCodecValid: check('media_asset_renditions_video_codec_check', sql`${table.videoCodec} = 'h264'`),
+    audioCodecValid: check(
+      'media_asset_renditions_audio_codec_check',
+      sql`${table.audioCodec} IS NULL OR ${table.audioCodec} = 'aac'`,
+    ),
+    videoBitrateRange: check(
+      'media_asset_renditions_video_bitrate_range_check',
+      sql`${table.videoBitrateBps} BETWEEN 1 AND 100000000`,
+    ),
+    audioBitrateRange: check(
+      'media_asset_renditions_audio_bitrate_range_check',
+      sql`${table.audioBitrateBps} IS NULL OR ${table.audioBitrateBps} BETWEEN 1 AND 10000000`,
+    ),
+    segmentCountRange: check(
+      'media_asset_renditions_segment_count_range_check',
+      sql`${table.segmentCount} BETWEEN 1 AND 14400`,
+    ),
+    totalBytesRange: check(
+      'media_asset_renditions_total_bytes_range_check',
+      sql`${table.totalBytes} BETWEEN 1 AND 2147483648`,
+    ),
+    storageKeyShape: check(
+      'media_asset_renditions_storage_key_shape_check',
+      sql`${table.storageKey} = ${table.ownerId}::text || '/renditions/' || ${table.assetId}::text || '/' || ${table.profile}`,
     ),
   }),
 );
