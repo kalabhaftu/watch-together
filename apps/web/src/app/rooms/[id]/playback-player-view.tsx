@@ -275,6 +275,7 @@ export function PlaybackPlayerView({
         isHlsMediaSource={hlsMediaSource}
         enabled={localSourceLoaded && (!hlsMediaSource || accountQuality.ready)}
         qualityLevels={hlsQuality.qualityLevels}
+        currentLevelBitrateBps={hlsQuality.currentLevelBitrateBps}
         qualityMode={hlsQuality.qualityMode}
         qualitySupport={hlsQuality.qualitySupport}
         accountQualityMode={accountQuality.mode}

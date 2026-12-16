@@ -13,6 +13,7 @@ type HlsQualityControlProps = {
   isHlsMediaSource: boolean;
   enabled: boolean;
   qualityLevels: HlsQualityLevel[];
+  currentLevelBitrateBps: number | null;
   qualityMode: HlsQualitySelection;
   qualitySupport: HlsQualitySupport;
   accountQualityMode: DataSaverMode;
@@ -40,6 +41,7 @@ export function HlsQualityControl({
   isHlsMediaSource,
   enabled,
   qualityLevels,
+  currentLevelBitrateBps,
   qualityMode,
   qualitySupport,
   accountQualityMode,
@@ -49,16 +51,30 @@ export function HlsQualityControl({
 }: HlsQualityControlProps) {
   if (!isHlsMediaSource || !enabled || qualitySupport === 'idle' || qualitySupport === 'unavailable') return null;
 
+  const dataUseEstimate = qualitySupport === 'hls' && currentLevelBitrateBps !== null
+    ? `Approx. data use at the active level: about ${formatMegabytesPerMinute(currentLevelBitrateBps)} MB/min (${(currentLevelBitrateBps / 1_000_000).toFixed(1)} Mb/s advertised). Actual use varies with content and audio.`
+    : null;
+
   if (qualitySupport === 'native') {
     return <p className="playback-quality-note" role="status">Quality selection is managed by your browser for this source.</p>;
   }
 
   if (qualitySupport === 'hls' && qualityLevels.length === 0) {
-    return <p className="playback-quality-note" role="status">This playlist does not expose selectable quality levels.</p>;
+    return (
+      <>
+        <p className="playback-quality-note" role="status">This playlist does not expose selectable quality levels.</p>
+        {dataUseEstimate ? <p className="playback-quality-note">{dataUseEstimate}</p> : null}
+      </>
+    );
   }
 
   if (qualitySupport === 'hls' && qualityLevels.length === 1) {
-    return <p className="playback-quality-note" role="status">This source provides one quality level; adaptive selection remains automatic.</p>;
+    return (
+      <>
+        <p className="playback-quality-note" role="status">This source provides one quality level; adaptive selection remains automatic.</p>
+        {dataUseEstimate ? <p className="playback-quality-note">{dataUseEstimate}</p> : null}
+      </>
+    );
   }
 
   return (
@@ -79,6 +95,7 @@ export function HlsQualityControl({
         {qualityLevels.map((level) => <option key={level.id} value={`level:${level.id}`}>{level.label}</option>)}
       </select>
       <span className="field-hint">If no rendition meets the target, the lowest available rendition is used; targets are not guaranteed bandwidth caps.</span>
+      {dataUseEstimate ? <span className="field-hint">{dataUseEstimate}</span> : null}
       {networkCapApplied && networkQualityCap ? (
         <span className="field-hint" role="status" aria-live="polite">
           The {networkCapReasonLabel[networkQualityCap.reason]} limits this adaptive mode to up to {networkQualityCap.maxHeight}p when the playlist offers a matching rendition. High quality or a fixed rendition overrides this estimate.
@@ -86,4 +103,9 @@ export function HlsQualityControl({
       ) : null}
     </div>
   );
+}
+
+function formatMegabytesPerMinute(bitrateBps: number): string {
+  const megabytesPerMinute = (bitrateBps / 8) * 60 / 1_000_000;
+  return megabytesPerMinute < 0.1 ? megabytesPerMinute.toFixed(2) : megabytesPerMinute.toFixed(1);
 }

@@ -174,6 +174,7 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
         isHlsMediaSource={useHls}
         enabled={hlsEnabled}
         qualityLevels={quality.qualityLevels}
+        currentLevelBitrateBps={quality.currentLevelBitrateBps}
         qualityMode={quality.qualityMode}
         qualitySupport={quality.qualitySupport}
         accountQualityMode={accountQuality.mode}

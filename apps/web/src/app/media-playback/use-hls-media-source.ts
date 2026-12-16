@@ -36,6 +36,7 @@ export function useHlsMediaSource({
   onPlaybackError(): void;
 }): {
   qualityLevels: HlsQualityLevel[];
+  currentLevelBitrateBps: number | null;
   qualityMode: HlsQualitySelection;
   qualitySupport: HlsQualitySupport;
   audioTracks: HlsAudioTrack[];
@@ -58,6 +59,7 @@ export function useHlsMediaSource({
   const networkQualityCapRef = useRef(networkQualityCap);
   networkQualityCapRef.current = networkQualityCap;
   const [qualityLevels, setQualityLevels] = useState<HlsQualityLevel[]>([]);
+  const [currentLevelBitrateBps, setCurrentLevelBitrateBps] = useState<number | null>(null);
   const [qualityMode, setQualityModeState] = useState<HlsQualitySelection>('account');
   const [qualitySupport, setQualitySupport] = useState<HlsQualitySupport>('idle');
   const [audioTracks, setAudioTracks] = useState<HlsAudioTrack[]>([]);
@@ -92,6 +94,7 @@ export function useHlsMediaSource({
     audioTrackIdsRef.current = new Set();
     hlsPlayerRef.current = null;
     setQualityLevels([]);
+    setCurrentLevelBitrateBps(null);
     setQualityModeState('account');
     setAudioTracks([]);
     setSelectedAudioTrackId(null);
@@ -140,6 +143,13 @@ export function useHlsMediaSource({
           };
           player.on(Hls.Events.AUDIO_TRACKS_UPDATED, refreshAudioTracks);
           player.on(Hls.Events.AUDIO_TRACK_SWITCHED, refreshSelectedAudioTrack);
+          player.on(Hls.Events.LEVEL_SWITCHED, (_event, data) => {
+            if (cancelled) return;
+            const bitrate = player.levels[data.level]?.bitrate;
+            setCurrentLevelBitrateBps(
+              Number.isSafeInteger(bitrate) && bitrate !== undefined && bitrate > 0 ? bitrate : null,
+            );
+          });
           player.on(Hls.Events.MANIFEST_PARSED, () => {
             if (cancelled) return;
             refreshAudioTracks();
@@ -151,6 +161,12 @@ export function useHlsMediaSource({
             }));
             qualityLevelsRef.current = levels;
             setQualityLevels(levels);
+            const activeBitrate = player.levels[player.currentLevel]?.bitrate;
+            setCurrentLevelBitrateBps(
+              Number.isSafeInteger(activeBitrate) && activeBitrate !== undefined && activeBitrate > 0
+                ? activeBitrate
+                : null,
+            );
             setQualitySupport('hls');
             const effectiveMode = accountQualitySelection(qualityModeRef.current, accountQualityModeRef.current);
             applyQualityMode(player, levels, effectiveMode, networkQualityCapRef.current);
@@ -207,6 +223,7 @@ export function useHlsMediaSource({
   const networkCapApplied = networkCapTightensMode(effectiveMode, networkQualityCap);
   return {
     qualityLevels,
+    currentLevelBitrateBps,
     qualityMode,
     qualitySupport,
     audioTracks,

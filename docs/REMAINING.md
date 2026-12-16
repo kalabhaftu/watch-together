@@ -1,6 +1,6 @@
 # Remaining work
 
-Schema note: migrations 0000–0044 have been applied to the isolated `watch_verify_20261213` database. Media-upload completion migrations 0045–0046 and media-processing migration 0047 are generated but unapplied. The existing `watch` database remains untouched with no Drizzle migration journal; older migration-status notes refer to it. Feature behavior still needs domain-specific verification.
+Schema note: migrations 0000–0044 have been applied to the isolated `watch_verify_20261213` database. Media-upload completion and media-processing/HLS/thumbnail migrations 0045–0049 are generated but unapplied. The existing `watch` database remains untouched with no Drizzle migration journal; older migration-status notes refer to it. Feature behavior still needs domain-specific verification.
 
 The API now enforces a configured aggregate logical media-storage limit across accounts, including upload reservations and profile photos. Production needs `MEDIA_STORAGE_LIMIT_BYTES` set below the persistent volume capacity; temporary assembly, staging, and orphan files still require separate headroom and disk monitoring. PostgreSQL quota races and persistent-volume behavior remain unverified (ADR 0061).
 
