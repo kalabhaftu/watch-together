@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import type { MediaProcessingJobResponse } from '../../../../packages/contracts/media-processing.js';
+import { MAX_MEDIA_THUMBNAIL_BYTES } from '../../../../packages/contracts/media-processing.js';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs, users } from '../database/schema.js';
 import { MediaProcessingQueueService } from './media-processing-queue.service.js';
@@ -31,6 +32,9 @@ export class MediaProcessingService {
         audioCodec: mediaAssetMetadata.audioCodec,
         videoBitrateBps: mediaAssetMetadata.videoBitrateBps,
         audioBitrateBps: mediaAssetMetadata.audioBitrateBps,
+        thumbnailWidth: mediaAssetMetadata.thumbnailWidth,
+        thumbnailHeight: mediaAssetMetadata.thumbnailHeight,
+        thumbnailBytes: mediaAssetMetadata.thumbnailBytes,
       })
       .from(mediaProcessingJobs)
       .innerJoin(mediaAssets, eq(mediaAssets.id, mediaProcessingJobs.assetId))
@@ -55,6 +59,24 @@ export class MediaProcessingService {
           audioBitrateBps: row.audioBitrateBps,
         };
     if (row.state === 'ready' && !metadata) throw new Error('MEDIA_PROCESSING_READY_METADATA_MISSING');
+    let thumbnail: MediaProcessingJobResponse['thumbnail'] = null;
+    if (row.state === 'ready') {
+      if (row.thumbnailBytes === null || row.thumbnailWidth === null || row.thumbnailHeight === null) {
+        throw new Error('MEDIA_PROCESSING_READY_THUMBNAIL_METADATA_MISSING');
+      }
+      if (row.thumbnailBytes === 0) {
+        if (row.thumbnailWidth !== 0 || row.thumbnailHeight !== 0) {
+          throw new InternalServerErrorException('Media thumbnail metadata is invalid.');
+        }
+      } else {
+        if (row.thumbnailBytes < 1 || row.thumbnailBytes > MAX_MEDIA_THUMBNAIL_BYTES ||
+          row.thumbnailWidth < 2 || row.thumbnailWidth > 640 || row.thumbnailWidth % 2 !== 0 ||
+          row.thumbnailHeight < 2 || row.thumbnailHeight > 640 || row.thumbnailHeight % 2 !== 0) {
+          throw new InternalServerErrorException('Media thumbnail metadata is invalid.');
+        }
+        thumbnail = { width: row.thumbnailWidth, height: row.thumbnailHeight, totalBytes: row.thumbnailBytes };
+      }
+    }
     const renditionRows = await this.database.db
       .select({
         profile: mediaAssetRenditions.profile,
@@ -98,6 +120,7 @@ export class MediaProcessingService {
       },
       metadata,
       renditions,
+      thumbnail,
     };
   }
 

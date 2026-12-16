@@ -166,6 +166,9 @@ export const mediaAssetMetadata = pgTable(
     audioCodec: varchar('audio_codec', { length: 64 }),
     videoBitrateBps: bigint('video_bitrate_bps', { mode: 'number' }),
     audioBitrateBps: bigint('audio_bitrate_bps', { mode: 'number' }),
+    thumbnailWidth: integer('thumbnail_width').default(0).notNull(),
+    thumbnailHeight: integer('thumbnail_height').default(0).notNull(),
+    thumbnailBytes: integer('thumbnail_bytes').default(0).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
@@ -193,6 +196,14 @@ export const mediaAssetMetadata = pgTable(
     audioBitrateRange: check(
       'media_asset_metadata_audio_bitrate_range_check',
       sql`${table.audioBitrateBps} IS NULL OR ${table.audioBitrateBps} BETWEEN 1 AND 9007199254740991`,
+    ),
+    thumbnailBytesRange: check(
+      'media_asset_metadata_thumbnail_bytes_range_check',
+      sql`${table.thumbnailBytes} BETWEEN 0 AND 1048576`,
+    ),
+    thumbnailDimensions: check(
+      'media_asset_metadata_thumbnail_dimensions_check',
+      sql`(${table.thumbnailBytes} = 0 AND ${table.thumbnailWidth} = 0 AND ${table.thumbnailHeight} = 0) OR (${table.thumbnailBytes} BETWEEN 1 AND 1048576 AND ${table.thumbnailWidth} BETWEEN 2 AND 640 AND ${table.thumbnailHeight} BETWEEN 2 AND 640 AND ${table.thumbnailWidth} % 2 = 0 AND ${table.thumbnailHeight} % 2 = 0)`,
     ),
   }),
 );

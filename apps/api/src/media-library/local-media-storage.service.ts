@@ -409,6 +409,31 @@ export class LocalMediaStorageService {
     }
   }
 
+  async openThumbnailFile(ownerId: string, assetId: string): Promise<{ stream: ReturnType<typeof createReadStream>; sizeBytes: number }> {
+    this.assertUuid(ownerId);
+    this.assertUuid(assetId);
+    const assetPath = this.renditionAssetPath(ownerId, assetId);
+    const path = join(assetPath, 'thumbnail.jpg');
+    for (const directoryPath of [
+      this.root,
+      this.ownerPath(ownerId),
+      join(this.ownerPath(ownerId), 'renditions'),
+      assetPath,
+    ]) await this.assertRealDirectory(directoryPath);
+    const beforeOpen = await lstat(path);
+    if (!beforeOpen.isFile() || beforeOpen.isSymbolicLink()) throw new Error('MEDIA_THUMBNAIL_FILE_INVALID');
+    const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    try {
+      const opened = await handle.stat();
+      if (!opened.isFile() || opened.dev !== beforeOpen.dev || opened.ino !== beforeOpen.ino ||
+        opened.size !== beforeOpen.size) throw new Error('MEDIA_THUMBNAIL_FILE_INVALID');
+      return { stream: handle.createReadStream({ autoClose: true }), sizeBytes: opened.size };
+    } catch (error) {
+      await handle.close().catch(() => undefined);
+      throw error;
+    }
+  }
+
   async readRenditionPlaylist(ownerId: string, assetId: string, profile: MediaRenditionProfile): Promise<string> {
     const opened = await this.openRenditionFile(ownerId, assetId, profile, 'index.m3u8');
     if (opened.sizeBytes < 1 || opened.sizeBytes > MAX_RENDITION_PLAYLIST_BYTES) {
@@ -481,6 +506,25 @@ export class LocalMediaStorageService {
 
   async deleteRenditionAsset(ownerId: string, assetId: string): Promise<void> {
     await rm(this.renditionAssetPath(ownerId, assetId), { recursive: true, force: true });
+  }
+
+  async deleteRenditionThumbnail(ownerId: string, assetId: string): Promise<void> {
+    const assetPath = this.renditionAssetPath(ownerId, assetId);
+    try {
+      await this.assertRealDirectory(this.ownerPath(ownerId));
+      await this.assertRealDirectory(join(this.ownerPath(ownerId), 'renditions'));
+      await this.assertRealDirectory(assetPath);
+    } catch (error) {
+      if (this.isMissing(error)) return;
+      throw error;
+    }
+    const path = join(assetPath, 'thumbnail.jpg');
+    try {
+      const info = await lstat(path);
+      if (info.isFile() || info.isSymbolicLink()) await rm(path, { force: true });
+    } catch (error) {
+      if (!this.isMissing(error)) throw error;
+    }
   }
 
   private async writeAll(handle: Awaited<ReturnType<typeof open>>, bytes: Buffer): Promise<void> {

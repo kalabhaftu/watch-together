@@ -70,12 +70,15 @@ export class MediaProbeDispatcher {
         return;
       }
 
-      if (currentJob.stage !== 'transcode' && await this.hasTranscodingMarker(payload.jobId, attemptId)) {
+      const processingStage = await this.hasProcessingMarker(payload.jobId, attemptId, 'thumbnail')
+        ? 'thumbnail'
+        : await this.hasProcessingMarker(payload.jobId, attemptId, 'transcode') ? 'transcode' : null;
+      if (processingStage && currentJob.stage !== processingStage) {
         await this.database.query(
-          `UPDATE media_processing_jobs SET stage = 'transcode', updated_at = now()
+          `UPDATE media_processing_jobs SET stage = $5, updated_at = now()
            WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'probing'
              AND active_attempt_id = $4`,
-          [payload.jobId, payload.ownerId, payload.assetId, attemptId],
+          [payload.jobId, payload.ownerId, payload.assetId, attemptId, processingStage],
         );
       }
 
@@ -254,8 +257,8 @@ export class MediaProbeDispatcher {
     return row ? { state: row.state, stage: row.stage, activeAttemptId: row.active_attempt_id } : null;
   }
 
-  private async hasTranscodingMarker(jobId: string, attemptId: string): Promise<boolean> {
-    const path = join(this.ipcRoot, 'outbox', `stage.${jobId}.${attemptId}.transcode`);
+  private async hasProcessingMarker(jobId: string, attemptId: string, stage: 'transcode' | 'thumbnail'): Promise<boolean> {
+    const path = join(this.ipcRoot, 'outbox', `stage.${jobId}.${attemptId}.${stage}`);
     try {
       const info = await lstat(path);
       return info.isFile() && !info.isSymbolicLink() && info.size === 0;
@@ -409,6 +412,7 @@ export class MediaProbeDispatcher {
     if (!preserveCancelMarker) files.push(join(this.ipcRoot, 'cancel', jobId.toLowerCase(), `cancel.${attemptId}`));
     files.push(join(this.ipcRoot, 'outbox', `result.${jobId.toLowerCase()}.${attemptId}.json`));
     files.push(join(this.ipcRoot, 'outbox', `stage.${jobId.toLowerCase()}.${attemptId}.transcode`));
+    files.push(join(this.ipcRoot, 'outbox', `stage.${jobId.toLowerCase()}.${attemptId}.thumbnail`));
     for (const filePath of files) await removeRegularFile(filePath);
     if (!preserveCancelMarker) await rm(inputDirectory, { recursive: true, force: true });
     if (!preserveCancelMarker) await cleanupRenditionAttempt(this.ipcRoot, jobId, attemptId);

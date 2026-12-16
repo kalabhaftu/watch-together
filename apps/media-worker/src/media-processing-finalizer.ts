@@ -22,6 +22,7 @@ export async function finalizeProbeResult(
     payload,
     attemptId,
     result.renditions,
+    result.thumbnail,
     outputBudgetBytes,
   );
   const client = await database.connect();
@@ -108,8 +109,9 @@ export async function finalizeProbeResult(
     await client.query(
       `INSERT INTO media_asset_metadata (
          asset_id, duration_ms, width, height, video_codec, audio_codec,
-         video_bitrate_bps, audio_bitrate_bps, updated_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+         video_bitrate_bps, audio_bitrate_bps,
+         thumbnail_width, thumbnail_height, thumbnail_bytes, updated_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())
        ON CONFLICT (asset_id) DO UPDATE SET
          duration_ms = EXCLUDED.duration_ms,
          width = EXCLUDED.width,
@@ -118,6 +120,9 @@ export async function finalizeProbeResult(
          audio_codec = EXCLUDED.audio_codec,
          video_bitrate_bps = EXCLUDED.video_bitrate_bps,
          audio_bitrate_bps = EXCLUDED.audio_bitrate_bps,
+         thumbnail_width = EXCLUDED.thumbnail_width,
+         thumbnail_height = EXCLUDED.thumbnail_height,
+         thumbnail_bytes = EXCLUDED.thumbnail_bytes,
          updated_at = now()`,
       [
         payload.assetId,
@@ -128,6 +133,9 @@ export async function finalizeProbeResult(
         result.metadata.audioCodec,
         result.metadata.videoBitrateBps,
         result.metadata.audioBitrateBps,
+        installed.thumbnail?.width ?? 0,
+        installed.thumbnail?.height ?? 0,
+        installed.thumbnail?.totalBytes ?? 0,
       ],
     );
     for (const rendition of installed.renditions) {

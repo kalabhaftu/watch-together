@@ -241,6 +241,45 @@
   background: rgb(255 255 255 / 2.5%);
 }
 
+.thumbnailFrame {
+  position: relative;
+  display: grid;
+  width: 11rem;
+  flex: 0 0 11rem;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: .65rem;
+  background: linear-gradient(145deg, #202027, #101014);
+  color: #bcb8c2;
+}
+
+.thumbnailPlaceholder {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  padding: .5rem;
+  font-size: .7rem;
+  text-align: center;
+}
+
+.thumbnailPlaceholder > span {
+  color: #d8bc80;
+  font-size: 1rem;
+}
+
+.thumbnailImage,
+.thumbnailImagePending {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbnailImagePending { visibility: hidden; }
+
 .itemCopy {
   display: grid;
   min-width: 0;
@@ -321,6 +360,7 @@
 @media (max-width: 700px) {
   .header,
   .listItem { align-items: flex-start; flex-direction: column; }
+  .thumbnailFrame { width: min(100%, 18rem); flex-basis: auto; }
   .headerActions { width: 100%; justify-content: flex-start; }
   .assetFilter { align-items: flex-start; flex-direction: column; }
   .assetSearch { width: 100%; }

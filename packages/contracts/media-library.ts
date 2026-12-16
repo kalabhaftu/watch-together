@@ -39,6 +39,7 @@ export type MediaAsset = {
   fileName: string;
   fileSizeBytes: number;
   subtitleBytes: number;
+  thumbnailAvailable: boolean;
   sha256: string;
   createdAt: string;
 };
@@ -163,11 +164,14 @@ export function readMediaActionResponse(value: unknown, action: 'cancelled' | 'd
 }
 
 function readAsset(value: unknown): MediaAsset | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'fileName', 'fileSizeBytes', 'subtitleBytes', 'sha256', 'createdAt']) ||
+  if (!isRecord(value) || !hasExactKeys(value, [
+    'id', 'fileName', 'fileSizeBytes', 'subtitleBytes', 'thumbnailAvailable', 'sha256', 'createdAt',
+  ]) ||
     !isUuid(value.id) || !isSafeVideoFileName(value.fileName) || !Number.isSafeInteger(value.fileSizeBytes) ||
     (value.fileSizeBytes as number) < 1 || (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES ||
     !Number.isSafeInteger(value.subtitleBytes) || (value.subtitleBytes as number) < 0 ||
     (value.subtitleBytes as number) > MAX_MEDIA_ASSET_SUBTITLE_BYTES ||
+    typeof value.thumbnailAvailable !== 'boolean' ||
     !isSha256(value.sha256) || typeof value.createdAt !== 'string' ||
     value.createdAt.length > 40 || !Number.isFinite(Date.parse(value.createdAt))) return null;
   return {
@@ -175,6 +179,7 @@ function readAsset(value: unknown): MediaAsset | null {
     fileName: value.fileName,
     fileSizeBytes: value.fileSizeBytes as number,
     subtitleBytes: value.subtitleBytes as number,
+    thumbnailAvailable: value.thumbnailAvailable,
     sha256: value.sha256,
     createdAt: value.createdAt,
   };

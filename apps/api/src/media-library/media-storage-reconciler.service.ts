@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { and, desc, eq, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssets, mediaAssetRenditions, mediaProcessingJobs, mediaUploadSessions, users } from '../database/schema.js';
+import { mediaAssetMetadata, mediaAssets, mediaAssetRenditions, mediaProcessingJobs, mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 
 const STORAGE_RECONCILE_INTERVAL_MS = 5 * 60 * 1_000;
@@ -107,13 +107,22 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
   }
 
   private async removeOrphanRenditionDirectories(ownerIds: readonly string[]): Promise<void> {
-    const [assets, renditions, activeJobs] = await Promise.all([
+    const [assets, renditions, thumbnails, activeJobs] = await Promise.all([
       this.database.db.select({ ownerId: mediaAssets.ownerId, assetId: mediaAssets.id })
         .from(mediaAssets)
         .where(inArray(mediaAssets.ownerId, [...ownerIds])),
       this.database.db.select({ ownerId: mediaAssetRenditions.ownerId, assetId: mediaAssetRenditions.assetId })
         .from(mediaAssetRenditions)
         .where(inArray(mediaAssetRenditions.ownerId, [...ownerIds])),
+      this.database.db.select({ ownerId: mediaAssets.ownerId, assetId: mediaAssets.id })
+        .from(mediaAssetMetadata)
+        .innerJoin(mediaAssets, eq(mediaAssets.id, mediaAssetMetadata.assetId))
+        .innerJoin(mediaProcessingJobs, and(
+          eq(mediaProcessingJobs.ownerId, mediaAssets.ownerId),
+          eq(mediaProcessingJobs.assetId, mediaAssets.id),
+          eq(mediaProcessingJobs.state, 'ready'),
+        ))
+        .where(and(inArray(mediaAssets.ownerId, [...ownerIds]), gt(mediaAssetMetadata.thumbnailBytes, 0))),
       this.database.db.select({ ownerId: mediaProcessingJobs.ownerId, assetId: mediaProcessingJobs.assetId })
         .from(mediaProcessingJobs)
         .where(and(
@@ -123,18 +132,23 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
     ]);
     const assetsByOwner = new Map<string, Set<string>>();
     const renditionsByOwner = new Map<string, Set<string>>();
+    const thumbnailsByOwner = new Map<string, Set<string>>();
     const activeByOwner = new Map<string, Set<string>>();
     addAssetIds(assetsByOwner, assets);
     addAssetIds(renditionsByOwner, renditions);
+    addAssetIds(thumbnailsByOwner, thumbnails);
     addAssetIds(activeByOwner, activeJobs);
 
     for (const ownerId of ownerIds) {
       const assetIds = assetsByOwner.get(ownerId) ?? new Set<string>();
       const renditionIds = renditionsByOwner.get(ownerId) ?? new Set<string>();
+      const thumbnailIds = thumbnailsByOwner.get(ownerId) ?? new Set<string>();
       const activeIds = activeByOwner.get(ownerId) ?? new Set<string>();
       for (const assetId of await this.storage.listRenditionAssetIds(ownerId)) {
-        if (!assetIds.has(assetId) || (!renditionIds.has(assetId) && !activeIds.has(assetId))) {
+        if (!assetIds.has(assetId) || (!renditionIds.has(assetId) && !thumbnailIds.has(assetId) && !activeIds.has(assetId))) {
           await this.storage.deleteRenditionAsset(ownerId, assetId);
+        } else if (!thumbnailIds.has(assetId) && !activeIds.has(assetId)) {
+          await this.storage.deleteRenditionThumbnail(ownerId, assetId);
         }
       }
     }

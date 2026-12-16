@@ -6,6 +6,7 @@ import { mediaLibraryPlaybackPath } from './media-library-playback-route';
 import Link from 'next/link';
 import styles from './media-library.module.css';
 import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
+import { MediaAssetThumbnail } from './media-asset-thumbnail';
 import { MediaProcessingStatus } from './media-processing-status';
 
 type UploadListProps = {
@@ -110,12 +111,13 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
             <ul className={styles.list}>
               {filteredItems.map((item) => (
                 <li className={styles.listItem} key={item.id}>
+                  <MediaAssetThumbnail assetId={item.id} fileName={item.fileName} available={item.thumbnailAvailable} />
                   <div className={styles.itemCopy}>
                     <strong title={item.fileName}>{item.fileName}</strong>
                     <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>
                     {item.subtitleBytes > 0 ? <span>{formatMediaBytes(item.subtitleBytes)} saved subtitle data</span> : null}
                     <span className={styles.hash}>Verified SHA-256 · {item.sha256.slice(0, 12)}…</span>
-                    <MediaProcessingStatus assetId={item.id} />
+                    <MediaProcessingStatus assetId={item.id} onLibraryChanged={onLibraryChanged} />
                   </div>
                   {browserPlaybackMediaType(item.fileName)
                     ? <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />

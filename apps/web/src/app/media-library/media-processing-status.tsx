@@ -16,7 +16,7 @@ import {
 } from './media-library-client';
 import styles from './media-library.module.css';
 
-type Props = { assetId: string };
+type Props = { assetId: string; onLibraryChanged(): Promise<void> | void };
 
 const POLL_INTERVAL_MS = 5_000;
 
@@ -93,7 +93,7 @@ function MetadataDetails({ metadata }: { metadata: MediaProcessingMetadata }) {
   );
 }
 
-export function MediaProcessingStatus({ assetId }: Props) {
+export function MediaProcessingStatus({ assetId, onLibraryChanged }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [result, setResult] = useState<MediaProcessingJobResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,9 +111,13 @@ export function MediaProcessingStatus({ assetId }: Props) {
       try {
         const next = await loadMediaProcessing(assetId, controller.signal);
         if (disposed) return;
+        const wasReady = resultRef.current?.job.state === 'ready';
         resultRef.current = next;
         setResult(next);
         setError(null);
+        if (!wasReady && next.job.state === 'ready' && next.thumbnail !== null) {
+          void Promise.resolve(onLibraryChanged()).catch(() => undefined);
+        }
         if (isActive(next.job.state)) timeout = setTimeout(() => void poll(), POLL_INTERVAL_MS);
       } catch (cause) {
         if (disposed || controller.signal.aborted) return;
@@ -129,7 +133,7 @@ export function MediaProcessingStatus({ assetId }: Props) {
       controller.abort();
       if (timeout) clearTimeout(timeout);
     };
-  }, [assetId, expanded, refreshKey]);
+  }, [assetId, expanded, onLibraryChanged, refreshKey]);
 
   async function runAction(action: 'cancel' | 'retry'): Promise<void> {
     setBusy(action);

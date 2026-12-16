@@ -1,10 +1,10 @@
 import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { MAX_MEDIA_LIBRARY_ITEMS, type MediaAsset } from '../../../../packages/contracts/media-library.js';
-import type { MediaProcessingRendition, MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
+import { MAX_MEDIA_THUMBNAIL_BYTES, type MediaProcessingRendition, type MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssetRenditions, mediaAssets, mediaProcessingJobs } from '../database/schema.js';
+import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 
 const MEDIA_DELETES_PER_HOUR = 120;
@@ -14,6 +14,7 @@ function toAsset(row: {
   fileName: string;
   fileSizeBytes: number;
   subtitleBytes: number;
+  thumbnailAvailable: boolean;
   sha256: string;
   createdAt: Date;
 }): MediaAsset {
@@ -22,6 +23,7 @@ function toAsset(row: {
     fileName: row.fileName,
     fileSizeBytes: row.fileSizeBytes,
     subtitleBytes: row.subtitleBytes,
+    thumbnailAvailable: row.thumbnailAvailable,
     sha256: row.sha256,
     createdAt: row.createdAt.toISOString(),
   };
@@ -42,10 +44,12 @@ export class MediaLibraryService {
         fileName: mediaAssets.fileName,
         fileSizeBytes: mediaAssets.fileSizeBytes,
         subtitleBytes: mediaAssets.subtitleBytes,
+        thumbnailAvailable: sql<boolean>`coalesce(${mediaAssetMetadata.thumbnailBytes} > 0, false)`,
         sha256: mediaAssets.sha256,
         createdAt: mediaAssets.createdAt,
       })
       .from(mediaAssets)
+      .leftJoin(mediaAssetMetadata, eq(mediaAssetMetadata.assetId, mediaAssets.id))
       .where(eq(mediaAssets.ownerId, userId))
       .orderBy(desc(mediaAssets.createdAt), desc(mediaAssets.id))
       .limit(MAX_MEDIA_LIBRARY_ITEMS);
@@ -59,11 +63,13 @@ export class MediaLibraryService {
         fileName: mediaAssets.fileName,
         fileSizeBytes: mediaAssets.fileSizeBytes,
         subtitleBytes: mediaAssets.subtitleBytes,
+        thumbnailAvailable: sql<boolean>`coalesce(${mediaAssetMetadata.thumbnailBytes} > 0, false)`,
         sha256: mediaAssets.sha256,
         storageKey: mediaAssets.storageKey,
         createdAt: mediaAssets.createdAt,
       })
       .from(mediaAssets)
+      .leftJoin(mediaAssetMetadata, eq(mediaAssetMetadata.assetId, mediaAssets.id))
       .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)))
       .limit(1);
     if (!asset) throw new NotFoundException('Media library item not found.');
@@ -156,6 +162,41 @@ export class MediaLibraryService {
       throw new InternalServerErrorException('Media rendition playlist size is invalid.');
     }
     return playlist;
+  }
+
+  async openThumbnail(userId: string, assetId: string) {
+    const [thumbnail] = await this.database.db
+      .select({
+        width: mediaAssetMetadata.thumbnailWidth,
+        height: mediaAssetMetadata.thumbnailHeight,
+        totalBytes: mediaAssetMetadata.thumbnailBytes,
+      })
+      .from(mediaAssets)
+      .innerJoin(mediaProcessingJobs, and(
+        eq(mediaProcessingJobs.assetId, mediaAssets.id),
+        eq(mediaProcessingJobs.ownerId, mediaAssets.ownerId),
+        eq(mediaProcessingJobs.state, 'ready'),
+      ))
+      .innerJoin(mediaAssetMetadata, eq(mediaAssetMetadata.assetId, mediaAssets.id))
+      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)))
+      .limit(1);
+    if (!thumbnail || thumbnail.totalBytes === 0) throw new NotFoundException('Media thumbnail is not available.');
+    if (thumbnail.width < 2 || thumbnail.width > 640 || thumbnail.width % 2 !== 0 ||
+      thumbnail.height < 2 || thumbnail.height > 640 || thumbnail.height % 2 !== 0 ||
+      thumbnail.totalBytes < 1 || thumbnail.totalBytes > MAX_MEDIA_THUMBNAIL_BYTES) {
+      throw new InternalServerErrorException('Media thumbnail metadata is invalid.');
+    }
+    let file: Awaited<ReturnType<LocalMediaStorageService['openThumbnailFile']>>;
+    try {
+      file = await this.storage.openThumbnailFile(userId, assetId);
+    } catch {
+      throw new NotFoundException('Media thumbnail is not available.');
+    }
+    if (file.sizeBytes !== thumbnail.totalBytes) {
+      file.stream.destroy();
+      throw new NotFoundException('Media thumbnail is not available.');
+    }
+    return file;
   }
 
   async openContent(userId: string, assetId: string, range?: { start: number; end: number }) {

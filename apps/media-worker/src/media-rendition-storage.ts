@@ -3,13 +3,16 @@ import { constants } from 'node:fs';
 import { lstat, mkdir, open, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
+  MAX_MEDIA_THUMBNAIL_BYTES,
   MAX_MEDIA_RENDITION_OUTPUT_BYTES,
 } from '../../../packages/contracts/media-processing.js';
 import type {
   MediaProcessingRendition,
+  MediaProcessingThumbnail,
   MediaProbeJobPayload,
   MediaRenditionProfile,
 } from '../../../packages/contracts/media-processing.js';
+import { copyBoundedMediaFile, validateThumbnailFile } from './media-thumbnail-storage.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SEGMENT_PATTERN = /^segment_\d{5}\.m4s$/;
@@ -17,6 +20,7 @@ const MAX_PLAYLIST_BYTES = 1024 * 1024;
 
 export type PreparedRenditions = {
   renditions: MediaProcessingRendition[];
+  thumbnail: MediaProcessingThumbnail | null;
   totalBytes: number;
   profileNames: MediaRenditionProfile[];
 };
@@ -27,6 +31,7 @@ export async function installRenditions(
   payload: MediaProbeJobPayload,
   attemptId: string,
   renditions: readonly MediaProcessingRendition[],
+  thumbnail: MediaProcessingThumbnail | null,
   outputBudgetBytes: number,
 ): Promise<PreparedRenditions> {
   assertUuid(payload.ownerId);
@@ -41,9 +46,9 @@ export async function installRenditions(
     profileNames.some((profile, index) => index > 0 && profileOrder(profileNames[index - 1]!) >= profileOrder(profile))) {
     throw new Error('MEDIA_RENDITION_PROFILES_INVALID');
   }
-  if (renditions.length === 0) {
+  if (renditions.length === 0 && thumbnail === null) {
     await removeIfPresent(outputDirectory(ipcRoot, payload.jobId, attemptId));
-    return { renditions: [], totalBytes: 0, profileNames: [] };
+    return { renditions: [], thumbnail: null, totalBytes: 0, profileNames: [] };
   }
 
   const sourceDirectory = outputDirectory(ipcRoot, payload.jobId, attemptId);
@@ -61,7 +66,7 @@ export async function installRenditions(
   await ensureDirectory(stagingAttempt);
   await claimAssetPromotion(assetRoot, payload.jobId, attemptId);
   for (const entry of await readdir(stagingAttempt, { withFileTypes: true })) {
-    if (/^\.(?:240p|480p|720p|1080p)\.[0-9a-f-]{36}\.tmp$/i.test(entry.name)) {
+    if (/^\.(?:(?:240p|480p|720p|1080p)\.[0-9a-f-]{36}\.tmp|thumbnail\.[0-9a-f-]{36}\.tmp\.jpg)$/i.test(entry.name)) {
       await removeIfPresent(join(stagingAttempt, entry.name));
     }
   }
@@ -74,9 +79,13 @@ export async function installRenditions(
   const sourceProfiles = new Set(sourceEntries
     .filter((entry) => entry.isDirectory() && !entry.isSymbolicLink())
     .map((entry) => entry.name));
-  if (sourceEntries.some((entry) => !entry.isDirectory() || entry.isSymbolicLink() || !profileNames.includes(entry.name as MediaRenditionProfile))) {
+  if (sourceEntries.some((entry) => entry.isSymbolicLink() ||
+    (entry.isDirectory() && !profileNames.includes(entry.name as MediaRenditionProfile)) ||
+    (!entry.isDirectory() && (!entry.isFile() || entry.name !== 'thumbnail.jpg')))) {
     throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
   }
+  const sourceHasThumbnail = sourceEntries.some((entry) => entry.isFile() && entry.name === 'thumbnail.jpg');
+  if (sourceHasThumbnail !== (thumbnail !== null)) throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
 
   const measured: MediaProcessingRendition[] = [];
   let totalBytes = 0;
@@ -109,7 +118,7 @@ export async function installRenditions(
               copiedBytes + before.size > MAX_MEDIA_RENDITION_OUTPUT_BYTES) {
               throw new Error('MEDIA_RENDITION_OUTPUT_LIMIT');
             }
-            await copyBoundedNoFollow(
+            await copyBoundedMediaFile(
               sourcePath,
               join(temporaryProfile, entry.name),
               Math.min(
@@ -149,6 +158,45 @@ export async function installRenditions(
       throw new Error('MEDIA_RENDITION_OUTPUT_LIMIT');
     }
   }
+  const stagedThumbnail = join(stagingAttempt, 'thumbnail.jpg');
+  const promotedThumbnail = join(assetRoot, 'thumbnail.jpg');
+  if (thumbnail) {
+    const sourceThumbnail = join(sourceDirectory, 'thumbnail.jpg');
+    if (sourceHasThumbnail) {
+      await validateThumbnailFile(sourceThumbnail, thumbnail);
+      if (!(await exists(stagedThumbnail))) {
+        const temporaryThumbnail = join(stagingAttempt, `.thumbnail.${randomUUID()}.tmp.jpg`);
+        try {
+          await copyBoundedMediaFile(
+            sourceThumbnail,
+            temporaryThumbnail,
+            Math.min(
+              outputBudgetBytes - totalBytes,
+              MAX_MEDIA_THUMBNAIL_BYTES,
+              MAX_MEDIA_RENDITION_OUTPUT_BYTES - totalBytes,
+            ),
+          );
+          await validateThumbnailFile(temporaryThumbnail, thumbnail);
+          await rename(temporaryThumbnail, stagedThumbnail);
+        } catch (error) {
+          await removeIfPresent(temporaryThumbnail).catch(() => undefined);
+          throw error;
+        }
+      }
+    }
+    let stableThumbnail = stagedThumbnail;
+    if (!(await exists(stableThumbnail))) {
+      stableThumbnail = promotedThumbnail;
+      if (!(await exists(stableThumbnail))) throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
+    }
+    await validateThumbnailFile(stableThumbnail, thumbnail);
+    totalBytes += thumbnail.totalBytes;
+  } else if (sourceHasThumbnail) {
+    throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
+  }
+  if (!Number.isSafeInteger(totalBytes) || totalBytes > outputBudgetBytes || totalBytes > MAX_MEDIA_RENDITION_OUTPUT_BYTES) {
+    throw new Error('MEDIA_RENDITION_OUTPUT_LIMIT');
+  }
   for (const profile of profileNames) {
     const fromPath = join(stagingAttempt, profile);
     const toPath = join(assetRoot, profile);
@@ -163,8 +211,16 @@ export async function installRenditions(
     }
     await rename(fromPath, toPath);
   }
+  if (thumbnail && await exists(stagedThumbnail)) {
+    if (await exists(promotedThumbnail)) {
+      await validateThumbnailFile(promotedThumbnail, thumbnail);
+      await removeIfPresent(stagedThumbnail);
+    } else {
+      await rename(stagedThumbnail, promotedThumbnail);
+    }
+  }
   await removeIfPresent(stagingAttempt);
-  return { renditions: measured, totalBytes, profileNames };
+  return { renditions: measured, thumbnail, totalBytes, profileNames };
 }
 
 export async function removeInstalledRenditions(
@@ -211,6 +267,7 @@ export async function cleanupRenditionPromotion(
     await removeIfPresent(join(assetRoot, `.attempt.${attemptId}.tmp`));
     if (await ownsAssetPromotion(assetRoot, payload.jobId, attemptId)) {
       for (const profile of profiles) await removeIfPresent(join(assetRoot, profile));
+      await removeIfPresent(join(assetRoot, 'thumbnail.jpg'));
       await removeIfPresent(join(assetRoot, '.processing-attempt'));
     }
   }
@@ -244,6 +301,7 @@ async function claimAssetPromotion(assetRoot: string, jobId: string, attemptId: 
   for (const profile of ['240p', '480p', '720p', '1080p'] as const) {
     await removeIfPresent(join(assetRoot, profile));
   }
+  await removeIfPresent(join(assetRoot, 'thumbnail.jpg'));
   await removeIfPresent(markerPath);
   const temporary = join(assetRoot, `.attempt.${attemptId}.tmp`);
   await writeFile(temporary, marker, { flag: 'wx', mode: 0o600 });
@@ -318,55 +376,6 @@ async function measureRendition(
   }
   validatePlaylist(playlist, files, segmentCount);
   return { ...expected, totalBytes };
-}
-
-async function copyBoundedNoFollow(sourcePath: string, destinationPath: string, maximumBytes: number): Promise<void> {
-  if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1) throw new Error('MEDIA_RENDITION_OUTPUT_LIMIT');
-  const before = await lstat(sourcePath);
-  if (!before.isFile() || before.isSymbolicLink() || before.size < 1 || before.size > maximumBytes) {
-    throw new Error('MEDIA_RENDITION_OUTPUT_LIMIT');
-  }
-  const source = await open(sourcePath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-  let destination: Awaited<ReturnType<typeof open>> | undefined;
-  let copied = 0;
-  try {
-    const opened = await source.stat();
-    if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) {
-      throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
-    }
-    destination = await open(
-      destinationPath,
-      constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0),
-      0o600,
-    );
-    const buffer = Buffer.alloc(64 * 1024);
-    while (true) {
-      const { bytesRead } = await source.read(buffer, 0, buffer.byteLength, null);
-      if (bytesRead === 0) break;
-      copied += bytesRead;
-      if (copied > maximumBytes) throw new Error('MEDIA_RENDITION_OUTPUT_LIMIT');
-      let written = 0;
-      while (written < bytesRead) {
-        const result = await destination.write(buffer, written, bytesRead - written, null);
-        if (result.bytesWritten < 1) throw new Error('MEDIA_RENDITION_COPY_FAILED');
-        written += result.bytesWritten;
-      }
-    }
-    const after = await source.stat();
-    const output = await destination.stat();
-    if (copied !== before.size || after.dev !== opened.dev || after.ino !== opened.ino ||
-      after.size !== opened.size || !output.isFile() || output.size !== copied) {
-      throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
-    }
-    await destination.sync();
-  } catch (error) {
-    if (destination) await destination.close().catch(() => undefined);
-    await source.close().catch(() => undefined);
-    await removeIfPresent(destinationPath).catch(() => undefined);
-    throw error;
-  }
-  if (destination) await destination.close();
-  await source.close();
 }
 
 function validatePlaylist(playlist: string, files: Set<string>, segmentCount: number): void {

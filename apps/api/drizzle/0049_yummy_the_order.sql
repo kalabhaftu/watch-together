@@ -1,0 +1,5 @@
+ALTER TABLE "media_asset_metadata" ADD COLUMN "thumbnail_width" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "media_asset_metadata" ADD COLUMN "thumbnail_height" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "media_asset_metadata" ADD COLUMN "thumbnail_bytes" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "media_asset_metadata" ADD CONSTRAINT "media_asset_metadata_thumbnail_bytes_range_check" CHECK ("media_asset_metadata"."thumbnail_bytes" BETWEEN 0 AND 1048576);--> statement-breakpoint
+ALTER TABLE "media_asset_metadata" ADD CONSTRAINT "media_asset_metadata_thumbnail_dimensions_check" CHECK (("media_asset_metadata"."thumbnail_bytes" = 0 AND "media_asset_metadata"."thumbnail_width" = 0 AND "media_asset_metadata"."thumbnail_height" = 0) OR ("media_asset_metadata"."thumbnail_bytes" BETWEEN 1 AND 1048576 AND "media_asset_metadata"."thumbnail_width" BETWEEN 2 AND 640 AND "media_asset_metadata"."thumbnail_height" BETWEEN 2 AND 640 AND "media_asset_metadata"."thumbnail_width" % 2 = 0 AND "media_asset_metadata"."thumbnail_height" % 2 = 0));

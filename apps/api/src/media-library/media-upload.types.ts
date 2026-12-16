@@ -29,6 +29,7 @@ export function mediaAssetView(row: {
     fileName: row.fileName,
     fileSizeBytes: row.fileSizeBytes,
     subtitleBytes: row.subtitleBytes,
+    thumbnailAvailable: false,
     sha256: row.sha256,
     createdAt: row.createdAt.toISOString(),
   };

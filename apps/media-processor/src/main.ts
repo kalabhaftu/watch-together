@@ -6,6 +6,7 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import type { Readable } from 'node:stream';
 import { MAX_MEDIA_ASSET_BYTES } from '../../../packages/contracts/media-library.ts';
 import {
+  MAX_MEDIA_THUMBNAIL_BYTES,
   readMediaTranscodeTimeoutMs,
   readMediaProbeTimeoutMs,
   readMediaProbeIpcPayload,
@@ -16,6 +17,7 @@ import {
   type MediaProbeResult,
 } from '../../../packages/contracts/media-processing.ts';
 import { HlsTranscodeError, stopHlsTranscode, transcodeHls } from './hls-transcoder.ts';
+import { generateThumbnail, stopThumbnailGeneration } from './thumbnail-generator.ts';
 
 const POLL_INTERVAL_MS = 500;
 const MAX_STDOUT_BYTES = 1024 * 1024;
@@ -329,20 +331,58 @@ async function processJob(
         const metadata = parseMetadata(output);
         const outputDirectory = join(ipcRoot, 'outbox', `renditions.${payload.jobId}.${payload.attemptId}`);
         await writeTranscodingMarker(payload.jobId, payload.attemptId);
-        const renditions = await transcodeHls(
-          ffmpegPath,
-          input,
-          outputDirectory,
-          cancelPath,
-          metadata,
-          payload.outputBudgetBytes,
-          transcodeTimeoutMs,
-        );
+        await rm(outputDirectory, { recursive: true, force: true });
+        const transcodeDeadline = Date.now() + transcodeTimeoutMs;
+        const thumbnailReserveBytes = payload.outputBudgetBytes > MAX_MEDIA_THUMBNAIL_BYTES
+          ? MAX_MEDIA_THUMBNAIL_BYTES
+          : 0;
+        let renditions: Awaited<ReturnType<typeof transcodeHls>>;
+        try {
+          renditions = await transcodeHls(
+            ffmpegPath,
+            input,
+            outputDirectory,
+            cancelPath,
+            metadata,
+            payload.outputBudgetBytes - thumbnailReserveBytes,
+            transcodeTimeoutMs,
+          );
+        } catch (error) {
+          if (!thumbnailReserveBytes || !(error instanceof HlsTranscodeError) || error.code !== 'storage_limit') throw error;
+          await rm(outputDirectory, { recursive: true, force: true });
+          renditions = await transcodeHls(
+            ffmpegPath,
+            input,
+            outputDirectory,
+            cancelPath,
+            metadata,
+            payload.outputBudgetBytes,
+            Math.max(1, transcodeDeadline - Date.now()),
+          );
+        }
         if (await markerExists(cancelPath)) {
           await rm(outputDirectory, { recursive: true, force: true });
           result = { ...resultIds, outcome: 'canceled' };
         } else {
-          result = { ...resultIds, outcome: 'ready', metadata, renditions };
+          await writeProcessingMarker(payload.jobId, payload.attemptId, 'thumbnail');
+          const renditionBytes = renditions.reduce((sum, rendition) => sum + rendition.totalBytes, 0);
+          const remainingOutputBudget = Math.max(0, payload.outputBudgetBytes - renditionBytes);
+          const remainingTimeMs = transcodeDeadline - Date.now();
+          const thumbnail = remainingTimeMs > 0 ? await generateThumbnail(
+            ffmpegPath,
+            input,
+            outputDirectory,
+            cancelPath,
+            metadata,
+            remainingOutputBudget,
+            remainingTimeMs,
+          ) : null;
+          if (await markerExists(cancelPath)) {
+            await rm(outputDirectory, { recursive: true, force: true });
+            result = { ...resultIds, outcome: 'canceled' };
+          } else {
+            result = { ...resultIds, outcome: 'ready', metadata, renditions, thumbnail };
+          }
         }
       }
     }
@@ -373,9 +413,13 @@ function isStorageExhaustion(error: unknown): boolean {
 }
 
 async function writeTranscodingMarker(jobId: string, attemptId: string): Promise<void> {
+  await writeProcessingMarker(jobId, attemptId, 'transcode');
+}
+
+async function writeProcessingMarker(jobId: string, attemptId: string, stage: 'transcode' | 'thumbnail'): Promise<void> {
   const outboxDirectory = join(ipcRoot, 'outbox');
   await assertRealDirectory(outboxDirectory);
-  const path = join(outboxDirectory, `stage.${jobId}.${attemptId}.transcode`);
+  const path = join(outboxDirectory, `stage.${jobId}.${attemptId}.${stage}`);
   try {
     await open(path, 'wx', 0o600).then((handle) => handle.close());
   } catch (error) {
@@ -432,6 +476,7 @@ async function poll(): Promise<void> {
 function stop(): void {
   stopped = true;
   stopHlsTranscode();
+  stopThumbnailGeneration();
   activeChild?.kill('SIGTERM');
   setTimeout(() => activeChild?.kill('SIGKILL'), CANCEL_GRACE_MS).unref?.();
 }

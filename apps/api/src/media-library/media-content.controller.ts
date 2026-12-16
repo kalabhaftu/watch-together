@@ -98,6 +98,26 @@ export class MediaContentController {
     return this.stream(request, response, user.id, assetId, item, contentType, 'inline');
   }
 
+  @Get(':id/thumbnail')
+  async thumbnail(
+    @Param('id') rawId: string,
+    @Query() query: unknown,
+    @Req() request: MediaRequest,
+    @Res() response: MediaReply,
+  ) {
+    rejectQuery(query);
+    const user = await this.currentUser(request);
+    const file = await this.library.openThumbnail(user.id, readId(rawId));
+    return response
+      .header('cache-control', 'private, no-store')
+      .header('content-type', 'image/jpeg')
+      .header('content-disposition', 'inline')
+      .header('content-length', file.sizeBytes)
+      .header('vary', 'Cookie')
+      .header('x-content-type-options', 'nosniff')
+      .send(file.stream);
+  }
+
   @Get(':id/hls/master.m3u8')
   async hlsMaster(
     @Param('id') rawId: string,

@@ -38,6 +38,7 @@ export type MediaProcessingMetadata = {
 export const MEDIA_RENDITION_PROFILES = ['240p', '480p', '720p', '1080p'] as const;
 export type MediaRenditionProfile = (typeof MEDIA_RENDITION_PROFILES)[number];
 export const MAX_MEDIA_RENDITION_OUTPUT_BYTES = 2 * 1024 * 1024 * 1024;
+export const MAX_MEDIA_THUMBNAIL_BYTES = 1024 * 1024;
 export const MAX_MEDIA_RENDITION_DURATION_MS = 24 * 60 * 60 * 1_000;
 export const MEDIA_RENDITION_SEGMENT_SECONDS = 6;
 
@@ -50,6 +51,12 @@ export type MediaProcessingRendition = {
   videoBitrateBps: number;
   audioBitrateBps: number | null;
   segmentCount: number;
+  totalBytes: number;
+};
+
+export type MediaProcessingThumbnail = {
+  width: number;
+  height: number;
   totalBytes: number;
 };
 
@@ -69,6 +76,7 @@ export type MediaProcessingJobResponse = {
   job: MediaProcessingJob;
   metadata: MediaProcessingMetadata | null;
   renditions: MediaProcessingRendition[];
+  thumbnail: MediaProcessingThumbnail | null;
 };
 
 export const MEDIA_PROCESSING_QUEUE_NAME = 'watch-media-processing';
@@ -121,6 +129,7 @@ export type MediaProbeResult =
       outcome: 'ready';
       metadata: MediaProcessingMetadata;
       renditions: MediaProcessingRendition[];
+      thumbnail: MediaProcessingThumbnail | null;
     }
   | {
       jobId: string;
@@ -193,6 +202,15 @@ function isRendition(value: unknown): value is MediaProcessingRendition {
     (value.totalBytes as number) <= MAX_MEDIA_RENDITION_OUTPUT_BYTES;
 }
 
+function isThumbnail(value: unknown): value is MediaProcessingThumbnail {
+  if (!isRecord(value) || !hasExactKeys(value, ['width', 'height', 'totalBytes'])) return false;
+  return Number.isSafeInteger(value.width) && (value.width as number) >= 2 && (value.width as number) <= 640 &&
+    (value.width as number) % 2 === 0 && Number.isSafeInteger(value.height) &&
+    (value.height as number) >= 2 && (value.height as number) <= 640 && (value.height as number) % 2 === 0 &&
+    Number.isSafeInteger(value.totalBytes) && (value.totalBytes as number) > 0 &&
+    (value.totalBytes as number) <= MAX_MEDIA_THUMBNAIL_BYTES;
+}
+
 export function readMediaProbeJobPayload(value: unknown): MediaProbeJobPayload | null {
   if (!isRecord(value) || !hasExactKeys(value, ['jobId', 'ownerId', 'assetId']) ||
     !isUuid(value.jobId) || !isUuid(value.ownerId) || !isUuid(value.assetId)) return null;
@@ -228,12 +246,20 @@ export function readMediaProbeResult(value: unknown): MediaProbeResult | null {
     attemptId: value.attemptId.toLowerCase(),
   };
   if (value.outcome === 'ready' && hasExactKeys(value, [
-    'jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'metadata', 'renditions',
+    'jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'metadata', 'renditions', 'thumbnail',
   ]) && isMetadata(value.metadata) && Array.isArray(value.renditions) &&
     value.renditions.length <= RENDITION_PROFILES.length && value.renditions.every(isRendition) &&
     new Set(value.renditions.map((rendition) => rendition.profile)).size === value.renditions.length &&
-    value.renditions.reduce((sum, rendition) => sum + rendition.totalBytes, 0) <= MAX_MEDIA_RENDITION_OUTPUT_BYTES) {
-    return { ...ids, outcome: 'ready', metadata: value.metadata, renditions: value.renditions };
+    (value.thumbnail === null || isThumbnail(value.thumbnail)) &&
+    value.renditions.reduce((sum, rendition) => sum + rendition.totalBytes, 0) +
+      (value.thumbnail === null ? 0 : value.thumbnail.totalBytes) <= MAX_MEDIA_RENDITION_OUTPUT_BYTES) {
+    return {
+      ...ids,
+      outcome: 'ready',
+      metadata: value.metadata,
+      renditions: value.renditions,
+      thumbnail: value.thumbnail,
+    };
   }
   if (value.outcome === 'failed' && hasExactKeys(value, ['jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'errorCode']) &&
     typeof value.errorCode === 'string' && ERROR_CODES.includes(value.errorCode as MediaProcessingErrorCode)) {
@@ -246,7 +272,7 @@ export function readMediaProbeResult(value: unknown): MediaProbeResult | null {
 }
 
 export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJobResponse | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['job', 'metadata', 'renditions']) || !isRecord(value.job)) return null;
+  if (!isRecord(value) || !hasExactKeys(value, ['job', 'metadata', 'renditions', 'thumbnail']) || !isRecord(value.job)) return null;
   const job = value.job;
   if (!hasExactKeys(job, [
     'id', 'state', 'stage', 'progressPercent', 'attemptCount', 'errorCode', 'createdAt', 'updatedAt', 'completedAt',
@@ -265,8 +291,11 @@ export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJ
   if (!Array.isArray(value.renditions) || value.renditions.length > RENDITION_PROFILES.length ||
     !value.renditions.every(isRendition) ||
     new Set(value.renditions.map((rendition) => (rendition as MediaProcessingRendition).profile)).size !== value.renditions.length ||
-    value.renditions.reduce((sum, rendition) => sum + (rendition as MediaProcessingRendition).totalBytes, 0) > MAX_MEDIA_RENDITION_OUTPUT_BYTES ||
-    (job.state === 'ready') !== (value.metadata !== null) || (job.state !== 'ready' && value.renditions.length > 0)) return null;
+    (value.thumbnail !== null && !isThumbnail(value.thumbnail)) ||
+    value.renditions.reduce((sum, rendition) => sum + (rendition as MediaProcessingRendition).totalBytes, 0) +
+      (value.thumbnail === null ? 0 : (value.thumbnail as MediaProcessingThumbnail).totalBytes) > MAX_MEDIA_RENDITION_OUTPUT_BYTES ||
+    (job.state === 'ready') !== (value.metadata !== null) ||
+    (job.state !== 'ready' && (value.renditions.length > 0 || value.thumbnail !== null))) return null;
   return {
     job: {
       id: job.id.toLowerCase(),
@@ -281,5 +310,6 @@ export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJ
     },
     metadata: value.metadata as MediaProcessingMetadata | null,
     renditions: value.renditions as MediaProcessingRendition[],
+    thumbnail: value.thumbnail as MediaProcessingThumbnail | null,
   };
 }

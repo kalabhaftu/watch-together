@@ -26,12 +26,17 @@ type Route =
   | { kind: 'upload-part'; path: string; method: 'PUT'; uploadId: string; partNumber: number }
   | { kind: 'upload-complete'; path: string; method: 'POST'; uploadId: string }
   | { kind: 'asset-download' | 'asset-playback'; path: string; method: 'GET'; assetId: string }
+  | { kind: 'asset-thumbnail'; path: string; method: 'GET'; assetId: string }
   | { kind: 'processing-status' | 'processing-retry' | 'processing-cancel'; path: string; method: 'GET' | 'POST' | 'DELETE'; assetId: string }
   | { kind: 'asset-delete'; path: string; method: 'DELETE'; assetId: string };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isAssetStreamRoute(route: Route): boolean {
+  return route.kind === 'asset-download' || route.kind === 'asset-playback' || route.kind === 'asset-thumbnail';
+}
+
+function isRangedAssetRoute(route: Route): boolean {
   return route.kind === 'asset-download' || route.kind === 'asset-playback';
 }
 
@@ -73,6 +78,10 @@ function matchRoute(method: string, segments: string[]): Route | null {
       method: 'GET',
       assetId,
     };
+  }
+  if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'thumbnail' && method === 'GET') {
+    const assetId = segments[0]!.toLowerCase();
+    return { kind: 'asset-thumbnail', path: `/media-library/${assetId}/thumbnail`, method: 'GET', assetId };
   }
   if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'processing' && method === 'GET') {
     const assetId = segments[0]!.toLowerCase();
@@ -118,7 +127,9 @@ function errorResponse(status: number, retryAfter?: string | null) {
 }
 
 function requestHeaders(request: NextRequest, route: Route): Headers {
-  const headers = new Headers({ accept: isAssetStreamRoute(route) ? 'application/octet-stream' : 'application/json' });
+  const headers = new Headers({
+    accept: route.kind === 'asset-thumbnail' ? 'image/jpeg' : isAssetStreamRoute(route) ? 'application/octet-stream' : 'application/json',
+  });
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
   const origin = request.headers.get('origin');
@@ -129,7 +140,7 @@ function requestHeaders(request: NextRequest, route: Route): Headers {
     const digest = request.headers.get('x-part-sha256');
     if (digest && isMediaSha256(digest)) headers.set('x-part-sha256', digest);
   }
-  if (isAssetStreamRoute(route)) {
+  if (isRangedAssetRoute(route)) {
     const range = request.headers.get('range');
     if (range && /^bytes=(?:\d+-\d*|\d*-\d+)$/.test(range) && range.length <= 80) headers.set('range', range);
     const ifRange = request.headers.get('if-range');
@@ -169,7 +180,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   if (route.method !== 'GET' && !isSameOriginWrite(request)) return errorResponse(403);
   if (route.method === 'GET' && request.body !== null) return errorResponse(415);
 
-  if (isAssetStreamRoute(route)) {
+  if (isRangedAssetRoute(route)) {
     const range = request.headers.get('range');
     if (range && (!/^bytes=(?:\d+-\d*|\d*-\d+)$/.test(range) || range.length > 80)) return errorResponse(416);
   }
@@ -223,7 +234,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     return errorResponse(503);
   }
   if (!upstream.ok) {
-    if (isAssetStreamRoute(route) && upstream.status === 416) {
+    if (isRangedAssetRoute(route) && upstream.status === 416) {
       const contentRange = upstream.headers.get('content-range');
       const headers = new Headers({ 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff' });
       if (contentRange && /^bytes \*\/\d+$/.test(contentRange)) headers.set('content-range', contentRange);
