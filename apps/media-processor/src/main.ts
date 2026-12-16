@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { constants as fsConstants } from 'node:fs';
 import { lstat, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -18,6 +19,7 @@ import {
 } from '../../../packages/contracts/media-processing.ts';
 import { HlsTranscodeError, stopHlsTranscode, transcodeHls } from './hls-transcoder.ts';
 import { generateThumbnail, stopThumbnailGeneration } from './thumbnail-generator.ts';
+import { cleanupAttemptProgress, createAttemptProgressWriter, type AttemptProgressWriter } from './attempt-progress-writer.ts';
 
 const POLL_INTERVAL_MS = 500;
 const MAX_STDOUT_BYTES = 1024 * 1024;
@@ -307,12 +309,14 @@ async function processJob(
 ): Promise<boolean> {
   if (stopped) return false;
   let payload: MediaProbeIpcPayload | null = null;
+  let reportProgress: AttemptProgressWriter | undefined;
   let result: MediaProbeResult;
   try {
     if (!isUuid(jobId) || !isUuid(attemptId) || basename(inputDirectory) !== `${jobId}.${attemptId}`) {
       throw new ProbeError('invalid_media');
     }
     payload = await readPayload(inputDirectory, jobId, attemptId, manifestPath);
+    reportProgress = createAttemptProgressWriter(ipcRoot, payload);
     const resultIds = {
       jobId: payload.jobId,
       ownerId: payload.ownerId,
@@ -330,7 +334,6 @@ async function processJob(
       } else {
         const metadata = parseMetadata(output);
         const outputDirectory = join(ipcRoot, 'outbox', `renditions.${payload.jobId}.${payload.attemptId}`);
-        await writeTranscodingMarker(payload.jobId, payload.attemptId);
         await rm(outputDirectory, { recursive: true, force: true });
         const transcodeDeadline = Date.now() + transcodeTimeoutMs;
         const thumbnailReserveBytes = payload.outputBudgetBytes > MAX_MEDIA_THUMBNAIL_BYTES
@@ -346,6 +349,7 @@ async function processJob(
             metadata,
             payload.outputBudgetBytes - thumbnailReserveBytes,
             transcodeTimeoutMs,
+            reportProgress,
           );
         } catch (error) {
           if (!thumbnailReserveBytes || !(error instanceof HlsTranscodeError) || error.code !== 'storage_limit') throw error;
@@ -358,13 +362,14 @@ async function processJob(
             metadata,
             payload.outputBudgetBytes,
             Math.max(1, transcodeDeadline - Date.now()),
+            reportProgress,
           );
         }
         if (await markerExists(cancelPath)) {
           await rm(outputDirectory, { recursive: true, force: true });
           result = { ...resultIds, outcome: 'canceled' };
         } else {
-          await writeProcessingMarker(payload.jobId, payload.attemptId, 'thumbnail');
+          await reportProgress('thumbnail', 95).catch(() => undefined);
           const renditionBytes = renditions.reduce((sum, rendition) => sum + rendition.totalBytes, 0);
           const remainingOutputBudget = Math.max(0, payload.outputBudgetBytes - renditionBytes);
           const remainingTimeMs = transcodeDeadline - Date.now();
@@ -399,7 +404,9 @@ async function processJob(
       : isMissing(error) ? 'invalid_media' : 'worker_error';
     result = { ...payload, outcome: 'failed', errorCode: code };
   }
+  await reportProgress?.flush().catch(() => undefined);
   await writeAtomicResult(result);
+  if (payload) await cleanupAttemptProgress(ipcRoot, payload).catch(() => undefined);
   return true;
 }
 
@@ -410,23 +417,6 @@ function isMissing(error: unknown): boolean {
 function isStorageExhaustion(error: unknown): boolean {
   if (typeof error !== 'object' || error === null || !('code' in error)) return false;
   return error.code === 'ENOSPC' || error.code === 'EDQUOT';
-}
-
-async function writeTranscodingMarker(jobId: string, attemptId: string): Promise<void> {
-  await writeProcessingMarker(jobId, attemptId, 'transcode');
-}
-
-async function writeProcessingMarker(jobId: string, attemptId: string, stage: 'transcode' | 'thumbnail'): Promise<void> {
-  const outboxDirectory = join(ipcRoot, 'outbox');
-  await assertRealDirectory(outboxDirectory);
-  const path = join(outboxDirectory, `stage.${jobId}.${attemptId}.${stage}`);
-  try {
-    await open(path, 'wx', 0o600).then((handle) => handle.close());
-  } catch (error) {
-    if (!isMissing(error) && !(typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST')) {
-      throw error;
-    }
-  }
 }
 
 async function findJobDirectories(): Promise<string[]> {

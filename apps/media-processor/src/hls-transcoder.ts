@@ -11,6 +11,7 @@ import {
   type MediaProcessingRendition,
   type MediaRenditionProfile,
 } from '../../../packages/contracts/media-processing.ts';
+import type { AttemptProgressWriter } from './attempt-progress-writer.ts';
 
 const PROFILE_TARGETS: Readonly<Record<MediaRenditionProfile, { width: number; height: number; videoBps: number; audioBps: number }>> = {
   '240p': { width: 426, height: 240, videoBps: 300_000, audioBps: 64_000 },
@@ -45,6 +46,7 @@ export async function transcodeHls(
   metadata: MediaProcessingMetadata,
   outputBudgetBytes: number,
   timeoutMs: number,
+  reportProgress?: AttemptProgressWriter,
 ): Promise<MediaProcessingRendition[]> {
   if (metadata.durationMs > MAX_MEDIA_RENDITION_DURATION_MS) throw new HlsTranscodeError('invalid_media');
   if (outputBudgetBytes < 1) throw new HlsTranscodeError('storage_limit');
@@ -57,7 +59,8 @@ export async function transcodeHls(
 
   const results: MediaProcessingRendition[] = [];
   const deadline = Date.now() + timeoutMs;
-  for (const profile of profiles) {
+  for (let profileIndex = 0; profileIndex < profiles.length; profileIndex += 1) {
+    const profile = profiles[profileIndex]!;
     if (await fileExists(cancelPath)) return [];
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) throw new HlsTranscodeError('transcode_timeout');
@@ -71,6 +74,10 @@ export async function transcodeHls(
       outputDirectory: profileDirectory,
       cancelPath,
       timeoutMs: remainingMs,
+      durationMs: metadata.durationMs,
+      profileIndex,
+      profileCount: profiles.length,
+      reportProgress,
       onProgress: async () => {
         const totalBytes = await directoryBytes(outputDirectory);
         if (totalBytes > outputBudgetBytes) throw new HlsTranscodeError('storage_limit');
@@ -80,6 +87,8 @@ export async function transcodeHls(
       target,
       copyTopRung,
     });
+    await reportProgress?.('transcode', Math.max(1, Math.floor(((profileIndex + 1) / profiles.length) * 90)))
+      .catch(() => undefined);
     if (await fileExists(cancelPath)) return [];
     results.push(await validateProfile(profileDirectory, profile, metadata, target, copyTopRung));
   }
@@ -124,16 +133,24 @@ async function runFfmpeg(options: {
   outputDirectory: string;
   cancelPath: string;
   timeoutMs: number;
+  durationMs: number;
+  profileIndex: number;
+  profileCount: number;
+  reportProgress: AttemptProgressWriter | undefined;
   onProgress: () => Promise<void>;
   profile: MediaRenditionProfile;
   metadata: MediaProcessingMetadata;
-  target: { videoBps: number; audioBps: number };
+  target: { width: number; height: number; videoBps: number; audioBps: number };
   copyTopRung: boolean;
 }): Promise<void> {
-  const { ffmpegPath, inputPath, outputDirectory, cancelPath, timeoutMs, onProgress, profile, metadata, target, copyTopRung } = options;
+  const {
+    ffmpegPath, inputPath, outputDirectory, cancelPath, timeoutMs, onProgress, profile, metadata, target,
+    copyTopRung, durationMs, profileIndex, profileCount, reportProgress,
+  } = options;
   const videoHeight = Number(profile.slice(0, -1));
   const args = [
     '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
+    '-progress', 'pipe:1', '-nostats',
     '-protocol_whitelist', 'file,pipe',
     '-i', inputPath,
     '-map', '0:v:0',
@@ -164,10 +181,34 @@ async function runFfmpeg(options: {
   const child = spawn(ffmpegPath, args, {
     shell: false,
     windowsHide: true,
-    stdio: ['ignore', 'ignore', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe'],
     env: { PATH: process.env.PATH ?? '', LANG: 'C', LC_ALL: 'C' },
   });
   activeChild = child;
+  let progressBuffer = '';
+  let outputTimeUs = 0;
+  child.stdout.on('data', (chunk: Buffer | string) => {
+    const text = Buffer.isBuffer(chunk) ? chunk.toString('ascii') : chunk;
+    progressBuffer += text;
+    if (Buffer.byteLength(progressBuffer) > 4_096) progressBuffer = progressBuffer.slice(-4_096);
+    let newline = progressBuffer.indexOf('\n');
+    while (newline >= 0) {
+      const line = progressBuffer.slice(0, newline).trim();
+      progressBuffer = progressBuffer.slice(newline + 1);
+      const match = /^out_time_us=(\d{1,15})$/.exec(line);
+      if (match) {
+        const parsed = Number(match[1]);
+        if (Number.isSafeInteger(parsed) && parsed >= outputTimeUs) {
+          outputTimeUs = parsed;
+          const fraction = Math.min(1, outputTimeUs / (durationMs * 1_000));
+          const progress = Math.max(1, Math.min(90,
+            Math.floor(((profileIndex + fraction) / profileCount) * 90)));
+          void reportProgress?.('transcode', progress).catch(() => undefined);
+        }
+      }
+      newline = progressBuffer.indexOf('\n');
+    }
+  });
   // Drain stderr while discarding media-controlled diagnostics.
   child.stderr.resume();
   let canceled = false;

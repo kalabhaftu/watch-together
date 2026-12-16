@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { link, lstat, mkdir, open, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { link, lstat, mkdir, open, opendir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Pool } from 'pg';
 import type { Job } from 'bullmq';
@@ -17,12 +17,14 @@ import {
 import { cleanupRenditionAttempt, cleanupRenditionPromotion } from './media-rendition-storage.js';
 import { reserveProcessingAttempt } from './media-processing-quota.js';
 import { finalizeProbeResult } from './media-processing-finalizer.js';
+import { readMediaProcessingProgress } from './media-processing-progress.js';
 
 const RESULT_MAX_BYTES = 32 * 1024;
 const PROCESSING_TIMEOUT_MS = readMediaProbeTimeoutMs(process.env.MEDIA_PROBE_TIMEOUT_MS) +
   readMediaTranscodeTimeoutMs(process.env.MEDIA_TRANSCODE_TIMEOUT_MS) + MEDIA_TRANSCODE_COORDINATOR_GRACE_MS;
 const CANCELLATION_POLL_INTERVAL_MS = 250;
 const CANCELLATION_ACK_TIMEOUT_MS = 5_000;
+const MAX_PROGRESS_TEMP_SCAN_ENTRIES = 4_096;
 const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class MediaProbeDispatcher {
@@ -70,15 +72,18 @@ export class MediaProbeDispatcher {
         return;
       }
 
-      const processingStage = await this.hasProcessingMarker(payload.jobId, attemptId, 'thumbnail')
-        ? 'thumbnail'
-        : await this.hasProcessingMarker(payload.jobId, attemptId, 'transcode') ? 'transcode' : null;
-      if (processingStage && currentJob.stage !== processingStage) {
+      const progress = await readMediaProcessingProgress(this.ipcRoot, payload.jobId, attemptId);
+      if (progress) {
         await this.database.query(
-          `UPDATE media_processing_jobs SET stage = $5, updated_at = now()
+          `UPDATE media_processing_jobs
+           SET stage = CASE WHEN stage = 'thumbnail' AND $5 = 'transcode' THEN stage ELSE $5 END,
+               progress_percent = GREATEST(COALESCE(progress_percent, 0), $6),
+               updated_at = now()
            WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'probing'
-             AND active_attempt_id = $4`,
-          [payload.jobId, payload.ownerId, payload.assetId, attemptId, processingStage],
+             AND active_attempt_id = $4
+             AND (COALESCE(progress_percent, 0) < $6 OR
+               (stage <> $5 AND NOT (stage = 'thumbnail' AND $5 = 'transcode')))`,
+          [payload.jobId, payload.ownerId, payload.assetId, attemptId, progress.stage, progress.progressPercent],
         );
       }
 
@@ -257,17 +262,6 @@ export class MediaProbeDispatcher {
     return row ? { state: row.state, stage: row.stage, activeAttemptId: row.active_attempt_id } : null;
   }
 
-  private async hasProcessingMarker(jobId: string, attemptId: string, stage: 'transcode' | 'thumbnail'): Promise<boolean> {
-    const path = join(this.ipcRoot, 'outbox', `stage.${jobId}.${attemptId}.${stage}`);
-    try {
-      const info = await lstat(path);
-      return info.isFile() && !info.isSymbolicLink() && info.size === 0;
-    } catch (error) {
-      if (hasCode(error, 'ENOENT')) return false;
-      throw error;
-    }
-  }
-
   private async readResult(payload: MediaProbeJobPayload, attemptId: string): Promise<MediaProbeResult | null> {
     const resultPath = join(this.ipcRoot, 'outbox', `result.${payload.jobId}.${attemptId}.json`);
     let beforeOpen;
@@ -411,9 +405,11 @@ export class MediaProbeDispatcher {
     const files: string[] = [];
     if (!preserveCancelMarker) files.push(join(this.ipcRoot, 'cancel', jobId.toLowerCase(), `cancel.${attemptId}`));
     files.push(join(this.ipcRoot, 'outbox', `result.${jobId.toLowerCase()}.${attemptId}.json`));
-    files.push(join(this.ipcRoot, 'outbox', `stage.${jobId.toLowerCase()}.${attemptId}.transcode`));
-    files.push(join(this.ipcRoot, 'outbox', `stage.${jobId.toLowerCase()}.${attemptId}.thumbnail`));
+    files.push(join(this.ipcRoot, 'outbox', `progress.${jobId.toLowerCase()}.${attemptId}.json`));
     for (const filePath of files) await removeRegularFile(filePath);
+    if (!preserveCancelMarker) {
+      await cleanupProgressTemporaryFiles(join(this.ipcRoot, 'outbox'), jobId, attemptId);
+    }
     if (!preserveCancelMarker) await rm(inputDirectory, { recursive: true, force: true });
     if (!preserveCancelMarker) await cleanupRenditionAttempt(this.ipcRoot, jobId, attemptId);
   }
@@ -464,4 +460,40 @@ async function removeRegularFile(filePath: string): Promise<void> {
   }
   if (!info.isFile() || info.isSymbolicLink()) return;
   await rm(filePath, { force: true });
+}
+
+async function cleanupProgressTemporaryFiles(outbox: string, jobId: string, attemptId: string): Promise<void> {
+  if (!JOB_ID_PATTERN.test(jobId) || !JOB_ID_PATTERN.test(attemptId)) return;
+  let directoryInfo;
+  try {
+    directoryInfo = await lstat(outbox);
+  } catch (error) {
+    if (hasCode(error, 'ENOENT')) return;
+    throw error;
+  }
+  if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) return;
+
+  const prefix = `progress.${jobId.toLowerCase()}.${attemptId.toLowerCase()}.`;
+  const directory = await opendir(outbox);
+  let scanned = 0;
+  try {
+    for await (const entry of directory) {
+      scanned += 1;
+      if (scanned > MAX_PROGRESS_TEMP_SCAN_ENTRIES) break;
+      if (entry.isSymbolicLink() || !entry.isFile() || !entry.name.startsWith(prefix) || !entry.name.endsWith('.tmp')) continue;
+      const randomId = entry.name.slice(prefix.length, -'.tmp'.length);
+      if (!JOB_ID_PATTERN.test(randomId)) continue;
+      const path = join(outbox, entry.name);
+      let info;
+      try {
+        info = await lstat(path);
+      } catch (error) {
+        if (hasCode(error, 'ENOENT')) continue;
+        throw error;
+      }
+      if (info.isFile() && !info.isSymbolicLink()) await rm(path, { force: true });
+    }
+  } finally {
+    await directory.close().catch(() => undefined);
+  }
 }

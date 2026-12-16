@@ -171,17 +171,22 @@ export function MediaProcessingStatus({ assetId, onLibraryChanged }: Props) {
           <div className={styles.processingStatus} role="status" aria-live="polite">
             <div className={styles.processingHeading}>
               <strong>{stateLabels[job.state]}</strong>
-              {job.progressPercent !== null ? <span>{job.progressPercent}%</span> : null}
+              {job.progressPercent !== null ? (
+                <span>{job.state === 'ready' ? 'Complete' : `Estimated ${job.progressPercent}%`}</span>
+              ) : null}
             </div>
             <p>{stageLabels[job.stage]}</p>
             {job.progressPercent !== null ? (
               <div
                 className={styles.progressTrack}
                 role="progressbar"
-                aria-label="Media processing progress"
+                aria-label={job.state === 'ready' ? 'Media processing complete' : 'Estimated media processing progress'}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={job.progressPercent}
+                aria-valuetext={job.state === 'ready'
+                  ? 'Complete'
+                  : `Estimated ${job.progressPercent}% complete`}
               >
                 <span style={{ width: `${job.progressPercent}%` }} />
               </div>
