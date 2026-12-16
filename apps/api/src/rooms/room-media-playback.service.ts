@@ -7,6 +7,7 @@ import { users } from '../database/identity.schema.js';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssetRenditions, mediaAssets, mediaProcessingJobs, roomMediaShares, roomQueueItems } from '../database/schema.js';
 import { LocalMediaStorageService } from '../media-library/local-media-storage.service.js';
+import { LocalMediaRenditionStorageService } from '../media-library/media-rendition-storage.service.js';
 import { lockRoomForPlayback } from './playback-room-access.js';
 
 @Injectable()
@@ -14,6 +15,7 @@ export class RoomMediaPlaybackService {
   constructor(
     private readonly database: DatabaseService,
     private readonly storage: LocalMediaStorageService,
+    private readonly renditionStorage: LocalMediaRenditionStorageService,
   ) {}
 
   async playbackInfo(roomId: string, userId: string, assetId: string) {
@@ -122,7 +124,7 @@ export class RoomMediaPlaybackService {
       throw new NotFoundException('Room HLS media is not available.');
     }
     return rows.map((row) => {
-      if (row.storageKey !== this.storage.renditionStorageKey(row.ownerId, assetId, row.profile)) {
+      if (row.storageKey !== this.renditionStorage.renditionStorageKey(row.ownerId, assetId, row.profile)) {
         throw new InternalServerErrorException('Media rendition storage metadata is invalid.');
       }
       if (row.videoCodec !== 'h264' || (row.audioCodec !== null && row.audioCodec !== 'aac')) {
@@ -150,7 +152,7 @@ export class RoomMediaPlaybackService {
     fileName: string,
   ) {
     const { ownerId, rendition } = await this.roomRendition(roomId, userId, assetId, profile);
-    const file = await this.storage.openRenditionFile(ownerId, assetId, rendition.profile, fileName);
+    const file = await this.renditionStorage.openRenditionFile(ownerId, assetId, rendition.profile, fileName);
     if (file.sizeBytes < 1 || file.sizeBytes > rendition.totalBytes) {
       file.stream.destroy();
       throw new InternalServerErrorException('Media rendition file size is invalid.');
@@ -160,7 +162,7 @@ export class RoomMediaPlaybackService {
 
   async readHlsVariantPlaylist(roomId: string, userId: string, assetId: string, profile: MediaRenditionProfile) {
     const { ownerId, rendition } = await this.roomRendition(roomId, userId, assetId, profile);
-    const playlist = await this.storage.readRenditionPlaylist(ownerId, assetId, profile);
+    const playlist = await this.renditionStorage.readRenditionPlaylist(ownerId, assetId, profile);
     if (Buffer.byteLength(playlist) > rendition.totalBytes) {
       throw new InternalServerErrorException('Media rendition playlist size is invalid.');
     }
@@ -219,7 +221,7 @@ export class RoomMediaPlaybackService {
     if (!row || roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, roomId) !== assetId) {
       throw new NotFoundException('Room HLS rendition is not available.');
     }
-    if (row.storageKey !== this.storage.renditionStorageKey(row.ownerId, assetId, row.profile)) {
+    if (row.storageKey !== this.renditionStorage.renditionStorageKey(row.ownerId, assetId, row.profile)) {
       throw new InternalServerErrorException('Media rendition storage metadata is invalid.');
     }
     if (row.videoCodec !== 'h264' || (row.audioCodec !== null && row.audioCodec !== 'aac')) {

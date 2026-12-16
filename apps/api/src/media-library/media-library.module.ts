@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
+import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
 import { MediaContentController } from './media-content.controller.js';
 import { MediaLibraryController } from './media-library.controller.js';
 import { MediaLibraryService } from './media-library.service.js';
@@ -22,6 +23,7 @@ import { MediaProcessingService } from '../media-processing/media-processing.ser
   controllers: [MediaLibraryController, MediaContentController, MediaSubtitlesController, MediaProcessingController],
   providers: [
     LocalMediaStorageService,
+    LocalMediaRenditionStorageService,
     MediaLibraryService,
     MediaSubtitlesService,
     MediaStorageReconcilerService,
@@ -34,6 +36,6 @@ import { MediaProcessingService } from '../media-processing/media-processing.ser
     MediaProcessingQueueService,
     MediaProcessingService,
   ],
-  exports: [LocalMediaStorageService],
+  exports: [LocalMediaStorageService, LocalMediaRenditionStorageService],
 })
 export class MediaLibraryModule {}

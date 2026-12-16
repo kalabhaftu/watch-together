@@ -3,6 +3,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne } from 'drizzle-
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssetMetadata, mediaAssets, mediaAssetRenditions, mediaProcessingJobs, mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
+import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
 
 const STORAGE_RECONCILE_INTERVAL_MS = 5 * 60 * 1_000;
 const STORAGE_RECONCILE_BATCH_SIZE = 200;
@@ -17,6 +18,7 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
   constructor(
     private readonly database: DatabaseService,
     private readonly storage: LocalMediaStorageService,
+    private readonly renditionStorage: LocalMediaRenditionStorageService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -144,11 +146,11 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
       const renditionIds = renditionsByOwner.get(ownerId) ?? new Set<string>();
       const thumbnailIds = thumbnailsByOwner.get(ownerId) ?? new Set<string>();
       const activeIds = activeByOwner.get(ownerId) ?? new Set<string>();
-      for (const assetId of await this.storage.listRenditionAssetIds(ownerId)) {
+      for (const assetId of await this.renditionStorage.listRenditionAssetIds(ownerId)) {
         if (!assetIds.has(assetId) || (!renditionIds.has(assetId) && !thumbnailIds.has(assetId) && !activeIds.has(assetId))) {
-          await this.storage.deleteRenditionAsset(ownerId, assetId);
+          await this.renditionStorage.deleteRenditionAsset(ownerId, assetId);
         } else if (!thumbnailIds.has(assetId) && !activeIds.has(assetId)) {
-          await this.storage.deleteRenditionThumbnail(ownerId, assetId);
+          await this.renditionStorage.deleteRenditionThumbnail(ownerId, assetId);
         }
       }
     }
@@ -156,7 +158,7 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
 
   private async removeStaleProcessingInputs(): Promise<void> {
     const olderThan = new Date(Date.now() - PROCESSING_ARTIFACT_GRACE_MS);
-    for (const attempt of await this.storage.listProcessingInputAttempts()) {
+    for (const attempt of await this.renditionStorage.listProcessingInputAttempts()) {
       if (attempt.modifiedAt >= olderThan) continue;
       const [jobId, attemptId] = attempt.path.split('.');
       if (!jobId || !attemptId) continue;
@@ -169,13 +171,13 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
           inArray(mediaProcessingJobs.state, ['probing', 'cancel_requested']),
         ))
         .limit(1);
-      if (active.length === 0) await this.storage.deleteProcessingInputAttempt(attempt.path, olderThan);
+      if (active.length === 0) await this.renditionStorage.deleteProcessingInputAttempt(attempt.path, olderThan);
     }
   }
 
   private async removeStaleProcessingRenditions(): Promise<void> {
     const olderThan = new Date(Date.now() - PROCESSING_ARTIFACT_GRACE_MS);
-    for (const attempt of await this.storage.listProcessingRenditionAttempts()) {
+    for (const attempt of await this.renditionStorage.listProcessingRenditionAttempts()) {
       if (attempt.modifiedAt >= olderThan) continue;
       const [jobId, attemptId] = attempt.path.split('.');
       if (!jobId || !attemptId) continue;
@@ -190,12 +192,12 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
           inArray(mediaProcessingJobs.state, ['probing', 'cancel_requested']),
         ))
         .limit(1);
-      if (active.length === 0) await this.storage.deleteProcessingRenditionAttempt(attempt.path, olderThan);
+      if (active.length === 0) await this.renditionStorage.deleteProcessingRenditionAttempt(attempt.path, olderThan);
     }
   }
 
   private async removeFinalizedPromotionMarkers(): Promise<void> {
-    for (const marker of await this.storage.listRenditionPromotionMarkers()) {
+    for (const marker of await this.renditionStorage.listRenditionPromotionMarkers()) {
       const [jobId, attemptId] = marker.value.split('.');
       if (!jobId || !attemptId) continue;
       const finalized = await this.database.db
@@ -224,7 +226,7 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
         ))
         .limit(1);
       if (stillFinalized.length > 0) {
-        await this.storage.deleteRenditionPromotionMarker(marker.ownerId, marker.assetId, marker.value);
+        await this.renditionStorage.deleteRenditionPromotionMarker(marker.ownerId, marker.assetId, marker.value);
       }
     }
   }

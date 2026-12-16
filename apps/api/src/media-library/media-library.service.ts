@@ -6,6 +6,7 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
+import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
 
 const MEDIA_DELETES_PER_HOUR = 120;
 
@@ -35,6 +36,7 @@ export class MediaLibraryService {
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
     private readonly storage: LocalMediaStorageService,
+    private readonly renditionStorage: LocalMediaRenditionStorageService,
   ) {}
 
   async list(userId: string): Promise<{ items: MediaAsset[] }> {
@@ -123,7 +125,7 @@ export class MediaLibraryService {
       .orderBy(desc(mediaAssetRenditions.height));
     if (rows.length === 0) throw new NotFoundException('HLS renditions are not available.');
     return rows.map((row) => {
-      if (row.storageKey !== this.storage.renditionStorageKey(userId, assetId, row.profile)) {
+      if (row.storageKey !== this.renditionStorage.renditionStorageKey(userId, assetId, row.profile)) {
         throw new InternalServerErrorException('Media rendition storage metadata is invalid.');
       }
       if (row.videoCodec !== 'h264' || (row.audioCodec !== null && row.audioCodec !== 'aac')) {
@@ -146,7 +148,7 @@ export class MediaLibraryService {
   async openHlsFile(userId: string, assetId: string, profile: MediaRenditionProfile, fileName: string) {
     const rendition = (await this.hlsRenditions(userId, assetId)).find((item) => item.profile === profile);
     if (!rendition) throw new NotFoundException('HLS rendition is not available.');
-    const file = await this.storage.openRenditionFile(userId, assetId, rendition.profile, fileName);
+    const file = await this.renditionStorage.openRenditionFile(userId, assetId, rendition.profile, fileName);
     if (file.sizeBytes < 1 || file.sizeBytes > rendition.totalBytes) {
       file.stream.destroy();
       throw new InternalServerErrorException('Media rendition file size is invalid.');
@@ -157,7 +159,7 @@ export class MediaLibraryService {
   async readHlsVariantPlaylist(userId: string, assetId: string, profile: MediaRenditionProfile): Promise<string> {
     const rendition = (await this.hlsRenditions(userId, assetId)).find((item) => item.profile === profile);
     if (!rendition) throw new NotFoundException('HLS rendition is not available.');
-    const playlist = await this.storage.readRenditionPlaylist(userId, assetId, rendition.profile);
+    const playlist = await this.renditionStorage.readRenditionPlaylist(userId, assetId, rendition.profile);
     if (Buffer.byteLength(playlist) > rendition.totalBytes) {
       throw new InternalServerErrorException('Media rendition playlist size is invalid.');
     }
@@ -186,9 +188,9 @@ export class MediaLibraryService {
       thumbnail.totalBytes < 1 || thumbnail.totalBytes > MAX_MEDIA_THUMBNAIL_BYTES) {
       throw new InternalServerErrorException('Media thumbnail metadata is invalid.');
     }
-    let file: Awaited<ReturnType<LocalMediaStorageService['openThumbnailFile']>>;
+    let file: Awaited<ReturnType<LocalMediaRenditionStorageService['openThumbnailFile']>>;
     try {
-      file = await this.storage.openThumbnailFile(userId, assetId);
+      file = await this.renditionStorage.openThumbnailFile(userId, assetId);
     } catch {
       throw new NotFoundException('Media thumbnail is not available.');
     }
