@@ -95,4 +95,3 @@ export async function assertRealMediaDirectory(path: string): Promise<void> {
 export function isMissingMediaStorageError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 }
-
