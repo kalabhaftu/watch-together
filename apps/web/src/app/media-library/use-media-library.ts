@@ -11,11 +11,11 @@ import {
   loadMediaUpload,
   loadMediaUploads,
   MediaLibraryError,
-  waitForMediaUpload,
 } from './media-library-client';
 import { matchesCompletedMediaUpload, transferMediaFile, type UploadProgress } from './media-library-upload';
 import { forgetClientUploadId, getOrCreateClientUploadId, rememberClientUploadId } from './media-upload-recovery';
 import { getMediaFileFingerprint } from './media-file-fingerprint';
+import { useMediaUploadCompletionPolling } from './use-media-upload-completion-polling';
 
 type PanelState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 const ACCOUNT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -39,16 +39,18 @@ export function useMediaLibrary() {
   const mountedRef = useRef(true);
   const requestVersionRef = useRef(0);
   const activeUploadRef = useRef<{ id: string | null; accountId: string; controller: AbortController; phase: 'uploading' | 'processing' } | null>(null);
-  const completionPollsRef = useRef(new Map<string, AbortController>());
   const accountIdRef = useRef<string | null>(null);
+  const completionPollingActionsRef = useRef<{ abort(uploadId: string): void; abortAll(): void }>({
+    abort: () => undefined,
+    abortAll: () => undefined,
+  });
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       activeUploadRef.current?.controller.abort();
-      for (const controller of completionPollsRef.current.values()) controller.abort();
-      completionPollsRef.current.clear();
+      completionPollingActionsRef.current.abortAll();
     };
   }, []);
 
@@ -63,8 +65,7 @@ export function useMediaLibrary() {
       if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
       if (accountIdRef.current !== nextAccountId) {
         if (activeUploadRef.current?.accountId !== nextAccountId) activeUploadRef.current?.controller.abort();
-        for (const controller of completionPollsRef.current.values()) controller.abort();
-        completionPollsRef.current.clear();
+        completionPollingActionsRef.current.abortAll();
         setItems([]);
         setUploads([]);
         setProgress(null);
@@ -81,8 +82,7 @@ export function useMediaLibrary() {
       if (confirmedIdentity.id.toLowerCase() !== nextAccountId) {
         accountIdRef.current = null;
         activeUploadRef.current?.controller.abort();
-        for (const controller of completionPollsRef.current.values()) controller.abort();
-        completionPollsRef.current.clear();
+        completionPollingActionsRef.current.abortAll();
         setItems([]);
         setUploads([]);
         setProgress(null);
@@ -101,6 +101,7 @@ export function useMediaLibrary() {
       if (cause instanceof AuthRequestError || signedOut) {
         accountIdRef.current = null;
         activeUploadRef.current?.controller.abort();
+        completionPollingActionsRef.current.abortAll();
         setItems([]);
         setUploads([]);
         setProgress(null);
@@ -113,47 +114,33 @@ export function useMediaLibrary() {
     }
   }, []);
 
-  useEffect(() => { void refresh(true); }, [refresh]);
+  const handleCompletedUpload = useCallback((uploadId: string, item: MediaAsset) => {
+    setItems((current) => [item, ...current.filter((entry) => entry.id !== item.id)]);
+    setUploads((current) => current.filter((entry) => entry.id !== uploadId));
+    setNotice(`${item.fileName} is now stored in your private library.`);
+  }, []);
 
-  useEffect(() => {
-    const processingIds = new Set(uploads
-      .filter((upload) => upload.completionState === 'processing')
-      .map((upload) => upload.id));
-
-    for (const [uploadId, controller] of completionPollsRef.current) {
-      if (!processingIds.has(uploadId)) {
-        controller.abort();
-        completionPollsRef.current.delete(uploadId);
+  const handleCompletionFailure = useCallback((cause: unknown, uploadOwnerId: string) => {
+    void refresh().finally(() => {
+      if (mountedRef.current && accountIdRef.current === uploadOwnerId) {
+        setError(friendlyError(cause, 'The file could not be finalized. Refresh and try again.'));
       }
-    }
+    });
+  }, [refresh]);
 
-    const uploadOwnerId = accountIdRef.current;
-    if (!uploadOwnerId) return;
-    for (const upload of uploads) {
-      if (upload.completionState !== 'processing' || activeUploadRef.current?.id === upload.id ||
-        completionPollsRef.current.has(upload.id)) continue;
-      const controller = new AbortController();
-      completionPollsRef.current.set(upload.id, controller);
-      void waitForMediaUpload(upload.id, controller.signal)
-        .then((item) => {
-          if (!mountedRef.current || controller.signal.aborted || accountIdRef.current !== uploadOwnerId) return;
-          setItems((current) => [item, ...current.filter((entry) => entry.id !== item.id)]);
-          setUploads((current) => current.filter((entry) => entry.id !== upload.id));
-          setNotice(`${item.fileName} is now stored in your private library.`);
-        })
-        .catch((cause) => {
-          if (!mountedRef.current || controller.signal.aborted || accountIdRef.current !== uploadOwnerId) return;
-          void refresh().finally(() => {
-            if (mountedRef.current && accountIdRef.current === uploadOwnerId) {
-              setError(friendlyError(cause, 'The file could not be finalized. Refresh and try again.'));
-            }
-          });
-        })
-        .finally(() => {
-          if (completionPollsRef.current.get(upload.id) === controller) completionPollsRef.current.delete(upload.id);
-        });
-    }
-  }, [refresh, uploads]);
+  const completionPolling = useMediaUploadCompletionPolling({
+    uploads,
+    mountedRef,
+    activeUploadRef,
+    accountIdRef,
+    onCompleted: handleCompletedUpload,
+    onFailure: handleCompletionFailure,
+  });
+  useEffect(() => {
+    completionPollingActionsRef.current = completionPolling;
+  }, [completionPolling]);
+
+  useEffect(() => { void refresh(true); }, [refresh]);
 
   useEffect(() => {
     const recheckWhenActive = () => {
@@ -263,11 +250,7 @@ export function useMediaLibrary() {
       if (session.clientUploadId !== contentClientUploadId) throw new Error('The selected file contents do not match this upload.');
       uploadId = session.id;
       activeUpload.id = session.id;
-      const existingPoll = completionPollsRef.current.get(session.id);
-      if (session.completionState === 'processing' && existingPoll) {
-        existingPoll.abort();
-        completionPollsRef.current.delete(session.id);
-      }
+      if (session.completionState === 'processing') completionPolling.abort(session.id);
       setNotice('');
       const stored = await transferMediaFile(file, session, uploadOwnerId, controller.signal, (next) => {
         if (!mountedRef.current) return;

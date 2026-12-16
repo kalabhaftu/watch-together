@@ -8,6 +8,7 @@ import { MediaSubtitlesController } from './media-subtitles.controller.js';
 import { MediaSubtitlesService } from './media-subtitles.service.js';
 import { MediaStorageReconcilerService } from './media-storage-reconciler.service.js';
 import { MediaUploadCompletionService } from './media-upload-completion.service.js';
+import { MediaUploadCompletionWorkerService } from './media-upload-completion-worker.service.js';
 import { MediaUploadLockService } from './media-upload-lock.service.js';
 import { MediaUploadPartsService } from './media-upload-parts.service.js';
 import { MediaUploadSessionsService } from './media-upload-sessions.service.js';
@@ -21,6 +22,7 @@ import { MediaUploadSessionsService } from './media-upload-sessions.service.js';
     MediaSubtitlesService,
     MediaStorageReconcilerService,
     MediaUploadCompletionService,
+    MediaUploadCompletionWorkerService,
     MediaUploadLockService,
     MediaUploadPartsService,
     MediaUploadSessionsService,
