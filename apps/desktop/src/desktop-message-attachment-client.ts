@@ -68,11 +68,17 @@ export async function downloadDesktopMessageAttachment(
   });
   if (!isRecord(response) || !hasExactKeys(response, ['mediaType', 'sizeBytes', 'bytes']) ||
     response.mediaType !== attachment.mediaType || response.sizeBytes !== attachment.sizeBytes ||
-    !Array.isArray(response.bytes) || response.bytes.length !== attachment.sizeBytes ||
-    !response.bytes.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255)) {
+    !Array.isArray(response.bytes) || response.bytes.length !== attachment.sizeBytes) {
     throw new Error('The attachment download returned an unexpected response.');
   }
-  const bytes = Uint8Array.from(response.bytes as number[]);
+  const bytes = new Uint8Array(response.bytes.length);
+  for (let index = 0; index < response.bytes.length; index += 1) {
+    const byte: unknown = response.bytes[index];
+    if (typeof byte !== 'number' || !Number.isInteger(byte) || byte < 0 || byte > 255) {
+      throw new Error('The attachment download returned an unexpected response.');
+    }
+    bytes[index] = byte;
+  }
   return new Blob([bytes.buffer as ArrayBuffer], { type: attachment.mediaType });
 }
 
