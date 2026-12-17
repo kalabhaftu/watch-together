@@ -15,8 +15,7 @@
 .chat-message-body p { overflow-wrap: anywhere; margin: 3px 0 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.55; white-space: pre-wrap; }
 .chat-compose { display: grid; gap: 7px; }
 .chat-compose textarea { width: 100%; min-height: 66px; padding: 10px 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: var(--watch-color-text-primary); font: inherit; font-size: 12px; line-height: 1.5; resize: vertical; }
-@media (pointer: coarse) {
-  .chat-compose textarea { font-size: 16px; }
+@media (any-pointer: coarse) {
   .chat-older-button,
   .chat-compose-footer .button-primary,
   .chat-new-messages,

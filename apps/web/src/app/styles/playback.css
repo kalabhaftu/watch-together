@@ -96,9 +96,7 @@
 .queue-item-actions button { width: 30px; min-height: 32px; border: 0; border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 14px; }
 .queue-item-actions button:disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }
 
-@media (pointer: coarse) {
-  .playback-panel input:not([type="checkbox"]):not([type="range"]),
-  .playback-panel select { font-size: 16px; }
+@media (any-pointer: coarse) {
   .queue-item-actions button { width: 44px; min-width: 44px; min-height: 44px; }
 }
 
