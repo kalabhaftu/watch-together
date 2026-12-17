@@ -35,6 +35,7 @@ export function useDesktopHlsMediaSource({
 }: DesktopHlsMediaSourceOptions): {
   isHlsMediaSource: boolean;
   qualityLevels: HlsQualityLevel[];
+  currentLevelBitrateBps: number | null;
   qualityMode: HlsQualitySelection;
   qualitySupport: DesktopHlsQualitySupport;
   networkQualityCap: AdaptiveNetworkQualityCap | null;
@@ -59,6 +60,7 @@ export function useDesktopHlsMediaSource({
   const qualityModeRef = useRef<HlsQualitySelection>('account');
 
   const [qualityLevels, setQualityLevels] = useState<HlsQualityLevel[]>([]);
+  const [currentLevelBitrateBps, setCurrentLevelBitrateBps] = useState<number | null>(null);
   const [qualityMode, setQualityModeState] = useState<HlsQualitySelection>('account');
   const [qualitySupport, setQualitySupport] = useState<DesktopHlsQualitySupport>('idle');
   const [audioTracks, setAudioTracks] = useState<HlsAudioTrack[]>([]);
@@ -103,6 +105,7 @@ export function useDesktopHlsMediaSource({
     audioTrackIdsRef.current = new Set();
     qualityModeRef.current = 'account';
     setQualityLevels([]);
+    setCurrentLevelBitrateBps(null);
     setQualityModeState('account');
     setAudioTracks([]);
     setSelectedAudioTrackId(null);
@@ -169,9 +172,16 @@ export function useDesktopHlsMediaSource({
             setSelectedAudioTrackId(audioTrackIdsRef.current.has(selectedTrack) ? selectedTrack : null);
           };
 
+          const onLevelSwitched = (_event: string, data: { level: number }) => {
+            if (cancelled) return;
+            const bitrate = player.levels[data.level]?.bitrate;
+            setCurrentLevelBitrateBps(Number.isFinite(bitrate) && bitrate > 0 ? bitrate : null);
+          };
+
           player.on(HlsConstructor.Events.AUDIO_TRACKS_UPDATED, refreshAudioTracks);
           player.on(HlsConstructor.Events.AUDIO_TRACK_SWITCHED, onAudioTrackSwitched);
           player.on(HlsConstructor.Events.LEVELS_UPDATED, refreshQualityLevels);
+          player.on(HlsConstructor.Events.LEVEL_SWITCHED, onLevelSwitched);
           player.on(HlsConstructor.Events.MANIFEST_PARSED, () => {
             if (cancelled) return;
             refreshAudioTracks();
@@ -228,6 +238,7 @@ export function useDesktopHlsMediaSource({
   return {
     isHlsMediaSource,
     qualityLevels,
+    currentLevelBitrateBps,
     qualityMode,
     qualitySupport,
     networkQualityCap,

@@ -9,6 +9,7 @@ import type { DesktopHlsQualitySupport } from './useDesktopHlsMediaSource';
 type DesktopHlsQualityControlProps = {
   isHlsMediaSource: boolean;
   qualityLevels: HlsQualityLevel[];
+  currentLevelBitrateBps: number | null;
   qualityMode: HlsQualitySelection;
   qualitySupport: DesktopHlsQualitySupport;
   networkQualityCap: AdaptiveNetworkQualityCap | null;
@@ -37,6 +38,7 @@ const networkCapReasonLabel: Record<AdaptiveNetworkQualityCap['reason'], string>
 export function DesktopHlsQualityControl({
   isHlsMediaSource,
   qualityLevels,
+  currentLevelBitrateBps,
   qualityMode,
   qualitySupport,
   networkQualityCap,
@@ -62,11 +64,21 @@ export function DesktopHlsQualityControl({
   }
 
   if (qualityLevels.length === 0) {
-    return <p className="field-hint" role="status">This playlist does not expose selectable quality levels.</p>;
+    return (
+      <>
+        <p className="field-hint" role="status">This playlist does not expose selectable quality levels.</p>
+        <HlsDataUseEstimate bitrateBps={currentLevelBitrateBps} />
+      </>
+    );
   }
 
   if (qualityLevels.length === 1) {
-    return <p className="field-hint" role="status">This source provides one quality level, so there is no local quality choice.</p>;
+    return (
+      <>
+        <p className="field-hint" role="status">This source provides one quality level, so there is no local quality choice.</p>
+        <HlsDataUseEstimate bitrateBps={currentLevelBitrateBps} />
+      </>
+    );
   }
 
   return (
@@ -94,6 +106,7 @@ export function DesktopHlsQualityControl({
       <p className="field-hint">
         Quality is selected on this device. Targets are not bandwidth guarantees; if none is available, the lowest playlist rendition is used.
       </p>
+      <HlsDataUseEstimate bitrateBps={currentLevelBitrateBps} />
       {networkCapApplied && networkQualityCap ? (
         <p className="field-hint" role="status" aria-live="polite">
           The {networkCapReasonLabel[networkQualityCap.reason]} limits this adaptive mode to up to {networkQualityCap.maxHeight}p when the playlist offers a matching rendition. High quality or a fixed rendition overrides this estimate.
@@ -106,5 +119,15 @@ export function DesktopHlsQualityControl({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function HlsDataUseEstimate({ bitrateBps }: { bitrateBps: number | null }) {
+  if (bitrateBps === null || !Number.isFinite(bitrateBps) || bitrateBps <= 0) return null;
+  const megabytesPerMinute = bitrateBps * 60 / 8 / 1_000_000;
+  return (
+    <p className="field-hint">
+      Approx. HLS data use: {megabytesPerMinute.toFixed(1)} MB/min based on the active rendition; actual use varies.
+    </p>
   );
 }

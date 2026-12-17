@@ -100,6 +100,7 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
           <DesktopHlsQualityControl
             isHlsMediaSource={hls.isHlsMediaSource}
             qualityLevels={hls.qualityLevels}
+            currentLevelBitrateBps={hls.currentLevelBitrateBps}
             qualityMode={hls.qualityMode}
             qualitySupport={hls.qualitySupport}
             networkQualityCap={hls.networkQualityCap}
