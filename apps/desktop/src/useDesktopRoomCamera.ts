@@ -36,13 +36,14 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
     setStarting(false);
   }, []);
 
-  const stopCamera = useCallback(() => {
+  const stopCamera = useCallback(async (): Promise<boolean> => {
     operationRef.current += 1;
     startingRef.current = false;
     setStarting(false);
     const session = sessionRef.current;
     if (session) releaseSession(session);
     setError('');
+    return session !== null && session.captureTrack.readyState === 'ended';
   }, [releaseSession]);
 
   const startCamera = useCallback(async (deviceId: string, profile: CameraCaptureQualityProfile) => {

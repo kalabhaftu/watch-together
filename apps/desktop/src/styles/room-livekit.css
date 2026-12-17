@@ -18,6 +18,11 @@
 .desktop-room-camera-device select { min-width: 0; min-height: 30px; padding: 5px 8px; border: 1px solid var(--watch-color-border); border-radius: 6px; background: var(--watch-color-surface); color: inherit; font: inherit; }
 .desktop-room-camera-quality { display: grid; width: min(100%, 320px); gap: 5px; color: var(--watch-color-text-primary); font-size: 9px; }
 .desktop-room-camera-quality select { min-width: 0; min-height: 30px; padding: 5px 8px; border: 1px solid var(--watch-color-border); border-radius: 6px; background: var(--watch-color-surface); color: inherit; font: inherit; }
+.desktop-room-camera-auto-disable { display: grid; justify-items: start; gap: 3px; }
+.desktop-room-camera-auto-disable .desktop-room-share-audio-option { align-items: flex-start; }
+.desktop-room-camera-auto-disable .desktop-room-share-audio-option input { margin-top: 2px; flex: 0 0 auto; }
+.desktop-room-camera-auto-disable .field-hint { margin-top: 4px; }
+.desktop-room-camera-auto-disable-status { min-height: 1em; margin: 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.5; }
 .desktop-room-screen-quality { display: grid; width: min(100%, 320px); gap: 5px; color: var(--watch-color-text-primary); font-size: 9px; }
 .desktop-room-screen-quality select { min-width: 0; min-height: 30px; padding: 5px 8px; border: 1px solid var(--watch-color-border); border-radius: 6px; background: var(--watch-color-surface); color: inherit; font: inherit; }
 .desktop-room-video-grid { display: grid; min-width: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; }

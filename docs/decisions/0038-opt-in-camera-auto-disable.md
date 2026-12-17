@@ -1,7 +1,7 @@
 # ADR 0038: Opt-in camera shutoff on a very poor estimate
 
 Date: 2026-12-03
-Status: accepted; web source is implemented, browser behavior remains unverified.
+Status: accepted; Web and Tauri use the shared policy in source, browser and WebView behavior remain unverified.
 
 ## Context
 
@@ -18,3 +18,7 @@ The master development prompt requires optional automatic webcam disabling in ad
 ## Consequences and limits
 
 This adds no dependency, API, account setting, or database migration. Web typecheck and production build pass. Estimate reliability, timeout behavior, camera-off timing, accessibility, and browser/LiveKit behavior still require runtime verification.
+
+## Shared Web/Tauri implementation status
+
+The threshold and predicate now live in the framework-neutral `packages/contracts/camera-auto-disable.ts` module consumed by Web and Tauri. Tauri exposes the same off-by-default, room-session-only control: only a supported very-poor estimate sustained for 15 seconds can turn off an already-active camera; it never turns the camera back on, and its copy describes the download estimate as only a rough upload proxy. Strict targeted TypeScript checking passed for the shared contract and affected Desktop module graph using cached Web React/LiveKit types; the full Web typecheck passed. Full Desktop build and Windows WebView2/LiveKit behavior remain unverified.

@@ -6,6 +6,7 @@ import { DesktopRoomVideo } from './DesktopRoomVideo';
 import { useDesktopRoomCamera } from './useDesktopRoomCamera';
 import { useDesktopRoomCameraQuality } from './useDesktopRoomCameraQuality';
 import { DesktopRoomCameraDeviceControl } from './DesktopRoomCameraDeviceControl';
+import { DesktopRoomCameraAutoDisableControl } from './DesktopRoomCameraAutoDisableControl';
 import { useDesktopRoomCameraDevices } from './useDesktopRoomCameraDevices';
 import { useDesktopRoomRemoteVideos } from './useDesktopRoomRemoteVideos';
 import { useDesktopRoomScreenShare } from './useDesktopRoomScreenShare';
@@ -40,9 +41,9 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQ
     >
       <div className="desktop-room-media-actions">
         {camera.track ? (
-          <button className="secondary-button" type="button" onClick={camera.stopCamera}>Turn camera off</button>
+          <button className="secondary-button" type="button" onClick={() => void camera.stopCamera()}>Turn camera off</button>
         ) : camera.starting ? (
-          <button className="secondary-button" type="button" onClick={camera.stopCamera}>Cancel camera request</button>
+          <button className="secondary-button" type="button" onClick={() => void camera.stopCamera()}>Cancel camera request</button>
         ) : (
           <button
             className="secondary-button"
@@ -95,6 +96,14 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQ
         usingAccountDefault={quality.usingAccountDefault}
         disabled={accountQualityLoading || camera.starting || quality.disabled}
         onSelect={quality.changeMode}
+      />
+      <DesktopRoomCameraAutoDisableControl
+        room={room}
+        enabled={enabled}
+        cameraEnabled={Boolean(camera.track)}
+        cameraStarting={camera.starting}
+        estimate={quality.estimate}
+        turnCameraOff={camera.stopCamera}
       />
       <DesktopRoomScreenShareQualityControl
         mode={screenQuality.mode}
