@@ -2,15 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playbackSourceKey, type PlaybackSnapshot } from '../../playback-contracts';
-
-function expectedPositionSeconds(snapshot: PlaybackSnapshot, serverOffsetMs: number, nowMs: number): number {
-  const base = snapshot.positionMs / 1_000;
-  if (!snapshot.isPlaying) return base;
-  const updatedAtMs = Date.parse(snapshot.updatedAt);
-  if (!Number.isFinite(updatedAtMs)) return base;
-  const elapsed = Math.max(0, nowMs + serverOffsetMs - updatedAtMs) / 1_000;
-  return base + elapsed * snapshot.playbackRate;
-}
+import { expectedPlaybackPositionSeconds } from './playback-sync-clock';
 
 export function useDevicePlayback({
   playback,
@@ -72,7 +64,7 @@ export function useDevicePlayback({
       video.readyState < HTMLMediaElement.HAVE_METADATA
     ) return;
 
-    let target = expectedPositionSeconds(snapshot, getServerOffsetMs(), Date.now());
+    let target = expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), Date.now());
     if (snapshot.loop && Number.isFinite(video.duration) && video.duration > 0) target %= video.duration;
     if (Number.isFinite(video.duration) && video.duration > 0) target = Math.min(target, Math.max(0, video.duration - 0.05));
 

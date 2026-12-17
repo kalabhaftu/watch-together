@@ -56,6 +56,8 @@ import { RoomMediaPlaybackController } from './room-media-playback.controller.js
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
 import { RoomMediaSubtitlesController } from './room-media-subtitles.controller.js';
 import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
+import { YouTubePlaybackEligibilityController } from './youtube-playback-eligibility.controller.js';
+import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
 
 @Module({
   imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule],
@@ -81,6 +83,7 @@ import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
     RoomQueueController,
     RoomMediaPlaybackController,
     RoomMediaSubtitlesController,
+    YouTubePlaybackEligibilityController,
     PlaybackEventsController,
     WatchlistController,
     RoomLiveKitController,
@@ -112,6 +115,7 @@ import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
     RoomQueueService,
     RoomMediaPlaybackService,
     RoomMediaSubtitlesService,
+    YouTubePlaybackEligibilityService,
     RoomEventHub,
     RoomAccountDeletionService,
     WatchlistService,

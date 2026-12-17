@@ -13,6 +13,8 @@ import { useRoomPlaybackController } from './use-room-playback-controller';
 import { SharedMediaQueuePicker } from './shared-media-queue-picker';
 import { PlaybackStreamControls } from './playback-stream-controls';
 import { useRoomPlaybackStream } from './use-room-playback-stream';
+import { youtubeVideoIdFromUrl } from '../../../../../../packages/contracts/youtube-playback';
+import { useYouTubePlayback } from './use-youtube-playback';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
   const room = useRoomPlaybackController({ roomId, role });
@@ -28,6 +30,18 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     mediaUrl,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
+  });
+  const youtubeVideoId = room.playback?.source.kind === 'url'
+    ? youtubeVideoIdFromUrl(room.playback.source.url)
+    : null;
+  const youtubePlayback = useYouTubePlayback({
+    roomId,
+    videoId: youtubeVideoId,
+    playback: room.playback,
+    getPlaybackSnapshot: room.getPlaybackSnapshot,
+    getServerOffsetMs: room.getServerOffsetMs,
+    isOwner: room.isOwner,
+    onOwnerCommand: (command) => { void room.runCommand(command); },
   });
   const sourceFingerprint = room.loadState === 'ready' && room.playback?.source.kind === 'local-file'
     ? room.playback.source.fingerprint.digestHex
@@ -67,7 +81,8 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
   }
 
   async function seekTo(value: number) {
-    device.setCurrentPosition(value);
+    if (youtubeVideoId) youtubePlayback.seek(value);
+    else device.setCurrentPosition(value);
     await room.runCommand({ command: 'seek', positionMs: Math.round(value * 1_000) });
   }
 
@@ -116,7 +131,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     <section className="playback-panel" aria-labelledby="playback-title">
       <div className="playback-section-heading">
         <div>
-          <p className="status-kicker">Direct browser media · no server relay</p>
+          <p className="status-kicker">Playback uses the selected media source</p>
           <h3 id="playback-title">Synchronized playback</h3>
         </div>
         <span className={`sync-state sync-${room.connection}`} role="status" aria-live="polite">
@@ -131,10 +146,12 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
         busy={room.busy}
         mediaUrl={mediaUrl}
         localSourceLoaded={device.localSourceLoaded && device.localSourceKey === currentSourceKey && device.localSourceUrl === mediaUrl}
+        youtubeVideoId={youtubeVideoId}
+        youtubePlayback={youtubePlayback}
         localMessage={device.localMessage}
         videoRef={device.videoRef}
-        currentTime={device.currentTime}
-        duration={device.duration}
+        currentTime={youtubeVideoId ? youtubePlayback.currentTime : device.currentTime}
+        duration={youtubeVideoId ? youtubePlayback.duration : device.duration}
         rateInput={room.rateInput}
         onLoadedMetadata={device.onLoadedMetadata}
         onTimeUpdate={device.onTimeUpdate}
@@ -143,7 +160,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
         onPlayOnThisDevice={() => void device.startLocalPlayback()}
         onUnloadOnThisDevice={device.unloadOnThisDevice}
         onTogglePlayback={() => void room.runCommand({ command: room.playback?.isPlaying ? 'pause' : 'play' })}
-        onSeekChange={device.setCurrentPosition}
+        onSeekChange={youtubeVideoId ? youtubePlayback.previewSeek : device.setCurrentPosition}
         onSeekCommit={(time) => void seekTo(time)}
         onSeekKeyUp={(time, key) => {
           if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) void seekTo(time);

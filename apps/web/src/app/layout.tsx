@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { CommandPalette } from './ui/command-palette/command-palette';
 import { ServiceWorkerRegistration } from './service-worker-registration';
 import { ToastProvider } from './ui/toast-provider';
+import { SiteLegalFooter } from './site-legal-footer';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <SiteLegalFooter />
         <CommandPalette />
         <ServiceWorkerRegistration />
       </body>

@@ -6,6 +6,8 @@ Web/API room and direct-message attachments are implemented in source under [ADR
 
 The home page now has direct room-creation and invitation-join actions, with health polling extracted from the route composer. Verify the home layout, keyboard focus, and both routes in a browser.
 
+Official YouTube room playback is now implemented in Web/API source under [ADR 0073](decisions/0073-youtube-embed-playback.md). Configure a YouTube Data API key restricted to the YouTube Data API, then verify successful eligibility checks, Made for Kids and disabled-embedding blocks, unavailable-provider fallback, official controls/branding, autoplay recovery, seek/rate/repeat synchronization, the 200×200 minimum viewport, visibility gating, and privacy-enhanced iframe behavior. Before running multiple API instances, replace the process-local quota limiter with shared quota state or enforce a single API process. Desktop and Android adapters remain open.
+
 Upload completion recovery now has focused worker and polling modules. Keep runtime verification gated on the isolated database and persistent media volume; migrations 0045–0049 are still pending there; private HLS and thumbnail generation are implemented in source but await runtime verification.
 
 Migration state in the historical roadmap entries below refers to the pre-existing `watch` database unless stated otherwise; the isolated verification database has migrations through 0044. The source/dependency audit found no Stripe, Firebase, or paid-tier implementation in the checked Web/API/Desktop packages.

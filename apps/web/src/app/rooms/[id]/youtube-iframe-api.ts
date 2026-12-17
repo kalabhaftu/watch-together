@@ -1,0 +1,77 @@
+export type YouTubePlayerStateEvent = { target: YouTubePlayer; data: number };
+export type YouTubePlayerErrorEvent = { target: YouTubePlayer; data: number };
+
+export type YouTubePlayer = {
+  destroy(): void;
+  getAvailablePlaybackRates(): number[];
+  getCurrentTime(): number;
+  getDuration(): number;
+  getPlaybackRate(): number;
+  getPlayerState(): number;
+  pauseVideo(): void;
+  playVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  setLoop(loop: boolean): void;
+  setPlaybackRate(rate: number): void;
+};
+
+export type YouTubePlayerApi = {
+  Player: new (
+    iframe: HTMLIFrameElement,
+    options: {
+      events: {
+        onReady(event: { target: YouTubePlayer }): void;
+        onStateChange(event: YouTubePlayerStateEvent): void;
+        onPlaybackRateChange(event: YouTubePlayerStateEvent): void;
+        onAutoplayBlocked(event: { target: YouTubePlayer }): void;
+        onError(event: YouTubePlayerErrorEvent): void;
+      };
+    },
+  ) => YouTubePlayer;
+};
+
+declare global {
+  interface Window {
+    YT?: YouTubePlayerApi;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let apiPromise: Promise<YouTubePlayerApi> | null = null;
+
+export function loadYouTubeIframeApi(): Promise<YouTubePlayerApi> {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (apiPromise) return apiPromise;
+
+  apiPromise = new Promise<YouTubePlayerApi>((resolve, reject) => {
+    const priorReady = window.onYouTubeIframeAPIReady;
+    const script = document.querySelector<HTMLScriptElement>('script[data-watch-youtube-api]') ?? document.createElement('script');
+    let onReady: () => void;
+    onReady = () => {
+      if (window.onYouTubeIframeAPIReady === onReady) window.onYouTubeIframeAPIReady = priorReady;
+      try { priorReady?.(); } catch { /* Keep this feature independent of other page callbacks. */ }
+      if (window.YT?.Player) resolve(window.YT);
+      else reject(new Error('The YouTube player API did not become available.'));
+    };
+    const onError = () => {
+      if (window.onYouTubeIframeAPIReady === onReady) window.onYouTubeIframeAPIReady = priorReady;
+      reject(new Error('The YouTube player API could not be loaded.'));
+    };
+
+    window.onYouTubeIframeAPIReady = onReady;
+    script.addEventListener('error', onError, { once: true });
+    if (!script.isConnected) {
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.dataset.watchYoutubeApi = 'true';
+      document.head.append(script);
+    }
+  }).catch((error: unknown) => {
+    apiPromise = null;
+    const script = document.querySelector<HTMLScriptElement>('script[data-watch-youtube-api]');
+    if (script && !window.YT?.Player) script.remove();
+    throw error;
+  });
+
+  return apiPromise;
+}

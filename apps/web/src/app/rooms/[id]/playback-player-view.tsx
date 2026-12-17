@@ -15,6 +15,8 @@ import { useRoomSharedSubtitles } from './use-room-shared-subtitles';
 import type { RemoteAudioTrack, RemoteVideoTrack } from 'livekit-client';
 import { PlaybackStreamVideo } from './playback-stream-video';
 import { usePlaybackFullscreen } from './use-playback-fullscreen';
+import { YouTubePlaybackSurface } from './youtube-playback-surface';
+import type { YouTubePlaybackController } from './use-youtube-playback';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -23,6 +25,8 @@ type PlaybackPlayerViewProps = {
   busy: boolean;
   mediaUrl: string | null;
   localSourceLoaded: boolean;
+  youtubeVideoId: string | null;
+  youtubePlayback: YouTubePlaybackController;
   localMessage: string;
   videoRef: RefObject<HTMLVideoElement | null>;
   currentTime: number;
@@ -52,6 +56,8 @@ export function PlaybackPlayerView({
   busy,
   mediaUrl,
   localSourceLoaded,
+  youtubeVideoId,
+  youtubePlayback,
   localMessage,
   videoRef,
   currentTime,
@@ -74,25 +80,28 @@ export function PlaybackPlayerView({
   hostAudioTrack,
 }: PlaybackPlayerViewProps) {
   const hostVideoRef = useRef<HTMLVideoElement | null>(null);
+  const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
+  const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready';
+  const playbackControlsReady = !isYouTubePlayback || youtubePlayerReady;
   const fullscreen = usePlaybackFullscreen(
     usingHostPlayback ? hostVideoRef : videoRef,
-    localSourceLoaded || usingHostPlayback,
+    localSourceLoaded || usingHostPlayback || youtubePlayerReady,
   );
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
-    ...(isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
+    ...(!isYouTubePlayback && isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
     ...(localSourceLoaded || usingHostPlayback || fullscreen.cinemaMode ? ['F toggles fullscreen.'] : []),
   ];
-  const hlsMediaSource = Boolean(playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
+  const hlsMediaSource = Boolean(!isYouTubePlayback && playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
   const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
-  const subtitleMediaKey = playback
+  const subtitleMediaKey = playback && !isYouTubePlayback
     ? `${playback.currentQueueItemId ?? ''}|${playbackSourceKey(playback.source)}|${playback.source.kind === 'local-file' ? mediaUrl ?? '' : ''}`
     : null;
   const subtitles = useLocalSubtitleTrack(subtitleMediaKey);
   const roomSubtitles = useRoomSharedSubtitles(
     roomId,
-    playback?.source.kind === 'url' ? playback.source.url : null,
+    !isYouTubePlayback && playback?.source.kind === 'url' ? playback.source.url : null,
   );
   const activeSubtitleUrl = subtitles.trackUrl ?? roomSubtitles.trackUrl;
   const activeSubtitleLabel = subtitles.fileName || roomSubtitles.selectedTrack?.label || '';
@@ -140,6 +149,18 @@ export function PlaybackPlayerView({
       <div className="video-frame">
         {usingHostPlayback ? (
           <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
+        ) : isYouTubePlayback && youtubeVideoId ? (
+          <YouTubePlaybackSurface
+            videoId={youtubeVideoId}
+            phase={youtubePlayback.phase}
+            error={youtubePlayback.error}
+            autoplayBlocked={youtubePlayback.autoplayBlocked}
+            hostRef={youtubePlayback.hostRef}
+            onLoad={() => void youtubePlayback.load()}
+            onStartPlayback={youtubePlayback.startPlayback}
+            onRetrySynchronization={youtubePlayback.retrySynchronization}
+            onUnload={youtubePlayback.unload}
+          />
         ) : playback?.source && localSourceLoaded && mediaUrl ? (
           <video
             ref={videoRef}
@@ -197,14 +218,16 @@ export function PlaybackPlayerView({
             type="button"
             aria-pressed={fullscreen.cinemaMode}
             onClick={() => void fullscreen.toggleCinemaMode()}
-            disabled={!localSourceLoaded && !usingHostPlayback && !fullscreen.cinemaMode}
+            disabled={!localSourceLoaded && !usingHostPlayback && !youtubePlayerReady && !fullscreen.cinemaMode}
           >
             {fullscreen.cinemaMode ? 'Exit cinema mode' : 'Cinema mode'}
           </button>
-          <PlaybackPictureInPictureControl
-            videoRef={usingHostPlayback ? hostVideoRef : videoRef}
-            enabled={usingHostPlayback ? Boolean(hostVideoTrack) : localSourceLoaded}
-          />
+          {isYouTubePlayback ? null : (
+            <PlaybackPictureInPictureControl
+              videoRef={usingHostPlayback ? hostVideoRef : videoRef}
+              enabled={usingHostPlayback ? Boolean(hostVideoTrack) : localSourceLoaded}
+            />
+          )}
         </span>
       </div>
 
@@ -218,7 +241,7 @@ export function PlaybackPlayerView({
       {localSourceLoaded ? <button className="text-button unload-media-button" type="button" onClick={onUnloadOnThisDevice}>Unload media on this device</button> : null}
 
       <div className="playback-controls">
-        <button className="button-secondary" type="button" disabled={!isOwner || busy || !playbackActive} onClick={onTogglePlayback}>
+        <button className="button-secondary" type="button" disabled={!isOwner || busy || !playbackActive || !playbackControlsReady} onClick={onTogglePlayback}>
           {playback?.isPlaying ? 'Pause' : 'Play'}
         </button>
         <label className="playback-seek-label" htmlFor={`seek-${roomId}`}>Position</label>
@@ -230,7 +253,7 @@ export function PlaybackPlayerView({
           max={progressMax}
           step="0.25"
           value={Math.min(currentTime, progressMax)}
-          disabled={!isOwner || busy || !playbackActive}
+          disabled={!isOwner || busy || !playbackActive || !playbackControlsReady}
           onChange={(event) => onSeekChange(Number(event.currentTarget.value))}
           onPointerUp={(event) => onSeekCommit(Number(event.currentTarget.value))}
           onKeyUp={(event) => onSeekKeyUp(Number(event.currentTarget.value), event.key)}
@@ -239,30 +262,42 @@ export function PlaybackPlayerView({
         <label className="playback-select-label" htmlFor={`rate-${roomId}`}>Speed</label>
         <select
           id={`rate-${roomId}`}
-          value={rateInput}
-          disabled={!isOwner || busy || !playbackActive}
+          value={youtubePlayback.playbackRates?.length && isYouTubePlayback
+            ? String(youtubePlayback.playbackRates.includes(Number(rateInput))
+              ? Number(rateInput)
+              : youtubePlayback.playbackRates.includes(1) ? 1 : youtubePlayback.playbackRates[0])
+            : rateInput}
+          disabled={!isOwner || busy || !playbackActive || !playbackControlsReady || (isYouTubePlayback && youtubePlayback.playbackRates === null)}
           onChange={(event) => onRateChange(event.currentTarget.value)}
         >
-          <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option>
-          <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+          {isYouTubePlayback ? (youtubePlayback.playbackRates ?? [1]).map((rate) => (
+            <option value={String(rate)} key={rate}>{rate}×</option>
+          )) : <>
+            <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option>
+            <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+          </>}
         </select>
         <label className="loop-control" htmlFor={`loop-${roomId}`}>
           <input
             id={`loop-${roomId}`}
             type="checkbox"
             checked={playback?.loop ?? false}
-            disabled={!isOwner || busy || !playbackActive}
+            disabled={!isOwner || busy || !playbackActive || !playbackControlsReady}
             onChange={(event) => onLoopChange(event.currentTarget.checked)}
           />
           Repeat
         </label>
       </div>
+      {isYouTubePlayback && youtubePlayback.rateWarning ? <p className="playback-quality-note" role="status">{youtubePlayback.rateWarning}</p> : null}
       {shortcutDescriptions.length > 0 ? (
         <p id={`playback-shortcut-help-${roomId}`} className="playback-shortcut-help">
           Focus the player: {shortcutDescriptions.join(' ')}
         </p>
       ) : null}
 
+      {isYouTubePlayback ? (
+        <p className="youtube-player-feature-note">Use the YouTube player for captions and video quality. Room play, pause, seek, speed, and repeat controls synchronize through the official player API.</p>
+      ) : <>
       <HlsQualityControl
         id={roomId}
         isHlsMediaSource={hlsMediaSource}
@@ -307,6 +342,7 @@ export function PlaybackPlayerView({
         onAppearanceChange={subtitles.setAppearance}
         onSharedTrackChange={selectSharedSubtitle}
       />
+      </>}
     </div>
   );
 }

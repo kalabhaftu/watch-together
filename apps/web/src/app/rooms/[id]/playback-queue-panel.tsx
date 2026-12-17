@@ -46,8 +46,8 @@ export function PlaybackQueuePanel({
     <>
       {isOwner ? (
         <form className="media-queue-add" onSubmit={onAddQueueItem}>
-          <div className="room-section-heading"><div><h4>Add direct media</h4><p>Only links you are allowed to share. Playback happens in each member’s browser.</p></div></div>
-          <label htmlFor={`source-${roomId}`}>HTTPS media URL</label>
+          <div className="room-section-heading"><div><h4>Add media link</h4><p>Only add media you are allowed to share. Playback stays with each member’s browser or the official provider player.</p></div></div>
+          <label htmlFor={`source-${roomId}`}>HTTPS media or supported YouTube URL</label>
           <input id={`source-${roomId}`} type="url" value={sourceUrlInput} onChange={(event) => onSourceUrlChange(event.currentTarget.value)} placeholder="https://example.com/video.mp4" autoComplete="url" maxLength={2048} required />
           <label htmlFor={`title-${roomId}`}>Title <span className="field-hint">Optional</span></label>
           <input id={`title-${roomId}`} value={titleInput} onChange={(event) => onTitleChange(event.currentTarget.value)} maxLength={120} />
@@ -55,7 +55,7 @@ export function PlaybackQueuePanel({
             <button className="button-secondary" type="submit" disabled={busy}>Add to queue</button>
             <button className="button-primary" type="button" disabled={busy || !selectedItemId} onClick={onLoadSelected}>Load selected</button>
           </div>
-          <p className="fine-print">Browser-playable direct URLs and .m3u8 HLS playlists only. HLS hosts must allow browser cross-origin requests; this does not play provider pages or bypass DRM.</p>
+          <p className="fine-print">Supports browser-playable direct URLs, .m3u8 HLS playlists, and recognized YouTube video links through YouTube’s official embed. Other provider pages are not loaded or extracted, and protected media is not bypassed.</p>
         </form>
       ) : null}
 
