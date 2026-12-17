@@ -6,6 +6,8 @@ Last updated: 2026-12-17. Canonical project status.
 
 **Web message UX and virtualization:** The sign-in page now links to the existing room and invitation flows, and the rooms dashboard no longer exposes internal implementation-status copy. Room and direct-message virtualized histories use stable message-key selectors so unrelated typing and reaction updates do not rebuild the loaded key-index map. Web typecheck and production build passed; no tests or browser performance measurements were run.
 
+**Mobile chat touch polish:** Room-chat composer and attachment file inputs now use 16px text on coarse-pointer devices to avoid focus zoom, and attachment removal hover styling only applies to hover-capable fine pointers. The Web production build passed. No tests or real-device checks were run; input zoom and touch rendering remain unverified on iOS/Android browsers.
+
 **Porting baseline:** Development continues as a selective port from the existing `watchparty` OSS baseline. Adapt reusable Web/API behavior to this repository's Next.js/NestJS contracts and focused modules, use Watch branding, and update legacy hosting/security choices instead of inheriting them unchanged. The Tauri client remains independent of Next.js server code; Android follows stable, database-verified API contracts.
 
 **Free-feature port audit:** No Stripe, Firebase, billing, premium-tier, or paid-feature implementation/dependency was found in the Web, API, Desktop source or package manifests checked on 2026-12-13. “Subscription” references in the matched runtime code belong to browser push delivery or in-process event streams. Existing account, room, media, and social feature gates should continue to be reviewed against the all-features-free requirement as porting proceeds.

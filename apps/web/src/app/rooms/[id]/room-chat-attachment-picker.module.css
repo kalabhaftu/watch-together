@@ -17,6 +17,12 @@
   font-size: 12px;
 }
 
+@media (pointer: coarse) {
+  .input {
+    font-size: 16px;
+  }
+}
+
 .input:focus-visible,
 .remove:focus-visible {
   outline: 2px solid var(--watch-color-focus);
@@ -79,9 +85,11 @@
   cursor: pointer;
 }
 
-.remove:hover:not(:disabled) {
-  background: var(--watch-color-elevated);
-  color: var(--watch-color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .remove:hover:not(:disabled) {
+    background: var(--watch-color-elevated);
+    color: var(--watch-color-text-primary);
+  }
 }
 
 .remove:disabled {
