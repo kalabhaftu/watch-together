@@ -8,6 +8,10 @@ import { VirtualizedMessageList } from '../virtualized-message-list';
 
 type Mutations = ReturnType<typeof useDirectMessageMutations>;
 
+function directMessageKey(item: DirectMessage): string {
+  return item.id;
+}
+
 export function DirectMessageHistoryView({
   peerId,
   peerDisplayName,
@@ -57,7 +61,7 @@ export function DirectMessageHistoryView({
         className="direct-message-history"
         estimatedRowHeight={72}
         scrollMargin={0}
-        getItemKey={(entry) => entry.id}
+        getItemKey={directMessageKey}
         getItemClassName={(entry) => `direct-message-virtual-row${entry.sender.userId !== peerId ? ' is-mine' : ''}`}
         ariaLabel="Conversation messages"
         ariaLive="polite"

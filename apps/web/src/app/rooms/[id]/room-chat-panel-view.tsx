@@ -20,6 +20,10 @@ import { RoomMessageComposer } from './room-message-composer';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
+function roomChatMessageKey(item: ChatMessage): string {
+  return item.id;
+}
+
 type ChatPanelViewProps = {
   roomId: string;
   search: ReturnType<typeof useRoomMessageSearch>;
@@ -155,7 +159,7 @@ export function ChatPanelView({
           className="chat-message-list"
           estimatedRowHeight={88}
           scrollMargin={10}
-          getItemKey={(item) => item.id}
+          getItemKey={roomChatMessageKey}
           getItemClassName={() => 'chat-message'}
           ariaLabel="Room chat history"
           renderItem={(item) => (
