@@ -1,4 +1,5 @@
 import type { CameraCaptureQualityProfile } from '../../../packages/contracts/camera-capture-quality';
+import type { ScreenShareQualityProfile } from '../../../packages/contracts/screen-share-quality';
 
 type ScreenCaptureMediaDevices = MediaDevices & {
   getDisplayMedia?: (constraints?: DisplayMediaStreamOptions) => Promise<MediaStream>;
@@ -76,7 +77,10 @@ export async function captureDesktopRoomCamera(
   }
 }
 
-export async function captureDesktopRoomScreen(includeAudio: boolean): Promise<MediaStreamTrack[]> {
+export async function captureDesktopRoomScreen(
+  includeAudio: boolean,
+  profile: ScreenShareQualityProfile,
+): Promise<MediaStreamTrack[]> {
   const mediaDevices = navigator.mediaDevices as ScreenCaptureMediaDevices | undefined;
   if (!mediaDevices?.getDisplayMedia) {
     throw new Error('Screen capture is unavailable in this desktop session.');
@@ -85,13 +89,19 @@ export async function captureDesktopRoomScreen(includeAudio: boolean): Promise<M
   let stream: MediaStream | null = null;
   try {
     stream = await mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 15, max: 30 } },
+      video: {
+        width: { ideal: profile.width },
+        height: { ideal: profile.height },
+        frameRate: { ideal: profile.maxFrameRate, max: profile.maxFrameRate },
+      },
       audio: includeAudio,
     });
-    if (!liveVideoTrack(stream)) {
+    const videoTrack = liveVideoTrack(stream);
+    if (!videoTrack) {
       stopStreamTracks(stream);
       throw new Error('The selected screen did not provide a live video track.');
     }
+    videoTrack.contentHint = 'detail';
     return stream.getTracks().filter((track) => track.readyState === 'live');
   } catch (cause) {
     if (stream) stopStreamTracks(stream);

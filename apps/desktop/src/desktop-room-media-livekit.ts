@@ -6,6 +6,7 @@ import {
   type RemoteTrack,
   type RemoteVideoTrack,
 } from 'livekit-client';
+import type { ScreenShareQualityProfile } from '../../../packages/contracts/screen-share-quality';
 
 export type DesktopRoomMediaSource = 'camera' | 'screen' | 'screen-audio';
 
@@ -75,6 +76,7 @@ export async function publishDesktopRoomMediaTrack(
   room: Room,
   mediaTrack: MediaStreamTrack,
   source: DesktopRoomMediaSource,
+  screenProfile?: ScreenShareQualityProfile,
 ): Promise<void> {
   if ((source === 'camera' || source === 'screen') && mediaTrack.kind !== 'video') {
     throw new Error('A video capture track is required for this room video source.');
@@ -88,9 +90,13 @@ export async function publishDesktopRoomMediaTrack(
     return;
   }
   if (source === 'screen') {
+    if (!screenProfile) throw new Error('A screen-share quality profile is required.');
     await room.localParticipant.publishTrack(mediaTrack, {
       source: Track.Source.ScreenShare,
-      screenShareEncoding: { maxBitrate: 600_000, maxFramerate: 15 },
+      screenShareEncoding: {
+        maxBitrate: screenProfile.maxBitrate,
+        maxFramerate: screenProfile.maxFrameRate,
+      },
     });
     return;
   }

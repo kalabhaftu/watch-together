@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type { Room } from 'livekit-client';
+import type { ScreenShareQualityProfile } from '../../../packages/contracts/screen-share-quality';
 import { captureDesktopRoomScreen, stopDesktopRoomCapture } from './desktop-room-media-capture';
 import {
   publishDesktopRoomMediaTrack,
@@ -9,6 +10,7 @@ import {
 type ScreenSession = {
   room: Room;
   tracks: MediaStreamTrack[];
+  profile: ScreenShareQualityProfile;
   publications: MediaStreamTrack[];
   ended: Map<MediaStreamTrack, () => void>;
   disposed: boolean;
@@ -26,6 +28,7 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
   const [includeAudio, setIncludeAudio] = useState(false);
   const [previewTrack, setPreviewTrack] = useState<MediaStreamTrack | null>(null);
   const [videoTrack, setVideoTrack] = useState<MediaStreamTrack | null>(null);
+  const [captureProfile, setCaptureProfile] = useState<ScreenShareQualityProfile | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState('');
@@ -55,12 +58,16 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
       stopDesktopRoomCapture(session.tracks);
     }
 
+    if (mountedRef.current) {
+      if (wasPending) setPreviewTrack(null);
+      if (wasActive) setVideoTrack(null);
+      if (wasPending || wasActive) setCaptureProfile(null);
+    }
+
     const publications = session.publications.splice(0);
     await Promise.allSettled(publications.map((track) => unpublishDesktopRoomMediaTrack(session.room, track)));
 
     if (mountedRef.current) {
-      if (wasPending) setPreviewTrack(null);
-      if (wasActive) setVideoTrack(null);
       setPublishing(false);
       publishingRef.current = false;
     }
@@ -80,7 +87,7 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
 
   const clearError = useCallback(() => setError(''), []);
 
-  const selectScreen = useCallback(async () => {
+  const selectScreen = useCallback(async (profile: ScreenShareQualityProfile) => {
     const roomAtStart = roomRef.current;
     if (!roomAtStart || !enabledRef.current || selectingRef.current || publishingRef.current || activeRef.current) return;
 
@@ -93,7 +100,7 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
 
     let tracks: MediaStreamTrack[] = [];
     try {
-      tracks = await captureDesktopRoomScreen(includeAudio);
+      tracks = await captureDesktopRoomScreen(includeAudio, profile);
       if (
         !mountedRef.current || operationRef.current !== operation || roomRef.current !== roomAtStart ||
         !enabledRef.current || roomAtStart.state !== 'connected'
@@ -105,6 +112,7 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
       const session: ScreenSession = {
         room: roomAtStart,
         tracks,
+        profile,
         publications: [],
         ended: new Map(),
         disposed: false,
@@ -119,6 +127,7 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
         session.ended.set(track, onEnded);
         track.addEventListener('ended', onEnded, { once: true });
       }
+      setCaptureProfile(profile);
       setPreviewTrack(tracks.find((track) => track.kind === 'video') ?? null);
     } catch (cause) {
       if (tracks.length > 0) stopDesktopRoomCapture(tracks);
@@ -145,7 +154,7 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
       const videoCapture = session.tracks.find((track) => track.kind === 'video' && track.readyState === 'live');
       if (!videoCapture) throw new Error('The screen preview ended. Choose a screen again.');
 
-      await publishDesktopRoomMediaTrack(session.room, videoCapture, 'screen');
+      await publishDesktopRoomMediaTrack(session.room, videoCapture, 'screen', session.profile);
       if (session.disposed) {
         await unpublishDesktopRoomMediaTrack(session.room, videoCapture);
         return;
@@ -234,6 +243,7 @@ export function useDesktopRoomScreenShare(room: Room | null, enabled: boolean) {
     setIncludeAudio,
     previewTrack,
     videoTrack,
+    captureProfile,
     selecting,
     publishing,
     error,

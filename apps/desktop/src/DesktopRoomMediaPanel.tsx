@@ -9,6 +9,8 @@ import { DesktopRoomCameraDeviceControl } from './DesktopRoomCameraDeviceControl
 import { useDesktopRoomCameraDevices } from './useDesktopRoomCameraDevices';
 import { useDesktopRoomRemoteVideos } from './useDesktopRoomRemoteVideos';
 import { useDesktopRoomScreenShare } from './useDesktopRoomScreenShare';
+import { DesktopRoomScreenShareQualityControl } from './DesktopRoomScreenShareQualityControl';
+import { useDesktopRoomScreenShareQuality } from './useDesktopRoomScreenShareQuality';
 
 type DesktopRoomMediaPanelProps = {
   room: Room | null;
@@ -23,6 +25,7 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQ
   const quality = useDesktopRoomCameraQuality(accountQualityMode, Boolean(camera.track));
   const cameraDevices = useDesktopRoomCameraDevices(room, enabled);
   const screen = useDesktopRoomScreenShare(room, enabled);
+  const screenQuality = useDesktopRoomScreenShareQuality(accountQualityMode, quality.estimate);
   const remoteVideos = useDesktopRoomRemoteVideos(room, enabled);
 
   useEffect(() => {
@@ -69,7 +72,7 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQ
           <button
             className="secondary-button"
             type="button"
-            onClick={() => void screen.selectScreen()}
+            onClick={() => void screen.selectScreen(screenQuality.profile)}
             disabled={!canStartCapture || screen.selecting}
           >
             {screen.selecting ? 'Opening screen picker…' : 'Choose screen to share'}
@@ -91,6 +94,14 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQ
         usingAccountDefault={quality.usingAccountDefault}
         disabled={accountQualityLoading || camera.starting || quality.disabled}
         onSelect={quality.changeMode}
+      />
+      <DesktopRoomScreenShareQualityControl
+        mode={screenQuality.mode}
+        profile={screenQuality.profile}
+        captureProfile={screen.captureProfile}
+        usingAccountDefault={screenQuality.usingAccountDefault}
+        disabled={accountQualityLoading || screen.selecting || screen.publishing || Boolean(screen.previewTrack) || Boolean(screen.videoTrack)}
+        onSelect={screenQuality.changeMode}
       />
 
       {!screen.videoTrack && !screen.previewTrack ? (

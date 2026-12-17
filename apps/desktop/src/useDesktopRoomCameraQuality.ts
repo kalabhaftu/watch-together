@@ -20,6 +20,7 @@ export function useDesktopRoomCameraQuality(accountMode: DataSaverMode, active: 
   return {
     mode,
     profile,
+    estimate,
     usingAccountDefault: overrideMode === null,
     changeMode,
     disabled: active,

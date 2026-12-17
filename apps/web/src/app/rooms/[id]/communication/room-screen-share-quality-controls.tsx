@@ -51,7 +51,7 @@ export function RoomScreenShareQualityControls({
         ))}
       </select>
       <p className={styles.note} role="status" aria-live="polite">
-        {profile.label} requests {profile.targetLabel} with an encoding cap near {Math.round(profile.maxBitrate / 1000)} Kbps. Browser and display limits may produce different capture settings.
+        {profile.label} targets {profile.targetLabel} with a maximum encoder bitrate of {Math.round(profile.maxBitrate / 1000)} Kbps. Browser and display limits may produce different capture settings.
         {mode === 'automatic' ? ' Automatic uses an approximate download estimate as a proxy for outgoing capacity.' : ''}
         {usesSafari17ScreenCaptureFallback() ? ' Safari 17 and iOS 17+ use browser-default capture dimensions to avoid a known low-resolution issue; the encoding cap still applies.' : ''}
         {usingAccountDefault ? ' This follows your account’s default media quality; changing it here overrides the default for this room.' : ''}
