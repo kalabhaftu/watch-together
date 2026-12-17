@@ -26,6 +26,15 @@
 .account-session-current { padding: 2px 7px; border: 1px solid var(--watch-color-success); border-radius: 999px; color: var(--watch-color-success); font-size: 9px; }
 .account-session-revoke { flex: 0 0 auto; }
 
+@media (any-pointer: coarse) {
+  .account-sessions-panel .text-button {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    padding-inline: 4px;
+  }
+}
+
 @media (max-width: 560px) {
   .account-session-row { align-items: flex-start; flex-direction: column; }
 }

@@ -155,3 +155,16 @@
 @media (prefers-reduced-motion: reduce) {
   .watch-sidebar { transition: none; }
 }
+
+@media (any-pointer: coarse) {
+  .watch-nav-collapse,
+  .watch-nav-close,
+  .watch-mobile-nav-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .watch-nav-link,
+  .watch-nav-create { min-height: 44px; }
+  .watch-sidebar.is-collapsed .watch-nav-create { min-width: 44px; }
+}

@@ -43,3 +43,7 @@
 }
 .account-deletion-button:hover:not(:disabled) { background: color-mix(in srgb, var(--watch-color-error) 22%, transparent); }
 .account-deletion-button:disabled { cursor: not-allowed; opacity: .55; }
+
+@media (any-pointer: coarse) {
+  .account-deletion-button { min-height: 44px; }
+}
