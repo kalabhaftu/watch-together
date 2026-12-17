@@ -91,6 +91,7 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQ
         mode={quality.mode}
         profile={quality.profile}
         activeProfile={camera.activeProfile}
+        track={camera.track}
         usingAccountDefault={quality.usingAccountDefault}
         disabled={accountQualityLoading || camera.starting || quality.disabled}
         onSelect={quality.changeMode}
@@ -99,6 +100,7 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQ
         mode={screenQuality.mode}
         profile={screenQuality.profile}
         captureProfile={screen.captureProfile}
+        track={screen.previewTrack ?? screen.videoTrack}
         usingAccountDefault={screenQuality.usingAccountDefault}
         disabled={accountQualityLoading || screen.selecting || screen.publishing || Boolean(screen.previewTrack) || Boolean(screen.videoTrack)}
         onSelect={screenQuality.changeMode}

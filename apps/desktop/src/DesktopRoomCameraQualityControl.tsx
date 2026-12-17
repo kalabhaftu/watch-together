@@ -4,11 +4,13 @@ import {
   type CameraCaptureQualityMode,
   type CameraCaptureQualityProfile,
 } from '../../../packages/contracts/camera-capture-quality';
+import { desktopRoomCaptureSettingsLabel } from './desktop-room-capture-settings';
 
 type DesktopRoomCameraQualityControlProps = {
   mode: CameraCaptureQualityMode;
   profile: CameraCaptureQualityProfile;
   activeProfile: CameraCaptureQualityProfile | null;
+  track: MediaStreamTrack | null;
   usingAccountDefault: boolean;
   disabled: boolean;
   onSelect: (mode: CameraCaptureQualityMode) => void;
@@ -18,6 +20,7 @@ export function DesktopRoomCameraQualityControl({
   mode,
   profile,
   activeProfile,
+  track,
   usingAccountDefault,
   disabled,
   onSelect,
@@ -43,6 +46,9 @@ export function DesktopRoomCameraQualityControl({
           : `The next camera capture targets ${profile.label}. The device may choose different dimensions.`}
         {usingAccountDefault ? ' This follows your account media-quality default.' : ' This choice overrides your account default for this room.'}
         {' '}Automatic uses an approximate WebView download estimate as a rough upload proxy. Your device may capture below the requested size.
+      </p>
+      <p className="field-hint" role="status">
+        {desktopRoomCaptureSettingsLabel(track, 'Actual camera settings appear here after you turn the camera on.')}
       </p>
     </div>
   );

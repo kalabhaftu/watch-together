@@ -4,11 +4,13 @@ import {
   type ScreenShareQualityMode,
   type ScreenShareQualityProfile,
 } from '../../../packages/contracts/screen-share-quality';
+import { desktopRoomCaptureSettingsLabel } from './desktop-room-capture-settings';
 
 type DesktopRoomScreenShareQualityControlProps = {
   mode: ScreenShareQualityMode;
   profile: ScreenShareQualityProfile;
   captureProfile: ScreenShareQualityProfile | null;
+  track: MediaStreamTrack | null;
   usingAccountDefault: boolean;
   disabled: boolean;
   onSelect: (mode: ScreenShareQualityMode) => void;
@@ -18,6 +20,7 @@ export function DesktopRoomScreenShareQualityControl({
   mode,
   profile,
   captureProfile,
+  track,
   usingAccountDefault,
   disabled,
   onSelect,
@@ -45,6 +48,9 @@ export function DesktopRoomScreenShareQualityControl({
         {usingAccountDefault ? ' This follows your account media-quality default.' : ' This choice overrides your account default for this room.'}
         {` Encoder caps: ${Math.round(currentProfile.maxBitrate / 1000)} Kbps and ${currentProfile.maxFrameRate} fps.`}
         {' '}Automatic uses an approximate WebView download estimate as a rough upload proxy; actual capture and network use may differ.
+      </p>
+      <p className="field-hint" role="status">
+        {desktopRoomCaptureSettingsLabel(track, 'Actual display settings appear here after you choose a screen.')}
       </p>
     </div>
   );
