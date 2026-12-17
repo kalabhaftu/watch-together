@@ -14,6 +14,7 @@ mod password_recovery;
 mod personal_watchlist;
 mod playback;
 mod playback_response;
+mod playback_stream;
 mod profile_photos;
 mod queue;
 mod queue_response;
@@ -148,6 +149,8 @@ pub fn run() {
             media_uploads::desktop_upload_media_file,
             playback::desktop_get_playback,
             playback::desktop_control_playback,
+            playback_stream::desktop_playback_stream_token,
+            playback_stream::desktop_stop_playback_stream,
             queue::desktop_get_queue,
             queue::desktop_add_queue_item,
             queue::desktop_remove_queue_item,

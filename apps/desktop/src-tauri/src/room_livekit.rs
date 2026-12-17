@@ -77,7 +77,7 @@ fn validate_session(value: &Value, room_id: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
-fn valid_server_url(value: &str) -> bool {
+pub(crate) fn valid_server_url(value: &str) -> bool {
     if value.is_empty() || value.len() > MAX_SERVER_URL_LENGTH {
         return false;
     }
@@ -109,7 +109,7 @@ fn is_loopback_host(host: &str) -> bool {
             .is_ok_and(|address| address.is_loopback())
 }
 
-fn valid_jwt_shape(value: &str) -> bool {
+pub(crate) fn valid_jwt_shape(value: &str) -> bool {
     let mut segments = value.split('.');
     let valid_segment = |segment: &str| {
         !segment.is_empty()

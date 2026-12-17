@@ -1,7 +1,7 @@
 # ADR 0067: Host streaming for local room files
 
 Date: 2026-12-17
-Status: accepted; Web/API source implemented, runtime verification pending.
+Status: accepted; Web/API/Tauri source implemented, runtime verification pending.
 
 ## Context
 
@@ -19,6 +19,6 @@ The OSS reference supports explicit host streaming by capturing its local video 
 
 ## Consequences
 
-The Web implementation captures the existing matched video element after an explicit owner action and publishes its available video/audio tracks to a dedicated LiveKit room for a UUID session generation. The API issues a 60-second publisher token only to the current room owner and subscriber tokens only to current members who present the active playback fingerprint and session ID. The synchronized playback snapshot carries the current nullable `streamSessionId`; source changes, ownership transfer, queue advancement/removal, membership removal, and explicit stop revoke the active joined publisher and clear the session. Guests can explicitly choose the stream or a matching local copy. Migration 0050 adds the session ID constraint and is generated but unapplied.
+The Web and Tauri implementations capture the existing matched video element after an explicit owner action and publish its available video/audio tracks to a dedicated LiveKit room for a UUID session generation. The API issues a 60-second publisher token only to the current room owner and subscriber tokens only to current members who present the active playback fingerprint and session ID. The synchronized playback snapshot carries the current nullable `streamSessionId`; source changes, ownership transfer, queue advancement/removal, membership removal, and explicit stop revoke the active joined publisher and clear the session. Guests can explicitly choose the stream or a matching local copy. Migration 0050 adds the session ID constraint and is generated but unapplied. Tauri's Rust transport compiles offline; its React/LiveKit UI has syntax-only verification because desktop dependencies are not installed.
 
-LiveKit JWTs are stateless. A publisher/subscriber token that has not joined may remain usable in its isolated old room until its 60-second expiry if provider revocation finds no participant. Stale session IDs cannot obtain new tokens or stop a newer stream. Browser capture support, audio behavior, provider authorization/revocation, database races, bandwidth, and runtime lifecycle remain unverified. No transcoding, implicit upload, or OS display capture is implemented; conversion remains a separate future opt-in phase.
+LiveKit JWTs are stateless. A publisher/subscriber token that has not joined may remain usable in its isolated old room until its 60-second expiry if provider revocation finds no participant. Stale session IDs cannot obtain new tokens or stop a newer stream. Browser/WebView capture support, audio behavior, provider authorization/revocation, database races, bandwidth, and runtime lifecycle remain unverified. No transcoding, implicit upload, or OS display capture is implemented; conversion remains a separate future opt-in phase.

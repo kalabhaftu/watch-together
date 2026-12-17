@@ -13,6 +13,8 @@ import { useDesktopHlsMediaSource } from './useDesktopHlsMediaSource';
 import { DesktopHlsQualityControl } from './DesktopHlsQualityControl';
 import { DesktopHlsAudioTrackControl } from './DesktopHlsAudioTrackControl';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
+import { useDesktopPlaybackStream } from './useDesktopPlaybackStream';
+import { DesktopPlaybackStreamControls } from './DesktopPlaybackStreamControls';
 
 export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: string; role: string; playbackSettings: DesktopPlaybackSettingsState }) {
   const room = useDesktopPlaybackController({ roomId, role });
@@ -29,6 +31,19 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
   });
+  const streamFingerprint = room.playback?.source.kind === 'local-file'
+    ? room.playback.source.fingerprint.digestHex
+    : null;
+  const stream = useDesktopPlaybackStream({
+    roomId,
+    sourceFingerprint: streamFingerprint,
+    streamSessionId: room.playback?.streamSessionId ?? null,
+    isOwner: room.isOwner,
+    localSourceLoaded: media.localPlayerReady,
+    videoRef: media.videoRef,
+  });
+  const isWatchingHostStream = !room.isOwner &&
+    (stream.phase === 'connected' || stream.phase === 'reconnecting');
   const hls = useDesktopHlsMediaSource({
     sourceUrl: media.mediaUrl,
     enabled: media.localPlayerReady,
@@ -57,14 +72,14 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
         <div>
           <p className="eyebrow">Shared playback</p>
           <h2 id="desktop-playback-title">Watch together</h2>
-          <p>Shared controls update this room. Each device loads media from its own URL or matching local video file.</p>
+          <p>Shared controls update this room. Each device can load media locally, or guests can watch an owner’s host stream.</p>
         </div>
         <div className={`desktop-playback-status is-${room.syncState}`} role="status" aria-live="polite">
           <span aria-hidden="true" />{room.syncState === 'loading' ? 'Connecting' : room.syncState === 'connected' ? 'Connected' : 'Reconnecting'}
         </div>
       </header>
 
-      <DesktopPlaybackPlayer
+      {!isWatchingHostStream ? <DesktopPlaybackPlayer
         roomId={roomId}
         playback={room.playback}
         isOwner={room.isOwner}
@@ -93,7 +108,17 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
         onSeekDraftChange={room.setSeekDraft}
         onCommitSeek={() => void actions.commitSeek()}
         subtitles={subtitles}
-      />
+      /> : null}
+
+      {room.playback?.source.kind === 'local-file' ? (
+        <DesktopPlaybackStreamControls
+          isOwner={room.isOwner}
+          streamAvailable={Boolean(room.playback.streamSessionId)}
+          localSourceLoaded={media.localPlayerReady}
+          stream={stream}
+          onUseLocalCopy={() => void stream.stop()}
+        />
+      ) : null}
 
       {hls.isHlsMediaSource && media.localPlayerReady ? (
         <div className="desktop-hls-controls" role="group" aria-label="Local HLS playback options">
