@@ -36,7 +36,7 @@ function captureErrorMessage(cause: unknown, kind: 'camera' | 'screen'): string 
     : 'Camera capture could not start. Check camera permissions and try again.';
 }
 
-export async function captureDesktopRoomCamera(): Promise<MediaStreamTrack> {
+export async function captureDesktopRoomCamera(deviceId = 'default'): Promise<MediaStreamTrack> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Camera capture is unavailable in this desktop session.');
   }
@@ -46,6 +46,7 @@ export async function captureDesktopRoomCamera(): Promise<MediaStreamTrack> {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
+        ...(deviceId === 'default' ? {} : { deviceId: { exact: deviceId } }),
         width: { ideal: 1280 },
         height: { ideal: 720 },
         frameRate: { ideal: 24, max: 30 },
@@ -63,6 +64,9 @@ export async function captureDesktopRoomCamera(): Promise<MediaStreamTrack> {
   } catch (cause) {
     if (stream) stopStreamTracks(stream);
     if (cause instanceof Error && cause.message === 'The camera did not provide a live video track.') throw cause;
+    if (deviceId !== 'default' && cause instanceof DOMException && cause.name === 'NotFoundError') {
+      throw new Error('The selected camera is unavailable. Choose another camera and try again.');
+    }
     throw new Error(captureErrorMessage(cause, 'camera'));
   }
 }

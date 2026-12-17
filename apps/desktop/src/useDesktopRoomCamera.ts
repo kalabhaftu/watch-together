@@ -42,7 +42,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
     setError('');
   }, [releaseSession]);
 
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (deviceId = 'default') => {
     const roomAtStart = roomRef.current;
     if (!enabledRef.current || !roomAtStart || roomAtStart.state !== 'connected' || sessionRef.current || startingRef.current) return;
     const operation = ++operationRef.current;
@@ -52,7 +52,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
     let captureTrack: MediaStreamTrack | null = null;
 
     try {
-      captureTrack = await captureDesktopRoomCamera();
+      captureTrack = await captureDesktopRoomCamera(deviceId);
       if (operation !== operationRef.current || roomRef.current !== roomAtStart || !enabledRef.current || roomAtStart.state !== 'connected') {
         stopDesktopRoomCapture([captureTrack]);
         return;

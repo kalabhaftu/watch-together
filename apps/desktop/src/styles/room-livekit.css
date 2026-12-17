@@ -14,6 +14,8 @@
 .desktop-room-share-audio-option { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--watch-color-text-primary); font-size: 9px; }
 .desktop-room-share-audio-option input { accent-color: var(--watch-color-focus); }
 .desktop-room-media-active { margin: 0; color: var(--watch-color-success); font-size: 9px; line-height: 1.5; }
+.desktop-room-camera-device { display: grid; width: min(100%, 320px); gap: 5px; color: var(--watch-color-text-primary); font-size: 9px; }
+.desktop-room-camera-device select { min-width: 0; min-height: 30px; padding: 5px 8px; border: 1px solid var(--watch-color-border); border-radius: 6px; background: var(--watch-color-surface); color: inherit; font: inherit; }
 .desktop-room-video-grid { display: grid; min-width: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; }
 .desktop-room-video { display: grid; min-width: 0; gap: 5px; margin: 0; }
 .desktop-room-video-frame { display: block; width: 100%; max-height: 280px; aspect-ratio: 16 / 9; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #090a0d; object-fit: contain; }

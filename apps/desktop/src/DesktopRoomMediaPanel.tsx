@@ -1,6 +1,9 @@
+import { useEffect } from 'react';
 import type { Room } from 'livekit-client';
 import { DesktopRoomVideo } from './DesktopRoomVideo';
 import { useDesktopRoomCamera } from './useDesktopRoomCamera';
+import { DesktopRoomCameraDeviceControl } from './DesktopRoomCameraDeviceControl';
+import { useDesktopRoomCameraDevices } from './useDesktopRoomCameraDevices';
 import { useDesktopRoomRemoteVideos } from './useDesktopRoomRemoteVideos';
 import { useDesktopRoomScreenShare } from './useDesktopRoomScreenShare';
 
@@ -12,8 +15,13 @@ type DesktopRoomMediaPanelProps = {
 
 export function DesktopRoomMediaPanel({ room, enabled, canStartCapture }: DesktopRoomMediaPanelProps) {
   const camera = useDesktopRoomCamera(room, enabled);
+  const cameraDevices = useDesktopRoomCameraDevices(room, enabled);
   const screen = useDesktopRoomScreenShare(room, enabled);
   const remoteVideos = useDesktopRoomRemoteVideos(room, enabled);
+
+  useEffect(() => {
+    if (camera.track) void cameraDevices.refreshDevices();
+  }, [camera.track, cameraDevices.refreshDevices]);
 
   return (
     <section
@@ -30,7 +38,7 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture }: Deskto
           <button
             className="secondary-button"
             type="button"
-            onClick={() => void camera.startCamera()}
+            onClick={() => void camera.startCamera(cameraDevices.selectedDeviceId)}
             disabled={!canStartCapture || camera.starting}
           >
             {camera.starting ? 'Starting camera…' : 'Turn camera on'}
@@ -62,6 +70,14 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture }: Deskto
           </button>
         )}
       </div>
+
+      <DesktopRoomCameraDeviceControl
+        devices={cameraDevices.devices}
+        selectedDeviceId={cameraDevices.selectedDeviceId}
+        error={cameraDevices.error}
+        disabled={!canStartCapture || camera.starting || Boolean(camera.track)}
+        onSelect={cameraDevices.selectDevice}
+      />
 
       {!screen.videoTrack && !screen.previewTrack ? (
         <label className="desktop-room-share-audio-option">
