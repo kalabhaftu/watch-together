@@ -17,6 +17,10 @@
 .chat-compose textarea { width: 100%; min-height: 66px; padding: 10px 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: var(--watch-color-text-primary); font: inherit; font-size: 12px; line-height: 1.5; resize: vertical; }
 @media (pointer: coarse) {
   .chat-compose textarea { font-size: 16px; }
+  .chat-older-button,
+  .chat-compose-footer .button-primary,
+  .chat-new-messages,
+  .room-leave-button { min-height: 44px; }
 }
 .chat-compose textarea:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
 .chat-compose textarea:disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }
@@ -36,9 +40,11 @@
 .visually-hidden { position: absolute; overflow: hidden; width: 1px; height: 1px; padding: 0; border: 0; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .room-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .room-leave-button { min-height: 42px; padding: 0 13px; border: 1px solid var(--watch-color-error); border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-error); cursor: pointer; font: inherit; font-size: 11px; }
-.room-leave-button:hover:not(:disabled) { background: color-mix(in srgb, var(--watch-color-error) 12%, transparent); }
 .room-leave-button:disabled { cursor: wait; opacity: var(--watch-state-disabled-opacity); }
 
 .text-action { border: 0; background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font: inherit; font-size: 10px; }
-.text-action:hover { color: var(--watch-color-text-primary); }
+@media (hover: hover) and (pointer: fine) {
+  .room-leave-button:hover:not(:disabled) { background: color-mix(in srgb, var(--watch-color-error) 12%, transparent); }
+  .text-action:hover { color: var(--watch-color-text-primary); }
+}
 .friend-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 600; }

@@ -6,7 +6,7 @@ Last updated: 2026-12-17. Canonical project status.
 
 **Web message UX and virtualization:** The sign-in page now links to the existing room and invitation flows, and the rooms dashboard no longer exposes internal implementation-status copy. Room and direct-message virtualized histories use stable message-key selectors so unrelated typing and reaction updates do not rebuild the loaded key-index map. Web typecheck and production build passed; no tests or browser performance measurements were run.
 
-**Mobile chat touch polish:** Room-chat composer and attachment file inputs now use 16px text on coarse-pointer devices to avoid focus zoom, and attachment removal hover styling only applies to hover-capable fine pointers. The Web production build passed. No tests or real-device checks were run; input zoom and touch rendering remain unverified on iOS/Android browsers.
+**Mobile chat touch polish:** Room-chat composer and attachment file inputs now use 16px text on coarse-pointer devices; send, paging, new-message, room-leave, and attachment-remove controls get 44px touch targets; chat hover feedback is limited to hover-capable fine pointers. The Web production build passed. No tests or real-device checks were run; input zoom and touch rendering remain unverified on iOS/Android browsers.
 
 **Safari fullscreen compatibility:** Room cinema mode now prefers standard or WebKit-prefixed fullscreen on the player wrapper and listens to both document event paths. It falls back to native video fullscreen only when wrapper fullscreen is unavailable. The Web production build passed. No tests or device checks were run; Safari/iPhone event delivery, streamed video fallback, caption presentation, and native controls remain unverified.
 
