@@ -9,13 +9,20 @@ import { createDirectMessageNotification } from '../notifications/notification-w
 import { DirectMessageConversationAccessService, type DirectMessageTransaction } from './direct-message-conversation-access.service.js';
 import { DirectMessageEventsHub } from './direct-message-events-hub.js';
 import { attachDirectMessageReplyPreviews } from './direct-message-reply-previews.js';
+import {
+  attachPendingMessageAttachments,
+  readMessageAttachmentIds,
+} from '../message-attachments/message-attachment-message-links.js';
 import { validateDirectMessageContent } from './direct-message-validation.js';
 
 const DIRECT_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
 const MAX_SEQUENCE = Number.MAX_SAFE_INTEGER;
 const DIRECT_MESSAGE_CLIENT_ID_UNIQUE = 'direct_messages_sender_client_message_unique';
 
-type DirectMessageSendInput = Pick<DirectMessageCreateRequest, 'content' | 'clientMessageId' | 'replyToMessageId'>;
+type DirectMessageSendInput = Pick<
+  DirectMessageCreateRequest,
+  'content' | 'clientMessageId' | 'replyToMessageId' | 'attachmentIds'
+>;
 
 @Injectable()
 export class DirectMessageSendService {
@@ -27,7 +34,9 @@ export class DirectMessageSendService {
   ) {}
 
   async postMessage(conversationId: string, userId: string, input: DirectMessageSendInput) {
-    validateDirectMessageContent(input.content);
+    if (input.content !== '' || (input.attachmentIds?.length ?? 0) === 0) {
+      validateDirectMessageContent(input.content);
+    }
     this.rateLimiter.consume(
       'direct-message-post',
       userId,
@@ -81,6 +90,7 @@ export class DirectMessageSendService {
             senderId: userId,
             sequence: allocation.sequence,
             content: input.content,
+            attachmentCount: input.attachmentIds?.length ?? 0,
             clientMessageId: input.clientMessageId ?? null,
             replyToMessageId: input.replyToMessageId ?? null,
             createdAt: allocation.createdAt,
@@ -96,6 +106,13 @@ export class DirectMessageSendService {
             replyToMessageId: directMessages.replyToMessageId,
           });
         if (!row) throw new Error('Direct message insert did not return a row.');
+
+        await attachPendingMessageAttachments(tx, {
+          attachmentIds: input.attachmentIds ?? [],
+          ownerId: userId,
+          messageId: row.id,
+          scope: { conversationId },
+        });
 
         const [sender] = await tx
           .select({ userId: profiles.userId, username: profiles.username, displayName: profiles.displayName })
@@ -166,7 +183,14 @@ export class DirectMessageSendService {
       ))
       .limit(1);
     if (!existing) return null;
-    if (existing.content !== input.content || existing.replyToMessageId !== (input.replyToMessageId ?? null)) {
+    const existingAttachmentIds = await readMessageAttachmentIds(tx, { conversationId }, existing.id);
+    const requestedAttachmentIds = input.attachmentIds ?? [];
+    if (
+      existing.content !== input.content ||
+      existing.replyToMessageId !== (input.replyToMessageId ?? null) ||
+      existingAttachmentIds.length !== requestedAttachmentIds.length ||
+      existingAttachmentIds.some((id, index) => id !== requestedAttachmentIds[index])
+    ) {
       throw new ConflictException({
         code: 'DIRECT_MESSAGE_IDEMPOTENCY_CONFLICT',
         message: 'This message identifier was already used with a different message payload.',

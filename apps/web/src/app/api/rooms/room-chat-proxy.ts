@@ -55,7 +55,7 @@ export function parseChatPagination(query: URLSearchParams): ProxyValidationResu
 export function parseChatSendBody(value: Record<string, unknown>): ProxyValidationResult<RoomMessageCreateRequest> {
   const request = readRoomMessageCreateRequest(value);
   if (!request) {
-    return { ok: false, message: 'Message must contain 1 to 2,000 characters.' };
+    return { ok: false, message: 'Message must contain text or include at least one valid attachment.' };
   }
   return { ok: true, value: request };
 }

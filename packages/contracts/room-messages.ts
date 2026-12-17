@@ -1,3 +1,9 @@
+import {
+  readMessageAttachmentIds,
+  readMessageAttachments,
+  type MessageAttachment,
+} from './message-attachments';
+
 export const MAX_ROOM_MESSAGE_LENGTH = 2_000;
 export const MAX_ROOM_MESSAGE_REPLY_EXCERPT = 160;
 
@@ -6,6 +12,7 @@ export type RoomMessageCreateRequest = {
   clientMessageId?: string;
   expectedAccountId?: string;
   replyToMessageId?: string;
+  attachmentIds?: string[];
 };
 
 export type RoomMessageEditRequest = {
@@ -23,6 +30,7 @@ export type RoomMessage = {
   editedAt: string | null;
   deletedAt: string | null;
   replyTo: RoomMessageReplyPreview | null;
+  attachments: MessageAttachment[];
 };
 
 export type RoomMessageReplyPreview = {
@@ -111,9 +119,10 @@ export function readRoomMessageMutationEvent(value: unknown): RoomMessageMutatio
 
 export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMessage | null {
   if (!isRecord(value) || !hasExactKeys(value, [
-    'id', 'roomId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt', 'replyTo',
+    'id', 'roomId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt', 'replyTo', 'attachments',
   ]) || !isRecord(value.sender) || !hasExactKeys(value.sender, ['userId', 'username', 'displayName'])) return null;
   const sender = value.sender;
+  const attachments = readMessageAttachments(value.attachments);
   if (
     !isRoomMessageClientId(value.id) || !isRoomMessageClientId(value.roomId) ||
     (expectedRoomId !== undefined && value.roomId.toLowerCase() !== expectedRoomId.toLowerCase()) ||
@@ -122,9 +131,10 @@ export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMe
     typeof sender.username !== 'string' || !USERNAME_PATTERN.test(sender.username) ||
     typeof sender.displayName !== 'string' || sender.displayName.trim().length < 1 ||
     Array.from(sender.displayName).length > 50 ||
-    typeof value.content !== 'string' ||
-    (value.content.length === 0 ? value.deletedAt === null : !isMessageContent(value.content)) ||
-    (value.content.length > 0 && value.deletedAt !== null) ||
+    typeof value.content !== 'string' || !attachments ||
+    (value.deletedAt === null
+      ? (!isMessageContent(value.content) && !(value.content === '' && attachments.length > 0))
+      : (value.content !== '' || attachments.length > 0)) ||
     !isDateTime(value.createdAt) ||
     (value.editedAt !== null && !isDateTime(value.editedAt)) ||
     (value.deletedAt !== null && !isDateTime(value.deletedAt))
@@ -145,6 +155,7 @@ export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMe
     editedAt: value.editedAt as string | null,
     deletedAt: value.deletedAt as string | null,
     replyTo,
+    attachments,
   };
 }
 
@@ -189,10 +200,11 @@ export function isRoomMessageClientId(value: unknown): value is string {
 
 export function readRoomMessageCreateRequest(value: unknown): RoomMessageCreateRequest | null {
   if (!isRecord(value) || !Object.hasOwn(value, 'content')) return null;
-  if (Object.keys(value).some((key) => key !== 'content' && key !== 'clientMessageId' && key !== 'expectedAccountId' && key !== 'replyToMessageId')) return null;
+  if (Object.keys(value).some((key) => !['content', 'clientMessageId', 'expectedAccountId', 'replyToMessageId', 'attachmentIds'].includes(key))) return null;
 
   const content = value.content;
-  if (!isMessageContent(content)) return null;
+  const attachmentIds = value.attachmentIds === undefined ? undefined : readMessageAttachmentIds(value.attachmentIds);
+  if (attachmentIds === null || (!isMessageContent(content) && !(content === '' && (attachmentIds?.length ?? 0) > 0))) return null;
 
   const clientMessageId = value.clientMessageId;
   const expectedAccountId = readExpectedAccountId(value.expectedAccountId);
@@ -205,6 +217,7 @@ export function readRoomMessageCreateRequest(value: unknown): RoomMessageCreateR
     ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
     ...(expectedAccountId !== undefined ? { expectedAccountId } : {}),
     ...(typeof replyToMessageId === 'string' ? { replyToMessageId: replyToMessageId.toLowerCase() } : {}),
+    ...(attachmentIds !== undefined ? { attachmentIds } : {}),
   };
 }
 

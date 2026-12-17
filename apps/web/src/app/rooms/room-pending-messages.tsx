@@ -27,7 +27,14 @@ export function RoomPendingMessages({
         {items.map((item) => (
           <li key={item.clientMessageId}>
             {item.replyToMessageId ? <p className="field-hint">Reply queued</p> : null}
-            <p>{item.content}</p>
+            {item.content ? <p>{item.content}</p> : null}
+            {item.attachments.length > 0 ? (
+              <ul aria-label="Attached files">
+                {item.attachments.map((attachment) => (
+                  <li key={attachment.id}>{attachment.fileName} · {formatFileSize(attachment.sizeBytes)}</li>
+                ))}
+              </ul>
+            ) : null}
             <div className="chat-pending-status" role="status">
               {sendingIds.has(item.clientMessageId)
                 ? 'Sending…'
@@ -52,4 +59,10 @@ export function RoomPendingMessages({
       </ol>
     </section>
   );
+}
+
+function formatFileSize(sizeBytes: number): string {
+  return sizeBytes < 1_024
+    ? `${sizeBytes} B`
+    : `${(sizeBytes / 1_024).toFixed(sizeBytes < 10_240 ? 1 : 0)} KB`;
 }

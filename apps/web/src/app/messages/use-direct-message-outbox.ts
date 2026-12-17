@@ -7,6 +7,8 @@ import {
   readCreatedMessage,
   type DirectMessage,
 } from '../../../../../packages/contracts/direct-messages';
+import type { MessageAttachment } from '../../../../../packages/contracts/message-attachments';
+import { discardMessageAttachment } from '../message-attachments/message-attachment-client';
 import { DirectMessagesError, directMessagesRequest } from './messages-client';
 import {
   enqueueDirectMessage,
@@ -143,6 +145,7 @@ export function useDirectMessageOutbox({
               clientMessageId: item.clientMessageId,
               expectedAccountId: item.accountId,
               ...(item.replyToMessageId ? { replyToMessageId: item.replyToMessageId } : {}),
+              ...(item.attachments.length > 0 ? { attachmentIds: item.attachments.map((attachment) => attachment.id) } : {}),
             },
           );
           const created = readCreatedMessage(payload, conversationId);
@@ -225,7 +228,11 @@ export function useDirectMessageOutbox({
     };
   }, [disabled, flush, loadItems, verifyAccount]);
 
-  const enqueue = useCallback(async (content: string, replyToMessageId?: string) => {
+  const enqueue = useCallback(async (
+    content: string,
+    replyToMessageId?: string,
+    attachments: readonly MessageAttachment[] = [],
+  ) => {
     if (disabled) throw new Error('This conversation is read-only.');
     if (!conversationId) throw new Error('Choose a conversation before sending a message.');
     let accountId = accountIdRef.current;
@@ -236,6 +243,7 @@ export function useDirectMessageOutbox({
       conversationId,
       clientMessageId: crypto.randomUUID(),
       content,
+      attachments,
       replyToMessageId: replyToMessageId?.toLowerCase() ?? null,
       createdAt: new Date().toISOString(),
     });
@@ -265,6 +273,7 @@ export function useDirectMessageOutbox({
     try {
       await removeDirectMessageOutboxItem(clientMessageId);
       setItems((current) => current.filter((candidate) => candidate.clientMessageId !== clientMessageId));
+      void Promise.allSettled(item.attachments.map((attachment) => discardMessageAttachment(attachment.id)));
     } catch {
       setMessage('This queued message could not be removed from browser storage.');
     }

@@ -1,5 +1,6 @@
 use reqwest::Method;
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use tauri::State;
 
 use crate::validation::{validate_message_content, validate_message_cursor, validate_room_id};
@@ -138,8 +139,11 @@ pub(crate) fn validate_message_page(value: Value, room_id: &str) -> Result<Value
 pub(crate) fn validate_room_message(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
     let message = value
         .as_object()
-        .filter(|message| message.len() == 9)
+        .filter(|message| matches!(message.len(), 9 | 10))
         .ok_or_else(ApiError::response)?;
+    if (message.len() == 10) != message.contains_key("attachments") {
+        return Err(ApiError::response());
+    }
     let id = message
         .get("id")
         .and_then(Value::as_str)
@@ -165,10 +169,21 @@ pub(crate) fn validate_room_message(value: &Value, expected_room_id: &str) -> Re
         .get("content")
         .and_then(Value::as_str)
         .ok_or_else(ApiError::response)?;
+    let attachments = message
+        .get("attachments")
+        .map(validate_message_attachments)
+        .transpose()?
+        .unwrap_or(0);
     let deleted_at = message.get("deletedAt").ok_or_else(ApiError::response)?;
     if deleted_at.is_null() {
-        validate_message_content(content).map_err(|_| ApiError::response())?;
-    } else if !content.is_empty() {
+        if content.is_empty() {
+            if attachments == 0 {
+                return Err(ApiError::response());
+            }
+        } else {
+            validate_message_content(content).map_err(|_| ApiError::response())?;
+        }
+    } else if !content.is_empty() || attachments != 0 {
         return Err(ApiError::response());
     }
 
@@ -217,6 +232,62 @@ pub(crate) fn validate_room_message(value: &Value, expected_room_id: &str) -> Re
         return Err(ApiError::response());
     }
     Ok(())
+}
+
+pub(crate) fn validate_message_attachments(value: &Value) -> Result<usize, ApiError> {
+    let attachments = value
+        .as_array()
+        .filter(|attachments| attachments.len() <= 5)
+        .ok_or_else(ApiError::response)?;
+    let mut ids = HashSet::with_capacity(attachments.len());
+    for attachment in attachments {
+        let attachment = attachment
+            .as_object()
+            .filter(|attachment| attachment.len() == 4)
+            .ok_or_else(ApiError::response)?;
+        let id = attachment
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or_else(ApiError::response)?;
+        validate_message_uuid(id).map_err(|_| ApiError::response())?;
+        if !ids.insert(id.to_ascii_lowercase()) {
+            return Err(ApiError::response());
+        }
+
+        let file_name = attachment
+            .get("fileName")
+            .and_then(Value::as_str)
+            .ok_or_else(ApiError::response)?;
+        if file_name.is_empty()
+            || file_name.chars().count() > 255
+            || file_name.trim().is_empty()
+            || matches!(file_name, "." | "..")
+            || file_name
+                .chars()
+                .any(|character| character.is_control() || matches!(character, '/' | '\\'))
+        {
+            return Err(ApiError::response());
+        }
+
+        let media_type = attachment
+            .get("mediaType")
+            .and_then(Value::as_str)
+            .ok_or_else(ApiError::response)?;
+        if !matches!(
+            media_type,
+            "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "application/octet-stream"
+        ) {
+            return Err(ApiError::response());
+        }
+        if !attachment
+            .get("sizeBytes")
+            .and_then(Value::as_u64)
+            .is_some_and(|size| (1..=4_194_304).contains(&size))
+        {
+            return Err(ApiError::response());
+        }
+    }
+    Ok(ids.len())
 }
 
 fn validate_message_reply_preview(value: &Value) -> Result<(), ApiError> {

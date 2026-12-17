@@ -4,6 +4,7 @@ import { profiles, roomMessages } from '../database/schema.js';
 import type { RoomMessageReplyPreview } from '../../../../packages/contracts/room-messages.js';
 import type { RoomMessageView, StoredRoomMessageView } from './room-message-types.js';
 import { roomMessageVisibleToUser } from './room-message-visibility.js';
+import { listMessageAttachments } from '../message-attachments/message-attachment-message-links.js';
 
 type RoomMessageTransaction = Parameters<Parameters<ApplicationDatabase['transaction']>[0]>[0];
 const REPLY_EXCERPT_CODE_POINTS = 160;
@@ -52,8 +53,15 @@ export async function attachRoomMessageReplyPreviews(
     }
   }
 
+  const attachmentLists = await listMessageAttachments(
+    tx,
+    { roomId },
+    rows.filter((row) => row.deletedAt === null).map((row) => row.id),
+  );
+
   return rows.map(({ replyToMessageId, ...message }) => ({
     ...message,
     replyTo: replyToMessageId ? previews.get(replyToMessageId) ?? null : null,
+    attachments: message.deletedAt === null ? attachmentLists.get(message.id) ?? [] : [],
   }));
 }

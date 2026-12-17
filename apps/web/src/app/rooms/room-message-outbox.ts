@@ -1,4 +1,5 @@
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../packages/contracts/room-messages';
+import { readMessageAttachments, type MessageAttachment } from '../../../../../packages/contracts/message-attachments';
 
 export type RoomMessageOutboxState = 'queued' | 'failed';
 
@@ -8,6 +9,7 @@ export type RoomMessageOutboxItem = {
   clientMessageId: string;
   content: string;
   replyToMessageId: string | null;
+  attachments: MessageAttachment[];
   createdAt: string;
   attemptCount: number;
   nextAttemptAt: number;
@@ -33,12 +35,15 @@ function readStoredItem(value: unknown): StoredRoomMessageOutboxItem | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const item = value as Partial<StoredRoomMessageOutboxItem>;
   const replyToMessageId = item.replyToMessageId === undefined ? null : item.replyToMessageId;
+  const attachments = item.attachments === undefined ? [] : readMessageAttachments(item.attachments);
   if (
     !validUuid(item.accountId) || !validUuid(item.roomId) || !validUuid(item.clientMessageId) ||
-    typeof item.content !== 'string' || !item.content.trim() || item.content.includes('\u0000') ||
+    typeof item.content !== 'string' || item.content.includes('\u0000') ||
+    (!item.content.trim() && (!attachments || attachments.length === 0)) ||
     Array.from(item.content).length > MAX_ROOM_MESSAGE_LENGTH ||
     new TextEncoder().encode(item.content).byteLength > MAX_ROOM_MESSAGE_LENGTH * 4 ||
     (replyToMessageId !== null && !validUuid(replyToMessageId)) ||
+    !attachments ||
     typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isSafeInteger(item.attemptCount) || (item.attemptCount as number) < 0 ||
     !Number.isSafeInteger(item.nextAttemptAt) ||
@@ -46,7 +51,7 @@ function readStoredItem(value: unknown): StoredRoomMessageOutboxItem | null {
     (item.lastError !== null && typeof item.lastError !== 'string') ||
     item.scopeKey !== `${item.accountId}:${item.roomId}`
   ) return null;
-  return { ...item, replyToMessageId } as StoredRoomMessageOutboxItem;
+  return { ...item, replyToMessageId, attachments } as StoredRoomMessageOutboxItem;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -115,12 +120,17 @@ export async function listRoomOutboxItems(accountId: string, roomId: string): Pr
     .map(publicItem).sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 }
 
-export async function enqueueRoomMessage(item: Omit<RoomMessageOutboxItem, 'attemptCount' | 'nextAttemptAt' | 'state' | 'lastError'>): Promise<RoomMessageOutboxItem> {
+export async function enqueueRoomMessage(
+  item: Omit<RoomMessageOutboxItem, 'attemptCount' | 'nextAttemptAt' | 'state' | 'lastError' | 'attachments'> & {
+    attachments?: MessageAttachment[];
+  },
+): Promise<RoomMessageOutboxItem> {
   const database = await openDatabase();
   const transaction = database.transaction(STORE_NAME, 'readwrite');
   const store = transaction.objectStore(STORE_NAME);
   const record: StoredRoomMessageOutboxItem = {
     ...item,
+    attachments: item.attachments ?? [],
     accountId: item.accountId.toLowerCase(),
     roomId: item.roomId.toLowerCase(),
     clientMessageId: item.clientMessageId.toLowerCase(),

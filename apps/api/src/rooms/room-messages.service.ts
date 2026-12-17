@@ -10,6 +10,10 @@ import { notifyRoomMentions } from './room-mentions.js';
 import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
 import { roomMessageVisibleToUser } from './room-message-visibility.js';
 import { validateRoomMessageContent } from './room-message-validation.js';
+import {
+  attachPendingMessageAttachments,
+  readMessageAttachmentIds,
+} from '../message-attachments/message-attachment-message-links.js';
 
 const ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE = 30;
 
@@ -29,8 +33,9 @@ export class RoomMessagesService {
     content: string,
     clientMessageId?: string,
     replyToMessageId?: string,
+    attachmentIds: readonly string[] = [],
   ): Promise<RoomMessageView> {
-    validateRoomMessageContent(content);
+    if (!(content === '' && attachmentIds.length > 0)) validateRoomMessageContent(content);
     this.rateLimiter.consume('room-message-post', userId, ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE, 60_000);
 
     const [precheckedMembership] = await this.database.db
@@ -86,7 +91,9 @@ export class RoomMessagesService {
             ))
             .limit(1);
           if (existing) {
-            if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null)) {
+            const existingAttachmentIds = await readMessageAttachmentIds(tx, { roomId }, existing.id);
+            if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null) ||
+              !sameOrderedIds(existingAttachmentIds, attachmentIds)) {
               throw new ConflictException({
                 code: 'ROOM_MESSAGE_IDEMPOTENCY_CONFLICT',
                 message: 'This client message ID was already used for a different message payload.',
@@ -135,6 +142,7 @@ export class RoomMessagesService {
             replyToMessageId: replyToMessageId ?? null,
             sequence: allocation.sequence,
             content,
+            attachmentCount: attachmentIds.length,
             createdAt,
           })
           .returning({
@@ -148,6 +156,13 @@ export class RoomMessagesService {
             replyToMessageId: roomMessages.replyToMessageId,
           });
         if (!row) throw new Error('Message creation did not return a message');
+
+        await attachPendingMessageAttachments(tx, {
+          attachmentIds,
+          ownerId: userId,
+          messageId: row.id,
+          scope: { roomId },
+        });
 
         const [sender] = await tx
           .select({ userId: profiles.userId, username: profiles.username, displayName: profiles.displayName })
@@ -209,7 +224,9 @@ export class RoomMessagesService {
           ))
           .limit(1);
         if (!existing) throw error;
-        if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null)) {
+        const existingAttachmentIds = await readMessageAttachmentIds(tx, { roomId }, existing.id);
+        if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null) ||
+          !sameOrderedIds(existingAttachmentIds, attachmentIds)) {
           throw new ConflictException({
             code: 'ROOM_MESSAGE_IDEMPOTENCY_CONFLICT',
             message: 'This client message ID was already used for a different message payload.',
@@ -224,4 +241,8 @@ export class RoomMessagesService {
     if (created) this.events.publishMessages(roomId, message.sequence);
     return message;
   }
+}
+
+function sameOrderedIds(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]?.toLowerCase());
 }

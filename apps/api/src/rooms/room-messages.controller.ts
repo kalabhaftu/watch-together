@@ -134,6 +134,7 @@ export class RoomMessagesController {
         input.content,
         input.clientMessageId,
         input.replyToMessageId,
+        input.attachmentIds,
       ),
     };
   }

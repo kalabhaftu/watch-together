@@ -15,6 +15,7 @@ import { DirectMessagePendingList } from './direct-message-pending-list';
 import { DirectMessageTypingIndicator } from './direct-message-typing-indicator';
 import type { useDirectMessageSearch } from './use-direct-message-search';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
+import type { DirectMessageDraftAttachment } from './use-direct-message-compose';
 
 export function DirectMessageThreadView({
   conversation,
@@ -24,6 +25,7 @@ export function DirectMessageThreadView({
   mutations,
   draft,
   replyTarget,
+  selectedAttachments,
   olderCursor,
   loading,
   loadingOlder,
@@ -41,6 +43,8 @@ export function DirectMessageThreadView({
   onBlock,
   onLoadOlder,
   onDraftChange,
+  onFilesSelected,
+  onRemoveAttachment,
   onDraftBlur,
   onStartReply,
   onCancelReply,
@@ -56,6 +60,7 @@ export function DirectMessageThreadView({
   mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
   replyTarget: DirectMessage | null;
+  selectedAttachments: readonly DirectMessageDraftAttachment[];
   olderCursor: string | null;
   loading: boolean;
   loadingOlder: boolean;
@@ -73,6 +78,8 @@ export function DirectMessageThreadView({
   onBlock(): void;
   onLoadOlder(): void;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onFilesSelected: ChangeEventHandler<HTMLInputElement>;
+  onRemoveAttachment(key: string): void;
   onDraftBlur(): void;
   onStartReply(message: DirectMessage): void;
   onCancelReply(): void;
@@ -135,7 +142,10 @@ export function DirectMessageThreadView({
         queueing={queueing}
         disabled={!canCompose || loading || conversation.peer.isDeleted}
         replyTarget={replyTarget}
+        selectedAttachments={selectedAttachments}
         onDraftChange={onDraftChange}
+        onFilesSelected={onFilesSelected}
+        onRemoveAttachment={onRemoveAttachment}
         onDraftBlur={onDraftBlur}
         onSubmit={onSubmit}
         onCancelReply={onCancelReply}

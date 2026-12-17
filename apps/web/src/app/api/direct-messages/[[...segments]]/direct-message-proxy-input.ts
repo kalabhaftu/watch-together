@@ -181,7 +181,7 @@ export function parseCreateBody(route: Extract<DirectMessageRoute, { kind: 'conv
   }
 
   const createRequest = readDirectMessageCreateRequest(value);
-  if (!createRequest) return { ok: false, message: 'Messages must be 1 to 2,000 characters.' };
+  if (!createRequest) return { ok: false, message: 'Messages must contain text or include at least one valid attachment.' };
   return { ok: true, body: JSON.stringify(createRequest) };
 }
 

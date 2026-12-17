@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { authRequest, AuthRequestError, readPublicUser } from '../auth-client';
 import { RoomRequestError, roomRequest } from '../room-request';
 import { readCreatedMessage, type ChatMessage } from './[id]/room-chat-contracts';
+import type { MessageAttachment } from '../../../../../packages/contracts/message-attachments';
+import { discardMessageAttachment } from '../message-attachments/message-attachment-client';
 import {
   enqueueRoomMessage,
   listRoomOutboxItems,
@@ -132,6 +134,7 @@ export function useRoomChatMessageOutbox({
               clientMessageId: item.clientMessageId,
               expectedAccountId: item.accountId,
               ...(item.replyToMessageId ? { replyToMessageId: item.replyToMessageId } : {}),
+              ...(item.attachments.length > 0 ? { attachmentIds: item.attachments.map((attachment) => attachment.id) } : {}),
             },
           );
           const created = readCreatedMessage(response, roomId);
@@ -208,7 +211,11 @@ export function useRoomChatMessageOutbox({
     };
   }, [flush]);
 
-  const enqueue = useCallback(async (content: string, replyToMessageId?: string) => {
+  const enqueue = useCallback(async (
+    content: string,
+    replyToMessageId?: string,
+    attachments: readonly MessageAttachment[] = [],
+  ) => {
     let accountId = accountIdRef.current;
     if (navigator.onLine || !accountId) accountId = await verifyAccount();
     if (!accountId) throw new Error('Reconnect once to verify your account before queuing messages.');
@@ -218,6 +225,7 @@ export function useRoomChatMessageOutbox({
       clientMessageId: crypto.randomUUID(),
       content,
       replyToMessageId: replyToMessageId?.toLowerCase() ?? null,
+      attachments: [...attachments],
       createdAt: new Date().toISOString(),
     });
     if (activeRef.current) setItems((current) => [...current, item].sort((left, right) => left.createdAt.localeCompare(right.createdAt)));
@@ -238,6 +246,7 @@ export function useRoomChatMessageOutbox({
     if (!item || sendingIds.has(clientMessageId) || accountIdRef.current !== item.accountId) return;
     await removeRoomOutboxItem(clientMessageId);
     setItems((current) => current.filter((candidate) => candidate.clientMessageId !== clientMessageId));
+    void Promise.allSettled(item.attachments.map((attachment) => discardMessageAttachment(attachment.id)));
   }, [items, sendingIds]);
 
   return {

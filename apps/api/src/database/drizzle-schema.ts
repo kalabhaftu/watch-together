@@ -19,6 +19,7 @@ import { mediaAssets, mediaUploadParts, mediaUploadSessions } from './media-libr
 import { mediaAssetMetadata, mediaAssetRenditions, mediaProcessingJobs } from './media-processing.schema.js';
 import { mediaAssetSubtitles } from './media-subtitles.schema.js';
 import { roomMediaShares } from './room-media.schema.js';
+import { messageAttachments } from './message-attachments.schema.js';
 
 export const schema = {
   users,
@@ -57,4 +58,5 @@ export const schema = {
   mediaUploadSessions,
   mediaUploadParts,
   roomMediaShares,
+  messageAttachments,
 };

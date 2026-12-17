@@ -124,6 +124,7 @@ export class DirectMessagesController {
         content: input.content,
         clientMessageId: input.clientMessageId,
         replyToMessageId: input.replyToMessageId,
+        attachmentIds: input.attachmentIds,
       },
     );
   }

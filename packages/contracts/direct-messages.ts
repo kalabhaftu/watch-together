@@ -1,3 +1,9 @@
+import {
+  readMessageAttachmentIds,
+  readMessageAttachments,
+  type MessageAttachment,
+} from './message-attachments';
+
 export type DirectMessagePeer = { id: string; username: string; displayName: string; isDeleted: boolean };
 
 export type DirectMessageSummary = {
@@ -12,6 +18,7 @@ export type DirectMessageSummary = {
     sequence: number;
     editedAt: string | null;
     deletedAt: string | null;
+    attachmentCount: number;
   };
 };
 
@@ -25,6 +32,7 @@ export type DirectMessage = {
   editedAt: string | null;
   deletedAt: string | null;
   replyTo: DirectMessageReplyPreview | null;
+  attachments: MessageAttachment[];
 };
 
 export type DirectMessageReplyPreview = {
@@ -46,6 +54,7 @@ export type DirectMessageCreateRequest = {
   clientMessageId?: string;
   expectedAccountId?: string;
   replyToMessageId?: string;
+  attachmentIds?: string[];
 };
 
 export type DirectMessageEditRequest = {
@@ -100,8 +109,9 @@ export function isValidDirectMessageContent(value: unknown): value is string {
 
 export function readDirectMessageCreateRequest(value: unknown): DirectMessageCreateRequest | null {
   if (!isRecord(value) || !Object.hasOwn(value, 'content')) return null;
-  if (Object.keys(value).some((key) => !['content', 'clientMessageId', 'expectedAccountId', 'replyToMessageId'].includes(key))) return null;
-  if (!isValidDirectMessageContent(value.content)) return null;
+  if (Object.keys(value).some((key) => !['content', 'clientMessageId', 'expectedAccountId', 'replyToMessageId', 'attachmentIds'].includes(key))) return null;
+  const attachmentIds = value.attachmentIds === undefined ? undefined : readMessageAttachmentIds(value.attachmentIds);
+  if (attachmentIds === null || (!isValidDirectMessageContent(value.content) && !(value.content === '' && (attachmentIds?.length ?? 0) > 0))) return null;
   const { clientMessageId, expectedAccountId, replyToMessageId } = value;
   if (
     (clientMessageId !== undefined && (typeof clientMessageId !== 'string' || !UUID_PATTERN.test(clientMessageId))) ||
@@ -113,6 +123,7 @@ export function readDirectMessageCreateRequest(value: unknown): DirectMessageCre
     ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
     ...(typeof expectedAccountId === 'string' ? { expectedAccountId: expectedAccountId.toLowerCase() } : {}),
     ...(typeof replyToMessageId === 'string' ? { replyToMessageId: replyToMessageId.toLowerCase() } : {}),
+    ...(attachmentIds !== undefined ? { attachmentIds } : {}),
   };
 }
 
@@ -187,18 +198,26 @@ function readPeer(value: unknown): DirectMessagePeer | null {
 
 function readLastMessage(value: unknown): DirectMessageSummary['lastMessage'] | undefined {
   if (value === null) return null;
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'senderId', 'content', 'createdAt', 'sequence', 'editedAt', 'deletedAt'])) return undefined;
+  if (!isRecord(value) || Object.keys(value).some((key) => ![
+    'id', 'senderId', 'content', 'createdAt', 'sequence', 'editedAt', 'deletedAt', 'attachmentCount',
+  ].includes(key))) return undefined;
+  if (!hasExactKeys(value, Object.hasOwn(value, 'attachmentCount')
+    ? ['id', 'senderId', 'content', 'createdAt', 'sequence', 'editedAt', 'deletedAt', 'attachmentCount']
+    : ['id', 'senderId', 'content', 'createdAt', 'sequence', 'editedAt', 'deletedAt'])) return undefined;
   const { id, senderId, content, createdAt, sequence, editedAt, deletedAt } = value;
+  const attachmentCount = value.attachmentCount ?? 0;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
     typeof senderId !== 'string' || !UUID_PATTERN.test(senderId) ||
     !validPreview(content) || !validDate(createdAt) ||
     typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
+    typeof attachmentCount !== 'number' || !Number.isSafeInteger(attachmentCount) ||
+    attachmentCount < 0 || attachmentCount > 5 ||
     !validNullableDate(editedAt) ||
     !validNullableDate(deletedAt) ||
-    (deletedAt === null ? content === '' : content !== '')
+    (deletedAt === null ? content === '' && attachmentCount === 0 : content !== '' || attachmentCount !== 0)
   ) return undefined;
-  return { id, senderId, content, createdAt, sequence, editedAt, deletedAt };
+  return { id, senderId, content, createdAt, sequence, editedAt, deletedAt, attachmentCount };
 }
 
 function readConversation(value: unknown): DirectMessageSummary | null {
@@ -224,10 +243,11 @@ export function readConversationFromResponse(value: unknown): DirectMessageSumma
 }
 
 export function readDirectMessage(value: unknown, conversationId: string): DirectMessage | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'conversationId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt', 'replyTo']) ||
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'conversationId', 'sequence', 'sender', 'content', 'createdAt', 'editedAt', 'deletedAt', 'replyTo', 'attachments']) ||
     !isRecord(value.sender) || !hasExactKeys(value.sender, ['userId', 'username', 'displayName'])) return null;
   const { id, sequence, content, createdAt, editedAt, deletedAt } = value;
   const sender = value.sender;
+  const attachments = readMessageAttachments(value.attachments);
   const replyTo = value.replyTo === null ? null : readDirectMessageReplyPreview(value.replyTo);
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) || value.conversationId !== conversationId ||
@@ -235,11 +255,13 @@ export function readDirectMessage(value: unknown, conversationId: string): Direc
     typeof sender.userId !== 'string' || !UUID_PATTERN.test(sender.userId) ||
     typeof sender.username !== 'string' || !/^[a-z0-9_]{3,24}$/.test(sender.username) ||
     typeof sender.displayName !== 'string' || sender.displayName.length < 1 || sender.displayName.length > 50 ||
-    typeof content !== 'string' ||
+    typeof content !== 'string' || !attachments ||
     !validDate(createdAt) ||
     !validNullableDate(editedAt) ||
     !validNullableDate(deletedAt) ||
-    (deletedAt === null ? !isValidDirectMessageContent(content) : content !== '') ||
+    (deletedAt === null
+      ? (!isValidDirectMessageContent(content) && !(content === '' && attachments.length > 0))
+      : (content !== '' || attachments.length > 0)) ||
     (value.replyTo !== null && replyTo === null)
   ) return null;
   return {
@@ -252,6 +274,7 @@ export function readDirectMessage(value: unknown, conversationId: string): Direc
     editedAt,
     deletedAt,
     replyTo,
+    attachments,
   };
 }
 

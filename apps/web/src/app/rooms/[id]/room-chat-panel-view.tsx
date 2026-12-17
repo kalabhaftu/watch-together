@@ -1,21 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useRef, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useCallback, useRef, type ChangeEvent, type ChangeEventHandler, type FormEvent, type RefObject } from 'react';
 import type { ChatMessage } from './room-chat-contracts';
 import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../packages/contracts/room-reactions';
 import { RoomPendingMessages } from '../room-pending-messages';
 import type { RoomMessageOutboxItem } from '../room-message-outbox';
-import { MAX_ROOM_MESSAGE_LENGTH, type RoomTypingEvent } from '../../../../../../packages/contracts/room-messages';
+import type { RoomTypingEvent } from '../../../../../../packages/contracts/room-messages';
 import { RoomTypingIndicator } from './room-typing-indicator';
 import type { useRoomMessageActions } from './use-room-message-actions';
 import type { useRoomMessageSearch } from './use-room-message-search';
 import { RoomMessageSearchPanel } from './room-message-search-panel';
-import { RoomMessageReplyComposer } from './room-message-reply';
 import { RoomMessagePinsPanel } from './room-message-pins';
 import type { useRoomMessagePins } from './use-room-message-pins';
 import { RoomChatMessageItem } from './room-chat-message-item';
 import { VirtualizedMessageList } from '../../virtualized-message-list';
+import type { RoomChatAttachmentDraft } from './room-chat-attachment-types';
+import { RoomMessageComposer } from './room-message-composer';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
@@ -36,6 +37,7 @@ type ChatPanelViewProps = {
   loading: boolean;
   loadingOlder: boolean;
   sending: boolean;
+  attachmentDrafts: readonly RoomChatAttachmentDraft[];
   unreadCount: number;
   message: string;
   signedOut: boolean;
@@ -54,6 +56,8 @@ type ChatPanelViewProps = {
   onCancelReply(): void;
   onDraftBlur(): void;
   onSendMessage(event: FormEvent<HTMLFormElement>): void | Promise<void>;
+  onAttachmentFilesSelected: ChangeEventHandler<HTMLInputElement>;
+  onRemoveAttachment(key: string): void;
   onRetryPending(clientMessageId: string): void | Promise<void>;
   onRemovePending(clientMessageId: string): void | Promise<void>;
   onRetry(): void | Promise<void>;
@@ -86,6 +90,7 @@ export function ChatPanelView({
   loading,
   loadingOlder,
   sending,
+  attachmentDrafts,
   unreadCount,
   message,
   signedOut,
@@ -104,6 +109,8 @@ export function ChatPanelView({
   onCancelReply,
   onDraftBlur,
   onSendMessage,
+  onAttachmentFilesSelected,
+  onRemoveAttachment,
   onRetryPending,
   onRemovePending,
   onRetry,
@@ -187,28 +194,21 @@ export function ChatPanelView({
 
       <RoomTypingIndicator users={typingUsers} />
 
-      <form className="chat-compose" onSubmit={onSendMessage}>
-        <RoomMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
-        <label className="visually-hidden" htmlFor="roomChatDraft">Write a message</label>
-        <textarea
-          ref={draftRef}
-          id="roomChatDraft"
-          value={draft}
-          onChange={onDraftChange}
-          onBlur={onDraftBlur}
-          placeholder="Message the room…"
-          rows={2}
-          maxLength={4_000}
-          disabled={sending || signedOut || accessRevoked}
-        />
-        <p className="chat-mention-hint">Use @username to mention a room member.</p>
-        <div className="chat-compose-footer">
-          <span className="field-hint">{Array.from(draft).length} / {MAX_ROOM_MESSAGE_LENGTH.toLocaleString()}</span>
-          <button className="button-primary" type="submit" disabled={!draft.trim() || sending || signedOut || accessRevoked}>
-            {sending ? 'Sending…' : 'Send'}
-          </button>
-        </div>
-      </form>
+      <RoomMessageComposer
+        draft={draft}
+        replyTarget={replyTarget}
+        attachments={attachmentDrafts}
+        sending={sending}
+        signedOut={signedOut}
+        accessRevoked={accessRevoked}
+        draftRef={draftRef}
+        onDraftChange={onDraftChange}
+        onDraftBlur={onDraftBlur}
+        onSubmit={onSendMessage}
+        onCancelReply={onCancelReply}
+        onAttachmentFilesSelected={onAttachmentFilesSelected}
+        onRemoveAttachment={onRemoveAttachment}
+      />
     </section>
   );
 }

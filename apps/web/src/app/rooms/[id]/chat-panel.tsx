@@ -6,6 +6,7 @@ import { useRoomMessageReactions } from './use-room-message-reactions';
 import { useRoomChatHistory } from './use-room-chat-history';
 import { useRoomChatLiveUpdates } from './use-room-chat-live-updates';
 import { useRoomChatSend } from './use-room-chat-send';
+import { useRoomChatAttachmentDrafts } from './use-room-chat-attachment-drafts';
 import { useRoomChatTyping } from './use-room-chat-typing';
 import { useRoomChatMessageOutbox } from '../use-room-chat-message-outbox';
 import { useRoomMessageActions } from './use-room-message-actions';
@@ -41,6 +42,11 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
     onRequestError: history.handleRequestError,
   });
   const typing = useRoomChatTyping({ roomId, disabled: typingDisabled });
+  const attachmentDrafts = useRoomChatAttachmentDrafts({
+    roomId,
+    disabled: typingDisabled,
+    reportError: history.handleRequestError,
+  });
   const streamState = useRoomChatLiveUpdates({
     roomId,
     refresh: history.refresh,
@@ -56,7 +62,10 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
   const composer = useRoomChatSend({
     roomId,
     disabled: history.signedOut || outbox.signedOut || history.accessRevoked,
+    hasAttachments: attachmentDrafts.items.length > 0,
     enqueue: outbox.enqueue,
+    uploadAttachments: attachmentDrafts.uploadPending,
+    clearAttachments: attachmentDrafts.clear,
     onRequestError: history.handleRequestError,
     onClearMessage: () => history.setMessage(''),
   });
@@ -89,6 +98,7 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
       loading={history.loading}
       loadingOlder={history.loadingOlder}
       sending={composer.sending}
+      attachmentDrafts={attachmentDrafts.items}
       unreadCount={history.unreadCount}
       message={history.message || outbox.message}
       signedOut={history.signedOut || outbox.signedOut}
@@ -107,6 +117,8 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
       onCancelReply={composer.cancelReply}
       onDraftBlur={typing.stopTyping}
       onSendMessage={onSendMessage}
+      onAttachmentFilesSelected={attachmentDrafts.addFiles}
+      onRemoveAttachment={attachmentDrafts.removeFile}
       onRetryPending={outbox.retry}
       onRemovePending={outbox.remove}
       onRetry={() => void history.refresh()}

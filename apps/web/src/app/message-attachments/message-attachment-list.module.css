@@ -1,0 +1,116 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+  max-width: min(100%, 22rem);
+}
+
+.figure {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+
+.imageLink {
+  display: block;
+  overflow: hidden;
+  max-width: 22rem;
+  max-height: 18rem;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-background);
+}
+
+.imageLink:focus-visible,
+.downloadLink:focus-visible {
+  outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
+  outline-offset: var(--watch-state-focus-offset);
+}
+
+.image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 18rem;
+  object-fit: contain;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  color: var(--watch-color-text-muted);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.downloadLink {
+  display: flex;
+  min-width: 10rem;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-background);
+  color: var(--watch-color-text-primary);
+  text-decoration: none;
+}
+
+.downloadLink:hover {
+  border-color: var(--watch-color-focus);
+  background: var(--watch-color-hover);
+}
+
+.fileIcon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-secondary);
+  font-size: 18px;
+}
+
+.fileDetails {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.fileName,
+.fileSize {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileName {
+  font-size: 10px;
+  font-weight: 560;
+}
+
+.fileSize {
+  color: var(--watch-color-text-muted);
+  font-size: 9px;
+}
+
+@media (max-width: 420px) {
+  .item,
+  .figure,
+  .imageLink {
+    max-width: 100%;
+  }
+}

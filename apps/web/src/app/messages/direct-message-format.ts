@@ -6,5 +6,8 @@ export function formatDirectMessageTime(value: string): string {
 
 export function directMessagePreview(conversation: DirectMessageSummary): string {
   if (!conversation.lastMessage) return 'No messages yet';
-  return conversation.lastMessage.deletedAt ? 'Message deleted' : conversation.lastMessage.content;
+  if (conversation.lastMessage.deletedAt) return 'Message deleted';
+  if (conversation.lastMessage.content) return conversation.lastMessage.content;
+  const count = conversation.lastMessage.attachmentCount;
+  return count === 1 ? '1 attachment' : `${count} attachments`;
 }

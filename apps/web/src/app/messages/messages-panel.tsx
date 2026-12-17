@@ -137,6 +137,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       mutations={mutations}
       draft={composer.draft}
       replyTarget={composer.replyTarget}
+      selectedAttachments={composer.selectedAttachments}
       olderCursor={history.olderCursor}
       loadingMessages={history.loadingMessages}
       loadingOlder={history.loadingOlder}
@@ -157,6 +158,8 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       onBlockSelected={() => void blockPeer.blockSelectedUser()}
       onLoadOlder={() => void history.loadOlder()}
       onDraftChange={onDraftChange}
+      onFilesSelected={composer.onFilesSelected}
+      onRemoveAttachment={composer.removeSelectedAttachment}
       onDraftBlur={typing.stopTyping}
       onStartReply={composer.startReply}
       onCancelReply={composer.cancelReply}

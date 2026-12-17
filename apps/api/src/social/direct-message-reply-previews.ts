@@ -6,8 +6,9 @@ import {
 } from '../../../../packages/contracts/direct-messages.js';
 import { directMessages, profiles } from '../database/schema.js';
 import type { DirectMessageTransaction } from './direct-message-conversation-access.service.js';
+import { listMessageAttachments } from '../message-attachments/message-attachment-message-links.js';
 
-export type StoredDirectMessageView = Omit<DirectMessage, 'createdAt' | 'editedAt' | 'deletedAt' | 'replyTo'> & {
+export type StoredDirectMessageView = Omit<DirectMessage, 'createdAt' | 'editedAt' | 'deletedAt' | 'replyTo' | 'attachments'> & {
   createdAt: Date;
   editedAt: Date | null;
   deletedAt: Date | null;
@@ -57,11 +58,19 @@ export async function attachDirectMessageReplyPreviews(
     }
   }
 
+  const activeRows = rows.filter((row) => row.deletedAt === null);
+  const attachmentsByMessage = await listMessageAttachments(
+    tx,
+    { conversationId },
+    activeRows.map((row) => row.id),
+  );
+
   return rows.map(({ replyToMessageId, ...message }) => ({
     ...message,
     createdAt: message.createdAt.toISOString(),
     editedAt: message.editedAt?.toISOString() ?? null,
     deletedAt: message.deletedAt?.toISOString() ?? null,
     replyTo: replyToMessageId ? previews.get(replyToMessageId) ?? null : null,
+    attachments: attachmentsByMessage.get(message.id) ?? [],
   }));
 }

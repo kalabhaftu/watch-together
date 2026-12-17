@@ -9,6 +9,7 @@ import { RoomMessagePinButton } from './room-message-pins';
 import type { useRoomMessagePins } from './use-room-message-pins';
 import { RoomMessageReactions } from './room-message-reactions';
 import { RoomMessageReplyButton, RoomMessageReplyContext } from './room-message-reply';
+import { MessageAttachmentList } from '../../message-attachments/message-attachment-list';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
 type MessagePins = ReturnType<typeof useRoomMessagePins>;
@@ -56,7 +57,10 @@ export function RoomChatMessageItem({
         {message.deletedAt ? (
           <p className="chat-message-deleted">Message deleted</p>
         ) : actions.editingMessageId === message.id ? null : (
-          <p>{message.content}</p>
+          <>
+            {message.content ? <p>{message.content}</p> : null}
+            <MessageAttachmentList attachments={message.attachments} />
+          </>
         )}
         {message.editedAt && !message.deletedAt ? <span className="chat-message-edited">Edited</span> : null}
         {!message.deletedAt ? (

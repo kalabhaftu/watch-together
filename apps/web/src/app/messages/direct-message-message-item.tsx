@@ -6,6 +6,7 @@ import { formatDirectMessageTime } from './direct-message-format';
 import { DirectMessageMessageActions } from './direct-message-message-actions';
 import { DirectMessageReplyButton, DirectMessageReplyContext } from './direct-message-reply';
 import styles from './direct-message-message-actions.module.css';
+import { MessageAttachmentList } from '../message-attachments/message-attachment-list';
 
 type Mutations = ReturnType<typeof useDirectMessageMutations>;
 
@@ -50,7 +51,12 @@ export function DirectMessageMessageItem({
         ) : null}
       </div>
       <DirectMessageReplyContext preview={message.replyTo} />
-      {message.deletedAt ? <p className={styles.deleted}>Message deleted</p> : <p>{message.content}</p>}
+      {message.deletedAt ? <p className={styles.deleted}>Message deleted</p> : (
+        <>
+          {message.content ? <p>{message.content}</p> : null}
+          <MessageAttachmentList attachments={message.attachments} />
+        </>
+      )}
       {!readOnly ? <DirectMessageReplyButton message={message} disabled={replyDisabled} onReply={onReply} /> : null}
       {canEdit ? (
         <DirectMessageMessageActions

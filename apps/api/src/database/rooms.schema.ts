@@ -131,6 +131,7 @@ export const roomMessages = pgTable(
     replyToMessageId: uuid('reply_to_message_id').references((): AnyPgColumn => roomMessages.id, { onDelete: 'set null' }),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
+    attachmentCount: smallint('attachment_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     editedAt: timestamp('edited_at', { withTimezone: true, mode: 'date' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
@@ -147,9 +148,10 @@ export const roomMessages = pgTable(
       .using('gin', sql`to_tsvector('simple', ${table.content})`)
       .where(sql`${table.deletedAt} IS NULL`),
     sequencePositive: check('room_messages_sequence_positive_check', sql`${table.sequence} > 0`),
+    attachmentCountInRange: check('room_messages_attachment_count_range_check', sql`${table.attachmentCount} BETWEEN 0 AND 5`),
     contentNotBlank: check(
       'room_messages_content_not_blank_check',
-      sql`(length(trim(${table.content})) > 0 AND ${table.deletedAt} IS NULL) OR (${table.deletedAt} IS NOT NULL AND ${table.content} = '')`,
+      sql`(${table.deletedAt} IS NULL AND (length(trim(${table.content})) > 0 OR ${table.attachmentCount} > 0)) OR (${table.deletedAt} IS NOT NULL AND ${table.content} = '' AND ${table.attachmentCount} = 0)`,
     ),
   }),
 );

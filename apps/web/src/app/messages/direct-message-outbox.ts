@@ -2,6 +2,10 @@ import {
   isDirectMessageUserId,
   isValidDirectMessageContent,
 } from '../../../../../packages/contracts/direct-messages';
+import {
+  readMessageAttachments,
+  type MessageAttachment,
+} from '../../../../../packages/contracts/message-attachments';
 
 export type DirectMessageOutboxState = 'queued' | 'failed';
 
@@ -10,6 +14,7 @@ export type DirectMessageOutboxItem = {
   conversationId: string;
   clientMessageId: string;
   content: string;
+  attachments: MessageAttachment[];
   replyToMessageId: string | null;
   createdAt: string;
   attemptCount: number;
@@ -36,9 +41,11 @@ function readStoredItem(value: unknown): StoredItem | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const item = value as Partial<StoredItem>;
   const replyToMessageId = item.replyToMessageId === undefined ? null : item.replyToMessageId;
+  const attachments = item.attachments === undefined ? [] : readMessageAttachments(item.attachments);
   if (
     !validUuid(item.accountId) || !validUuid(item.conversationId) || !validUuid(item.clientMessageId) ||
-    !isValidDirectMessageContent(item.content) ||
+    (!isValidDirectMessageContent(item.content) && !(item.content === '' && attachments !== null && attachments.length > 0)) ||
+    attachments === null ||
     (replyToMessageId !== null && (typeof replyToMessageId !== 'string' || !validUuid(replyToMessageId))) ||
     typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isSafeInteger(item.attemptCount) || (item.attemptCount as number) < 0 ||
@@ -47,7 +54,7 @@ function readStoredItem(value: unknown): StoredItem | null {
     (item.lastError !== null && typeof item.lastError !== 'string') ||
     item.scopeKey !== scopeKey(item.accountId, item.conversationId)
   ) return null;
-  return { ...item, replyToMessageId } as StoredItem;
+  return { ...item, attachments, replyToMessageId } as StoredItem;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -116,8 +123,14 @@ export async function listDirectMessageOutbox(accountId: string, conversationId:
 }
 
 export async function enqueueDirectMessage(
-  item: Pick<DirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'>,
+  item: Pick<DirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'> & {
+    attachments?: readonly MessageAttachment[];
+  },
 ): Promise<DirectMessageOutboxItem> {
+  const attachments = readMessageAttachments(item.attachments ?? []);
+  if (!attachments || (!isValidDirectMessageContent(item.content) && !(item.content === '' && attachments.length > 0))) {
+    throw new Error('The queued message is invalid.');
+  }
   const database = await openDatabase();
   const transaction = database.transaction(STORE_NAME, 'readwrite');
   const store = transaction.objectStore(STORE_NAME);
@@ -128,6 +141,7 @@ export async function enqueueDirectMessage(
     accountId,
     conversationId,
     clientMessageId: item.clientMessageId.toLowerCase(),
+    attachments,
     scopeKey: scopeKey(accountId, conversationId),
     attemptCount: 0,
     nextAttemptAt: 0,

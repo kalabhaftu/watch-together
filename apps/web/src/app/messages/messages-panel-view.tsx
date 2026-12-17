@@ -6,6 +6,7 @@ import type { DirectMessage, DirectMessageSummary, DirectMessageTypingEvent } fr
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import type { useDirectMessageSearch } from './use-direct-message-search';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
+import type { DirectMessageDraftAttachment } from './use-direct-message-compose';
 import { DirectMessageConversationList } from './direct-message-conversation-list';
 import { DirectMessageThreadView } from './direct-message-thread-view';
 
@@ -19,6 +20,7 @@ export function MessagesPanelView({
   mutations,
   draft,
   replyTarget,
+  selectedAttachments,
   olderCursor,
   loadingMessages,
   loadingOlder,
@@ -39,6 +41,8 @@ export function MessagesPanelView({
   onBlockSelected,
   onLoadOlder,
   onDraftChange,
+  onFilesSelected,
+  onRemoveAttachment,
   onDraftBlur,
   onStartReply,
   onCancelReply,
@@ -56,6 +60,7 @@ export function MessagesPanelView({
   mutations: ReturnType<typeof useDirectMessageMutations>;
   draft: string;
   replyTarget: DirectMessage | null;
+  selectedAttachments: readonly DirectMessageDraftAttachment[];
   olderCursor: string | null;
   loadingMessages: boolean;
   loadingOlder: boolean;
@@ -76,6 +81,8 @@ export function MessagesPanelView({
   onBlockSelected(): void;
   onLoadOlder(): void;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onFilesSelected: ChangeEventHandler<HTMLInputElement>;
+  onRemoveAttachment(key: string): void;
   onDraftBlur(): void;
   onStartReply(message: DirectMessage): void;
   onCancelReply(): void;
@@ -102,6 +109,7 @@ export function MessagesPanelView({
           mutations={mutations}
           draft={draft}
           replyTarget={replyTarget}
+          selectedAttachments={selectedAttachments}
           olderCursor={olderCursor}
           loading={loadingMessages}
           loadingOlder={loadingOlder}
@@ -119,6 +127,8 @@ export function MessagesPanelView({
           onBlock={onBlockSelected}
           onLoadOlder={onLoadOlder}
           onDraftChange={onDraftChange}
+          onFilesSelected={onFilesSelected}
+          onRemoveAttachment={onRemoveAttachment}
           onDraftBlur={onDraftBlur}
           onStartReply={onStartReply}
           onCancelReply={onCancelReply}

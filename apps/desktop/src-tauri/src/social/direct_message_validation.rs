@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 
 use super::validate_profile_summary;
 use crate::validation::{validate_message_content, validate_message_cursor, validate_room_id};
-use crate::{valid_utc_timestamp, ApiError};
+use crate::{room_chat::validate_message_attachments, valid_utc_timestamp, ApiError};
 
 pub(super) fn validate_mutated_direct_message(
     value: Value,
@@ -142,7 +142,10 @@ fn validate_direct_message_peer(value: &Value) -> Result<(), ApiError> {
 
 fn validate_last_direct_message(value: &Value) -> Result<(), ApiError> {
     let message = value.as_object().ok_or_else(ApiError::response)?;
-    if message.len() != 7 {
+    if !matches!(message.len(), 7 | 8) {
+        return Err(ApiError::response());
+    }
+    if (message.len() == 8) != message.contains_key("attachmentCount") {
         return Err(ApiError::response());
     }
     let id = message
@@ -162,12 +165,22 @@ fn validate_last_direct_message(value: &Value) -> Result<(), ApiError> {
             !content.contains('\0') && content.chars().count() <= 240 && content.len() <= 960
         })
         .ok_or_else(ApiError::response)?;
+    let attachment_count = message
+        .get("attachmentCount")
+        .map(|count| {
+            count
+                .as_u64()
+                .filter(|count| *count <= 5)
+                .ok_or_else(ApiError::response)
+        })
+        .transpose()?
+        .unwrap_or(0);
     let edited_at = message.get("editedAt").ok_or_else(ApiError::response)?;
     let deleted_at = message.get("deletedAt").ok_or_else(ApiError::response)?;
     let content_invalid = if deleted_at.is_null() {
-        content.is_empty()
+        content.is_empty() && attachment_count == 0
     } else {
-        !content.is_empty()
+        !content.is_empty() || attachment_count != 0
     };
     if !(edited_at.is_null() || edited_at.as_str().is_some_and(valid_utc_timestamp))
         || !(deleted_at.is_null() || deleted_at.as_str().is_some_and(valid_utc_timestamp))
@@ -235,7 +248,10 @@ pub(super) fn validate_direct_message(
     expected_conversation_id: &str,
 ) -> Result<(), ApiError> {
     let message = value.as_object().ok_or_else(ApiError::response)?;
-    if message.len() != 9 {
+    if !matches!(message.len(), 9 | 10) {
+        return Err(ApiError::response());
+    }
+    if (message.len() == 10) != message.contains_key("attachments") {
         return Err(ApiError::response());
     }
     let id = message
@@ -266,6 +282,11 @@ pub(super) fn validate_direct_message(
         .get("content")
         .and_then(Value::as_str)
         .ok_or_else(ApiError::response)?;
+    let attachment_count = message
+        .get("attachments")
+        .map(validate_message_attachments)
+        .transpose()?
+        .unwrap_or(0);
     let edited_at = message.get("editedAt").ok_or_else(ApiError::response)?;
     let deleted_at = message.get("deletedAt").ok_or_else(ApiError::response)?;
     if !(edited_at.is_null() || edited_at.as_str().is_some_and(valid_utc_timestamp))
@@ -274,8 +295,14 @@ pub(super) fn validate_direct_message(
         return Err(ApiError::response());
     }
     if deleted_at.is_null() {
-        validate_message_content(content).map_err(|_| ApiError::response())?;
-    } else if !content.is_empty() {
+        if content.is_empty() {
+            if attachment_count == 0 {
+                return Err(ApiError::response());
+            }
+        } else {
+            validate_message_content(content).map_err(|_| ApiError::response())?;
+        }
+    } else if !content.is_empty() || attachment_count != 0 {
         return Err(ApiError::response());
     }
     let sender = message

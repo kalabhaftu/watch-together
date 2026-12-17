@@ -2,18 +2,25 @@
 
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
+import type { MessageAttachment } from '../../../../../../packages/contracts/message-attachments';
 import type { ChatMessage } from './room-chat-contracts';
 
 export function useRoomChatSend({
   roomId,
   disabled,
+  hasAttachments,
   enqueue,
+  uploadAttachments,
+  clearAttachments,
   onRequestError,
   onClearMessage,
 }: {
   roomId: string;
   disabled: boolean;
-  enqueue(content: string, replyToMessageId?: string): Promise<void>;
+  hasAttachments: boolean;
+  enqueue(content: string, replyToMessageId?: string, attachments?: readonly MessageAttachment[]): Promise<void>;
+  uploadAttachments(): Promise<MessageAttachment[]>;
+  clearAttachments(): void;
   onRequestError(error: unknown, fallback: string): void;
   onClearMessage(): void;
 }) {
@@ -30,19 +37,22 @@ export function useRoomChatSend({
   const sendMessage = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending || disabled) return;
+    if ((!content && !hasAttachments) || sending || disabled) return;
     setSending(true);
     try {
-      await enqueue(content, replyTarget?.id);
+      const attachments = await uploadAttachments();
+      if (!content && attachments.length === 0) return;
+      await enqueue(content, replyTarget?.id, attachments);
       onClearMessage();
       setDraft('');
       setReplySelection(null);
+      clearAttachments();
     } catch (error) {
       onRequestError(error, error instanceof Error ? error.message : 'Message could not be queued. Try again.');
     } finally {
       setSending(false);
     }
-  }, [disabled, draft, enqueue, onClearMessage, onRequestError, replyTarget, sending]);
+  }, [clearAttachments, disabled, draft, enqueue, hasAttachments, onClearMessage, onRequestError, replyTarget, sending, uploadAttachments]);
 
   const startReply = useCallback((message: ChatMessage) => {
     if (!message.deletedAt && !disabled) setReplySelection({ roomId, message });

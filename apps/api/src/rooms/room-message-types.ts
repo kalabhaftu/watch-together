@@ -1,3 +1,4 @@
+import type { MessageAttachment } from '../../../../packages/contracts/message-attachments.js';
 import type { RoomMessageReplyPreview } from '../../../../packages/contracts/room-messages.js';
 
 export type RoomMessageView = {
@@ -10,9 +11,10 @@ export type RoomMessageView = {
   editedAt: Date | null;
   deletedAt: Date | null;
   replyTo: RoomMessageReplyPreview | null;
+  attachments: MessageAttachment[];
 };
 
-export type StoredRoomMessageView = Omit<RoomMessageView, 'replyTo'> & { replyToMessageId: string | null };
+export type StoredRoomMessageView = Omit<RoomMessageView, 'replyTo' | 'attachments'> & { replyToMessageId: string | null };
 
 export type RoomMessagePage = {
   messages: RoomMessageView[];

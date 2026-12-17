@@ -33,7 +33,10 @@ export function DirectMessagePendingList({
           {items.map((item) => (
             <li key={item.clientMessageId}>
               {item.replyToMessageId ? <p className="field-hint">Reply queued</p> : null}
-              <p>{item.content}</p>
+              {item.content ? <p>{item.content}</p> : null}
+              {item.attachments.length > 0 ? (
+                <p className="field-hint">Files: {item.attachments.map((attachment) => attachment.fileName).join(', ')}</p>
+              ) : null}
               <div className="chat-pending-status" role="status">
                 {readOnly
                   ? 'Not sent · this conversation is read-only'

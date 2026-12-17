@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { and, eq, isNull } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
-import { profiles, roomMembers, roomMessagePins, roomMessages, rooms, roomMessageReactions } from '../database/schema.js';
+import { messageAttachments, profiles, roomMembers, roomMessagePins, roomMessages, rooms, roomMessageReactions } from '../database/schema.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions, roomMentionRecipients } from './room-mentions.js';
 import type { RoomMessageView } from './room-message-types.js';
@@ -49,7 +49,15 @@ export class RoomMessageMutationsService {
       // introduced handles to avoid incrementing the same recipient on every edit.
       const previousRecipients = await roomMentionRecipients(tx, roomId, userId, current.content);
       await notifyRoomMentions(tx, roomId, userId, content, previousRecipients);
-      return { message: { ...updated, sender: current.sender, replyTo: current.replyTo }, changed: true };
+      return {
+        message: {
+          ...updated,
+          sender: current.sender,
+          replyTo: current.replyTo,
+          attachments: current.attachments,
+        },
+        changed: true,
+      };
     });
 
     if (result.changed) this.publishMutation(roomId);
@@ -66,10 +74,19 @@ export class RoomMessageMutationsService {
       const deletedAt = new Date();
       const [deleted] = await tx
         .update(roomMessages)
-        .set({ content: '', deletedAt })
+        .set({ content: '', deletedAt, attachmentCount: 0 })
         .where(and(eq(roomMessages.id, messageId), eq(roomMessages.roomId, roomId), isNull(roomMessages.deletedAt)))
         .returning({ id: roomMessages.id });
       if (!deleted) throw new ConflictException('This message is no longer available for deletion.');
+
+      await tx
+        .update(messageAttachments)
+        .set({ status: 'cleanup_pending' })
+        .where(and(
+          eq(messageAttachments.roomId, roomId),
+          eq(messageAttachments.roomMessageId, messageId),
+          eq(messageAttachments.status, 'attached'),
+        ));
 
       await tx.delete(roomMessagePins).where(and(
         eq(roomMessagePins.roomId, roomId),

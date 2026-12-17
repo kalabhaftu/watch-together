@@ -6,6 +6,7 @@ import {
   index,
   pgTable,
   primaryKey,
+  smallint,
   timestamp,
   uniqueIndex,
   uuid,
@@ -91,6 +92,7 @@ export const directMessages = pgTable(
     replyToMessageId: uuid('reply_to_message_id').references((): AnyPgColumn => directMessages.id, { onDelete: 'set null' }),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     content: varchar('content', { length: 2_000 }).notNull(),
+    attachmentCount: smallint('attachment_count').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     editedAt: timestamp('edited_at', { withTimezone: true, mode: 'date' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
@@ -98,15 +100,18 @@ export const directMessages = pgTable(
   (table) => ({
     conversationSequenceUnique: uniqueIndex('direct_messages_conversation_sequence_unique')
       .on(table.conversationId, table.sequence),
+    conversationMessageUnique: uniqueIndex('direct_messages_conversation_id_id_unique')
+      .on(table.conversationId, table.id),
     contentSearch: index('direct_messages_content_search_idx')
       .using('gin', sql`to_tsvector('simple', ${table.content})`)
       .where(sql`${table.deletedAt} IS NULL`),
     senderClientMessageUnique: uniqueIndex('direct_messages_sender_client_message_unique')
       .on(table.conversationId, table.senderId, table.clientMessageId),
     sequencePositive: check('direct_messages_sequence_positive_check', sql`${table.sequence} > 0`),
+    attachmentCountInRange: check('direct_messages_attachment_count_range_check', sql`${table.attachmentCount} BETWEEN 0 AND 5`),
     contentState: check(
       'direct_messages_content_state_check',
-      sql`(${table.deletedAt} IS NULL AND length(trim(${table.content})) > 0) OR (${table.deletedAt} IS NOT NULL AND ${table.content} = '')`,
+      sql`(${table.deletedAt} IS NULL AND (length(trim(${table.content})) > 0 OR ${table.attachmentCount} > 0)) OR (${table.deletedAt} IS NOT NULL AND ${table.content} = '' AND ${table.attachmentCount} = 0)`,
     ),
   }),
 );

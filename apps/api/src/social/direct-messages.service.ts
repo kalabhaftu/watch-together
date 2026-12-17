@@ -44,6 +44,7 @@ function mapConversation(row: {
   lastMessageSequence: number | null;
   lastMessageEditedAt: Date | null;
   lastMessageDeletedAt: Date | null;
+  lastMessageAttachmentCount: number | null;
   unreadCount: number;
 }) {
   const messagePreview =
@@ -59,7 +60,8 @@ function mapConversation(row: {
       row.lastMessageSenderId === null ||
       row.lastMessageContent === null ||
       row.lastMessageCreatedAt === null ||
-      row.lastMessageSequence === null
+      row.lastMessageSequence === null ||
+      row.lastMessageAttachmentCount === null
         ? null
         : {
             id: row.lastMessageId,
@@ -69,6 +71,7 @@ function mapConversation(row: {
             sequence: row.lastMessageSequence,
             editedAt: row.lastMessageEditedAt?.toISOString() ?? null,
             deletedAt: row.lastMessageDeletedAt?.toISOString() ?? null,
+            attachmentCount: row.lastMessageAttachmentCount,
           },
   };
 }
@@ -90,6 +93,7 @@ async function conversationSummaryWith(query: ConversationQuery, conversationId:
       lastMessageSequence: directMessages.sequence,
       lastMessageEditedAt: directMessages.editedAt,
       lastMessageDeletedAt: directMessages.deletedAt,
+      lastMessageAttachmentCount: directMessages.attachmentCount,
       unreadCount: unreadCountExpression(userId),
     })
     .from(directConversations)
@@ -136,6 +140,7 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
       lastMessageSequence: directMessages.sequence,
       lastMessageEditedAt: directMessages.editedAt,
       lastMessageDeletedAt: directMessages.deletedAt,
+      lastMessageAttachmentCount: directMessages.attachmentCount,
       unreadCount: unreadCountExpression(userId),
       updatedAt: directConversations.updatedAt,
     })
