@@ -1,3 +1,5 @@
+import type { CameraCaptureQualityProfile } from '../../../packages/contracts/camera-capture-quality';
+
 type ScreenCaptureMediaDevices = MediaDevices & {
   getDisplayMedia?: (constraints?: DisplayMediaStreamOptions) => Promise<MediaStream>;
 };
@@ -36,7 +38,10 @@ function captureErrorMessage(cause: unknown, kind: 'camera' | 'screen'): string 
     : 'Camera capture could not start. Check camera permissions and try again.';
 }
 
-export async function captureDesktopRoomCamera(deviceId = 'default'): Promise<MediaStreamTrack> {
+export async function captureDesktopRoomCamera(
+  deviceId: string,
+  profile: Pick<CameraCaptureQualityProfile, 'width' | 'height'>,
+): Promise<MediaStreamTrack> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Camera capture is unavailable in this desktop session.');
   }
@@ -47,8 +52,8 @@ export async function captureDesktopRoomCamera(deviceId = 'default'): Promise<Me
       audio: false,
       video: {
         ...(deviceId === 'default' ? {} : { deviceId: { exact: deviceId } }),
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
+        width: { ideal: profile.width },
+        height: { ideal: profile.height },
         frameRate: { ideal: 24, max: 30 },
       },
     });

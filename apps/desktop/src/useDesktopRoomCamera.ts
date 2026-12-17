@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Room } from 'livekit-client';
+import type { CameraCaptureQualityProfile } from '../../../packages/contracts/camera-capture-quality';
 import { captureDesktopRoomCamera, stopDesktopRoomCapture } from './desktop-room-media-capture';
 import { publishDesktopRoomMediaTrack, unpublishDesktopRoomMediaTrack } from './desktop-room-media-livekit';
 
@@ -11,6 +12,7 @@ type CameraSession = {
 
 export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
   const [storedTrack, setStoredTrack] = useState<MediaStreamTrack | null>(null);
+  const [activeProfile, setActiveProfile] = useState<CameraCaptureQualityProfile | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const roomRef = useRef(room);
@@ -30,6 +32,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
     void unpublishDesktopRoomMediaTrack(session.room, session.captureTrack);
     startingRef.current = false;
     setStoredTrack(null);
+    setActiveProfile(null);
     setStarting(false);
   }, []);
 
@@ -42,7 +45,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
     setError('');
   }, [releaseSession]);
 
-  const startCamera = useCallback(async (deviceId = 'default') => {
+  const startCamera = useCallback(async (deviceId: string, profile: CameraCaptureQualityProfile) => {
     const roomAtStart = roomRef.current;
     if (!enabledRef.current || !roomAtStart || roomAtStart.state !== 'connected' || sessionRef.current || startingRef.current) return;
     const operation = ++operationRef.current;
@@ -52,7 +55,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
     let captureTrack: MediaStreamTrack | null = null;
 
     try {
-      captureTrack = await captureDesktopRoomCamera(deviceId);
+      captureTrack = await captureDesktopRoomCamera(deviceId, profile);
       if (operation !== operationRef.current || roomRef.current !== roomAtStart || !enabledRef.current || roomAtStart.state !== 'connected') {
         stopDesktopRoomCapture([captureTrack]);
         return;
@@ -76,6 +79,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
       sessionRef.current = session;
       captureTrack.addEventListener('ended', session.onEnded, { once: true });
       setStoredTrack(captureTrack);
+      setActiveProfile(profile);
     } catch (cause) {
       if (captureTrack) stopDesktopRoomCapture([captureTrack]);
       if (captureTrack) await unpublishDesktopRoomMediaTrack(roomAtStart, captureTrack);
@@ -97,6 +101,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
       const session = sessionRef.current;
       if (session && (!room || session.room === room)) releaseSession(session);
       setStoredTrack(null);
+      setActiveProfile(null);
       setStarting(false);
       return;
     }
@@ -122,6 +127,7 @@ export function useDesktopRoomCamera(room: Room | null, enabled: boolean) {
 
   return {
     track: enabled && room && sessionRef.current?.room === room ? storedTrack : null,
+    activeProfile: enabled && room && sessionRef.current?.room === room ? activeProfile : null,
     starting,
     error,
     clearError: () => setError(''),

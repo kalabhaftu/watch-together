@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 import type { Room } from 'livekit-client';
+import type { DataSaverMode } from '../../../packages/contracts/account-settings';
+import { DesktopRoomCameraQualityControl } from './DesktopRoomCameraQualityControl';
 import { DesktopRoomVideo } from './DesktopRoomVideo';
 import { useDesktopRoomCamera } from './useDesktopRoomCamera';
+import { useDesktopRoomCameraQuality } from './useDesktopRoomCameraQuality';
 import { DesktopRoomCameraDeviceControl } from './DesktopRoomCameraDeviceControl';
 import { useDesktopRoomCameraDevices } from './useDesktopRoomCameraDevices';
 import { useDesktopRoomRemoteVideos } from './useDesktopRoomRemoteVideos';
@@ -11,10 +14,13 @@ type DesktopRoomMediaPanelProps = {
   room: Room | null;
   enabled: boolean;
   canStartCapture: boolean;
+  accountQualityMode: DataSaverMode;
+  accountQualityLoading: boolean;
 };
 
-export function DesktopRoomMediaPanel({ room, enabled, canStartCapture }: DesktopRoomMediaPanelProps) {
+export function DesktopRoomMediaPanel({ room, enabled, canStartCapture, accountQualityMode, accountQualityLoading }: DesktopRoomMediaPanelProps) {
   const camera = useDesktopRoomCamera(room, enabled);
+  const quality = useDesktopRoomCameraQuality(accountQualityMode, Boolean(camera.track));
   const cameraDevices = useDesktopRoomCameraDevices(room, enabled);
   const screen = useDesktopRoomScreenShare(room, enabled);
   const remoteVideos = useDesktopRoomRemoteVideos(room, enabled);
@@ -38,8 +44,8 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture }: Deskto
           <button
             className="secondary-button"
             type="button"
-            onClick={() => void camera.startCamera(cameraDevices.selectedDeviceId)}
-            disabled={!canStartCapture || camera.starting}
+            onClick={() => void camera.startCamera(cameraDevices.selectedDeviceId, quality.profile)}
+            disabled={!canStartCapture || accountQualityLoading || camera.starting}
           >
             {camera.starting ? 'Starting camera…' : 'Turn camera on'}
           </button>
@@ -77,6 +83,14 @@ export function DesktopRoomMediaPanel({ room, enabled, canStartCapture }: Deskto
         error={cameraDevices.error}
         disabled={!canStartCapture || camera.starting || Boolean(camera.track)}
         onSelect={cameraDevices.selectDevice}
+      />
+      <DesktopRoomCameraQualityControl
+        mode={quality.mode}
+        profile={quality.profile}
+        activeProfile={camera.activeProfile}
+        usingAccountDefault={quality.usingAccountDefault}
+        disabled={accountQualityLoading || camera.starting || quality.disabled}
+        onSelect={quality.changeMode}
       />
 
       {!screen.videoTrack && !screen.previewTrack ? (

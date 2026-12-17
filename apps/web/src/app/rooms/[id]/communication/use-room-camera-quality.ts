@@ -84,7 +84,7 @@ export function useRoomCameraQuality(
       try {
         const deviceId = activeDeviceIdRef.current;
         await currentTrack.restartTrack({
-          resolution: currentProfile.resolution,
+          resolution: { width: currentProfile.width, height: currentProfile.height },
           ...(deviceId && deviceId !== 'default' ? { deviceId: { exact: deviceId } } : {}),
         });
         if (generation === restartGenerationRef.current) {
@@ -116,7 +116,7 @@ export function useRoomCameraQuality(
   }, []);
 
   const captureOptions: VideoCaptureOptions = {
-    resolution: profile.resolution,
+    resolution: { width: profile.width, height: profile.height },
     ...(activeDeviceId && activeDeviceId !== 'default' ? { deviceId: { exact: activeDeviceId } } : {}),
   };
 

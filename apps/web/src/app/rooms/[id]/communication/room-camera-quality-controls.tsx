@@ -33,7 +33,7 @@ export function RoomCameraQualityControls({ mode, profile, usingAccountDefault, 
       <p className={styles.note} role="status" aria-live="polite">
         {applying
           ? 'Updating camera capture…'
-          : `Camera capture requests up to ${profile.label}. Automatic mode uses an approximate browser download estimate as a proxy, not an upload measurement.`}
+          : `Camera capture targets ${profile.label}. The browser may choose different dimensions. Automatic mode uses an approximate browser download estimate as a rough upload proxy, not a measurement.`}
         {usingAccountDefault ? ' This follows your account’s default media quality; changing it here overrides the default for this room.' : ''}
       </p>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
