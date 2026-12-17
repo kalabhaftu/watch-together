@@ -1,4 +1,5 @@
 import {
+  MAX_MESSAGE_ATTACHMENTS,
   readMessageAttachmentIds,
   readMessageAttachments,
   type MessageAttachment,
@@ -38,6 +39,7 @@ export type RoomMessageReplyPreview = {
   sequence: number;
   senderDisplayName: string;
   excerpt: string | null;
+  attachmentCount: number;
 };
 
 export type RoomMessageResponse = { message: RoomMessage };
@@ -160,15 +162,22 @@ export function readRoomMessage(value: unknown, expectedRoomId?: string): RoomMe
 }
 
 function readRoomMessageReplyPreview(value: unknown): RoomMessageReplyPreview | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'sequence', 'senderDisplayName', 'excerpt'])) return null;
+  if (!isRecord(value) || Object.keys(value).some((key) =>
+    !['id', 'sequence', 'senderDisplayName', 'excerpt', 'attachmentCount'].includes(key)) ||
+    !hasExactKeys(value, Object.hasOwn(value, 'attachmentCount')
+      ? ['id', 'sequence', 'senderDisplayName', 'excerpt', 'attachmentCount']
+      : ['id', 'sequence', 'senderDisplayName', 'excerpt'])) return null;
   const { id, sequence, senderDisplayName, excerpt } = value;
+  const attachmentCount = Object.hasOwn(value, 'attachmentCount') ? value.attachmentCount : 0;
   if (
     !isRoomMessageClientId(id) ||
     typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
     typeof senderDisplayName !== 'string' || !senderDisplayName.trim() || Array.from(senderDisplayName).length > 50 ||
+    typeof attachmentCount !== 'number' || !Number.isSafeInteger(attachmentCount) ||
+    attachmentCount < 0 || attachmentCount > MAX_MESSAGE_ATTACHMENTS ||
     (excerpt !== null && (typeof excerpt !== 'string' || Array.from(excerpt).length > MAX_ROOM_MESSAGE_REPLY_EXCERPT || excerpt.includes('\u0000')))
   ) return null;
-  return { id: id.toLowerCase(), sequence, senderDisplayName, excerpt: excerpt as string | null };
+  return { id: id.toLowerCase(), sequence, senderDisplayName, excerpt: excerpt as string | null, attachmentCount };
 }
 
 export function readRoomMessageResponse(value: unknown, expectedRoomId: string): RoomMessageResponse | null {

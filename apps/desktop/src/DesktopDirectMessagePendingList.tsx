@@ -26,7 +26,12 @@ export function DesktopDirectMessagePendingList({
           {items.map((item) => (
             <li key={item.clientMessageId}>
               {item.replyToMessageId ? <span className="desktop-dm-pending-reply">Reply to an earlier message</span> : null}
-              <p>{item.content}</p>
+              {item.content ? <p>{item.content}</p> : null}
+              {item.attachments.length > 0 ? (
+                <ul className="desktop-dm-pending-attachments" aria-label="Queued attachments">
+                  {item.attachments.map((attachment) => <li key={attachment.id}>{attachment.fileName}</li>)}
+                </ul>
+              ) : null}
               <div className="desktop-dm-pending-status" role="status">
                 {readOnly
                   ? 'Not sent · this conversation is read-only'

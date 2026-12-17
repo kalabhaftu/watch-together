@@ -330,8 +330,11 @@ fn validate_direct_message_reply_preview(value: &Value) -> Result<(), ApiError> 
     }
     let preview = value
         .as_object()
-        .filter(|preview| preview.len() == 4)
+        .filter(|preview| matches!(preview.len(), 4 | 5))
         .ok_or_else(ApiError::response)?;
+    if (preview.len() == 5) != preview.contains_key("attachmentCount") {
+        return Err(ApiError::response());
+    }
     let id = preview
         .get("id")
         .and_then(Value::as_str)
@@ -352,6 +355,12 @@ fn validate_direct_message_reply_preview(value: &Value) -> Result<(), ApiError> 
         return Err(ApiError::response());
     }
     let excerpt = preview.get("excerpt").ok_or_else(ApiError::response)?;
+    if preview
+        .get("attachmentCount")
+        .is_some_and(|count| !count.as_u64().is_some_and(|count| count <= 5))
+    {
+        return Err(ApiError::response());
+    }
     if !excerpt.is_null()
         && !excerpt
             .as_str()

@@ -46,7 +46,9 @@ export function DesktopRoomMessagePinsPanel({ state, isOwner, accountId }: { sta
                 <strong>{message.sender.displayName}</strong>
                 <time dateTime={pinnedAt}>{formatPinnedAt(pinnedAt)}</time>
               </div>
-              <p>{message.content}</p>
+              <p>{message.content || (message.attachments.length > 0
+                ? `📎 ${message.attachments.length} ${message.attachments.length === 1 ? 'attachment' : 'attachments'}`
+                : 'No message text')}</p>
               {isOwner ? (
                 <button
                   className="text-button"

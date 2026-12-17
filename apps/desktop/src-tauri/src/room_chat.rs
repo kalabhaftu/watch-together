@@ -3,6 +3,9 @@ use serde_json::{json, Value};
 use std::collections::HashSet;
 use tauri::State;
 
+use crate::message_attachments::{
+    normalize_message_attachment_ids, read_response_message_attachment_ids,
+};
 use crate::validation::{validate_message_content, validate_message_cursor, validate_room_id};
 use crate::{current_config, request_json, valid_utc_timestamp, ApiError, DesktopApiState};
 
@@ -42,12 +45,16 @@ pub(super) async fn desktop_post_room_message(
     client_message_id: String,
     expected_account_id: String,
     reply_to_message_id: Option<String>,
+    attachment_ids: Option<Vec<String>>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_message_uuid(&room_id)?;
     validate_message_uuid(&client_message_id)?;
     validate_message_uuid(&expected_account_id)?;
-    validate_message_content(&content)?;
+    let attachment_ids = normalize_message_attachment_ids(attachment_ids)?;
+    if !content.is_empty() || attachment_ids.is_empty() {
+        validate_message_content(&content)?;
+    }
     if let Some(reply_to_message_id) = &reply_to_message_id {
         validate_message_uuid(reply_to_message_id)?;
     }
@@ -58,6 +65,9 @@ pub(super) async fn desktop_post_room_message(
     });
     if let Some(reply_to_message_id) = &reply_to_message_id {
         request_body["replyToMessageId"] = json!(reply_to_message_id);
+    }
+    if !attachment_ids.is_empty() {
+        request_body["attachmentIds"] = json!(&attachment_ids);
     }
     let result = request_json(
         &current_config(&state)?,
@@ -72,6 +82,7 @@ pub(super) async fn desktop_post_room_message(
         .ok_or_else(ApiError::response)?;
     let message = object.get("message").ok_or_else(ApiError::response)?;
     validate_room_message(message, &room_id)?;
+    let returned_attachment_ids = read_response_message_attachment_ids(message)?;
     let sender_id = message
         .get("sender")
         .and_then(Value::as_object)
@@ -90,6 +101,7 @@ pub(super) async fn desktop_post_room_message(
     if returned_content != Some(content.as_str())
         || !sender_id.eq_ignore_ascii_case(&expected_account_id)
         || !reply_to_matches
+        || returned_attachment_ids != attachment_ids
     {
         return Err(ApiError::response());
     }
@@ -296,8 +308,11 @@ fn validate_message_reply_preview(value: &Value) -> Result<(), ApiError> {
     }
     let preview = value
         .as_object()
-        .filter(|preview| preview.len() == 4)
+        .filter(|preview| matches!(preview.len(), 4 | 5))
         .ok_or_else(ApiError::response)?;
+    if (preview.len() == 5) != preview.contains_key("attachmentCount") {
+        return Err(ApiError::response());
+    }
     let id = preview
         .get("id")
         .and_then(Value::as_str)
@@ -315,6 +330,12 @@ fn validate_message_reply_preview(value: &Value) -> Result<(), ApiError> {
         .filter(|value| !value.trim().is_empty() && value.chars().count() <= 50)
         .ok_or_else(ApiError::response)?;
     let excerpt = preview.get("excerpt").ok_or_else(ApiError::response)?;
+    if preview
+        .get("attachmentCount")
+        .is_some_and(|count| !count.as_u64().is_some_and(|count| count <= 5))
+    {
+        return Err(ApiError::response());
+    }
     if !excerpt.is_null()
         && excerpt
             .as_str()

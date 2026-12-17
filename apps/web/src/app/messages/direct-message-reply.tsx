@@ -8,7 +8,9 @@ export function DirectMessageReplyContext({ preview }: { preview: DirectMessageR
   return (
     <div className={styles.context} role="note" aria-label={`Reply to ${preview.senderDisplayName}`}>
       <span>Reply to {preview.senderDisplayName}</span>
-      <p>{preview.excerpt ?? 'Message deleted'}</p>
+      <p>{preview.excerpt ?? 'Message deleted'}{preview.excerpt === '' && preview.attachmentCount > 0
+        ? `📎 ${preview.attachmentCount} ${preview.attachmentCount === 1 ? 'attachment' : 'attachments'}`
+        : null}</p>
     </div>
   );
 }

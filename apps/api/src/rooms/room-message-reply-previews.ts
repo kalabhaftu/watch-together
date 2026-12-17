@@ -33,6 +33,7 @@ export async function attachRoomMessageReplyPreviews(
         sequence: roomMessages.sequence,
         content: roomMessages.content,
         deletedAt: roomMessages.deletedAt,
+        attachmentCount: roomMessages.attachmentCount,
         senderDisplayName: profiles.displayName,
       })
       .from(roomMessages)
@@ -49,6 +50,7 @@ export async function attachRoomMessageReplyPreviews(
         sequence: target.sequence,
         senderDisplayName: target.senderDisplayName,
         excerpt: target.deletedAt === null ? previewExcerpt(target.content) : null,
+        attachmentCount: target.deletedAt === null ? target.attachmentCount : 0,
       });
     }
   }

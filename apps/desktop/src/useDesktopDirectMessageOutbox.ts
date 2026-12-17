@@ -1,11 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  isValidDirectMessageContent,
   readCreatedMessage,
+  readDirectMessageCreateRequest,
   type DirectMessage,
 } from '../../../packages/contracts/direct-messages';
+import { readMessageAttachments, type MessageAttachment } from '../../../packages/contracts/message-attachments';
 import { readableDirectMessageError } from './desktop-direct-message-utils';
+import { discardDesktopMessageAttachment } from './desktop-message-attachment-client';
 import {
   enqueueDesktopDirectMessage,
   listDesktopDirectMessageOutbox,
@@ -99,11 +101,14 @@ export function useDesktopDirectMessageOutbox({
             clientMessageId: item.clientMessageId,
             expectedAccountId: item.accountId,
             replyToMessageId: item.replyToMessageId,
+            attachmentIds: item.attachments.map((attachment) => attachment.id),
           });
           const created = readCreatedMessage(payload, conversationId);
           const expectedReplyId = item.replyToMessageId?.toLowerCase() ?? null;
           const actualReplyId = created?.replyTo?.id.toLowerCase() ?? null;
-          if (!created || created.content !== item.content || created.sender.userId.toLowerCase() !== item.accountId || actualReplyId !== expectedReplyId) {
+          if (!created || created.content !== item.content || created.sender.userId.toLowerCase() !== item.accountId ||
+            actualReplyId !== expectedReplyId ||
+            created.attachments.map((attachment) => attachment.id).join(',') !== item.attachments.map((attachment) => attachment.id).join(',')) {
             throw new Error('The messages service returned an unexpected response.');
           }
           await removeDesktopDirectMessageOutboxItem(item.clientMessageId);
@@ -184,15 +189,24 @@ export function useDesktopDirectMessageOutbox({
     };
   }, [accountId, conversationId, flush, loadItems]);
 
-  const enqueue = useCallback(async (content: string, replyToMessageId: string | null = null) => {
+  const enqueue = useCallback(async (
+    content: string,
+    replyToMessageId: string | null = null,
+    attachments: readonly MessageAttachment[] = [],
+  ) => {
     if (disabled) throw new Error('This conversation is read-only.');
     if (!conversationId) throw new Error('Choose a conversation before sending a message.');
-    if (!isValidDirectMessageContent(content)) throw new Error('Write a valid message before sending.');
+    const safeAttachments = readMessageAttachments(attachments);
+    if (!safeAttachments || !readDirectMessageCreateRequest({
+      content,
+      attachmentIds: safeAttachments.map((attachment) => attachment.id),
+    })) throw new Error('Write a valid message or attach at least one file.');
     const item = await enqueueDesktopDirectMessage({
       accountId,
       conversationId,
       clientMessageId: crypto.randomUUID(),
       content,
+      attachments: safeAttachments,
       replyToMessageId,
       createdAt: new Date().toISOString(),
     });
@@ -228,6 +242,9 @@ export function useDesktopDirectMessageOutbox({
     if (!item || sendingIds.has(clientMessageId) || accountIdRef.current !== item.accountId) return;
     try {
       await removeDesktopDirectMessageOutboxItem(clientMessageId);
+      void Promise.allSettled(item.attachments.map((attachment) =>
+        discardDesktopMessageAttachment(attachment.id, item.accountId),
+      ));
       setItems((current) => current.filter((candidate) => candidate.clientMessageId !== clientMessageId));
     } catch {
       setStorageMessage('This queued message could not be removed from desktop storage.');

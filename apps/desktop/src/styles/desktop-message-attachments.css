@@ -1,0 +1,19 @@
+.desktop-message-attachment-picker { display: grid; gap: 6px; min-width: 0; }
+.desktop-message-attachment-picker > label { color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 560; }
+.desktop-message-attachment-picker input[type='file'] { width: 100%; min-width: 0; color: var(--watch-color-text-secondary); font: inherit; font-size: 10px; }
+.desktop-message-attachment-hint, .desktop-message-attachment-status { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.45; }
+.desktop-message-attachment-status:empty { min-height: 0; }
+.desktop-message-attachment-drafts { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.desktop-message-attachment-drafts li { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); }
+.desktop-message-attachment-drafts li > span { display: grid; min-width: 0; gap: 2px; }
+.desktop-message-attachment-drafts strong, .desktop-message-attachment-drafts small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-message-attachment-drafts strong { color: var(--watch-color-text-primary); font-size: 9px; font-weight: 560; }
+.desktop-message-attachment-drafts small { color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-message-attachment-drafts button { flex: 0 0 auto; }
+.desktop-message-attachment-list { display: grid; gap: 7px; margin: 7px 0 0; padding: 0; list-style: none; }
+.desktop-message-attachment { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.desktop-message-attachment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.desktop-message-attachment img { display: block; max-width: min(100%, 320px); max-height: 240px; object-fit: contain; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #050505; }
+.desktop-message-attachment .text-button { min-height: 24px; padding: 0; font-size: 9px; }
+.desktop-message-attachment-error { margin: 0; color: var(--watch-color-error); font-size: 9px; line-height: 1.45; }
+.desktop-room-pending-attachments, .desktop-dm-pending-attachments { display: grid; gap: 3px; margin: 0; padding-left: 18px; color: var(--watch-color-text-secondary); font-size: 9px; line-height: 1.4; }

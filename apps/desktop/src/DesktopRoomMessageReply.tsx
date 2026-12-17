@@ -12,6 +12,14 @@ function excerpt(content: string): string {
     : content;
 }
 
+function replyExcerpt(preview: RoomMessageReplyPreview): string {
+  if (preview.excerpt === null) return 'This message is unavailable.';
+  if (preview.excerpt.length > 0) return preview.excerpt;
+  return preview.attachmentCount > 0
+    ? `📎 ${preview.attachmentCount} ${preview.attachmentCount === 1 ? 'attachment' : 'attachments'}`
+    : 'No message text';
+}
+
 export function DesktopRoomMessageReplyButton({
   message,
   onReply,
@@ -41,7 +49,7 @@ export function DesktopRoomMessageReplyContext({
   return (
     <div className="desktop-room-message-reply-preview" aria-label={`Reply to ${preview.senderDisplayName}`}>
       <strong>{preview.senderDisplayName}</strong>
-      <p>{preview.excerpt ?? 'This message is unavailable.'}</p>
+      <p>{replyExcerpt(preview)}</p>
     </div>
   );
 }
@@ -57,7 +65,9 @@ export function DesktopRoomMessageReplyComposerContext({
     <div className="desktop-room-message-reply-composer" role="group" aria-label="Replying to message">
       <div>
         <strong>Replying to {target.sender.displayName}</strong>
-        <p>{excerpt(target.content)}</p>
+        <p>{excerpt(target.content) || (target.attachments.length > 0
+          ? `📎 ${target.attachments.length} ${target.attachments.length === 1 ? 'attachment' : 'attachments'}`
+          : 'No message text')}</p>
       </div>
       <button className="text-button" type="button" onClick={onCancel} aria-label="Cancel reply">
         Cancel

@@ -1,7 +1,8 @@
 import {
   isDirectMessageUserId,
-  isValidDirectMessageContent,
+  readDirectMessageCreateRequest,
 } from '../../../packages/contracts/direct-messages';
+import { readMessageAttachments, type MessageAttachment } from '../../../packages/contracts/message-attachments';
 import { isDesktopAccountDeleted } from './desktop-deleted-account-guard';
 
 export type DesktopDirectMessageOutboxState = 'queued' | 'failed';
@@ -11,6 +12,7 @@ export type DesktopDirectMessageOutboxItem = {
   conversationId: string;
   clientMessageId: string;
   content: string;
+  attachments: MessageAttachment[];
   replyToMessageId: string | null;
   createdAt: string;
   attemptCount: number;
@@ -37,11 +39,16 @@ function readStoredItem(value: unknown): StoredItem | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const item = value as Partial<StoredItem>;
   const replyToMessageId = item.replyToMessageId ?? null;
+  const attachments = item.attachments === undefined ? [] : readMessageAttachments(item.attachments);
   if (
+    !attachments ||
     !isDirectMessageUserId(item.accountId ?? '') ||
     !isDirectMessageUserId(item.conversationId ?? '') ||
     !isDirectMessageUserId(item.clientMessageId ?? '') ||
-    !isValidDirectMessageContent(item.content) ||
+    !readDirectMessageCreateRequest({
+      content: item.content,
+      attachmentIds: attachments.map((attachment) => attachment.id),
+    }) ||
     (replyToMessageId !== null && !isDirectMessageUserId(replyToMessageId)) ||
     typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isSafeInteger(item.attemptCount) || (item.attemptCount as number) < 0 ||
@@ -50,7 +57,20 @@ function readStoredItem(value: unknown): StoredItem | null {
     (item.lastError !== null && typeof item.lastError !== 'string') ||
     item.scopeKey !== scopeKey(item.accountId ?? '', item.conversationId ?? '')
   ) return null;
-  return { ...item, replyToMessageId } as StoredItem;
+  return {
+    accountId: item.accountId!,
+    conversationId: item.conversationId!,
+    clientMessageId: item.clientMessageId!,
+    content: item.content!,
+    attachments,
+    replyToMessageId,
+    createdAt: item.createdAt!,
+    attemptCount: item.attemptCount!,
+    nextAttemptAt: item.nextAttemptAt!,
+    state: item.state!,
+    lastError: item.lastError!,
+    scopeKey: item.scopeKey!,
+  };
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -120,9 +140,11 @@ export async function listDesktopDirectMessageOutbox(
 }
 
 export async function enqueueDesktopDirectMessage(
-  item: Pick<DesktopDirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'>,
+  item: Pick<DesktopDirectMessageOutboxItem, 'accountId' | 'conversationId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'> &
+    Partial<Pick<DesktopDirectMessageOutboxItem, 'attachments'>>,
 ): Promise<DesktopDirectMessageOutboxItem> {
-  if (!isDirectMessageUserId(item.accountId)) {
+  if (!isDirectMessageUserId(item.accountId) || !isDirectMessageUserId(item.conversationId) ||
+    !isDirectMessageUserId(item.clientMessageId)) {
     throw new Error('Direct message account identifier is invalid.');
   }
   if (isDesktopAccountDeleted(item.accountId)) {
@@ -130,6 +152,13 @@ export async function enqueueDesktopDirectMessage(
   }
   if (item.replyToMessageId !== null && !isDirectMessageUserId(item.replyToMessageId)) {
     throw new Error('Direct message reply identifier is invalid.');
+  }
+  const attachments = readMessageAttachments(item.attachments ?? []);
+  if (!attachments || !readDirectMessageCreateRequest({
+    content: item.content,
+    attachmentIds: attachments.map((attachment) => attachment.id),
+  })) {
+    throw new Error('Write a valid message or attach at least one file.');
   }
   const database = await openDatabase();
   if (isDesktopAccountDeleted(item.accountId)) {
@@ -140,11 +169,13 @@ export async function enqueueDesktopDirectMessage(
   const accountId = item.accountId.toLowerCase();
   const conversationId = item.conversationId.toLowerCase();
   const record: StoredItem = {
-    ...item,
     accountId,
     conversationId,
     clientMessageId: item.clientMessageId.toLowerCase(),
+    content: item.content,
+    attachments,
     replyToMessageId: item.replyToMessageId?.toLowerCase() ?? null,
+    createdAt: item.createdAt,
     scopeKey: scopeKey(accountId, conversationId),
     attemptCount: 0,
     nextAttemptAt: 0,
@@ -193,8 +224,13 @@ export async function enqueueDesktopDirectMessage(
 }
 
 export async function updateDesktopDirectMessageOutboxItem(item: DesktopDirectMessageOutboxItem): Promise<void> {
-  if (!isDirectMessageUserId(item.accountId)) {
-    throw new Error('Direct message account identifier is invalid.');
+  const attachments = readMessageAttachments(item.attachments);
+  if (!isDirectMessageUserId(item.accountId) || !isDirectMessageUserId(item.conversationId) ||
+    !isDirectMessageUserId(item.clientMessageId) || !attachments || !readDirectMessageCreateRequest({
+    content: item.content,
+    attachmentIds: attachments.map((attachment) => attachment.id),
+  })) {
+    throw new Error('The direct message queue item is invalid.');
   }
   if (isDesktopAccountDeleted(item.accountId)) {
     throw new Error('Messages cannot be saved for a deleted account.');
@@ -204,7 +240,20 @@ export async function updateDesktopDirectMessageOutboxItem(item: DesktopDirectMe
     throw new Error('Messages cannot be saved for a deleted account.');
   }
   const transaction = database.transaction(STORE_NAME, 'readwrite');
-  const record: StoredItem = { ...item, scopeKey: scopeKey(item.accountId, item.conversationId) };
+  const record: StoredItem = {
+    accountId: item.accountId,
+    conversationId: item.conversationId,
+    clientMessageId: item.clientMessageId,
+    content: item.content,
+    attachments,
+    replyToMessageId: item.replyToMessageId,
+    createdAt: item.createdAt,
+    attemptCount: item.attemptCount,
+    nextAttemptAt: item.nextAttemptAt,
+    state: item.state,
+    lastError: item.lastError,
+    scopeKey: scopeKey(item.accountId, item.conversationId),
+  };
   transaction.objectStore(STORE_NAME).put(record);
   await transactionDone(transaction);
 }

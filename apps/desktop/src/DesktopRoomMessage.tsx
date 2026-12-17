@@ -8,6 +8,7 @@ import {
 } from './DesktopRoomMessageReply';
 import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
+import { DesktopMessageAttachmentList } from './DesktopMessageAttachmentList';
 
 type MessageActions = ReturnType<typeof useDesktopRoomMessageMutations>;
 
@@ -37,9 +38,12 @@ export function DesktopRoomMessage({
         </div>
         {message.deletedAt ? null : <DesktopRoomMessageReplyContext preview={message.replyTo} />}
         {message.editedAt && !message.deletedAt ? <span className="desktop-room-message-edited">Edited</span> : null}
-        <p className={message.deletedAt ? 'desktop-room-message-deleted' : undefined}>
-          {message.deletedAt ? 'Message deleted' : message.content}
-        </p>
+        {message.deletedAt || message.content ? (
+          <p className={message.deletedAt ? 'desktop-room-message-deleted' : undefined}>
+            {message.deletedAt ? 'Message deleted' : message.content}
+          </p>
+        ) : null}
+        {message.deletedAt ? null : <DesktopMessageAttachmentList attachments={message.attachments} accountId={accountId} />}
         <DesktopRoomMessageReplyButton message={message} onReply={onReply} />
         {renderPinAction(message)}
         {message.deletedAt ? null : renderReactions(message.id)}

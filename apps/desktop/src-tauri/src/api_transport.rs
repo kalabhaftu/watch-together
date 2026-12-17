@@ -1,8 +1,13 @@
 mod account_deletion;
+mod attachments;
 mod events;
 mod media;
 
 pub(crate) use account_deletion::request_account_deletion;
+pub(crate) use attachments::{
+    request_message_attachment_delete, request_message_attachment_download,
+    request_message_attachment_upload, MessageAttachmentDownloadResponse,
+};
 pub(crate) use events::open_event_stream;
 pub(crate) use media::{request_bounded_bytes, request_media_download, request_media_upload_part};
 

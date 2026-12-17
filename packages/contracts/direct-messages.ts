@@ -1,4 +1,5 @@
 import {
+  MAX_MESSAGE_ATTACHMENTS,
   readMessageAttachmentIds,
   readMessageAttachments,
   type MessageAttachment,
@@ -40,6 +41,7 @@ export type DirectMessageReplyPreview = {
   sequence: number;
   senderDisplayName: string;
   excerpt: string | null;
+  attachmentCount: number;
 };
 
 export type DirectMessagePage = {
@@ -205,7 +207,7 @@ function readLastMessage(value: unknown): DirectMessageSummary['lastMessage'] | 
     ? ['id', 'senderId', 'content', 'createdAt', 'sequence', 'editedAt', 'deletedAt', 'attachmentCount']
     : ['id', 'senderId', 'content', 'createdAt', 'sequence', 'editedAt', 'deletedAt'])) return undefined;
   const { id, senderId, content, createdAt, sequence, editedAt, deletedAt } = value;
-  const attachmentCount = value.attachmentCount ?? 0;
+  const attachmentCount = Object.hasOwn(value, 'attachmentCount') ? value.attachmentCount : 0;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
     typeof senderId !== 'string' || !UUID_PATTERN.test(senderId) ||
@@ -279,15 +281,22 @@ export function readDirectMessage(value: unknown, conversationId: string): Direc
 }
 
 function readDirectMessageReplyPreview(value: unknown): DirectMessageReplyPreview | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'sequence', 'senderDisplayName', 'excerpt'])) return null;
+  if (!isRecord(value) || Object.keys(value).some((key) =>
+    !['id', 'sequence', 'senderDisplayName', 'excerpt', 'attachmentCount'].includes(key)) ||
+    !hasExactKeys(value, Object.hasOwn(value, 'attachmentCount')
+      ? ['id', 'sequence', 'senderDisplayName', 'excerpt', 'attachmentCount']
+      : ['id', 'sequence', 'senderDisplayName', 'excerpt'])) return null;
   const { id, sequence, senderDisplayName, excerpt } = value;
+  const attachmentCount = Object.hasOwn(value, 'attachmentCount') ? value.attachmentCount : 0;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
     typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1 ||
     typeof senderDisplayName !== 'string' || !senderDisplayName.trim() || Array.from(senderDisplayName).length > 50 ||
+    typeof attachmentCount !== 'number' || !Number.isSafeInteger(attachmentCount) ||
+    attachmentCount < 0 || attachmentCount > MAX_MESSAGE_ATTACHMENTS ||
     (excerpt !== null && (typeof excerpt !== 'string' || excerpt.includes('\0') || Array.from(excerpt).length > MAX_DIRECT_MESSAGE_REPLY_EXCERPT))
   ) return null;
-  return { id: id.toLowerCase(), sequence, senderDisplayName, excerpt: excerpt as string | null };
+  return { id: id.toLowerCase(), sequence, senderDisplayName, excerpt: excerpt as string | null, attachmentCount };
 }
 
 export function readMessagePage(value: unknown, conversationId: string, maxMessages = 50): DirectMessagePage | null {

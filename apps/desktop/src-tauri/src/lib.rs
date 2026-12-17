@@ -9,6 +9,7 @@ mod media_library_download;
 mod media_library_response;
 mod media_upload_file;
 mod media_uploads;
+mod message_attachments;
 mod notifications;
 mod password_recovery;
 mod personal_watchlist;
@@ -159,6 +160,9 @@ pub fn run() {
             queue::desktop_next_queue_item,
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,
+            message_attachments::desktop_upload_message_attachment,
+            message_attachments::desktop_discard_message_attachment,
+            message_attachments::desktop_download_message_attachment,
             room_message_mutations::desktop_edit_room_message,
             room_message_mutations::desktop_delete_room_message,
             room_message_mutations::desktop_room_message_changes,

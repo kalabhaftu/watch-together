@@ -4,6 +4,7 @@ import { formatDirectMessageTime } from './desktop-direct-message-utils';
 import { DesktopDirectMessageActions } from './DesktopDirectMessageActions';
 import { DesktopDirectMessageReplyPreview } from './DesktopDirectMessageReplyPreview';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
+import { DesktopMessageAttachmentList } from './DesktopMessageAttachmentList';
 
 type Mutations = ReturnType<typeof useDesktopDirectMessageMutations>;
 
@@ -45,7 +46,8 @@ export function DesktopDirectMessageItem({
       </div>
       {message.editedAt && !message.deletedAt ? <span className="desktop-dm-edited">Edited</span> : null}
       {message.replyTo ? <DesktopDirectMessageReplyPreview preview={message.replyTo} /> : null}
-      <p>{message.deletedAt ? 'Message deleted' : message.content}</p>
+      {message.deletedAt || message.content ? <p>{message.deletedAt ? 'Message deleted' : message.content}</p> : null}
+      {message.deletedAt ? null : <DesktopMessageAttachmentList attachments={message.attachments} accountId={accountId} />}
       {isMine && message.deletedAt === null ? (
         <span className="desktop-dm-message-status" aria-label={isRead ? 'Read' : 'Sent'}>
           {isRead ? 'Read' : 'Sent'}

@@ -1,4 +1,5 @@
 import type { DirectMessage, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
+import { useDesktopMessageAttachments } from './useDesktopMessageAttachments';
 import { useCallback, type SetStateAction } from 'react';
 import type { DesktopMessageWorkspaceState } from './use-desktop-message-workspace';
 import { useDesktopMessageHistory } from './use-desktop-message-history';
@@ -45,6 +46,7 @@ export function useDesktopMessageThread({
         lastMessage: {
           ...lastMessage,
           content: message.deletedAt ? '' : Array.from(message.content).slice(0, 240).join(''),
+          attachmentCount: message.deletedAt ? 0 : message.attachments.length,
           editedAt: message.editedAt,
           deletedAt: message.deletedAt,
         },
@@ -91,20 +93,29 @@ export function useDesktopMessageThread({
             sequence: message.sequence,
             editedAt: message.editedAt,
             deletedAt: message.deletedAt,
+            attachmentCount: message.attachments.length,
           },
         };
         return [updated, ...current.filter((entry) => entry.id.toLowerCase() !== message.conversationId.toLowerCase())];
       });
     },
   });
+  const attachments = useDesktopMessageAttachments({
+    scope: { kind: 'conversation', id: selectedId ?? accountId },
+    accountId,
+  });
   const composer = useDesktopMessageSend({
     selectedId,
     disabled: peerDeleted,
-    enqueue: (content: string, replyToMessageId: string | null) => outbox.enqueue(content, replyToMessageId),
+    enqueue: (content: string, replyToMessageId: string | null, selected: Parameters<typeof outbox.enqueue>[2]) =>
+      outbox.enqueue(content, replyToMessageId, selected),
     replyToMessageId: reply.replyToMessageId,
     replyUnavailable: reply.replyUnavailable,
     clearReply: reply.clearReply,
     setThreadFeedback,
+    hasAttachments: attachments.items.length > 0,
+    uploadAttachments: attachments.uploadSelected,
+    clearAttachments: attachments.clear,
   });
   const typing = useDesktopDirectMessageTyping({
     conversationId: selectedId,
@@ -125,6 +136,7 @@ export function useDesktopMessageThread({
     search,
     refreshDirectMessageSearch: search.refreshActiveSearch,
     pendingMessages: outbox.items,
+    attachments,
     sendingMessageIds: outbox.sendingIds,
     outboxMessage: outbox.storageMessage,
     retryPendingMessage: outbox.retry,
@@ -149,7 +161,6 @@ export function useDesktopMessageThread({
     clearReply: reply.clearReply,
     typingUser: typing.typingUser,
     sending: composer.sending,
-    isValidDraft: composer.isValidDraft,
     setDraft: handleDraftChange,
     sendMessage,
     stopTyping: typing.stopTyping,

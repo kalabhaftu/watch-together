@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../packages/contracts/room-messages';
+import type { MessageAttachment } from '../../../packages/contracts/message-attachments';
 import { readableRoomMessageError } from './desktop-room-message-utils';
 
 export function useDesktopRoomChatSend({
@@ -8,12 +9,18 @@ export function useDesktopRoomChatSend({
   disabled,
   setError,
   onQueueMessage,
+  hasAttachments,
+  uploadAttachments,
+  clearAttachments,
 }: {
   accountId: string;
   roomId: string;
   disabled: boolean;
   setError(message: string): void;
-  onQueueMessage(content: string, roomId: string, accountId: string, replyToMessageId?: string): Promise<void>;
+  onQueueMessage(content: string, roomId: string, accountId: string, replyToMessageId?: string, attachments?: readonly MessageAttachment[]): Promise<void>;
+  hasAttachments: boolean;
+  uploadAttachments(): Promise<MessageAttachment[]>;
+  clearAttachments(): void;
 }) {
   const [draft, setDraft] = useState('');
   const [queueing, setQueueing] = useState(false);
@@ -38,17 +45,27 @@ export function useDesktopRoomChatSend({
     const targetRoomId = roomId;
     const targetAccountId = accountId;
     const targetScope = `${targetAccountId.toLowerCase()}:${targetRoomId.toLowerCase()}`;
-    if (
-      disabled || !content.trim() || characterCount > MAX_ROOM_MESSAGE_LENGTH || content.includes('\0') ||
+    if (disabled || (!content.trim() && !hasAttachments) || characterCount > MAX_ROOM_MESSAGE_LENGTH || content.includes('\0') ||
       sendingScopeRef.current === targetScope
-    ) return false;
+    ) {
+      if (!disabled && !content.trim() && !hasAttachments) setError('Write a message or attach at least one file.');
+      else if (!disabled && (characterCount > MAX_ROOM_MESSAGE_LENGTH || content.includes('\0'))) setError('Write a valid message before sending.');
+      return false;
+    }
 
     const requestRevision = ++requestRevisionRef.current;
     sendingScopeRef.current = targetScope;
     setQueueing(true);
     setError('');
     try {
-      await onQueueMessage(content, targetRoomId, targetAccountId, replyToMessageId);
+      const attachments = await uploadAttachments();
+      if (!content.trim() && attachments.length === 0) {
+        setError('Write a message or attach at least one file.');
+        return false;
+      }
+      const messageContent = content.trim().length > 0 ? content : '';
+      await onQueueMessage(messageContent, targetRoomId, targetAccountId, replyToMessageId, attachments);
+      clearAttachments();
       if (
         currentRoomIdRef.current !== targetRoomId || currentAccountIdRef.current !== targetAccountId ||
         requestRevisionRef.current !== requestRevision
@@ -68,10 +85,8 @@ export function useDesktopRoomChatSend({
         setQueueing(false);
       }
     }
-  }, [accountId, disabled, draft, onQueueMessage, roomId, setError]);
+  }, [accountId, clearAttachments, disabled, draft, hasAttachments, onQueueMessage, roomId, setError, uploadAttachments]);
 
   const count = Array.from(draft).length;
-  const isValidDraft = draft.trim().length > 0 && count <= MAX_ROOM_MESSAGE_LENGTH && !draft.includes('\0');
-
-  return { draft, setDraft, queueing, count, isValidDraft, sendMessage };
+  return { draft, setDraft, queueing, count, sendMessage };
 }

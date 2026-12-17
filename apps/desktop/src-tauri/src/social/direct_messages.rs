@@ -3,6 +3,9 @@ use super::direct_message_validation::{
     validate_direct_message_changes, validate_direct_message_page, validate_mutated_direct_message,
 };
 
+use crate::message_attachments::{
+    normalize_message_attachment_ids, read_response_message_attachment_ids,
+};
 use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
@@ -82,10 +85,14 @@ pub(crate) async fn desktop_post_direct_message(
     client_message_id: String,
     expected_account_id: String,
     reply_to_message_id: Option<String>,
+    attachment_ids: Option<Vec<String>>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&conversation_id)?;
-    validate_message_content(&content)?;
+    let attachment_ids = normalize_message_attachment_ids(attachment_ids)?;
+    if !content.is_empty() || attachment_ids.is_empty() {
+        validate_message_content(&content)?;
+    }
     validate_room_id(&client_message_id)?;
     validate_room_id(&expected_account_id)?;
     if let Some(message_id) = &reply_to_message_id {
@@ -98,6 +105,9 @@ pub(crate) async fn desktop_post_direct_message(
     });
     if let Some(message_id) = &reply_to_message_id {
         payload["replyToMessageId"] = json!(message_id);
+    }
+    if !attachment_ids.is_empty() {
+        payload["attachmentIds"] = json!(&attachment_ids);
     }
     let result = request_json(
         &current_config(&state)?,
@@ -112,6 +122,7 @@ pub(crate) async fn desktop_post_direct_message(
     }
     let message = object.get("message").ok_or_else(ApiError::response)?;
     validate_direct_message(message, &conversation_id)?;
+    let returned_attachment_ids = read_response_message_attachment_ids(message)?;
     let sender_id = message
         .get("sender")
         .and_then(Value::as_object)
@@ -130,6 +141,7 @@ pub(crate) async fn desktop_post_direct_message(
     if !sender_id.eq_ignore_ascii_case(&expected_account_id)
         || returned_content != Some(content.as_str())
         || !reply_to_matches
+        || returned_attachment_ids != attachment_ids
     {
         return Err(ApiError::response());
     }

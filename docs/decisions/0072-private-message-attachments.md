@@ -1,7 +1,7 @@
 # ADR 0072: Private room and direct-message attachments
 
 Date: 2026-12-17
-Status: accepted; Web/API source implemented; migration 0051 generated but unapplied; runtime verification pending.
+Status: accepted; Web/API/Tauri source implemented; migration 0051 generated but unapplied; runtime verification pending.
 
 ## Context
 
@@ -11,7 +11,7 @@ Attachment bytes are user-controlled and can be executable or misleading. They m
 
 ## Decision
 
-- Implement Web/API support first for room messages and direct messages. Tauri and Android clients follow after the shared API behavior is stable and database-verified.
+- Implement Web/API support first for room messages and direct messages. The Tauri client now consumes the shared API contract through its independent session-backed Rust transport; this source integration can proceed before database verification, but native build and runtime verification remain gated on dependencies and the shared API/database checks. Android follows after the shared API behavior is database-verified.
 - Accept explicit user-selected raw streamed uploads only. Limit a file to 4 MiB and a message to five attachments. Validate/sanitize the display filename to 255 Unicode code points; never use it to construct a storage path. Allow a message with no text only when it has at least one attachment.
 - Store pending uploads with their uploader and exact room or conversation scope. Pending uploads expire after 24 hours. An upload can be attached once, by its owner, to a new message in that same scope. Include ordered attachment IDs in message idempotency comparisons so retries cannot silently change a message's files.
 - Let the owner discard a pending upload through `DELETE /message-attachments/:id`; only pending uploads may be removed this way. Once attached to shared history, a file is immutable through that endpoint and follows message tombstone retention/cleanup instead. The 24-hour expiry remains the fallback for abandoned pending uploads.
@@ -23,4 +23,4 @@ Attachment bytes are user-controlled and can be executable or misleading. They m
 
 ## Consequences and limits
 
-Web/API source now implements the upload, pending-upload deletion, attachment-link, metadata hydration, byte-read, quota, and cleanup paths; Web composers and outboxes support room and direct-message use. Migration 0051 must be applied only to the isolated verification database when it is available; the pre-existing `watch` database remains untouched. API and Web typechecks and Drizzle consistency passed, but no tests or runtime verification were performed. PostgreSQL authorization/concurrency, byte sniffing, quota races, tombstone retention, reconciliation, browser accessibility/rendering, and persistent filesystem behavior remain release checks. Generic files are not malware-scanned; only the four listed raster formats are eligible for inline display. Tauri and Android attachment behavior is not implemented.
+Web/API source implements the upload, pending-upload deletion, attachment-link, metadata hydration, byte-read, quota, and cleanup paths; Web and Tauri composers/outboxes support room and direct-message use. Tauri keeps the account session in Rust, validates transfer responses, persists only metadata/IDs, and has focused upload/download/discard, picker/list, and reply-preview modules. Shared reply-preview contracts expose a validated attachment count without filenames and normalize older response shapes. Migration 0051 must be applied only to the isolated verification database when it is available; the pre-existing `watch` database remains untouched. API/Web typechecks, Drizzle consistency, Rust formatting/offline Cargo check, and diff checks passed, but no tests or runtime verification were performed. The desktop package TypeScript build and Windows WebView behavior remain unverified because desktop dependencies are absent. PostgreSQL authorization/concurrency, byte sniffing, quota races, tombstone retention, reconciliation, browser accessibility/rendering, and persistent filesystem behavior remain release checks. Generic files are not malware-scanned; only the four listed raster formats are eligible for inline display. Android attachment behavior is not implemented.

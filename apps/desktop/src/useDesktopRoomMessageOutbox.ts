@@ -4,7 +4,9 @@ import {
   readRoomMessageCreateRequest,
   type RoomMessage,
 } from '../../../packages/contracts/room-messages';
+import { readMessageAttachments, type MessageAttachment } from '../../../packages/contracts/message-attachments';
 import { readableRoomMessageError } from './desktop-room-message-utils';
+import { discardDesktopMessageAttachment } from './desktop-message-attachment-client';
 import { postDesktopRoomMessage } from './desktop-room-message-send-client';
 import {
   enqueueDesktopRoomMessageOutbox,
@@ -115,6 +117,7 @@ export function useDesktopRoomMessageOutbox({
             clientMessageId: item.clientMessageId,
             expectedAccountId: item.accountId,
             replyToMessageId: item.replyToMessageId,
+            attachments: item.attachments,
           });
           await removeDesktopRoomMessageOutboxItem(item.clientMessageId);
           if (
@@ -207,6 +210,7 @@ export function useDesktopRoomMessageOutbox({
     expectedRoomId: string,
     expectedAccountId: string,
     replyToMessageId?: string,
+    attachments: readonly MessageAttachment[] = [],
   ) => {
     if (
       roomIdRef.current.toLowerCase() !== expectedRoomId.toLowerCase() ||
@@ -217,10 +221,13 @@ export function useDesktopRoomMessageOutbox({
       throw new Error('The room or account identifier is invalid.');
     }
     const clientMessageId = crypto.randomUUID();
+    const safeAttachments = readMessageAttachments(attachments);
+    if (!safeAttachments) throw new Error('The attachment list is invalid.');
     const request = readRoomMessageCreateRequest({
       content,
       clientMessageId,
       expectedAccountId,
+      attachmentIds: safeAttachments.map((attachment) => attachment.id),
       ...(replyToMessageId ? { replyToMessageId } : {}),
     });
     if (!request) throw new Error('Write a valid 1–2,000 character message before sending.');
@@ -230,6 +237,7 @@ export function useDesktopRoomMessageOutbox({
       roomId: expectedRoomId,
       clientMessageId: request.clientMessageId!,
       content: request.content,
+      attachments: safeAttachments,
       replyToMessageId: request.replyToMessageId ?? null,
       createdAt: new Date().toISOString(),
     });
@@ -277,6 +285,9 @@ export function useDesktopRoomMessageOutbox({
     ) return;
     try {
       await removeDesktopRoomMessageOutboxItem(clientMessageId);
+      void Promise.allSettled(item.attachments.map((attachment) =>
+        discardDesktopMessageAttachment(attachment.id, item.accountId),
+      ));
       setItems((current) => current.filter((candidate) => candidate.clientMessageId !== clientMessageId));
       setStorageMessage('');
     } catch {

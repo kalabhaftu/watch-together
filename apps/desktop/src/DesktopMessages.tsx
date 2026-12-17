@@ -55,6 +55,7 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
         outboxMessage={messages.outboxMessage}
         typingUser={messages.typingUser}
         draft={messages.draft}
+        attachments={messages.attachments}
         replyTarget={messages.replyTarget}
         replyUnavailable={messages.replyUnavailable}
         replyUnavailableMessage={messages.replyUnavailableMessage}
@@ -67,7 +68,6 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
         syncing={messages.syncing}
         lastUpdated={messages.lastUpdated}
         sending={messages.sending}
-        isValidDraft={messages.isValidDraft}
         blockActionId={messages.blockActionId}
         messageListRef={messages.messageListRef}
         onRetryHistory={() => messages.setThreadReload((value) => value + 1)}

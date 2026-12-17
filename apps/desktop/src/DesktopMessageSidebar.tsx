@@ -94,7 +94,9 @@ export function DesktopMessageSidebar({
                     <span className="desktop-conversation-preview">
                       {conversation.lastMessage?.deletedAt
                         ? 'Message deleted'
-                        : conversation.lastMessage?.content ?? 'No messages yet'}
+                      : conversation.lastMessage?.content || (conversation.lastMessage?.attachmentCount
+                        ? `📎 ${conversation.lastMessage.attachmentCount} ${conversation.lastMessage.attachmentCount === 1 ? 'attachment' : 'attachments'}`
+                        : conversation.lastMessage ? 'No message text' : 'No messages yet')}
                     </span>
                   </span>
                   {conversation.lastMessage ? <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time> : null}

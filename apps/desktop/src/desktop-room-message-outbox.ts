@@ -1,4 +1,8 @@
 import {
+  readMessageAttachments,
+  type MessageAttachment,
+} from '../../../packages/contracts/message-attachments';
+import {
   isRoomMessageClientId,
   readRoomMessageCreateRequest,
 } from '../../../packages/contracts/room-messages';
@@ -11,6 +15,7 @@ export type DesktopRoomMessageOutboxItem = {
   roomId: string;
   clientMessageId: string;
   content: string;
+  attachments: MessageAttachment[];
   replyToMessageId: string | null;
   createdAt: string;
   attemptCount: number;
@@ -35,6 +40,8 @@ function scopeKey(accountId: string, roomId: string): string {
 
 function hasValidContentAndIds(item: Partial<DesktopRoomMessageOutboxItem>): boolean {
   const replyToMessageId = item.replyToMessageId;
+  const attachments = readMessageAttachments(item.attachments ?? []);
+  if (!attachments) return false;
   return isRoomMessageClientId(item.accountId) &&
     isRoomMessageClientId(item.roomId) &&
     isRoomMessageClientId(item.clientMessageId) &&
@@ -43,6 +50,7 @@ function hasValidContentAndIds(item: Partial<DesktopRoomMessageOutboxItem>): boo
       content: item.content,
       clientMessageId: item.clientMessageId,
       expectedAccountId: item.accountId,
+      attachmentIds: attachments.map((attachment) => attachment.id),
       ...(typeof replyToMessageId === 'string' ? { replyToMessageId } : {}),
     }) !== null;
 }
@@ -50,8 +58,10 @@ function hasValidContentAndIds(item: Partial<DesktopRoomMessageOutboxItem>): boo
 function readStoredItem(value: unknown): StoredItem | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const item = value as Partial<StoredItem>;
+  const attachments = item.attachments === undefined ? [] : readMessageAttachments(item.attachments);
   if (
     !hasValidContentAndIds(item) ||
+    !attachments ||
     item.accountId !== item.accountId?.toLowerCase() ||
     item.roomId !== item.roomId?.toLowerCase() ||
     item.clientMessageId !== item.clientMessageId?.toLowerCase() ||
@@ -62,7 +72,20 @@ function readStoredItem(value: unknown): StoredItem | null {
     (item.lastError !== null && (typeof item.lastError !== 'string' || item.lastError.length > 2_000)) ||
     item.scopeKey !== scopeKey(item.accountId ?? '', item.roomId ?? '')
   ) return null;
-  return { ...item, replyToMessageId: item.replyToMessageId ?? null } as StoredItem;
+  return {
+    accountId: item.accountId!,
+    roomId: item.roomId!,
+    clientMessageId: item.clientMessageId!,
+    content: item.content!,
+    attachments,
+    replyToMessageId: item.replyToMessageId ?? null,
+    createdAt: item.createdAt!,
+    attemptCount: item.attemptCount!,
+    nextAttemptAt: item.nextAttemptAt!,
+    state: item.state!,
+    lastError: item.lastError!,
+    scopeKey: item.scopeKey!,
+  };
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -135,7 +158,8 @@ export async function listDesktopRoomMessageOutbox(
 }
 
 export async function enqueueDesktopRoomMessageOutbox(
-  item: Pick<DesktopRoomMessageOutboxItem, 'accountId' | 'roomId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'>,
+  item: Pick<DesktopRoomMessageOutboxItem, 'accountId' | 'roomId' | 'clientMessageId' | 'content' | 'replyToMessageId' | 'createdAt'> &
+    Partial<Pick<DesktopRoomMessageOutboxItem, 'attachments'>>,
 ): Promise<DesktopRoomMessageOutboxItem> {
   if (!hasValidContentAndIds(item) || typeof item.createdAt !== 'string' ||
     item.createdAt.length > 40 || !Number.isFinite(Date.parse(item.createdAt))) {
@@ -153,10 +177,13 @@ export async function enqueueDesktopRoomMessageOutbox(
   const accountId = item.accountId.toLowerCase();
   const roomId = item.roomId.toLowerCase();
   const record: StoredItem = {
-    ...item,
     accountId,
     roomId,
     clientMessageId: item.clientMessageId.toLowerCase(),
+    content: item.content,
+    attachments: readMessageAttachments(item.attachments ?? [])!,
+    replyToMessageId: item.replyToMessageId ?? null,
+    createdAt: item.createdAt,
     scopeKey: scopeKey(accountId, roomId),
     attemptCount: 0,
     nextAttemptAt: 0,
@@ -219,7 +246,20 @@ export async function updateDesktopRoomMessageOutboxItem(item: DesktopRoomMessag
     throw new Error('Messages cannot be saved for a deleted account.');
   }
   const transaction = database.transaction(STORE_NAME, 'readwrite');
-  const record: StoredItem = { ...item, scopeKey: scopeKey(item.accountId, item.roomId) };
+  const record: StoredItem = {
+    accountId: item.accountId,
+    roomId: item.roomId,
+    clientMessageId: item.clientMessageId,
+    content: item.content,
+    attachments: readMessageAttachments(item.attachments)!,
+    replyToMessageId: item.replyToMessageId,
+    createdAt: item.createdAt,
+    attemptCount: item.attemptCount,
+    nextAttemptAt: item.nextAttemptAt,
+    state: item.state,
+    lastError: item.lastError,
+    scopeKey: scopeKey(item.accountId, item.roomId),
+  };
   transaction.objectStore(STORE_NAME).put(record);
   await transactionDone(transaction);
 }

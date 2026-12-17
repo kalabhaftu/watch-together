@@ -39,6 +39,7 @@ export async function attachDirectMessageReplyPreviews(
         sequence: directMessages.sequence,
         content: directMessages.content,
         deletedAt: directMessages.deletedAt,
+        attachmentCount: directMessages.attachmentCount,
         senderDisplayName: profiles.displayName,
       })
       .from(directMessages)
@@ -54,6 +55,7 @@ export async function attachDirectMessageReplyPreviews(
         sequence: target.sequence,
         senderDisplayName: target.senderDisplayName,
         excerpt: target.deletedAt === null ? previewExcerpt(target.content) : null,
+        attachmentCount: target.deletedAt === null ? target.attachmentCount : 0,
       });
     }
   }

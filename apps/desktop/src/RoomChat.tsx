@@ -16,6 +16,7 @@ import { useDesktopRoomMessageReply } from './useDesktopRoomMessageReply';
 import { DesktopRoomMessageReplyComposerContext } from './DesktopRoomMessageReply';
 import { DesktopRoomMessagePinButton, DesktopRoomMessagePinsPanel } from './DesktopRoomMessagePins';
 import { useDesktopRoomMessagePins } from './useDesktopRoomMessagePins';
+import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker';
 
 export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accountId: string; ownerId: string }) {
   const chat = useDesktopRoomChat(roomId, accountId);
@@ -34,7 +35,6 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
     messageListRef,
     hasInFlightRequest,
     count,
-    isValidDraft,
     refreshNow,
     loadEarlier,
     jumpToLatest,
@@ -120,7 +120,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         </div>
       </div>
       <p className="chat-refresh-hint">
-        Plain text only · refreshes every 15 seconds while this room is visible{lastUpdated ? ` · updated ${formatDesktopRoomChatTime(lastUpdated)}` : ''}
+        Text and file attachments · refreshes every 15 seconds while this room is visible{lastUpdated ? ` · updated ${formatDesktopRoomChatTime(lastUpdated)}` : ''}
       </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
@@ -177,11 +177,20 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
           rows={3}
           disabled={syncState === 'unavailable'}
         />
+        <DesktopMessageAttachmentPicker
+          inputId={`desktop-room-attachments-${roomId}`}
+          items={chat.attachments.items}
+          disabled={syncState === 'unavailable' || queueing}
+          uploading={chat.attachments.uploading}
+          status={chat.attachments.status}
+          onFilesSelected={chat.attachments.onFilesSelected}
+          onRemove={chat.attachments.remove}
+        />
         <p className="chat-mention-hint">Use @username to mention a room member.</p>
         <div className="chat-compose-footer">
-          <span className={count > 2_000 ? 'chat-character-count chat-character-count-error' : 'chat-character-count'}>{count.toLocaleString()} / 2,000</span>
-          <button className="primary-button" type="submit" disabled={!isValidDraft || queueing || syncState === 'unavailable'}>
-            {queueing ? 'Queueing…' : 'Send message'}
+          <span className={count > 2_000 ? 'chat-character-count chat-character-count-error' : 'chat-character-count'}>{count.toLocaleString()} / 2,000 · {chat.attachments.items.length}/5 files</span>
+          <button className="primary-button" type="submit" disabled={queueing || syncState === 'unavailable'}>
+            {queueing ? chat.attachments.uploading ? 'Uploading…' : 'Queueing…' : 'Send message'}
           </button>
         </div>
       </form>

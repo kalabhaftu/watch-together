@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../packages/contracts/direct-messages';
+import type { MessageAttachment } from '../../../packages/contracts/message-attachments';
 import { readableDirectMessageError } from './desktop-direct-message-utils';
 
 export function useDesktopMessageSend({
@@ -10,14 +11,20 @@ export function useDesktopMessageSend({
   replyUnavailable,
   clearReply,
   setThreadFeedback,
+  hasAttachments,
+  uploadAttachments,
+  clearAttachments,
 }: {
   selectedId: string | null;
   disabled: boolean;
-  enqueue(content: string, replyToMessageId: string | null): Promise<void>;
+  enqueue(content: string, replyToMessageId: string | null, attachments?: readonly MessageAttachment[]): Promise<void>;
   replyToMessageId: string | null;
   replyUnavailable: boolean;
   clearReply(): void;
   setThreadFeedback(message: string): void;
+  hasAttachments: boolean;
+  uploadAttachments(): Promise<MessageAttachment[]>;
+  clearAttachments(): void;
 }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -29,17 +36,29 @@ export function useDesktopMessageSend({
   }, [disabled]);
 
   const clearDraft = useCallback(() => setDraft(''), []);
-  const isValidDraft = !disabled && !replyUnavailable && draft.trim().length > 0 && Array.from(draft).length <= MAX_DIRECT_MESSAGE_LENGTH && !draft.includes('\0');
-
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const conversationId = selectedId;
     const content = draft.trim();
-    if (disabled || replyUnavailable || !conversationId || !content || Array.from(content).length > MAX_DIRECT_MESSAGE_LENGTH || content.includes('\0') || sending) return;
+    if (disabled || replyUnavailable || !conversationId || sending) return;
+    if (!content && !hasAttachments) {
+      setThreadFeedback('Write a message or attach at least one file.');
+      return;
+    }
+    if (Array.from(content).length > MAX_DIRECT_MESSAGE_LENGTH || content.includes('\0')) {
+      setThreadFeedback('Write a valid message before sending.');
+      return;
+    }
     setSending(true);
     setThreadFeedback('');
     try {
-      await enqueue(content, replyToMessageId);
+      const attachments = await uploadAttachments();
+      if (!content && attachments.length === 0) {
+        setThreadFeedback('Write a message or attach at least one file.');
+        return;
+      }
+      await enqueue(content, replyToMessageId, attachments);
+      clearAttachments();
       if (selectedIdRef.current !== conversationId) return;
       setDraft('');
       clearReply();
@@ -51,5 +70,5 @@ export function useDesktopMessageSend({
     }
   }
 
-  return { draft, sending, isValidDraft, setDraft, clearDraft, sendMessage };
+  return { draft, sending, setDraft, clearDraft, sendMessage };
 }

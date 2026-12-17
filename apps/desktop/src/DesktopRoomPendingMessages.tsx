@@ -30,7 +30,12 @@ export function DesktopRoomPendingMessages({
             const failed = item.state === 'failed';
             return (
               <li key={item.clientMessageId}>
-                <p className="desktop-room-pending-content">{item.content}</p>
+                {item.content ? <p className="desktop-room-pending-content">{item.content}</p> : null}
+                {item.attachments.length > 0 ? (
+                  <ul className="desktop-room-pending-attachments" aria-label="Queued attachments">
+                    {item.attachments.map((attachment) => <li key={attachment.id}>{attachment.fileName}</li>)}
+                  </ul>
+                ) : null}
                 {item.replyToMessageId ? <p className="desktop-room-pending-status">Reply queued</p> : null}
                 <p className="desktop-room-pending-status" role="status">
                   {disabled

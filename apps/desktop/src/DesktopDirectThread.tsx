@@ -9,6 +9,8 @@ import { DesktopDirectMessageSearch } from './DesktopDirectMessageSearch';
 import type { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
 import { DesktopDirectMessageReplyContext } from './DesktopDirectMessageReplyPreview';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
+import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker';
+import type { useDesktopMessageAttachments } from './useDesktopMessageAttachments';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -23,6 +25,7 @@ type DesktopDirectThreadProps = {
   sendingMessageIds: ReadonlySet<string>;
   outboxMessage: string;
   draft: string;
+  attachments: ReturnType<typeof useDesktopMessageAttachments>;
   replyTarget: DirectMessage | null;
   replyUnavailable: boolean;
   replyUnavailableMessage: string;
@@ -36,7 +39,6 @@ type DesktopDirectThreadProps = {
   syncing: boolean;
   lastUpdated: string | null;
   sending: boolean;
-  isValidDraft: boolean;
   blockActionId: string | null;
   messageListRef: RefObject<HTMLDivElement | null>;
   onRetryHistory(): void;
@@ -63,6 +65,7 @@ export function DesktopDirectThread({
   sendingMessageIds,
   outboxMessage,
   draft,
+  attachments,
   replyTarget,
   replyUnavailable,
   replyUnavailableMessage,
@@ -76,7 +79,6 @@ export function DesktopDirectThread({
   syncing,
   lastUpdated,
   sending,
-  isValidDraft,
   blockActionId,
   messageListRef,
   onRetryHistory,
@@ -154,9 +156,18 @@ export function DesktopDirectThread({
             ) : replyTarget ? <DesktopDirectMessageReplyContext message={replyTarget} onClear={onClearReply} /> : null}
             <label className="sr-only" htmlFor="desktop-direct-message-draft">Message</label>
             <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} onBlur={onDraftBlur} maxLength={4_000} rows={3} placeholder={conversation.peer.isDeleted ? 'This conversation is read-only' : `Message @${conversation.peer.username}`} disabled={sending || conversation.peer.isDeleted} />
+            <DesktopMessageAttachmentPicker
+              inputId={`desktop-dm-attachments-${conversation.id}`}
+              items={attachments.items}
+              disabled={sending || conversation.peer.isDeleted}
+              uploading={attachments.uploading}
+              status={attachments.status}
+              onFilesSelected={attachments.onFilesSelected}
+              onRemove={attachments.remove}
+            />
             <div className="desktop-dm-compose-footer">
-              <span>{Array.from(draft).length}/2,000 · plain text</span>
-              <button className="primary-button" type="submit" disabled={!isValidDraft || sending || loadingMessages || conversation.peer.isDeleted}>{sending ? 'Sending…' : 'Send'}</button>
+              <span>{Array.from(draft).length}/2,000 · {attachments.items.length}/5 files</span>
+              <button className="primary-button" type="submit" disabled={sending || loadingMessages || conversation.peer.isDeleted}>{sending ? attachments.uploading ? 'Uploading…' : 'Queueing…' : 'Send'}</button>
             </div>
           </form>
         </>

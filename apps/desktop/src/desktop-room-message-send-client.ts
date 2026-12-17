@@ -4,6 +4,7 @@ import {
   readRoomMessageResponse,
   type RoomMessage,
 } from '../../../packages/contracts/room-messages';
+import type { MessageAttachment } from '../../../packages/contracts/message-attachments';
 
 export async function postDesktopRoomMessage({
   roomId,
@@ -11,17 +12,20 @@ export async function postDesktopRoomMessage({
   clientMessageId,
   expectedAccountId,
   replyToMessageId,
+  attachments = [],
 }: {
   roomId: string;
   content: string;
   clientMessageId: string;
   expectedAccountId: string;
   replyToMessageId?: string | null;
+  attachments?: readonly MessageAttachment[];
 }): Promise<RoomMessage> {
   const request = readRoomMessageCreateRequest({
     content,
     clientMessageId,
     expectedAccountId,
+    attachmentIds: attachments.map((attachment) => attachment.id),
     ...(replyToMessageId ? { replyToMessageId } : {}),
   });
   if (!request) throw new Error('The queued room message is invalid.');
@@ -31,6 +35,7 @@ export async function postDesktopRoomMessage({
     content: request.content,
     clientMessageId: request.clientMessageId,
     expectedAccountId: request.expectedAccountId,
+    attachmentIds: request.attachmentIds ?? [],
     ...(request.replyToMessageId ? { replyToMessageId: request.replyToMessageId } : {}),
   });
   const message = readRoomMessageResponse(response, roomId)?.message;
@@ -39,6 +44,7 @@ export async function postDesktopRoomMessage({
   if (
     !message || message.content !== request.content ||
     message.sender.userId !== request.expectedAccountId ||
+    message.attachments.map((attachment) => attachment.id).join(',') !== (request.attachmentIds ?? []).join(',') ||
     actualReplyToMessageId !== expectedReplyToMessageId
   ) {
     throw new Error('The chat service returned an unexpected message response.');
