@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
@@ -14,6 +14,7 @@ import { useAccountDataSaverPreference } from '../../media-playback/use-account-
 import { useRoomSharedSubtitles } from './use-room-shared-subtitles';
 import type { RemoteAudioTrack, RemoteVideoTrack } from 'livekit-client';
 import { PlaybackStreamVideo } from './playback-stream-video';
+import { usePlaybackFullscreen } from './use-playback-fullscreen';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -72,15 +73,16 @@ export function PlaybackPlayerView({
   hostVideoTrack,
   hostAudioTrack,
 }: PlaybackPlayerViewProps) {
-  const stageRef = useRef<HTMLDivElement | null>(null);
   const hostVideoRef = useRef<HTMLVideoElement | null>(null);
-  const [cinemaMode, setCinemaMode] = useState(false);
-  const [cinemaError, setCinemaError] = useState('');
+  const fullscreen = usePlaybackFullscreen(
+    usingHostPlayback ? hostVideoRef : videoRef,
+    localSourceLoaded || usingHostPlayback,
+  );
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
     ...(isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
-    ...(localSourceLoaded || usingHostPlayback || cinemaMode ? ['F toggles fullscreen.'] : []),
+    ...(localSourceLoaded || usingHostPlayback || fullscreen.cinemaMode ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
   const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
@@ -113,45 +115,22 @@ export function PlaybackPlayerView({
     onPlaybackError: onVideoError,
   });
 
-  useEffect(() => {
-    const syncCinemaMode = () => setCinemaMode(document.fullscreenElement === stageRef.current);
-    document.addEventListener('fullscreenchange', syncCinemaMode);
-    return () => document.removeEventListener('fullscreenchange', syncCinemaMode);
-  }, []);
-
-  async function toggleCinemaMode() {
-    const stage = stageRef.current;
-    if (!stage) return;
-    setCinemaError('');
-    try {
-      if (document.fullscreenElement === stage) {
-        await document.exitFullscreen();
-      } else if (stage.requestFullscreen) {
-        await stage.requestFullscreen();
-      } else {
-        setCinemaError('Fullscreen mode is unavailable in this browser.');
-      }
-    } catch {
-      setCinemaError('Fullscreen mode could not start. Check your browser permissions and try again.');
-    }
-  }
-
   const handlePlayerKeyDown = usePlaybackKeyboardShortcuts({
     isOwner,
     busy,
     hasPlayback: playbackActive,
-    canToggleFullscreen: localSourceLoaded || usingHostPlayback || cinemaMode,
+    canToggleFullscreen: localSourceLoaded || usingHostPlayback || fullscreen.cinemaMode,
     currentTime,
     duration,
     onTogglePlayback,
     onSeek: onSeekCommit,
-    onToggleFullscreen: toggleCinemaMode,
+    onToggleFullscreen: fullscreen.toggleCinemaMode,
   });
 
   return (
     <div
       className="playback-cinema-stage"
-      ref={stageRef}
+      ref={fullscreen.stageRef}
       role="group"
       tabIndex={0}
       aria-label="Room video player"
@@ -216,11 +195,11 @@ export function PlaybackPlayerView({
           <button
             className="button-secondary playback-cinema-toggle"
             type="button"
-            aria-pressed={cinemaMode}
-            onClick={() => void toggleCinemaMode()}
-            disabled={!localSourceLoaded && !usingHostPlayback && !cinemaMode}
+            aria-pressed={fullscreen.cinemaMode}
+            onClick={() => void fullscreen.toggleCinemaMode()}
+            disabled={!localSourceLoaded && !usingHostPlayback && !fullscreen.cinemaMode}
           >
-            {cinemaMode ? 'Exit cinema mode' : 'Cinema mode'}
+            {fullscreen.cinemaMode ? 'Exit cinema mode' : 'Cinema mode'}
           </button>
           <PlaybackPictureInPictureControl
             videoRef={usingHostPlayback ? hostVideoRef : videoRef}
@@ -229,7 +208,7 @@ export function PlaybackPlayerView({
         </span>
       </div>
 
-      {cinemaError ? <p className="playback-cinema-error" role="alert">{cinemaError}</p> : null}
+      {fullscreen.cinemaError ? <p className="playback-cinema-error" role="alert">{fullscreen.cinemaError}</p> : null}
       {localMessage ? (
         <div className="local-playback-message" role="status">
           <span>{localMessage}</span>

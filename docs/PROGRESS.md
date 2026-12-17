@@ -8,6 +8,8 @@ Last updated: 2026-12-17. Canonical project status.
 
 **Mobile chat touch polish:** Room-chat composer and attachment file inputs now use 16px text on coarse-pointer devices to avoid focus zoom, and attachment removal hover styling only applies to hover-capable fine pointers. The Web production build passed. No tests or real-device checks were run; input zoom and touch rendering remain unverified on iOS/Android browsers.
 
+**Safari fullscreen compatibility:** Room cinema mode now prefers standard or WebKit-prefixed fullscreen on the player wrapper and listens to both document event paths. It falls back to native video fullscreen only when wrapper fullscreen is unavailable. The Web production build passed. No tests or device checks were run; Safari/iPhone event delivery, streamed video fallback, caption presentation, and native controls remain unverified.
+
 **Porting baseline:** Development continues as a selective port from the existing `watchparty` OSS baseline. Adapt reusable Web/API behavior to this repository's Next.js/NestJS contracts and focused modules, use Watch branding, and update legacy hosting/security choices instead of inheriting them unchanged. The Tauri client remains independent of Next.js server code; Android follows stable, database-verified API contracts.
 
 **Free-feature port audit:** No Stripe, Firebase, billing, premium-tier, or paid-feature implementation/dependency was found in the Web, API, Desktop source or package manifests checked on 2026-12-13. “Subscription” references in the matched runtime code belong to browser push delivery or in-process event streams. Existing account, room, media, and social feature gates should continue to be reviewed against the all-features-free requirement as porting proceeds.
