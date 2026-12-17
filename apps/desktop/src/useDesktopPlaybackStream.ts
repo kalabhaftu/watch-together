@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import {
-  Room,
-  RoomEvent,
-  Track,
-  type RemoteAudioTrack,
-  type RemoteTrack,
-  type RemoteVideoTrack,
-} from 'livekit-client';
+import { type RemoteAudioTrack, type RemoteVideoTrack, type Room } from 'livekit-client';
 import { requestDesktopPlaybackStreamSession, stopDesktopPlaybackStream } from './desktop-playback-stream-client';
+import { captureMatchedVideoTracks, stopCapturedTracks } from './desktop-playback-stream-capture';
+import {
+  createPlaybackStreamRoom,
+  publishPlaybackStreamTrack,
+  readPlaybackStreamRemoteTracks,
+  registerPlaybackStreamRoomHandlers,
+  unlockPlaybackStreamAudio,
+} from './desktop-playback-stream-livekit';
 
 export type DesktopPlaybackStreamPhase = 'off' | 'connecting' | 'publishing' | 'streaming' | 'connected' | 'reconnecting' | 'error';
 
@@ -41,39 +42,6 @@ type StreamOptions = {
   localSourceLoaded: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
 };
-
-type CapturableVideo = HTMLVideoElement & {
-  captureStream?: () => MediaStream;
-  mozCaptureStream?: () => MediaStream;
-};
-
-function captureLocalVideo(video: HTMLVideoElement): MediaStreamTrack[] {
-  const capturable = video as CapturableVideo;
-  const capture = capturable.captureStream ?? capturable.mozCaptureStream;
-  if (!capture) throw new Error('This app cannot stream a local video on this device. Continue with a matching local file.');
-  const tracks = capture.call(video).getTracks().filter((track) => track.readyState === 'live');
-  if (!tracks.some((track) => track.kind === 'video')) {
-    for (const track of tracks) track.stop();
-    throw new Error('The selected local video did not provide a streamable video track.');
-  }
-  return tracks;
-}
-
-function findRemoteTracks(room: Room): { video: RemoteVideoTrack | null; audio: RemoteAudioTrack | null } {
-  let video: RemoteVideoTrack | null = null;
-  let audio: RemoteAudioTrack | null = null;
-  for (const participant of room.remoteParticipants.values()) {
-    const videoPublication = participant.getTrackPublication(Track.Source.ScreenShare);
-    if (videoPublication?.isSubscribed && videoPublication.videoTrack?.source === Track.Source.ScreenShare) {
-      video = videoPublication.videoTrack as RemoteVideoTrack;
-    }
-    const audioPublication = participant.getTrackPublication(Track.Source.ScreenShareAudio);
-    if (audioPublication?.isSubscribed && audioPublication.audioTrack?.source === Track.Source.ScreenShareAudio) {
-      audio = audioPublication.audioTrack as RemoteAudioTrack;
-    }
-  }
-  return { video, audio };
-}
 
 export function useDesktopPlaybackStream({
   roomId,
@@ -121,9 +89,7 @@ export function useDesktopPlaybackStream({
       try { await active.room.localParticipant.unpublishTrack(track, false); } catch { /* Continue releasing other tracks. */ }
     }
     active.publishedTracks = [];
-    for (const track of active.capturedTracks) {
-      try { track.stop(); } catch { /* Continue releasing other tracks. */ }
-    }
+    stopCapturedTracks(active.capturedTracks);
     active.capturedTracks = [];
     try { await active.room.disconnect(); } catch { /* Room teardown is best effort after local track release. */ }
     if (shouldStop) {
@@ -200,10 +166,10 @@ export function useDesktopPlaybackStream({
       if (role === 'publisher') {
         const video = videoRef.current;
         if (!video || !latestRef.current.localSourceLoaded) throw new Error('Load the matching local video before starting a host stream.');
-        capturedTracks = captureLocalVideo(video);
+        capturedTracks = captureMatchedVideoTracks(video);
       }
 
-      const liveKitRoom = new Room({ adaptiveStream: true, dynacast: true });
+      const liveKitRoom = createPlaybackStreamRoom();
       const stream: StreamState = {
         roomId: roomIdAtStart,
         sourceFingerprint: fingerprintAtStart,
@@ -219,27 +185,35 @@ export function useDesktopPlaybackStream({
       };
       active = stream;
       activeRef.current = stream;
-      liveKitRoom.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
-        if (activeRef.current !== stream) return;
-        if (track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare) setVideoTrack(track as RemoteVideoTrack);
-        if (track.kind === Track.Kind.Audio && track.source === Track.Source.ScreenShareAudio) setAudioTrack(track as RemoteAudioTrack);
-      });
-      liveKitRoom.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
-        if (activeRef.current !== stream) return;
-        if (track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare) setVideoTrack((current) => current === track ? null : current);
-        if (track.kind === Track.Kind.Audio && track.source === Track.Source.ScreenShareAudio) setAudioTrack((current) => current === track ? null : current);
-      });
-      liveKitRoom.on(RoomEvent.Reconnecting, () => {
-        if (activeRef.current === stream) setPhase('reconnecting');
-      });
-      liveKitRoom.on(RoomEvent.Reconnected, () => {
-        if (activeRef.current === stream) setPhase(role === 'publisher' ? 'streaming' : 'connected');
-      });
-      liveKitRoom.on(RoomEvent.AudioPlaybackStatusChanged, () => {
-        if (activeRef.current === stream) setAudioBlocked(!liveKitRoom.canPlaybackAudio);
-      });
-      liveKitRoom.on(RoomEvent.Disconnected, () => {
-        if (activeRef.current === stream && !stream.stopping) void dispose(stream, role === 'publisher');
+      registerPlaybackStreamRoomHandlers(liveKitRoom, {
+        onVideoTrackSubscribed: (track) => {
+          if (activeRef.current !== stream) return;
+          setVideoTrack(track);
+        },
+        onAudioTrackSubscribed: (track) => {
+          if (activeRef.current !== stream) return;
+          setAudioTrack(track);
+        },
+        onVideoTrackUnsubscribed: (track) => {
+          if (activeRef.current !== stream) return;
+          setVideoTrack((current) => current === track ? null : current);
+        },
+        onAudioTrackUnsubscribed: (track) => {
+          if (activeRef.current !== stream) return;
+          setAudioTrack((current) => current === track ? null : current);
+        },
+        onReconnecting: () => {
+          if (activeRef.current === stream) setPhase('reconnecting');
+        },
+        onReconnected: () => {
+          if (activeRef.current === stream) setPhase(role === 'publisher' ? 'streaming' : 'connected');
+        },
+        onAudioPlaybackStatusChanged: () => {
+          if (activeRef.current === stream) setAudioBlocked(!liveKitRoom.canPlaybackAudio);
+        },
+        onDisconnected: () => {
+          if (activeRef.current === stream && !stream.stopping) void dispose(stream, role === 'publisher');
+        },
       });
       if (role === 'publisher') {
         for (const track of capturedTracks) {
@@ -259,11 +233,7 @@ export function useDesktopPlaybackStream({
       if (role === 'publisher') {
         setPhase('publishing');
         for (const track of capturedTracks) {
-          const source = track.kind === 'video' ? Track.Source.ScreenShare : Track.Source.ScreenShareAudio;
-          const options = source === Track.Source.ScreenShare
-            ? { source, screenShareEncoding: { maxBitrate: 600_000, maxFramerate: 15 } }
-            : { source };
-          await liveKitRoom.localParticipant.publishTrack(track, options);
+          await publishPlaybackStreamTrack(liveKitRoom, track);
           if (operationRef.current !== operation || activeRef.current !== stream) {
             try { await liveKitRoom.localParticipant.unpublishTrack(track, false); } catch { /* The room is already closing. */ }
             return;
@@ -273,7 +243,7 @@ export function useDesktopPlaybackStream({
         }
         setPhase('streaming');
       } else {
-        const remote = findRemoteTracks(liveKitRoom);
+        const remote = readPlaybackStreamRemoteTracks(liveKitRoom);
         // Pause the local copy before the parent unmounts its player in favor of
         // the remote host stream, so its audio cannot continue underneath it.
         videoRef.current?.pause();
@@ -285,7 +255,7 @@ export function useDesktopPlaybackStream({
     } catch (cause) {
       if (active) await dispose(active, role === 'publisher' && isCurrentGeneration(active));
       else {
-        for (const track of capturedTracks) { try { track.stop(); } catch { /* Continue track cleanup. */ } }
+        stopCapturedTracks(capturedTracks);
         const latest = latestRef.current;
         if (role === 'publisher' && issuedSessionId && latest.roomId === roomIdAtStart &&
           latest.sourceFingerprint === fingerprintAtStart && latest.isOwner && latest.localSourceLoaded) {
@@ -324,10 +294,10 @@ export function useDesktopPlaybackStream({
     const active = activeRef.current;
     if (!active) return;
     try {
-      await active.room.startAudio();
+      const canPlaybackAudio = await unlockPlaybackStreamAudio(active.room);
       if (activeRef.current === active) {
-        setAudioBlocked(!active.room.canPlaybackAudio);
-        if (active.room.canPlaybackAudio) setError('');
+        setAudioBlocked(!canPlaybackAudio);
+        if (canPlaybackAudio) setError('');
       }
     } catch {
       if (activeRef.current === active) setError('Host audio could not start. Choose Enable host audio again.');
