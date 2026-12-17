@@ -100,7 +100,9 @@ export function LoginForm() {
           </button>
         </form>
       ) : null}
-      <p className="fine-print auth-footnote">Looking for a room? Rooms are still in development. <Link href="/">See project status</Link>.</p>
+      <p className="fine-print auth-footnote">
+        Looking for a room? <Link href="/rooms">Sign in to create one</Link> or <Link href="/join">join with an invitation</Link>.
+      </p>
     </>
   );
 }
