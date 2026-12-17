@@ -8,6 +8,7 @@ import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import {
   roomMembers,
+  roomPlayback,
   rooms,
 } from '../database/schema.js';
 import { RoomEventHub } from './room-event-hub.js';
@@ -63,7 +64,13 @@ export class RoomMembersService {
         });
       }
 
-      await this.liveKitParticipants.disconnectMember(roomId, memberId);
+      const [playback] = await tx
+        .select({ streamSessionId: roomPlayback.streamSessionId })
+        .from(roomPlayback)
+        .where(eq(roomPlayback.roomId, roomId))
+        .for('share')
+        .limit(1);
+      await this.liveKitParticipants.disconnectMember(roomId, memberId, playback?.streamSessionId ?? null);
       await removeRoomMemberInTransaction(tx, {
         roomId,
         actorId: ownerId,

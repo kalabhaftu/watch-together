@@ -2,6 +2,8 @@
 
 Schema note: migrations 0000–0044 have been applied to the isolated `watch_verify_20261213` database. Media-upload completion and media-processing/HLS/thumbnail migrations 0045–0049 are generated but unapplied. The existing `watch` database remains untouched with no Drizzle migration journal; older migration-status notes refer to it. Feature behavior still needs domain-specific verification.
 
+The Web host stream for synchronized local files is implemented in source with owner-only publisher tokens and member subscriber tokens bound to the active UUID stream generation. Migration 0050 is generated but unapplied. Verify against the isolated database and configured LiveKit service: source/session races, joining and revocation including unjoined 60-second tokens, browser capture/audio, network usage, and cleanup. Tauri remains sync-only and Android support is not started; transcoding is deferred (ADR 0067).
+
 The API now enforces a configured aggregate logical media-storage limit across accounts, including upload reservations and profile photos. Production needs `MEDIA_STORAGE_LIMIT_BYTES` set below the persistent volume capacity; temporary assembly, staging, and orphan files still require separate headroom and disk monitoring. PostgreSQL quota races and persistent-volume behavior remain unverified (ADR 0061).
 
 Web room and direct-message histories now use one measured, variable-height virtual list that keeps rendered row count bounded, retains the focused row, follows new messages at the end, and anchors older-page prepends. Verify long-history rendering and keyboard/screen-reader behavior in the browser.

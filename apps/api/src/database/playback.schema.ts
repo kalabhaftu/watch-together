@@ -42,6 +42,7 @@ export const roomPlayback = pgTable(
     sourceKind: varchar('source_kind', { length: 20 }).notNull().default('url'),
     sourceUrl: text('source_url'),
     sourceFingerprint: varchar('source_fingerprint', { length: 64 }),
+    streamSessionId: uuid('stream_session_id'),
     title: varchar('title', { length: 120 }).notNull(),
     positionMs: integer('position_ms').notNull().default(0),
     isPlaying: boolean('is_playing').notNull().default(false),
@@ -64,6 +65,10 @@ export const roomPlayback = pgTable(
     sourceFingerprintFormat: check(
       'room_playback_source_fingerprint_format_check',
       sql`${table.sourceFingerprint} IS NULL OR ${table.sourceFingerprint} ~ '^[0-9a-f]{64}$'`,
+    ),
+    streamSessionRequiresLocalFile: check(
+      'room_playback_stream_session_requires_local_file_check',
+      sql`${table.streamSessionId} IS NULL OR ${table.sourceKind} = 'local-file'`,
     ),
     positionRange: check(
       'room_playback_position_range_check',

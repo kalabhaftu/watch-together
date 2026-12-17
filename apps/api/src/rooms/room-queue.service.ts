@@ -18,12 +18,14 @@ import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access
 import { isRoomMediaPlaybackUrl } from './room-media-url.js';
 import { playbackView, readPlayback } from './playback-query.js';
 import { bumpQueueRevision, queueItemView, readQueueState, reorderQueue } from './room-queue-data.js';
+import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 
 @Injectable()
 export class RoomQueueService {
   constructor(
     private readonly database: DatabaseService,
     private readonly events: RoomEventHub,
+    private readonly liveKitParticipants: RoomLiveKitParticipantService,
   ) {}
 
   async getQueue(roomId: string, userId: string): Promise<QueueState> {
@@ -127,10 +129,11 @@ export class RoomQueueService {
         const revision = nextRevision(playback.revision);
         const [row] = await tx
           .update(roomPlayback)
-          .set({ currentQueueItemId: null, revision, updatedAt: new Date() })
+          .set({ currentQueueItemId: null, streamSessionId: null, revision, updatedAt: new Date() })
           .where(eq(roomPlayback.roomId, roomId))
           .returning();
         if (!row) throw new Error('Playback update did not return a snapshot');
+        await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, playback.streamSessionId);
         playback = playbackView(row);
       }
 

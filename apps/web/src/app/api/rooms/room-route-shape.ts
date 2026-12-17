@@ -17,6 +17,8 @@ export type RoomRouteKind =
   | 'metadata-update'
   | 'room-presence'
   | 'livekit-token'
+  | 'playback-stream-token'
+  | 'playback-stream-stop'
   | 'invite'
   | 'leave'
   | 'chat-list'
@@ -119,6 +121,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
     if (segments[1] === 'livekit-token' && method === 'POST') {
       return { path: `/rooms/${roomId}/livekit-token`, kind: 'livekit-token', roomId };
     }
+    if (segments[1] === 'playback-stream-token' && method === 'POST') {
+      return { path: `/rooms/${roomId}/playback-stream-token`, kind: 'playback-stream-token', roomId };
+    }
     if (segments[1] === 'invites' && method === 'POST') return { path: `/rooms/${roomId}/invites`, kind: 'invite', roomId };
     if (segments[1] === 'leave' && method === 'POST') return { path: `/rooms/${roomId}/leave`, kind: 'leave', roomId };
     if (segments[1] === 'messages' && method === 'GET') return { path: `/rooms/${roomId}/messages`, kind: 'chat-list', roomId };
@@ -176,6 +181,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   }
   if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '')) {
     const roomId = segments[0]!.toLowerCase();
+    if (segments[1] === 'playback-stream' && segments[2] === 'stop' && method === 'POST') {
+      return { path: `/rooms/${roomId}/playback-stream/stop`, kind: 'playback-stream-stop', roomId };
+    }
     if (segments[1] === 'chat' && segments[2] === 'typing' && method === 'POST') {
       return { path: `/rooms/${roomId}/chat/typing`, kind: 'chat-typing', roomId };
     }

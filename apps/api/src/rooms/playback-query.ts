@@ -18,6 +18,7 @@ export function playbackView(row: typeof roomPlayback.$inferSelect): PlaybackSna
     revision: row.revision,
     source,
     title: row.title,
+    streamSessionId: row.streamSessionId,
     positionMs: row.positionMs,
     isPlaying: row.isPlaying,
     playbackRate: row.playbackRate,

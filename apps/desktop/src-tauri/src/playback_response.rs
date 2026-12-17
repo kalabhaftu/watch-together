@@ -25,7 +25,7 @@ pub(super) fn validate_playback_response(
 
 fn validate_playback_snapshot(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
     let playback = value.as_object().ok_or_else(ApiError::response)?;
-    if playback.len() != 10 {
+    if playback.len() != 11 {
         return Err(ApiError::response());
     }
     let room_id = playback
@@ -66,6 +66,13 @@ fn validate_playback_snapshot(value: &Value, expected_room_id: &str) -> Result<(
         .get("loop")
         .and_then(Value::as_bool)
         .ok_or_else(ApiError::response)?;
+    match playback.get("streamSessionId") {
+        Some(Value::Null) => {}
+        Some(Value::String(session_id)) => {
+            validate_room_id(session_id).map_err(|_| ApiError::response())?
+        }
+        _ => return Err(ApiError::response()),
+    }
     let queue_item_id = playback
         .get("currentQueueItemId")
         .ok_or_else(ApiError::response)?;

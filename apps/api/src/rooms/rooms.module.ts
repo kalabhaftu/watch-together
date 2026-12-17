@@ -47,6 +47,8 @@ import { RoomOwnershipController } from './room-ownership.controller.js';
 import { RoomOwnershipService } from './room-ownership.service.js';
 import { RoomsService } from './rooms.service.js';
 import { RoomLiveKitModule } from './room-livekit.module.js';
+import { RoomLiveKitController } from './room-livekit.controller.js';
+import { RoomLiveKitService } from './room-livekit.service.js';
 import { WatchlistController } from './watchlist.controller.js';
 import { WatchlistService } from './watchlist.service.js';
 import { RoomAccountDeletionService } from './account-deletion-room-cleanup.service.js';
@@ -81,6 +83,7 @@ import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
     RoomMediaSubtitlesController,
     PlaybackEventsController,
     WatchlistController,
+    RoomLiveKitController,
   ],
   providers: [
     RoomsService,
@@ -112,6 +115,7 @@ import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
     RoomEventHub,
     RoomAccountDeletionService,
     WatchlistService,
+    RoomLiveKitService,
   ],
   exports: [RoomEventHub, RoomAccountDeletionService],
 })

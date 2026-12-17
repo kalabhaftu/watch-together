@@ -1,0 +1,2 @@
+ALTER TABLE "room_playback" ADD COLUMN "stream_session_id" uuid;--> statement-breakpoint
+ALTER TABLE "room_playback" ADD CONSTRAINT "room_playback_stream_session_requires_local_file_check" CHECK ("room_playback"."stream_session_id" IS NULL OR "room_playback"."source_kind" = 'local-file');

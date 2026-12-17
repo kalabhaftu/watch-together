@@ -13,7 +13,15 @@ import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
 import type { RoomReactionMutation } from '../../../../../../../packages/contracts/room-reactions';
-import { parseRoomLiveKitTokenRequest } from '../room-livekit-proxy';
+import {
+  parseRoomLiveKitTokenRequest,
+  parseRoomPlaybackStreamStopRequest,
+  parseRoomPlaybackStreamTokenRequest,
+} from '../room-livekit-proxy';
+import type {
+  RoomPlaybackStreamStopRequest,
+  RoomPlaybackStreamTokenRequest,
+} from '../../../../../../../packages/contracts/room-livekit';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -108,6 +116,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if ((route.kind === 'chat-message-update' || route.kind === 'chat-message-delete') && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'chat-typing' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'livekit-token' && !isSameOriginWrite(request)) return genericError(403);
+  if ((route.kind === 'playback-stream-token' || route.kind === 'playback-stream-stop') && !isSameOriginWrite(request)) {
+    return genericError(403);
+  }
   if (route.kind === 'favorite-update' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'Room favorite routes do not accept query parameters.' }, 400);
   }
@@ -126,6 +137,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
   if (route.kind === 'livekit-token' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This voice access route does not accept query parameters.' }, 400);
+  }
+  if ((route.kind === 'playback-stream-token' || route.kind === 'playback-stream-stop') && request.nextUrl.searchParams.size > 0) {
+    return json({ message: 'Playback stream routes do not accept query parameters.' }, 400);
   }
   if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
     return json({ message: 'This room presence route does not accept query parameters.' }, 400);
@@ -193,6 +207,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
   let ownershipTargetId: string | undefined;
   let favoriteExpected: boolean | undefined;
   let reactionExpected: RoomReactionMutation | undefined;
+  let playbackStreamTokenRequest: RoomPlaybackStreamTokenRequest | undefined;
+  let playbackStreamStopRequest: RoomPlaybackStreamStopRequest | undefined;
   if (route.kind === 'livekit-token') {
     let value: unknown;
     try {
@@ -203,6 +219,32 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     const parsedBody = parseRoomLiveKitTokenRequest(value);
     if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
+    body = JSON.stringify(parsedBody.value);
+    headers.set('content-type', 'application/json');
+  } else if (route.kind === 'playback-stream-token') {
+    let value: unknown;
+    try {
+      value = await readLimitedJson(request, 1_024);
+    } catch (error) {
+      if (error instanceof ProxyBodyTooLargeError) return genericError(413);
+      return json({ message: 'Send valid playback stream information as JSON.' }, 400);
+    }
+    const parsedBody = parseRoomPlaybackStreamTokenRequest(value);
+    if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
+    playbackStreamTokenRequest = parsedBody.value;
+    body = JSON.stringify(parsedBody.value);
+    headers.set('content-type', 'application/json');
+  } else if (route.kind === 'playback-stream-stop') {
+    let value: unknown;
+    try {
+      value = await readLimitedJson(request, 1_024);
+    } catch (error) {
+      if (error instanceof ProxyBodyTooLargeError) return genericError(413);
+      return json({ message: 'Send valid playback stream information as JSON.' }, 400);
+    }
+    const parsedBody = parseRoomPlaybackStreamStopRequest(value);
+    if (!parsedBody.ok) return json({ message: parsedBody.message }, 400);
+    playbackStreamStopRequest = parsedBody.value;
     body = JSON.stringify(parsedBody.value);
     headers.set('content-type', 'application/json');
   } else if (hasRoomJsonBody(route)) {
@@ -307,6 +349,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
     reactionExpected,
     banPagination,
     chatMessageIds,
+    playbackStreamTokenRequest,
+    playbackStreamStopRequest,
   );
   return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
 }

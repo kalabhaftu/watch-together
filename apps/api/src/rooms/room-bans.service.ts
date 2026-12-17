@@ -8,7 +8,7 @@ import {
 import { and, asc, eq, gt } from 'drizzle-orm';
 import type { RoomBanPage } from '../../../../packages/contracts/room-bans.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
-import { profiles, roomBans, roomMembers, rooms, users } from '../database/schema.js';
+import { profiles, roomBans, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import { removeRoomMemberInTransaction } from './room-member-removal.js';
@@ -64,7 +64,7 @@ export class RoomBansService {
   }
 
   async ban(roomId: string, ownerId: string, targetId: string): Promise<void> {
-    const changed = await this.database.db.transaction(async (tx) => {
+    const { changed, streamSessionId } = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
         .select({ id: rooms.id })
         .from(rooms)
@@ -73,6 +73,12 @@ export class RoomBansService {
         .limit(1);
       if (!room) throw new NotFoundException('Room not found.');
       await this.assertOwner(tx, roomId, ownerId);
+      const [playback] = await tx
+        .select({ streamSessionId: roomPlayback.streamSessionId })
+        .from(roomPlayback)
+        .where(eq(roomPlayback.roomId, roomId))
+        .for('share')
+        .limit(1);
       if (ownerId === targetId) {
         throw new ConflictException({ code: 'ROOM_OWNER_CANNOT_BAN_SELF', message: 'The room owner cannot ban themselves.' });
       }
@@ -109,14 +115,14 @@ export class RoomBansService {
           activityType: 'member_banned',
         });
       }
-      return Boolean(created || membership);
+      return { changed: Boolean(created || membership), streamSessionId: playback?.streamSessionId ?? null };
     });
     if (changed) this.events.revokeUser(roomId, targetId);
 
     try {
       // Keep provider latency outside the room-locked transaction. A repeated ban also
       // retries this idempotent disconnect if the provider was unavailable previously.
-      await this.liveKitParticipants.disconnectMember(roomId, targetId);
+      await this.liveKitParticipants.disconnectMember(roomId, targetId, streamSessionId);
     } catch {
       throw new ServiceUnavailableException({
         code: 'ROOM_BAN_SAVED_MEDIA_DISCONNECT_FAILED',

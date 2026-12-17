@@ -24,6 +24,7 @@ import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access
 import { readPlayback } from './playback-query.js';
 import { readQueueState } from './room-queue-data.js';
 import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
+import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -39,6 +40,7 @@ export class PlaybackService {
   constructor(
     private readonly database: DatabaseService,
     private readonly events: RoomEventHub,
+    private readonly liveKitParticipants: RoomLiveKitParticipantService,
   ) {}
 
   async getPlayback(roomId: string, userId: string) {
@@ -112,6 +114,7 @@ export class PlaybackService {
             values.sourceKind = loadedSource!.sourceKind;
             values.sourceUrl = loadedSource!.sourceUrl;
             values.sourceFingerprint = loadedSource!.sourceFingerprint;
+            values.streamSessionId = null;
             values.title = loadedSource!.title;
             values.positionMs = 0;
             values.isPlaying = false;
@@ -143,6 +146,7 @@ export class PlaybackService {
           sourceKind: loadedSource!.sourceKind,
           sourceUrl: loadedSource!.sourceUrl,
           sourceFingerprint: loadedSource!.sourceFingerprint,
+          streamSessionId: null,
           title: loadedSource!.title,
           positionMs: 0,
           isPlaying: false,
@@ -153,6 +157,11 @@ export class PlaybackService {
         }).returning();
       }
       if (!row) throw new Error('Playback update did not return a snapshot');
+      if (command.command === 'load') {
+        // Keep the old publisher from transmitting after a source replacement.
+        // Update the row first so a failed write never revokes a valid old session.
+        await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, current?.streamSessionId ?? null);
+      }
       const snapshot = await readPlayback(tx, roomId);
       if (!snapshot) throw new Error('Playback update did not return a snapshot');
       return snapshot;
@@ -219,6 +228,7 @@ export class PlaybackService {
         sourceKind: 'url',
         sourceUrl: nextItem.sourceUrl,
         sourceFingerprint: null,
+        streamSessionId: null,
         title: nextItem.title,
         positionMs: 0,
         isPlaying: true,
@@ -231,6 +241,9 @@ export class PlaybackService {
         ? await tx.update(roomPlayback).set(values).where(eq(roomPlayback.roomId, roomId)).returning()
         : await tx.insert(roomPlayback).values(values).returning();
       if (!row) throw new Error('Playback update did not return a snapshot');
+      // Queue advancement replaces the current source. Stop any local-file publisher
+      // after the source update succeeds and before the transaction commits.
+      await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, current?.streamSessionId ?? null);
       const snapshot = await readPlayback(tx, roomId);
       if (!snapshot) throw new Error('Playback update did not return a snapshot');
       return snapshot;

@@ -15,7 +15,15 @@ import { readRoomActivityResponse } from './room-activity-proxy';
 import { readRoomFavoriteResponse } from './room-favorites-proxy';
 import { readRoomReactionMutationResult, readRoomReactionsResponse } from './room-reactions-proxy';
 import type { RoomReactionMutation } from '../../../../../../packages/contracts/room-reactions';
-import { readRoomLiveKitTokenResponse } from './room-livekit-proxy';
+import {
+  readRoomLiveKitTokenResponse,
+  readRoomPlaybackStreamStopResponse,
+  readRoomPlaybackStreamTokenResponse,
+} from './room-livekit-proxy';
+import type {
+  RoomPlaybackStreamStopRequest,
+  RoomPlaybackStreamTokenRequest,
+} from '../../../../../../packages/contracts/room-livekit';
 import { readRoomBanResponse, type RoomBanPagination } from './room-bans-proxy';
 import { readRoomMessageMutationResponse } from './room-message-mutation-proxy';
 import { readRoomMessageSearchResult } from './room-message-search-proxy';
@@ -35,6 +43,8 @@ export function readRoomJsonResponse(
   reactionMutation?: RoomReactionMutation,
   banPagination?: RoomBanPagination | null,
   chatMessageIds?: readonly string[],
+  playbackStreamTokenRequest?: RoomPlaybackStreamTokenRequest,
+  playbackStreamStopRequest?: RoomPlaybackStreamStopRequest,
 ): unknown | null {
   if (route.kind === 'list') {
     const rooms = roomList(payload);
@@ -56,6 +66,12 @@ export function readRoomJsonResponse(
   }
   if (route.kind === 'room-presence') return roomPresence(payload);
   if (route.kind === 'livekit-token' && route.roomId) return readRoomLiveKitTokenResponse(payload, route.roomId);
+  if (route.kind === 'playback-stream-token' && route.roomId && playbackStreamTokenRequest) {
+    return readRoomPlaybackStreamTokenResponse(payload, route.roomId, playbackStreamTokenRequest);
+  }
+  if (route.kind === 'playback-stream-stop' && playbackStreamStopRequest) {
+    return readRoomPlaybackStreamStopResponse(payload);
+  }
   if (route.kind === 'create' || route.kind === 'join') return createdRoom(payload);
   if (route.kind === 'chat-list' || route.kind === 'chat-send') {
     return readChatResponse(payload, route.kind, route.roomId!, chatMessageIds);

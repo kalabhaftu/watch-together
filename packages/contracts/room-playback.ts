@@ -10,6 +10,7 @@ export type PlaybackSource =
 export type PlaybackSnapshot = {
   roomId: string;
   revision: number;
+  streamSessionId: string | null;
   source: PlaybackSource;
   title: string;
   positionMs: number;
@@ -45,6 +46,10 @@ export type PlaybackCommand =
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FINGERPRINT_PATTERN = /^[0-9a-f]{64}$/;
 const LOCAL_MEDIA_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+export function isPlaybackStreamSessionId(value: unknown): value is string {
+  return typeof value === 'string' && UUID_PATTERN.test(value);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -113,10 +118,12 @@ export function readPlaybackResponse(
   const snapshot = value.playback;
   const source = readPlaybackSource(snapshot.source, allowInsecureLocalhost);
   const title = snapshot.title;
+  const streamSessionId = snapshot.streamSessionId;
   const currentQueueItemId = snapshot.currentQueueItemId;
   if (
     typeof snapshot.roomId !== 'string' || !UUID_PATTERN.test(snapshot.roomId) || snapshot.roomId !== expectedRoomId ||
     typeof snapshot.revision !== 'number' || !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 0 ||
+    (streamSessionId !== null && !isPlaybackStreamSessionId(streamSessionId)) ||
     !source || !isTitle(title) ||
     typeof snapshot.positionMs !== 'number' || !Number.isSafeInteger(snapshot.positionMs) || snapshot.positionMs < 0 || snapshot.positionMs > 7 * 24 * 60 * 60 * 1_000 ||
     typeof snapshot.isPlaying !== 'boolean' ||
@@ -129,6 +136,7 @@ export function readPlaybackResponse(
     playback: {
       roomId: snapshot.roomId,
       revision: snapshot.revision,
+      streamSessionId,
       source,
       title,
       positionMs: snapshot.positionMs,

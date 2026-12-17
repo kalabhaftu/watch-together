@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
@@ -10,19 +11,36 @@ import { playbackSourceKey } from '../../../../../../packages/contracts/room-pla
 import { useWatchHistoryRecording } from '../../watch-history/use-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
 import { SharedMediaQueuePicker } from './shared-media-queue-picker';
+import { PlaybackStreamControls } from './playback-stream-controls';
+import { useRoomPlaybackStream } from './use-room-playback-stream';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
   const room = useRoomPlaybackController({ roomId, role });
   const localFile = useLocalFilePlayback(room.playback);
+  const [usingHostPlayback, setUsingHostPlayback] = useState(false);
   const currentSourceKey = room.playback ? playbackSourceKey(room.playback.source) : null;
-  const mediaUrl = room.playback?.source.kind === 'url'
+  const localMediaUrl = room.playback?.source.kind === 'url'
     ? room.playback.source.url
     : localFile.objectUrl;
+  const mediaUrl = usingHostPlayback ? null : localMediaUrl;
   const device = useDevicePlayback({
     playback: room.playback,
     mediaUrl,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
+  });
+  const sourceFingerprint = room.loadState === 'ready' && room.playback?.source.kind === 'local-file'
+    ? room.playback.source.fingerprint.digestHex
+    : null;
+  const streamSessionId = room.playback?.source.kind === 'local-file' ? room.playback.streamSessionId : null;
+  const playbackStream = useRoomPlaybackStream({
+    roomId,
+    sourceFingerprint,
+    streamSessionId,
+    isOwner: room.isOwner,
+    localSourceLoaded: device.localSourceLoaded && !usingHostPlayback,
+    videoRef: device.videoRef,
+    setUsingHostPlayback,
   });
   useWatchHistoryRecording({
     videoRef: device.videoRef,
@@ -136,6 +154,28 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
           void room.runCommand({ command: 'rate', playbackRate });
         }}
         onLoopChange={(loop) => void room.runCommand({ command: 'loop', loop })}
+        usingHostPlayback={usingHostPlayback}
+        hostVideoTrack={playbackStream.remoteVideoTrack}
+        hostAudioTrack={playbackStream.remoteAudioTrack}
+      />
+
+      <PlaybackStreamControls
+        isLocalFile={room.playback?.source.kind === 'local-file'}
+        streamAvailable={Boolean(streamSessionId)}
+        isOwner={room.isOwner}
+        canPublish={playbackStream.canPublish}
+        captureSupported={playbackStream.canCapture}
+        phase={playbackStream.phase}
+        hasHostVideo={Boolean(playbackStream.remoteVideoTrack)}
+        usingHostPlayback={usingHostPlayback}
+        outgoingMaxBitrate={playbackStream.outgoingProfile.maxBitrate}
+        outgoingMaxFrameRate={playbackStream.outgoingProfile.maxFrameRate}
+        error={playbackStream.error}
+        onStart={() => void playbackStream.startHostStream()}
+        onConnect={() => void playbackStream.connectAsSubscriber()}
+        onStop={() => void playbackStream.stop()}
+        onUseHostPlayback={() => playbackStream.setUsingHostPlayback(true)}
+        onUseLocalPlayback={() => playbackStream.setUsingHostPlayback(false)}
       />
 
       <LocalFileSourcePicker

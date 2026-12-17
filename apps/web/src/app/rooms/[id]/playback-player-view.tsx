@@ -12,6 +12,8 @@ import { useLocalSubtitleTrack } from './use-local-subtitle-track';
 import { usePlaybackKeyboardShortcuts } from './use-playback-keyboard-shortcuts';
 import { useAccountDataSaverPreference } from '../../media-playback/use-account-data-saver-preference';
 import { useRoomSharedSubtitles } from './use-room-shared-subtitles';
+import type { RemoteAudioTrack, RemoteVideoTrack } from 'livekit-client';
+import { PlaybackStreamVideo } from './playback-stream-video';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -37,6 +39,9 @@ type PlaybackPlayerViewProps = {
   onSeekKeyUp(time: number, key: string): void;
   onRateChange(value: string): void;
   onLoopChange(loop: boolean): void;
+  usingHostPlayback: boolean;
+  hostVideoTrack: RemoteVideoTrack | null;
+  hostAudioTrack: RemoteAudioTrack | null;
 };
 
 export function PlaybackPlayerView({
@@ -63,15 +68,19 @@ export function PlaybackPlayerView({
   onSeekKeyUp,
   onRateChange,
   onLoopChange,
+  usingHostPlayback,
+  hostVideoTrack,
+  hostAudioTrack,
 }: PlaybackPlayerViewProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const hostVideoRef = useRef<HTMLVideoElement | null>(null);
   const [cinemaMode, setCinemaMode] = useState(false);
   const [cinemaError, setCinemaError] = useState('');
   const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
     ...(isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
-    ...(localSourceLoaded || cinemaMode ? ['F toggles fullscreen.'] : []),
+    ...(localSourceLoaded || usingHostPlayback || cinemaMode ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
   const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
@@ -131,7 +140,7 @@ export function PlaybackPlayerView({
     isOwner,
     busy,
     hasPlayback: playbackActive,
-    canToggleFullscreen: localSourceLoaded || cinemaMode,
+    canToggleFullscreen: localSourceLoaded || usingHostPlayback || cinemaMode,
     currentTime,
     duration,
     onTogglePlayback,
@@ -150,7 +159,9 @@ export function PlaybackPlayerView({
       onKeyDownCapture={handlePlayerKeyDown}
     >
       <div className="video-frame">
-        {playback?.source && localSourceLoaded && mediaUrl ? (
+        {usingHostPlayback ? (
+          <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
+        ) : playback?.source && localSourceLoaded && mediaUrl ? (
           <video
             ref={videoRef}
             src={hlsMediaSource ? undefined : mediaUrl}
@@ -207,11 +218,14 @@ export function PlaybackPlayerView({
             type="button"
             aria-pressed={cinemaMode}
             onClick={() => void toggleCinemaMode()}
-            disabled={!localSourceLoaded && !cinemaMode}
+            disabled={!localSourceLoaded && !usingHostPlayback && !cinemaMode}
           >
             {cinemaMode ? 'Exit cinema mode' : 'Cinema mode'}
           </button>
-          <PlaybackPictureInPictureControl videoRef={videoRef} enabled={localSourceLoaded} />
+          <PlaybackPictureInPictureControl
+            videoRef={usingHostPlayback ? hostVideoRef : videoRef}
+            enabled={usingHostPlayback ? Boolean(hostVideoTrack) : localSourceLoaded}
+          />
         </span>
       </div>
 

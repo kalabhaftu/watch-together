@@ -1,5 +1,8 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 import { RoomServiceClient, ServerError } from 'livekit-server-sdk';
+import { DatabaseService } from '../database/database.service.js';
+import { roomPlayback } from '../database/schema.js';
 import { RoomLiveKitConfigService } from './room-livekit-config.service.js';
 
 function unavailable(): ServiceUnavailableException {
@@ -8,9 +11,12 @@ function unavailable(): ServiceUnavailableException {
 
 @Injectable()
 export class RoomLiveKitParticipantService {
-  constructor(private readonly configuration: RoomLiveKitConfigService) {}
+  constructor(
+    private readonly configuration: RoomLiveKitConfigService,
+    private readonly database: DatabaseService,
+  ) {}
 
-  async disconnectMember(roomId: string, userId: string): Promise<void> {
+  async disconnectMember(roomId: string, userId: string, streamSessionId?: string | null): Promise<void> {
     const configuration = this.configuration.optional();
     // With no configured token issuer, no current API call can create a LiveKit participant.
     if (!configuration) return;
@@ -22,11 +28,54 @@ export class RoomLiveKitParticipantService {
       { requestTimeout: 3, failover: false },
     );
 
+    const revokeTokenTs = BigInt(Math.floor(Date.now() / 1_000) + 1);
+    const activeSessionId = streamSessionId === undefined
+      ? await this.readStreamSessionId(roomId)
+      : streamSessionId;
+    const removals = [this.removeIfPresent(client, `watch:${roomId}`, userId, revokeTokenTs)];
+    if (activeSessionId) {
+      removals.push(this.removeIfPresent(client, `watch-playback:${roomId}:${activeSessionId}`, userId, revokeTokenTs));
+    }
+    await Promise.all(removals);
+  }
+
+  async revokePlaybackPublisher(roomId: string, userId: string, streamSessionId: string | null): Promise<void> {
+    if (!streamSessionId) return;
+    const configuration = this.configuration.optional();
+    // Without an issuer configuration there cannot be an API-issued playback participant.
+    if (!configuration) return;
+
+    const client = new RoomServiceClient(
+      configuration.adminUrl,
+      configuration.apiKey,
+      configuration.apiSecret,
+      { requestTimeout: 3, failover: false },
+    );
+    await this.removeIfPresent(
+      client,
+      `watch-playback:${roomId}:${streamSessionId}`,
+      userId,
+      BigInt(Math.floor(Date.now() / 1_000) + 1),
+    );
+  }
+
+  private async readStreamSessionId(roomId: string): Promise<string | null> {
+    const [playback] = await this.database.db
+      .select({ streamSessionId: roomPlayback.streamSessionId })
+      .from(roomPlayback)
+      .where(eq(roomPlayback.roomId, roomId))
+      .limit(1);
+    return playback?.streamSessionId ?? null;
+  }
+
+  private async removeIfPresent(
+    client: RoomServiceClient,
+    roomName: string,
+    userId: string,
+    revokeTokenTs: bigint,
+  ): Promise<void> {
     try {
-      await client.removeParticipant(`watch:${roomId}`, userId, {
-        // Invalidate tokens minted before this removal as well as disconnecting an active participant.
-        revokeTokenTs: BigInt(Math.floor(Date.now() / 1_000) + 1),
-      });
+      await client.removeParticipant(roomName, userId, { revokeTokenTs });
     } catch (error) {
       // A participant may never have joined, or the room may already be empty.
       if (error instanceof ServerError && error.code === 'not_found') return;

@@ -1,17 +1,25 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { roomMembers, rooms, users } from '../database/schema.js';
+import { roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
 import { MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { recordRoomActivity } from './room-activity-writer.js';
+import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import { RoomEventHub } from './room-event-hub.js';
+import { nextRevision } from './playback-validation.js';
+import { readPlayback } from './playback-query.js';
 
 @Injectable()
 export class RoomOwnershipService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly liveKitParticipants: RoomLiveKitParticipantService,
+    private readonly events: RoomEventHub,
+  ) {}
 
   async transfer(roomId: string, actorId: string, targetId: string): Promise<RoomSummary> {
-    return this.database.db.transaction(async (tx) => {
+    const result = await this.database.db.transaction(async (tx) => {
       // Serialize with membership and ownership mutations using the same room-first order.
       const [room] = await tx
         .select({ ownerId: rooms.ownerId })
@@ -64,6 +72,25 @@ export class RoomOwnershipService {
         });
       }
 
+      let playbackSnapshot: Awaited<ReturnType<typeof readPlayback>> = null;
+      const [playback] = await tx
+        .select({ revision: roomPlayback.revision, streamSessionId: roomPlayback.streamSessionId })
+        .from(roomPlayback)
+        .where(eq(roomPlayback.roomId, roomId))
+        .for('share')
+        .limit(1);
+      if (playback?.streamSessionId) {
+        await tx.update(roomPlayback)
+          .set({
+            streamSessionId: null,
+            revision: nextRevision(playback.revision),
+            updatedAt: new Date(),
+          })
+          .where(eq(roomPlayback.roomId, roomId));
+        playbackSnapshot = await readPlayback(tx, roomId);
+        if (!playbackSnapshot) throw new Error('Ownership transfer playback update did not return a snapshot.');
+      }
+
       // Demote first to satisfy the partial unique index on the owner role.
       const [demoted] = await tx
         .update(roomMembers)
@@ -81,7 +108,15 @@ export class RoomOwnershipService {
 
       await tx.update(rooms).set({ ownerId: targetId, updatedAt: new Date() }).where(eq(rooms.id, roomId));
       await recordRoomActivity(tx, { roomId, type: 'ownership_transferred', actorId, subjectId: targetId });
-      return roomSummaryWith(tx, roomId, actorId);
+      const summary = await roomSummaryWith(tx, roomId, actorId);
+      if (playback?.streamSessionId) {
+        // Revoke only after all database writes succeeded, while the room lock still
+        // prevents a new publisher token from racing the ownership transfer.
+        await this.liveKitParticipants.revokePlaybackPublisher(roomId, actorId, playback.streamSessionId);
+      }
+      return { room: summary, playbackSnapshot };
     });
+    if (result.playbackSnapshot) this.events.publishSnapshot(roomId, result.playbackSnapshot, new Date());
+    return result.room;
   }
 }
