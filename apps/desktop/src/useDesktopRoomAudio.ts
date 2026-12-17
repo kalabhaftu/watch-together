@@ -38,6 +38,7 @@ function readParticipants(room: Room): DesktopRoomAudioParticipant[] {
 
 export function useDesktopRoomAudio(roomId: string) {
   const [state, setState] = useState<DesktopRoomAudioState>('idle');
+  const [activeRoom, setActiveRoom] = useState<Room | null>(null);
   const [muted, setMuted] = useState(true);
   const [participants, setParticipants] = useState<DesktopRoomAudioParticipant[]>([]);
   const [remoteTracks, setRemoteTracks] = useState<DesktopRoomRemoteAudioTrack[]>([]);
@@ -54,6 +55,7 @@ export function useDesktopRoomAudio(roomId: string) {
   const stopRoom = useCallback((room: Room) => {
     if (roomRef.current === room) {
       roomRef.current = null;
+      setActiveRoom(null);
       const teardown = teardownRef.current;
       teardownRef.current = null;
       teardown?.();
@@ -100,6 +102,7 @@ export function useDesktopRoomAudio(roomId: string) {
 
       room = new Room({ adaptiveStream: true, dynacast: true });
       roomRef.current = room;
+      setActiveRoom(room);
       const updateRoster = () => {
         if (attempt === attemptRef.current) setParticipants(readParticipants(room!));
       };
@@ -262,6 +265,7 @@ export function useDesktopRoomAudio(roomId: string) {
 
   return {
     state,
+    room: activeRoom,
     muted,
     participants,
     remoteTracks,

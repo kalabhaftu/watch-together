@@ -1,4 +1,5 @@
 import { DesktopRoomRemoteAudio } from './DesktopRoomRemoteAudio';
+import { DesktopRoomMediaPanel } from './DesktopRoomMediaPanel';
 import { useDesktopRoomAudio } from './useDesktopRoomAudio';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 
@@ -47,6 +48,14 @@ export function DesktopRoomVoice({ roomId, accountId }: { roomId: string; accoun
           </button>
         ) : null}
       </div>
+
+      {canControlMicrophone ? (
+        <DesktopRoomMediaPanel
+          room={voice.room}
+          enabled={canControlMicrophone}
+          canStartCapture={voice.state === 'connected'}
+        />
+      ) : null}
 
       {voice.error ? <p className="desktop-room-voice-error" role="alert">{voice.error}</p> : null}
 

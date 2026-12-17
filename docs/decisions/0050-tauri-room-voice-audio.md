@@ -23,3 +23,5 @@ No API or database change is needed. The desktop package lockfile was updated wi
 No tests were run. Rust formatting, desktop TypeScript syntax transpilation, offline lockfile consistency, JSON parsing, and diff checks passed. The desktop typecheck/native package and microphone permissions, WebRTC, autoplay, provider connectivity, room leave/revocation, and cross-client behavior remain unverified. Offline locked Rust cargo check now passes after restoring the generated icon; Windows packaging and the desktop WebView remain unverified. Tauri scheme-level WebSocket allowance is broader than a fixed host allowlist and should be narrowed if the service host becomes a stable deployment value.
 
 References: [Tauri Content Security Policy](https://v2.tauri.app/security/csp/), [LiveKit JavaScript Client SDK](https://docs.livekit.io/reference/client-sdk-js/).
+
+The later camera and screen-sharing source extension, including its WebView capture policy and runtime limitations, is recorded in [ADR 0068](0068-desktop-room-camera-and-screen-sharing.md); the original audio-only verification limits still apply.

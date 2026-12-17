@@ -1,0 +1,107 @@
+import type { Room } from 'livekit-client';
+import { DesktopRoomVideo } from './DesktopRoomVideo';
+import { useDesktopRoomCamera } from './useDesktopRoomCamera';
+import { useDesktopRoomRemoteVideos } from './useDesktopRoomRemoteVideos';
+import { useDesktopRoomScreenShare } from './useDesktopRoomScreenShare';
+
+type DesktopRoomMediaPanelProps = {
+  room: Room | null;
+  enabled: boolean;
+  canStartCapture: boolean;
+};
+
+export function DesktopRoomMediaPanel({ room, enabled, canStartCapture }: DesktopRoomMediaPanelProps) {
+  const camera = useDesktopRoomCamera(room, enabled);
+  const screen = useDesktopRoomScreenShare(room, enabled);
+  const remoteVideos = useDesktopRoomRemoteVideos(room, enabled);
+
+  return (
+    <section
+      className="desktop-room-media"
+      aria-label="Room camera and screen sharing"
+      aria-busy={camera.starting || screen.selecting || screen.publishing}
+    >
+      <div className="desktop-room-media-actions">
+        {camera.track ? (
+          <button className="secondary-button" type="button" onClick={camera.stopCamera}>Turn camera off</button>
+        ) : camera.starting ? (
+          <button className="secondary-button" type="button" onClick={camera.stopCamera}>Cancel camera request</button>
+        ) : (
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={() => void camera.startCamera()}
+            disabled={!canStartCapture || camera.starting}
+          >
+            {camera.starting ? 'Starting camera…' : 'Turn camera on'}
+          </button>
+        )}
+
+        {screen.videoTrack ? (
+          <button className="quiet-danger-button" type="button" onClick={screen.stopSharing}>Stop sharing</button>
+        ) : screen.previewTrack ? (
+          <>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => void screen.startSharing()}
+              disabled={!canStartCapture || screen.publishing}
+            >
+              {screen.publishing ? 'Starting share…' : 'Share this screen'}
+            </button>
+            <button className="secondary-button" type="button" onClick={screen.cancelPreview}>Cancel preview</button>
+          </>
+        ) : (
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={() => void screen.selectScreen()}
+            disabled={!canStartCapture || screen.selecting}
+          >
+            {screen.selecting ? 'Opening screen picker…' : 'Choose screen to share'}
+          </button>
+        )}
+      </div>
+
+      {!screen.videoTrack && !screen.previewTrack ? (
+        <label className="desktop-room-share-audio-option">
+          <input
+            type="checkbox"
+            checked={screen.includeAudio}
+            onChange={(event) => screen.setIncludeAudio(event.currentTarget.checked)}
+            disabled={!canStartCapture || screen.selecting}
+          />
+          <span>Include screen audio when supported</span>
+        </label>
+      ) : null}
+      <p className="field-hint">Screen audio depends on Windows and WebView support. Sharing starts only after you preview and confirm the selected screen.</p>
+      <p className="desktop-room-media-active" role="status" aria-live="polite">
+        {camera.track && screen.videoTrack
+          ? 'Your camera and screen are being shared with this room.'
+          : camera.track
+            ? 'Your camera is on in this room.'
+            : screen.videoTrack
+              ? 'Your screen is being shared with this room.'
+              : ''}
+      </p>
+
+      {camera.error ? <p className="desktop-room-voice-error" role="alert">{camera.error}</p> : null}
+      {screen.error ? <p className="desktop-room-voice-error" role="alert">{screen.error}</p> : null}
+
+      {camera.track || screen.previewTrack || screen.videoTrack || remoteVideos.length > 0 ? (
+        <div className="desktop-room-video-grid" role="group" aria-label="Room video and screen shares">
+          {camera.track ? <DesktopRoomVideo track={camera.track} label="Your camera" local /> : null}
+          {screen.previewTrack ? <DesktopRoomVideo track={screen.previewTrack} label="Private screen preview" local /> : null}
+          {screen.videoTrack ? <DesktopRoomVideo track={screen.videoTrack} label="Your shared screen" local /> : null}
+          {remoteVideos.map((entry) => (
+            <DesktopRoomVideo
+              key={entry.key}
+              track={entry.track}
+              label={`${entry.participantName} · ${entry.source === 'screen' ? 'shared screen' : 'camera'}`}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}

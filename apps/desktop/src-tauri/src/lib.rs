@@ -47,6 +47,7 @@ mod system_tray;
 mod validation;
 mod watch_history;
 mod watchlist;
+mod webview_media_permissions;
 
 use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
@@ -70,6 +71,7 @@ fn desktop_runtime_info(app: tauri::AppHandle) -> String {
 
 pub fn run() {
     tauri::Builder::default()
+        .on_permission_request(|_, kind| webview_media_permissions::permission_response(kind))
         .manage(DesktopApiState::default())
         .manage(media_upload_file::MediaUploadDropState::default())
         .manage(social::direct_message_events::DirectMessageEventsRuntime::default())
