@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
-import { parseChatPagination } from '../room-chat-proxy';
-import { parseRoomMessageSearchParams } from '../room-message-search-proxy';
-import { parseRoomActivityPagination } from '../room-activity-proxy';
-import { parseRoomReactionMessageIds } from '../room-reactions-proxy';
 import { isRecord } from '../room-proxy-utils';
 import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
-import { isRoomBanMutationSuccess, parseRoomBanPagination, type RoomBanPagination } from '../room-bans-proxy';
+import { isRoomBanMutationSuccess } from '../room-bans-proxy';
 import { matchRoomRoute } from '../room-route-shape';
 import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
+import {
+  parseRoomProxyQueryAfterOrigin,
+  parseRoomProxyQueryBeforeOrigin,
+  validateRoomProxyQueryBeforeWriteChecks,
+} from '../room-request-query';
 import type { RoomReactionMutation } from '../../../../../../../packages/contracts/room-reactions';
 import {
   parseRoomLiveKitTokenRequest,
@@ -69,47 +70,15 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const { segments: routeSegments } = await context.params;
   const route = matchRoomRoute(request.method, routeSegments ?? []);
   if (!route) return json({ message: 'Room route not found.' }, 404);
-  if (route.kind.startsWith('watchlist-') && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Watchlist routes do not accept query parameters.' }, 400);
-  }
-  if (route.kind === 'member-remove' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room member routes do not accept query parameters.' }, 400);
-  }
-  if ((route.kind === 'ban-create' || route.kind === 'ban-delete') && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room ban mutation routes do not accept query parameters.' }, 400);
-  }
-  if (
-    (route.kind === 'chat-message-update' || route.kind === 'chat-message-delete') &&
-    request.nextUrl.searchParams.size > 0
-  ) {
-    return json({ message: 'Message routes do not accept query parameters.' }, 400);
-  }
-  if ((route.kind === 'message-pins-list' || route.kind === 'message-pin' || route.kind === 'message-unpin') &&
-    request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Message pin routes do not accept query parameters.' }, 400);
-  }
-  if ((route.kind === 'invite-list' || route.kind === 'invite-revoke') && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room invitation management routes do not accept query parameters.' }, 400);
-  }
+  const earlyQuery = validateRoomProxyQueryBeforeWriteChecks(route, request.nextUrl.searchParams);
+  if (!earlyQuery.ok) return json({ message: earlyQuery.message }, 400);
   if (route.kind === 'member-remove' && !isSameOriginWrite(request)) return genericError(403);
   if ((route.kind === 'ban-create' || route.kind === 'ban-delete') && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'lock-update' && !isSameOriginWrite(request)) return genericError(403);
-  if (route.kind === 'lock-update' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room lock routes do not accept query parameters.' }, 400);
-  }
   if (route.kind === 'capacity-update' && !isSameOriginWrite(request)) return genericError(403);
-  if (route.kind === 'capacity-update' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room capacity routes do not accept query parameters.' }, 400);
-  }
   if (route.kind === 'ownership-transfer' && !isSameOriginWrite(request)) return genericError(403);
-  if (route.kind === 'ownership-transfer' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room ownership routes do not accept query parameters.' }, 400);
-  }
   if (route.kind === 'invite-revoke' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'password-update' && !isSameOriginWrite(request)) return genericError(403);
-  if (route.kind === 'password-update' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room password routes do not accept query parameters.' }, 400);
-  }
   if (route.kind === 'favorite-update' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'message-reaction-update' && !isSameOriginWrite(request)) return genericError(403);
   if ((route.kind === 'message-pin' || route.kind === 'message-unpin') && !isSameOriginWrite(request)) return genericError(403);
@@ -119,31 +88,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if ((route.kind === 'playback-stream-token' || route.kind === 'playback-stream-stop') && !isSameOriginWrite(request)) {
     return genericError(403);
   }
-  if (route.kind === 'favorite-update' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Room favorite routes do not accept query parameters.' }, 400);
-  }
-  if (route.kind === 'message-reaction-update' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Message reaction routes do not accept query parameters.' }, 400);
-  }
-  if (route.kind === 'chat-typing' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Typing routes do not accept query parameters.' }, 400);
-  }
-  let reactionMessageIds: string[] | undefined;
-  let chatMessageIds: string[] | undefined;
-  if (route.kind === 'message-reactions-list') {
-    const parsed = parseRoomReactionMessageIds(request.nextUrl.searchParams);
-    if (!parsed.ok) return json({ message: parsed.message }, 400);
-    reactionMessageIds = parsed.value;
-  }
-  if (route.kind === 'livekit-token' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'This voice access route does not accept query parameters.' }, 400);
-  }
-  if ((route.kind === 'playback-stream-token' || route.kind === 'playback-stream-stop') && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'Playback stream routes do not accept query parameters.' }, 400);
-  }
-  if (route.kind === 'room-presence' && request.nextUrl.searchParams.size > 0) {
-    return json({ message: 'This room presence route does not accept query parameters.' }, 400);
-  }
+  const beforeOriginQuery = parseRoomProxyQueryBeforeOrigin(route, request.nextUrl.searchParams);
+  if (!beforeOriginQuery.ok) return json({ message: beforeOriginQuery.message }, 400);
 
   const origin = request.headers.get('origin');
   if (origin) {
@@ -156,47 +102,13 @@ async function proxy(request: NextRequest, context: RouteContext) {
 
   const endpoint = buildApiUrl(route.path);
   if (!endpoint) return genericError(503);
-
-  if (route.kind === 'chat-list') {
-    const pagination = parseChatPagination(request.nextUrl.searchParams);
-    if (!pagination.ok) return json({ message: pagination.message }, 400);
-    if (pagination.value.ids !== null) {
-      chatMessageIds = pagination.value.ids;
-      endpoint.searchParams.set('ids', pagination.value.ids.join(','));
-    } else {
-      endpoint.searchParams.set('limit', String(pagination.value.limit));
-      if (pagination.value.cursor !== null) endpoint.searchParams.set('cursor', pagination.value.cursor);
-      if (pagination.value.after !== null) endpoint.searchParams.set('after', pagination.value.after);
-    }
-  }
-  if (route.kind === 'chat-search') {
-    const search = parseRoomMessageSearchParams(request.nextUrl.searchParams);
-    if (!search.ok) return json({ message: search.message }, 400);
-    endpoint.searchParams.set('query', search.value.query);
-    endpoint.searchParams.set('limit', String(search.value.limit));
-    if (search.value.cursor) endpoint.searchParams.set('cursor', search.value.cursor);
-  }
-  if (route.kind === 'message-reactions-list' && reactionMessageIds) {
-    endpoint.searchParams.set('messageIds', reactionMessageIds.join(','));
-  }
-
-  let activityPagination: { limit: number; before: string | null } | null = null;
-  if (route.kind === 'activity-list') {
-    const pagination = parseRoomActivityPagination(request.nextUrl.searchParams);
-    if (!pagination.ok) return json({ message: pagination.message }, 400);
-    activityPagination = pagination.value;
-    endpoint.searchParams.set('limit', String(pagination.value.limit));
-    if (pagination.value.before !== null) endpoint.searchParams.set('before', pagination.value.before);
-  }
-
-  let banPagination: RoomBanPagination | null = null;
-  if (route.kind === 'ban-list') {
-    const pagination = parseRoomBanPagination(request.nextUrl.searchParams);
-    if (!pagination.ok) return json({ message: pagination.message }, 400);
-    banPagination = pagination.value;
-    endpoint.searchParams.set('limit', String(pagination.value.limit));
-    if (pagination.value.cursor !== null) endpoint.searchParams.set('cursor', pagination.value.cursor);
-  }
+  const parsedQuery = parseRoomProxyQueryAfterOrigin(
+    route,
+    request.nextUrl.searchParams,
+    beforeOriginQuery.value.reactionMessageIds,
+  );
+  if (!parsedQuery.ok) return json({ message: parsedQuery.message }, 400);
+  for (const [name, value] of parsedQuery.value.upstreamParameters) endpoint.searchParams.set(name, value);
 
   const headers = new Headers({ accept: 'application/json' });
   if (origin) headers.set('origin', origin);
@@ -343,12 +255,12 @@ async function proxy(request: NextRequest, context: RouteContext) {
     payload,
     request.nextUrl.origin,
     ownershipTargetId,
-    activityPagination,
+    parsedQuery.value.responseMetadata.activityPagination,
     favoriteExpected,
-    reactionMessageIds,
+    parsedQuery.value.responseMetadata.reactionMessageIds,
     reactionExpected,
-    banPagination,
-    chatMessageIds,
+    parsedQuery.value.responseMetadata.banPagination,
+    parsedQuery.value.responseMetadata.chatMessageIds,
     playbackStreamTokenRequest,
     playbackStreamStopRequest,
   );
