@@ -5,16 +5,14 @@ import { authRequest, AuthRequestError, readPublicUser } from '../auth-client';
 import { MAX_MEDIA_ASSET_BYTES, MAX_MEDIA_LIBRARY_BYTES, type MediaAsset, type MediaUploadSession } from './media-library-contract';
 import {
   cancelMediaUpload,
-  createMediaUpload,
   deleteMediaAsset,
   loadMediaLibrary,
-  loadMediaUpload,
   loadMediaUploads,
   MediaLibraryError,
 } from './media-library-client';
-import { matchesCompletedMediaUpload, transferMediaFile, type UploadProgress } from './media-library-upload';
-import { forgetClientUploadId, getOrCreateClientUploadId, rememberClientUploadId } from './media-upload-recovery';
-import { getMediaFileFingerprint } from './media-file-fingerprint';
+import { transferMediaFile, type UploadProgress } from './media-library-upload';
+import { forgetClientUploadId } from './media-upload-recovery';
+import { resolveMediaUploadSession } from './resolve-media-upload-session';
 import { useMediaUploadCompletionPolling } from './use-media-upload-completion-polling';
 
 type PanelState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
@@ -184,70 +182,31 @@ export function useMediaLibrary() {
     try {
       setNotice('Preparing file contents for a safe resumable upload…');
       let lastPreparationPercent = -1;
-      await getMediaFileFingerprint(file, uploadOwnerId, {
+      const resolvedUpload = await resolveMediaUploadSession({
+        file,
+        accountId: uploadOwnerId,
+        uploads,
+        expectedUploadId,
         signal: controller.signal,
-        onProgress: (completedParts, totalParts) => {
+        isAccountCurrent: () => accountIdRef.current === uploadOwnerId,
+        onClientUploadId: (value) => { clientUploadId = value; },
+        onPreparationProgress: (completedParts, totalParts) => {
           if (!mountedRef.current || accountIdRef.current !== uploadOwnerId) return;
           const percent = Math.floor(completedParts / Math.max(1, totalParts) * 100);
           if (percent === lastPreparationPercent) return;
           lastPreparationPercent = percent;
           setNotice(`Preparing file contents for a safe resumable upload… ${percent}%`);
         },
+        onCheckingForResume: () => setNotice('Checking for an exact resumable upload…'),
       });
-      if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
-      const contentClientUploadId = await getOrCreateClientUploadId(file, uploadOwnerId);
-      clientUploadId = contentClientUploadId;
-      if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
-      setNotice('Checking for an exact resumable upload…');
+      if (resolvedUpload.kind === 'already-stored') {
+        setNotice('This exact file is already stored in your private library.');
+        await refresh();
+        return;
+      }
 
-      const matches = uploads.filter((upload) => upload.fileName === file.name && upload.fileSizeBytes === file.size &&
-        upload.clientUploadId === contentClientUploadId);
-      if (!expectedUploadId && matches.length > 1) {
-        throw new Error('More than one upload matches this exact file. Choose “Choose file to resume” beside the upload you want.');
-      }
-      const resumable = expectedUploadId ? uploads.find((upload) => upload.id === expectedUploadId) : matches[0];
-      if (expectedUploadId && (!resumable || resumable.fileName !== file.name || resumable.fileSizeBytes !== file.size)) {
-        throw new Error('The selected file does not match this upload. Choose the same name and size to resume.');
-      }
-      if (expectedUploadId && resumable?.clientUploadId !== contentClientUploadId) {
-        throw new Error('The selected file contents do not match this upload. Choose the original file to resume.');
-      }
-      let session: MediaUploadSession;
-      if (resumable) {
-        const loaded = await loadMediaUpload(resumable.id);
-        if ('item' in loaded) {
-          const matchesStoredFile = await matchesCompletedMediaUpload(file, uploadOwnerId, contentClientUploadId, loaded.item, controller.signal);
-          if (!matchesStoredFile) throw new Error('The completed upload could not be verified against this exact file.');
-          setNotice('This exact file is already stored in your private library.');
-          await refresh();
-          return;
-        }
-        session = loaded.upload;
-        if (session.fileName !== file.name || session.fileSizeBytes !== file.size || session.clientUploadId !== contentClientUploadId) {
-          throw new Error('The selected file contents do not match this upload. Choose the original file to resume.');
-        }
-        await rememberClientUploadId(file, uploadOwnerId, session.clientUploadId);
-      } else {
-        const created = await createMediaUpload({
-          clientUploadId: contentClientUploadId,
-          fileName: file.name,
-          fileSizeBytes: file.size,
-          expectedAccountId: uploadOwnerId,
-        }, controller.signal);
-        if ('item' in created) {
-          const matchesStoredFile = await matchesCompletedMediaUpload(file, uploadOwnerId, contentClientUploadId, created.item, controller.signal);
-          if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
-          if (matchesStoredFile) {
-            setNotice('This exact file is already stored in your private library.');
-            await refresh();
-            return;
-          }
-          throw new Error('The completed upload could not be verified against this exact file. Select the file again to retry.');
-        }
-        session = created.upload;
-      }
+      const session = resolvedUpload.session;
       if (controller.signal.aborted || accountIdRef.current !== uploadOwnerId) throw new Error('Upload cancelled.');
-      if (session.clientUploadId !== contentClientUploadId) throw new Error('The selected file contents do not match this upload.');
       uploadId = session.id;
       activeUpload.id = session.id;
       if (session.completionState === 'processing') completionPolling.abort(session.id);
