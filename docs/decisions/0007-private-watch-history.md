@@ -12,6 +12,7 @@ The product brief calls for watch history and recently watched media. Playback U
 - Record history for the signed-in user only after the client explicitly loads a source on that device and its local player reports usable metadata. For the official YouTube iframe, wait for explicit load, ready state, and a positive duration from the IFrame API; read progress through its player API rather than inspecting the cross-origin iframe.
 - Store one latest-history row per account and canonical source URL, including title, duration and last position. Repeated playback updates that row instead of creating duplicates.
 - Scope every list and delete operation to the authenticated account. Allow removing one row or clearing the whole history; retain at most the newest 500 items per account.
+- Include the recording session's expected account ID in Web and Tauri writes. Before persisting, the API compares it with the current authenticated account and rejects mismatches, so a cookie or account switch cannot reassign an active session's progress.
 - Keep the source URL private to the account. The API validates and stores the URL but never fetches or proxies it; opening it remains an explicit user action. For YouTube, store a canonical watch URL built only from the validated video ID so room-link tracking parameters are not copied into history.
 
 ## Consequences

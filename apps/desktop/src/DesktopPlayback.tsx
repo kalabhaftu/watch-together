@@ -20,7 +20,7 @@ import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../pack
 import { useDesktopYouTubePlayback } from './useDesktopYouTubePlayback';
 import { openDesktopYouTubeExternal } from './desktop-youtube-external-links';
 
-export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: string; role: string; playbackSettings: DesktopPlaybackSettingsState }) {
+export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: { roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState }) {
   const room = useDesktopPlaybackController({ roomId, role });
   const localFile = useDesktopLocalFilePlayback(room.playback);
   const youtubeVideoId = room.playback?.source.kind === 'url'
@@ -80,11 +80,13 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
   useDesktopWatchHistoryRecording({
     videoRef: media.videoRef,
     enabled: Boolean(playbackSourceUrl && media.localPlayerReady && !youtubeVideoId),
+    expectedAccountId: accountId,
     sourceUrl: media.localPlayerReady && !youtubeVideoId ? playbackSourceUrl : null,
     title: media.localPlayerReady && playbackSourceUrl ? room.playback?.title ?? null : null,
   });
   useDesktopYouTubeWatchHistoryRecording({
     enabled: Boolean(youtubeVideoId && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId),
+    expectedAccountId: accountId,
     sourceUrl: youtubeWatchUrlFromVideoId(youtubeVideoId),
     title: room.playback?.title ?? null,
     currentTimeSeconds: youtubePlayback.currentTime,

@@ -21,17 +21,21 @@ pub(super) async fn desktop_list_watch_history(
 
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_record_watch_history(
+    expected_account_id: String,
     source_url: String,
     title: Option<String>,
     position_ms: u64,
     duration_ms: u64,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
+    validate_room_id(&expected_account_id)
+        .map_err(|_| ApiError::validation("Account identifier is invalid."))?;
     let source_url = validate_media_url(&source_url)?;
     validate_time(position_ms)?;
     validate_time(duration_ms)?;
 
     let mut body = json!({
+        "expectedAccountId": expected_account_id.to_lowercase(),
         "sourceUrl": source_url,
         "positionMs": position_ms,
         "durationMs": duration_ms,

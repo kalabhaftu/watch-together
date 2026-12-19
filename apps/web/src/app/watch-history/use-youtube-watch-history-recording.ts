@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import { normalizeMediaUrl } from '../media-source';
-import { recordWatchHistory } from './watch-history-client';
+import { recordWatchHistory, WatchHistoryError } from './watch-history-client';
+import { getWatchHistoryAccountId } from './watch-history-account-client';
 
 const MAX_MEDIA_TIME_MS = 7 * 24 * 60 * 60 * 1_000;
 const PROGRESS_INTERVAL_MS = 60_000;
@@ -11,6 +12,7 @@ const MAX_PAUSED_RETRIES = 2;
 
 type Progress = { positionMs: number; durationMs: number };
 type RecordingSession = {
+  expectedAccountId: string | null;
   sourceUrl: string;
   title: string | null;
   initialRecorded: boolean;
@@ -66,6 +68,7 @@ export function useYouTubeWatchHistoryRecording(progress: PlaybackProgress): voi
     }
 
     const session: RecordingSession = {
+      expectedAccountId: null,
       sourceUrl,
       title: progress.title,
       initialRecorded: false,
@@ -79,11 +82,32 @@ export function useYouTubeWatchHistoryRecording(progress: PlaybackProgress): voi
     let inFlight = false;
     let forcedSaveQueued = false;
     let forcedTimer: number | null = null;
+    let accountLookup: Promise<string | null> | null = null;
+    let accountMismatch = false;
+
+    function resolveAccountId(): Promise<string | null> {
+      if (session.expectedAccountId) return Promise.resolve(session.expectedAccountId);
+      if (accountLookup) return accountLookup;
+      const lookup = getWatchHistoryAccountId()
+        .then((accountId) => {
+          if (!accountId) return null;
+          if (!disposed && sessionRef.current === session) session.expectedAccountId = accountId;
+          return accountId;
+        });
+      accountLookup = lookup;
+      void lookup.then(() => {
+        if (accountLookup === lookup) accountLookup = null;
+      });
+      return lookup;
+    }
 
     function save(initial: boolean, forced = false, final = false) {
-      if (disposed || sessionRef.current !== session) return;
+      if (accountMismatch || (!final && (disposed || sessionRef.current !== session))) return;
       const snapshot = session.progress;
       if (!snapshot) return;
+      // A final save is only dispatched using the identity already pinned to this
+      // session. It must not wait for auth lookup after cleanup, when the cookie may change.
+      if (final && !session.expectedAccountId) return;
       if (initial || !session.initialRecorded) {
         if (session.initialRecorded) return;
         session.initialRecorded = true;
@@ -111,20 +135,37 @@ export function useYouTubeWatchHistoryRecording(progress: PlaybackProgress): voi
       if (session.retryPending && session.pausedRetryCount < MAX_PAUSED_RETRIES) session.pausedRetryCount += 1;
       session.retryPending = false;
       inFlight = true;
-      void recordWatchHistory({
-        sourceUrl: session.sourceUrl,
-        ...(session.title?.trim() ? { title: session.title.trim() } : {}),
-        positionMs: snapshot.positionMs,
-        durationMs: snapshot.durationMs,
-      }).then(() => {
+      const accountId = final
+        ? Promise.resolve(session.expectedAccountId)
+        : resolveAccountId();
+      void accountId.then((expectedAccountId) => {
+        if (!expectedAccountId) {
+          session.retryPending = true;
+          return null;
+        }
+        if (!final && (disposed || sessionRef.current !== session)) return null;
+        return recordWatchHistory({
+          expectedAccountId,
+          sourceUrl: session.sourceUrl,
+          ...(session.title?.trim() ? { title: session.title.trim() } : {}),
+          positionMs: snapshot.positionMs,
+          durationMs: snapshot.durationMs,
+        });
+      }).then((item) => {
+        if (!item) return;
         session.retryPending = false;
         session.pausedRetryCount = 0;
-      }).catch(() => {
+      }).catch((cause: unknown) => {
+        if (cause instanceof WatchHistoryError && (cause.status === 401 || cause.status === 403)) {
+          accountMismatch = true;
+          session.retryPending = false;
+          return;
+        }
         // Watch History is optional and must not interrupt playback.
         session.retryPending = true;
       }).finally(() => {
         inFlight = false;
-        if (forcedSaveQueued && !disposed) {
+        if (forcedSaveQueued && !disposed && !accountMismatch) {
           forcedSaveQueued = false;
           save(false, true);
         }

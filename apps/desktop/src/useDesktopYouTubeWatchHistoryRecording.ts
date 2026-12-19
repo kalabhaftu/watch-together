@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { isWatchHistoryId } from '../../../packages/contracts/watch-history';
 import { youtubeVideoIdFromUrl } from '../../../packages/contracts/youtube-playback';
 import { normalizeDesktopMediaUrl } from './desktop-media-source';
 import { DESKTOP_WATCH_HISTORY_MAX_TIME_MS } from './desktop-watch-history-contracts';
@@ -15,6 +16,7 @@ type ProgressSnapshot = {
 };
 
 type RecordingSession = {
+  expectedAccountId: string;
   mediaKey: string;
   latest: ProgressSnapshot | null;
   finalSnapshot: ProgressSnapshot | null;
@@ -104,6 +106,7 @@ function save(
   if (rateState.lastWriteAt > 0 && !forced && elapsed < SAVE_INTERVAL_MS) return;
 
   const payload = {
+    expectedAccountId: session.expectedAccountId,
     sourceUrl: snapshot.sourceUrl,
     title: snapshot.title,
     positionMs: snapshot.positionMs,
@@ -196,6 +199,7 @@ function closeSession(
 
 export function useDesktopYouTubeWatchHistoryRecording({
   enabled,
+  expectedAccountId,
   sourceUrl,
   title,
   currentTimeSeconds,
@@ -205,6 +209,7 @@ export function useDesktopYouTubeWatchHistoryRecording({
   progressFlushSequence,
 }: {
   enabled: boolean;
+  expectedAccountId: string;
   sourceUrl: string | null;
   title: string | null;
   currentTimeSeconds: number;
@@ -231,6 +236,7 @@ export function useDesktopYouTubeWatchHistoryRecording({
   });
 
   const normalizedSourceUrl = sourceUrl ? normalizeDesktopMediaUrl(sourceUrl) : null;
+  const normalizedAccountId = isWatchHistoryId(expectedAccountId) ? expectedAccountId.toLowerCase() : null;
   const mediaKey = normalizedSourceUrl ? youtubeVideoIdFromUrl(normalizedSourceUrl) : null;
   const activeSession = sessionRef.current;
   const hasPendingFlushEvent = Boolean(
@@ -253,7 +259,7 @@ export function useDesktopYouTubeWatchHistoryRecording({
       return;
     }
 
-    if (!enabled) {
+    if (!enabled || !normalizedAccountId) {
       if (waitingForReadyCycleRef.current === mediaKey) {
         waitingForReadyCycleRef.current = null;
       }
@@ -270,6 +276,7 @@ export function useDesktopYouTubeWatchHistoryRecording({
     }
 
     const session: RecordingSession = {
+      expectedAccountId: normalizedAccountId,
       mediaKey,
       latest: null,
       finalSnapshot: null,
@@ -318,11 +325,11 @@ export function useDesktopYouTubeWatchHistoryRecording({
       closeSession(session, rateStateRef.current, renderedProgressRef.current);
       if (sessionRef.current === session) sessionRef.current = null;
     };
-  }, [enabled, mediaKey]);
+  }, [enabled, mediaKey, normalizedAccountId]);
 
   useEffect(() => {
     const session = sessionRef.current;
-    if (!enabled || !normalizedSourceUrl || !mediaKey || !session || session.mediaKey !== mediaKey) return;
+    if (!enabled || !normalizedAccountId || !normalizedSourceUrl || !mediaKey || !session || session.mediaKey !== mediaKey) return;
 
     const flushRequested = session.lastProgressFlushSequence !== progressFlushSequence;
     session.lastProgressFlushSequence = progressFlushSequence;
@@ -361,5 +368,5 @@ export function useDesktopYouTubeWatchHistoryRecording({
     } else if (rateStateRef.current.lastWriteAt === 0) {
       save(session, rateStateRef.current, false);
     }
-  }, [enabled, normalizedSourceUrl, mediaKey, title, currentTimeSeconds, durationSeconds, isPlayerPlaying, isSynchronized, progressFlushSequence]);
+  }, [enabled, normalizedAccountId, normalizedSourceUrl, mediaKey, title, currentTimeSeconds, durationSeconds, isPlayerPlaying, isSynchronized, progressFlushSequence]);
 }

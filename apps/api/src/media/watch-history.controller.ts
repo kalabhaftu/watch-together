@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -57,7 +58,11 @@ export class WatchHistoryController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.history.record(user.id, parseRecordWatchHistoryInput(body));
+    const input = parseRecordWatchHistoryInput(body);
+    if (input.expectedAccountId !== user.id.toLowerCase()) {
+      throw new ForbiddenException('The signed-in account changed before watch history was saved.');
+    }
+    return this.history.record(user.id, input);
   }
 
   @Delete(':id')

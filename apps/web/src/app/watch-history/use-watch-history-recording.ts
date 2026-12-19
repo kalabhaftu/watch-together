@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import { normalizeMediaUrl } from '../media-source';
-import { recordWatchHistory } from './watch-history-client';
+import { recordWatchHistory, WatchHistoryError } from './watch-history-client';
+import { getWatchHistoryAccountId } from './watch-history-account-client';
 
 const MAX_MEDIA_TIME_MS = 7 * 24 * 60 * 60 * 1_000;
 const PROGRESS_INTERVAL_MS = 60_000;
 const FORCED_PROGRESS_INTERVAL_MS = 15_000;
 
 type RecordingSession = {
+  expectedAccountId: string | null;
   sourceUrl: string;
   initialRecorded: boolean;
   lastAttemptAt: number;
@@ -55,15 +57,29 @@ export function useWatchHistoryRecording({
     const recordingVideo: HTMLVideoElement = video;
 
     const session: RecordingSession = {
+      expectedAccountId: null,
       sourceUrl: resolvedSourceUrl,
       initialRecorded: false,
       lastAttemptAt: 0,
     };
     sessionRef.current = session;
     let disposed = false;
+    let accountLookup: Promise<string | null> | null = null;
+    let accountMismatch = false;
+
+    function resolveAccountId(): Promise<string | null> {
+      if (session.expectedAccountId) return Promise.resolve(session.expectedAccountId);
+      if (accountLookup) return accountLookup;
+      const lookup = getWatchHistoryAccountId();
+      accountLookup = lookup;
+      void lookup.then(() => {
+        if (accountLookup === lookup) accountLookup = null;
+      });
+      return lookup;
+    }
 
     function recordProgress(initial: boolean, force = false) {
-      if (disposed || sessionRef.current !== session || recordingVideo.readyState < HTMLMediaElement.HAVE_METADATA) return;
+      if (accountMismatch || disposed || sessionRef.current !== session || recordingVideo.readyState < HTMLMediaElement.HAVE_METADATA) return;
       const now = Date.now();
       if (initial) {
         if (session.initialRecorded) return;
@@ -75,12 +91,23 @@ export function useWatchHistoryRecording({
 
       session.lastAttemptAt = now;
       const currentTitle = titleRef.current?.trim();
-      void recordWatchHistory({
-        sourceUrl: session.sourceUrl,
-        ...(currentTitle ? { title: currentTitle } : {}),
-        positionMs: mediaTimeMs(recordingVideo.currentTime),
-        durationMs: mediaTimeMs(recordingVideo.duration),
-      }).catch(() => {
+      const positionMs = mediaTimeMs(recordingVideo.currentTime);
+      const durationMs = mediaTimeMs(recordingVideo.duration);
+      void resolveAccountId().then((expectedAccountId) => {
+        if (!expectedAccountId || disposed || sessionRef.current !== session) return null;
+        session.expectedAccountId = expectedAccountId;
+        return recordWatchHistory({
+          expectedAccountId,
+          sourceUrl: session.sourceUrl,
+          ...(currentTitle ? { title: currentTitle } : {}),
+          positionMs,
+          durationMs,
+        });
+      }).catch((cause: unknown) => {
+        if (cause instanceof WatchHistoryError && (cause.status === 401 || cause.status === 403)) {
+          accountMismatch = true;
+          return;
+        }
         // History is optional and must not interrupt playback.
       });
     }

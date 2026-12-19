@@ -8,6 +8,7 @@ export type WatchHistoryItem = {
 };
 
 export type RecordWatchHistoryInput = {
+  expectedAccountId: string;
   sourceUrl: string;
   title?: string;
   positionMs: number;
@@ -73,9 +74,10 @@ export function readRecordWatchHistoryInput(
 ): RecordWatchHistoryInput | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  const allowed = keys.every((key) => key === 'sourceUrl' || key === 'title' || key === 'positionMs' || key === 'durationMs');
+  const allowed = keys.every((key) => key === 'expectedAccountId' || key === 'sourceUrl' || key === 'title' || key === 'positionMs' || key === 'durationMs');
   if (
     !allowed ||
+    !isWatchHistoryId(value.expectedAccountId) ||
     !Object.hasOwn(value, 'sourceUrl') ||
     !Object.hasOwn(value, 'positionMs') ||
     !Object.hasOwn(value, 'durationMs')
@@ -85,6 +87,7 @@ export function readRecordWatchHistoryInput(
   if (!sourceUrl || !isTime(value.positionMs) || !isTime(value.durationMs)) return null;
   if (Object.hasOwn(value, 'title') && !isPlainWatchHistoryTitle(value.title)) return null;
   return {
+    expectedAccountId: value.expectedAccountId.toLowerCase(),
     sourceUrl,
     ...(Object.hasOwn(value, 'title') ? { title: value.title as string } : {}),
     positionMs: value.positionMs,

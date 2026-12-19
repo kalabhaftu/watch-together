@@ -8,11 +8,13 @@ const MIN_FORCED_SAVE_GAP_MS = 15_000;
 export function useDesktopWatchHistoryRecording({
   videoRef,
   enabled,
+  expectedAccountId,
   sourceUrl,
   title,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   enabled: boolean;
+  expectedAccountId: string;
   sourceUrl: string | null;
   title: string | null;
 }) {
@@ -65,6 +67,7 @@ export function useDesktopWatchHistoryRecording({
       inFlight = true;
       try {
         await invoke('desktop_record_watch_history', {
+          expectedAccountId,
           sourceUrl,
           title: titleRef.current?.trim() ? titleRef.current : null,
           positionMs,
@@ -101,5 +104,5 @@ export function useDesktopWatchHistoryRecording({
       if (interval !== null) window.clearInterval(interval);
       if (forcedTimer !== null) window.clearTimeout(forcedTimer);
     };
-  }, [enabled, sourceUrl, videoRef]);
+  }, [enabled, expectedAccountId, sourceUrl, videoRef]);
 }
