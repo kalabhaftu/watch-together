@@ -16,7 +16,7 @@ import {
 } from '../../../../packages/contracts/message-attachments.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { messageAttachments, roomMembers, users } from '../database/schema.js';
+import { messageAttachments, roomMembers, rooms, users } from '../database/schema.js';
 import { DirectMessageConversationAccessService } from '../social/direct-message-conversation-access.service.js';
 import { reservePrivateMediaStorage } from '../media-storage/media-storage-quota.js';
 import {
@@ -171,12 +171,18 @@ export class MessageAttachmentUploadService {
     scope: AttachmentScope,
   ): Promise<void> {
     if ('roomId' in scope) {
+      const [room] = await tx.select({ id: rooms.id })
+        .from(rooms)
+        .where(eq(rooms.id, scope.roomId))
+        .for('share')
+        .limit(1);
       const [activeOwner] = await tx.select({ id: users.id })
         .from(users)
         .where(and(eq(users.id, ownerId), isNull(users.deletedAt)))
         .for('share')
         .limit(1);
       if (!activeOwner) throw new NotFoundException('Message destination not found.');
+      if (!room) throw new NotFoundException('Room not found.');
       const [membership] = await tx.select({ userId: roomMembers.userId })
         .from(roomMembers)
         .where(and(eq(roomMembers.roomId, scope.roomId), eq(roomMembers.userId, ownerId)))
