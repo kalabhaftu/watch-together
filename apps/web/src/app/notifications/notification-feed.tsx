@@ -124,8 +124,10 @@ export function NotificationFeed({
         </div>
       </div>
 
-      {error ? <p className="notification-feedback is-error" role="alert">{error}</p> : null}
-      {notice ? <p className="notification-feedback" role="status" aria-live="polite">{notice}</p> : null}
+      <div className="notification-live-region" role="alert" aria-atomic="true">{error}</div>
+      {error ? <p className="notification-feedback is-error" aria-hidden="true">{error}</p> : null}
+      <div className="notification-live-region" role="status" aria-live="polite" aria-atomic="true">{notice}</div>
+      {notice ? <p className="notification-feedback" aria-hidden="true">{notice}</p> : null}
       {!hasAnyItems ? <p className="notification-empty">{feed.totalPages > 1 ? 'There are no notifications on this page.' : 'You do not have any notifications yet.'}</p> : null}
       {hasAnyItems ? (
         <div className="notification-groups">
