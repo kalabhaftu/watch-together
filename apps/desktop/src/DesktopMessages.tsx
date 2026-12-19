@@ -38,7 +38,6 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
         onBlockFriend={(friend) => void messages.blockAccount(friend)}
         onSelectConversation={(conversationId) => {
           messages.setSelectedId(conversationId);
-          messages.setThreadFeedback('');
         }}
         onUnblock={(account) => void messages.unblockAccount(account)}
       />

@@ -117,10 +117,10 @@ export function useDesktopMessageHistory({
       setSyncing(true);
       try {
         let cursor: string | null = latestCursorRef.current;
-        let latest = cursor;
+        let latest: string | null = cursor;
         let added: DirectMessage[] = [];
         for (let pageNumber = 0; pageNumber < MAX_DELTA_PAGES_PER_REFRESH && cursor; pageNumber += 1) {
-          const page = await invoke<DirectMessagePage>('desktop_direct_message_page', {
+          const page: DirectMessagePage = await invoke<DirectMessagePage>('desktop_direct_message_page', {
             conversationId,
             limit: DELTA_PAGE_SIZE,
             cursor: null,

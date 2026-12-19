@@ -228,30 +228,33 @@ export function useDesktopMediaLibrary(accountId: string) {
         session = created.upload;
       }
 
-      if (session.fileName !== file.fileName || session.fileSizeBytes !== file.fileSizeBytes) {
+      if (!session) throw new Error('The media upload service returned no active session.');
+      const activeSession = session;
+
+      if (activeSession.fileName !== file.fileName || activeSession.fileSizeBytes !== file.fileSizeBytes) {
         throw new Error('The selected file does not match this upload session.');
       }
       if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
 
-      activeTransfer.uploadId = session.id;
-      setUploads((current) => [session!, ...current.filter((upload) => upload.id !== session!.id)]);
-      setBusyActionId(`upload:${session.id}`);
+      activeTransfer.uploadId = activeSession.id;
+      setUploads((current) => [activeSession, ...current.filter((upload) => upload.id !== activeSession.id)]);
+      setBusyActionId(`upload:${activeSession.id}`);
       setTransferProgress({
-        uploadId: session.id,
-        uploadedBytes: session.completedParts.reduce((total, part) => total + part.sizeBytes, 0),
-        totalBytes: session.fileSizeBytes,
-        partNumber: session.completedParts.length,
-        partCount: session.partCount,
+        uploadId: activeSession.id,
+        uploadedBytes: activeSession.completedParts.reduce((total, part) => total + part.sizeBytes, 0),
+        totalBytes: activeSession.fileSizeBytes,
+        partNumber: activeSession.completedParts.length,
+        partCount: activeSession.partCount,
         phase: 'uploading',
       });
 
-      const item = await transferDesktopMediaFile(path, session.id, (progress) => {
+      const item = await transferDesktopMediaFile(path, activeSession.id, (progress) => {
         if (mountedRef.current && accountIdRef.current === requestedAccountId &&
-          progress.totalBytes === session!.fileSizeBytes && progress.partCount === session!.partCount) {
+          progress.totalBytes === activeSession.fileSizeBytes && progress.partCount === activeSession.partCount) {
           setTransferProgress(progress);
         }
       });
-      if (item.fileName !== session.fileName || item.fileSizeBytes !== session.fileSizeBytes || item.sha256 !== file.sha256) {
+      if (item.fileName !== activeSession.fileName || item.fileSizeBytes !== activeSession.fileSizeBytes || item.sha256 !== file.sha256) {
         throw new Error('The uploaded file metadata did not match the selected video.');
       }
       if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
@@ -261,7 +264,7 @@ export function useDesktopMediaLibrary(accountId: string) {
         setNotice(`${item.fileName} is now stored in your private library.`);
       }
       setItems((current) => [item, ...current.filter((entry) => entry.id !== item.id)]);
-      setUploads((current) => current.filter((upload) => upload.id !== session!.id));
+      setUploads((current) => current.filter((upload) => upload.id !== activeSession.id));
     } catch (cause) {
       if (!mountedRef.current || accountIdRef.current !== requestedAccountId) return;
       if (!activeTransfer.cancelled) {

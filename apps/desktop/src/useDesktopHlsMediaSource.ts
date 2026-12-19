@@ -175,7 +175,9 @@ export function useDesktopHlsMediaSource({
           const onLevelSwitched = (_event: string, data: { level: number }) => {
             if (cancelled) return;
             const bitrate = player.levels[data.level]?.bitrate;
-            setCurrentLevelBitrateBps(Number.isFinite(bitrate) && bitrate > 0 ? bitrate : null);
+            setCurrentLevelBitrateBps(
+              typeof bitrate === 'number' && Number.isFinite(bitrate) && bitrate > 0 ? bitrate : null,
+            );
           };
 
           player.on(HlsConstructor.Events.AUDIO_TRACKS_UPDATED, refreshAudioTracks);

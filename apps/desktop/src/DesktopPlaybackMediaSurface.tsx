@@ -72,6 +72,7 @@ export function DesktopPlaybackMediaSurface({
   const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
   const youtubePhase = youtubePlayback.phase === 'ready' && !youtubePlayerReady ? 'idle' : youtubePlayback.phase;
   const hasActivePlayer = hasLocalPlayer || youtubePlayerReady;
+  const playbackSourceUrl = playback?.source.kind === 'url' ? playback.source.url : null;
   const video = playback && hasLocalPlayer && mediaUrl ? (
     <video
       key={`${mediaSourceKey ?? ''}:${mediaUrl}`}
@@ -127,8 +128,8 @@ export function DesktopPlaybackMediaSurface({
                   ? `${hostLabel(playback.source.url)} · ${playback.isPlaying ? 'Playing in the room' : 'Paused in the room'}`
                   : 'Choose a matching video file in the local playback panel below.'}</p>
               </div>
-              {playback.source.kind === 'url' ? (
-                <button className="primary-button" type="button" onClick={() => onLoadOnThisDevice(playback.source.url)}>
+              {playbackSourceUrl ? (
+                <button className="primary-button" type="button" onClick={() => onLoadOnThisDevice(playbackSourceUrl)}>
                   Load on this device
                 </button>
               ) : null}

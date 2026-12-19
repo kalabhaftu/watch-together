@@ -13,6 +13,7 @@ import {
 } from '../../../packages/contracts/media-library';
 
 export { MAX_MEDIA_ASSET_BYTES, isSupportedMediaFileName };
+export type { CreateMediaUploadInput, CreateMediaUploadResponse } from '../../../packages/contracts/media-library';
 
 export type DesktopMediaFileInfo = {
   fileName: string;

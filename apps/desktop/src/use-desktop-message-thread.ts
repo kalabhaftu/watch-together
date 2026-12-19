@@ -1,6 +1,6 @@
 import type { DirectMessage, DirectMessageSummary } from '../../../packages/contracts/direct-messages';
 import { useDesktopMessageAttachments } from './useDesktopMessageAttachments';
-import { useCallback, type SetStateAction } from 'react';
+import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import type { DesktopMessageWorkspaceState } from './use-desktop-message-workspace';
 import { useDesktopMessageHistory } from './use-desktop-message-history';
 import { useDesktopMessageSend } from './use-desktop-message-send';
@@ -27,7 +27,7 @@ export function useDesktopMessageThread({
   setConversations(action: SetStateAction<DirectMessageSummary[]>): void;
   markConversationRead(conversationId: string): void;
   threadFeedback: string;
-  setThreadFeedback(message: string): void;
+  setThreadFeedback: Dispatch<SetStateAction<string>>;
 }) {
   const history = useDesktopMessageHistory({
     state,
