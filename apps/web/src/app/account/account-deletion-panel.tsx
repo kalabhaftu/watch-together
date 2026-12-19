@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useAccountDeletion } from './use-account-deletion';
 
@@ -38,9 +39,12 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
         <strong>Shared history stays.</strong> Your authored direct and room messages remain visible under “Deleted account.”
         Shared room activity, pins, queues, watchlists, friendships, and blocks remain. Private account data is removed.
       </div>
-      <p className="account-deletion-room-note">
-        Transfer ownership of every room you own before continuing. The request will be blocked until all rooms have another owner.
-      </p>
+      <div className="account-deletion-room-guidance">
+        <p className="account-deletion-room-note">
+          Transfer ownership of every room you own before continuing. The request will be blocked until all rooms have another owner.
+        </p>
+        <Link className="button-secondary" href="/rooms">Manage rooms and transfer ownership</Link>
+      </div>
       <p className="account-deletion-room-note">
         Unsent offline message drafts on other devices cannot be erased remotely and will not send after deletion.
       </p>
