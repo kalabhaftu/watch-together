@@ -4,6 +4,7 @@ import { RoomLiveKitModule } from '../rooms/room-livekit.module.js';
 import { RoomsModule } from '../rooms/rooms.module.js';
 import { SocialModule } from '../social/social.module.js';
 import { MediaLibraryModule } from '../media-library/media-library.module.js';
+import { MessageAttachmentsModule } from '../message-attachments/message-attachments.module.js';
 import { AccountDeletionController } from './account-deletion.controller.js';
 import { AccountDeletionIdentityService } from './account-deletion-identity.service.js';
 import { AccountDeletionNotificationDataService } from './account-deletion-notification-data.service.js';
@@ -11,7 +12,7 @@ import { AccountDeletionPersonalDataService } from './account-deletion-personal-
 import { AccountDeletionService } from './account-deletion.service.js';
 
 @Module({
-  imports: [AuthModule, RoomsModule, SocialModule, RoomLiveKitModule, MediaLibraryModule],
+  imports: [AuthModule, RoomsModule, SocialModule, RoomLiveKitModule, MediaLibraryModule, MessageAttachmentsModule],
   controllers: [AccountDeletionController],
   providers: [
     AccountDeletionService,

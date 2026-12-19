@@ -154,7 +154,7 @@ export function DirectMessageThreadView({
       {!canCompose && !conversation.peer.isDeleted ? (
         <p className="field-hint"><Link href={`/login?next=${encodeURIComponent('/messages')}`}>Sign in again</Link> to queue a message.</p>
       ) : null}
-      {feedback ? <p className="friend-feedback" role="status" aria-live="polite">{feedback}</p> : null}
+      <p className="friend-feedback" role="status" aria-live="polite">{feedback}</p>
       {loadError ? <p className="friend-feedback" role="status">{loadError}</p> : null}
     </section>
   );

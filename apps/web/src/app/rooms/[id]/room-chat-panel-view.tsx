@@ -185,14 +185,12 @@ export function ChatPanelView({
         ) : null}
       </div>
 
-      {message ? (
-        <p className="form-message" role="status">
-          {message}
-          {signedOut ? <> <Link href={'/login?next=' + encodeURIComponent('/rooms/' + roomId)}>Sign in</Link></> : null}
-          {accessRevoked ? <> <Link href="/rooms">Back to rooms</Link></> : null}
-          {!connected && !signedOut && !accessRevoked ? <> <button className="text-button" type="button" onClick={() => void onRetry()}>Retry</button></> : null}
-        </p>
-      ) : null}
+      <p className="form-message" role="status" aria-live="polite">
+        {message}
+        {message && signedOut ? <> <Link href={'/login?next=' + encodeURIComponent('/rooms/' + roomId)}>Sign in</Link></> : null}
+        {message && accessRevoked ? <> <Link href="/rooms">Back to rooms</Link></> : null}
+        {message && !connected && !signedOut && !accessRevoked ? <> <button className="text-button" type="button" onClick={() => void onRetry()}>Retry</button></> : null}
+      </p>
 
       <RoomPendingMessages items={pendingMessages} sendingIds={pendingMessageIds} onRetry={onRetryPending} onRemove={onRemovePending} />
 

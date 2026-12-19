@@ -19,10 +19,16 @@ import { SocialAccountDeletionService } from '../social/account-deletion-social-
 import { AccountDeletionIdentityService } from './account-deletion-identity.service.js';
 import { AccountDeletionNotificationDataService } from './account-deletion-notification-data.service.js';
 import { AccountDeletionPersonalDataService } from './account-deletion-personal-data.service.js';
+import { MessageAttachmentAccountDeletionService } from '../message-attachments/message-attachment-account-deletion.service.js';
 
 const INVALID_CREDENTIALS = 'The current password is incorrect.';
 
 class MembershipChangedDuringDeletion extends Error {}
+
+type AccountDeletionCommit = {
+  roomIds: string[];
+  pendingMessageAttachmentIds: string[];
+};
 
 @Injectable()
 export class AccountDeletionService {
@@ -36,6 +42,7 @@ export class AccountDeletionService {
     private readonly identity: AccountDeletionIdentityService,
     private readonly personalData: AccountDeletionPersonalDataService,
     private readonly notificationData: AccountDeletionNotificationDataService,
+    private readonly messageAttachmentCleanup: MessageAttachmentAccountDeletionService,
     private readonly roomEvents: RoomEventHub,
     private readonly liveKitParticipants: RoomLiveKitParticipantService,
     private readonly mediaStorage: LocalMediaStorageService,
@@ -82,10 +89,10 @@ export class AccountDeletionService {
     }
     if (!passwordMatches) throw new UnauthorizedException(INVALID_CREDENTIALS);
 
-    let roomIds: string[] | null = null;
-    for (let attempt = 0; attempt < 3 && roomIds === null; attempt += 1) {
+    let deletion: AccountDeletionCommit | null = null;
+    for (let attempt = 0; attempt < 3 && deletion === null; attempt += 1) {
       try {
-        roomIds = await this.database.db.transaction(async (tx) => {
+        deletion = await this.database.db.transaction(async (tx) => {
           // Room joins/transfers take room locks before account locks. Keep that order here
           // and include non-member invitation/link rooms in the room service preflight.
           const memberRoomIds = await this.roomCleanup.lockMemberRooms(userId, tx);
@@ -141,8 +148,9 @@ export class AccountDeletionService {
           await this.socialCleanup.removeAccountData(userId, tx);
           await this.personalData.clear(tx, userId);
           await this.notificationData.clear(tx, userId);
+          const pendingMessageAttachmentIds = await this.messageAttachmentCleanup.removePendingRecords(tx, userId);
           await this.identity.anonymize(tx, userId, new Date());
-          return memberRoomIds;
+          return { roomIds: memberRoomIds, pendingMessageAttachmentIds };
         });
       } catch (error) {
         if (!(error instanceof MembershipChangedDuringDeletion) || attempt === 2) {
@@ -153,7 +161,14 @@ export class AccountDeletionService {
         }
       }
     }
-    if (roomIds === null) throw roomMembershipChangedConflict();
+    if (deletion === null) throw roomMembershipChangedConflict();
+
+    const failedMessageAttachmentRemovals = await this.messageAttachmentCleanup.removePendingFiles(
+      deletion.pendingMessageAttachmentIds,
+    );
+    if (failedMessageAttachmentRemovals > 0) {
+      this.logger.warn('Private pending message attachment cleanup is pending for a deleted account.');
+    }
 
     try {
       await this.mediaStorage.deleteOwnerData(userId);
@@ -164,9 +179,9 @@ export class AccountDeletionService {
 
     // The DB commit revokes API authorization. These external provider updates are
     // best effort; LiveKit access tokens expire within five minutes if unreachable.
-    for (const roomId of roomIds) this.roomEvents.revokeUser(roomId, userId);
+    for (const roomId of deletion.roomIds) this.roomEvents.revokeUser(roomId, userId);
     const disconnectResults = await Promise.allSettled(
-      roomIds.map((roomId) => this.liveKitParticipants.disconnectMember(roomId, userId)),
+      deletion.roomIds.map((roomId) => this.liveKitParticipants.disconnectMember(roomId, userId)),
     );
     if (disconnectResults.some((result) => result.status === 'rejected')) {
       this.logger.warn('Live media cleanup failed after account deletion; remaining participant tokens expire within five minutes.');
