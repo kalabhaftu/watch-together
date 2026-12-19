@@ -1,7 +1,7 @@
 # ADR 0073: Official YouTube embed playback
 
 Date: 2026-12-17
-Status: accepted; Web/API source implemented; provider and browser runtime verification pending.
+Status: accepted; Web/API/Tauri source implemented; provider and client runtime verification pending.
 
 ## Context
 
@@ -13,13 +13,13 @@ The playback queue accepts HTTPS media links, but YouTube watch pages are not di
 - Load the official IFrame Player API only after a user explicitly requests the embedded player. Use `youtube-nocookie.com`, preserve the page Referer, retain the provider player controls/branding, and do not start the iframe with autoplay enabled.
 - Before the iframe loads, authenticate the request, verify current room membership and that the requested video is the room's active source, then call the YouTube Data API `videos.list` status resource. Fail closed unless `madeForKids` is explicitly false and `embeddable` is true. The API key stays in the API process; eligibility responses are not persisted.
 - Synchronize room play, pause, seek, supported playback rates, and repeat through the official player API. Keep captions and quality selection in YouTube's native controls. Recovery prompts require a user action when browser autoplay policy blocks playback. Automatic synchronization plays only while more than half of the player is visible.
-- Provide Watch privacy/terms and Google/YouTube privacy/terms disclosures, and retain a link to open the video on YouTube when embedding is disabled or unavailable.
+- Provide Watch privacy/terms and Google/YouTube privacy/terms disclosures, and retain a link to open the video on YouTube when embedding is disabled or unavailable. Web links its Watch policies; Tauri displays the Watch privacy and media-use terms inline because this app has no configured public Web origin, and links to the official YouTube Terms and Google Privacy Policy.
 - Keep API eligibility throttling process-local at 60 requests per account per hour and 4,000 requests per API process per Pacific quota day, with a bounded tracked-user map. This does not enforce a shared budget across replicas or restarts; use shared quota state or a single API process before scaling this integration.
-- Web is the first client. Do not claim Tauri or Android support until they have independent player adapters and their own runtime verification.
+- Web and Tauri use separate platform adapters and API transports while sharing the browser-only player lifecycle. The Tauri Rust command uses the existing session cookie jar and validates the room and video IDs before requesting the API eligibility check. Android remains unimplemented. Do not claim runtime support until each client has its own runtime verification.
 
 ## Verification and limitations
 
-API and Web typechecks and the Web production build must pass before commit. No provider key is checked into source or shipped in the Web bundle. Without a configured, Google-Cloud-restricted `YOUTUBE_DATA_API_KEY`, eligibility returns unavailable and the video can only be opened on YouTube. Provider calls, policy behavior, autoplay, mobile layout, and synchronized playback remain unverified until a key and browser runtime are available. No tests are added or run for this milestone.
+API and Web typechecks, the Web production build, Rust formatting, and offline locked Cargo check must pass before commit. The Tauri CSP allows only the API/widget script paths and the official embed origins. No provider key is checked into source or shipped in a client bundle. Without a configured, Google-Cloud-restricted `YOUTUBE_DATA_API_KEY`, eligibility returns unavailable and the video can only be opened on YouTube. Provider calls, policy behavior, autoplay, mobile layout, packaged Tauri WebView origin/referrer behavior, and synchronized playback remain unverified until provider credentials and client runtimes are available. Desktop React dependencies are absent, so its UI typecheck/build was not run. YouTube playback is not yet recorded in Watch History. No tests are added or run for this milestone.
 
 ## References
 

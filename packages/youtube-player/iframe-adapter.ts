@@ -1,4 +1,4 @@
-import { loadYouTubeIframeApi, type YouTubePlayer } from './youtube-iframe-api';
+import { loadYouTubeIframeApi, type YouTubePlayer } from './iframe-api';
 
 type YouTubePlayerCallbacks = {
   onReady(player: YouTubePlayer): void;
@@ -13,6 +13,8 @@ export type YouTubePlayerHandle = {
   iframe: HTMLIFrameElement;
   destroy(): void;
 };
+
+const PLAYER_READY_TIMEOUT_MS = 20_000;
 
 export async function mountYouTubeIframePlayer(
   host: HTMLElement,
@@ -45,9 +47,11 @@ export async function mountYouTubeIframePlayer(
     let player: YouTubePlayer | null = null;
     let ready = false;
     let destroyed = false;
+    let readyTimeout = 0;
     const destroy = () => {
       if (destroyed) return;
       destroyed = true;
+      window.clearTimeout(readyTimeout);
       try { player?.destroy(); } catch { /* The iframe may already be gone. */ }
       iframe.remove();
     };
@@ -56,6 +60,12 @@ export async function mountYouTubeIframePlayer(
       if (!ready) reject(new DOMException('The player was closed.', 'AbortError'));
     };
     signal.addEventListener('abort', onAbort, { once: true });
+    readyTimeout = window.setTimeout(() => {
+      if (ready || destroyed) return;
+      destroy();
+      signal.removeEventListener('abort', onAbort);
+      reject(new Error('YouTube did not finish loading the player. Try again or open the video on YouTube.'));
+    }, PLAYER_READY_TIMEOUT_MS);
 
     try {
       player = new api.Player(iframe, {
@@ -63,6 +73,7 @@ export async function mountYouTubeIframePlayer(
           onReady: (event) => {
             if (signal.aborted) return;
             ready = true;
+            window.clearTimeout(readyTimeout);
             signal.removeEventListener('abort', onAbort);
             callbacks.onReady(event.target);
             resolve({ player: event.target, iframe, destroy });

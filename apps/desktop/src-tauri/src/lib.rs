@@ -49,6 +49,8 @@ mod validation;
 mod watch_history;
 mod watchlist;
 mod webview_media_permissions;
+mod youtube_playback;
+mod youtube_playback_response;
 
 use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
@@ -152,6 +154,7 @@ pub fn run() {
             media_uploads::desktop_upload_media_file,
             playback::desktop_get_playback,
             playback::desktop_control_playback,
+            youtube_playback::desktop_check_youtube_playback_eligibility,
             playback_stream::desktop_playback_stream_token,
             playback_stream::desktop_stop_playback_stream,
             queue::desktop_get_queue,

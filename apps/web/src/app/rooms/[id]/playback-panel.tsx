@@ -42,6 +42,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     getServerOffsetMs: room.getServerOffsetMs,
     isOwner: room.isOwner,
     onOwnerCommand: (command) => { void room.runCommand(command); },
+    onOwnerEnded: () => { void room.nextItem(); },
   });
   const sourceFingerprint = room.loadState === 'ready' && room.playback?.source.kind === 'local-file'
     ? room.playback.source.fingerprint.digestHex

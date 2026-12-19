@@ -1,0 +1,359 @@
+'use client';
+
+import { readYouTubeEmbedEligibility, youtubeVideoIdFromUrl } from '../contracts/youtube-playback';
+import type { PlaybackSnapshot } from '../contracts/room-playback';
+import { mountYouTubeIframePlayer, type YouTubePlayerHandle } from './iframe-adapter';
+import type { YouTubePlayer } from './iframe-api';
+
+export type YouTubePlaybackPhase = 'off' | 'idle' | 'checking' | 'loading' | 'ready' | 'blocked' | 'error';
+export type YouTubePlaybackCommand = { command: 'play' | 'pause' } | { command: 'rate'; playbackRate: number };
+
+type UseYouTubePlaybackOptions = {
+  videoId: string | null;
+  playback: PlaybackSnapshot | null;
+  getPlaybackSnapshot(): PlaybackSnapshot | null;
+  getExpectedPositionSeconds(): number | null;
+  checkEligibility(): Promise<unknown>;
+  isOwner: boolean;
+  onOwnerCommand(command: YouTubePlaybackCommand): void;
+  onOwnerEnded(): void;
+};
+
+type StateUpdater<T> = (next: T | ((current: T) => T)) => void;
+type ReactHookRuntime = {
+  useCallback<T extends (...arguments_: never[]) => unknown>(callback: T, dependencies: readonly unknown[]): T;
+  useEffect(effect: () => void | (() => void), dependencies?: readonly unknown[]): void;
+  useRef<T>(initialValue: T): { current: T };
+  useState<T>(initialValue: T | (() => T)): [T, StateUpdater<T>];
+};
+
+function eligibilityMessage(reason: string): string {
+  if (reason === 'made-for-kids') return 'Videos marked Made for Kids are not embedded here. Open the video on YouTube instead.';
+  if (reason === 'embedding-disabled') return 'The video owner has disabled embedding. Open it on YouTube instead.';
+  if (reason === 'video-unavailable') return 'This video is unavailable for embedding. Open it on YouTube instead.';
+  if (reason === 'not-configured') return 'Official YouTube playback is not configured on this server. Open the video on YouTube instead.';
+  return 'YouTube could not confirm whether this video can be embedded. Try again later or open it on YouTube.';
+}
+
+function playerErrorMessage(code: number): string {
+  if (code === 101 || code === 150) return 'The video owner has disabled embedding. Open it on YouTube instead.';
+  if (code === 153) return 'YouTube could not verify the page that opened this player. Check the page referrer policy or open it on YouTube.';
+  return 'YouTube could not play this video in the embedded player. Open it on YouTube instead.';
+}
+
+function validRates(player: YouTubePlayer): number[] {
+  try {
+    return [...new Set(player.getAvailablePlaybackRates())]
+      .filter((rate) => Number.isFinite(rate) && rate >= 0.25 && rate <= 2)
+      .sort((left, right) => left - right);
+  } catch {
+    return [1];
+  }
+}
+
+function sameRates(left: number[] | null, right: number[]): boolean {
+  return left !== null && left.length === right.length && left.every((rate, index) => rate === right[index]);
+}
+
+export function createYouTubePlaybackHook(react: ReactHookRuntime) {
+  const { useCallback, useEffect, useRef, useState } = react;
+
+  return function useYouTubePlayback({
+    videoId,
+    playback,
+    getPlaybackSnapshot,
+    getExpectedPositionSeconds,
+    checkEligibility,
+    isOwner,
+    onOwnerCommand,
+    onOwnerEnded,
+    }: UseYouTubePlaybackOptions) {
+    const hostRef = useRef<HTMLDivElement | null>(null);
+    const handleRef = useRef<YouTubePlayerHandle | null>(null);
+    const playerRef = useRef<YouTubePlayer | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
+    const generationRef = useRef(0);
+    const visibleRef = useRef(false);
+    const autoplayBlockedRef = useRef(false);
+    const lastLoopRef = useRef(false);
+    const lastEndedRevisionRef = useRef<number | null>(null);
+    const programmaticRatesRef = useRef(new Set<number>());
+    const lastTimePaintRef = useRef(0);
+    const latestRef = useRef({ getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, onOwnerCommand, onOwnerEnded });
+    latestRef.current = { getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, onOwnerCommand, onOwnerEnded };
+
+    const [phase, setPhase] = useState<YouTubePlaybackPhase>(videoId ? 'idle' : 'off');
+    const [error, setError] = useState('');
+    const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const [playbackRates, setPlaybackRates] = useState<number[] | null>(null);
+    const [rateWarning, setRateWarning] = useState('');
+
+    const dispose = useCallback(() => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      programmaticRatesRef.current.clear();
+      handleRef.current?.destroy();
+      handleRef.current = null;
+      playerRef.current = null;
+      hostRef.current?.replaceChildren();
+    }, []);
+
+    const refreshPlayerReadouts = useCallback((player: YouTubePlayer) => {
+      const now = Date.now();
+      if (now - lastTimePaintRef.current >= 400) {
+        lastTimePaintRef.current = now;
+        const position = player.getCurrentTime();
+        if (Number.isFinite(position) && position >= 0) setCurrentTime(position);
+      }
+      const playerDuration = player.getDuration();
+      if (Number.isFinite(playerDuration) && playerDuration >= 0) setDuration(playerDuration);
+      const rates = validRates(player);
+      setPlaybackRates((current) => sameRates(current, rates) ? current : rates);
+    }, []);
+
+    const failPlayer = useCallback((message: string) => {
+      generationRef.current += 1;
+      dispose();
+      setPhase('error');
+      setError(message);
+    }, [dispose]);
+
+    const onStateChange = useCallback((player: YouTubePlayer, state: number, generation: number) => {
+      if (generationRef.current !== generation) return;
+      refreshPlayerReadouts(player);
+      if (state === 1) {
+        autoplayBlockedRef.current = false;
+        lastEndedRevisionRef.current = null;
+        setAutoplayBlocked(false);
+      }
+      const options = latestRef.current;
+      const snapshot = options.getPlaybackSnapshot();
+      if (!options.isOwner || !snapshot || snapshot.source.kind !== 'url' || !videoId || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
+      if (state === 1 && !snapshot.isPlaying) options.onOwnerCommand({ command: 'play' });
+      if (state === 2 && snapshot.isPlaying) options.onOwnerCommand({ command: 'pause' });
+      if (state === 0 && !snapshot.loop && snapshot.currentQueueItemId && lastEndedRevisionRef.current !== snapshot.revision) {
+        lastEndedRevisionRef.current = snapshot.revision;
+        options.onOwnerEnded();
+      }
+    }, [refreshPlayerReadouts, videoId]);
+
+    const synchronize = useCallback(() => {
+      const player = playerRef.current;
+      const snapshot = latestRef.current.getPlaybackSnapshot();
+      if (!player || phase !== 'ready' || !videoId || !snapshot || snapshot.source.kind !== 'url' || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
+
+      try {
+        refreshPlayerReadouts(player);
+        const currentState = player.getPlayerState();
+        const playerDuration = player.getDuration();
+        const rates = validRates(player);
+        if (rates.length > 0) {
+          const desiredRate = rates.includes(snapshot.playbackRate)
+            ? snapshot.playbackRate
+            : rates.includes(1) ? 1 : rates[0]!;
+          if (player.getPlaybackRate() !== desiredRate) {
+            programmaticRatesRef.current.add(desiredRate);
+            player.setPlaybackRate(desiredRate);
+          }
+          setRateWarning(rates.includes(snapshot.playbackRate)
+            ? ''
+            : 'This video does not support the room playback speed; it is playing at the nearest supported speed.');
+        }
+        if (lastLoopRef.current !== snapshot.loop) {
+          player.setLoop(snapshot.loop);
+          lastLoopRef.current = snapshot.loop;
+        }
+
+        let target = latestRef.current.getExpectedPositionSeconds();
+        if (target === null || !Number.isFinite(target)) target = snapshot.positionMs / 1_000;
+        if (snapshot.loop && Number.isFinite(playerDuration) && playerDuration > 0) target %= playerDuration;
+        if (Number.isFinite(playerDuration) && playerDuration > 0) target = Math.min(target, Math.max(0, playerDuration - 0.05));
+        const drift = target - player.getCurrentTime();
+
+        if (!snapshot.isPlaying && currentState === 1) player.pauseVideo();
+        if (Math.abs(drift) > 1.25) {
+          if (!snapshot.isPlaying) player.pauseVideo();
+          player.seekTo(Math.max(0, target), true);
+        }
+        if (snapshot.isPlaying && currentState !== 1 && visibleRef.current && !autoplayBlockedRef.current) {
+          player.playVideo();
+        }
+      } catch {
+        setError('The YouTube player stopped responding. Reload it or open the video on YouTube.');
+      }
+    }, [phase, refreshPlayerReadouts, videoId]);
+
+    const load = useCallback(async () => {
+      if (!videoId || !hostRef.current || phase === 'checking' || phase === 'loading' || phase === 'ready') return;
+      const generation = ++generationRef.current;
+      const abortController = new AbortController();
+      abortRef.current = abortController;
+      setError('');
+      setAutoplayBlocked(false);
+      setPhase('checking');
+
+      try {
+        const result = await latestRef.current.checkEligibility();
+        if (generationRef.current !== generation || abortController.signal.aborted) return;
+        const eligibility = readYouTubeEmbedEligibility(result);
+        if (!eligibility) throw new Error('The YouTube eligibility response was unexpected.');
+        if (eligibility.status !== 'allowed') {
+          setPhase(eligibility.status === 'blocked' ? 'blocked' : 'error');
+          setError(eligibilityMessage(eligibility.reason));
+          return;
+        }
+
+        setPhase('loading');
+        const initialSnapshot = latestRef.current.getPlaybackSnapshot();
+        lastLoopRef.current = initialSnapshot?.loop ?? false;
+        const host = hostRef.current;
+        if (!host) throw new Error('The YouTube player area is unavailable.');
+        const handle = await mountYouTubeIframePlayer(host, videoId, lastLoopRef.current, abortController.signal, {
+          onReady: (player) => {
+            if (generationRef.current !== generation || abortController.signal.aborted) return;
+            playerRef.current = player;
+            refreshPlayerReadouts(player);
+          },
+          onStateChange: (player, state) => onStateChange(player, state, generation),
+          onPlaybackRateChange: (player, rate) => {
+            if (generationRef.current !== generation) return;
+            refreshPlayerReadouts(player);
+            if (programmaticRatesRef.current.delete(rate)) return;
+            const options = latestRef.current;
+            const snapshot = options.getPlaybackSnapshot();
+            if (options.isOwner && Number.isFinite(rate) && snapshot?.playbackRate !== rate) {
+              options.onOwnerCommand({ command: 'rate', playbackRate: rate });
+            }
+          },
+          onAutoplayBlocked: () => {
+            if (generationRef.current !== generation) return;
+            autoplayBlockedRef.current = true;
+            setAutoplayBlocked(true);
+          },
+          onError: (code) => {
+            if (generationRef.current === generation) failPlayer(playerErrorMessage(code));
+          },
+        });
+        if (generationRef.current !== generation || abortController.signal.aborted) {
+          handle.destroy();
+          return;
+        }
+        handleRef.current = handle;
+        playerRef.current = handle.player;
+        setPhase('ready');
+        setError('');
+      } catch (cause) {
+        if (generationRef.current !== generation || abortController.signal.aborted) return;
+        setPhase('error');
+        setError(cause instanceof Error ? cause.message : 'YouTube could not load this video.');
+        dispose();
+      }
+    }, [dispose, failPlayer, onStateChange, phase, refreshPlayerReadouts, videoId]);
+
+    const startPlayback = useCallback(() => {
+      const player = playerRef.current;
+      if (!player) return;
+      autoplayBlockedRef.current = false;
+      setAutoplayBlocked(false);
+      try { player.playVideo(); } catch { setAutoplayBlocked(true); }
+    }, []);
+
+    const unload = useCallback(() => {
+      generationRef.current += 1;
+      dispose();
+      lastEndedRevisionRef.current = null;
+      programmaticRatesRef.current.clear();
+      autoplayBlockedRef.current = false;
+      setPhase(videoId ? 'idle' : 'off');
+      setError('');
+      setAutoplayBlocked(false);
+      setCurrentTime(0);
+      setDuration(0);
+      setPlaybackRates(null);
+      setRateWarning('');
+    }, [dispose, videoId]);
+
+    const seek = useCallback((seconds: number, allowSeekAhead: boolean) => {
+      const position = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+      setCurrentTime(position);
+      try {
+        playerRef.current?.seekTo(position, allowSeekAhead);
+      } catch {
+        setError('The YouTube player could not seek to that position.');
+      }
+    }, []);
+
+    const retrySynchronization = useCallback(() => {
+      setError('');
+      synchronize();
+    }, [synchronize]);
+
+    useEffect(() => {
+      generationRef.current += 1;
+      dispose();
+      lastEndedRevisionRef.current = null;
+      programmaticRatesRef.current.clear();
+      setPhase(videoId ? 'idle' : 'off');
+      setError('');
+      setAutoplayBlocked(false);
+      setCurrentTime(0);
+      setDuration(0);
+      setPlaybackRates(null);
+      setRateWarning('');
+      return () => {
+        generationRef.current += 1;
+        dispose();
+      };
+    }, [dispose, videoId]);
+
+    useEffect(() => {
+      if (phase !== 'ready' || !hostRef.current || typeof IntersectionObserver === 'undefined') {
+        visibleRef.current = false;
+        return;
+      }
+      const observer = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        visibleRef.current = Boolean(entry?.isIntersecting && entry.intersectionRatio > 0.5);
+        if (visibleRef.current) synchronize();
+      }, { threshold: [0, 0.5, 1] });
+      observer.observe(hostRef.current);
+      return () => {
+        observer.disconnect();
+        visibleRef.current = false;
+      };
+    }, [phase, synchronize]);
+
+    useEffect(() => {
+      if (phase !== 'ready') return;
+      synchronize();
+      const timer = window.setInterval(synchronize, 1_500);
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') synchronize();
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      return () => {
+        window.clearInterval(timer);
+        document.removeEventListener('visibilitychange', onVisible);
+      };
+    }, [phase, playback?.isPlaying, playback?.loop, playback?.playbackRate, playback?.positionMs, playback?.revision, synchronize]);
+
+    return {
+      hostRef,
+      phase,
+      error,
+      autoplayBlocked,
+      currentTime,
+      duration,
+      playbackRates,
+      rateWarning,
+      load,
+      previewSeek: (seconds: number) => seek(seconds, false),
+      seek: (seconds: number) => seek(seconds, true),
+      startPlayback,
+      retrySynchronization,
+      unload,
+    };
+  };
+}

@@ -3,6 +3,9 @@ import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import { DesktopPlaybackTimeline } from './DesktopPlaybackTimeline';
 import { isHlsMediaSourceUrl } from '../../../packages/contracts/hls-playback';
+import { DesktopYouTubePlaybackSurface } from './DesktopYouTubePlaybackSurface';
+import type { DesktopYouTubePlaybackController } from './useDesktopYouTubePlayback';
+import type { DesktopYouTubeExternalDestination } from './desktop-youtube-external-links';
 
 type DesktopPlaybackMediaSurfaceProps = {
   playback: PlaybackSnapshot | null;
@@ -15,8 +18,12 @@ type DesktopPlaybackMediaSurfaceProps = {
   currentTime: number;
   duration: number;
   seekDraft: number | null;
+  youtubeVideoId: string | null;
+  youtubePlayback: DesktopYouTubePlaybackController;
   localVolume: number;
   onLoadOnThisDevice(sourceUrl: string): void;
+  onLoadYouTube(): void;
+  onOpenYouTubeExternal(destination: DesktopYouTubeExternalDestination): Promise<void>;
   onLocalPlay(): void;
   onTimeUpdate(event: SyntheticEvent<HTMLVideoElement>): void;
   onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>): void;
@@ -44,8 +51,12 @@ export function DesktopPlaybackMediaSurface({
   currentTime,
   duration,
   seekDraft,
+  youtubeVideoId,
+  youtubePlayback,
   localVolume,
   onLoadOnThisDevice,
+  onLoadYouTube,
+  onOpenYouTubeExternal,
   onLocalPlay,
   onTimeUpdate,
   onLoadedMetadata,
@@ -57,6 +68,9 @@ export function DesktopPlaybackMediaSurface({
   subtitles,
 }: DesktopPlaybackMediaSurfaceProps) {
   const hasLocalPlayer = localPlayerReady && mediaUrl !== null;
+  const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
+  const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready';
+  const hasActivePlayer = hasLocalPlayer || youtubePlayerReady;
   const video = playback && hasLocalPlayer && mediaUrl ? (
     <video
       key={`${mediaSourceKey ?? ''}:${mediaUrl}`}
@@ -91,7 +105,19 @@ export function DesktopPlaybackMediaSurface({
     <div className="desktop-playback-player">
       {playback ? (
         <>
-          {video ?? (
+          {isYouTubePlayback && youtubeVideoId ? (
+            <DesktopYouTubePlaybackSurface
+              phase={youtubePlayback.phase}
+              error={youtubePlayback.error}
+              autoplayBlocked={youtubePlayback.autoplayBlocked}
+              hostRef={youtubePlayback.hostRef}
+              onLoad={onLoadYouTube}
+              onStartPlayback={youtubePlayback.startPlayback}
+              onRetrySynchronization={youtubePlayback.retrySynchronization}
+              onUnload={youtubePlayback.unload}
+              onOpenExternal={onOpenYouTubeExternal}
+            />
+          ) : video ?? (
             <div className="desktop-playback-unloaded desktop-playback-empty">
               <span className="playback-icon" aria-hidden="true">▶</span>
               <div>
@@ -116,22 +142,24 @@ export function DesktopPlaybackMediaSurface({
                   <input aria-label="Local volume" type="range" min="0" max="1" step="0.05" value={localVolume} onChange={(event) => onVolumeChange(Number(event.currentTarget.value))} />
                 </label>
               </div>
-              {duration > 0 ? (
-                <DesktopPlaybackTimeline
-                  isOwner={isOwner}
-                  busy={busy}
-                  currentTime={currentTime}
-                  duration={duration}
-                  seekDraft={seekDraft}
-                  onSeekDraftChange={onSeekDraftChange}
-                  onCommitSeek={onCommitSeek}
-                />
-              ) : null}
             </>
           ) : null}
-          <p className="desktop-media-note">{playback.source.kind === 'url'
+          {hasActivePlayer && duration > 0 ? (
+            <DesktopPlaybackTimeline
+              isOwner={isOwner}
+              busy={busy}
+              currentTime={currentTime}
+              duration={duration}
+              seekDraft={seekDraft}
+              onSeekDraftChange={onSeekDraftChange}
+              onCommitSeek={onCommitSeek}
+            />
+          ) : null}
+          {isYouTubePlayback ? (
+            <p className="desktop-media-note">Use the official YouTube player for captions and quality. Use the room timeline and owner controls for synchronized playback.</p>
+          ) : <p className="desktop-media-note">{playback.source.kind === 'url'
             ? 'Media loads directly from its shared URL on this device. Format and codec support depend on the source and device; protected content keeps its platform restrictions.'
-            : 'Each device reads its own matching local copy. Video bytes are never uploaded; the room synchronizes controls and the sampled fingerprint only.'}</p>
+            : 'Each device reads its own matching local copy. Video bytes are never uploaded; the room synchronizes controls and the sampled fingerprint only.'}</p>}
         </>
       ) : (
         <div className="desktop-playback-unloaded desktop-playback-empty">

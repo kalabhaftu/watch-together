@@ -6,6 +6,8 @@ import { DesktopPictureInPictureControl } from './DesktopPictureInPictureControl
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import { useDesktopPlaybackKeyboardShortcuts } from './useDesktopPlaybackKeyboardShortcuts';
 import { DesktopPlaybackMediaSurface } from './DesktopPlaybackMediaSurface';
+import type { DesktopYouTubePlaybackController } from './useDesktopYouTubePlayback';
+import type { DesktopYouTubeExternalDestination } from './desktop-youtube-external-links';
 
 type DesktopPlaybackPlayerProps = {
   roomId: string;
@@ -13,6 +15,8 @@ type DesktopPlaybackPlayerProps = {
   isOwner: boolean;
   busy: boolean;
   localPlayerReady: boolean;
+  youtubeVideoId: string | null;
+  youtubePlayback: DesktopYouTubePlaybackController;
   mediaUrl: string | null;
   mediaSourceKey: string | null;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -21,6 +25,8 @@ type DesktopPlaybackPlayerProps = {
   seekDraft: number | null;
   localVolume: number;
   onLoadOnThisDevice(sourceUrl: string): void;
+  onLoadYouTube(): void;
+  onOpenYouTubeExternal(destination: DesktopYouTubeExternalDestination): Promise<void>;
   onLocalPlay(): void;
   onTogglePlayback(): void;
   onSeek(timeSeconds: number): void;
@@ -41,7 +47,7 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
     isOwner: props.isOwner,
     busy: props.busy,
     hasPlayback: Boolean(props.playback),
-    canToggleFullscreen: props.localPlayerReady || cinemaMode.isFullscreen,
+    canToggleFullscreen: props.localPlayerReady || (props.youtubeVideoId !== null && props.youtubePlayback.phase === 'ready') || cinemaMode.isFullscreen,
     currentTime: props.currentTime,
     duration: props.duration,
     onTogglePlayback: props.onTogglePlayback,
@@ -50,7 +56,7 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
   });
   const shortcutHelp = [
     ...(props.isOwner && props.playback ? ['Space or K toggles room playback; Left/Right seeks five seconds.'] : []),
-    ...(props.localPlayerReady || cinemaMode.isFullscreen ? ['F toggles fullscreen for locally loaded media.'] : []),
+    ...(props.localPlayerReady || (props.youtubeVideoId !== null && props.youtubePlayback.phase === 'ready') || cinemaMode.isFullscreen ? ['F toggles fullscreen for loaded media.'] : []),
   ];
   const shortcutHelpId = `desktop-playback-shortcuts-${roomId}`;
 
@@ -66,17 +72,17 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
     >
       {shortcutHelp.length > 0 ? <p id={shortcutHelpId} className="sr-only">Keyboard shortcuts: {shortcutHelp.join(' ')}</p> : null}
       <div className="desktop-cinema-toolbar">
-        <DesktopPictureInPictureControl
+        {props.youtubeVideoId ? null : <DesktopPictureInPictureControl
           videoRef={props.videoRef}
           enabled={props.localPlayerReady}
           mediaKey={`${props.mediaSourceKey ?? ''}:${props.mediaUrl ?? ''}`}
-        />
+        />}
         <button
           className="secondary-button desktop-cinema-toggle"
           type="button"
           aria-pressed={cinemaMode.isFullscreen}
           onClick={() => void cinemaMode.toggleCinemaMode()}
-          disabled={!props.localPlayerReady && !cinemaMode.isFullscreen}
+          disabled={!props.localPlayerReady && !(props.youtubeVideoId !== null && props.youtubePlayback.phase === 'ready') && !cinemaMode.isFullscreen}
         >
           {cinemaMode.isFullscreen ? 'Exit cinema mode' : 'Cinema mode'}
         </button>

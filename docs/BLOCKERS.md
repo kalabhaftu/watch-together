@@ -1,6 +1,6 @@
 # Blockers
 
-- **YouTube embed runtime and quota:** The Web/API integration is in source, but `YOUTUBE_DATA_API_KEY` is not configured and provider/browser behavior has not been verified. Restrict a key to the YouTube Data API before exercising it. The current hourly and daily limits are per process; use shared quota storage or a single API process before scaling (ADR 0073).
+- **YouTube embed runtime and quota:** Web/API/Tauri integration source is present, but `YOUTUBE_DATA_API_KEY` is not configured and provider/browser/Windows WebView behavior has not been verified. Desktop React dependencies are absent. Restrict a key to the YouTube Data API before exercising it; test packaged WebView origin/referrer behavior, including possible error 153. The current hourly and daily limits are per process; use shared quota storage or a single API process before scaling (ADR 0073).
 
 The verification database has migrations 0000–0044 applied. Async media-upload completion, metadata-processing, HLS, thumbnail, host-stream migration 0050, and message-attachment migration 0051 are generated but unapplied; the repository `.env` points to the untouched legacy `watch` database, which has no Drizzle migration journal, and must not be used for migration work. Migration references below describe that legacy database unless stated otherwise.
 

@@ -24,8 +24,8 @@ export function DesktopPlaybackSourceForm({
 }: DesktopPlaybackSourceFormProps) {
   return (
     <form className="desktop-playback-source-form" onSubmit={onSubmit}>
-      <div><p className="eyebrow">Share a source</p><h3>Load media in the room</h3><p>Its URL and title become visible to room members. The API stores the link but does not fetch the media.</p></div>
-      <label>HTTPS media URL<input type="url" maxLength={2_048} required value={sourceUrlInput} onChange={(event) => onSourceUrlChange(event.currentTarget.value)} placeholder="https://example.com/video.mp4" autoComplete="off" /></label>
+      <div><p className="eyebrow">Share a source</p><h3>Load media in the room</h3><p>Direct media links and recognized YouTube videos use each member’s local player. The API stores links but does not fetch media.</p></div>
+      <label>HTTPS media or supported YouTube URL<input type="url" maxLength={2_048} required value={sourceUrlInput} onChange={(event) => onSourceUrlChange(event.currentTarget.value)} placeholder="https://example.com/video.mp4" autoComplete="off" /></label>
       <label>Title <span>(optional)</span><input maxLength={120} value={titleInput} onChange={(event) => onTitleChange(event.currentTarget.value)} placeholder="A title for everyone" /></label>
       <div className="desktop-playback-source-actions">
         <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Load for room'}</button>

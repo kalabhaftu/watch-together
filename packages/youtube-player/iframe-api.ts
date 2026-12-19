@@ -37,6 +37,7 @@ declare global {
   }
 }
 
+const API_READY_TIMEOUT_MS = 15_000;
 let apiPromise: Promise<YouTubePlayerApi> | null = null;
 
 export function loadYouTubeIframeApi(): Promise<YouTubePlayerApi> {
@@ -46,20 +47,26 @@ export function loadYouTubeIframeApi(): Promise<YouTubePlayerApi> {
   apiPromise = new Promise<YouTubePlayerApi>((resolve, reject) => {
     const priorReady = window.onYouTubeIframeAPIReady;
     const script = document.querySelector<HTMLScriptElement>('script[data-watch-youtube-api]') ?? document.createElement('script');
+    let readyTimeout = 0;
     let onReady: () => void;
-    onReady = () => {
+    const restoreCallback = () => {
       if (window.onYouTubeIframeAPIReady === onReady) window.onYouTubeIframeAPIReady = priorReady;
-      try { priorReady?.(); } catch { /* Keep this feature independent of other page callbacks. */ }
+      window.clearTimeout(readyTimeout);
+    };
+    onReady = () => {
+      restoreCallback();
+      try { priorReady?.(); } catch { /* Keep this player independent of other page callbacks. */ }
       if (window.YT?.Player) resolve(window.YT);
       else reject(new Error('The YouTube player API did not become available.'));
     };
     const onError = () => {
-      if (window.onYouTubeIframeAPIReady === onReady) window.onYouTubeIframeAPIReady = priorReady;
+      restoreCallback();
       reject(new Error('The YouTube player API could not be loaded.'));
     };
 
     window.onYouTubeIframeAPIReady = onReady;
     script.addEventListener('error', onError, { once: true });
+    readyTimeout = window.setTimeout(onError, API_READY_TIMEOUT_MS);
     if (!script.isConnected) {
       script.src = 'https://www.youtube.com/iframe_api';
       script.async = true;

@@ -15,11 +15,30 @@ import { DesktopHlsAudioTrackControl } from './DesktopHlsAudioTrackControl';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 import { useDesktopPlaybackStream } from './useDesktopPlaybackStream';
 import { DesktopPlaybackStreamControls } from './DesktopPlaybackStreamControls';
+import { youtubeVideoIdFromUrl } from '../../../packages/contracts/youtube-playback';
+import { useDesktopYouTubePlayback } from './useDesktopYouTubePlayback';
+import { openDesktopYouTubeExternal } from './desktop-youtube-external-links';
 
 export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: string; role: string; playbackSettings: DesktopPlaybackSettingsState }) {
   const room = useDesktopPlaybackController({ roomId, role });
   const localFile = useDesktopLocalFilePlayback(room.playback);
-  const subtitleMediaKey = room.playback?.source.kind === 'url'
+  const youtubeVideoId = room.playback?.source.kind === 'url'
+    ? youtubeVideoIdFromUrl(room.playback.source.url)
+    : null;
+  const youtubePlayback = useDesktopYouTubePlayback({
+    roomId,
+    videoId: youtubeVideoId,
+    playback: room.playback,
+    getPlaybackSnapshot: room.getPlaybackSnapshot,
+    getExpectedPositionSeconds: room.getExpectedPositionSeconds,
+    isOwner: room.isOwner,
+    onOwnerCommand: (command) => {
+      if (command.command === 'rate') void room.sendCommand('rate', { playbackRate: command.playbackRate });
+      else void room.sendCommand(command.command);
+    },
+    onOwnerEnded: () => { void room.playNext(); },
+  });
+  const subtitleMediaKey = room.playback?.source.kind === 'url' && !youtubeVideoId
     ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.url}`
     : room.playback?.source.kind === 'local-file' && localFile.objectUrl
       ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.fingerprint.digestHex}|${localFile.objectUrl}`
@@ -65,6 +84,10 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
   });
 
   const canPlayNext = Boolean(room.queue && room.playback && room.queue.items[room.queue.items.findIndex((item) => item.id === room.playback?.currentQueueItemId) + 1]);
+  const youtubeRateOptions = youtubeVideoId ? youtubePlayback.playbackRates ?? [1] : [0.5, 0.75, 1, 1.25, 1.5, 2];
+  const selectedPlaybackRate = room.playback && youtubeVideoId && !youtubeRateOptions.includes(room.playback.playbackRate)
+    ? youtubeRateOptions.includes(1) ? 1 : youtubeRateOptions[0] ?? 1
+    : room.playback?.playbackRate ?? 1;
 
   return (
     <article className="desktop-playback-card" aria-labelledby="desktop-playback-title">
@@ -85,19 +108,33 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
         isOwner={room.isOwner}
         busy={room.busy}
         localPlayerReady={media.localPlayerReady}
+        youtubeVideoId={youtubeVideoId}
+        youtubePlayback={youtubePlayback}
         mediaUrl={media.mediaUrl}
         mediaSourceKey={media.mediaSourceKey}
         videoRef={media.videoRef}
-        currentTime={media.localPlayerReady
+        currentTime={youtubeVideoId
+          ? youtubePlayback.currentTime
+          : media.localPlayerReady
           ? media.currentTime
           : room.getExpectedPositionSeconds() ?? (room.playback?.positionMs ?? 0) / 1_000}
-        duration={media.duration}
+        duration={youtubeVideoId ? youtubePlayback.duration : media.duration}
         seekDraft={room.seekDraft}
         localVolume={media.localVolume}
-        onLoadOnThisDevice={media.loadOnThisDevice}
+        onLoadOnThisDevice={(sourceUrl) => {
+          if (youtubeVideoId) void youtubePlayback.load();
+          else media.loadOnThisDevice(sourceUrl);
+        }}
+        onLoadYouTube={() => void youtubePlayback.load()}
+        onOpenYouTubeExternal={(destination) => openDesktopYouTubeExternal(destination, destination === 'video' ? youtubeVideoId ?? undefined : undefined)}
         onLocalPlay={media.handleLocalPlay}
         onTogglePlayback={() => void (room.playback?.isPlaying ? actions.onSharedPause() : actions.onSharedPlay())}
-        onSeek={(timeSeconds) => void actions.seekToPosition(timeSeconds)}
+        onSeek={(timeSeconds) => {
+          if (youtubeVideoId) {
+            youtubePlayback.seek(timeSeconds);
+            void room.sendCommand('seek', { positionMs: Math.max(0, Math.round(timeSeconds * 1_000)) });
+          } else void actions.seekToPosition(timeSeconds);
+        }}
         onTimeUpdate={media.onTimeUpdate}
         onLoadedMetadata={media.onLoadedMetadata}
         onVideoError={media.onVideoError}
@@ -106,7 +143,14 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
         }}
         onVolumeChange={media.setVolume}
         onSeekDraftChange={room.setSeekDraft}
-        onCommitSeek={() => void actions.commitSeek()}
+        onCommitSeek={() => {
+          const position = room.seekDraft;
+          if (position === null) return;
+          if (youtubeVideoId) {
+            youtubePlayback.seek(position);
+            void room.sendCommand('seek', { positionMs: Math.max(0, Math.round(position * 1_000)) });
+          } else void actions.commitSeek();
+        }}
         subtitles={subtitles}
       /> : null}
 
@@ -154,10 +198,11 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
                 {room.busy ? 'Updating…' : room.playback.isPlaying ? 'Pause room' : 'Play room'}
               </button>
               <label className="desktop-playback-rate">Speed
-                <select value={room.playback.playbackRate} onChange={(event) => void room.sendCommand('rate', { playbackRate: Number(event.currentTarget.value) })} disabled={room.busy}>
-                  {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
+                <select value={selectedPlaybackRate} onChange={(event) => void room.sendCommand('rate', { playbackRate: Number(event.currentTarget.value) })} disabled={room.busy || Boolean(youtubeVideoId && youtubePlayback.playbackRates === null)}>
+                  {youtubeRateOptions.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
                 </select>
               </label>
+              {youtubeVideoId && youtubePlayback.rateWarning ? <p className="desktop-youtube-rate-warning" role="status">{youtubePlayback.rateWarning}</p> : null}
               <label className="desktop-playback-loop"><input type="checkbox" checked={room.playback.loop} onChange={(event) => void room.sendCommand('loop', { loopValue: event.currentTarget.checked })} disabled={room.busy} /> Loop room media</label>
             </>
           ) : (
