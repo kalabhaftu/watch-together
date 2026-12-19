@@ -43,8 +43,11 @@
 
 .participants { display: grid; gap: 7px; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--watch-color-border); list-style: none; }
 .participant { display: flex; min-width: 0; align-items: center; gap: 9px; color: var(--watch-color-text-primary); font-size: 11px; }
+.participantName { min-width: 0; overflow-wrap: anywhere; }
 .avatar { display: grid; width: 26px; height: 26px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-background); color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 600; }
 .participantState { margin-left: auto; color: var(--watch-color-text-muted); font-size: 9px; }
+.participantSpeaking { display: inline-flex; align-items: center; gap: 5px; color: var(--watch-color-success); }
+.speakingDot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: currentColor; }
 .remoteAudio { display: none; }
 
 @media (max-width: 640px) {

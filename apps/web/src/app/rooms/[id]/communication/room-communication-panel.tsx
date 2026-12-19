@@ -20,6 +20,8 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const isReconnecting = audio.state === 'reconnecting';
   const isJoining = audio.state === 'joining';
   const accountQuality = useAccountDataSaverPreference(isActive);
+  const localIdentity = audio.room?.localParticipant.identity;
+  const localIsSpeaking = !audio.muted && localIdentity !== undefined && audio.activeSpeakerIdentities.has(localIdentity);
   const statusText = audio.state === 'joining'
     ? 'Connecting to voice…'
     : audio.state === 'connected'
@@ -95,12 +97,21 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
           <li className={styles.participant}>
             <span className={styles.avatar} aria-hidden="true">•</span>
             <span>You</span>
-            <span className={styles.participantState}>{audio.muted ? 'Muted' : 'Microphone on'}</span>
+            <span className={`${styles.participantState} ${localIsSpeaking ? styles.participantSpeaking : ''}`}>
+              {localIsSpeaking ? <span className={styles.speakingDot} aria-hidden="true" /> : null}
+              {audio.muted ? 'Muted' : localIsSpeaking ? 'Speaking' : 'Microphone on'}
+            </span>
           </li>
           {audio.participants.map((participant) => (
             <li className={styles.participant} key={participant.identity}>
-            <ProfileAvatar userId={participant.identity} initials={Array.from(participant.displayName)[0]?.toUpperCase() ?? 'M'} className={styles.avatar} />
-              <span>{participant.displayName}</span>
+              <ProfileAvatar userId={participant.identity} initials={Array.from(participant.displayName)[0]?.toUpperCase() ?? 'M'} className={styles.avatar} />
+              <span className={styles.participantName}>{participant.displayName}</span>
+              {audio.activeSpeakerIdentities.has(participant.identity) ? (
+                <span className={`${styles.participantState} ${styles.participantSpeaking}`}>
+                  <span className={styles.speakingDot} aria-hidden="true" />
+                  Speaking
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>

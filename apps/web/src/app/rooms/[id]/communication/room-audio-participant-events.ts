@@ -6,6 +6,7 @@ import {
   type RemoteParticipant,
   type RemoteTrack,
   type RemoteTrackPublication,
+  type Participant,
   type Room,
 } from 'livekit-client';
 
@@ -26,6 +27,8 @@ type RoomAudioParticipantEventOptions = {
   nextTrackKey(): number;
   setParticipants: Dispatch<SetStateAction<RoomAudioParticipant[]>>;
   setRemoteTracks: Dispatch<SetStateAction<RoomRemoteAudioTrack[]>>;
+  setActiveSpeakerIdentities: Dispatch<SetStateAction<Set<string>>>;
+  isVoiceConnected(): boolean;
 };
 
 function participantName(participant: RemoteParticipant): string {
@@ -37,6 +40,10 @@ export function readRoomAudioParticipants(room: Room): RoomAudioParticipant[] {
     identity: participant.identity,
     displayName: participantName(participant),
   }));
+}
+
+export function readActiveSpeakerIdentities(room: Room): Set<string> {
+  return new Set(room.activeSpeakers.map((participant) => participant.identity));
 }
 
 export function bindRoomAudioParticipantEvents(
@@ -51,6 +58,17 @@ export function bindRoomAudioParticipantEvents(
   const onParticipantDisconnected = (participant: RemoteParticipant) => {
     updateRoster();
     options.setRemoteTracks((current) => current.filter((entry) => entry.participantId !== participant.identity));
+    if (!options.isAttemptCurrent()) return;
+    options.setActiveSpeakerIdentities((current) => {
+      if (!current.has(participant.identity)) return current;
+      const next = new Set(current);
+      next.delete(participant.identity);
+      return next;
+    });
+  };
+  const onActiveSpeakersChanged = (speakers: Participant[]) => {
+    if (!options.isAttemptCurrent() || !options.isVoiceConnected()) return;
+    options.setActiveSpeakerIdentities(new Set(speakers.map((participant) => participant.identity)));
   };
   const onTrackSubscribed = (
     track: RemoteTrack,
@@ -80,6 +98,7 @@ export function bindRoomAudioParticipantEvents(
   room.on(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
   room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
   room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
+  room.on(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
 
   return () => {
     if (detached) return;
@@ -88,5 +107,6 @@ export function bindRoomAudioParticipantEvents(
     room.off(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
     room.off(RoomEvent.TrackSubscribed, onTrackSubscribed);
     room.off(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
+    room.off(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
   };
 }
