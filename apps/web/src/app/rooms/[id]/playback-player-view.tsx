@@ -81,7 +81,8 @@ export function PlaybackPlayerView({
 }: PlaybackPlayerViewProps) {
   const hostVideoRef = useRef<HTMLVideoElement | null>(null);
   const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
-  const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready';
+  const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
+  const youtubePhase = youtubePlayback.phase === 'ready' && !youtubePlayerReady ? 'idle' : youtubePlayback.phase;
   const playbackControlsReady = !isYouTubePlayback || youtubePlayerReady;
   const fullscreen = usePlaybackFullscreen(
     usingHostPlayback ? hostVideoRef : videoRef,
@@ -91,7 +92,7 @@ export function PlaybackPlayerView({
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
     ...(!isYouTubePlayback && isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
-    ...(localSourceLoaded || usingHostPlayback || fullscreen.cinemaMode ? ['F toggles fullscreen.'] : []),
+    ...(localSourceLoaded || usingHostPlayback || youtubePlayerReady || fullscreen.cinemaMode ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(!isYouTubePlayback && playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
   const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
@@ -128,7 +129,7 @@ export function PlaybackPlayerView({
     isOwner,
     busy,
     hasPlayback: playbackActive,
-    canToggleFullscreen: localSourceLoaded || usingHostPlayback || fullscreen.cinemaMode,
+    canToggleFullscreen: localSourceLoaded || usingHostPlayback || youtubePlayerReady || fullscreen.cinemaMode,
     currentTime,
     duration,
     onTogglePlayback,
@@ -152,7 +153,7 @@ export function PlaybackPlayerView({
         ) : isYouTubePlayback && youtubeVideoId ? (
           <YouTubePlaybackSurface
             videoId={youtubeVideoId}
-            phase={youtubePlayback.phase}
+            phase={youtubePhase}
             error={youtubePlayback.error}
             autoplayBlocked={youtubePlayback.autoplayBlocked}
             hostRef={youtubePlayback.hostRef}

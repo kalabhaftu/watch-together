@@ -69,7 +69,8 @@ export function DesktopPlaybackMediaSurface({
 }: DesktopPlaybackMediaSurfaceProps) {
   const hasLocalPlayer = localPlayerReady && mediaUrl !== null;
   const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
-  const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready';
+  const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
+  const youtubePhase = youtubePlayback.phase === 'ready' && !youtubePlayerReady ? 'idle' : youtubePlayback.phase;
   const hasActivePlayer = hasLocalPlayer || youtubePlayerReady;
   const video = playback && hasLocalPlayer && mediaUrl ? (
     <video
@@ -107,7 +108,7 @@ export function DesktopPlaybackMediaSurface({
         <>
           {isYouTubePlayback && youtubeVideoId ? (
             <DesktopYouTubePlaybackSurface
-              phase={youtubePlayback.phase}
+              phase={youtubePhase}
               error={youtubePlayback.error}
               autoplayBlocked={youtubePlayback.autoplayBlocked}
               hostRef={youtubePlayback.hostRef}

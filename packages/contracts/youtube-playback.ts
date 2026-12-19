@@ -9,6 +9,10 @@ export function isYouTubeVideoId(value: unknown): value is string {
   return typeof value === 'string' && VIDEO_ID_PATTERN.test(value);
 }
 
+export function youtubeWatchUrlFromVideoId(value: unknown): string | null {
+  return isYouTubeVideoId(value) ? `https://www.youtube.com/watch?v=${encodeURIComponent(value)}` : null;
+}
+
 export function youtubeVideoIdFromUrl(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 2_048) return null;
 

@@ -9,11 +9,12 @@ import { LocalFileSourcePicker } from './local-file-source-picker';
 import { useLocalFilePlayback } from './use-local-file-playback';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { useWatchHistoryRecording } from '../../watch-history/use-watch-history-recording';
+import { useYouTubeWatchHistoryRecording } from '../../watch-history/use-youtube-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
 import { SharedMediaQueuePicker } from './shared-media-queue-picker';
 import { PlaybackStreamControls } from './playback-stream-controls';
 import { useRoomPlaybackStream } from './use-room-playback-stream';
-import { youtubeVideoIdFromUrl } from '../../../../../../packages/contracts/youtube-playback';
+import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../../../../packages/contracts/youtube-playback';
 import { useYouTubePlayback } from './use-youtube-playback';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
@@ -59,9 +60,19 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
   });
   useWatchHistoryRecording({
     videoRef: device.videoRef,
-    sourceUrl: room.playback?.source.kind === 'url' ? room.playback.source.url : null,
+    sourceUrl: room.playback?.source.kind === 'url' && !youtubeVideoId ? room.playback.source.url : null,
     title: room.playback?.title ?? null,
-    isLoaded: room.playback?.source.kind === 'url' && device.localSourceLoaded && device.localSourceUrl === room.playback.source.url,
+    isLoaded: room.playback?.source.kind === 'url' && !youtubeVideoId && device.localSourceLoaded && device.localSourceUrl === room.playback.source.url,
+  });
+  useYouTubeWatchHistoryRecording({
+    sourceUrl: youtubeWatchUrlFromVideoId(youtubeVideoId),
+    title: room.playback?.title ?? null,
+    enabled: Boolean(youtubeVideoId && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId),
+    synchronized: youtubePlayback.isSynchronized,
+    flushSequence: youtubePlayback.progressFlushSequence,
+    currentTimeSeconds: youtubePlayback.currentTime,
+    durationSeconds: youtubePlayback.duration,
+    isPlaying: youtubePlayback.isPlaying,
   });
 
   async function loadSelected() {

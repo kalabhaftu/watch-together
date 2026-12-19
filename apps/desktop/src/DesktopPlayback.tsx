@@ -5,6 +5,7 @@ import { DesktopLocalFileSourcePicker } from './DesktopLocalFileSourcePicker';
 import { useDesktopLocalMedia } from './useDesktopLocalMedia';
 import { useDesktopLocalFilePlayback } from './useDesktopLocalFilePlayback';
 import { useDesktopWatchHistoryRecording } from './useDesktopWatchHistoryRecording';
+import { useDesktopYouTubeWatchHistoryRecording } from './useDesktopYouTubeWatchHistoryRecording';
 import { useDesktopPlaybackController } from './useDesktopPlaybackController';
 import { useDesktopPlaybackActions } from './useDesktopPlaybackActions';
 import { useDesktopPlaybackSourceForm } from './useDesktopPlaybackSourceForm';
@@ -15,7 +16,7 @@ import { DesktopHlsAudioTrackControl } from './DesktopHlsAudioTrackControl';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 import { useDesktopPlaybackStream } from './useDesktopPlaybackStream';
 import { DesktopPlaybackStreamControls } from './DesktopPlaybackStreamControls';
-import { youtubeVideoIdFromUrl } from '../../../packages/contracts/youtube-playback';
+import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../packages/contracts/youtube-playback';
 import { useDesktopYouTubePlayback } from './useDesktopYouTubePlayback';
 import { openDesktopYouTubeExternal } from './desktop-youtube-external-links';
 
@@ -78,9 +79,19 @@ export function DesktopPlayback({ roomId, role, playbackSettings }: { roomId: st
   const playbackSourceUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : null;
   useDesktopWatchHistoryRecording({
     videoRef: media.videoRef,
-    enabled: Boolean(playbackSourceUrl && media.localPlayerReady),
-    sourceUrl: media.localPlayerReady ? playbackSourceUrl : null,
+    enabled: Boolean(playbackSourceUrl && media.localPlayerReady && !youtubeVideoId),
+    sourceUrl: media.localPlayerReady && !youtubeVideoId ? playbackSourceUrl : null,
     title: media.localPlayerReady && playbackSourceUrl ? room.playback?.title ?? null : null,
+  });
+  useDesktopYouTubeWatchHistoryRecording({
+    enabled: Boolean(youtubeVideoId && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId),
+    sourceUrl: youtubeWatchUrlFromVideoId(youtubeVideoId),
+    title: room.playback?.title ?? null,
+    currentTimeSeconds: youtubePlayback.currentTime,
+    durationSeconds: youtubePlayback.duration,
+    isSynchronized: youtubePlayback.isSynchronized,
+    progressFlushSequence: youtubePlayback.progressFlushSequence,
+    isPlayerPlaying: youtubePlayback.isPlaying,
   });
 
   const canPlayNext = Boolean(room.queue && room.playback && room.queue.items[room.queue.items.findIndex((item) => item.id === room.playback?.currentQueueItemId) + 1]);

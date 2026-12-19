@@ -43,11 +43,13 @@ type DesktopPlaybackPlayerProps = {
 export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
   const { roomId, ...surfaceProps } = props;
   const cinemaMode = useDesktopCinemaMode();
+  const youtubePlayerReady = props.youtubeVideoId !== null &&
+    props.youtubePlayback.phase === 'ready' && props.youtubePlayback.loadedVideoId === props.youtubeVideoId;
   const handleKeyDownCapture = useDesktopPlaybackKeyboardShortcuts({
     isOwner: props.isOwner,
     busy: props.busy,
     hasPlayback: Boolean(props.playback),
-    canToggleFullscreen: props.localPlayerReady || (props.youtubeVideoId !== null && props.youtubePlayback.phase === 'ready') || cinemaMode.isFullscreen,
+    canToggleFullscreen: props.localPlayerReady || youtubePlayerReady || cinemaMode.isFullscreen,
     currentTime: props.currentTime,
     duration: props.duration,
     onTogglePlayback: props.onTogglePlayback,
@@ -56,7 +58,7 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
   });
   const shortcutHelp = [
     ...(props.isOwner && props.playback ? ['Space or K toggles room playback; Left/Right seeks five seconds.'] : []),
-    ...(props.localPlayerReady || (props.youtubeVideoId !== null && props.youtubePlayback.phase === 'ready') || cinemaMode.isFullscreen ? ['F toggles fullscreen for loaded media.'] : []),
+    ...(props.localPlayerReady || youtubePlayerReady || cinemaMode.isFullscreen ? ['F toggles fullscreen for loaded media.'] : []),
   ];
   const shortcutHelpId = `desktop-playback-shortcuts-${roomId}`;
 
@@ -82,7 +84,7 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
           type="button"
           aria-pressed={cinemaMode.isFullscreen}
           onClick={() => void cinemaMode.toggleCinemaMode()}
-          disabled={!props.localPlayerReady && !(props.youtubeVideoId !== null && props.youtubePlayback.phase === 'ready') && !cinemaMode.isFullscreen}
+          disabled={!props.localPlayerReady && !youtubePlayerReady && !cinemaMode.isFullscreen}
         >
           {cinemaMode.isFullscreen ? 'Exit cinema mode' : 'Cinema mode'}
         </button>

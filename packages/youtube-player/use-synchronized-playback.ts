@@ -83,8 +83,12 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     latestRef.current = { getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, onOwnerCommand, onOwnerEnded };
 
     const [phase, setPhase] = useState<YouTubePlaybackPhase>(videoId ? 'idle' : 'off');
+    const [loadedVideoId, setLoadedVideoId] = useState<string | null>(null);
+    const [synchronizedRevision, setSynchronizedRevision] = useState<number | null>(null);
+    const [progressFlushSequence, setProgressFlushSequence] = useState(0);
     const [error, setError] = useState('');
     const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+    const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [playbackRates, setPlaybackRates] = useState<number[] | null>(null);
@@ -117,12 +121,21 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       generationRef.current += 1;
       dispose();
       setPhase('error');
+      setLoadedVideoId(null);
+      setSynchronizedRevision(null);
       setError(message);
+      setIsPlaying(false);
     }, [dispose]);
 
     const onStateChange = useCallback((player: YouTubePlayer, state: number, generation: number) => {
       if (generationRef.current !== generation) return;
       refreshPlayerReadouts(player);
+      setIsPlaying(state === 1);
+      if (state === 0 || state === 2) {
+        const position = player.getCurrentTime();
+        if (Number.isFinite(position) && position >= 0) setCurrentTime(position);
+        setProgressFlushSequence((current) => current + 1);
+      }
       if (state === 1) {
         autoplayBlockedRef.current = false;
         lastEndedRevisionRef.current = null;
@@ -142,7 +155,10 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const synchronize = useCallback(() => {
       const player = playerRef.current;
       const snapshot = latestRef.current.getPlaybackSnapshot();
-      if (!player || phase !== 'ready' || !videoId || !snapshot || snapshot.source.kind !== 'url' || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
+      if (!player || phase !== 'ready' || !videoId || loadedVideoId !== videoId || !snapshot || snapshot.source.kind !== 'url' || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) {
+        setSynchronizedRevision(null);
+        return;
+      }
 
       try {
         refreshPlayerReadouts(player);
@@ -170,28 +186,41 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         if (target === null || !Number.isFinite(target)) target = snapshot.positionMs / 1_000;
         if (snapshot.loop && Number.isFinite(playerDuration) && playerDuration > 0) target %= playerDuration;
         if (Number.isFinite(playerDuration) && playerDuration > 0) target = Math.min(target, Math.max(0, playerDuration - 0.05));
-        const drift = target - player.getCurrentTime();
+        const playerPosition = player.getCurrentTime();
+        if (!Number.isFinite(playerPosition) || playerPosition < 0) {
+          setSynchronizedRevision(null);
+          return;
+        }
+        const drift = target - playerPosition;
 
         if (!snapshot.isPlaying && currentState === 1) player.pauseVideo();
         if (Math.abs(drift) > 1.25) {
+          setSynchronizedRevision(null);
           if (!snapshot.isPlaying) player.pauseVideo();
           player.seekTo(Math.max(0, target), true);
+        } else {
+          if (Number.isFinite(playerPosition) && playerPosition >= 0) setCurrentTime(playerPosition);
+          setSynchronizedRevision(snapshot.revision);
         }
         if (snapshot.isPlaying && currentState !== 1 && visibleRef.current && !autoplayBlockedRef.current) {
           player.playVideo();
         }
       } catch {
+        setSynchronizedRevision(null);
         setError('The YouTube player stopped responding. Reload it or open the video on YouTube.');
       }
-    }, [phase, refreshPlayerReadouts, videoId]);
+    }, [loadedVideoId, phase, refreshPlayerReadouts, videoId]);
 
     const load = useCallback(async () => {
-      if (!videoId || !hostRef.current || phase === 'checking' || phase === 'loading' || phase === 'ready') return;
+      const currentPlayerReady = phase === 'ready' && loadedVideoId === videoId;
+      if (!videoId || !hostRef.current || phase === 'checking' || phase === 'loading' || currentPlayerReady) return;
+      if (loadedVideoId !== null && loadedVideoId !== videoId) dispose();
       const generation = ++generationRef.current;
       const abortController = new AbortController();
       abortRef.current = abortController;
       setError('');
       setAutoplayBlocked(false);
+      setSynchronizedRevision(null);
       setPhase('checking');
 
       try {
@@ -206,6 +235,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         }
 
         setPhase('loading');
+        setLoadedVideoId(videoId);
         const initialSnapshot = latestRef.current.getPlaybackSnapshot();
         lastLoopRef.current = initialSnapshot?.loop ?? false;
         const host = hostRef.current;
@@ -247,10 +277,12 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       } catch (cause) {
         if (generationRef.current !== generation || abortController.signal.aborted) return;
         setPhase('error');
+        setLoadedVideoId(null);
+        setSynchronizedRevision(null);
         setError(cause instanceof Error ? cause.message : 'YouTube could not load this video.');
         dispose();
       }
-    }, [dispose, failPlayer, onStateChange, phase, refreshPlayerReadouts, videoId]);
+    }, [dispose, failPlayer, loadedVideoId, onStateChange, phase, refreshPlayerReadouts, videoId]);
 
     const startPlayback = useCallback(() => {
       const player = playerRef.current;
@@ -267,8 +299,12 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       programmaticRatesRef.current.clear();
       autoplayBlockedRef.current = false;
       setPhase(videoId ? 'idle' : 'off');
+      setLoadedVideoId(null);
+      setSynchronizedRevision(null);
       setError('');
       setAutoplayBlocked(false);
+      setIsPlaying(false);
+      setProgressFlushSequence(0);
       setCurrentTime(0);
       setDuration(0);
       setPlaybackRates(null);
@@ -296,12 +332,16 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       lastEndedRevisionRef.current = null;
       programmaticRatesRef.current.clear();
       setPhase(videoId ? 'idle' : 'off');
+      setLoadedVideoId(null);
+      setSynchronizedRevision(null);
       setError('');
       setAutoplayBlocked(false);
+      setIsPlaying(false);
       setCurrentTime(0);
       setDuration(0);
       setPlaybackRates(null);
       setRateWarning('');
+      setProgressFlushSequence(0);
       return () => {
         generationRef.current += 1;
         dispose();
@@ -339,11 +379,18 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       };
     }, [phase, playback?.isPlaying, playback?.loop, playback?.playbackRate, playback?.positionMs, playback?.revision, synchronize]);
 
+    const isSynchronized = phase === 'ready' && loadedVideoId === videoId &&
+      synchronizedRevision !== null && synchronizedRevision === playback?.revision;
+
     return {
       hostRef,
       phase,
+      loadedVideoId,
+      isSynchronized,
+      progressFlushSequence,
       error,
       autoplayBlocked,
+      isPlaying,
       currentTime,
       duration,
       playbackRates,
