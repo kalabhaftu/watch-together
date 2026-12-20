@@ -98,7 +98,7 @@ export function RoomTargetedInvitationPanel({ roomId, members }: {
         </form>
       ) : null}
       {error && friendState === 'ready' ? <p className="room-invitation-message is-error" role="alert">{error}</p> : null}
-      {notice ? <p className="room-invitation-message" role="status" aria-live="polite">{notice}</p> : null}
+      <p className="room-invitation-message" role="status" aria-live="polite">{notice}</p>
     </section>
   );
 }
