@@ -1,0 +1,18 @@
+.surface {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  outline: none;
+  background: transparent;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.surface:focus-visible {
+  outline: 3px solid var(--watch-color-focus);
+  outline-offset: -3px;
+}
+
+.surface[data-readonly='true'] {
+  cursor: default;
+}

@@ -1,0 +1,386 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import type { SharedBrowserSession, SharedBrowserStatus } from '../../../../packages/contracts/shared-browser.js';
+import type { ApplicationDatabase } from '../database/database.service.js';
+import { DatabaseService } from '../database/database.service.js';
+import {
+  roomMembers,
+  rooms,
+  sharedBrowserGatewayGrants,
+  sharedBrowserSessions,
+} from '../database/schema.js';
+import {
+  SharedBrowserConfigService,
+  type SharedBrowserSupervisorConfiguration,
+} from './shared-browser.config.service.js';
+import { SharedBrowserPermissionsService, type SharedBrowserJoinCredential } from './shared-browser-permissions.service.js';
+import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+
+type SharedBrowserTransaction = Pick<ApplicationDatabase, 'select' | 'insert' | 'update'>;
+type RoomLockQuery = Pick<ApplicationDatabase, 'select'>;
+type SessionRow = typeof sharedBrowserSessions.$inferSelect;
+
+type SessionReply = { session: SharedBrowserSession };
+type StartReservation = { row: SessionRow; created: boolean };
+
+const ACTIVE_STATUSES: SharedBrowserStatus[] = ['starting', 'running', 'stopping'];
+const MAX_DATABASE_REVISION = 2_147_483_647;
+
+function unavailable(): ServiceUnavailableException {
+  return new ServiceUnavailableException('Shared browser is not available.');
+}
+
+function toPublicSession(row: SessionRow): SharedBrowserSession {
+  return {
+    id: row.id,
+    roomId: row.roomId,
+    status: row.status,
+    controllerUserId: row.controllerUserId,
+    revision: row.revision,
+    startedAt: row.startedAt?.toISOString() ?? null,
+    expiresAt: row.expiresAt.toISOString(),
+  };
+}
+
+async function lockRoom(query: RoomLockQuery, roomId: string) {
+  const [room] = await query
+    .select({ id: rooms.id, ownerId: rooms.ownerId })
+    .from(rooms)
+    .where(eq(rooms.id, roomId))
+    .for('update')
+    .limit(1);
+  if (!room) throw new NotFoundException('Room not found.');
+  return room;
+}
+
+async function requireMembership(tx: SharedBrowserTransaction, roomId: string, userId: string) {
+  const [membership] = await tx
+    .select({ role: roomMembers.role })
+    .from(roomMembers)
+    .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+    .limit(1);
+  if (!membership) throw new NotFoundException('Room not found.');
+  return membership;
+}
+
+function assertOwner(room: { ownerId: string }, membership: { role: 'owner' | 'member' }, userId: string): void {
+  if (room.ownerId !== userId || membership.role !== 'owner') {
+    throw new ForbiddenException('Only the room owner can manage the shared browser.');
+  }
+}
+
+function futureDate(lifetimeMs: number): Date {
+  const value = new Date(Date.now() + lifetimeMs);
+  if (!Number.isFinite(value.getTime())) throw unavailable();
+  return value;
+}
+
+@Injectable()
+export class SharedBrowserLifecycleService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly configuration: SharedBrowserConfigService,
+    private readonly supervisor: SharedBrowserSupervisorClient,
+    private readonly permissions: SharedBrowserPermissionsService,
+  ) {}
+
+  assertEnabled(): void {
+    this.configuration.assertEnabled();
+  }
+
+  async start(roomId: string, userId: string, requestId: string): Promise<SessionReply> {
+    this.configuration.assertEnabled();
+    const expiresAt = futureDate(this.configuration.sessionLifetimeMs());
+    const supervisorConfiguration = this.configuration.supervisor();
+    await this.stopExpiredSession(roomId, userId, supervisorConfiguration);
+    const reservation = await this.reserveStart(roomId, userId, requestId, expiresAt);
+    if (!reservation.created) return { session: toPublicSession(reservation.row) };
+
+    const input = {
+      sessionId: reservation.row.supervisorSessionId ?? reservation.row.id,
+      roomId,
+      expiresAt: reservation.row.expiresAt.toISOString(),
+    };
+    try {
+      await this.supervisor.start(supervisorConfiguration, input);
+    } catch {
+      try {
+        await this.markStartFailed(roomId, reservation.row.id);
+      } catch {
+        // Still attempt cleanup if the supervisor accepted the request before the connection failed.
+      }
+      await this.stopAfterStartRace(supervisorConfiguration, input.sessionId);
+      throw unavailable();
+    }
+
+    try {
+      const running = await this.markRunning(roomId, reservation.row.id);
+      if (running) return { session: toPublicSession(running) };
+    } catch {
+      await this.stopAfterStartRace(supervisorConfiguration, input.sessionId);
+      throw unavailable();
+    }
+
+    // A stop or room deletion may have won while the supervisor was starting.
+    await this.stopAfterStartRace(supervisorConfiguration, input.sessionId);
+    const latest = await this.sessionById(roomId, reservation.row.id);
+    if (!latest) throw new NotFoundException('Shared browser session not found.');
+    return { session: toPublicSession(latest) };
+  }
+
+  async get(roomId: string, userId: string): Promise<{ session: SharedBrowserSession | null }> {
+    this.configuration.assertEnabled();
+    return this.database.db.transaction(async (tx) => {
+      await lockRoom(tx, roomId);
+      await requireMembership(tx, roomId, userId);
+      const [row] = await tx
+        .select()
+        .from(sharedBrowserSessions)
+        .where(and(eq(sharedBrowserSessions.roomId, roomId), inArray(sharedBrowserSessions.status, ACTIVE_STATUSES)))
+        .limit(1);
+      return { session: row && row.expiresAt.getTime() > Date.now() ? toPublicSession(row) : null };
+    });
+  }
+
+  async issueJoinCredential(roomId: string, sessionId: string, userId: string): Promise<SharedBrowserJoinCredential> {
+    return this.permissions.issueJoinCredential(roomId, sessionId, userId);
+  }
+
+  async setController(
+    roomId: string,
+    sessionId: string,
+    ownerId: string,
+    targetUserId: string | null,
+    expectedRevision: number,
+  ): Promise<SessionReply> {
+    return this.permissions.setController(roomId, sessionId, ownerId, targetUserId, expectedRevision);
+  }
+
+  async stop(roomId: string, sessionId: string, ownerId: string): Promise<SessionReply> {
+    this.configuration.assertEnabled();
+    const supervisorConfiguration = this.configuration.supervisor();
+    const reservation = await this.reserveStop(roomId, sessionId, ownerId);
+    if (!reservation.shouldStop) return { session: toPublicSession(reservation.row) };
+
+    try {
+      await this.supervisor.stop(
+        supervisorConfiguration,
+        reservation.row.supervisorSessionId ?? reservation.row.id,
+      );
+    } catch {
+      throw unavailable();
+    }
+
+    const ended = await this.markEnded(roomId, sessionId);
+    if (ended) return { session: toPublicSession(ended) };
+    const latest = await this.sessionById(roomId, sessionId);
+    return { session: toPublicSession(latest ?? reservation.row) };
+  }
+
+  private async reserveStart(roomId: string, userId: string, requestId: string, expiresAt: Date): Promise<StartReservation> {
+    return this.database.db.transaction(async (tx) => {
+      const room = await lockRoom(tx, roomId);
+      const membership = await requireMembership(tx, roomId, userId);
+      assertOwner(room, membership, userId);
+
+      const [sameRequest] = await tx
+        .select()
+        .from(sharedBrowserSessions)
+        .where(and(eq(sharedBrowserSessions.roomId, roomId), eq(sharedBrowserSessions.requestId, requestId)))
+        .for('update')
+        .limit(1);
+      if (sameRequest) return { row: sameRequest, created: false };
+
+      const [active] = await tx
+        .select({ id: sharedBrowserSessions.id })
+        .from(sharedBrowserSessions)
+        .where(and(eq(sharedBrowserSessions.roomId, roomId), inArray(sharedBrowserSessions.status, ACTIVE_STATUSES)))
+        .for('update')
+        .limit(1);
+      if (active) {
+        throw new ConflictException({
+          code: 'SHARED_BROWSER_SESSION_ALREADY_ACTIVE',
+          message: 'This room already has an active shared browser session.',
+        });
+      }
+
+      const id = randomUUID();
+      const [created] = await tx
+        .insert(sharedBrowserSessions)
+        .values({
+          id,
+          roomId,
+          initiatedByUserId: userId,
+          controllerUserId: userId,
+          requestId,
+          supervisorSessionId: id,
+          status: 'starting',
+          revision: 1,
+          expiresAt,
+        })
+        .returning();
+      if (!created) throw unavailable();
+      return { row: created, created: true };
+    });
+  }
+
+  private async stopExpiredSession(
+    roomId: string,
+    ownerId: string,
+    supervisorConfiguration: SharedBrowserSupervisorConfiguration,
+  ): Promise<void> {
+    const expired = await this.database.db.transaction(async (tx) => {
+      const room = await lockRoom(tx, roomId);
+      const membership = await requireMembership(tx, roomId, ownerId);
+      assertOwner(room, membership, ownerId);
+      const [session] = await tx
+        .select()
+        .from(sharedBrowserSessions)
+        .where(and(eq(sharedBrowserSessions.roomId, roomId), inArray(sharedBrowserSessions.status, ACTIVE_STATUSES)))
+        .for('update')
+        .limit(1);
+      if (!session || session.expiresAt.getTime() > Date.now()) return null;
+
+      const now = new Date();
+      const [stopping] = await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'stopping', updatedAt: now })
+        .where(eq(sharedBrowserSessions.id, session.id))
+        .returning();
+      await tx
+        .update(sharedBrowserGatewayGrants)
+        .set({ revokedAt: now })
+        .where(and(
+          eq(sharedBrowserGatewayGrants.sessionId, session.id),
+          isNull(sharedBrowserGatewayGrants.revokedAt),
+        ));
+      return stopping ?? null;
+    });
+
+    if (!expired) return;
+    try {
+      await this.supervisor.stop(supervisorConfiguration, expired.supervisorSessionId ?? expired.id);
+    } catch {
+      throw unavailable();
+    }
+    await this.markEnded(roomId, expired.id);
+  }
+
+  private async reserveStop(
+    roomId: string,
+    sessionId: string,
+    ownerId: string,
+  ): Promise<{ row: SessionRow; shouldStop: boolean }> {
+    return this.database.db.transaction(async (tx) => {
+      const room = await lockRoom(tx, roomId);
+      const membership = await requireMembership(tx, roomId, ownerId);
+      assertOwner(room, membership, ownerId);
+      const [session] = await tx
+        .select()
+        .from(sharedBrowserSessions)
+        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.roomId, roomId)))
+        .for('update')
+        .limit(1);
+      if (!session) throw new NotFoundException('Shared browser session not found.');
+      if (session.status === 'ended' || session.status === 'failed') return { row: session, shouldStop: false };
+
+      const now = new Date();
+      const [stopping] = await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'stopping', updatedAt: now })
+        .where(eq(sharedBrowserSessions.id, sessionId))
+        .returning();
+      if (!stopping) throw new NotFoundException('Shared browser session not found.');
+      await tx
+        .update(sharedBrowserGatewayGrants)
+        .set({ revokedAt: now })
+        .where(and(
+          eq(sharedBrowserGatewayGrants.sessionId, sessionId),
+          isNull(sharedBrowserGatewayGrants.revokedAt),
+        ));
+      return { row: stopping, shouldStop: true };
+    });
+  }
+
+  private async markRunning(roomId: string, sessionId: string): Promise<SessionRow | null> {
+    return this.database.db.transaction(async (tx) => {
+      await lockRoom(tx, roomId);
+      const [running] = await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'running', startedAt: new Date(), updatedAt: new Date() })
+        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.status, 'starting')))
+        .returning();
+      return running ?? null;
+    });
+  }
+
+  private async markStartFailed(roomId: string, sessionId: string): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const [room] = await tx
+        .select({ id: rooms.id })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
+        .for('update')
+        .limit(1);
+      if (!room) return;
+      const now = new Date();
+      await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'failed', endedAt: now, updatedAt: now })
+        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.status, 'starting')));
+      await tx
+        .update(sharedBrowserGatewayGrants)
+        .set({ revokedAt: now })
+        .where(and(
+          eq(sharedBrowserGatewayGrants.sessionId, sessionId),
+          isNull(sharedBrowserGatewayGrants.revokedAt),
+        ));
+    });
+  }
+
+  private async markEnded(roomId: string, sessionId: string): Promise<SessionRow | null> {
+    return this.database.db.transaction(async (tx) => {
+      const [room] = await tx
+        .select({ id: rooms.id })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
+        .for('update')
+        .limit(1);
+      if (!room) return null;
+      const now = new Date();
+      const [ended] = await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'ended', endedAt: now, updatedAt: now })
+        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.status, 'stopping')))
+        .returning();
+      return ended ?? null;
+    });
+  }
+
+  private async stopAfterStartRace(
+    supervisorConfiguration: SharedBrowserSupervisorConfiguration,
+    supervisorSessionId: string,
+  ): Promise<void> {
+    try {
+      await this.supervisor.stop(supervisorConfiguration, supervisorSessionId);
+    } catch {
+      // A failed compensating stop never changes the persisted fail-closed state.
+    }
+  }
+
+  private async sessionById(roomId: string, sessionId: string): Promise<SessionRow | null> {
+    const [row] = await this.database.db
+      .select()
+      .from(sharedBrowserSessions)
+      .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.roomId, roomId)))
+      .limit(1);
+    return row ?? null;
+  }
+}

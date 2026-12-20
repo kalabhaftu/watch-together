@@ -58,9 +58,10 @@ import { RoomMediaSubtitlesController } from './room-media-subtitles.controller.
 import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
 import { YouTubePlaybackEligibilityController } from './youtube-playback-eligibility.controller.js';
 import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
+import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js';
 
 @Module({
-  imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule],
+  imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule, SharedBrowserModule],
   controllers: [
     RoomsController,
     RoomCapacityController,

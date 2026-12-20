@@ -1,0 +1,74 @@
+.panel {
+  display: grid;
+  min-width: 0;
+  gap: 13px;
+  padding: 18px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-large);
+  background: var(--watch-color-surface);
+}
+
+.panel > p {
+  margin: 0;
+  color: var(--watch-color-text-muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.panel :global(.room-section-heading) {
+  align-items: flex-start;
+}
+
+.controllerPicker {
+  display: grid;
+  max-width: 620px;
+  gap: 7px;
+}
+
+.controllerPicker label {
+  color: var(--watch-color-text-primary);
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.controllerPicker select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  color: var(--watch-color-text-primary);
+  background: var(--watch-color-surface);
+  font: inherit;
+}
+
+.controllerPicker select:focus-visible,
+.panel :global(button:focus-visible) {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+
+.stage {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+}
+
+.error {
+  color: var(--watch-color-error) !important;
+}
+
+@media (max-width: 520px) {
+  .panel {
+    padding: 13px;
+  }
+
+  .panel :global(.room-section-heading) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .panel :global(.room-section-heading > button) {
+    align-self: flex-start;
+  }
+}

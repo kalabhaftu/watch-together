@@ -9,7 +9,7 @@ The master prompt defers shared cloud browsing until Web media, chat, and screen
 
 The reference uses Neko. Its current official release is v3.2.0. Neko separates HTTP REST, WebSocket signaling/control, and WebRTC media/input; ordinary HTTP reverse proxies cannot carry the WebRTC media path. Neko also has its own session and permission model, which cannot replace current Watch room membership and controller authorization. Neko's Chromium image configuration and deployment examples must be checked before use; an outer sandbox is required even if Chromium's own process sandbox is disabled.
 
-The 39.6 kB v3.2.0 TypeScript client tarball was inspected without adding it to a package manifest. Its client defaults `autologin` to false, uses credentialed cookies for REST, and adds a token to the WebSocket URL only when a token is explicitly set. Enabling its autologin option writes the session token to localStorage. This shows a cookie-only client path is possible at the library level, but does not prove that the Neko session provider or Watch gateway can enforce the required per-member permissions and revocation.
+The 39.6 kB v3.2.0 TypeScript client tarball was inspected, then pinned as a Web dependency for the first client integration slice. Its client defaults `autologin` to false, uses credentialed cookies for REST, and adds a token to the WebSocket URL only when a token is explicitly set. Enabling its autologin option writes the session token to localStorage. This shows a cookie-only client path is possible at the library level, but does not prove that the Neko session provider or Watch gateway can enforce the required per-member permissions and revocation.
 
 ## Decision
 
@@ -44,7 +44,7 @@ The remaining controller and stop operations are `PUT /rooms/:roomId/shared-brow
 
 ## Implementation gates
 
-Before adding a package, image, migration, route, or public flag, verify these items against the pinned Neko client and image:
+The session contract, API, supervisor, and Web client may be implemented behind a server-side feature flag that defaults off. A disabled deployment must not allocate a workload or expose a provider URL. Before enabling the feature for shared or public use, verify these items against the pinned Neko client and image:
 
 1. Cookie-only Neko client authentication and WebSocket transport through the Watch gateway, with autologin disabled and no provider token in URL, logs, referrers, or localStorage.
 2. Rootless runtime plus gVisor compatibility with the exact Neko image, non-root UID, dropped capabilities, read-only root filesystem, and no host mounts; inspect the image's Chromium sandbox configuration.
@@ -53,7 +53,7 @@ Before adding a package, image, migration, route, or public flag, verify these i
 5. Membership removal, ban, ownership transfer, account deletion, controller change, active socket closure, stale-token expiry, and crash cleanup across API replicas.
 6. Measured session CPU, memory, PID, bandwidth, storage, idle, lifetime, per-account, and global capacity limits on the intended Linux worker.
 
-Keep the feature flag off until every gate is implemented and reviewed. No package, image, migration, route, test, or runtime was added by this decision.
+Keep the feature flag off until every gate is implemented and reviewed. The pinned client package and session schema are implementation work; no Neko image, supervisor, gateway, database migration application, deployment, or runtime has been added by this decision. Tests have not been added or run.
 
 ## References
 

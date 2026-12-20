@@ -11,6 +11,7 @@
   "dependencies": {
     "@hugeicons/core-free-icons": "4.4.0",
     "@hugeicons/react": "1.1.10",
+    "@m1k1o/neko": "3.2.0",
     "@tanstack/react-virtual": "3.15.0",
     "hls.js": "1.7.4",
     "livekit-client": "2.26.1",

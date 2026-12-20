@@ -20,6 +20,7 @@ import { mediaAssetMetadata, mediaAssetRenditions, mediaProcessingJobs } from '.
 import { mediaAssetSubtitles } from './media-subtitles.schema.js';
 import { roomMediaShares } from './room-media.schema.js';
 import { messageAttachments } from './message-attachments.schema.js';
+import { sharedBrowserGatewayGrants, sharedBrowserSessions } from './shared-browser.schema.js';
 
 export const schema = {
   users,
@@ -59,4 +60,6 @@ export const schema = {
   mediaUploadParts,
   roomMediaShares,
   messageAttachments,
+  sharedBrowserSessions,
+  sharedBrowserGatewayGrants,
 };

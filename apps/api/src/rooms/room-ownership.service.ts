@@ -1,7 +1,14 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
+import {
+  roomMembers,
+  roomPlayback,
+  rooms,
+  sharedBrowserGatewayGrants,
+  sharedBrowserSessions,
+  users,
+} from '../database/schema.js';
 import { MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { recordRoomActivity } from './room-activity-writer.js';
@@ -70,6 +77,34 @@ export class RoomOwnershipService {
           code: 'ROOM_LIMIT_REACHED',
           message: 'The selected member has reached the room ownership limit.',
         });
+      }
+
+      const [browserSession] = await tx
+        .select({ id: sharedBrowserSessions.id, revision: sharedBrowserSessions.revision })
+        .from(sharedBrowserSessions)
+        .where(and(
+          eq(sharedBrowserSessions.roomId, roomId),
+          inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
+        ))
+        .for('update')
+        .limit(1);
+      if (browserSession) {
+        const now = new Date();
+        await tx
+          .update(sharedBrowserGatewayGrants)
+          .set({ revokedAt: now })
+          .where(and(
+            eq(sharedBrowserGatewayGrants.sessionId, browserSession.id),
+            isNull(sharedBrowserGatewayGrants.revokedAt),
+          ));
+        await tx
+          .update(sharedBrowserSessions)
+          .set({
+            controllerUserId: targetId,
+            revision: Math.min(browserSession.revision + 1, 2_147_483_647),
+            updatedAt: now,
+          })
+          .where(eq(sharedBrowserSessions.id, browserSession.id));
       }
 
       let playbackSnapshot: Awaited<ReturnType<typeof readPlayback>> = null;

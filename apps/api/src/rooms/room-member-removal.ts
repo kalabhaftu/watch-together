@@ -1,6 +1,13 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { roomMembers, roomTargetedInvitations, rooms, userPresence } from '../database/schema.js';
+import {
+  roomMembers,
+  roomTargetedInvitations,
+  rooms,
+  sharedBrowserGatewayGrants,
+  sharedBrowserSessions,
+  userPresence,
+} from '../database/schema.js';
 import {
   deleteRoomInvitationNotification,
   deleteRoomMentionNotification,
@@ -17,6 +24,44 @@ export async function removeRoomMemberInTransaction(
   await tx
     .delete(roomMembers)
     .where(and(eq(roomMembers.roomId, input.roomId), eq(roomMembers.userId, input.memberId)));
+
+  const [browserSession] = await tx
+    .select({ id: sharedBrowserSessions.id, controllerUserId: sharedBrowserSessions.controllerUserId, revision: sharedBrowserSessions.revision })
+    .from(sharedBrowserSessions)
+    .where(and(
+      eq(sharedBrowserSessions.roomId, input.roomId),
+      inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
+    ))
+    .for('update')
+    .limit(1);
+  if (browserSession) {
+    const controllerRemoved = browserSession.controllerUserId === input.memberId;
+    await tx
+      .update(sharedBrowserGatewayGrants)
+      .set({ revokedAt: new Date() })
+      .where(and(
+        eq(sharedBrowserGatewayGrants.sessionId, browserSession.id),
+        isNull(sharedBrowserGatewayGrants.revokedAt),
+        ...(controllerRemoved ? [] : [eq(sharedBrowserGatewayGrants.userId, input.memberId)]),
+      ));
+
+    if (controllerRemoved) {
+      const [room] = await tx
+        .select({ ownerId: rooms.ownerId })
+        .from(rooms)
+        .where(eq(rooms.id, input.roomId))
+        .limit(1);
+      await tx
+        .update(sharedBrowserSessions)
+        .set({
+          controllerUserId: room?.ownerId ?? null,
+          revision: Math.min(browserSession.revision + 1, 2_147_483_647),
+          updatedAt: new Date(),
+        })
+        .where(eq(sharedBrowserSessions.id, browserSession.id));
+    }
+  }
+
   await tx
     .update(userPresence)
     .set({ roomId: null })

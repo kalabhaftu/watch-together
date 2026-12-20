@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PlaybackPanel } from './playback-panel';
+import { SharedBrowserPanel } from './shared-browser-panel';
 import { RoomCommunicationPanel } from './communication/room-communication-panel';
 import { ChatPanel } from './chat-panel';
 import { WatchlistPanel } from './watchlist-panel';
@@ -119,6 +120,12 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         />
       ) : null}
       <PlaybackPanel roomId={details.room.id} role={details.room.role} />
+      <SharedBrowserPanel
+        roomId={details.room.id}
+        ownerId={details.room.ownerId}
+        isOwner={isOwner}
+        members={details.members}
+      />
       <RoomCommunicationPanel key={details.room.id} roomId={details.room.id} />
       <WatchlistPanel key={details.room.id} roomId={details.room.id} role={details.room.role} members={details.members} />
       <ChatPanel key={details.room.id} roomId={details.room.id} role={details.room.role} />

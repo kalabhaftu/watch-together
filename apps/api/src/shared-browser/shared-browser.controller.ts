@@ -1,0 +1,144 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
+import {
+  readSharedBrowserControllerRequest,
+  readSharedBrowserStartRequest,
+} from '../../../../packages/contracts/shared-browser.js';
+import { AuthService } from '../auth/auth.service.js';
+import {
+  assertAllowedBrowserOrigin,
+  sessionFromCookieHeader,
+  type SessionRequest,
+} from '../auth/session-http.js';
+import { roomId as parseRoomId } from '../rooms/room-route-input.js';
+import { SharedBrowserLifecycleService } from './shared-browser.lifecycle.service.js';
+
+type SharedBrowserRequest = SessionRequest & {
+  hostname?: string;
+  protocol?: string;
+};
+
+type SharedBrowserReply = { header(name: string, value: string | number): SharedBrowserReply };
+
+const COOKIE_NAME = 'watch_shared_browser';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function parseSessionId(value: string): string {
+  if (!UUID_PATTERN.test(value)) throw new BadRequestException('Shared browser session identifier is invalid.');
+  return value.toLowerCase();
+}
+
+function isDevelopmentLocalHttp(request: SharedBrowserRequest): boolean {
+  if (process.env.NODE_ENV !== 'development' || request.protocol !== 'http') return false;
+  const hostname = request.hostname?.toLowerCase().replace(/\.$/u, '');
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1';
+}
+
+@Controller('rooms')
+export class SharedBrowserController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sharedBrowser: SharedBrowserLifecycleService,
+  ) {}
+
+  @Put(':roomId/shared-browser/session')
+  @HttpCode(HttpStatus.OK)
+  async start(@Param('roomId') rawRoomId: string, @Body() body: unknown, @Req() request: SharedBrowserRequest) {
+    this.sharedBrowser.assertEnabled();
+    assertAllowedBrowserOrigin(request);
+    const user = await this.currentUser(request);
+    const input = readSharedBrowserStartRequest(body);
+    if (!input) throw new BadRequestException('A valid shared browser requestId is required.');
+    return this.sharedBrowser.start(parseRoomId(rawRoomId), user.id, input.requestId);
+  }
+
+  @Get(':roomId/shared-browser/session')
+  async get(@Param('roomId') rawRoomId: string, @Req() request: SharedBrowserRequest) {
+    this.sharedBrowser.assertEnabled();
+    const user = await this.currentUser(request);
+    return this.sharedBrowser.get(parseRoomId(rawRoomId), user.id);
+  }
+
+  @Post(':roomId/shared-browser/session/:sessionId/join-credential')
+  @HttpCode(HttpStatus.OK)
+  async joinCredential(
+    @Param('roomId') rawRoomId: string,
+    @Param('sessionId') rawSessionId: string,
+    @Req() request: SharedBrowserRequest,
+    @Res({ passthrough: true }) reply: SharedBrowserReply,
+  ) {
+    this.sharedBrowser.assertEnabled();
+    assertAllowedBrowserOrigin(request);
+    const user = await this.currentUser(request);
+    const roomId = parseRoomId(rawRoomId);
+    const sessionId = parseSessionId(rawSessionId);
+    const credential = await this.sharedBrowser.issueJoinCredential(roomId, sessionId, user.id);
+    const maxAge = Math.max(1, Math.floor((Date.parse(credential.expiresAt) - Date.now()) / 1_000));
+    const secure = !isDevelopmentLocalHttp(request);
+    const cookie = [
+      `${COOKIE_NAME}=${credential.token}`,
+      `Path=${credential.gatewayPath}`,
+      `Max-Age=${maxAge}`,
+      `Expires=${new Date(credential.expiresAt).toUTCString()}`,
+      'HttpOnly',
+      'SameSite=Strict',
+      ...(secure ? ['Secure'] : []),
+    ].join('; ');
+    reply.header('Set-Cookie', cookie);
+    reply.header('Cache-Control', 'no-store');
+    return { gatewayPath: credential.gatewayPath, expiresAt: credential.expiresAt };
+  }
+
+  @Put(':roomId/shared-browser/session/:sessionId/controller')
+  @HttpCode(HttpStatus.OK)
+  async setController(
+    @Param('roomId') rawRoomId: string,
+    @Param('sessionId') rawSessionId: string,
+    @Body() body: unknown,
+    @Req() request: SharedBrowserRequest,
+  ) {
+    this.sharedBrowser.assertEnabled();
+    assertAllowedBrowserOrigin(request);
+    const user = await this.currentUser(request);
+    const input = readSharedBrowserControllerRequest(body);
+    if (!input) throw new BadRequestException('A valid controller assignment and expectedRevision are required.');
+    return this.sharedBrowser.setController(
+      parseRoomId(rawRoomId),
+      parseSessionId(rawSessionId),
+      user.id,
+      input.targetUserId,
+      input.expectedRevision,
+    );
+  }
+
+  @Delete(':roomId/shared-browser/session/:sessionId')
+  @HttpCode(HttpStatus.OK)
+  async stop(
+    @Param('roomId') rawRoomId: string,
+    @Param('sessionId') rawSessionId: string,
+    @Req() request: SharedBrowserRequest,
+  ) {
+    this.sharedBrowser.assertEnabled();
+    assertAllowedBrowserOrigin(request);
+    const user = await this.currentUser(request);
+    return this.sharedBrowser.stop(parseRoomId(rawRoomId), parseSessionId(rawSessionId), user.id);
+  }
+
+  private async currentUser(request: SharedBrowserRequest) {
+    return this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+  }
+}

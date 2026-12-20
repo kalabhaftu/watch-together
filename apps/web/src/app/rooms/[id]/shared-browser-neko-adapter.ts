@@ -1,0 +1,166 @@
+import {
+  readSharedBrowserJoinResponse,
+  type SharedBrowserJoinResponse,
+} from '../../../../../../packages/contracts/shared-browser';
+
+export type SharedBrowserNekoStatus = 'disconnected' | 'connecting' | 'connected';
+
+export type SharedBrowserNekoInput = {
+  move(x: number, y: number): void;
+  button(button: 1 | 2 | 3, down: boolean): void;
+  scroll(deltaX: number, deltaY: number, controlKey?: boolean): void;
+  key(keysym: number, down: boolean): void;
+};
+
+export type SharedBrowserNekoHandle = {
+  input: SharedBrowserNekoInput | null;
+  mapPointer(clientX: number, clientY: number): { x: number; y: number } | null;
+  subscribe(listener: (status: SharedBrowserNekoStatus) => void): () => void;
+  dispose(): void;
+};
+
+export type MountSharedBrowserNekoOptions = {
+  container: HTMLElement;
+  join: unknown;
+  isAuthorizedController?: () => boolean;
+  signal?: AbortSignal;
+};
+
+function getSameOriginGatewayUrl(join: SharedBrowserJoinResponse): string {
+  const url = new URL(join.gatewayPath, window.location.origin);
+  if (url.origin !== window.location.origin || url.search || url.hash || url.username || url.password) {
+    throw new Error('The shared browser gateway path is not a safe same-origin path.');
+  }
+  return url.href;
+}
+
+function isValidInputNumber(value: number): boolean {
+  return Number.isFinite(value);
+}
+
+/**
+ * Mounts a Neko viewer through the same-origin, cookie-authenticated Watch gateway.
+ * The package's `mount()` helper is intentionally not used because it attaches an
+ * Overlay with paste and file-drop handlers. Controller input is exposed as guarded
+ * methods so the room UI can deliver mouse and keyboard events without clipboard or
+ * file transfer surfaces.
+ */
+export async function mountSharedBrowserNeko(
+  options: MountSharedBrowserNekoOptions,
+): Promise<SharedBrowserNekoHandle> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    throw new Error('The shared browser can only be mounted in a browser.');
+  }
+
+  const join = readSharedBrowserJoinResponse(options.join);
+  if (!join || Date.parse(join.expiresAt) <= Date.now()) {
+    throw new Error('The shared browser connection is invalid or expired.');
+  }
+  if (options.signal?.aborted) throw new DOMException('Mount aborted.', 'AbortError');
+
+  const gatewayUrl = getSameOriginGatewayUrl(join);
+  const { NekoClient } = await import('@m1k1o/neko');
+  if (options.signal?.aborted) throw new DOMException('Mount aborted.', 'AbortError');
+
+  const client = new NekoClient({
+    autologin: false,
+    autoconnect: false,
+    autoplay: true,
+  });
+  const frame = document.createElement('div');
+  frame.style.cssText = 'position:relative;width:100%;height:100%;min-height:18rem;overflow:hidden;background:#09090b';
+  options.container.append(frame);
+
+  let detachStream: (() => void) | undefined;
+  let disposed = false;
+  const cleanUp = () => {
+    if (disposed) return;
+    disposed = true;
+    options.signal?.removeEventListener('abort', cleanUp);
+    client.disconnect();
+    detachStream?.();
+    frame.remove();
+  };
+
+  try {
+    client.setUrl(gatewayUrl);
+    detachStream = client.transport.attach(frame);
+    const video = frame.querySelector('video');
+    if (video) video.style.objectFit = 'contain';
+    await client.authenticate();
+    if (options.signal?.aborted) {
+      cleanUp();
+      throw new DOMException('Mount aborted.', 'AbortError');
+    }
+    client.connect();
+  } catch (error) {
+    cleanUp();
+    throw error;
+  }
+
+  options.signal?.addEventListener('abort', cleanUp, { once: true });
+
+  const input: SharedBrowserNekoInput | null = options.isAuthorizedController
+    ? {
+        move(x, y) {
+          if (!canSendInput() || !isValidInputNumber(x) || !isValidInputNumber(y)) return;
+          const screen = client.state.screen.size;
+          client.input.move(
+            Math.max(0, Math.min(Math.round(x), screen.width)),
+            Math.max(0, Math.min(Math.round(y), screen.height)),
+          );
+        },
+        button(button, down) {
+          if (!canSendInput()) return;
+          client.input.button(button, down);
+        },
+        scroll(deltaX, deltaY, controlKey = false) {
+          if (!canSendInput() || !isValidInputNumber(deltaX) || !isValidInputNumber(deltaY)) return;
+          client.input.scroll(deltaX, deltaY, controlKey);
+        },
+        key(keysym, down) {
+          if (!canSendInput() || !Number.isSafeInteger(keysym) || keysym <= 0 || keysym > 0xffffffff) return;
+          client.input.key(keysym, down);
+        },
+      }
+    : null;
+
+  function canSendInput(): boolean {
+    return !disposed &&
+      options.isAuthorizedController?.() === true &&
+      client.connected &&
+      client.controlling &&
+      client.session?.profile.can_host === true &&
+      !client.state.control.locked;
+  }
+
+  return {
+    input,
+    mapPointer(clientX, clientY) {
+      if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+      const bounds = frame.getBoundingClientRect();
+      const screen = client.state.screen.size;
+      if (bounds.width <= 0 || bounds.height <= 0 || screen.width <= 0 || screen.height <= 0) return null;
+      const scale = Math.min(bounds.width / screen.width, bounds.height / screen.height);
+      const contentWidth = screen.width * scale;
+      const contentHeight = screen.height * scale;
+      const left = bounds.left + (bounds.width - contentWidth) / 2;
+      const top = bounds.top + (bounds.height - contentHeight) / 2;
+      const x = clientX - left;
+      const y = clientY - top;
+      if (x < 0 || y < 0 || x > contentWidth || y > contentHeight) return null;
+      return {
+        x: Math.max(0, Math.min(Math.round(x / scale), screen.width)),
+        y: Math.max(0, Math.min(Math.round(y / scale), screen.height)),
+      };
+    },
+    subscribe(listener) {
+      listener(client.state.connection.status);
+      return client.store.subscribe(
+        (state) => state.connection.status,
+        (status) => listener(status),
+      );
+    },
+    dispose: cleanUp,
+  };
+}
