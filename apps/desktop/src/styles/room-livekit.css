@@ -9,6 +9,8 @@
 .desktop-room-voice-error { margin: 0; color: var(--watch-color-error); font-size: 9px; line-height: 1.5; }
 .desktop-room-voice-participants { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--watch-color-border); color: var(--watch-color-text-primary); font-size: 9px; list-style: none; }
 .desktop-room-voice-participants span { color: var(--watch-color-text-muted); }
+.desktop-room-voice-participants .desktop-room-voice-speaking { display: inline-flex; align-items: center; gap: 4px; color: var(--watch-color-success); }
+.desktop-room-voice-speaking-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: currentColor; }
 .desktop-room-media { display: grid; min-width: 0; gap: 8px; padding-top: 10px; border-top: 1px solid var(--watch-color-border); }
 .desktop-room-media-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .desktop-room-share-audio-option { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--watch-color-text-primary); font-size: 9px; }

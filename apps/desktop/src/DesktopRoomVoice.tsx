@@ -22,6 +22,8 @@ export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accoun
   const voice = useDesktopRoomAudio(roomId);
   const canControlMicrophone = voice.state === 'connected' || voice.state === 'reconnecting';
   const canJoin = voice.state === 'idle' || voice.state === 'disconnected' || voice.state === 'error';
+  const localIdentity = voice.room?.localParticipant.identity;
+  const localIsSpeaking = !voice.muted && localIdentity !== undefined && voice.activeSpeakerIdentities.has(localIdentity);
 
   return (
     <section className="desktop-room-voice" aria-labelledby="desktop-room-voice-title" aria-busy={voice.state === 'joining'}>
@@ -69,7 +71,15 @@ export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accoun
 
       {canControlMicrophone ? (
         <ul className="desktop-room-voice-participants" aria-label="Voice participants">
-          <li>You <span>{voice.muted ? '· microphone muted' : '· microphone on'}</span></li>
+          <li className="desktop-room-voice-participant">
+            You
+            {voice.muted ? <span>· microphone muted</span> : localIsSpeaking ? (
+              <span className="desktop-room-voice-speaking">
+                <span className="desktop-room-voice-speaking-dot" aria-hidden="true" />
+                Speaking
+              </span>
+            ) : <span>· microphone on</span>}
+          </li>
           {voice.participants.map((participant) => (
             <li key={participant.identity} className="desktop-room-voice-participant">
               <DesktopProfileAvatar
@@ -78,6 +88,12 @@ export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accoun
                 initials={Array.from(participant.displayName)[0]?.toUpperCase() ?? 'W'}
               />
               {participant.displayName}
+              {voice.activeSpeakerIdentities.has(participant.identity) ? (
+                <span className="desktop-room-voice-speaking">
+                  <span className="desktop-room-voice-speaking-dot" aria-hidden="true" />
+                  Speaking
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -7,6 +7,7 @@ import {
   type RemoteParticipant,
   type RemoteTrack,
   type RemoteTrackPublication,
+  type Participant,
 } from 'livekit-client';
 import { desktopRoomAudioErrorMessage } from './desktop-room-audio-errors';
 import { requestDesktopRoomLiveKitSession } from './desktop-room-livekit-client';
@@ -36,11 +37,16 @@ function readParticipants(room: Room): DesktopRoomAudioParticipant[] {
   }));
 }
 
+function readActiveSpeakerIdentities(room: Room): Set<string> {
+  return new Set(room.activeSpeakers.map((participant) => participant.identity));
+}
+
 export function useDesktopRoomAudio(roomId: string) {
   const [state, setState] = useState<DesktopRoomAudioState>('idle');
   const [activeRoom, setActiveRoom] = useState<Room | null>(null);
   const [muted, setMuted] = useState(true);
   const [participants, setParticipants] = useState<DesktopRoomAudioParticipant[]>([]);
+  const [activeSpeakerIdentities, setActiveSpeakerIdentities] = useState<Set<string>>(() => new Set());
   const [remoteTracks, setRemoteTracks] = useState<DesktopRoomRemoteAudioTrack[]>([]);
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
   const [error, setError] = useState('');
@@ -69,6 +75,7 @@ export function useDesktopRoomAudio(roomId: string) {
     muteIntentRef.current = true;
     setMuted(true);
     setParticipants([]);
+    setActiveSpeakerIdentities(new Set());
     setRemoteTracks([]);
     setAudioPlaybackBlocked(false);
   }, [stopRoom]);
@@ -110,6 +117,16 @@ export function useDesktopRoomAudio(roomId: string) {
       const onParticipantDisconnected = (participant: RemoteParticipant) => {
         updateRoster();
         setRemoteTracks((current) => current.filter((entry) => entry.participantId !== participant.identity));
+        setActiveSpeakerIdentities((current) => {
+          if (!current.has(participant.identity)) return current;
+          const next = new Set(current);
+          next.delete(participant.identity);
+          return next;
+        });
+      };
+      const onActiveSpeakersChanged = (speakers: Participant[]) => {
+        if (attempt !== attemptRef.current || stateRef.current !== 'connected') return;
+        setActiveSpeakerIdentities(new Set(speakers.map((participant) => participant.identity)));
       };
       const onTrackSubscribed = (track: RemoteTrack, _publication: RemoteTrackPublication, participant: RemoteParticipant) => {
         if (track.kind !== Track.Kind.Audio || attempt !== attemptRef.current) return;
@@ -128,6 +145,7 @@ export function useDesktopRoomAudio(roomId: string) {
       };
       const onReconnecting = () => {
         if (attempt === attemptRef.current) {
+          setActiveSpeakerIdentities(new Set());
           stateRef.current = 'reconnecting';
           setState('reconnecting');
         }
@@ -137,6 +155,7 @@ export function useDesktopRoomAudio(roomId: string) {
           stateRef.current = 'connected';
           setState('connected');
           setParticipants(readParticipants(room!));
+          setActiveSpeakerIdentities(readActiveSpeakerIdentities(room!));
         }
       };
       const onAudioPlaybackStatusChanged = () => {
@@ -149,6 +168,7 @@ export function useDesktopRoomAudio(roomId: string) {
         setState('disconnected');
         setMuted(true);
         setParticipants([]);
+        setActiveSpeakerIdentities(new Set());
         setRemoteTracks([]);
         setAudioPlaybackBlocked(false);
         setError('Voice connection ended. Choose Join voice to reconnect.');
@@ -156,6 +176,7 @@ export function useDesktopRoomAudio(roomId: string) {
 
       room.on(RoomEvent.ParticipantConnected, onParticipantConnected);
       room.on(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
+      room.on(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
       room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
       room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
       room.on(RoomEvent.Reconnecting, onReconnecting);
@@ -165,6 +186,7 @@ export function useDesktopRoomAudio(roomId: string) {
       teardownRef.current = () => {
         room?.off(RoomEvent.ParticipantConnected, onParticipantConnected);
         room?.off(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
+        room?.off(RoomEvent.ActiveSpeakersChanged, onActiveSpeakersChanged);
         room?.off(RoomEvent.TrackSubscribed, onTrackSubscribed);
         room?.off(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
         room?.off(RoomEvent.Reconnecting, onReconnecting);
@@ -186,6 +208,7 @@ export function useDesktopRoomAudio(roomId: string) {
       }
       setMuted(false);
       setParticipants(readParticipants(room));
+      setActiveSpeakerIdentities(readActiveSpeakerIdentities(room));
       setAudioPlaybackBlocked(!room.canPlaybackAudio);
       stateRef.current = 'connected';
       setState('connected');
@@ -195,6 +218,7 @@ export function useDesktopRoomAudio(roomId: string) {
       muteIntentRef.current = true;
       setMuted(true);
       setParticipants([]);
+      setActiveSpeakerIdentities(new Set());
       setRemoteTracks([]);
       setError(desktopRoomAudioErrorMessage(cause));
       stateRef.current = 'error';
@@ -268,6 +292,7 @@ export function useDesktopRoomAudio(roomId: string) {
     room: activeRoom,
     muted,
     participants,
+    activeSpeakerIdentities,
     remoteTracks,
     audioPlaybackBlocked,
     error,
