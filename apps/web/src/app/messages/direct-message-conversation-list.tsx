@@ -45,9 +45,14 @@ export function DirectMessageConversationList({
                   <span className="direct-message-preview">{directMessagePreview(conversation)}</span>
                 </span>
                 {conversation.unreadCount > 0 ? (
-                  <span className="direct-message-unread-count" aria-label={`${conversation.unreadCount} unread ${conversation.unreadCount === 1 ? 'message' : 'messages'}`}>
-                    {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
-                  </span>
+                  <>
+                    <span className="direct-message-unread-count" aria-hidden="true">
+                      {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                    </span>
+                    <span className="visually-hidden">
+                      {conversation.unreadCount} unread {conversation.unreadCount === 1 ? 'message' : 'messages'}
+                    </span>
+                  </>
                 ) : null}
                 {conversation.lastMessage ? (
                   <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time>

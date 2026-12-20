@@ -49,6 +49,11 @@ type PlaybackPlayerViewProps = {
   hostAudioTrack: RemoteAudioTrack | null;
 };
 
+function formatPlaybackClock(value: number): string {
+  const wholeSeconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, '0')}`;
+}
+
 export function PlaybackPlayerView({
   roomId,
   playback,
@@ -88,7 +93,12 @@ export function PlaybackPlayerView({
     usingHostPlayback ? hostVideoRef : videoRef,
     localSourceLoaded || usingHostPlayback || youtubePlayerReady,
   );
-  const progressMax = duration > 0 ? duration : Math.max(60, currentTime + 30);
+  const hasKnownDuration = Number.isFinite(duration) && duration > 0;
+  const safeCurrentTime = Number.isFinite(currentTime) ? Math.max(0, currentTime) : 0;
+  const progressMax = hasKnownDuration ? duration : Math.max(60, safeCurrentTime + 30);
+  const currentPlaybackTime = Math.min(safeCurrentTime, progressMax);
+  const currentPlaybackClock = formatPlaybackClock(currentPlaybackTime);
+  const durationClock = hasKnownDuration ? formatPlaybackClock(duration) : null;
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
     ...(!isYouTubePlayback && isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
@@ -253,13 +263,14 @@ export function PlaybackPlayerView({
           min="0"
           max={progressMax}
           step="0.25"
-          value={Math.min(currentTime, progressMax)}
+          value={currentPlaybackTime}
+          aria-valuetext={durationClock ? `${currentPlaybackClock} of ${durationClock}` : `${currentPlaybackClock} elapsed; duration unknown`}
           disabled={!isOwner || busy || !playbackActive || !playbackControlsReady}
           onChange={(event) => onSeekChange(Number(event.currentTarget.value))}
           onPointerUp={(event) => onSeekCommit(Number(event.currentTarget.value))}
           onKeyUp={(event) => onSeekKeyUp(Number(event.currentTarget.value), event.key)}
         />
-        <span className="playback-clock">{Math.floor(currentTime / 60)}:{String(Math.floor(currentTime % 60)).padStart(2, '0')} / {duration ? `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}` : '—:—'}</span>
+        <span className="playback-clock">{currentPlaybackClock} / {durationClock ?? '—:—'}</span>
         <label className="playback-select-label" htmlFor={`rate-${roomId}`}>Speed</label>
         <select
           id={`rate-${roomId}`}
