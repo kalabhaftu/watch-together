@@ -12,6 +12,7 @@ The current GitHub remote can be read anonymously. Clone the public repository o
 - Allow inbound SSH only from the operator's known address where possible. Allow public TCP 80 for ACME HTTP validation and TCP 443 for the Web app. Use TCP 8443 for direct API access from the Tauri client. Do not expose PostgreSQL, Redis, Node ports, Docker, or media-storage paths publicly.
 - Proxy `https://<public-ip>/` to Next.js on `127.0.0.1:3000`.
 - Proxy `https://<public-ip>:8443/` to NestJS on `127.0.0.1:3001`. The API currently binds to loopback in `apps/api/src/main.ts`; leave it private and let Nginx terminate TLS.
+- Deny `/internal/` on the public API listener. The future gateway grant-introspection route must be reachable only through a separate private listener/upstream or a gateway-source allowlist; its bearer credential is authentication, not network isolation.
 - The Web app uses its same-origin Next.js `/api` routes. Set its server-only `API_URL` to `http://127.0.0.1:3001`.
 - Configure long-lived response handling for room SSE paths (`proxy_buffering off` and a suitable read timeout). Nginx WebSocket upgrade headers are needed only when a stateful shared-browser gateway is later implemented; the current Web panel does not provide that runtime.
 
