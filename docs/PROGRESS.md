@@ -1,6 +1,8 @@
 # Progress
 
-Last updated: 2026-12-19. Canonical project status.
+Last updated: 2026-12-20. Canonical project status.
+
+**Latest local diagnostics (2026-12-20):** Dev logs exposed a missing Web proxy route for YouTube eligibility, a direct-message unread subquery that treated SQL aliases as physical tables, a watch-history timestamp aggregate returning a non-Date, and an untyped integer CASE branch in queue reordering. The proxy route now validates the shared YouTube eligibility contract; the API query uses typed columns and queue positions are explicitly cast. Desktop now displays serialized API errors and explains that email verification happens in the browser before returning to sign in on Desktop. API compile, Web and Desktop typechecks, and diff checks passed; API/database and Web health return ready/online, and the YouTube proxy now reaches API authentication instead of returning route-not-found. Signed-in DMs, history writes, queue reorder, YouTube eligibility, and native browser-permission flows remain unverified. LiveKit, YouTube Data API, and TMDB credentials are now present in the ignored local .env and API preview config; signed-in provider behavior remains unverified. Resend and EMAIL_FROM are unset. VAPID keys were generated locally, but push remains disabled until a real VAPID_SUBJECT contact URL/email is configured.
 
 **Mobile navigation and account touch controls:** Navigation buttons, links, and the collapsed create action now use at least 44px targets whenever any coarse pointer is available. Auth form text actions, account session refresh, and account deletion also receive touch-sized targets in their owning stylesheets. No tests or device checks were run; browser and real-device behavior remain unverified.
 

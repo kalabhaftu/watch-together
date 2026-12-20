@@ -14,8 +14,6 @@ import {
 
 const peerProfiles = alias(profiles, 'direct_message_peer_profiles');
 const peerUsers = alias(users, 'direct_message_peer_users');
-const unreadMessages = alias(directMessages, 'direct_message_unread_messages');
-const unreadReadPosition = alias(directMessageReadPositions, 'direct_message_unread_read_position');
 
 type ConversationQuery = Pick<ApplicationDatabase, 'select'>;
 
@@ -172,15 +170,15 @@ async function conversationListWith(query: ConversationQuery, userId: string) {
 function unreadCountExpression(userId: string) {
   return sql<number>`(
     SELECT LEAST(count(*), 2147483647)::float8
-    FROM ${unreadMessages}
-    WHERE ${unreadMessages.conversationId} = ${directConversations.id}
-      AND ${unreadMessages.senderId} = ${peerUserIdExpression(userId)}
-      AND ${unreadMessages.deletedAt} IS NULL
-      AND ${unreadMessages.sequence} > COALESCE((
-        SELECT ${unreadReadPosition.lastReadSequence}
-        FROM ${unreadReadPosition}
-        WHERE ${unreadReadPosition.conversationId} = ${directConversations.id}
-          AND ${unreadReadPosition.userId} = ${userId}
+    FROM ${directMessages}
+    WHERE ${directMessages.conversationId} = ${directConversations.id}
+      AND ${directMessages.senderId} = ${peerUserIdExpression(userId)}
+      AND ${directMessages.deletedAt} IS NULL
+      AND ${directMessages.sequence} > COALESCE((
+        SELECT ${directMessageReadPositions.lastReadSequence}
+        FROM ${directMessageReadPositions}
+        WHERE ${directMessageReadPositions.conversationId} = ${directConversations.id}
+          AND ${directMessageReadPositions.userId} = ${userId}
       ), 0)
   )`;
 }

@@ -72,7 +72,7 @@ export async function reorderQueue(
   if (itemIds.length === 0) return;
   // Shift to a disjoint range first, then assign contiguous positions without unique-index collisions.
   await query.execute(sql`UPDATE room_queue_items SET position = position + 1000 WHERE room_id = ${roomId}`);
-  const cases = itemIds.map((id, position) => sql`WHEN ${id}::uuid THEN ${position}`);
+  const cases = itemIds.map((id, position) => sql`WHEN ${id}::uuid THEN ${position}::integer`);
   await query.execute(sql`
     UPDATE room_queue_items
     SET position = CASE id ${sql.join(cases, sql` `)} END

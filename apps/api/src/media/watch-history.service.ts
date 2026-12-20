@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, notInArray } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { userWatchHistory, users } from '../database/schema.js';
@@ -63,9 +63,11 @@ export class WatchHistoryService {
       if (!user || user.deletedAt) throw new NotFoundException('Account not found.');
 
       const [latest] = await tx
-        .select({ lastWatchedAt: sql<Date | null>`max(${userWatchHistory.lastWatchedAt})` })
+        .select({ lastWatchedAt: userWatchHistory.lastWatchedAt })
         .from(userWatchHistory)
-        .where(eq(userWatchHistory.userId, userId));
+        .where(eq(userWatchHistory.userId, userId))
+        .orderBy(desc(userWatchHistory.lastWatchedAt), desc(userWatchHistory.id))
+        .limit(1);
       const now = new Date(Math.max(Date.now(), (latest?.lastWatchedAt?.getTime() ?? 0) + 1));
       const [item] = await tx
         .insert(userWatchHistory)

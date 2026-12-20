@@ -8,6 +8,7 @@ import { matchRoomOwnershipRoute } from './room-ownership-proxy';
 import { matchRoomInviteManagementRoute } from './room-invite-management-proxy';
 import { matchRoomFavoriteRoute } from './room-favorites-proxy';
 import { matchWatchlistRoute } from './watchlist-proxy';
+import { isYouTubeVideoId } from '../../../../../../packages/contracts/youtube-playback';
 
 export type RoomRouteKind =
   | 'list'
@@ -34,6 +35,7 @@ export type RoomRouteKind =
   | 'message-reactions-list'
   | 'message-reaction-update'
   | 'playback'
+  | 'youtube-eligibility'
   | 'playback-command'
   | 'playback-events'
   | 'queue'
@@ -141,6 +143,17 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
       if (method === 'GET') return { path: `/rooms/${roomId}/queue`, kind: 'queue', roomId };
       if (method === 'POST') return { path: `/rooms/${roomId}/queue`, kind: 'queue-create', roomId };
     }
+  }
+  if (
+    segments.length === 5 && ID_PATTERN.test(segments[0] ?? '') && segments[1] === 'playback' &&
+    segments[2] === 'youtube' && isYouTubeVideoId(segments[3]) && segments[4] === 'eligibility' && method === 'GET'
+  ) {
+    const roomId = segments[0]!.toLowerCase();
+    return {
+      path: `/rooms/${roomId}/playback/youtube/${segments[3]}/eligibility`,
+      kind: 'youtube-eligibility',
+      roomId,
+    };
   }
   if (
     segments.length === 3 && ID_PATTERN.test(segments[0] ?? '') &&

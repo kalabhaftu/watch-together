@@ -5,14 +5,9 @@ import type { DesktopAction } from './desktop-contracts';
 import { useDesktopRooms } from './useDesktopRooms';
 import { useDesktopAccountSettings } from './useDesktopAccountSettings';
 import { useDesktopSession } from './useDesktopSession';
+import { readableDesktopError } from './desktop-error-message';
 
 type MainView = DesktopMainView;
-
-function readableError(error: unknown): string {
-  if (typeof error === 'string') return error;
-  if (error instanceof Error && error.message) return error.message;
-  return 'Something went wrong. Please try again.';
-}
 
 function getInitials(value: string): string {
   const words = value.trim().split(/\s+/).filter(Boolean);
@@ -31,7 +26,7 @@ export default function App() {
     setError,
     setNotice,
     setMainView: setView,
-    readableError,
+    readableError: readableDesktopError,
   });
   const {
     user,
@@ -95,7 +90,7 @@ export default function App() {
     setError,
     setNotice,
     showRoomsView,
-    readableError,
+    readableError: readableDesktopError,
   });
 
   const {
@@ -124,7 +119,7 @@ export default function App() {
     setAction,
     setError,
     setNotice,
-    readableError,
+    readableError: readableDesktopError,
   });
 
   if (sessionLoading) {

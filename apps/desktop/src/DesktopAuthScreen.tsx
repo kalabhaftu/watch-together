@@ -118,7 +118,7 @@ export function DesktopAuthScreen({
                   <button className="text-button" type="button" onClick={onCopyVerification}>Copy link</button>
                 </div>
               )}
-              <p className="alert-hint">Verify your email from the link we sent, then sign in.</p>
+              <p className="alert-hint">Verify your email in the browser, then return to this desktop app and sign in. Browser and desktop sessions are separate.</p>
             </div>
           )}
           {showingPasswordReset ? (

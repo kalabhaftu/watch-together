@@ -31,6 +31,7 @@ import {
   readRoomMessagePinMutationResponse,
   readRoomMessagePinsResponse,
 } from '../../../../../../packages/contracts/room-message-pins';
+import { readYouTubeEmbedEligibility } from '../../../../../../packages/contracts/youtube-playback';
 
 export function readRoomJsonResponse(
   route: RoomRoute,
@@ -65,6 +66,7 @@ export function readRoomJsonResponse(
     return readRoomBanResponse(payload, banPagination.limit, banPagination.cursor);
   }
   if (route.kind === 'room-presence') return roomPresence(payload);
+  if (route.kind === 'youtube-eligibility') return readYouTubeEmbedEligibility(payload);
   if (route.kind === 'livekit-token' && route.roomId) return readRoomLiveKitTokenResponse(payload, route.roomId);
   if (route.kind === 'playback-stream-token' && route.roomId && playbackStreamTokenRequest) {
     return readRoomPlaybackStreamTokenResponse(payload, route.roomId, playbackStreamTokenRequest);
