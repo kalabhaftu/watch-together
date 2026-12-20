@@ -14,7 +14,7 @@ The current GitHub remote can be read anonymously. Clone the public repository o
 - Proxy `https://<public-ip>:8443/` to NestJS on `127.0.0.1:3001`. The API currently binds to loopback in `apps/api/src/main.ts`; leave it private and let Nginx terminate TLS.
 - Deny `/internal/` on the public API listener. The future gateway grant-introspection route must be reachable only through a separate private listener/upstream or a gateway-source allowlist; its bearer credential is authentication, not network isolation.
 - The Web app uses its same-origin Next.js `/api` routes. Set its server-only `API_URL` to `http://127.0.0.1:3001`.
-- Configure long-lived response handling for room SSE paths (`proxy_buffering off` and a suitable read timeout). Nginx WebSocket upgrade headers are needed only when a stateful shared-browser gateway is later implemented; the current Web panel does not provide that runtime.
+- Configure long-lived response handling for room SSE paths (`proxy_buffering off` and a suitable read timeout). The browser's shared-browser URL uses the public Web origin, so once the missing supervisor and isolated Neko runtime are deployed, Nginx must route `/shared-browser/` to the gateway at `127.0.0.1:3102`, preserve the public `Host` and `Origin`, and forward WebSocket upgrade headers. The gateway source exists but cannot run end to end yet; do not activate this route or enable the feature before the supervisor, worker, egress, and TURN paths are ready.
 
 ## HTTPS on a raw IP
 
@@ -40,7 +40,34 @@ Keep the production `.env` on the VPS with owner-only permissions; never commit 
 - TMDB, YouTube Data API, and Web Push are optional. Store provider secrets only on the API.
 - Voice/video requires a reachable LiveKit deployment and TURN/media networking in addition to `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. These services are not part of the current Compose file.
 - Keep `MEDIA_PROCESSING_ENABLED=false` until the processor, Redis queue behavior, and persistent storage are verified.
-- Keep `SHARED_BROWSER_ENABLED=false`. The private supervisor, Watch session gateway, disposable Neko worker, DNS-pinning egress, constrained TURN route, and revocation/expiry workers are not implemented.
+- Keep `SHARED_BROWSER_ENABLED=false`. The gateway source exists, but the private supervisor, disposable Neko worker, DNS-pinning egress, constrained TURN route, and durable cross-process revocation/expiry handling are not implemented.
+
+The gateway package expects its own private API and supervisor mTLS settings (`SHARED_BROWSER_GATEWAY_*` in `.env.example`). It binds to loopback by default. When the missing runtime is implemented, the Nginx `http` context needs an upgrade map:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+```
+
+Then the HTTPS server block can route the same-origin path to the gateway while retaining the client-visible host and origin:
+
+```nginx
+location ^~ /shared-browser/ {
+    proxy_pass http://127.0.0.1:3102;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+    proxy_send_timeout 1h;
+}
+```
+
+Keep the API's `/internal/` grant-introspection path on a private listener or allowlisted private upstream; do not expose it through the public `:8443` API listener.
 
 ## First staging checks
 

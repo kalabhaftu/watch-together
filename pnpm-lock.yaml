@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@m1k1o/neko@3.2.0': b5105dfb4531f4c841d31db8e66eebd6bffdf2d504fc133c84cc74a673492c31
+
 importers:
 
   .: {}
@@ -62,6 +65,15 @@ importers:
 
   apps/media-processor: {}
 
+  apps/shared-browser-gateway:
+    devDependencies:
+      '@types/node':
+        specifier: 24.10.1
+        version: 24.10.1
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   apps/media-worker:
     dependencies:
       bullmq:
@@ -91,7 +103,7 @@ importers:
         version: 1.1.10(react@19.3.1)
       '@m1k1o/neko':
         specifier: 3.2.0
-        version: 3.2.0(@types/react@19.3.3)(react@19.3.1)
+        version: 3.2.0(patch_hash=b5105dfb4531f4c841d31db8e66eebd6bffdf2d504fc133c84cc74a673492c31)(@types/react@19.3.3)(react@19.3.1)
       '@tanstack/react-virtual':
         specifier: 3.15.0
         version: 3.15.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2632,7 +2644,7 @@ snapshots:
 
   '@lukeed/csprng@1.1.0': {}
 
-  '@m1k1o/neko@3.2.0(@types/react@19.3.3)(react@19.3.1)':
+  '@m1k1o/neko@3.2.0(patch_hash=b5105dfb4531f4c841d31db8e66eebd6bffdf2d504fc133c84cc74a673492c31)(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
       zustand: 5.1.0(@types/react@19.3.3)(react@19.3.1)
     transitivePeerDependencies:

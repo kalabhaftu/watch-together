@@ -1,0 +1,27 @@
+# Shared-browser gateway
+
+This package contains the Watch-owned Node gateway for Neko REST identity checks and WebSocket signaling. It authenticates Watch grants against the private API, obtains short-lived workload descriptors from the private supervisor over mTLS, provisions a least-privilege Neko member per Watch user/session, and reconciles active grants so revocation closes the signaling socket and removes the Neko member.
+
+The gateway is source implemented but is not deployable end to end. The supervisor lease endpoint, isolated Neko workloads, DNS-pinning egress proxy, TURN service, durable supervisor reconciliation, and deployment wiring are not present. Keep `SHARED_BROWSER_ENABLED=false`.
+
+## Package commands
+
+Run from the repository root after the existing workspace dependencies are available:
+
+```powershell
+pnpm --filter @watch/shared-browser-gateway typecheck
+pnpm --filter @watch/shared-browser-gateway build
+pnpm --filter @watch/shared-browser-gateway start
+```
+
+`start` requires all gateway settings documented in the root `.env.example` and readable private CA/client certificate and identity-secret files. It binds to loopback by default and rejects a non-loopback bind address in production. Do not expose its listener directly to the Internet.
+
+## Request paths
+
+- `GET /shared-browser/rooms/:roomId/sessions/:sessionId/api/whoami` accepts only the scoped Watch grant cookie and returns the current Neko member session without forwarding a Neko cookie.
+- `GET /shared-browser/rooms/:roomId/sessions/:sessionId/api/ws` accepts a WebSocket upgrade after checking the exact public host and origin, grant, room, and session. It proxies only Neko's fixed `/api/ws` endpoint.
+- `GET /health/live` reports process liveness without provider or credential details.
+
+The Neko client is patched to ignore remote clipboard writes, support abortable authentication, and use relay-only ICE. Relay-only ICE requires a separately configured and verified TURN service. Browser HTTP/HTTPS navigation still requires a supervisor-enforced egress proxy with DNS pinning and private/metadata destination blocks; this gateway does not provide those controls.
+
+For raw-IP staging, terminate trusted HTTPS at Nginx and route `/shared-browser/` to the loopback listener only after the supervisor and worker are available. Preserve `Host` and `Origin` and forward WebSocket upgrade headers; see [the VPS handoff](../../docs/VPS_STAGING_HANDOFF.md). Keep the private grant-introspection API route off the public API listener.

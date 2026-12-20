@@ -1,0 +1,89 @@
+diff --git a/dist/client.d.ts b/dist/client.d.ts
+index f7efbce..3064f92 100644
+--- a/dist/client.d.ts
++++ b/dist/client.d.ts
+@@ -6,6 +6,8 @@ export interface NekoClientOptions {
+     autologin?: boolean;
+     autoconnect?: boolean;
+     autoplay?: boolean;
++    /** Ignore remote clipboard updates and do not write remote text to the local clipboard. */
++    clipboard?: boolean;
+     inputMode?: 'auto' | 'touch' | 'mouse';
+     transport?: StreamTransport | (() => StreamTransport);
+ }
+@@ -54,7 +56,7 @@ export declare class NekoClient {
+     get implicitControl(): boolean;
+     get isTouchDevice(): boolean;
+     setUrl(url?: string): void;
+-    authenticate(token?: string | undefined): Promise<void>;
++    authenticate(token?: string, options?: { signal?: AbortSignal }): Promise<void>;
+     login(username: string, password: string): Promise<void>;
+     logout(): Promise<void>;
+     private setToken;
+diff --git a/dist/client.js b/dist/client.js
+index ad0fecd..9dd8b7e 100644
+--- a/dist/client.js
++++ b/dist/client.js
+@@ -132,12 +132,12 @@ export class NekoClient {
+                 .catch(() => { });
+         }
+     }
+-    async authenticate(token = this.state.connection.token) {
++    async authenticate(token = this.state.connection.token, options = {}) {
+         if (!token && this.opts.autologin)
+             token = localStorage.getItem('neko_session') ?? undefined;
+         if (token)
+             this.setToken(token);
+-        await this.api.req('GET', '/whoami');
++        await this.api.req('GET', '/whoami', undefined, options);
+         this.store.setState({ authenticated: true });
+     }
+     async login(username, password) {
+@@ -368,6 +368,8 @@ export class NekoClient {
+                 break;
+             }
+             case 'clipboard/updated':
++                if (this.opts.clipboard === false)
++                    break;
+                 this.patch('control', { clipboard: { text: p.text } });
+                 this.clipboardAt = Date.now();
+                 navigator.clipboard?.writeText(p.text).catch(() => { }); // only over https
+diff --git a/dist/transport/webrtc.d.ts b/dist/transport/webrtc.d.ts
+index 2823e9f..15fac60 100644
+--- a/dist/transport/webrtc.d.ts
++++ b/dist/transport/webrtc.d.ts
+@@ -14,7 +14,7 @@ export declare class WebRTCTransport implements StreamTransport {
+     private failures;
+     private retryTimer;
+     private offerTimer;
+-    constructor();
++    constructor(options?: { iceTransportPolicy?: 'all' | 'relay' });
+     get element(): HTMLVideoElement | null;
+     on<K extends keyof TransportEvents>(event: K, cb: TransportEvents[K]): () => void;
+     connect(session: SessionInfo): Promise<void>;
+diff --git a/dist/transport/webrtc.js b/dist/transport/webrtc.js
+index 51fe3dc..36d13f9 100644
+--- a/dist/transport/webrtc.js
++++ b/dist/transport/webrtc.js
+@@ -29,7 +29,11 @@ export class WebRTCTransport {
+     failures = 0;
+     retryTimer = 0;
+     offerTimer = 0;
+-    constructor() {
++    iceTransportPolicy = 'all';
++    constructor(options = {}) {
++        if (options.iceTransportPolicy !== undefined && options.iceTransportPolicy !== 'all' && options.iceTransportPolicy !== 'relay')
++            throw new TypeError('unsupported ICE transport policy');
++        this.iceTransportPolicy = options.iceTransportPolicy ?? 'all';
+         this.input.onCursorPosition = (p) => this.events.emit('cursor.position', p);
+         this.input.onCursorImage = (img) => this.events.emit('cursor.image', img);
+     }
+@@ -100,7 +104,7 @@ export class WebRTCTransport {
+     }
+     async onProvide({ sdp, iceservers }) {
+         this.closePeer();
+-        const pc = (this.pc = new RTCPeerConnection({ iceServers: iceservers ?? [] }));
++        const pc = (this.pc = new RTCPeerConnection({ iceServers: iceservers ?? [], iceTransportPolicy: this.iceTransportPolicy }));
+         pc.onicecandidate = (e) => e.candidate && this.session?.send('signal/candidate', e.candidate.toJSON());
+         pc.ontrack = (e) => this.onTrack(e);
+         pc.ondatachannel = (e) => this.input.bind(e.channel);

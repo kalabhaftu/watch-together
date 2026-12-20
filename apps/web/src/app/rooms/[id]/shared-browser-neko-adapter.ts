@@ -26,6 +26,44 @@ export type MountSharedBrowserNekoOptions = {
   signal?: AbortSignal;
 };
 
+const AUTHENTICATION_TIMEOUT_MS = 10_000;
+
+function authenticateNekoClient(
+  authenticate: (signal: AbortSignal) => Promise<void>,
+  outerSignal: AbortSignal | undefined,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const controller = new AbortController();
+    const finish = (error: unknown, failed: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      outerSignal?.removeEventListener('abort', abort);
+      if (failed) reject(error);
+      else resolve();
+    };
+    const abort = () => {
+      controller.abort();
+      finish(new DOMException('Mount aborted.', 'AbortError'), true);
+    };
+    const timeout = window.setTimeout(
+      () => {
+        controller.abort();
+        finish(new DOMException('Shared browser authentication timed out.', 'TimeoutError'), true);
+      },
+      AUTHENTICATION_TIMEOUT_MS,
+    );
+
+    if (outerSignal?.aborted) {
+      abort();
+      return;
+    }
+    outerSignal?.addEventListener('abort', abort, { once: true });
+    void authenticate(controller.signal).then(() => finish(undefined, false), (error) => finish(error, true));
+  });
+}
+
 function getSameOriginGatewayUrl(join: SharedBrowserJoinResponse): string {
   const url = new URL(join.gatewayPath, window.location.origin);
   if (url.origin !== window.location.origin || url.search || url.hash || url.username || url.password) {
@@ -59,13 +97,15 @@ export async function mountSharedBrowserNeko(
   if (options.signal?.aborted) throw new DOMException('Mount aborted.', 'AbortError');
 
   const gatewayUrl = getSameOriginGatewayUrl(join);
-  const { NekoClient } = await import('@m1k1o/neko');
+  const { NekoClient, WebRTCTransport } = await import('@m1k1o/neko');
   if (options.signal?.aborted) throw new DOMException('Mount aborted.', 'AbortError');
 
   const client = new NekoClient({
     autologin: false,
     autoconnect: false,
     autoplay: true,
+    clipboard: false,
+    transport: new WebRTCTransport({ iceTransportPolicy: 'relay' }),
   });
   const frame = document.createElement('div');
   frame.style.cssText = 'position:relative;width:100%;height:100%;min-height:18rem;overflow:hidden;background:#09090b';
@@ -81,24 +121,20 @@ export async function mountSharedBrowserNeko(
     detachStream?.();
     frame.remove();
   };
+  options.signal?.addEventListener('abort', cleanUp, { once: true });
 
   try {
     client.setUrl(gatewayUrl);
     detachStream = client.transport.attach(frame);
     const video = frame.querySelector('video');
     if (video) video.style.objectFit = 'contain';
-    await client.authenticate();
-    if (options.signal?.aborted) {
-      cleanUp();
-      throw new DOMException('Mount aborted.', 'AbortError');
-    }
+    await authenticateNekoClient((signal) => client.authenticate(undefined, { signal }), options.signal);
+    if (disposed) throw new DOMException('Mount aborted.', 'AbortError');
     client.connect();
   } catch (error) {
     cleanUp();
     throw error;
   }
-
-  options.signal?.addEventListener('abort', cleanUp, { once: true });
 
   const input: SharedBrowserNekoInput | null = options.isAuthorizedController
     ? {
