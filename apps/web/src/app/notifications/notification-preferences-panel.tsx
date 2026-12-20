@@ -42,7 +42,6 @@ export function NotificationPreferencesPanel({
               checked={preferences.friendRequests}
               onChange={(event) => onChange('friendRequests', event.currentTarget.checked)}
               disabled={saving !== null}
-              aria-label="Receive friend request notifications"
             />
           </label>
           <label>
@@ -52,7 +51,6 @@ export function NotificationPreferencesPanel({
               checked={preferences.directMessages}
               onChange={(event) => onChange('directMessages', event.currentTarget.checked)}
               disabled={saving !== null}
-              aria-label="Receive direct message notifications"
             />
           </label>
           <label>
@@ -62,7 +60,6 @@ export function NotificationPreferencesPanel({
               checked={preferences.roomMentions}
               onChange={(event) => onChange('roomMentions', event.currentTarget.checked)}
               disabled={saving !== null}
-              aria-label="Receive room mention notifications"
             />
           </label>
           <label>
@@ -72,7 +69,6 @@ export function NotificationPreferencesPanel({
               checked={preferences.roomInvitations}
               onChange={(event) => onChange('roomInvitations', event.currentTarget.checked)}
               disabled={saving !== null}
-              aria-label="Receive room invitation notifications"
             />
           </label>
           {saving ? <p className="notification-preference-saving" role="status">Saving preference…</p> : null}

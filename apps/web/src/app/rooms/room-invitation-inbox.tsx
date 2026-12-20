@@ -126,7 +126,7 @@ export function RoomInvitationInbox() {
         </div>
       ) : null}
       {error && state === 'ready' ? <p className="room-invitation-message is-error" role="alert">{error}</p> : null}
-      {notice ? <p className="room-invitation-message" role="status" aria-live="polite">{notice}</p> : null}
+      <p className="room-invitation-message" role="status" aria-live="polite">{notice}</p>
       {state === 'ready' && invitations.length === 0 ? <p className="room-invitation-empty">No pending room invitations.</p> : null}
       {invitations.length > 0 ? (
         <ul className="room-invitation-list">
