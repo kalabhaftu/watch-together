@@ -1,5 +1,6 @@
 import { DesktopRoomRemoteAudio } from './DesktopRoomRemoteAudio';
 import { DesktopRoomMediaPanel } from './DesktopRoomMediaPanel';
+import { DesktopRoomNetworkQualityStatus } from './DesktopRoomNetworkQualityStatus';
 import { useDesktopRoomAudio } from './useDesktopRoomAudio';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import type { DataSaverMode } from '../../../packages/contracts/account-settings';
@@ -37,6 +38,8 @@ export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accoun
           {stateLabel(voice.state)}
         </span>
       </header>
+
+      <DesktopRoomNetworkQualityStatus />
 
       <div className="desktop-room-voice-actions">
         {canJoin ? (

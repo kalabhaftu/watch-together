@@ -5,6 +5,10 @@
 .desktop-room-voice-state { flex: 0 0 auto; color: var(--watch-color-text-muted); font-size: 9px; }
 .desktop-room-voice-state.is-connected { color: var(--watch-color-success); }
 .desktop-room-voice-state.is-reconnecting, .desktop-room-voice-state.is-joining { color: var(--watch-color-focus); }
+.desktop-room-network-estimate { display: grid; min-width: 0; gap: 3px; margin: 0; padding: 8px 10px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-background); color: var(--watch-color-text-secondary); font-size: 8px; line-height: 1.5; }
+.desktop-room-network-estimate strong { color: var(--watch-color-text-primary); font-size: 8px; font-weight: 560; }
+.desktop-room-network-estimate span { overflow-wrap: anywhere; }
+.desktop-room-network-estimate small { color: var(--watch-color-text-muted); font-size: 7px; line-height: 1.5; }
 .desktop-room-voice-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .desktop-room-voice-error { margin: 0; color: var(--watch-color-error); font-size: 9px; line-height: 1.5; }
 .desktop-room-voice-participants { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--watch-color-border); color: var(--watch-color-text-primary); font-size: 9px; list-style: none; }
