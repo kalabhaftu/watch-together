@@ -6,6 +6,7 @@ import { DesktopNotificationNavItem } from './DesktopNotificationNavItem';
 import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
+import { DesktopHome } from './DesktopHome';
 
 const DesktopMessages = lazy(() =>
   import('./DesktopMessages').then(({ DesktopMessages: Component }) => ({ default: Component })),
@@ -89,6 +90,9 @@ export function DesktopAuthenticatedWorkspace({
 
         <p className="nav-label">Workspace</p>
         <nav className="navigation" aria-label="Workspace">
+          <button aria-current={view === 'home' ? 'page' : undefined} className={`nav-item${view === 'home' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('home')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Home
+          </button>
           <button aria-current={view === 'rooms' ? 'page' : undefined} className={`nav-item${view === 'rooms' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('rooms')} type="button">
             <span className="nav-indicator" aria-hidden="true" />Rooms
           </button>
@@ -158,7 +162,18 @@ export function DesktopAuthenticatedWorkspace({
           {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
           {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
 
-          {view === 'friends' ? (
+          {view === 'home' ? (
+            <DesktopHome
+              user={user}
+              apiOrigin={apiConnection.origin}
+              rooms={rooms.rooms}
+              roomsLoading={rooms.roomsLoading}
+              roomsError={rooms.roomsError}
+              onLoadRooms={rooms.onLoadRooms}
+              onOpenRoom={(roomId) => { onNavigate('rooms'); rooms.onOpenRoom(roomId); }}
+              onNavigate={onNavigate}
+            />
+          ) : view === 'friends' ? (
             <section aria-labelledby="friends-page-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Your social circle</p><h1 id="friends-page-title" className="section-title">Friends</h1></div>

@@ -23,7 +23,7 @@ export default function App() {
   const [action, setAction] = useState<DesktopAction>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [view, setView] = useState<MainView>('rooms');
+  const [view, setView] = useState<MainView>('home');
 
   const showRoomsView = useCallback(() => setView('rooms'), []);
   const session = useDesktopSession({
@@ -268,10 +268,10 @@ export default function App() {
         onApply: (event) => void applyApiOrigin(event),
       }}
       getInitials={getInitials}
-      onHome={() => { setView('rooms'); clearSelectedRoom(); }}
+      onHome={() => { setView('home'); clearSelectedRoom(); }}
       onNavigate={(nextView) => {
         setView(nextView);
-        if (nextView === 'rooms' || nextView === 'messages') clearSelectedRoom();
+        if (nextView === 'home' || nextView === 'rooms' || nextView === 'messages') clearSelectedRoom();
         setError('');
       }}
       onSignOut={() => void signOut()}

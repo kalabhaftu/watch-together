@@ -8,6 +8,7 @@ type DesktopCommand = {
 };
 
 const COMMANDS: DesktopCommand[] = [
+  { id: 'home', label: 'Go to home', keywords: 'dashboard overview start' },
   { id: 'rooms', label: 'Go to rooms', keywords: 'room directory watch party' },
   { id: 'friends', label: 'Go to friends', keywords: 'people requests social' },
   { id: 'notifications', label: 'Open notifications', keywords: 'alerts activity unread' },

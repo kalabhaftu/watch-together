@@ -163,7 +163,7 @@ export function useDesktopSession({
       setAuthPassword('');
       setSessionError('');
       setAuthMessage('');
-      setMainView('rooms');
+      setMainView('home');
     } catch (cause) {
       setError(readableError(cause));
     } finally {
