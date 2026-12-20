@@ -343,6 +343,7 @@
 .subtitleFile,
 .subtitleField { display: grid; gap: .3rem; color: #c6c3ca; font-size: .74rem; }
 .subtitleFile { min-height: 2.55rem; grid-column: 1 / -1; align-content: center; padding: .45rem .65rem; border: 1px dashed rgb(255 255 255 / 22%); border-radius: .65rem; cursor: pointer; }
+.subtitleFile:focus-within { outline: var(--watch-state-focus-width) solid var(--watch-color-focus); outline-offset: var(--watch-state-focus-offset); }
 .subtitleFile input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); }
 .subtitleField input { min-width: 0; width: 100%; min-height: 2.2rem; padding: .4rem .55rem; border: 1px solid rgb(255 255 255 / 16%); border-radius: .55rem; background: #141419; color: #f6f4f8; font: inherit; }
 .subtitleForm > button { grid-column: 1 / -1; justify-self: start; }

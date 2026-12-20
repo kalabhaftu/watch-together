@@ -127,7 +127,9 @@ function accountDeletionConflict(value: unknown): {
   }
   return {
     code: 'ROOMS_REQUIRE_TRANSFER',
-    message: 'Transfer ownership of every room before deleting this account.',
+    message: conflict.roomCount === undefined
+      ? 'Transfer ownership of every room before deleting this account.'
+      : `Transfer ownership of ${conflict.roomCount} ${conflict.roomCount === 1 ? 'room' : 'rooms'} before deleting this account.`,
     ...(conflict.roomCount === undefined ? {} : { roomCount: conflict.roomCount }),
   };
 }
