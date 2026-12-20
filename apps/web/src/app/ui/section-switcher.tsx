@@ -1,0 +1,58 @@
+'use client';
+
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+
+type Section = {
+  id?: string;
+  label: string;
+  icon: ComponentProps<typeof HugeiconsIcon>['icon'];
+  content: ReactNode;
+};
+
+function sectionId(section: Section) {
+  return section.id ?? section.label;
+}
+
+export function SectionSwitcher({
+  label,
+  sections,
+  initialSection,
+}: {
+  label: string;
+  sections: Section[];
+  initialSection?: string;
+}) {
+  const id = useId();
+  const [selected, select] = useState(initialSection ?? sectionId(sections[0]));
+  const active = sections.some((section) => sectionId(section) === selected) ? selected : sectionId(sections[0]);
+
+  return (
+    <div className="section-switcher">
+      <div className="section-options" role="group" aria-label={label}>
+        {sections.map((section, index) => (
+          <button
+            key={sectionId(section)}
+            type="button"
+            aria-pressed={active === sectionId(section)}
+            aria-controls={id + index}
+            onClick={() => select(sectionId(section))}
+          >
+            <HugeiconsIcon icon={section.icon} size={18} aria-hidden />
+            {section.label}
+          </button>
+        ))}
+      </div>
+      {sections.map((section, index) => (
+        <div
+          key={sectionId(section)}
+          id={id + index}
+          hidden={sectionId(section) !== active}
+          className="section-content"
+        >
+          {section.content}
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,8 +1,23 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowLeft01Icon,
+  Message01Icon,
+  Video01Icon,
+  MoreHorizontalIcon,
+  Cancel01Icon,
+  UserGroupIcon,
+  Link01Icon,
+  Bookmark01Icon,
+  TimeQuarterIcon,
+  Settings01Icon,
+} from '@hugeicons/core-free-icons';
+import { SectionSwitcher } from '../../ui/section-switcher';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PlaybackPanel } from './playback-panel';
 import { SharedBrowserPanel } from './shared-browser-panel';
 import { RoomCommunicationPanel } from './communication/room-communication-panel';
@@ -29,7 +44,12 @@ import { useRoomLeave } from './use-room-leave';
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
   const { state, details, setDetails, error, loadRoom } = useRoomDetails(roomId);
-  const { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState } = useRoomPresence(roomId, state, details);
+  const { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState } = useRoomPresence(
+    roomId,
+    state,
+    details,
+  );
+  const toolsDialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [roomBanRevision, setRoomBanRevision] = useState(0);
@@ -50,13 +70,23 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     },
   });
 
-  if (state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading room…</p>;
+  if (state === 'loading')
+    return (
+      <p className="auth-status" role="status" aria-live="polite">
+        Loading room…
+      </p>
+    );
   if (state === 'signed-out') {
     return (
       <div className="auth-result">
         <h2>Sign in to view this room</h2>
         <p>Room details are private. After signing in, open the invitation again if you are not a member yet.</p>
-        <Link className="button-primary auth-action-link" href={`/login?next=${encodeURIComponent(`/rooms/${roomId}`)}`}>Sign in</Link>
+        <Link
+          className="button-primary auth-action-link"
+          href={`/login?next=${encodeURIComponent(`/rooms/${roomId}`)}`}
+        >
+          Sign in
+        </Link>
       </div>
     );
   }
@@ -65,7 +95,9 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       <div className="auth-result" role="status">
         <h2>Room unavailable</h2>
         <p>{error}</p>
-        <button className="button-secondary" type="button" onClick={() => void loadRoom()}>Try again</button>
+        <button className="button-secondary" type="button" onClick={() => void loadRoom()}>
+          Try again
+        </button>
         <Link href="/rooms">Back to rooms</Link>
       </div>
     );
@@ -83,123 +115,210 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   return (
     <div className="room-detail">
       <div className="room-detail-heading">
-        <div className="room-avatar room-avatar-large" aria-hidden="true">{Array.from(details.room.name)[0]?.toUpperCase() ?? 'W'}</div>
+        <Link className="room-back" href="/rooms" aria-label="All rooms" title="All rooms">
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={21} aria-hidden />
+        </Link>
         <div>
           <h2>{details.room.name}</h2>
-          <p>{details.room.memberCount} / {details.room.maxMembers} {details.room.memberCount === 1 ? 'member' : 'members'} · You are {details.room.role}</p>
+          <p>
+            {details.room.memberCount} / {details.room.maxMembers}{' '}
+            {details.room.memberCount === 1 ? 'member' : 'members'} · {details.room.role}
+          </p>
         </div>
       </div>
 
-      <RoomMetadataPanel
-        room={details.room}
-        canEdit={isOwner}
-        onUpdated={roomUpdates.updateMetadata}
-      />
-      <RoomAccessPanel
-        room={details.room}
-        onUpdated={roomUpdates.updateLock}
-      />
-      {isOwner ? (
-        <RoomCapacityPanel
-          room={details.room}
-          onUpdated={roomUpdates.updateCapacity}
-        />
-      ) : null}
-      {isOwner ? (
-        <RoomPasswordPanel
-          room={details.room}
-          onUpdated={roomUpdates.updatePasswordProtection}
-        />
-      ) : null}
-      {isOwner ? (
-        <RoomOwnershipTransferPanel
+      <div className="room-workspace">
+        <div className="room-screen">
+          <PlaybackPanel roomId={details.room.id} role={details.room.role} />
+        <SharedBrowserPanel
           roomId={details.room.id}
           ownerId={details.room.ownerId}
+          isOwner={isOwner}
           members={details.members}
-          onTransferred={roomUpdates.ownershipTransferred}
         />
-      ) : null}
-      <PlaybackPanel roomId={details.room.id} role={details.room.role} />
-      <SharedBrowserPanel
-        roomId={details.room.id}
-        ownerId={details.room.ownerId}
-        isOwner={isOwner}
-        members={details.members}
-      />
-      <RoomCommunicationPanel key={details.room.id} roomId={details.room.id} />
-      <WatchlistPanel key={details.room.id} roomId={details.room.id} role={details.room.role} members={details.members} />
-      <ChatPanel key={details.room.id} roomId={details.room.id} role={details.room.role} />
-
-      <section className="room-members" aria-labelledby="members-title">
-        <div className="room-section-heading">
-          <div>
-            <h3 id="members-title">Members</h3>
-            <p>{presenceState === 'ready' ? 'Room presence updates every 30 seconds.' : presenceState === 'unavailable' ? 'Live presence is unavailable right now.' : 'Checking who is here.'}</p>
-          </div>
-          <span className="member-count" aria-label={`${details.room.memberCount} of ${details.room.maxMembers} members`}>
-            {details.room.memberCount} / {details.room.maxMembers}
-          </span>
         </div>
-        <RoomMemberList
-          roomId={details.room.id}
-          ownerId={details.room.ownerId}
-          members={details.members}
-          canRemoveMembers={canRemoveMembers}
-          canBanMembers={canBanMembers}
-          memberPresence={memberPresence}
-          memberStatusText={memberStatusText}
-          hiddenPresenceMembers={hiddenPresenceMembers}
-          presenceState={presenceState}
-          onMemberRemoved={roomUpdates.memberRemoved}
-          onMemberBanned={memberBanned}
-        />
-      </section>
-      {isOwner ? <RoomBansPanel key={`${details.room.id}:${roomBanRevision}`} roomId={details.room.id} /> : null}
-
-      <RoomInviteLinksPanel
-        canCreate={canInvite}
-        locked={isOwner && details.room.locked}
-        busy={busy}
-        invite={inviteLinks.invite}
-        expiryMinutes={inviteLinks.expiryMinutes}
-        maxUses={inviteLinks.maxUses}
-        copied={inviteLinks.copied}
-        onExpiryMinutesChange={inviteLinks.setExpiryMinutes}
-        onMaxUsesChange={inviteLinks.setMaxUses}
-        onCreate={inviteLinks.createInvite}
-        onCopy={() => void inviteLinks.copyInvite()}
-      />
-      {isOwner ? (
-        <RoomActiveInvitesPanel
-          invites={activeInvites.invites}
-          loading={activeInvites.loading}
-          error={activeInvites.error}
-          revokingId={activeInvites.revokingId}
-          onRefresh={() => void activeInvites.refresh()}
-          onRevoke={activeInvites.revoke}
-          onRevoked={inviteLinks.clearInviteIfRevoked}
-        />
-      ) : null}
-
-      {isOwner && details.room.locked ? (
-        <p className="fine-print" role="status">Direct invitations are paused while the room is locked. Pending invitations can be accepted after you unlock it.</p>
-      ) : canInvite ? (
-        <RoomTargetedInvitationPanel roomId={details.room.id} members={details.members} />
-      ) : null}
-
-      <RoomActivityPanel key={details.room.id} roomId={details.room.id} />
-
-      <div className="room-capability-note" role="status">
-        <span className="note-marker" aria-hidden="true" />
-        <span>Media loads directly in each member’s browser from the shared URL.</span>
+        <aside className="room-side" aria-label="Room tools">
+          <button
+            className="room-more"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => toolsDialog.current?.showModal()}
+          >
+            <HugeiconsIcon icon={MoreHorizontalIcon} size={22} aria-hidden />
+            <span className="visually-hidden">Room options</span>
+          </button>
+          <SectionSwitcher
+            label="Room tools"
+            sections={[
+              {
+                label: 'Chat',
+                icon: Message01Icon,
+                content: (
+                  <ChatPanel key={`chat:${details.room.id}`} roomId={details.room.id} role={details.room.role} />
+                ),
+              },
+              {
+                label: 'Call',
+                icon: Video01Icon,
+                content: <RoomCommunicationPanel key={`communication:${details.room.id}`} roomId={details.room.id} />,
+              },
+            ]}
+          />
+        </aside>
       </div>
-      {message ? <p className="form-message" role="status">{message}</p> : null}
+      <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title">
+        <header>
+          <h2 id="room-tools-title">Room options</h2>
+          <button type="button" aria-label="Close room options" onClick={() => toolsDialog.current?.close()}>
+            <HugeiconsIcon icon={Cancel01Icon} size={22} aria-hidden />
+          </button>
+        </header>
+        <SectionSwitcher
+          label="Room management"
+          sections={[
+            {
+              label: 'Members',
+              icon: UserGroupIcon,
+              content: (
+                <>
+                  <section className="room-members" aria-labelledby="members-title">
+                    <div className="room-section-heading">
+                      <div>
+                        <h3 id="members-title">Members</h3>
+                        <p>
+                          {presenceState === 'ready'
+                            ? 'Presence updates every 30 seconds.'
+                            : presenceState === 'unavailable'
+                              ? 'Live presence is unavailable right now.'
+                              : 'Checking who is here.'}
+                        </p>
+                      </div>
+                      <span
+                        className="member-count"
+                        aria-label={`${details.room.memberCount} of ${details.room.maxMembers} members`}
+                      >
+                        {details.room.memberCount} / {details.room.maxMembers}
+                      </span>
+                    </div>
+                    <RoomMemberList
+                      roomId={details.room.id}
+                      ownerId={details.room.ownerId}
+                      members={details.members}
+                      canRemoveMembers={canRemoveMembers}
+                      canBanMembers={canBanMembers}
+                      memberPresence={memberPresence}
+                      memberStatusText={memberStatusText}
+                      hiddenPresenceMembers={hiddenPresenceMembers}
+                      presenceState={presenceState}
+                      onMemberRemoved={roomUpdates.memberRemoved}
+                      onMemberBanned={memberBanned}
+                    />
+                  </section>
+                  {isOwner ? (
+                    <RoomBansPanel key={`bans:${details.room.id}:${roomBanRevision}`} roomId={details.room.id} />
+                  ) : null}
+                </>
+              ),
+            },
+            ...(isOwner
+              ? [
+                  {
+                    label: 'Invite',
+                    icon: Link01Icon,
+                    content: (
+                      <>
+                        <RoomInviteLinksPanel
+                          canCreate={canInvite}
+                          locked={isOwner && details.room.locked}
+                          busy={busy}
+                          invite={inviteLinks.invite}
+                          expiryMinutes={inviteLinks.expiryMinutes}
+                          maxUses={inviteLinks.maxUses}
+                          copied={inviteLinks.copied}
+                          onExpiryMinutesChange={inviteLinks.setExpiryMinutes}
+                          onMaxUsesChange={inviteLinks.setMaxUses}
+                          onCreate={inviteLinks.createInvite}
+                          onCopy={() => void inviteLinks.copyInvite()}
+                        />
+                        {isOwner ? (
+                          <RoomActiveInvitesPanel
+                            invites={activeInvites.invites}
+                            loading={activeInvites.loading}
+                            error={activeInvites.error}
+                            revokingId={activeInvites.revokingId}
+                            onRefresh={() => void activeInvites.refresh()}
+                            onRevoke={activeInvites.revoke}
+                            onRevoked={inviteLinks.clearInviteIfRevoked}
+                          />
+                        ) : null}
+
+                        {isOwner && details.room.locked ? (
+                          <p className="fine-print" role="status">
+                            Direct invitations are paused while the room is locked. Pending invitations can be accepted
+                            after you unlock it.
+                          </p>
+                        ) : canInvite ? (
+                          <RoomTargetedInvitationPanel roomId={details.room.id} members={details.members} />
+                        ) : null}
+                      </>
+                    ),
+                  },
+                ]
+              : []),
+            {
+              label: 'Watchlist',
+              icon: Bookmark01Icon,
+              content: (
+                <WatchlistPanel
+                  key={`watchlist:${details.room.id}`}
+                  roomId={details.room.id}
+                  role={details.room.role}
+                  members={details.members}
+                />
+              ),
+            },
+            {
+              label: 'Activity',
+              icon: TimeQuarterIcon,
+              content: <RoomActivityPanel key={`activity:${details.room.id}`} roomId={details.room.id} />,
+            },
+            {
+              label: 'Settings',
+              icon: Settings01Icon,
+              content: (
+                <>
+                  <RoomMetadataPanel room={details.room} canEdit={isOwner} onUpdated={roomUpdates.updateMetadata} />
+                  <RoomAccessPanel room={details.room} onUpdated={roomUpdates.updateLock} />
+                  {isOwner ? <RoomCapacityPanel room={details.room} onUpdated={roomUpdates.updateCapacity} /> : null}
+                  {isOwner ? (
+                    <RoomPasswordPanel room={details.room} onUpdated={roomUpdates.updatePasswordProtection} />
+                  ) : null}
+                  {isOwner ? (
+                    <RoomOwnershipTransferPanel
+                      roomId={details.room.id}
+                      ownerId={details.room.ownerId}
+                      members={details.members}
+                      onTransferred={roomUpdates.ownershipTransferred}
+                    />
+                  ) : null}
+                </>
+              ),
+            },
+          ]}
+        />
+      </dialog>
+      {message ? (
+        <p className="form-message" role="status">
+          {message}
+        </p>
+      ) : null}
       <div className="room-actions">
-        <Link className="button-secondary" href="/rooms">All rooms</Link>
         {details.room.role === 'owner' ? (
           <span className="fine-print">Transfer ownership before leaving this room.</span>
         ) : (
-          <button className="room-leave-button" type="button" onClick={() => void leaveRoom()} disabled={busy}>Leave room</button>
+          <button className="room-leave-button" type="button" onClick={() => void leaveRoom()} disabled={busy}>
+            Leave room
+          </button>
         )}
       </div>
     </div>

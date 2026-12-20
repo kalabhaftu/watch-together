@@ -22,21 +22,29 @@ export function NotificationPreferencesPanel({
   return (
     <section className="notification-preferences" aria-labelledby="notification-preferences-title">
       <div>
-        <p className="eyebrow">Your choices</p>
         <h2 id="notification-preferences-title">Notification preferences</h2>
-        <p>Choose which activity appears in your notification feed.</p>
+        <p>Choose what appears in your feed.</p>
       </div>
-      {state === 'loading' ? <p className="notification-state" role="status">Loading preferences…</p> : null}
+      {state === 'loading' ? (
+        <p className="notification-state" role="status">
+          Loading preferences…
+        </p>
+      ) : null}
       {state === 'unavailable' ? (
         <div className="notification-state" role="status">
           <p>{error || 'Notification preferences are unavailable.'}</p>
-          <button className="text-action" type="button" onClick={onRetry}>Try again</button>
+          <button className="text-action" type="button" onClick={onRetry}>
+            Try again
+          </button>
         </div>
       ) : null}
       {state === 'ready' && preferences ? (
         <div className="notification-preference-list">
           <label>
-            <span><strong>Friend requests</strong><small>Show alerts when someone sends you a friend request.</small></span>
+            <span>
+              <strong>Friend requests</strong>
+              <small>When someone wants to add you</small>
+            </span>
             <input
               type="checkbox"
               checked={preferences.friendRequests}
@@ -45,7 +53,10 @@ export function NotificationPreferencesPanel({
             />
           </label>
           <label>
-            <span><strong>Direct messages</strong><small>Show alerts for new messages from your friends.</small></span>
+            <span>
+              <strong>Direct messages</strong>
+              <small>When a friend sends a message</small>
+            </span>
             <input
               type="checkbox"
               checked={preferences.directMessages}
@@ -54,7 +65,10 @@ export function NotificationPreferencesPanel({
             />
           </label>
           <label>
-            <span><strong>Room mentions</strong><small>Show alerts when someone mentions you in room chat.</small></span>
+            <span>
+              <strong>Room mentions</strong>
+              <small>When someone mentions you in chat</small>
+            </span>
             <input
               type="checkbox"
               checked={preferences.roomMentions}
@@ -63,7 +77,10 @@ export function NotificationPreferencesPanel({
             />
           </label>
           <label>
-            <span><strong>Room invitations</strong><small>Show alerts when a friend invites you to a room.</small></span>
+            <span>
+              <strong>Room invitations</strong>
+              <small>When a friend invites you to join</small>
+            </span>
             <input
               type="checkbox"
               checked={preferences.roomInvitations}
@@ -71,8 +88,16 @@ export function NotificationPreferencesPanel({
               disabled={saving !== null}
             />
           </label>
-          {saving ? <p className="notification-preference-saving" role="status">Saving preference…</p> : null}
-          {error ? <p className="notification-feedback is-error" role="alert">{error}</p> : null}
+          {saving ? (
+            <p className="notification-preference-saving" role="status">
+              Saving preference…
+            </p>
+          ) : null}
+          {error ? (
+            <p className="notification-feedback is-error" role="alert">
+              {error}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </section>

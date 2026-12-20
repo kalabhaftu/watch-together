@@ -1,8 +1,9 @@
 .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 6px;
+  min-width: 0;
 }
 
 .editForm {
@@ -20,11 +21,11 @@
   min-height: 60px;
   padding: 7px 8px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-background);
   color: var(--watch-color-text-primary);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   resize: vertical;
 }
 
@@ -35,6 +36,7 @@
 
 .editActions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }
@@ -42,7 +44,7 @@
 .edited,
 .deleted {
   color: var(--watch-color-text-muted) !important;
-  font-size: 8px !important;
+  font-size: 0.75rem !important;
 }
 
 .deleted {

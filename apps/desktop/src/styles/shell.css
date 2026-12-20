@@ -12,7 +12,7 @@
   background: var(--watch-color-background);
 }
 .brand { display: inline-flex; width: fit-content; align-items: center; gap: 11px; padding: 0 8px; border: 0; background: transparent; color: var(--watch-color-text-primary); cursor: pointer; text-align: left; font-size: 19px; font-weight: 650; letter-spacing: -0.045em; }
-.brand-mark { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-surface); font-size: 13px; font-weight: 700; letter-spacing: -0.06em; }
+.brand-mark { display: block; flex: none; }
 .nav-label { margin: 32px 8px 10px; color: var(--watch-color-text-muted); font-size: 10px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; }
 .navigation { display: grid; gap: 4px; }
 .nav-item { display: flex; min-height: 42px; align-items: center; gap: 11px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--watch-radius-medium); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; text-align: left; font-size: 13px; transition: background var(--watch-motion-fast) ease, color var(--watch-motion-fast) ease; }

@@ -7,12 +7,7 @@ export const metadata: Metadata = { title: 'Discover — Watch' };
 
 export default function DiscoverPage() {
   return (
-    <AuthFrame
-      eyebrow="Browse together"
-      title="Find a story."
-      description="Explore movie and TV metadata, then save catalog links for your next movie night. The catalog does not provide playable video."
-      footer={<DiscoveryCredits />}
-    >
+    <AuthFrame title="Discover" footer={<DiscoveryCredits />}>
       <DiscoveryExperience />
     </AuthFrame>
   );

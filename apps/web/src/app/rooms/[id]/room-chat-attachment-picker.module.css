@@ -1,42 +1,44 @@
 .picker {
-  display: grid;
-  gap: 6px;
+  position: relative;
+  grid-column: 1;
+  grid-row: 2;
 }
-
 .label {
-  color: var(--watch-color-text-primary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.input {
-  width: 100%;
-  max-width: 100%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   color: var(--watch-color-text-secondary);
-  font: inherit;
-  font-size: 12px;
+  cursor: pointer;
 }
-
-@media (any-pointer: coarse) {
-  .remove {
-    min-height: 44px;
-  }
+.picker:has(.input:disabled) .label {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
-
-.input:focus-visible,
+.picker:has(.input:focus-visible) .label,
 .remove:focus-visible {
   outline: 2px solid var(--watch-color-focus);
-  outline-offset: 2px;
 }
-
-.help {
-  margin: 0;
-  color: var(--watch-color-text-muted);
-  font-size: 11px;
-  line-height: 1.5;
+.input {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
-
+@media (hover: hover) {
+  .picker:has(.input:enabled) .label:hover {
+    background: var(--watch-color-hover);
+    color: var(--watch-color-text-primary);
+  }
+}
 .list {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  max-height: 144px;
+  overflow: auto;
+  min-width: 0;
   display: grid;
   gap: 6px;
   margin: 0;
@@ -52,7 +54,7 @@
   min-width: 0;
   padding: 7px 9px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-large);
   background: var(--watch-color-background);
 }
 
@@ -61,7 +63,7 @@
   min-width: 0;
   gap: 2px;
   color: var(--watch-color-text-secondary);
-  font-size: 11px;
+  font-size: var(--watch-font-small);
 }
 
 .file strong {
@@ -77,11 +79,11 @@
   min-width: 44px;
   min-height: 32px;
   border: 0;
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: transparent;
   color: var(--watch-color-text-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--watch-font-small);
   cursor: pointer;
 }
 
@@ -95,4 +97,12 @@
 .remove:disabled {
   cursor: not-allowed;
   opacity: var(--watch-state-disabled-opacity);
+}
+
+@media (any-pointer: coarse) {
+  .label,
+  .remove {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

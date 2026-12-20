@@ -5,6 +5,20 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { AuthRequestError, authRequest } from '../auth-client';
 
+const returnPages = new Set([
+  '/',
+  '/account',
+  '/discover',
+  '/friends',
+  '/join',
+  '/media-library',
+  '/messages',
+  '/notifications',
+  '/rooms',
+  '/watch-history',
+  '/watchlist',
+]);
+
 function safeNextPath(): string {
   const requested = new URLSearchParams(window.location.search).get('next');
   if (!requested) return '/account';
@@ -12,7 +26,7 @@ function safeNextPath(): string {
     const next = new URL(requested, window.location.origin);
     if (
       next.origin === window.location.origin &&
-      (next.pathname === '/rooms' || next.pathname.startsWith('/rooms/'))
+      (returnPages.has(next.pathname) || /^\/(?:rooms|media-library\/playback)\/[\w-]+$/.test(next.pathname))
     ) {
       return `${next.pathname}${next.search}`;
     }
@@ -22,7 +36,7 @@ function safeNextPath(): string {
   return '/account';
 }
 
-export function LoginForm() {
+export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
@@ -40,6 +54,10 @@ export function LoginForm() {
 
     try {
       await authRequest('login', 'POST', { email, password });
+      if (onSignedIn) {
+        onSignedIn();
+        return;
+      }
       router.replace(safeNextPath());
       router.refresh();
     } catch (error) {
@@ -75,11 +93,24 @@ export function LoginForm() {
         <div className="form-field">
           <div className="label-row">
             <label htmlFor="password">Password</label>
-            <Link className="text-button" href="/reset-password">Forgot password?</Link>
+            <Link className="text-button" href="/reset-password">
+              Forgot password?
+            </Link>
           </div>
-          <input id="password" name="password" type="password" autoComplete="current-password" maxLength={1024} required />
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            maxLength={1024}
+            required
+          />
         </div>
-        {message ? <p className="form-message form-message-error" id="login-message" role="alert">{message}</p> : null}
+        {message ? (
+          <p className="form-message form-message-error" id="login-message" role="alert">
+            {message}
+          </p>
+        ) : null}
         <button className="button-primary" type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
@@ -87,22 +118,35 @@ export function LoginForm() {
 
       <div className="auth-separator" />
       <p className="auth-secondary-copy">Didn’t receive a verification email?</p>
-      <button className="text-button" type="button" onClick={() => { setShowResend((value) => !value); setResendMessage(''); }}>
+      <button
+        className="text-button"
+        type="button"
+        onClick={() => {
+          setShowResend((value) => !value);
+          setResendMessage('');
+        }}
+      >
         {showResend ? 'Hide resend form' : 'Request another verification email'}
       </button>
       {showResend ? (
         <form className="resend-form" onSubmit={resend}>
           <label htmlFor="resendEmail">Email address</label>
           <input id="resendEmail" name="resendEmail" type="email" autoComplete="email" maxLength={320} required />
-          {resendMessage ? <p className="form-message" role="status">{resendMessage}</p> : null}
+          {resendMessage ? (
+            <p className="form-message" role="status">
+              {resendMessage}
+            </p>
+          ) : null}
           <button className="button-secondary" type="submit" disabled={resending}>
             {resending ? 'Sending…' : 'Send request'}
           </button>
         </form>
       ) : null}
-      <p className="fine-print auth-footnote">
-        Looking for a room? <Link href="/rooms">Sign in to create one</Link> or <Link href="/join">join with an invitation</Link>.
-      </p>
+      {!onSignedIn ? (
+        <p className="fine-print auth-footnote">
+          <Link href="/join">Join with an invitation</Link>
+        </p>
+      ) : null}
     </>
   );
 }

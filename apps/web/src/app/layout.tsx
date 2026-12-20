@@ -1,21 +1,19 @@
 import type { Metadata, Viewport } from 'next';
-import { CommandPalette } from './ui/command-palette/command-palette';
 import { ServiceWorkerRegistration } from './service-worker-registration';
 import { ToastProvider } from './ui/toast-provider';
-import { SiteLegalFooter } from './site-legal-footer';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Watch — Watch together',
-  description: 'A private watch party experience is taking shape.',
+  description: 'Watch videos with friends in private rooms with synced playback and chat.',
   applicationName: 'Watch',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
-      { url: '/pwa-icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
-    apple: '/icon-192.png',
+    apple: '/apple-touch-icon.png',
   },
   appleWebApp: {
     capable: true,
@@ -33,8 +31,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <ToastProvider>{children}</ToastProvider>
-        <SiteLegalFooter />
-        <CommandPalette />
         <ServiceWorkerRegistration />
       </body>
     </html>

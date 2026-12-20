@@ -8,10 +8,14 @@ export const metadata: Metadata = { title: 'Reset password — Watch' };
 export default function ResetPasswordPage() {
   return (
     <AuthFrame
-      eyebrow="Account recovery"
-      title="Reset your password."
+      compact
+      title="Reset password"
       description="Use a one-time email link to restore access to your account."
-      footer={<>Remembered it? <Link href="/login">Sign in</Link></>}
+      footer={
+        <>
+          Remembered it? <Link href="/login">Sign in</Link>
+        </>
+      }
     >
       <PasswordResetFlow />
     </AuthFrame>

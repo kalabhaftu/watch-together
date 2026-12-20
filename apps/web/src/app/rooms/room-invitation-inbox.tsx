@@ -51,7 +51,9 @@ export function RoomInvitationInbox() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   async function accept(id: string, password?: string) {
     const invitation = invitations.find((item) => item.id === id);
@@ -78,7 +80,9 @@ export function RoomInvitationInbox() {
       } else {
         setPasswordPromptId(null);
         setPasswordFeedback('');
-        setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not accept this room invitation.');
+        setError(
+          cause instanceof RoomInvitationRequestError ? cause.message : 'Could not accept this room invitation.',
+        );
       }
     } finally {
       setAction(null);
@@ -100,45 +104,78 @@ export function RoomInvitationInbox() {
     }
   }
 
+  if (state === 'ready' && !invitations.length && !notice && !error) return null;
+
   return (
-    <section className="room-invitation-inbox" aria-labelledby="room-invitation-inbox-title" aria-busy={state === 'loading' || action !== null}>
+    <section
+      className="room-invitation-inbox"
+      aria-labelledby="room-invitation-inbox-title"
+      aria-busy={state === 'loading' || action !== null}
+    >
       <div className="room-invitation-heading">
         <div>
-          <p className="eyebrow">Your invitations</p>
           <h2 id="room-invitation-inbox-title">Room invitations</h2>
-          <p>Invitations remain here even when room-invitation alerts are turned off.</p>
         </div>
-        <button className="text-button" type="button" onClick={() => void refresh()} disabled={state === 'loading' || action !== null}>
+        <button
+          className="text-button"
+          type="button"
+          onClick={() => void refresh()}
+          disabled={state === 'loading' || action !== null}
+        >
           {state === 'loading' ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
-      {state === 'loading' && invitations.length === 0 ? <p className="room-invitation-state" role="status">Loading pending invitations…</p> : null}
+      {state === 'loading' && invitations.length === 0 ? (
+        <p className="room-invitation-state" role="status">
+          Loading pending invitations…
+        </p>
+      ) : null}
       {state === 'signed-out' ? (
         <div className="room-invitation-state">
           <p>Sign in to view your room invitations.</p>
-          <Link className="button-secondary" href={`/login?next=${encodeURIComponent('/rooms')}`}>Sign in</Link>
+          <Link className="button-secondary" href={`/login?next=${encodeURIComponent('/rooms')}`}>
+            Sign in
+          </Link>
         </div>
       ) : null}
       {state === 'unavailable' ? (
         <div className="room-invitation-state" role="status">
           <p>{error || 'Room invitations are unavailable.'}</p>
-          <button className="text-button" type="button" onClick={() => void refresh()}>Try again</button>
+          <button className="text-button" type="button" onClick={() => void refresh()}>
+            Try again
+          </button>
         </div>
       ) : null}
-      {error && state === 'ready' ? <p className="room-invitation-message is-error" role="alert">{error}</p> : null}
-      <p className="room-invitation-message" role="status" aria-live="polite">{notice}</p>
-      {state === 'ready' && invitations.length === 0 ? <p className="room-invitation-empty">No pending room invitations.</p> : null}
+      {error && state === 'ready' ? (
+        <p className="room-invitation-message is-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <p className="room-invitation-message" role="status" aria-live="polite">
+        {notice}
+      </p>
+      {state === 'ready' && invitations.length === 0 ? (
+        <p className="room-invitation-empty">No pending room invitations.</p>
+      ) : null}
       {invitations.length > 0 ? (
         <ul className="room-invitation-list">
           {invitations.map((invitation) => (
             <li key={invitation.id}>
-              <span className="room-avatar" aria-hidden="true">{Array.from(invitation.roomName)[0]?.toUpperCase() ?? 'W'}</span>
+              <span className="room-avatar" aria-hidden="true">
+                {Array.from(invitation.roomName)[0]?.toUpperCase() ?? 'W'}
+              </span>
               <div className="room-invitation-copy">
                 <strong>{invitation.roomName}</strong>
-                <span>{invitation.inviter.displayName} (@{invitation.inviter.username}) invited you</span>
+                <span>
+                  {invitation.inviter.displayName} (@{invitation.inviter.username}) invited you
+                </span>
                 <small>Expires {formatInvitationDate(invitation.expiresAt)}</small>
                 {invitation.passwordProtected ? <small className="room-password-badge">Password required</small> : null}
-                {invitation.roomLocked ? <small className="room-invitation-locked" role="status">This room is locked. Accept after the owner unlocks it.</small> : null}
+                {invitation.roomLocked ? (
+                  <small className="room-invitation-locked" role="status">
+                    This room is locked. Accept after the owner unlocks it.
+                  </small>
+                ) : null}
                 {(invitation.passwordProtected || passwordPromptId === invitation.id) && !invitation.roomLocked ? (
                   <div className="room-invitation-password">
                     <RoomPasswordPrompt
@@ -152,11 +189,21 @@ export function RoomInvitationInbox() {
               </div>
               <span className="room-invitation-actions">
                 {!invitation.passwordProtected && passwordPromptId !== invitation.id ? (
-                  <button className="button-primary" type="button" onClick={() => void accept(invitation.id)} disabled={invitation.roomLocked || state === 'loading' || action !== null}>
+                  <button
+                    className="button-primary"
+                    type="button"
+                    onClick={() => void accept(invitation.id)}
+                    disabled={invitation.roomLocked || state === 'loading' || action !== null}
+                  >
                     {action === invitation.id ? 'Joining…' : 'Accept'}
                   </button>
                 ) : null}
-                <button className="text-button" type="button" onClick={() => void decline(invitation.id)} disabled={state === 'loading' || action !== null}>
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={() => void decline(invitation.id)}
+                  disabled={state === 'loading' || action !== null}
+                >
                   Decline
                 </button>
               </span>

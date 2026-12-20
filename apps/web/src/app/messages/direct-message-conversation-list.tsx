@@ -1,4 +1,6 @@
 'use client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Refresh01Icon, MessageAdd01Icon } from '@hugeicons/core-free-icons';
 
 import Link from 'next/link';
 import type { DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
@@ -22,7 +24,23 @@ export function DirectMessageConversationList({
     <aside className="direct-message-conversations" aria-label="Conversations">
       <div className="direct-message-heading">
         <h2>Conversations</h2>
-        <button className="text-action" type="button" onClick={onRefresh} disabled={busy}>Refresh</button>
+        <div className="dm-list-tools">
+          <button
+            className="dm-icon"
+            type="button"
+            title="Refresh conversations"
+            aria-label="Refresh conversations"
+            onClick={onRefresh}
+            disabled={busy}
+          >
+            <HugeiconsIcon icon={Refresh01Icon} size={18} aria-hidden />
+          </button>
+          {conversations.length > 0 && (
+            <Link className="dm-icon" aria-label="Message a friend" title="Message a friend" href="/friends">
+              <HugeiconsIcon icon={MessageAdd01Icon} size={20} aria-hidden />
+            </Link>
+          )}
+        </div>
       </div>
       {conversations.length ? (
         <ul className="direct-message-list">
@@ -35,13 +53,23 @@ export function DirectMessageConversationList({
                 onClick={() => onSelect(conversation.id)}
               >
                 {conversation.peer.isDeleted ? (
-                  <span className="friend-avatar" aria-hidden="true">D</span>
+                  <span className="friend-avatar" aria-hidden="true">
+                    D
+                  </span>
                 ) : (
-                  <ProfileAvatar userId={conversation.peer.id} initials={Array.from(conversation.peer.displayName.trim())[0]?.toUpperCase() ?? 'W'} className="friend-avatar" />
+                  <ProfileAvatar
+                    userId={conversation.peer.id}
+                    initials={Array.from(conversation.peer.displayName.trim())[0]?.toUpperCase() ?? 'W'}
+                    className="friend-avatar"
+                  />
                 )}
                 <span className="direct-message-conversation-copy">
                   <strong>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</strong>
-                  {conversation.peer.isDeleted ? <span>Read-only conversation</span> : <span>@{conversation.peer.username}</span>}
+                  {conversation.peer.isDeleted ? (
+                    <span>Read-only conversation</span>
+                  ) : (
+                    <span>@{conversation.peer.username}</span>
+                  )}
                   <span className="direct-message-preview">{directMessagePreview(conversation)}</span>
                 </span>
                 {conversation.unreadCount > 0 ? (
@@ -55,7 +83,9 @@ export function DirectMessageConversationList({
                   </>
                 ) : null}
                 {conversation.lastMessage ? (
-                  <time dateTime={conversation.lastMessage.createdAt}>{formatDirectMessageTime(conversation.lastMessage.createdAt)}</time>
+                  <time dateTime={conversation.lastMessage.createdAt}>
+                    {formatDirectMessageTime(conversation.lastMessage.createdAt)}
+                  </time>
                 ) : null}
               </button>
             </li>

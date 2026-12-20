@@ -27,7 +27,7 @@ export function DiscoveryRoomSave({ catalogUrl, title }: { catalogUrl: string; t
       const result = readRoomList(value);
       if (!result) throw new RoomRequestError('The room service returned an unexpected response.', 502);
       setRooms(result);
-      setRoomId((current) => result.some((room) => room.id === current) ? current : result[0]?.id ?? '');
+      setRoomId((current) => (result.some((room) => room.id === current) ? current : (result[0]?.id ?? '')));
       setState('ready');
     } catch (cause) {
       setState(cause instanceof RoomRequestError && cause.status === 401 ? 'signed-out' : 'unavailable');
@@ -42,7 +42,7 @@ export function DiscoveryRoomSave({ catalogUrl, title }: { catalogUrl: string; t
     setMessage('');
     try {
       await addRoomWatchlistItem(roomId, catalogUrl, catalogWatchlistTitle(title));
-      setMessage('Saved the TMDB catalog link to the shared room watchlist. It is metadata only and cannot be queued for playback.');
+      setMessage('Saved the TMDB link to the room watchlist.');
       setState('closed');
     } catch (cause) {
       setError(cause instanceof RoomRequestError ? cause.message : 'Could not save this catalog link. Try again.');
@@ -56,28 +56,63 @@ export function DiscoveryRoomSave({ catalogUrl, title }: { catalogUrl: string; t
     <div className="discovery-save-target">
       {state === 'closed' ? (
         <button className="button-secondary" type="button" onClick={() => void openChooser()}>
-          Save to shared room watchlist
+          Save to room watchlist
         </button>
       ) : null}
-      {state === 'loading' ? <p className="discovery-save-note" role="status">Loading your rooms…</p> : null}
+      {state === 'loading' ? (
+        <p className="discovery-save-note" role="status">
+          Loading your rooms…
+        </p>
+      ) : null}
       {state === 'ready' ? (
         rooms.length ? (
           <div className="discovery-room-save">
             <label htmlFor="discovery-room-select">Room</label>
-            <select id="discovery-room-select" value={roomId} onChange={(event) => setRoomId(event.currentTarget.value)} disabled={saving}>
-              {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+            <select
+              id="discovery-room-select"
+              value={roomId}
+              onChange={(event) => setRoomId(event.currentTarget.value)}
+              disabled={saving}
+            >
+              {rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.name}
+                </option>
+              ))}
             </select>
             <button className="button-primary" type="button" onClick={() => void save()} disabled={saving || !roomId}>
               {saving ? 'Saving…' : 'Save catalog link'}
             </button>
-            <button className="text-action" type="button" onClick={() => setState('closed')} disabled={saving}>Cancel</button>
+            <button className="text-action" type="button" onClick={() => setState('closed')} disabled={saving}>
+              Cancel
+            </button>
           </div>
-        ) : <p className="discovery-save-note">You do not belong to a room yet. <Link href="/rooms">Open Rooms</Link> to create or join one.</p>
+        ) : (
+          <p className="discovery-save-note">
+            You do not belong to a room yet. <Link href="/rooms">Open Rooms</Link> to create or join one.
+          </p>
+        )
       ) : null}
-      {state === 'signed-out' ? <p className="discovery-save-note">Sign in to save to a room. <Link href={`/login?next=${encodeURIComponent('/discover')}`}>Sign in</Link></p> : null}
-      {state === 'unavailable' ? <button className="text-action" type="button" onClick={() => void openChooser()}>Try loading rooms again</button> : null}
-      {error ? <p className="discovery-feedback is-error" role="alert">{error}</p> : null}
-      {message ? <p className="discovery-feedback" role="status" aria-live="polite">{message}</p> : null}
+      {state === 'signed-out' ? (
+        <p className="discovery-save-note">
+          Share this title with a room. <Link href={`/login?next=${encodeURIComponent('/discover')}`}>Sign in</Link>
+        </p>
+      ) : null}
+      {state === 'unavailable' ? (
+        <button className="text-action" type="button" onClick={() => void openChooser()}>
+          Try again
+        </button>
+      ) : null}
+      {error ? (
+        <p className="discovery-feedback is-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="discovery-feedback" role="status" aria-live="polite">
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -21,7 +21,6 @@
 
 .account-export-privacy-note {
   padding: 10px 12px;
-  border-left: 3px solid var(--watch-color-accent);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-elevated);
 }

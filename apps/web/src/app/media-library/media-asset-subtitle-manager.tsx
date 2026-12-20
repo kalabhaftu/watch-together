@@ -1,16 +1,8 @@
 'use client';
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import {
-  MAX_SHARED_SUBTITLE_BYTES,
-  type MediaAsset,
-  type SharedSubtitleTrack,
-} from './media-library-contract';
-import {
-  addMediaAssetSubtitle,
-  deleteMediaAssetSubtitle,
-  loadMediaAssetSubtitles,
-} from './media-library-client';
+import { MAX_SHARED_SUBTITLE_BYTES, type MediaAsset, type SharedSubtitleTrack } from './media-library-contract';
+import { addMediaAssetSubtitle, deleteMediaAssetSubtitle, loadMediaAssetSubtitles } from './media-library-client';
 import { MediaLibraryError } from './media-library-client';
 import { convertSubtitleToWebVtt, MAX_SUBTITLE_FILE_BYTES } from '../../../../../packages/contracts/subtitles';
 import { formatMediaBytes } from './media-library-format';
@@ -19,16 +11,20 @@ import styles from './media-library.module.css';
 type Props = { asset: MediaAsset; onLibraryChanged(): Promise<void> | void };
 
 function baseName(fileName: string): string {
-  return fileName.replace(/\.[^.]+$/u, '').trim().slice(0, 64);
+  return fileName
+    .replace(/\.[^.]+$/u, '')
+    .trim()
+    .slice(0, 64);
 }
 
 function errorMessage(cause: unknown): string {
   if (cause instanceof MediaLibraryError) {
-    if (cause.status === 409) return 'The subtitle could not be saved. Check the 512 KiB per-file and eight-track limits.';
-    if (cause.status === 413) return 'The subtitle request is too large. Saved WebVTT files are limited to 512 KiB.';
+    if (cause.status === 409)
+      return 'Could not save subtitles. Check the 512 KiB limit and the 8-track limit per video.';
+    if (cause.status === 413) return 'Choose a WebVTT file up to 512 KiB.';
     return cause.message;
   }
-  return cause instanceof Error ? cause.message : 'The saved subtitle action could not be completed.';
+  return cause instanceof Error ? cause.message : 'Could not update subtitles. Try again.';
 }
 
 export function MediaAssetSubtitleManager({ asset, onLibraryChanged }: Props) {
@@ -73,7 +69,7 @@ export function MediaAssetSubtitleManager({ asset, onLibraryChanged }: Props) {
     if (!selected) return;
     if (selected.size > MAX_SUBTITLE_FILE_BYTES) {
       setFile(null);
-      setError('Choose an SRT or VTT file that is 5 MiB or smaller. The normalized saved track must be 512 KiB or smaller.');
+      setError('Choose an SRT or VTT file up to 5 MiB. The converted track must fit within 512 KiB.');
       return;
     }
     setFile(selected);
@@ -89,13 +85,13 @@ export function MediaAssetSubtitleManager({ asset, onLibraryChanged }: Props) {
     try {
       const content = convertSubtitleToWebVtt(file.name, await file.text());
       if (new TextEncoder().encode(content).byteLength > MAX_SHARED_SUBTITLE_BYTES) {
-        throw new Error('The normalized WebVTT track is larger than 512 KiB.');
+        throw new Error('The converted track exceeds 512 KiB. Choose a smaller file.');
       }
       await addMediaAssetSubtitle(asset.id, { language, label: label.trim(), content });
       setFile(null);
       setLabel('');
       setLabelEdited(false);
-      setNotice('Subtitle saved to your private media library.');
+      setNotice('Subtitles saved.');
       await onLibraryChanged();
       await refresh();
     } catch (cause) {
@@ -124,21 +120,40 @@ export function MediaAssetSubtitleManager({ asset, onLibraryChanged }: Props) {
   return (
     <div className={styles.subtitleManager}>
       <button className={styles.textButton} type="button" aria-expanded={expanded} onClick={() => void toggle()}>
-        {expanded ? 'Hide saved subtitles' : `Manage subtitles${asset.subtitleBytes ? ` · ${formatMediaBytes(asset.subtitleBytes)}` : ''}`}
+        {expanded
+          ? 'Hide saved subtitles'
+          : `Manage subtitles${asset.subtitleBytes ? ` · ${formatMediaBytes(asset.subtitleBytes)}` : ''}`}
       </button>
 
       {expanded ? (
         <div className={styles.subtitleManagerContent}>
-          <p className={styles.subtitleHint}>Saved tracks are private to you. Each normalized WebVTT track can use up to 512 KiB; up to 8 tracks can be saved per video.</p>
-          {loading ? <p className={styles.status} role="status">Loading saved subtitles…</p> : null}
-          {!loading && items.length === 0 && loaded ? <p className={styles.status}>No saved subtitles for this video yet.</p> : null}
+          <p className={styles.subtitleHint}>
+            Sharing a video with a room also shares its subtitles. Save up to 8 tracks, one per language, up to 512 KiB
+            each after conversion.
+          </p>
+          {loading ? (
+            <p className={styles.status} role="status">
+              Loading saved subtitles…
+            </p>
+          ) : null}
+          {!loading && items.length === 0 && loaded ? <p className={styles.status}>No subtitles yet.</p> : null}
 
           {items.length > 0 ? (
             <ul className={styles.subtitleList}>
               {items.map((track) => (
                 <li key={track.id} className={styles.subtitleRow}>
-                  <span><strong>{track.label}</strong><small>{track.language} · {formatMediaBytes(track.sizeBytes)}</small></span>
-                  <button className={styles.textButton} type="button" disabled={busyId !== null || loading} onClick={() => void remove(track)}>
+                  <span>
+                    <strong>{track.label}</strong>
+                    <small>
+                      {track.language} · {formatMediaBytes(track.sizeBytes)}
+                    </small>
+                  </span>
+                  <button
+                    className={styles.textButton}
+                    type="button"
+                    disabled={busyId !== null || loading}
+                    onClick={() => void remove(track)}
+                  >
                     {busyId === track.id ? 'Removing…' : 'Remove'}
                   </button>
                 </li>
@@ -149,23 +164,59 @@ export function MediaAssetSubtitleManager({ asset, onLibraryChanged }: Props) {
           <form className={styles.subtitleForm} onSubmit={(event) => void handleSubmit(event)}>
             <label className={styles.subtitleFile}>
               {file ? file.name : 'Choose .srt or .vtt file'}
-              <input type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" onChange={handleFileChange} disabled={busyId !== null || loading} />
+              <input
+                type="file"
+                accept=".srt,.vtt,text/vtt,application/x-subrip"
+                onChange={handleFileChange}
+                disabled={busyId !== null || loading}
+              />
             </label>
             <label className={styles.subtitleField}>
               Language
-              <input value={language} onChange={(event) => setLanguage(event.currentTarget.value)} maxLength={35} required disabled={busyId !== null || loading} placeholder="en" />
+              <input
+                value={language}
+                onChange={(event) => setLanguage(event.currentTarget.value)}
+                maxLength={35}
+                required
+                disabled={busyId !== null || loading}
+                placeholder="en"
+              />
             </label>
             <label className={styles.subtitleField}>
               Track label
-              <input value={label} onChange={(event) => { setLabelEdited(true); setLabel(event.currentTarget.value); }} maxLength={64} required disabled={busyId !== null || loading} placeholder="English" />
+              <input
+                value={label}
+                onChange={(event) => {
+                  setLabelEdited(true);
+                  setLabel(event.currentTarget.value);
+                }}
+                maxLength={64}
+                required
+                disabled={busyId !== null || loading}
+                placeholder="English"
+              />
             </label>
-            <button className={styles.secondaryButton} type="submit" disabled={!file || busyId !== null || loading || items.length >= 8}>
+            <button
+              className={styles.secondaryButton}
+              type="submit"
+              disabled={!file || busyId !== null || loading || items.length >= 8}
+            >
               {busyId === 'upload' ? 'Saving…' : 'Save subtitle'}
             </button>
           </form>
-          {items.length >= 8 ? <p className={styles.subtitleHint}>This video already has the maximum of 8 saved subtitle tracks.</p> : null}
-          {error ? <p className={styles.error} role="alert">{error}</p> : null}
-          {notice ? <p className={styles.notice} role="status">{notice}</p> : null}
+          {items.length >= 8 ? (
+            <p className={styles.subtitleHint}>Remove a track before adding another. The limit is 8.</p>
+          ) : null}
+          {error ? (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+          {notice ? (
+            <p className={styles.notice} role="status">
+              {notice}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

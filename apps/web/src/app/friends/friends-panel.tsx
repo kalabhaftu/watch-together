@@ -1,7 +1,10 @@
 'use client';
 
+import { UserGroupIcon, UserAdd01Icon, SecurityCheckIcon } from '@hugeicons/core-free-icons';
+import { SectionSwitcher } from '../ui/section-switcher';
 import Link from 'next/link';
 import { BlockedAccountsSection } from '../blocks/blocked-accounts-section';
+import { confirmBlock } from '../blocks/confirm-block';
 import { useBlockedAccounts } from '../blocks/use-blocked-accounts';
 import { useToast } from '../ui/toast-provider';
 import { FriendSearchForm } from './friend-search-form';
@@ -10,7 +13,7 @@ import { FriendsDirectory } from './friends-directory';
 import styles from './friends-panel.module.css';
 import { useFriendsBook } from './use-friends-book';
 
-export function FriendsPanel() {
+export function FriendsPanel({ showRequests = false }: { showRequests?: boolean }) {
   const friends = useFriendsBook();
   const showToast = useToast();
   const {
@@ -24,6 +27,7 @@ export function FriendsPanel() {
   } = useBlockedAccounts({ enabled: friends.state === 'ready', onSignedOut: friends.markSignedOut });
 
   async function blockUser(userId: string, targetUsername: string) {
+    if (!confirmBlock(targetUsername)) return;
     await friends.runExclusive(`block:${userId}`, async () => {
       const result = await blockAccount(userId);
       if (!result.ok) {
@@ -47,19 +51,32 @@ export function FriendsPanel() {
         friends.setMessage(result.message);
         return;
       }
-      showToast({ kind: 'success', title: `Unblocked @${targetUsername}`, description: 'This does not send a friend request.' });
+      showToast({
+        kind: 'success',
+        title: `Unblocked @${targetUsername}`,
+        description: 'This does not send a friend request.',
+      });
     });
   }
 
   if (friends.state === 'loading') {
-    return <p className="auth-status" role="status" aria-live="polite">Loading your friends…</p>;
+    return (
+      <p className="auth-status" role="status" aria-live="polite">
+        Loading your friends…
+      </p>
+    );
   }
   if (friends.state === 'signed-out') {
     return (
       <div className="auth-result">
-        <h2>Sign in to see your friends</h2>
-        <p>Your friend list and requests are private to your account.</p>
-        <Link className="button-primary auth-action-link" href={`/login?next=${encodeURIComponent('/friends')}`}>Sign in</Link>
+        <h2>Find friends</h2>
+        <p>Sign in to see your friends and requests.</p>
+        <Link
+          className="button-primary auth-action-link"
+          href={`/login?next=${encodeURIComponent(showRequests ? '/friends?section=requests' : '/friends')}`}
+        >
+          Sign in
+        </Link>
       </div>
     );
   }
@@ -68,7 +85,9 @@ export function FriendsPanel() {
       <div className="auth-result" role="status">
         <h2>Friends are unavailable</h2>
         <p>{friends.error}</p>
-        <button className="button-secondary" type="button" onClick={() => void friends.loadFriends()}>Try again</button>
+        <button className="button-secondary" type="button" onClick={() => void friends.loadFriends()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -84,32 +103,76 @@ export function FriendsPanel() {
         onAdd={friends.sendRequest}
         onUnauthorized={friends.markSignedOut}
       />
-      <FriendsDirectory
-        friends={book.friends}
-        busy={busy}
-        onRefresh={() => { void friends.loadFriends(false); }}
-        onRemove={(friend) => { void friends.removeFriend(friend); }}
-        onBlock={(friend) => { void blockUser(friend.id, friend.username); }}
+      <SectionSwitcher
+        key={showRequests ? 'requests' : 'friends'}
+        initialSection={showRequests ? 'requests' : undefined}
+        label="People"
+        sections={[
+          {
+            label: 'Friends',
+            icon: UserGroupIcon,
+            content: (
+              <FriendsDirectory
+                friends={book.friends}
+                busy={busy}
+                onRefresh={() => {
+                  void friends.loadFriends(false);
+                }}
+                onRemove={(friend) => {
+                  void friends.removeFriend(friend);
+                }}
+                onBlock={(friend) => {
+                  void blockUser(friend.id, friend.username);
+                }}
+              />
+            ),
+          },
+          {
+            id: 'requests',
+            label: 'Requests (' + book.incomingRequests.length + ')',
+            icon: UserAdd01Icon,
+            content: (
+              <FriendRequestsSection
+                incomingRequests={book.incomingRequests}
+                outgoingRequests={book.outgoingRequests}
+                busy={busy}
+                onAccept={(request) => {
+                  void friends.acceptRequest(request);
+                }}
+                onDecline={(request) => {
+                  void friends.declineRequest(request);
+                }}
+                onCancel={(request) => {
+                  void friends.cancelRequest(request);
+                }}
+                onBlock={(request) => {
+                  void blockUser(request.user.id, request.user.username);
+                }}
+              />
+            ),
+          },
+          {
+            label: 'Blocked',
+            icon: SecurityCheckIcon,
+            content: (
+              <BlockedAccountsSection
+                users={blockedUsers}
+                loaded={blocksLoaded}
+                error={blocksError}
+                busy={busy}
+                unblockingUserId={unblockingUserId}
+                onRefresh={() => void loadBlockedUsers()}
+                onUnblock={(userId, targetUsername) => {
+                  void unblockUser(userId, targetUsername);
+                }}
+              />
+            ),
+          },
+        ]}
       />
-      <FriendRequestsSection
-        incomingRequests={book.incomingRequests}
-        outgoingRequests={book.outgoingRequests}
-        busy={busy}
-        onAccept={(request) => { void friends.acceptRequest(request); }}
-        onDecline={(request) => { void friends.declineRequest(request); }}
-        onCancel={(request) => { void friends.cancelRequest(request); }}
-        onBlock={(request) => { void blockUser(request.user.id, request.user.username); }}
-      />
-      <BlockedAccountsSection
-        users={blockedUsers}
-        loaded={blocksLoaded}
-        error={blocksError}
-        busy={busy}
-        unblockingUserId={unblockingUserId}
-        onRefresh={() => void loadBlockedUsers()}
-        onUnblock={(userId, targetUsername) => { void unblockUser(userId, targetUsername); }}
-      />
-      <p className={styles.feedback} role="status" aria-live="polite">{friends.message || friends.error}</p>
+      <p className={styles.feedback} role="status" aria-live="polite">
+        {friends.message || friends.error}
+      </p>
     </div>
   );
 }

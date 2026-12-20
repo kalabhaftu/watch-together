@@ -32,22 +32,23 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
         </div>
       </header>
       <p className="account-deletion-description">
-        Your private media files, watch history, personal watchlist, notifications, and sign-in sessions will be removed. Your profile will be anonymized.
-        You will leave every room and lose access to this account.
+        Your private media files, watch history, personal watchlist, notifications, and sign-in sessions will be
+        removed. Your profile will be anonymized. You will leave every room and lose access to this account.
       </p>
       <div className="account-deletion-history-note">
-        <strong>Shared history stays.</strong> Your authored direct and room messages remain visible under “Deleted account.”
+        <strong>Shared history stays.</strong> Your direct and room messages stay visible under “Deleted account.”
         Shared room activity, pins, queues, watchlists, friendships, and blocks remain. Private account data is removed.
       </div>
       <div className="account-deletion-room-guidance">
         <p className="account-deletion-room-note">
-          Transfer ownership of every room you own before continuing. Choose a current member as the new owner; if a room has no other members, invite someone first. The request will be blocked until every room has another owner.
+          Before deleting your account, transfer each room you own to another member. If you’re the only member, invite
+          someone first.
         </p>
-        <Link className="button-secondary" href="/rooms">Manage rooms and transfer ownership</Link>
+        <Link className="button-secondary" href="/rooms">
+          Manage rooms and transfer ownership
+        </Link>
       </div>
-      <p className="account-deletion-room-note">
-        Unsent offline message drafts on other devices cannot be erased remotely and will not send after deletion.
-      </p>
+      <p className="account-deletion-room-note">Unsent drafts stay on other devices. They won’t send after deletion.</p>
       <form className="account-deletion-form" onSubmit={submit}>
         <div className="form-field">
           <label htmlFor="delete-account-password">Current password</label>
@@ -75,9 +76,15 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
             aria-describedby="delete-account-confirmation-hint"
             required
           />
-          <span className="field-hint" id="delete-account-confirmation-hint">Use the exact uppercase word shown.</span>
+          <span className="field-hint" id="delete-account-confirmation-hint">
+            Use capital letters.
+          </span>
         </div>
-        {deletion.error ? <p className="form-message form-message-error" role="alert">{deletion.error}</p> : null}
+        {deletion.error ? (
+          <p className="form-message form-message-error" role="alert">
+            {deletion.error}
+          </p>
+        ) : null}
         <button
           className="account-deletion-button"
           type="submit"

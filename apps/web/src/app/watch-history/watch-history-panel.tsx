@@ -41,7 +41,9 @@ export function WatchHistoryPanel() {
   useEffect(() => {
     setAppOrigin(window.location.origin);
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const refresh = useCallback(async (initial = false) => {
@@ -60,7 +62,7 @@ export function WatchHistoryPanel() {
         setItems([]);
         setState('signed-out');
       } else {
-        setState((current) => current === 'ready' ? current : 'unavailable');
+        setState((current) => (current === 'ready' ? current : 'unavailable'));
         setError(errorText(cause, 'Could not load your watch history. Try again.'));
       }
     } finally {
@@ -68,7 +70,9 @@ export function WatchHistoryPanel() {
     }
   }, []);
 
-  useEffect(() => { void refresh(true); }, [refresh]);
+  useEffect(() => {
+    void refresh(true);
+  }, [refresh]);
 
   async function remove(item: WatchHistoryItem) {
     if (action) return;
@@ -124,16 +128,27 @@ export function WatchHistoryPanel() {
     <section className="watch-history-panel" aria-labelledby="watch-history-title">
       <div className="watch-history-header">
         <div>
-          <p className="eyebrow">Private to your account</p>
-          <h2 id="watch-history-title">Watch history <span>{items.length}</span></h2>
+          <h2 id="watch-history-title">
+            Watch history <span>{items.length}</span>
+          </h2>
         </div>
         {state === 'ready' ? (
           <div className="watch-history-header-actions">
-            <button className="text-action" type="button" onClick={() => void refresh()} disabled={refreshing || action !== null}>
+            <button
+              className="text-action"
+              type="button"
+              onClick={() => void refresh()}
+              disabled={refreshing || action !== null}
+            >
               {refreshing ? 'Refreshing…' : 'Refresh'}
             </button>
             {items.length > 0 ? (
-              <button className="text-action watch-history-clear" type="button" onClick={() => void clearAll()} disabled={action !== null}>
+              <button
+                className="text-action watch-history-clear"
+                type="button"
+                onClick={() => void clearAll()}
+                disabled={action !== null}
+              >
                 {action === 'clear' ? 'Clearing…' : 'Clear all'}
               </button>
             ) : null}
@@ -142,20 +157,29 @@ export function WatchHistoryPanel() {
       </div>
 
       <aside className="watch-history-privacy">
-        This history is private to your account. Source links and progress are saved only after you load media on this device. The server does not fetch or relay sources; private library videos reopen in Watch.
+        Links and progress are saved when you load a video here. External videos load directly from the source. Library
+        videos reopen in Watch.
       </aside>
 
-      {state === 'loading' ? <p className="watch-history-empty" role="status">Loading your watch history…</p> : null}
+      {state === 'loading' ? (
+        <p className="watch-history-empty" role="status">
+          Loading your watch history…
+        </p>
+      ) : null}
       {state === 'signed-out' ? (
         <div className="watch-history-empty" role="status">
-          <p>Sign in to view your private watch history.</p>
-          <Link className="button-primary" href={`/login?next=${encodeURIComponent('/watch-history')}`}>Sign in</Link>
+          <p>Sign in to see your watch history.</p>
+          <Link className="button-primary" href={`/login?next=${encodeURIComponent('/watch-history')}`}>
+            Sign in
+          </Link>
         </div>
       ) : null}
       {state === 'unavailable' ? (
         <div className="watch-history-empty" role="status">
           <p>{error || 'Your watch history is unavailable right now.'}</p>
-          <button className="text-action" type="button" onClick={() => void refresh(true)} disabled={refreshing}>Try again</button>
+          <button className="text-action" type="button" onClick={() => void refresh(true)} disabled={refreshing}>
+            Try again
+          </button>
         </div>
       ) : null}
 
@@ -163,28 +187,33 @@ export function WatchHistoryPanel() {
         items.length > 0 ? (
           <ul className="watch-history-list">
             {items.map((item) => {
-              const assetId = appOrigin
-                ? mediaLibraryPlaybackAssetIdFromHistoryUrl(item.sourceUrl, appOrigin)
-                : null;
+              const assetId = appOrigin ? mediaLibraryPlaybackAssetIdFromHistoryUrl(item.sourceUrl, appOrigin) : null;
               const isComplete = item.durationMs > 0 && item.positionMs >= item.durationMs;
               const resumePositionMs = assetId && item.positionMs > 0 && !isComplete ? item.positionMs : null;
-              const playLabel = resumePositionMs !== null
-                ? `Resume at ${formatWatchHistoryTime(resumePositionMs)}`
-                : isComplete ? 'Play again' : 'Play video';
+              const playLabel =
+                resumePositionMs !== null
+                  ? `Resume at ${formatWatchHistoryTime(resumePositionMs)}`
+                  : isComplete
+                    ? 'Play again'
+                    : 'Play video';
               return (
                 <li key={item.id}>
                   <div className="watch-history-copy">
                     <strong>{item.title}</strong>
                     <span>{assetId ? 'Private media library' : formatWatchHistorySourceHost(item.sourceUrl)}</span>
-                    <span className="watch-history-meta">{formatWatchHistoryProgress(item)} · Watched {formatWatchHistoryDate(item.lastWatchedAt)}</span>
+                    <span className="watch-history-meta">
+                      {formatWatchHistoryProgress(item)} · Watched {formatWatchHistoryDate(item.lastWatchedAt)}
+                    </span>
                   </div>
                   <div className="watch-history-actions">
                     {assetId ? (
                       <Link
                         className="button-secondary"
-                        href={resumePositionMs !== null
-                          ? mediaLibraryPlaybackResumePath(assetId, resumePositionMs)
-                          : mediaLibraryPlaybackPath(assetId)}
+                        href={
+                          resumePositionMs !== null
+                            ? mediaLibraryPlaybackResumePath(assetId, resumePositionMs)
+                            : mediaLibraryPlaybackPath(assetId)
+                        }
                         aria-label={`${playLabel} ${item.title} from your private media library`}
                       >
                         {playLabel}
@@ -214,11 +243,21 @@ export function WatchHistoryPanel() {
               );
             })}
           </ul>
-        ) : <p className="watch-history-empty">Your watch history is empty. It will appear here after you load media on this device.</p>
+        ) : (
+          <p className="watch-history-empty">Videos you open on this device will appear here.</p>
+        )
       ) : null}
 
-      {error && state === 'ready' ? <p className="watch-history-message is-error" role="alert">{error}</p> : null}
-      {notice ? <p className="watch-history-message" role="status" aria-live="polite">{notice}</p> : null}
+      {error && state === 'ready' ? (
+        <p className="watch-history-message is-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="watch-history-message" role="status" aria-live="polite">
+          {notice}
+        </p>
+      ) : null}
     </section>
   );
 }

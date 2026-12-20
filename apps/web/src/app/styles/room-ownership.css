@@ -1,13 +1,13 @@
 .room-ownership-transfer { display: grid; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--watch-color-border); }
 .room-ownership-transfer h3, .room-ownership-confirmation h4 { margin: 0; color: var(--watch-color-text-primary); font-size: 13px; font-weight: 560; }
-.room-ownership-transfer > div:first-child > p, .room-ownership-confirmation > p { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.55; }
+.room-ownership-transfer > div:first-child > p, .room-ownership-confirmation > p { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.55; }
 .room-ownership-form { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
-.room-ownership-form label { color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 550; }
-.room-ownership-form select { min-width: 190px; min-height: 36px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); padding: 0 9px; color: var(--watch-color-text-primary); background: var(--watch-color-background); font: inherit; font-size: 10px; }
+.room-ownership-form label { color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 550; }
+.room-ownership-form select { min-width: 190px; min-height: 36px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); padding: 0 9px; color: var(--watch-color-text-primary); background: var(--watch-color-background); font: inherit; font-size: 12px; }
 .room-ownership-form select:focus { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
-.room-ownership-confirmation { display: grid; gap: 9px; padding: 13px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); }
+.room-ownership-confirmation { display: grid; gap: 9px; padding: 13px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-elevated); }
 .room-ownership-actions { display: flex; flex-wrap: wrap; gap: 9px; }
-.room-ownership-empty, .room-ownership-message { margin: 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.room-ownership-empty, .room-ownership-message { margin: 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.5; }
 .room-ownership-message.is-error { color: var(--watch-color-error); }
 
 @media (max-width: 520px) {

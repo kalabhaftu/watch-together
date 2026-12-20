@@ -26,7 +26,11 @@ export function DirectMessagePendingList({
   return (
     <section className="chat-pending direct-message-pending" aria-label="Pending direct messages">
       <h4>Pending messages ({items.length})</h4>
-      <p className="field-hint">{readOnly ? 'These messages remain stored in this browser and will not be sent to a deleted account.' : 'Stored only in this browser until the server confirms delivery.'}</p>
+      <p className="field-hint">
+        {readOnly
+          ? 'These drafts stay in this browser. They can’t be sent to a deleted account.'
+          : 'Saved in this browser until delivery is confirmed.'}
+      </p>
       {storageMessage ? <p role="status">{storageMessage}</p> : null}
       {items.length ? (
         <ol className="chat-pending-list">
@@ -35,27 +39,33 @@ export function DirectMessagePendingList({
               {item.replyToMessageId ? <p className="field-hint">Reply queued</p> : null}
               {item.content ? <p>{item.content}</p> : null}
               {item.attachments.length > 0 ? (
-                <p className="field-hint">Files: {item.attachments.map((attachment) => attachment.fileName).join(', ')}</p>
+                <p className="field-hint">
+                  Files: {item.attachments.map((attachment) => attachment.fileName).join(', ')}
+                </p>
               ) : null}
               <div className="chat-pending-status" role="status">
                 {readOnly
                   ? 'Not sent · this conversation is read-only'
                   : sendingIds.has(item.clientMessageId)
-                  ? 'Sending…'
-                  : item.state === 'failed'
-                    ? `Needs attention${item.lastError ? ` · ${item.lastError}` : ''}`
-                    : item.lastError
-                      ? `Will retry automatically · ${item.lastError}`
-                      : item.nextAttemptAt > Date.now()
-                        ? retryLabel(item.nextAttemptAt)
-                        : 'Waiting to send'}
+                    ? 'Sending…'
+                    : item.state === 'failed'
+                      ? `Needs attention${item.lastError ? ` · ${item.lastError}` : ''}`
+                      : item.lastError
+                        ? `Will retry automatically · ${item.lastError}`
+                        : item.nextAttemptAt > Date.now()
+                          ? retryLabel(item.nextAttemptAt)
+                          : 'Waiting to send'}
               </div>
               <div className="chat-pending-actions">
                 {!readOnly && item.state === 'failed' && !sendingIds.has(item.clientMessageId) ? (
-                  <button className="text-button" type="button" onClick={() => void onRetry(item.clientMessageId)}>Retry</button>
+                  <button className="text-button" type="button" onClick={() => void onRetry(item.clientMessageId)}>
+                    Retry
+                  </button>
                 ) : null}
                 {!sendingIds.has(item.clientMessageId) ? (
-                  <button className="text-button" type="button" onClick={() => void onRemove(item.clientMessageId)}>Remove</button>
+                  <button className="text-button" type="button" onClick={() => void onRemove(item.clientMessageId)}>
+                    Remove
+                  </button>
                 ) : null}
               </div>
             </li>

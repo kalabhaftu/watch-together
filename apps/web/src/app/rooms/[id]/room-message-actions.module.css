@@ -16,12 +16,12 @@
 
 .actionButton {
   border: 0;
-  border-radius: 0.4rem;
+  border-radius: var(--watch-radius-medium);
   background: transparent;
   color: var(--watch-color-text-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--watch-font-small);
   padding: 0.2rem 0.35rem;
 }
 
@@ -47,7 +47,7 @@
   min-height: 4.5rem;
   resize: vertical;
   border: 1px solid var(--watch-color-border);
-  border-radius: 0.65rem;
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-elevated);
   color: var(--watch-color-text-primary);
   font: inherit;
@@ -70,12 +70,12 @@
 
 .deleteConfirm {
   border: 1px solid color-mix(in srgb, var(--watch-color-error) 65%, transparent);
-  border-radius: 0.5rem;
+  border-radius: var(--watch-radius-medium);
   background: color-mix(in srgb, var(--watch-color-error) 14%, transparent);
   color: var(--watch-color-error);
   cursor: pointer;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--watch-font-small);
   padding: 0.4rem 0.6rem;
 }
 
@@ -86,6 +86,6 @@
 
 .error {
   color: var(--watch-color-error);
-  font-size: 0.8rem;
+  font-size: var(--watch-font-small);
   margin: 0;
 }

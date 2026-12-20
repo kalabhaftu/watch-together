@@ -1,8 +1,16 @@
 'use client';
 
+import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { DiscoveryRequestError, loadDiscoveryDetails, loadTrendingDiscovery, searchDiscovery } from './discovery-client';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  DiscoveryRequestError,
+  loadDiscoveryDetails,
+  loadTrendingDiscovery,
+  searchDiscovery,
+} from './discovery-client';
 import type { DiscoveryDetail, DiscoveryFilter, DiscoveryItem } from '../../../../../packages/contracts/discovery';
 import { DiscoveryDetailView } from './discovery-detail-view';
 import { DiscoveryResultCard } from './discovery-result-card';
@@ -23,6 +31,7 @@ export function DiscoveryExperience() {
   const [totalPages, setTotalPages] = useState(0);
   const [listError, setListError] = useState('');
   const [listNeedsSignIn, setListNeedsSignIn] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<DiscoveryItem | null>(null);
   const [detail, setDetail] = useState<DiscoveryDetail | null>(null);
   const [detailState, setDetailState] = useState<DetailState>('loading');
@@ -44,11 +53,15 @@ export function DiscoveryExperience() {
       })
       .catch((cause: unknown) => {
         if (!current) return;
-        setListError(cause instanceof DiscoveryRequestError ? cause.message : 'Discovery could not be loaded. Try again.');
+        setListError(
+          cause instanceof DiscoveryRequestError ? cause.message : 'Discovery could not be loaded. Try again.',
+        );
         setListNeedsSignIn(cause instanceof DiscoveryRequestError && cause.status === 401);
         setListState('error');
       });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [filter, mode, page, query, reloadVersion, window]);
 
   useEffect(() => {
@@ -69,10 +82,14 @@ export function DiscoveryExperience() {
       })
       .catch((cause: unknown) => {
         if (!current) return;
-        setDetailError(cause instanceof DiscoveryRequestError ? cause.message : 'These details could not be loaded. Try again.');
+        setDetailError(
+          cause instanceof DiscoveryRequestError ? cause.message : 'These details could not be loaded. Try again.',
+        );
         setDetailState('error');
       });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [selected]);
 
   const retryList = useCallback(() => setReloadVersion((current) => current + 1), []);
@@ -105,60 +122,104 @@ export function DiscoveryExperience() {
   return (
     <div className="discovery-experience">
       <section className="discovery-search-panel" aria-labelledby="discovery-search-title">
-        <div>
-          <p className="eyebrow">Optional movie and TV discovery</p>
-          <h2 id="discovery-search-title">Explore stories</h2>
-          <p>Search the catalog and inspect metadata before adding a catalog link to a watchlist.</p>
-        </div>
+        <h2 className="visually-hidden" id="discovery-search-title">
+          Search movies and TV
+        </h2>
         <form className="discovery-search-form" onSubmit={submitSearch}>
-          <label className="visually-hidden" htmlFor="discovery-query">Search movies and TV shows</label>
+          <label className="visually-hidden" htmlFor="discovery-query">
+            Search movies and TV shows
+          </label>
           <input
             id="discovery-query"
             type="search"
             value={draft}
             onChange={(event) => setDraft(Array.from(event.currentTarget.value).slice(0, 120).join(''))}
             maxLength={240}
-            placeholder="Search titles…"
+            placeholder="Search movies and TV…"
             autoComplete="off"
           />
-          <label className="visually-hidden" htmlFor="discovery-media-type">Media type</label>
-          <select id="discovery-media-type" value={filter} onChange={(event) => { setFilter(event.currentTarget.value as DiscoveryFilter); setPage(1); }}>
+          <label className="visually-hidden" htmlFor="discovery-media-type">
+            Media type
+          </label>
+          <select
+            id="discovery-media-type"
+            value={filter}
+            onChange={(event) => {
+              setFilter(event.currentTarget.value as DiscoveryFilter);
+              setPage(1);
+            }}
+          >
             <option value="all">Movies &amp; TV</option>
             <option value="movie">Movies</option>
             <option value="tv">TV shows</option>
           </select>
-          <button className="button-primary" type="submit">Search</button>
+          <button className="button-primary" type="submit">
+            <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />
+            Search
+          </button>
         </form>
         <div className="discovery-trending-controls" aria-label="Trending period">
-          <span>Browse trending</span>
-          <button className={mode === 'trending' && window === 'week' ? 'is-active' : ''} type="button" onClick={() => openTrending('week')} aria-pressed={mode === 'trending' && window === 'week'}>This week</button>
-          <button className={mode === 'trending' && window === 'day' ? 'is-active' : ''} type="button" onClick={() => openTrending('day')} aria-pressed={mode === 'trending' && window === 'day'}>Today</button>
+          <span>Trending</span>
+          <button
+            className={mode === 'trending' && window === 'week' ? 'is-active' : ''}
+            type="button"
+            onClick={() => openTrending('week')}
+            aria-pressed={mode === 'trending' && window === 'week'}
+          >
+            This week
+          </button>
+          <button
+            className={mode === 'trending' && window === 'day' ? 'is-active' : ''}
+            type="button"
+            onClick={() => openTrending('day')}
+            aria-pressed={mode === 'trending' && window === 'day'}
+          >
+            Today
+          </button>
         </div>
       </section>
 
-      <section className="discovery-results-section" aria-labelledby="discovery-results-title" aria-busy={listState === 'loading'}>
+      <section
+        className="discovery-results-section"
+        aria-labelledby="discovery-results-title"
+        aria-busy={listState === 'loading'}
+      >
         <div className="discovery-section-heading">
-          <div><p className="eyebrow">Catalog</p><h2 id="discovery-results-title">{heading}</h2></div>
-          {listState === 'ready' && totalPages > 0 ? <span className="discovery-page-label">Page {page} of {totalPages}</span> : null}
+          <div>
+            <h2 id="discovery-results-title">{heading}</h2>
+          </div>
+          {listState === 'ready' && totalPages > 0 ? (
+            <span className="discovery-page-label">
+              Page {page} of {totalPages}
+            </span>
+          ) : null}
         </div>
 
-        {listState === 'loading' ? <p className="discovery-state" role="status">Loading catalog details…</p> : null}
+        {listState === 'loading' ? (
+          <p className="discovery-state" role="status">
+            Loading titles…
+          </p>
+        ) : null}
         {listState === 'disabled' ? (
           <div className="discovery-state discovery-state-panel" role="status">
             <h3>Discovery is unavailable</h3>
-            <p>The metadata provider is not configured or is temporarily unavailable. Rooms, watchlists, and playback continue to work.</p>
+            <p>TMDB is unavailable. You can still use rooms and watchlists.</p>
           </div>
         ) : null}
         {listState === 'error' ? (
           <div className="discovery-state discovery-state-panel" role="alert">
             <p>{listError || 'Discovery could not be loaded.'}</p>
-            {listNeedsSignIn
-              ? <Link href={`/login?next=${encodeURIComponent('/discover')}`}>Sign in</Link>
-              : null}
-            <button className="text-action" type="button" onClick={retryList}>Try again</button>
+            {listNeedsSignIn ? <Link href={`/login?next=${encodeURIComponent('/discover')}`}>Sign in</Link> : null}
+            <button className="text-action" type="button" onClick={retryList}>
+              Try again
+            </button>
           </div>
         ) : null}
-        {listState === 'ready' && items.length === 0 ? <p className="discovery-state">{mode === 'search' ? 'No matching titles were found.' : 'No trending titles are available right now.'}</p> : null}
+        {listState === 'ready' && items.length === 0 ? (
+          <p className="discovery-state">
+            {mode === 'search' ? 'No matches. Try another title.' : 'No trending titles for this period.'}
+          </p>
+        ) : null}
         {listState === 'ready' && items.length > 0 ? (
           <div className="discovery-layout">
             <div className="discovery-card-grid">
@@ -167,29 +228,70 @@ export function DiscoveryExperience() {
                   key={`${item.mediaType}:${item.id}`}
                   item={item}
                   selected={selected?.mediaType === item.mediaType && selected.id === item.id}
-                  onSelect={() => setSelected(item)}
+                  onSelect={() => {
+                    setSelected(item);
+                    dialog.current?.showModal();
+                  }}
                 />
               ))}
             </div>
-            <div className="discovery-detail-column" aria-live="polite">
-              {!selected ? <div className="discovery-detail-placeholder"><span aria-hidden="true">◌</span><p>Select a title to see its details, cast, and trailer.</p></div> : null}
-              {selected && detailState === 'loading' ? <p className="discovery-state" role="status">Loading {selected.title}…</p> : null}
-              {selected && detailState === 'disabled' ? <p className="discovery-state" role="status">The provider did not return details for this title.</p> : null}
+            <dialog
+              className="catalog-dialog"
+              ref={dialog}
+              aria-label={selected?.title ?? 'Title details'}
+              onClose={() => setSelected(null)}
+            >
+              <button
+                type="button"
+                className="catalog-close"
+                aria-label="Close details"
+                onClick={() => dialog.current?.close()}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={20} aria-hidden />
+              </button>
+              {selected && detailState === 'loading' ? (
+                <p className="discovery-state" role="status">
+                  Loading {selected.title}…
+                </p>
+              ) : null}
+              {selected && detailState === 'disabled' ? (
+                <p className="discovery-state" role="status">
+                  No details available for this title.
+                </p>
+              ) : null}
               {selected && detailState === 'error' ? (
                 <div className="discovery-state discovery-state-panel" role="alert">
                   <p>{detailError || 'These details could not be loaded.'}</p>
-                  <button className="text-action" type="button" onClick={() => setSelected({ ...selected })}>Try again</button>
+                  <button className="text-action" type="button" onClick={() => setSelected({ ...selected })}>
+                    Try again
+                  </button>
                 </div>
               ) : null}
               {selected && detailState === 'ready' && detail ? <DiscoveryDetailView media={detail} /> : null}
-            </div>
+            </dialog>
           </div>
         ) : null}
         {listState === 'ready' && totalPages > 1 ? (
           <nav className="discovery-pagination" aria-label="Catalog pages">
-            <button className="button-secondary" type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1}>Previous</button>
-            <span>Page {page} of {totalPages}</span>
-            <button className="button-secondary" type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages}>Next</button>
+            <button
+              className="button-secondary"
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={page <= 1}
+            >
+              Previous
+            </button>
+            <span>
+              Page {page} of {totalPages}
+            </span>
+            <button
+              className="button-secondary"
+              type="button"
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              disabled={page >= totalPages}
+            >
+              Next
+            </button>
           </nav>
         ) : null}
       </section>

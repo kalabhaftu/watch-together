@@ -1,20 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import {
-  readInviteFromResponse,
-  type RoomInvite,
-} from '../../room-contracts';
+import { readInviteFromResponse, type RoomInvite } from '../../room-contracts';
 import { roomRequest, RoomRequestError } from '../../room-request';
-
-function safeInvitePath(value: string): string | null {
-  try {
-    const link = new URL(value, window.location.origin);
-    if (link.origin !== window.location.origin || link.pathname !== '/join' || link.search) return null;
-    if (!/^#invite=[A-Za-z0-9_-]{43}$/.test(link.hash)) return null;
-    return `${link.pathname}${link.hash}`;
-  } catch {
-    return null;
-  }
-}
+import { readInviteToken } from '../../join/invite-link';
 
 export function useRoomInviteLinks({
   roomId,
@@ -41,11 +28,11 @@ export function useRoomInviteLinks({
       body.maxUses = Number(maxUses);
       const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/invites`, 'POST', body);
       const created = readInviteFromResponse(result);
-      const invitePath = created ? safeInvitePath(created.inviteUrl) : null;
-      if (!created || !invitePath) {
+      const token = created ? readInviteToken(created.inviteUrl, window.location.origin) : null;
+      if (!created || !token) {
         throw new RoomRequestError('The room service returned an unexpected invitation.', 502);
       }
-      setInvite({ ...created, inviteUrl: invitePath });
+      setInvite({ ...created, inviteUrl: `/join#invite=${token}` });
     } catch (error) {
       onMessage(error instanceof RoomRequestError ? error.message : 'Could not create an invitation. Try again.');
     } finally {

@@ -1,5 +1,8 @@
 'use client';
 
+import { SentIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+
 import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
 import type { RoomChatAttachmentDraft } from './room-chat-attachment-types';
@@ -37,38 +40,53 @@ export function RoomMessageComposer({
   onRemoveAttachment(key: string): void;
 }) {
   const unavailable = sending || signedOut || accessRevoked;
+  const remaining = MAX_ROOM_MESSAGE_LENGTH - Array.from(draft).length;
+  const canSend = !unavailable && (Boolean(draft.trim()) || attachments.length > 0);
   return (
     <form className="chat-compose" onSubmit={onSubmit}>
       <RoomMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
-      <label className="visually-hidden" htmlFor="roomChatDraft">Write a message</label>
-      <textarea
-        ref={draftRef}
-        id="roomChatDraft"
-        value={draft}
-        onChange={onDraftChange}
-        onBlur={onDraftBlur}
-        placeholder="Message the room…"
-        rows={2}
-        maxLength={4_000}
-        disabled={unavailable}
-      />
-      <p className="chat-mention-hint">Use @username to mention a room member.</p>
-      <RoomChatAttachmentPicker
-        items={attachments}
-        disabled={unavailable}
-        onFilesSelected={onAttachmentFilesSelected}
-        onRemove={onRemoveAttachment}
-      />
-      <div className="chat-compose-footer">
-        <span className="field-hint">{Array.from(draft).length} / {MAX_ROOM_MESSAGE_LENGTH.toLocaleString()}</span>
+      <div className="chat-input-row">
+        <RoomChatAttachmentPicker
+          items={attachments}
+          disabled={unavailable}
+          onFilesSelected={onAttachmentFilesSelected}
+          onRemove={onRemoveAttachment}
+        />
+        <textarea
+          ref={draftRef}
+          id="roomChatDraft"
+          aria-label="Write a message"
+          value={draft}
+          onChange={onDraftChange}
+          onBlur={onDraftBlur}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229)
+              return;
+            if (!event.ctrlKey && !event.metaKey && window.matchMedia('(pointer: coarse)').matches) return;
+            event.preventDefault();
+            if (canSend && !event.repeat) event.currentTarget.form?.requestSubmit();
+          }}
+          placeholder="Message or @mention"
+          rows={1}
+          maxLength={MAX_ROOM_MESSAGE_LENGTH * 2}
+          disabled={signedOut || accessRevoked}
+          readOnly={sending}
+        />
         <button
-          className="button-primary"
           type="submit"
-          disabled={(!draft.trim() && attachments.length === 0) || unavailable}
+          className="chat-send"
+          title="Send message"
+          aria-label={sending ? 'Sending…' : 'Send message'}
+          disabled={!canSend}
         >
-          {sending ? 'Sending…' : 'Send'}
+          <HugeiconsIcon icon={SentIcon} size={18} aria-hidden />
         </button>
       </div>
+      {remaining <= 100 && (
+        <span className="chat-limit" role="status">
+          {remaining === 1 ? '1 character left' : `${remaining} characters left`}
+        </span>
+      )}
     </form>
   );
 }

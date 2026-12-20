@@ -1,0 +1,41 @@
+# WatchParty web port gaps
+
+Source comparison on 2026-12-20 against the sibling `watchparty` checkout at `24f23f1a`. This inventory records differences in user-visible behavior. It does not schedule work or establish runtime support. See [Progress](PROGRESS.md) for current status, [Feature matrix](FEATURE_MATRIX.md) for existing coverage and [ADR 0002](decisions/0002-watchparty-port-and-free-features.md) for the selective port decision.
+
+Reference paths below start at `watchparty/src/components/` unless they begin with `server/` or `src/`. Watch's room UI lives in `apps/web/src/app/rooms/[id]/`. “Missing” means no corresponding web flow was found. “Partial” means Watch already covers part of the workflow or uses different permissions.
+
+## Rooms and accounts
+
+| Status | Difference | Reference source |
+| --- | --- | --- |
+| Missing | Anonymous room creation and guest participation with a generated display name. Watch's room dashboard requires sign-in. Guest identities would need server-enforced permissions. | `Pages/Pages.tsx`, `App/App.tsx`, `server/server.ts` (`/generateName`) |
+| Missing | One-click creation from an external link with an optional initial video, plus the Discord room-creation command. | `Create/Create.tsx` (`/create?video=…`), `server/discordBot.ts` |
+| Partial | Watch has durable rooms, ownership transfer and member departure. The reference also has temporary rooms that expire after inactivity, promotion to permanent rooms and explicit room deletion. | `Modal/PermanentRoomModal.tsx`, `TopBar/TopBar.tsx`, `server/cleanup.ts` |
+| Partial | Watch has editable room details, invitations, passwords and capacity. Missing custom room slugs (`/r/…`), title colors and a room-specific default media catalog. | `Settings/SettingsModal.tsx`, `src/index.tsx` |
+| Missing | Change a verified account's email, sign in via Google or Facebook, and link or unlink Discord. Any integration must preserve first-party sessions. | `Modal/ProfileModal.tsx`, `Modal/LoginModal.tsx`, `Discord/Discord.tsx`, `server/server.ts` |
+
+## Watching together
+
+| Status | Difference | Reference source |
+| --- | --- | --- |
+| Partial | Watch's owner manages the queue and timeline. The reference lets members control playback until someone locks controls. Watch's lock pauses new joins and invitations. These permissions are independent. | `Settings/SettingsModal.tsx`, `server/room.ts`. Compare `room-access-panel.tsx`, `playback-player-view.tsx` |
+| Partial | Watch accepts individual YouTube links. Missing in-room YouTube keyword search, playlist browsing, text-list import and sample media choices with play or enqueue actions. TMDB discovery covers a different catalog. | `ComboBox/ComboBox.tsx`, `SearchComponent/SearchComponent.tsx`, `src/utils/examples.ts`, `server/server.ts` (`/youtubePlaylist`) |
+| Partial | Direct playback and HLS exist. No equivalent dedicated MPEG-DASH player for `.mpd` streams was found. | `App/App.tsx` (`isDash`). Compare `use-hls-media-source.ts` |
+| Missing | WebTorrent magnet playback, optional stream-provider lookup and multi-file selection. Requires a separate product and privacy review before adoption. | `App/App.tsx`, `SearchComponent/SearchComponent.tsx`, `Modal/MultiStreamModal.tsx` |
+| Partial | Watch synchronizes playback against the room clock. The reference displays individual viewers' playheads, estimates a group position and offers automatic rate adjustment and a one-click local catch-up control. | `VideoChat/VideoChat.tsx` (`tsMap`), `Controls/Controls.tsx`, `App/App.tsx` (`getLeaderTime`) |
+| Partial | Local captions and saved subtitle tracks for shared uploads exist. Missing general room subtitle URLs, independent room subtitle uploads for other sources and OpenSubtitles search and download. | `Modal/SubtitleModal.tsx`, `server/server.ts`. Compare `subtitle-controls.tsx`, `shared-subtitle-selector.tsx` |
+| Partial | Watch supports matched files, LiveKit host streaming, screen sharing and server-processed library uploads. Missing device-side conversion with source audio selection, direct peer byte-range sharing and selectable HLS relay for live file or screen sharing. | `Modal/FileShareModal.tsx`, `Modal/ScreenShareModal.tsx`, `src/utils/clientTranscode.ts`, `src/utils/p2pRangeShare.ts`, `src/utils/hlsPublisher.ts` |
+| Partial | Watch has a default-off shared-browser panel and controller handoff. Operational availability, region selection, resolution and quality controls remain distinct from ordinary camera or screen-share settings. Keep the feature gated per [ADR 0074](decisions/0074-isolated-shared-browser.md) and [ADR 0075](decisions/0075-shared-browser-supervisor-egress.md). | `Modal/VBrowserModal.tsx`, `App/App.tsx`. Compare `shared-browser-panel.tsx` |
+
+## Chat, moderation and help
+
+| Status | Difference | Reference source |
+| --- | --- | --- |
+| Partial | Watch has author edits and deletion, member removal and bans. Missing owner controls to disable chat, remove another member's message, clear one person's history or clear the entire chat. | `Settings/SettingsModal.tsx`, `UserMenu/UserMenu.tsx`, `server/room.ts` |
+| Partial | The reference shows the playback time alongside messages and interleaves playback and queue events with chat. Interactive media cards appear in the queue and search results. Watch has a separate activity feed. | `Chat/Chat.tsx`, `ChatVideoCard/ChatVideoCard.tsx` |
+| Partial | The reference includes a searchable emoji picker, arbitrary emoji reactions, automatic link and remote image rendering, and a background-tab chat sound toggle. Watch has six reaction options, private attachment previews and separate notification preferences. Remote previews would need privacy controls. | `Chat/Chat.tsx`, `Settings/SettingsModal.tsx`. Compare `packages/contracts/room-reactions.ts` |
+| Missing | Dedicated FAQ and diagnostics pages, service statistics and time-series views beyond Watch's basic service status. Keep operational data access restricted. | `src/index.tsx`, `Pages/Pages.tsx`, `Debug/Debug.tsx`, `server/server.ts` |
+
+## Deliberate exclusions
+
+The reference also has subscription checkout, billing management, paid capacity and browser tiers, subscriber badges, colored names and a paid Discord role. ADR 0002 excludes paid gates. Firebase session handling, browser-stored credentials, the reference VM permission model and provider-specific infrastructure are implementation choices to leave behind. The inventory grants no additional playback rights or permission to bypass provider controls.

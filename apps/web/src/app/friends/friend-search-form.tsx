@@ -51,9 +51,11 @@ export function FriendSearchForm({
   return (
     <section className={styles.addForm} aria-labelledby="friend-search-title" aria-busy={search.state === 'searching'}>
       <h2 id="friend-search-title">Find people</h2>
-      <p>Look up the exact username they use on Watch.</p>
+      <p>Enter their exact username.</p>
       <form onSubmit={(event) => void submit(event)}>
-        <label className={styles.searchLabel} htmlFor="friendSearchUsername">Username</label>
+        <label className={styles.searchLabel} htmlFor="friendSearchUsername">
+          Username
+        </label>
         <div className={styles.addControls}>
           <div className={styles.usernameField}>
             <span aria-hidden="true">@</span>
@@ -77,16 +79,34 @@ export function FriendSearchForm({
       <span id="friend-username-hint" className={`field-hint ${styles.usernameHint}`}>
         Exact match · 3–24 lowercase letters, numbers, or underscores.
       </span>
-      {validationError ? <p className={styles.searchFeedback} role="alert">{validationError}</p> : null}
-      {search.state === 'searching' ? <p className={styles.searchFeedback} role="status">Searching usernames…</p> : null}
-      {search.state === 'not-found' ? (
-        <p className={styles.empty} role="status">No addable account matched that username.</p>
+      {validationError ? (
+        <p className={styles.searchFeedback} role="alert">
+          {validationError}
+        </p>
       ) : null}
-      {search.state === 'unavailable' ? <p className={styles.searchFeedback} role="alert">{search.message}</p> : null}
+      {search.state === 'searching' ? (
+        <p className={styles.searchFeedback} role="status">
+          Searching usernames…
+        </p>
+      ) : null}
+      {search.state === 'not-found' ? (
+        <p className={styles.empty} role="status">
+          No one to add. Check the username or your pending requests.
+        </p>
+      ) : null}
+      {search.state === 'unavailable' ? (
+        <p className={styles.searchFeedback} role="alert">
+          {search.message}
+        </p>
+      ) : null}
       {resultUser ? (
         <ul className={styles.friendList} aria-label="Search result">
           <li className={styles.friendRow}>
-            <ProfileAvatar userId={resultUser.id} initials={Array.from(resultUser.displayName.trim())[0]?.toUpperCase() ?? 'W'} className={styles.avatar} />
+            <ProfileAvatar
+              userId={resultUser.id}
+              initials={Array.from(resultUser.displayName.trim())[0]?.toUpperCase() ?? 'W'}
+              className={styles.avatar}
+            />
             <span className={styles.friendCopy}>
               <strong>{resultUser.displayName}</strong>
               <span>@{resultUser.username}</span>

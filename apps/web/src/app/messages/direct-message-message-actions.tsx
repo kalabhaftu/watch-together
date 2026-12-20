@@ -39,7 +39,7 @@ export function DirectMessageMessageActions({
   }
 
   function confirmDelete() {
-    if (!window.confirm('Delete this message? Both people will see a deleted-message marker.')) return;
+    if (!window.confirm('Delete this message for both people? Both will see that it was deleted.')) return;
     void onDelete();
   }
 
@@ -47,7 +47,9 @@ export function DirectMessageMessageActions({
     <div className={styles.actions}>
       {editing ? (
         <form className={styles.editForm} onSubmit={submit}>
-          <label className="visually-hidden" htmlFor={`direct-message-edit-${messageId}`}>Edit message</label>
+          <label className="visually-hidden" htmlFor={`direct-message-edit-${messageId}`}>
+            Edit message
+          </label>
           <textarea
             id={`direct-message-edit-${messageId}`}
             className={styles.editInput}
@@ -58,7 +60,9 @@ export function DirectMessageMessageActions({
             autoFocus
           />
           <div className={styles.editActions}>
-            <button className="text-action" type="button" onClick={cancelEdit} disabled={disabled || busy}>Cancel</button>
+            <button className="text-action" type="button" onClick={cancelEdit} disabled={disabled || busy}>
+              Cancel
+            </button>
             <button className="text-action" type="submit" disabled={disabled || busy || !draft.trim()}>
               {busy ? 'Saving…' : 'Save'}
             </button>
@@ -66,10 +70,22 @@ export function DirectMessageMessageActions({
         </form>
       ) : (
         <>
-          <button className="text-action" type="button" onClick={() => setEditing(true)} disabled={disabled || busy} aria-label="Edit message">
+          <button
+            className="text-action"
+            type="button"
+            onClick={() => setEditing(true)}
+            disabled={disabled || busy}
+            aria-label="Edit message"
+          >
             Edit
           </button>
-          <button className="text-action" type="button" onClick={confirmDelete} disabled={disabled || busy} aria-label="Delete message">
+          <button
+            className="text-action"
+            type="button"
+            onClick={confirmDelete}
+            disabled={disabled || busy}
+            aria-label="Delete message"
+          >
             {busy ? 'Deleting…' : 'Delete'}
           </button>
         </>

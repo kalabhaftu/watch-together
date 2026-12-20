@@ -1,15 +1,18 @@
 'use client';
 
+import { PlusSignIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+
 import Link from 'next/link';
 import { useRef, type ChangeEvent } from 'react';
-import { MEDIA_UPLOAD_EXPIRY_HOURS, MEDIA_UPLOAD_PART_BYTES, type MediaUploadSession } from './media-library-contract';
+import { MEDIA_UPLOAD_EXPIRY_HOURS, type MediaUploadSession } from './media-library-contract';
 import { formatMediaBytes } from './media-library-format';
 import { MediaAssetList, MediaUploadList } from './media-library-item-list';
 import { useMediaLibrary } from './use-media-library';
 import styles from './media-library.module.css';
 
 function friendlyPanelError(error: string, state: string): string {
-  if (state === 'unavailable') return error || 'Your media library is unavailable right now.';
+  if (state === 'unavailable') return error || 'Video library is unavailable right now.';
   return error;
 }
 
@@ -32,13 +35,19 @@ export function MediaLibraryPanel() {
   }
 
   if (library.state === 'loading') {
-    return <p className={styles.status} role="status">Loading your private library…</p>;
+    return (
+      <p className={styles.status} role="status">
+        Loading your private library…
+      </p>
+    );
   }
   if (library.state === 'signed-out') {
     return (
       <div className={styles.signedOut} role="status">
-        <p>Sign in to view your private media library.</p>
-        <Link className={styles.primaryButton} href={`/login?next=${encodeURIComponent('/media-library')}`}>Sign in</Link>
+        <p>Sign in to open your library.</p>
+        <Link className={styles.primaryButton} href={`/login?next=${encodeURIComponent('/media-library')}`}>
+          Sign in
+        </Link>
       </div>
     );
   }
@@ -46,7 +55,9 @@ export function MediaLibraryPanel() {
     return (
       <div className={styles.statusBlock} role="status">
         <p>{friendlyPanelError(library.error, library.state)}</p>
-        <button className={styles.secondaryButton} type="button" onClick={() => void library.refresh(true)}>Try again</button>
+        <button className={styles.secondaryButton} type="button" onClick={() => void library.refresh(true)}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -61,13 +72,27 @@ export function MediaLibraryPanel() {
     <section className={styles.panel} aria-labelledby="media-library-title">
       <div className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Private video storage</p>
-          <h2 id="media-library-title">Your media library <span>{library.items.length}</span></h2>
+          <h2 id="media-library-title">
+            Videos <span>{library.items.length}</span>
+          </h2>
         </div>
         <div className={styles.headerActions}>
-          <button className={styles.textButton} type="button" onClick={() => void library.refresh()} disabled={library.busyAction !== null}>Refresh</button>
-          <button className={styles.primaryButton} type="button" onClick={() => openPicker()} disabled={library.busyAction !== null}>
-            Choose video
+          <button
+            className={styles.textButton}
+            type="button"
+            onClick={() => void library.refresh()}
+            disabled={library.busyAction !== null}
+          >
+            Refresh
+          </button>
+          <button
+            className={styles.primaryButton}
+            type="button"
+            onClick={() => openPicker()}
+            disabled={library.busyAction !== null}
+          >
+            <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden />
+            Upload video
           </button>
         </div>
       </div>
@@ -82,33 +107,60 @@ export function MediaLibraryPanel() {
       />
 
       <div className={styles.privacyNotice}>
-        <strong>Files stay private.</strong> Nothing uploads until you choose a file. Room owners can play their own MP4/WebM files in the browser or add them to a room queue. Other accepted formats are download-only; uploads are not transcoded.
+        <strong>Private until shared.</strong> Choosing a file starts the upload. You can play MP4 and WebM videos or
+        share them in rooms you own. Other formats are download-only.
       </div>
 
       <div className={styles.quota}>
         <div className={styles.quotaLabel}>
-          <span>Storage used, including resumable uploads</span>
-          <strong>{formatMediaBytes(library.usedBytes)} of {formatMediaBytes(library.quotaBytes)}</strong>
+          <span>Storage used, including unfinished uploads</span>
+          <strong>
+            {formatMediaBytes(library.usedBytes)} of {formatMediaBytes(library.quotaBytes)}
+          </strong>
         </div>
-        <div className={styles.progressTrack} role="progressbar" aria-label="Private media storage used" aria-valuemin={0} aria-valuemax={library.quotaBytes} aria-valuenow={Math.min(library.usedBytes, library.quotaBytes)}>
+        <div
+          className={styles.progressTrack}
+          role="progressbar"
+          aria-label="Private media storage used"
+          aria-valuemin={0}
+          aria-valuemax={library.quotaBytes}
+          aria-valuenow={Math.min(library.usedBytes, library.quotaBytes)}
+        >
           <span style={{ width: `${percentUsed}%` }} />
         </div>
-        <p>Up to 2 GiB per file · {formatMediaBytes(MEDIA_UPLOAD_PART_BYTES)} verified upload parts · {MEDIA_UPLOAD_EXPIRY_HOURS}-hour resumable sessions</p>
+        <p>Up to 2 GiB per file · {MEDIA_UPLOAD_EXPIRY_HOURS} hours to resume</p>
       </div>
 
-      {library.error ? <p className={styles.error} role="alert">{library.error}</p> : null}
-      {library.notice ? <p className={styles.notice} role="status">{library.notice}</p> : null}
+      {library.error ? (
+        <p className={styles.error} role="alert">
+          {library.error}
+        </p>
+      ) : null}
+      {library.notice ? (
+        <p className={styles.notice} role="status">
+          {library.notice}
+        </p>
+      ) : null}
 
       {library.progress ? (
         <div className={styles.uploadProgress} role="status" aria-live="polite">
           <div className={styles.quotaLabel}>
-            <strong>{library.progress.phase === 'processing' ? 'Finalizing upload on the server' : 'Uploading verified parts'}</strong>
-            <span>{library.progress.phase === 'processing'
-              ? 'All parts are saved. The server is checking and assembling the video; you can leave this page open or come back later.'
-              : `${formatMediaBytes(library.progress.uploadedBytes)} of ${formatMediaBytes(library.progress.totalBytes)} · ${progressPercent}% confirmed`}</span>
+            <strong>{library.progress.phase === 'processing' ? 'Finishing upload' : 'Uploading video'}</strong>
+            <span>
+              {library.progress.phase === 'processing'
+                ? 'Your upload is saved. You can leave while the video finishes processing.'
+                : `${formatMediaBytes(library.progress.uploadedBytes)} of ${formatMediaBytes(library.progress.totalBytes)} · ${progressPercent}% confirmed`}
+            </span>
           </div>
           {library.progress.phase === 'uploading' ? (
-            <div className={styles.progressTrack} role="progressbar" aria-label="Verified upload progress" aria-valuemin={0} aria-valuemax={library.progress.totalBytes} aria-valuenow={library.progress.uploadedBytes}>
+            <div
+              className={styles.progressTrack}
+              role="progressbar"
+              aria-label="Verified upload progress"
+              aria-valuemin={0}
+              aria-valuemax={library.progress.totalBytes}
+              aria-valuenow={library.progress.uploadedBytes}
+            >
               <span style={{ width: `${progressPercent}%` }} />
             </div>
           ) : null}
@@ -123,7 +175,12 @@ export function MediaLibraryPanel() {
         onResume={(upload) => openPicker(upload)}
         onCancel={(upload) => void library.cancelUpload(upload.id)}
       />
-      <MediaAssetList items={library.items} busyAction={library.busyAction} onLibraryChanged={library.refresh} onDelete={(item) => void library.removeAsset(item)} />
+      <MediaAssetList
+        items={library.items}
+        busyAction={library.busyAction}
+        onLibraryChanged={library.refresh}
+        onDelete={(item) => void library.removeAsset(item)}
+      />
     </section>
   );
 }

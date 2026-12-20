@@ -19,9 +19,11 @@ export function DiscoveryPersonalSave({ catalogUrl, title }: { catalogUrl: strin
     setNeedsSignIn(false);
     try {
       await addPersonalWatchlistItem(catalogUrl, catalogWatchlistTitle(title));
-      setMessage('Saved the TMDB catalog link to your personal watchlist. It contains metadata only and is not playable.');
+      setMessage('Saved the TMDB link to your watchlist.');
     } catch (cause) {
-      setError(cause instanceof PersonalWatchlistError ? cause.message : 'Could not save this catalog link. Try again.');
+      setError(
+        cause instanceof PersonalWatchlistError ? cause.message : 'Could not save this catalog link. Try again.',
+      );
       setNeedsSignIn(cause instanceof PersonalWatchlistError && cause.status === 401);
     } finally {
       setSaving(false);
@@ -31,11 +33,23 @@ export function DiscoveryPersonalSave({ catalogUrl, title }: { catalogUrl: strin
   return (
     <div className="discovery-save-target">
       <button className="button-secondary" type="button" onClick={() => void save()} disabled={saving}>
-        {saving ? 'Saving…' : 'Save to personal watchlist'}
+        {saving ? 'Saving…' : 'Save to my watchlist'}
       </button>
-      {needsSignIn ? <p className="discovery-save-note">Sign in to save to your personal watchlist. <Link href={`/login?next=${encodeURIComponent('/discover')}`}>Sign in</Link></p> : null}
-      {error ? <p className="discovery-feedback is-error" role="alert">{error}</p> : null}
-      {message ? <p className="discovery-feedback" role="status" aria-live="polite">{message}</p> : null}
+      {needsSignIn ? (
+        <p className="discovery-save-note">
+          Save titles to your watchlist. <Link href={`/login?next=${encodeURIComponent('/discover')}`}>Sign in</Link>
+        </p>
+      ) : null}
+      {error ? (
+        <p className="discovery-feedback is-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="discovery-feedback" role="status" aria-live="polite">
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }

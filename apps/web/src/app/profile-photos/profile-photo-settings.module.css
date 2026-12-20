@@ -3,7 +3,7 @@
   gap: 14px;
   padding: 16px;
   border: 1px solid var(--watch-color-border);
-  border-radius: 14px;
+  border-radius: var(--watch-radius-large);
   background: var(--watch-color-surface);
 }
 
@@ -24,7 +24,7 @@
 .message {
   margin: 4px 0 0;
   color: var(--watch-color-text-secondary);
-  font-size: 12px;
+  font-size: var(--watch-font-small);
   line-height: 1.5;
 }
 

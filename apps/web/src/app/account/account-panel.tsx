@@ -1,9 +1,19 @@
 'use client';
 
+import { UserCircleIcon, Video01Icon, SecurityCheckIcon, FolderVideoIcon } from '@hugeicons/core-free-icons';
+import { SectionSwitcher } from '../ui/section-switcher';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { AuthRequestError, authRequest, readAccountSettings, readPublicUser, type AccountSettings, type PublicUser } from '../auth-client';
+import {
+  AuthRequestError,
+  authRequest,
+  readAccountSettings,
+  readPublicUser,
+  type AccountSettings,
+  type PublicUser,
+} from '../auth-client';
 import { AccountCustomStatusSettings } from './account-custom-status-settings';
 import { AccountExportPanel } from './account-export-panel';
 import { AccountDeletionPanel } from './account-deletion-panel';
@@ -37,6 +47,7 @@ export function AccountPanel() {
       setState('signed-in');
     } catch (error) {
       setUser(null);
+      window.dispatchEvent(new Event('watch:viewer-change'));
       setSettings(null);
       if (error instanceof AuthRequestError && error.status === 401) {
         setState('signed-out');
@@ -47,7 +58,9 @@ export function AccountPanel() {
     }
   }, []);
 
-  useEffect(() => { void loadAccount(); }, [loadAccount]);
+  useEffect(() => {
+    void loadAccount();
+  }, [loadAccount]);
 
   async function signOut() {
     setSigningOut(true);
@@ -55,6 +68,7 @@ export function AccountPanel() {
     try {
       await authRequest('logout', 'POST');
       setUser(null);
+      window.dispatchEvent(new Event('watch:viewer-change'));
       setSettings(null);
       setState('signed-out');
       router.refresh();
@@ -67,27 +81,38 @@ export function AccountPanel() {
 
   function handleSessionExpired() {
     setUser(null);
+    window.dispatchEvent(new Event('watch:viewer-change'));
     setSettings(null);
     setState('signed-out');
   }
 
   function handleAccountDeleted(localDataCleared: boolean) {
     setUser(null);
+    window.dispatchEvent(new Event('watch:viewer-change'));
     setSettings(null);
     setState('signed-out');
     router.replace(`/account/deleted?localCleanup=${localDataCleared ? 'complete' : 'incomplete'}`);
     router.refresh();
   }
 
-  if (state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading your account…</p>;
+  if (state === 'loading')
+    return (
+      <p className="auth-status" role="status" aria-live="polite">
+        Loading your account…
+      </p>
+    );
 
   if (state === 'signed-out') {
     return (
       <div className="auth-result">
-        <h2>You’re not signed in</h2>
-        <p>Sign in to view the profile connected to this browser.</p>
-        <Link className="button-primary auth-action-link" href="/login">Sign in</Link>
-        <p className="fine-print">New here? <Link href="/register">Create a free account</Link>.</p>
+        <h2>Account settings</h2>
+        <p>Sign in to manage your profile and sessions.</p>
+        <Link className="button-primary auth-action-link" href="/login">
+          Sign in
+        </Link>
+        <p className="fine-print">
+          New here? <Link href="/register">Create an account</Link>.
+        </p>
       </div>
     );
   }
@@ -97,21 +122,78 @@ export function AccountPanel() {
       <div className="auth-result" role="status">
         <h2>Account service unavailable</h2>
         <p>{message || 'Could not load your account.'}</p>
-        <button className="button-secondary" type="button" onClick={() => void loadAccount()}>Try again</button>
+        <button className="button-secondary" type="button" onClick={() => void loadAccount()}>
+          Try again
+        </button>
       </div>
     );
   }
 
   return (
     <div className="account-profile">
-      <AccountProfileEditor user={user} onUserChange={setUser} onSessionExpired={handleSessionExpired} />
-      <AccountCustomStatusSettings initialStatus={settings.customStatus} onSessionExpired={handleSessionExpired} />
-      <AccountPresenceSettings initialVisibility={settings.showPresenceToFriends} onSessionExpired={handleSessionExpired} />
-      <AccountMediaQualitySettings initialMode={settings.dataSaverMode} onSessionExpired={handleSessionExpired} />
-      <AccountSessionsPanel onSessionExpired={handleSessionExpired} />
-      <AccountExportPanel onSessionExpired={handleSessionExpired} />
-      <AccountDeletionPanel accountId={user.id} onSessionExpired={handleSessionExpired} onDeleted={handleAccountDeleted} />
-      {message ? <p className="form-message form-message-error" role="alert">{message}</p> : null}
+      <SectionSwitcher
+        label="Settings"
+        sections={[
+          {
+            label: 'Profile',
+            icon: UserCircleIcon,
+            content: (
+              <>
+                <AccountProfileEditor
+                  user={user}
+                  onUserChange={(updated) => {
+                    setUser(updated);
+                    window.dispatchEvent(new Event('watch:viewer-change'));
+                  }}
+                  onSessionExpired={handleSessionExpired}
+                />
+                <AccountCustomStatusSettings
+                  initialStatus={settings.customStatus}
+                  onSessionExpired={handleSessionExpired}
+                />
+                <AccountPresenceSettings
+                  initialVisibility={settings.showPresenceToFriends}
+                  onSessionExpired={handleSessionExpired}
+                />
+              </>
+            ),
+          },
+          {
+            label: 'Playback',
+            icon: Video01Icon,
+            content: (
+              <AccountMediaQualitySettings
+                initialMode={settings.dataSaverMode}
+                onSessionExpired={handleSessionExpired}
+              />
+            ),
+          },
+          {
+            label: 'Sessions',
+            icon: SecurityCheckIcon,
+            content: <AccountSessionsPanel onSessionExpired={handleSessionExpired} />,
+          },
+          {
+            label: 'Data',
+            icon: FolderVideoIcon,
+            content: (
+              <>
+                <AccountExportPanel onSessionExpired={handleSessionExpired} />
+                <AccountDeletionPanel
+                  accountId={user.id}
+                  onSessionExpired={handleSessionExpired}
+                  onDeleted={handleAccountDeleted}
+                />
+              </>
+            ),
+          },
+        ]}
+      />
+      {message ? (
+        <p className="form-message form-message-error" role="alert">
+          {message}
+        </p>
+      ) : null}
       <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}
       </button>

@@ -30,7 +30,9 @@ export function RegisterForm() {
 
     const form = new FormData(event.currentTarget);
     const displayName = String(form.get('displayName') ?? '').trim();
-    const username = String(form.get('username') ?? '').trim().toLowerCase();
+    const username = String(form.get('username') ?? '')
+      .trim()
+      .toLowerCase();
     const email = String(form.get('email') ?? '').trim();
     const password = String(form.get('password') ?? '');
     const confirmation = String(form.get('confirmation') ?? '');
@@ -71,13 +73,19 @@ export function RegisterForm() {
 
   return submission === 'sent' ? (
     <div className="auth-result" role="status" aria-live="polite">
-      <span className="result-mark" aria-hidden="true">✓</span>
+      <span className="result-mark" aria-hidden="true">
+        ✓
+      </span>
       <h2>Check your email</h2>
       <p>{message}</p>
       {verificationPath ? (
-        <a className="button-primary auth-action-link" href={verificationPath}>Open local verification link</a>
+        <a className="button-primary auth-action-link" href={verificationPath}>
+          Open local verification link
+        </a>
       ) : null}
-      <p className="fine-print">The link expires for your security. If it does not arrive, you can request another from the sign-in page.</p>
+      <p className="fine-print">
+        The link expires for your security. If it does not arrive, you can request another from the sign-in page.
+      </p>
     </div>
   ) : (
     <form className="auth-form" onSubmit={submit} aria-describedby={message ? 'register-message' : undefined}>
@@ -87,7 +95,15 @@ export function RegisterForm() {
       </div>
       <div className="form-field">
         <label htmlFor="username">Username</label>
-        <input id="username" name="username" autoComplete="username" minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required />
+        <input
+          id="username"
+          name="username"
+          autoComplete="username"
+          minLength={3}
+          maxLength={24}
+          pattern="[A-Za-z0-9_]{3,24}"
+          required
+        />
         <span className="field-hint">3–24 letters, numbers, or underscores.</span>
       </div>
       <div className="form-field">
@@ -96,18 +112,37 @@ export function RegisterForm() {
       </div>
       <div className="form-field">
         <label htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required />
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={12}
+          maxLength={1024}
+          required
+        />
         <span className="field-hint">Use at least 12 characters.</span>
       </div>
       <div className="form-field">
         <label htmlFor="confirmation">Confirm password</label>
-        <input id="confirmation" name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required />
+        <input
+          id="confirmation"
+          name="confirmation"
+          type="password"
+          autoComplete="new-password"
+          minLength={12}
+          maxLength={1024}
+          required
+        />
       </div>
-      {message ? <p className="form-message form-message-error" id="register-message" role="alert">{message}</p> : null}
+      {message ? (
+        <p className="form-message form-message-error" id="register-message" role="alert">
+          {message}
+        </p>
+      ) : null}
       <button className="button-primary" type="submit" disabled={submission === 'sending'}>
-        {submission === 'sending' ? 'Creating account…' : 'Create free account'}
+        {submission === 'sending' ? 'Creating account…' : 'Create account'}
       </button>
-      <p className="fine-print">An account is free. Verification helps protect accounts and recover access.</p>
     </form>
   );
 }

@@ -27,3 +27,12 @@
 @import "./styles/watch-history.css";
 @import "./styles/toasts.css";
 @import "./styles/responsive.css";
+
+@import "./styles/sections.css";
+
+@import "./styles/watchlist.css";
+@import "./styles/media-shelf.css";
+
+@import "./styles/player-transport.css";
+
+@import "./styles/room-workspace.css";

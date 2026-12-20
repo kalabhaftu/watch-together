@@ -64,7 +64,7 @@ export function DesktopAuthScreen({
     <main className="auth-screen">
       <section className="auth-aside" aria-label="About Watch">
         <button className="brand auth-brand" type="button" onClick={() => { setRequestingPasswordReset(false); onBrandClick(); }}>
-          <span className="brand-mark" aria-hidden="true">W</span>
+          <img className="brand-mark" src="/mark.svg" alt="" width="30" height="30" />
           <span>Watch</span>
         </button>
         <div className="auth-intro">

@@ -8,10 +8,13 @@ export const metadata: Metadata = { title: 'Sign in — Watch' };
 export default function LoginPage() {
   return (
     <AuthFrame
-      eyebrow="Welcome back"
-      title="Sign in."
-      description="Your account will be ready for profiles and shared rooms as those features come online."
-      footer={<>New to Watch? <Link href="/register">Create a free account</Link></>}
+      compact
+      title="Sign in"
+      footer={
+        <>
+          New to Watch? <Link href="/register">Create account</Link>
+        </>
+      }
     >
       <LoginForm />
     </AuthFrame>

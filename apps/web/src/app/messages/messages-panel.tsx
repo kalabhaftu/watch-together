@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 import { MessagesPanelView } from './messages-panel-view';
+import { messageLoginLink } from './message-login-link';
 import { useBlockDirectMessagePeer } from './use-block-direct-message-peer';
 import { useConversationList } from './use-conversation-list';
 import { useDirectMessageCompose } from './use-direct-message-compose';
@@ -37,7 +38,10 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   const composer = useDirectMessageCompose({
     conversationId: conversationList.selectedId,
     messages: history.messages,
-    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages ||
+    disabled:
+      conversationList.state !== 'ready' ||
+      outbox.signedOut ||
+      history.loadingMessages ||
       (conversationList.selectedConversation?.peer.isDeleted ?? false),
     enqueue: outbox.enqueue,
     setFeedback,
@@ -57,7 +61,11 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   );
   const mutations = useDirectMessageMutations({
     conversationId: conversationList.selectedId,
-    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking ||
+    disabled:
+      conversationList.state !== 'ready' ||
+      outbox.signedOut ||
+      history.loadingMessages ||
+      blockPeer.blocking ||
       (conversationList.selectedConversation?.peer.isDeleted ?? false),
     replaceMessage: history.replaceMessage,
     refreshSearch: search.refreshActiveSearch,
@@ -74,18 +82,25 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
   const refreshReadPosition = useCallback(() => {
     history.refreshLatest();
   }, [history.refreshLatest]);
-  const refreshChangedMessage = useCallback((event: DirectMessageMessageChangeEvent) => {
-    if (event.conversationId !== conversationList.selectedId) return;
-    // A changed target also changes every loaded reply's derived preview.
-    void mutations.refreshChangedMessages(loadedMessagesRef.current.map((message) => message.id));
-  }, [conversationList.selectedId, mutations.refreshChangedMessages]);
+  const refreshChangedMessage = useCallback(
+    (event: DirectMessageMessageChangeEvent) => {
+      if (event.conversationId !== conversationList.selectedId) return;
+      // A changed target also changes every loaded reply's derived preview.
+      void mutations.refreshChangedMessages(loadedMessagesRef.current.map((message) => message.id));
+    },
+    [conversationList.selectedId, mutations.refreshChangedMessages],
+  );
   useDirectMessageConversationListEvents({
     enabled: conversationList.state === 'ready' && !outbox.signedOut && !blockPeer.blocking,
     onMessagesChanged: refreshConversationList,
   });
   const typing = useDirectMessageTyping({
     conversationId: conversationList.selectedId,
-    disabled: conversationList.state !== 'ready' || outbox.signedOut || history.loadingMessages || blockPeer.blocking ||
+    disabled:
+      conversationList.state !== 'ready' ||
+      outbox.signedOut ||
+      history.loadingMessages ||
+      blockPeer.blocking ||
       (conversationList.selectedConversation?.peer.isDeleted ?? false),
   });
   useDirectMessageEvents({
@@ -106,13 +121,23 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     return composer.sendMessage(event);
   }
 
-  if (conversationList.state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading messages…</p>;
+  if (conversationList.state === 'loading')
+    return (
+      <p className="auth-status" role="status" aria-live="polite">
+        Loading messages…
+      </p>
+    );
   if (conversationList.state === 'signed-out') {
     return (
       <div className="auth-result">
-        <h2>Sign in to use messages</h2>
-        <p>Your private conversations are connected to your account.</p>
-        <Link className="button-primary auth-action-link" href={`/login?next=${encodeURIComponent('/messages')}`}>Sign in</Link>
+        <h2>Private conversations</h2>
+        <p>Sign in to message your friends.</p>
+        <Link
+          className="button-primary auth-action-link"
+          href={messageLoginLink(conversationList.selectedConversation?.peer.id ?? initialUserId)}
+        >
+          Sign in
+        </Link>
       </div>
     );
   }
@@ -121,7 +146,9 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       <div className="auth-result" role="status">
         <h2>Messages are unavailable</h2>
         <p>{conversationList.loadError || 'Could not load conversations.'}</p>
-        <button className="button-secondary" type="button" onClick={() => window.location.reload()}>Try again</button>
+        <button className="button-secondary" type="button" onClick={() => window.location.reload()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -154,7 +181,10 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       outboxMessage={outbox.message}
       typingUser={typing.typingUser}
       onRefreshConversations={() => void conversationList.loadConversations()}
-      onSelectConversation={(id) => { composer.cancelReply(); conversationList.setSelectedId(id); setFeedback(''); }}
+      onSelectConversation={(id) => {
+        conversationList.setSelectedId(id);
+        setFeedback('');
+      }}
       onBlockSelected={() => void blockPeer.blockSelectedUser()}
       onLoadOlder={() => void history.loadOlder()}
       onDraftChange={onDraftChange}

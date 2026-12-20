@@ -20,12 +20,10 @@ type Props = { assetId: string; onLibraryChanged(): Promise<void> | void };
 
 const POLL_INTERVAL_MS = 5_000;
 
-const activeStates: readonly MediaProcessingState[] = [
-  'waiting_capacity', 'queued', 'probing', 'cancel_requested',
-];
+const activeStates: readonly MediaProcessingState[] = ['waiting_capacity', 'queued', 'probing', 'cancel_requested'];
 
 const stateLabels: Record<MediaProcessingState, string> = {
-  waiting_capacity: 'Waiting for capacity',
+  waiting_capacity: 'Waiting',
   queued: 'Queued',
   probing: 'Inspecting media',
   ready: 'Ready',
@@ -35,9 +33,9 @@ const stateLabels: Record<MediaProcessingState, string> = {
 };
 
 const stageLabels: Record<MediaProcessingStage, string> = {
-  capacity: 'Waiting for a processing slot',
-  dispatch: 'Sending the job to a media worker',
-  probe: 'Inspecting video and audio details',
+  capacity: 'Waiting to process your video',
+  dispatch: 'Starting processing',
+  probe: 'Checking video and audio',
   transcode: 'Preparing playback versions',
   thumbnail: 'Creating a preview image',
   finalize: 'Saving media details',
@@ -45,13 +43,13 @@ const stageLabels: Record<MediaProcessingStage, string> = {
 };
 
 const errorMessages: Record<MediaProcessingErrorCode, string> = {
-  probe_unavailable: 'The media inspection tool is unavailable. Try again later.',
-  invalid_media: 'The file could not be read as supported media.',
-  unsupported_codec: 'This video uses a codec the service cannot process.',
-  probe_timeout: 'Media inspection took too long. You can retry it.',
-  transcode_timeout: 'Preparing playback versions took too long. You can retry processing.',
-  storage_limit: 'There is not enough media storage available to prepare playback versions.',
-  worker_error: 'The media worker could not finish this job. You can retry it.',
+  probe_unavailable: 'Can’t check this video right now. Try again later.',
+  invalid_media: 'Can’t read this file. Choose a supported video.',
+  unsupported_codec: 'Unsupported codec. Choose a video with a different encoding.',
+  probe_timeout: 'Checking the video took too long. Try again.',
+  transcode_timeout: 'Preparing playback took too long. Try again.',
+  storage_limit: 'Free up storage to prepare playback versions.',
+  worker_error: 'Could not process this video. Try again.',
 };
 
 function isActive(state: MediaProcessingState): boolean {
@@ -83,12 +81,32 @@ function formatBitrate(value: number | null): string {
 function MetadataDetails({ metadata }: { metadata: MediaProcessingMetadata }) {
   return (
     <dl className={styles.processingMetadata}>
-      <div><dt>Duration</dt><dd>{formatDuration(metadata.durationMs)}</dd></div>
-      <div><dt>Resolution</dt><dd>{metadata.width} × {metadata.height}</dd></div>
-      <div><dt>Video codec</dt><dd>{metadata.videoCodec}</dd></div>
-      <div><dt>Audio codec</dt><dd>{metadata.audioCodec ?? 'No audio stream'}</dd></div>
-      <div><dt>Video bitrate</dt><dd>{formatBitrate(metadata.videoBitrateBps)}</dd></div>
-      <div><dt>Audio bitrate</dt><dd>{formatBitrate(metadata.audioBitrateBps)}</dd></div>
+      <div>
+        <dt>Duration</dt>
+        <dd>{formatDuration(metadata.durationMs)}</dd>
+      </div>
+      <div>
+        <dt>Resolution</dt>
+        <dd>
+          {metadata.width} × {metadata.height}
+        </dd>
+      </div>
+      <div>
+        <dt>Video codec</dt>
+        <dd>{metadata.videoCodec}</dd>
+      </div>
+      <div>
+        <dt>Audio codec</dt>
+        <dd>{metadata.audioCodec ?? 'No audio stream'}</dd>
+      </div>
+      <div>
+        <dt>Video bitrate</dt>
+        <dd>{formatBitrate(metadata.videoBitrateBps)}</dd>
+      </div>
+      <div>
+        <dt>Audio bitrate</dt>
+        <dd>{formatBitrate(metadata.audioBitrateBps)}</dd>
+      </div>
     </dl>
   );
 }
@@ -139,9 +157,7 @@ export function MediaProcessingStatus({ assetId, onLibraryChanged }: Props) {
     setBusy(action);
     setError(null);
     try {
-      const next = action === 'cancel'
-        ? await cancelMediaProcessing(assetId)
-        : await retryMediaProcessing(assetId);
+      const next = action === 'cancel' ? await cancelMediaProcessing(assetId) : await retryMediaProcessing(assetId);
       resultRef.current = next;
       setResult(next);
       setRefreshKey((value) => value + 1);
@@ -157,16 +173,19 @@ export function MediaProcessingStatus({ assetId, onLibraryChanged }: Props) {
   const active = state !== undefined && isActive(state);
 
   return (
-    <details
-      className={styles.processingDetails}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
-    >
-      <summary className={styles.processingSummary}>
-        Media inspection and details{state ? ` · ${stateLabels[state]}` : ''}
-      </summary>
+    <details className={styles.processingDetails} onToggle={(event) => setExpanded(event.currentTarget.open)}>
+      <summary className={styles.processingSummary}>Video details{state ? ` · ${stateLabels[state]}` : ''}</summary>
       <div className={styles.processingContent} aria-busy={busy !== null || active}>
-        {error ? <p className={styles.error} role="alert">{error}</p> : null}
-        {!result && !error ? <p className={styles.status} role="status">Loading media status…</p> : null}
+        {error ? (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        ) : null}
+        {!result && !error ? (
+          <p className={styles.status} role="status">
+            Loading media status…
+          </p>
+        ) : null}
         {job ? (
           <div className={styles.processingStatus} role="status" aria-live="polite">
             <div className={styles.processingHeading}>
@@ -184,28 +203,22 @@ export function MediaProcessingStatus({ assetId, onLibraryChanged }: Props) {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={job.progressPercent}
-                aria-valuetext={job.state === 'ready'
-                  ? 'Complete'
-                  : `Estimated ${job.progressPercent}% complete`}
+                aria-valuetext={job.state === 'ready' ? 'Complete' : `Estimated ${job.progressPercent}% complete`}
               >
                 <span style={{ width: `${job.progressPercent}%` }} />
               </div>
             ) : null}
-            {job.state === 'failed' && job.errorCode
-              ? <p className={styles.processingError}>{errorMessages[job.errorCode]}</p>
-              : null}
-            {job.state === 'cancel_requested'
-              ? <p>Cancellation was requested. The worker is stopping the current operation safely.</p>
-              : null}
-            {job.state === 'ready' && result.metadata
-              ? <MetadataDetails metadata={result.metadata} />
-              : null}
-            {job.state === 'ready' && result.renditions.length > 0
-              ? <p>Adaptive playback ready: {result.renditions.map((rendition) => rendition.profile).join(', ')}.</p>
-              : null}
-            {job.state === 'ready' && result.renditions.length === 0
-              ? <p>No adaptive version was generated. The original upload remains available.</p>
-              : null}
+            {job.state === 'failed' && job.errorCode ? (
+              <p className={styles.processingError}>{errorMessages[job.errorCode]}</p>
+            ) : null}
+            {job.state === 'cancel_requested' ? <p>Stopping processing…</p> : null}
+            {job.state === 'ready' && result.metadata ? <MetadataDetails metadata={result.metadata} /> : null}
+            {job.state === 'ready' && result.renditions.length > 0 ? (
+              <p>Adaptive playback ready: {result.renditions.map((rendition) => rendition.profile).join(', ')}.</p>
+            ) : null}
+            {job.state === 'ready' && result.renditions.length === 0 ? (
+              <p>Only the original upload is available.</p>
+            ) : null}
             {active ? (
               <div className={styles.processingActions}>
                 {job.state === 'cancel_requested' ? (

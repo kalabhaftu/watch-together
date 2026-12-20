@@ -6,12 +6,7 @@ export const metadata: Metadata = { title: 'Media library — Watch' };
 
 export default function MediaLibraryPage() {
   return (
-    <AuthFrame
-      presence
-      eyebrow="Your private video storage"
-      title="A library for the videos you choose."
-      description="Store original video files privately and resume a transfer if your connection drops."
-    >
+    <AuthFrame presence title="Media library">
       <MediaLibraryPanel />
     </AuthFrame>
   );

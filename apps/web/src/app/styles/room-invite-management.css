@@ -1,14 +1,14 @@
 .room-active-invites { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--watch-color-border); }
 .room-active-invites-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .room-active-invites-heading h3 { margin: 0; color: var(--watch-color-text-primary); font-size: 13px; font-weight: 560; }
-.room-active-invites-heading p, .room-active-invites-state, .room-active-invites-error { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.room-active-invites-heading p, .room-active-invites-state, .room-active-invites-error { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.5; }
 .room-active-invites-error { color: var(--watch-color-error); }
 .room-active-invites-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.room-active-invites-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); }
-.room-active-invite-copy { display: grid; gap: 3px; min-width: 0; color: var(--watch-color-text-muted); font-size: 10px; }
+.room-active-invites-list > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-elevated); }
+.room-active-invite-copy { display: grid; gap: 3px; min-width: 0; color: var(--watch-color-text-muted); font-size: 12px; }
 .room-active-invite-copy strong { color: var(--watch-color-text-primary); font-weight: 560; }
-.room-active-invite-confirmation { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; color: var(--watch-color-text-muted); font-size: 10px; }
-.room-invite-revoke, .room-invite-revoke-confirm { min-height: 32px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); padding: 0 10px; color: var(--watch-color-text-primary); background: transparent; font: inherit; font-size: 10px; cursor: pointer; }
+.room-active-invite-confirmation { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; color: var(--watch-color-text-muted); font-size: 12px; }
+.room-invite-revoke, .room-invite-revoke-confirm { min-height: 32px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); padding: 0 10px; color: var(--watch-color-text-primary); background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
 .room-invite-revoke-confirm { border-color: var(--watch-color-error); color: var(--watch-color-error); }
 .room-invite-revoke:disabled, .room-invite-revoke-confirm:disabled { opacity: .55; cursor: not-allowed; }
 .room-invite-revoke:focus-visible, .room-invite-revoke-confirm:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }

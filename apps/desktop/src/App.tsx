@@ -126,7 +126,7 @@ export default function App() {
     return (
       <main className="session-screen" aria-busy="true">
         <div className="session-loading" role="status">
-          <span className="brand-mark" aria-hidden="true">W</span>
+          <img className="brand-mark" src="/mark.svg" alt="" width="30" height="30" />
           <span>Checking your account…</span>
         </div>
       </main>

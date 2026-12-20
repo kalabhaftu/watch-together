@@ -62,64 +62,14 @@ export function HomeServiceHealth() {
     return () => window.clearInterval(timer);
   }, [checkServices]);
 
-  const apiLabel = apiStatus === 'online' ? 'Online' : apiStatus === 'offline' ? 'Offline' : 'Checking';
-  const databaseLabel = databaseStatus === 'ready'
-    ? 'Ready'
-    : databaseStatus === 'unavailable'
-      ? 'Unavailable'
-      : databaseStatus === 'unknown'
-        ? 'Not checked'
-        : 'Checking';
-
-  const databaseDescription = databaseStatus === 'ready'
-    ? 'The API can reach its database.'
-    : databaseStatus === 'unavailable'
-      ? 'The API is online, but persistent data is unavailable until the database is ready.'
-      : databaseStatus === 'unknown'
-        ? 'No database result is available because the API could not be reached.'
-        : 'Checking whether the API can reach its database.';
-
+  if (apiStatus !== 'offline' && databaseStatus !== 'unavailable') return null;
   return (
-    <section className="status-card" aria-labelledby="status-title">
-      <div className="status-heading">
-        <div>
-          <p className="status-kicker">Live checks · refresh every 30 seconds</p>
-          <h2 id="status-title">Service health</h2>
-        </div>
-        <span className={`overall-badge overall-${apiStatus}`} role="status" aria-live="polite">
-          <span className="badge-dot" aria-hidden="true" />
-          {apiStatus === 'checking' ? 'Checking' : apiStatus === 'online' ? 'API online' : 'API offline'}
-        </span>
-      </div>
-
-      <div className="service-list">
-        <article className="service-row">
-          <div className="service-copy">
-            <h3>Application API</h3>
-            <p>{apiStatus === 'online' ? 'The app service is responding.' : apiStatus === 'offline' ? 'The app service could not be reached from this page.' : 'Checking whether the app service is responding.'}</p>
-          </div>
-          <span className={`service-state state-${apiStatus}`}>
-            <span className="badge-dot" aria-hidden="true" />{apiLabel}
-          </span>
-        </article>
-        <article className="service-row">
-          <div className="service-copy">
-            <h3>Database</h3>
-            <p>{databaseDescription}</p>
-          </div>
-          <span className={`service-state state-${databaseStatus}`}>
-            <span className="badge-dot" aria-hidden="true" />{databaseLabel}
-          </span>
-        </article>
-      </div>
-
-      <div className="status-footer">
-        <span className="last-checked" aria-live="polite">{formatTime(checkedAt)}</span>
-        <button className="retry-button" type="button" onClick={() => void checkServices()} disabled={checking}>
-          {checking ? 'Checking…' : 'Check again'}
-          <HugeiconsIcon icon={Refresh01Icon} size={16} color="currentColor" strokeWidth={1.5} aria-hidden="true" />
-        </button>
-      </div>
-    </section>
+    <div className="form-message" role="status">
+      {apiStatus === 'offline' ? 'Can’t connect to Watch.' : 'Your data is temporarily unavailable.'}{' '}
+      {formatTime(checkedAt)}{' '}
+      <button className="text-button" type="button" onClick={() => void checkServices()} disabled={checking}>
+        <HugeiconsIcon icon={Refresh01Icon} size={16} aria-hidden /> {checking ? 'Checking…' : 'Retry'}
+      </button>
+    </div>
   );
 }

@@ -38,21 +38,37 @@ export function AccountSessionsPanel({ onSessionExpired }: AccountSessionsPanelP
     <section className="account-sessions-panel" aria-labelledby="account-sessions-title" aria-busy={sessions.loading}>
       <header className="account-sessions-heading">
         <div>
-          <p className="eyebrow">Security</p>
           <h2 id="account-sessions-title">Signed-in sessions</h2>
         </div>
-        <button className="text-button" type="button" onClick={() => void sessions.load()} disabled={sessions.loading || sessions.busyAction !== null}>
+        <button
+          className="text-button"
+          type="button"
+          onClick={() => void sessions.load()}
+          disabled={sessions.loading || sessions.busyAction !== null}
+        >
           {sessions.loading ? 'Loading…' : 'Refresh'}
         </button>
       </header>
-      <p className="account-sessions-description">Review active sign-ins and revoke sessions you no longer use. We show sign-in and expiry times without guessing device or location details.</p>
+      <p className="account-sessions-description">Sign out of sessions you no longer use.</p>
 
-      {sessions.loading ? <p className="auth-status" role="status">Loading active sessions…</p> : null}
-      {sessions.error ? <p className="form-message form-message-error" role="alert">{sessions.error}</p> : null}
-      {sessions.notice ? <p className="form-message" role="status">{sessions.notice}</p> : null}
+      {sessions.loading ? (
+        <p className="auth-status" role="status">
+          Loading active sessions…
+        </p>
+      ) : null}
+      {sessions.error ? (
+        <p className="form-message form-message-error" role="alert">
+          {sessions.error}
+        </p>
+      ) : null}
+      {sessions.notice ? (
+        <p className="form-message" role="status">
+          {sessions.notice}
+        </p>
+      ) : null}
 
       {!sessions.loading && sessions.sessions.length === 0 && !sessions.error ? (
-        <p className="account-sessions-empty">No active sessions were returned. Refresh to check again.</p>
+        <p className="account-sessions-empty">No active sessions found. Refresh to check again.</p>
       ) : null}
 
       {sessions.sessions.length > 0 ? (
@@ -83,9 +99,19 @@ export function AccountSessionsPanel({ onSessionExpired }: AccountSessionsPanelP
         </ol>
       ) : null}
 
-      {sessions.hasMore ? <p className="field-hint">Only this session and up to {ACCOUNT_SESSIONS_PAGE_LIMIT - 1} other recent sessions are listed. The action below also revokes older sessions outside this list.</p> : null}
-      <button className="button-secondary" type="button" onClick={confirmRevokeOthers} disabled={!hasOtherSessions || sessions.loading || sessions.busyAction !== null}>
-        {sessions.busyAction === 'others' ? 'Revoking other sessions…' : 'Sign out all other sessions'}
+      {sessions.hasMore ? (
+        <p className="field-hint">
+          Only this session and up to {ACCOUNT_SESSIONS_PAGE_LIMIT - 1} other recent sessions appear here. Signing out
+          of all other sessions includes older ones too.
+        </p>
+      ) : null}
+      <button
+        className="button-secondary"
+        type="button"
+        onClick={confirmRevokeOthers}
+        disabled={!hasOtherSessions || sessions.loading || sessions.busyAction !== null}
+      >
+        {sessions.busyAction === 'others' ? 'Signing out other sessions…' : 'Sign out all other sessions'}
       </button>
     </section>
   );

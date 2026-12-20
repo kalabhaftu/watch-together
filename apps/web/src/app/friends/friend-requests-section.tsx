@@ -25,7 +25,10 @@ export function FriendRequestsSection({
     <>
       <section className={styles.section} aria-labelledby="incoming-title">
         <div className={styles.sectionHeading}>
-          <div><h2 id="incoming-title">Incoming requests</h2><p>People who would like to add you.</p></div>
+          <div>
+            <h2 id="incoming-title">Incoming requests</h2>
+            <p>Accept or decline a request.</p>
+          </div>
           <span className={styles.count}>{incomingRequests.length}</span>
         </div>
         {incomingRequests.length ? (
@@ -42,12 +45,17 @@ export function FriendRequestsSection({
               />
             ))}
           </ul>
-        ) : <p className={styles.empty}>No incoming requests right now.</p>}
+        ) : (
+          <p className={styles.empty}>No new requests.</p>
+        )}
       </section>
 
       <section className={styles.section} aria-labelledby="outgoing-title">
         <div className={styles.sectionHeading}>
-          <div><h2 id="outgoing-title">Sent requests</h2><p>Requests waiting for a response.</p></div>
+          <div>
+            <h2 id="outgoing-title">Sent requests</h2>
+            <p>Waiting for a reply.</p>
+          </div>
           <span className={styles.count}>{outgoingRequests.length}</span>
         </div>
         {outgoingRequests.length ? (
@@ -64,13 +72,22 @@ export function FriendRequestsSection({
               />
             ))}
           </ul>
-        ) : <p className={styles.empty}>You have no pending requests.</p>}
+        ) : (
+          <p className={styles.empty}>No pending requests.</p>
+        )}
       </section>
     </>
   );
 }
 
-function RequestRow({ request, mode, busy, onAccept, onRemove, onBlock }: {
+function RequestRow({
+  request,
+  mode,
+  busy,
+  onAccept,
+  onRemove,
+  onBlock,
+}: {
   request: FriendRequest;
   mode: 'incoming' | 'outgoing';
   busy: boolean;
@@ -80,15 +97,33 @@ function RequestRow({ request, mode, busy, onAccept, onRemove, onBlock }: {
 }) {
   return (
     <li className={styles.friendRow}>
-      <ProfileAvatar userId={request.user.id} initials={Array.from(request.user.displayName.trim())[0]?.toUpperCase() ?? 'W'} className={styles.avatar} />
+      <ProfileAvatar
+        userId={request.user.id}
+        initials={Array.from(request.user.displayName.trim())[0]?.toUpperCase() ?? 'W'}
+        className={styles.avatar}
+      />
       <span className={styles.friendCopy}>
         <strong>{request.user.displayName}</strong>
         <span>@{request.user.username}</span>
       </span>
       <span className={styles.requestActions}>
-        {mode === 'incoming' ? <button className={`button-primary ${styles.requestButton}`} type="button" onClick={onAccept} disabled={busy}>Accept</button> : null}
-        <button className={styles.rowAction} type="button" onClick={onRemove} disabled={busy}>{mode === 'incoming' ? 'Decline' : 'Cancel'}</button>
-        <button className={styles.rowAction} type="button" onClick={onBlock} disabled={busy} aria-label={`Block @${request.user.username}`}>Block</button>
+        {mode === 'incoming' ? (
+          <button className={`button-primary ${styles.requestButton}`} type="button" onClick={onAccept} disabled={busy}>
+            Accept
+          </button>
+        ) : null}
+        <button className={styles.rowAction} type="button" onClick={onRemove} disabled={busy}>
+          {mode === 'incoming' ? 'Decline' : 'Cancel'}
+        </button>
+        <button
+          className={styles.rowAction}
+          type="button"
+          onClick={onBlock}
+          disabled={busy}
+          aria-label={`Block @${request.user.username}`}
+        >
+          Block
+        </button>
       </span>
     </li>
   );

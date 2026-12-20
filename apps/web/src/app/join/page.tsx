@@ -8,10 +8,13 @@ export const metadata: Metadata = { title: 'Join a room — Watch', referrer: 'n
 export default function JoinPage() {
   return (
     <AuthFrame
-      eyebrow="Room invitation"
-      title="Join a room."
-      description="Invitation links are private and can expire or reach their use limit."
-      footer={<>Need an account? <Link href="/register">Create a free account</Link></>}
+      compact
+      title="Join room"
+      footer={
+        <>
+          Need an account? <Link href="/register">Create account</Link>
+        </>
+      }
     >
       <JoinInviteFlow />
     </AuthFrame>

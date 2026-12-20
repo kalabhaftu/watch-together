@@ -16,7 +16,7 @@
   min-width: 0;
   padding: var(--watch-space-2) var(--watch-space-3);
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-elevated);
   color: var(--watch-color-text-primary);
   font: inherit;

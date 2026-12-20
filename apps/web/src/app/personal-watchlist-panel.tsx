@@ -1,6 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  PlusSignIcon,
+  Refresh01Icon,
+  Cancel01Icon,
+  ArrowUpRight01Icon,
+  Bookmark01Icon,
+} from '@hugeicons/core-free-icons';
+
 import Link from 'next/link';
 import { isPlainMediaTitle, normalizeMediaUrl } from './media-source';
 import { readTmdbCatalogLink } from '../../../../packages/contracts/discovery';
@@ -23,8 +32,11 @@ function addedAtLabel(value: string): string {
 }
 
 function sourceHost(value: string): string {
-  try { return new URL(value).hostname; }
-  catch { return 'Shared source'; }
+  try {
+    return new URL(value).hostname;
+  } catch {
+    return 'Shared source';
+  }
 }
 
 function readableError(error: unknown, fallback: string): string {
@@ -32,6 +44,12 @@ function readableError(error: unknown, fallback: string): string {
 }
 
 export function PersonalWatchlistPanel() {
+  const [editing, setEditing] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  function closeForm() {
+    setEditing(false);
+    toggle.current?.focus();
+  }
   const [state, setState] = useState<LoadState>('loading');
   const [items, setItems] = useState<PersonalWatchlistItem[]>([]);
   const [sourceUrl, setSourceUrl] = useState('');
@@ -45,7 +63,9 @@ export function PersonalWatchlistPanel() {
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const refresh = useCallback(async (initial = false) => {
@@ -64,7 +84,7 @@ export function PersonalWatchlistPanel() {
         setItems([]);
         setState('signed-out');
       } else {
-        setState((current) => current === 'ready' ? current : 'unavailable');
+        setState((current) => (current === 'ready' ? current : 'unavailable'));
         setError(readableError(cause, 'Could not load your watchlist. Try again.'));
       }
     } finally {
@@ -72,7 +92,9 @@ export function PersonalWatchlistPanel() {
     }
   }, []);
 
-  useEffect(() => { void refresh(true); }, [refresh]);
+  useEffect(() => {
+    void refresh(true);
+  }, [refresh]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,7 +102,7 @@ export function PersonalWatchlistPanel() {
     const normalizedUrl = normalizeMediaUrl(sourceUrl.trim());
     const normalizedTitle = title.trim();
     if (!normalizedUrl) {
-      setError('Use a valid HTTPS media URL. Local HTTP URLs work only in development.');
+      setError('Enter a valid HTTPS media link.');
       setNotice('');
       return;
     }
@@ -105,7 +127,8 @@ export function PersonalWatchlistPanel() {
       setItems((current) => [item, ...current.filter((entry) => entry.id !== item.id)]);
       setSourceUrl('');
       setTitle('');
-      setNotice('Added to your watchlist. It will open only if you choose its source link.');
+      closeForm();
+      setNotice('Added to your watchlist.');
     } catch (cause) {
       if (mountedRef.current) {
         if (cause instanceof PersonalWatchlistError && cause.status === 401) {
@@ -146,47 +169,131 @@ export function PersonalWatchlistPanel() {
   }
 
   return (
-    <section className="room-watchlist personal-watchlist" aria-labelledby="personal-watchlist-title">
+    <section className="room-watchlist saved-list personal-watchlist" aria-labelledby="personal-watchlist-heading">
       <div className="room-watchlist-heading">
         <div>
-          <p className="eyebrow">Your media picks</p>
-          <h2 id="personal-watchlist-title">Personal watchlist <span>{items.length} / {MAX_ITEMS}</span></h2>
-          <p>Keep links for later. Opening a source is always your choice; adding it here never loads media.</p>
+          <h2 id="personal-watchlist-heading">
+            Saved links{' '}
+            {state === 'ready' ? (
+              <span>
+                {items.length} / {MAX_ITEMS}
+              </span>
+            ) : null}
+          </h2>
         </div>
         {state === 'ready' ? (
-          <button className="text-action" type="button" onClick={() => void refresh()} disabled={refreshing || action !== null}>
-            {refreshing ? 'Refreshing…' : 'Refresh'}
-          </button>
+          <div className="saved-controls">
+            <button
+              className="text-action"
+              aria-label="Refresh watchlist"
+              title="Refresh watchlist"
+              type="button"
+              onClick={() => void refresh()}
+              disabled={refreshing || action !== null}
+            >
+              <HugeiconsIcon icon={Refresh01Icon} size={17} aria-hidden />
+            </button>
+            <button
+              ref={toggle}
+              className="button-primary"
+              type="button"
+              aria-controls="personal-save-form"
+              aria-expanded={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              <HugeiconsIcon icon={editing ? Cancel01Icon : PlusSignIcon} size={17} aria-hidden />{' '}
+              {editing ? 'Close' : 'Add link'}
+            </button>
+          </div>
         ) : null}
       </div>
 
-      {state === 'loading' ? <p className="room-watchlist-empty" role="status">Loading your watchlist…</p> : null}
+      {state === 'loading' ? (
+        <p className="room-watchlist-empty" role="status">
+          Loading your watchlist…
+        </p>
+      ) : null}
       {state === 'signed-out' ? (
         <div className="room-watchlist-empty" role="status">
-          <p>Sign in to view and manage your personal watchlist.</p>
-          <Link className="button-primary" href={`/login?next=${encodeURIComponent('/watchlist')}`}>Sign in</Link>
+          <p>Sign in to see your watchlist.</p>
+          <Link className="button-primary" href={`/login?next=${encodeURIComponent('/watchlist')}`}>
+            Sign in
+          </Link>
         </div>
       ) : null}
       {state === 'unavailable' ? (
         <div className="room-watchlist-empty" role="status">
           <p>{error || 'Your watchlist is unavailable right now.'}</p>
-          <button className="text-action" type="button" onClick={() => void refresh(true)} disabled={refreshing}>Try again</button>
+          <button className="text-action" type="button" onClick={() => void refresh(true)} disabled={refreshing}>
+            Try again
+          </button>
         </div>
       ) : null}
 
       {state === 'ready' ? (
         <>
+          <div id="personal-save-form" hidden={!editing}>
+            <form className="room-watchlist-form" onSubmit={submit}>
+              <label htmlFor="personal-watchlist-url">HTTPS media URL</label>
+              <input
+                id="personal-watchlist-url"
+                type="url"
+                value={sourceUrl}
+                onChange={(event) => setSourceUrl(event.currentTarget.value)}
+                maxLength={2_048}
+                placeholder="https://example.com/video.mp4"
+                autoComplete="off"
+                required
+                disabled={refreshing || action !== null || items.length >= MAX_ITEMS}
+              />
+              <label htmlFor="personal-watchlist-title">
+                Title <span>(optional)</span>
+              </label>
+              <input
+                id="personal-watchlist-title"
+                value={title}
+                onChange={(event) => setTitle(event.currentTarget.value)}
+                maxLength={240}
+                placeholder="A title for later"
+                autoComplete="off"
+                disabled={refreshing || action !== null || items.length >= MAX_ITEMS}
+              />
+              <div className="room-watchlist-submit-row">
+                <button
+                  className="button-primary"
+                  type="submit"
+                  disabled={refreshing || action !== null || items.length >= MAX_ITEMS}
+                >
+                  {action === 'add' ? 'Adding…' : 'Add to watchlist'}
+                </button>
+                {items.length >= MAX_ITEMS ? <span className="fine-print">Your watchlist is full.</span> : null}
+              </div>
+            </form>
+          </div>
+          {error ? (
+            <p className="room-watchlist-message is-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {notice ? (
+            <p className="room-watchlist-message" role="status" aria-live="polite">
+              {notice}
+            </p>
+          ) : null}
           {items.length ? (
             <ul className="room-watchlist-list">
               {items.map((item) => {
                 const catalogLink = readTmdbCatalogLink(item.sourceUrl);
                 return (
                   <li key={item.id}>
+                    <HugeiconsIcon icon={Bookmark01Icon} size={20} aria-hidden />
                     <div className="room-watchlist-item-copy">
                       <strong>{item.title}</strong>
-                      {catalogLink
-                        ? <span className="discovery-catalog-mark">TMDB catalog · metadata only · not playable</span>
-                        : <span className="room-watchlist-source">{sourceHost(item.sourceUrl)}</span>}
+                      {catalogLink ? (
+                        <span className="discovery-catalog-mark">TMDB · details only</span>
+                      ) : (
+                        <span className="room-watchlist-source">{sourceHost(item.sourceUrl)}</span>
+                      )}
                       <span className="room-watchlist-meta">Added {addedAtLabel(item.addedAt)}</span>
                     </div>
                     <div className="room-watchlist-actions">
@@ -195,15 +302,20 @@ export function PersonalWatchlistPanel() {
                         href={item.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={catalogLink
-                          ? `Open ${item.title} TMDB catalog metadata page in a new tab; not playable media`
-                          : `Open ${item.title} in a new tab`}
-                      >{catalogLink ? 'Open catalog' : 'Open source'}</a>
+                        aria-label={
+                          catalogLink
+                            ? `Open ${item.title} details on TMDB in a new tab`
+                            : `Open ${item.title} in a new tab`
+                        }
+                      >
+                        {catalogLink ? 'Open catalog' : 'Open source'}{' '}
+                        <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden />
+                      </a>
                       <button
                         className="text-action"
                         type="button"
                         onClick={() => void remove(item)}
-                        disabled={action !== null}
+                        disabled={refreshing || action !== null}
                         aria-label={`Remove ${item.title} from your watchlist`}
                       >
                         {action === `remove:${item.id}` ? 'Removing…' : 'Remove'}
@@ -213,47 +325,11 @@ export function PersonalWatchlistPanel() {
                 );
               })}
             </ul>
-          ) : <p className="room-watchlist-empty">Your watchlist is empty. Add a media link to keep it for later.</p>}
-
-          <form className="room-watchlist-form" onSubmit={submit}>
-            <div>
-              <h3>Add to your watchlist</h3>
-              <p>Use a direct media link or compatible source. TMDB catalog pages are marked as metadata only and are not playable; links open only when you choose “Open catalog” or “Open source.”</p>
-            </div>
-            <label htmlFor="personal-watchlist-url">HTTPS media URL</label>
-            <input
-              id="personal-watchlist-url"
-              type="url"
-              value={sourceUrl}
-              onChange={(event) => setSourceUrl(event.currentTarget.value)}
-              maxLength={2_048}
-              placeholder="https://example.com/video.mp4"
-              autoComplete="off"
-              required
-              disabled={action !== null || items.length >= MAX_ITEMS}
-            />
-            <label htmlFor="personal-watchlist-title">Title <span>(optional)</span></label>
-            <input
-              id="personal-watchlist-title"
-              value={title}
-              onChange={(event) => setTitle(event.currentTarget.value)}
-              maxLength={240}
-              placeholder="A title for later"
-              autoComplete="off"
-              disabled={action !== null || items.length >= MAX_ITEMS}
-            />
-            <div className="room-watchlist-submit-row">
-              <button className="button-primary" type="submit" disabled={action !== null || items.length >= MAX_ITEMS}>
-                {action === 'add' ? 'Adding…' : 'Add to watchlist'}
-              </button>
-              {items.length >= MAX_ITEMS ? <span className="fine-print">Your watchlist is full.</span> : null}
-            </div>
-          </form>
+          ) : (
+            <p className="room-watchlist-empty">No saved links yet.</p>
+          )}
         </>
       ) : null}
-
-      {error && state === 'ready' ? <p className="room-watchlist-message is-error" role="alert">{error}</p> : null}
-      {notice ? <p className="room-watchlist-message" role="status" aria-live="polite">{notice}</p> : null}
     </section>
   );
 }

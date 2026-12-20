@@ -1,5 +1,7 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Link01Icon, PlusSignIcon, MeetingRoomIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -56,12 +58,12 @@ export function RoomDashboard() {
   }, []);
 
   const updateFavoriteRoom = useCallback((updatedRoom: RoomSummary) => {
-    setRooms((current) => sortFavoriteRooms(
-      current.map((room) => room.id === updatedRoom.id ? updatedRoom : room),
-    ));
+    setRooms((current) => sortFavoriteRooms(current.map((room) => (room.id === updatedRoom.id ? updatedRoom : room))));
   }, []);
 
-  useEffect(() => { void loadRooms(); }, [loadRooms]);
+  useEffect(() => {
+    void loadRooms();
+  }, [loadRooms]);
 
   async function createRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,15 +88,22 @@ export function RoomDashboard() {
     }
   }
 
-  if (state === 'loading') return <p className="auth-status" role="status" aria-live="polite">Loading your rooms…</p>;
+  if (state === 'loading')
+    return (
+      <p className="auth-status" role="status" aria-live="polite">
+        Loading your rooms…
+      </p>
+    );
 
   if (state === 'signed-out') {
     return (
       <div className="auth-result">
         <h2>Sign in to view rooms</h2>
-        <p>Room access is tied to your account and checked by the service.</p>
-        <Link className="button-primary auth-action-link" href="/login?next=%2Frooms">Sign in</Link>
-        <Link href="/register">Create a free account</Link>
+        <p>Create a private room or open an invitation.</p>
+        <Link className="button-primary auth-action-link" href="/login?next=%2Frooms">
+          Sign in
+        </Link>
+        <Link href="/register">Create account</Link>
       </div>
     );
   }
@@ -104,7 +113,9 @@ export function RoomDashboard() {
       <div className="auth-result" role="status">
         <h2>Rooms are unavailable</h2>
         <p>{message}</p>
-        <button className="button-secondary" type="button" onClick={() => void loadRooms()}>Try again</button>
+        <button className="button-secondary" type="button" onClick={() => void loadRooms()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -113,11 +124,15 @@ export function RoomDashboard() {
     <div className="room-dashboard">
       <section className="room-create" aria-labelledby="create-room-title">
         <h2 id="create-room-title">Create a room</h2>
-        <p>Choose a name. You can invite members after it is created.</p>
+        <Link href="/join">
+          <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden />
+          Join with a link
+        </Link>
         <form className="room-create-form" onSubmit={createRoom}>
           <label htmlFor="roomName">Room name</label>
           <input
             id="roomName"
+            placeholder="Friday movie night"
             name="name"
             ref={roomNameInputRef}
             value={roomName}
@@ -132,10 +147,19 @@ export function RoomDashboard() {
             aria-invalid={nameError ? true : undefined}
             aria-describedby={nameError ? 'roomName-error' : undefined}
           />
-          {nameError ? <p className="form-message form-message-error" id="roomName-error" role="alert">{nameError}</p> : null}
-          {message ? <p className="form-message form-message-error" role="alert">{message}</p> : null}
+          {nameError ? (
+            <p className="form-message form-message-error" id="roomName-error" role="alert">
+              {nameError}
+            </p>
+          ) : null}
+          {message ? (
+            <p className="form-message form-message-error" role="alert">
+              {message}
+            </p>
+          ) : null}
           <button className="button-primary" type="submit" disabled={loading}>
-            {loading ? 'Creating…' : 'Create private room'}
+            <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden />
+            {loading ? 'Creating…' : 'Create room'}
           </button>
         </form>
       </section>
@@ -146,9 +170,10 @@ export function RoomDashboard() {
         <div className="room-section-heading">
           <div>
             <h2 id="room-list-title">Your rooms</h2>
-            <p>Only rooms you belong to appear here.</p>
           </div>
-          <button className="text-button" type="button" onClick={() => void loadRooms()}>Refresh</button>
+          <button className="text-button" type="button" onClick={() => void loadRooms()}>
+            Refresh
+          </button>
         </div>
         {rooms.length === 0 ? (
           <p className="room-empty">No rooms yet. Create one above or open a member invitation.</p>
@@ -157,10 +182,15 @@ export function RoomDashboard() {
             {rooms.map((room) => (
               <li className="room-list-row" key={room.id}>
                 <Link className="room-list-item" href={`/rooms/${encodeURIComponent(room.id)}`}>
-                  <span className="room-avatar" aria-hidden="true">{Array.from(room.name)[0]?.toUpperCase() ?? 'W'}</span>
+                  <span className="room-avatar" aria-hidden="true">
+                    <HugeiconsIcon icon={MeetingRoomIcon} size={20} />
+                  </span>
                   <span className="room-list-copy">
                     <strong>{room.name}</strong>
-                    <span>{room.memberCount} / {room.maxMembers} {room.memberCount === 1 ? 'member' : 'members'} · {room.role} · created {formatCreatedAt(room.createdAt)}</span>
+                    <span>
+                      {room.memberCount} / {room.maxMembers} {room.memberCount === 1 ? 'member' : 'members'} ·{' '}
+                      {room.role} · created {formatCreatedAt(room.createdAt)}
+                    </span>
                   </span>
                   <span className="room-open-label">Open</span>
                 </Link>

@@ -2,33 +2,49 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Home01Icon,
+  CompassIcon,
+  MeetingRoomIcon,
+  UserGroupIcon,
+  Message01Icon,
+  Notification02Icon,
+  FolderVideoIcon,
+  Bookmark01Icon,
+  TimeQuarterIcon,
+  Settings01Icon,
+  SidebarLeft01Icon,
+  Cancel01Icon,
+  InformationCircleIcon,
+} from '@hugeicons/core-free-icons';
 import type { RefObject } from 'react';
 import { NotificationNavLink } from './notifications/notification-nav-link';
 
 const sections = [
   {
-    label: 'Watch',
+    label: 'Browse',
     links: [
-      { label: 'Home', href: '/', glyph: 'H' },
-      { label: 'Discover', href: '/discover', glyph: 'D' },
-      { label: 'Rooms', href: '/rooms', glyph: 'R' },
+      { label: 'Home', href: '/', glyph: Home01Icon },
+      { label: 'Discover', href: '/discover', glyph: CompassIcon },
+      { label: 'Rooms', href: '/rooms', glyph: MeetingRoomIcon },
     ],
   },
   {
     label: 'Community',
     links: [
-      { label: 'Friends', href: '/friends', glyph: 'F' },
-      { label: 'Messages', href: '/messages', glyph: 'M' },
-      { label: 'Notifications', href: '/notifications', glyph: 'N' },
+      { label: 'Friends', href: '/friends', glyph: UserGroupIcon },
+      { label: 'Messages', href: '/messages', glyph: Message01Icon },
+      { label: 'Notifications', href: '/notifications', glyph: Notification02Icon },
     ],
   },
   {
     label: 'Your library',
     links: [
-      { label: 'Media library', href: '/media-library', glyph: 'L' },
-      { label: 'Watchlist', href: '/watchlist', glyph: 'W' },
-      { label: 'Watch history', href: '/watch-history', glyph: 'T' },
-      { label: 'Account', href: '/account', glyph: 'A' },
+      { label: 'Media library', href: '/media-library', glyph: FolderVideoIcon },
+      { label: 'Watchlist', href: '/watchlist', glyph: Bookmark01Icon },
+      { label: 'History', href: '/watch-history', glyph: TimeQuarterIcon },
+      { label: 'Settings', href: '/account', glyph: Settings01Icon },
     ],
   },
 ];
@@ -40,14 +56,12 @@ function isCurrentPath(pathname: string, href: string): boolean {
 export function MainNavigation({
   collapsed,
   mobileOpen,
-  variant,
   navigationRef,
   onCollapse,
   onCloseMobile,
 }: {
   collapsed: boolean;
   mobileOpen: boolean;
-  variant: 'home' | 'app';
   navigationRef: RefObject<HTMLElement | null>;
   onCollapse(): void;
   onCloseMobile(): void;
@@ -79,10 +93,10 @@ export function MainNavigation({
             aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
             onClick={onCollapse}
           >
-            <span aria-hidden="true">{collapsed ? '›' : '‹'}</span>
+            <HugeiconsIcon icon={SidebarLeft01Icon} size={20} aria-hidden />
           </button>
           <button className="watch-nav-close" type="button" aria-label="Close navigation" onClick={onCloseMobile}>
-            <span aria-hidden="true">×</span>
+            <HugeiconsIcon icon={Cancel01Icon} size={20} aria-hidden />
           </button>
         </div>
 
@@ -99,7 +113,7 @@ export function MainNavigation({
                         current={isCurrentPath(pathname, href)}
                         onNavigate={onCloseMobile}
                       >
-                        <span className="watch-nav-glyph" aria-hidden="true">{glyph}</span>
+                        <HugeiconsIcon icon={glyph} size={20} strokeWidth={1.65} aria-hidden />
                         <span className="watch-nav-label">{label}</span>
                       </NotificationNavLink>
                     ) : (
@@ -111,7 +125,7 @@ export function MainNavigation({
                         title={collapsed ? label : undefined}
                         onClick={onCloseMobile}
                       >
-                        <span className="watch-nav-glyph" aria-hidden="true">{glyph}</span>
+                        <HugeiconsIcon icon={glyph} size={20} strokeWidth={1.65} aria-hidden />
                         <span className="watch-nav-label">{label}</span>
                       </Link>
                     )}
@@ -120,20 +134,19 @@ export function MainNavigation({
               </ul>
             </section>
           ))}
+          <details className="nav-legal">
+            <summary className="watch-nav-link" title="Legal" aria-label="Legal">
+              <HugeiconsIcon icon={InformationCircleIcon} size={20} aria-hidden />
+              <span className="watch-nav-label">Legal</span>
+            </summary>
+            <Link href="/terms" onClick={onCloseMobile}>
+              Terms
+            </Link>
+            <Link href="/privacy" onClick={onCloseMobile}>
+              Privacy
+            </Link>
+          </details>
         </nav>
-
-        {variant === 'home' ? (
-          <div className="watch-nav-account-actions">
-            <Link className="watch-nav-link" href="/login" onClick={onCloseMobile}>
-              <span className="watch-nav-glyph" aria-hidden="true">↪</span>
-              <span className="watch-nav-label">Sign in</span>
-            </Link>
-            <Link className="watch-nav-create" href="/register" onClick={onCloseMobile}>
-              <span className="watch-nav-label">Create account</span>
-              <span className="watch-nav-create-short" aria-hidden="true">+</span>
-            </Link>
-          </div>
-        ) : null}
       </aside>
     </>
   );

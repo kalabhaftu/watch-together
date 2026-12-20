@@ -12,12 +12,7 @@ export default async function MessagesPage({
   const params = await searchParams;
   const initialUserId = typeof params.userId === 'string' ? params.userId : null;
   return (
-    <AuthFrame
-      presence
-      eyebrow="Private conversations"
-      title="Messages."
-      description="Keep up with your friends through private, plain-text conversations."
-    >
+    <AuthFrame presence title="Messages">
       <MessagesPanel initialUserId={initialUserId} />
     </AuthFrame>
   );

@@ -17,13 +17,13 @@
 .account-sessions-heading h2 { margin: 0; font-size: 17px; font-weight: 560; letter-spacing: -0.03em; }
 .account-sessions-description,
 .account-session-copy p,
-.account-sessions-empty { margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.6; }
+.account-sessions-empty { margin: 0; color: var(--watch-color-text-secondary); font-size: 14px; line-height: 1.6; }
 .account-sessions-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.account-session-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); }
+.account-session-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-elevated); }
 .account-session-copy { display: grid; gap: 3px; min-width: 0; }
 .account-session-title { justify-content: flex-start; }
 .account-session-title strong { color: var(--watch-color-text-primary); font-size: 12px; font-weight: 600; }
-.account-session-current { padding: 2px 7px; border: 1px solid var(--watch-color-success); border-radius: 999px; color: var(--watch-color-success); font-size: 9px; }
+.account-session-current { padding: 2px 7px; border: 1px solid var(--watch-color-success); border-radius: 999px; color: var(--watch-color-success); font-size: 12px; }
 .account-session-revoke { flex: 0 0 auto; }
 
 @media (any-pointer: coarse) {

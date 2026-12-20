@@ -1,22 +1,16 @@
 .watch-command-trigger {
-  position: fixed;
-  right: var(--watch-space-4);
-  bottom: var(--watch-space-4);
-  z-index: 90;
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: var(--watch-space-3);
-  padding: 0 var(--watch-space-4);
-  border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-pill);
-  background: var(--watch-color-elevated);
-  box-shadow: var(--watch-shadow-elevated);
-  color: var(--watch-color-text-primary);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--watch-font-small);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:min(320px,40vw);
+  min-height:38px;
+  padding:0 12px;
+  border:1px solid var(--watch-color-border);
+  border-radius:8px;
+  background:var(--watch-color-surface);
+  color:var(--watch-color-text-secondary);
 }
+.watch-command-trigger kbd { margin-left:auto; }
 
 .watch-command-trigger:hover {
   border-color: var(--watch-color-text-muted);
@@ -187,18 +181,8 @@
 }
 
 @media (max-width: 600px) {
-  .watch-command-trigger {
-    right: var(--watch-space-3);
-    bottom: max(var(--watch-space-3), env(safe-area-inset-bottom));
-    min-height: 42px;
-    gap: var(--watch-space-2);
-    padding: 0 var(--watch-space-3);
-    font-size: 12px;
-  }
-
-  .watch-command-trigger-shortcut {
-    font-size: 10px;
-  }
+  .watch-command-trigger { width:44px; height:44px; justify-content:center; border:none; background:none; }
+  .watch-command-trigger :is(span,kbd) { display:none; }
 
   .watch-command-backdrop {
     align-items: start;

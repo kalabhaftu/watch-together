@@ -1,5 +1,7 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCommandPalette } from './use-command-palette';
@@ -7,9 +9,12 @@ import './command-palette.css';
 
 export function CommandPalette() {
   const router = useRouter();
-  const navigate = useCallback((command: { href: string }) => {
-    router.push(command.href);
-  }, [router]);
+  const navigate = useCallback(
+    (command: { href: string }) => {
+      router.push(command.href);
+    },
+    [router],
+  );
   const palette = useCommandPalette(navigate);
 
   return (
@@ -25,8 +30,11 @@ export function CommandPalette() {
         aria-keyshortcuts="Control+K Meta+K"
         onClick={(event) => palette.openPalette(event.currentTarget)}
       >
-        <span className="watch-command-trigger-label">Go to anything</span>
-        <kbd className="watch-command-trigger-shortcut" aria-hidden="true">Ctrl / ⌘ K</kbd>
+        <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />
+        <span className="watch-command-trigger-label">Search pages</span>
+        <kbd className="watch-command-trigger-shortcut" aria-hidden="true">
+          Ctrl K
+        </kbd>
       </button>
 
       {palette.isOpen ? (
@@ -47,8 +55,7 @@ export function CommandPalette() {
           >
             <header className="watch-command-heading">
               <div>
-                <p className="watch-command-eyebrow">Quick navigation</p>
-                <h2 id="watch-command-title">Command palette</h2>
+                <h2 id="watch-command-title">Go to page</h2>
               </div>
               <button
                 className="watch-command-close"
@@ -56,11 +63,13 @@ export function CommandPalette() {
                 aria-label="Close command palette"
                 onClick={palette.closePalette}
               >
-                <span aria-hidden="true">×</span>
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
               </button>
             </header>
 
-            <label className="watch-command-label" htmlFor="watch-command-search">Search pages</label>
+            <label className="watch-command-label" htmlFor="watch-command-search">
+              Search pages
+            </label>
             <input
               ref={palette.searchRef}
               className="watch-command-search"
@@ -81,7 +90,12 @@ export function CommandPalette() {
               Use ↑ and ↓ to choose, Enter to open, or Esc to close.
             </p>
 
-            <ul className="watch-command-results" id="watch-command-results" role="listbox" aria-label="Available pages">
+            <ul
+              className="watch-command-results"
+              id="watch-command-results"
+              role="listbox"
+              aria-label="Available pages"
+            >
               {palette.commands.map((command, index) => (
                 <li
                   key={command.id}
@@ -94,12 +108,16 @@ export function CommandPalette() {
                   onClick={() => palette.selectCommand(command)}
                 >
                   <span>{command.label}</span>
-                  <span className="watch-command-option-route" aria-hidden="true">{command.href}</span>
+                  <span className="watch-command-option-route" aria-hidden="true">
+                    {command.href}
+                  </span>
                 </li>
               ))}
             </ul>
             {palette.commands.length === 0 ? (
-              <p className="watch-command-empty" role="status">No pages match “{palette.query}”.</p>
+              <p className="watch-command-empty" role="status">
+                No pages match “{palette.query}”.
+              </p>
             ) : null}
           </div>
         </div>

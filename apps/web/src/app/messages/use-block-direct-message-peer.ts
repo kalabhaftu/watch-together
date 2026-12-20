@@ -33,7 +33,7 @@ export function useBlockDirectMessagePeer({
       clearThreadMessages();
       setConversations((current) => current.filter((entry) => entry.peer.id !== conversation.peer.id));
       setSelectedId(null);
-      setFeedback(`Blocked @${conversation.peer.username}. Your friend links and direct messages are removed; shared room access may still be available.`);
+      setFeedback(`Blocked @${conversation.peer.username}. You may still share rooms.`);
       void loadConversations(true);
     } catch (error) {
       if (error instanceof BlocksRequestError && error.status === 401) setState('signed-out');

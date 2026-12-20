@@ -1,5 +1,8 @@
 'use client';
 
+import { useState } from 'react';
+import { MoreHorizontalIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import type { ChatMessage } from './room-chat-contracts';
 import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../packages/contracts/room-reactions';
 import { ProfileAvatar } from '../../profile-photos/profile-avatar';
@@ -43,16 +46,30 @@ export function RoomChatMessageItem({
   onToggleReaction(messageId: string, emoji: RoomReactionEmoji): void | Promise<void>;
   onReply(message: ChatMessage): void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const managing = actions.editingMessageId === message.id || actions.confirmingDeleteId === message.id;
   const initials = Array.from(message.sender.displayName.trim())[0]?.toUpperCase() ?? 'W';
   return (
     <>
       <ProfileAvatar userId={message.sender.userId} initials={initials} className="chat-avatar" />
-      <div className="chat-message-body">
+      <div className="chat-message-body" data-expanded={expanded}>
         <RoomMessageReplyContext preview={message.replyTo} />
         <div className="chat-message-heading">
           <strong>{message.sender.displayName}</strong>
           <span>@{message.sender.username}</span>
           <time dateTime={message.createdAt}>{messageTime(message.createdAt)}</time>
+          {!message.deletedAt && !managing && (
+            <button
+              type="button"
+              className="chat-more"
+              aria-label="Message actions and reactions"
+              title="Message actions and reactions"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <HugeiconsIcon icon={MoreHorizontalIcon} size={18} aria-hidden />
+            </button>
+          )}
         </div>
         {message.deletedAt ? (
           <p className="chat-message-deleted">Message deleted</p>
@@ -63,12 +80,21 @@ export function RoomChatMessageItem({
           </>
         )}
         {message.editedAt && !message.deletedAt ? <span className="chat-message-edited">Edited</span> : null}
-        {!message.deletedAt ? (
-          <RoomMessageReplyButton message={message} onReply={onReply} disabled={signedOut || accessRevoked} />
-        ) : null}
-        <RoomMessagePinButton message={message} isOwner={isOwner} state={pins} />
-        {!message.deletedAt ? <RoomMessageActions message={message} actions={actions} /> : null}
-        {!message.deletedAt ? (
+        {!message.deletedAt && (expanded || managing) && (
+          <div className="chat-message-options">
+            <RoomMessageReplyButton
+              message={message}
+              onReply={(target) => {
+                setExpanded(false);
+                onReply(target);
+              }}
+              disabled={signedOut || accessRevoked}
+            />
+            <RoomMessagePinButton message={message} isOwner={isOwner} state={pins} />
+            <RoomMessageActions message={message} actions={actions} />
+          </div>
+        )}
+        {!message.deletedAt && (expanded || reactions.length > 0) ? (
           <RoomMessageReactions
             messageId={message.id}
             reactions={reactions}

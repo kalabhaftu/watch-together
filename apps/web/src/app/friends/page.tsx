@@ -4,15 +4,15 @@ import { FriendsPanel } from './friends-panel';
 
 export const metadata: Metadata = { title: 'Friends — Watch' };
 
-export default function FriendsPage() {
+export default async function FriendsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string | string[] }>;
+}) {
+  const showRequests = (await searchParams).section === 'requests';
   return (
-    <AuthFrame
-      presence
-      eyebrow="Your circle"
-      title="Friends."
-      description="Find people by username, respond to requests, and see when friends are online."
-    >
-      <FriendsPanel />
+    <AuthFrame presence title="Friends">
+      <FriendsPanel showRequests={showRequests} />
     </AuthFrame>
   );
 }

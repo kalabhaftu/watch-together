@@ -1,0 +1,112 @@
+.saved-list {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+}
+.saved-list.personal-watchlist {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.saved-list .room-watchlist-heading,
+.saved-controls,
+.saved-controls button,
+.saved-list .room-watchlist-actions a {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.saved-list .room-watchlist-heading :is(h2, h3) {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.saved-list .room-watchlist-heading :is(h2, h3) span {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--watch-color-text-muted);
+  white-space: nowrap;
+}
+.saved-controls {
+  margin-left: auto;
+}
+.saved-controls button {
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.saved-list .room-watchlist-list {
+  border: 0;
+  border-radius: 0;
+  max-height: none;
+  overflow: visible;
+}
+.saved-list .room-watchlist-list > li {
+  padding: 16px 0;
+  align-items: center;
+  flex-direction: row;
+  gap: 16px;
+  border-top: 1px solid var(--watch-color-border);
+}
+.saved-list .room-watchlist-list > li > svg {
+  flex: none;
+  color: var(--watch-color-text-secondary);
+}
+.saved-list .room-watchlist-item-copy strong {
+  font-size: 16px;
+}
+.saved-list :is(.room-watchlist-source, .room-watchlist-meta, .room-watchlist-message) {
+  font-size: 13px;
+}
+.saved-list .room-watchlist-actions {
+  width: auto;
+  flex-wrap: wrap;
+}
+.saved-list .room-watchlist-actions :is(a, button) {
+  font-size: 13px;
+  min-height: 40px;
+}
+.saved-list .room-watchlist-empty {
+  border: none;
+  padding: 24px 0;
+  font-size: 15px;
+}
+.saved-list .room-watchlist-form {
+  padding-block: 18px;
+  border-block: 1px solid var(--watch-color-border);
+}
+.saved-list .room-watchlist-form > label {
+  font-size: 14px;
+}
+.saved-list .room-watchlist-form > input {
+  min-height: 44px;
+  font-size: 16px;
+}
+.saved-list .room-watchlist-submit-row {
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.saved-list .room-watchlist-submit-row button {
+  min-height: 42px;
+}
+@container (max-width: 500px) {
+  .saved-list .room-watchlist-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .saved-list .room-watchlist-list > li > svg {
+    display: none;
+  }
+  .saved-list .room-watchlist-actions {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+  .saved-list .room-watchlist-actions :is(a, button),
+  .saved-controls button {
+    min-height: 44px;
+  }
+}

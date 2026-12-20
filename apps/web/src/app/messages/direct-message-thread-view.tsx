@@ -1,7 +1,12 @@
 'use client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon, Cancel01Icon, UnavailableIcon } from '@hugeicons/core-free-icons';
 
 import Link from 'next/link';
-import { useRef, type ChangeEventHandler, type FormEventHandler, type RefObject } from 'react';
+import { confirmBlock } from '../blocks/confirm-block';
+import { messageLoginLink } from './message-login-link';
+import { ProfileAvatar } from '../profile-photos/profile-avatar';
+import { useState, useRef, type ChangeEventHandler, type FormEventHandler, type RefObject } from 'react';
 import type {
   DirectMessage,
   DirectMessageSummary,
@@ -88,6 +93,8 @@ export function DirectMessageThreadView({
   onRetryPending(clientMessageId: string): void | Promise<void>;
   onRemovePending(clientMessageId: string): void | Promise<void>;
 }) {
+  const [searchPeer, setSearchPeer] = useState<string | null>(null);
+  const searchOpen = searchPeer === conversation.id;
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const handleReply = (message: DirectMessage) => {
     onStartReply(message);
@@ -97,19 +104,43 @@ export function DirectMessageThreadView({
   return (
     <section className="direct-message-thread" aria-label={`Conversation with ${conversation.peer.displayName}`}>
       <header className="direct-message-thread-heading">
-        <div>
+        {!conversation.peer.isDeleted && (
+          <ProfileAvatar
+            userId={conversation.peer.id}
+            initials={Array.from(conversation.peer.displayName.trim())[0]?.toUpperCase() ?? 'W'}
+            className="friend-avatar"
+          />
+        )}
+        <div className="dm-peer">
           <h2>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</h2>
-          {conversation.peer.isDeleted
-            ? <p>This account was deleted. This conversation is read-only.</p>
-            : <p>@{conversation.peer.username} · Private direct messages</p>}
+          <p>{conversation.peer.isDeleted ? 'Read only' : '@' + conversation.peer.username}</p>
         </div>
-        {!conversation.peer.isDeleted ? (
-          <button className="friend-row-action" type="button" onClick={onBlock} disabled={blocking || queueing} aria-label={`Block @${conversation.peer.username}`}>
-            {blocking ? 'Blocking…' : 'Block'}
+        <button
+          className="dm-icon"
+          type="button"
+          aria-expanded={searchOpen}
+          aria-label={searchOpen ? 'Close search' : 'Search messages'}
+          title="Search messages"
+          onClick={() => setSearchPeer(searchOpen ? null : conversation.id)}
+        >
+          <HugeiconsIcon icon={searchOpen ? Cancel01Icon : Search01Icon} size={19} aria-hidden />
+        </button>
+        {!conversation.peer.isDeleted && (
+          <button
+            className="dm-icon"
+            type="button"
+            title="Block user"
+            aria-label={'Block @' + conversation.peer.username}
+            disabled={blocking || queueing}
+            onClick={() => {
+              if (confirmBlock(conversation.peer.username)) onBlock();
+            }}
+          >
+            <HugeiconsIcon icon={UnavailableIcon} size={18} aria-hidden />
           </button>
-        ) : null}
+        )}
       </header>
-      <DirectMessageSearchPanel search={search} peerId={conversation.peer.id} />
+      {searchOpen && <DirectMessageSearchPanel search={search} peerId={conversation.peer.id} />}
       <DirectMessageHistoryView
         peerId={conversation.peer.id}
         peerDisplayName={conversation.peer.displayName}
@@ -136,26 +167,36 @@ export function DirectMessageThreadView({
         onRemove={onRemovePending}
       />
       <DirectMessageTypingIndicator user={conversation.peer.isDeleted ? null : typingUser} />
-      <DirectMessageComposer
-        conversation={conversation}
-        draft={draft}
-        queueing={queueing}
-        disabled={!canCompose || loading || conversation.peer.isDeleted}
-        replyTarget={replyTarget}
-        selectedAttachments={selectedAttachments}
-        onDraftChange={onDraftChange}
-        onFilesSelected={onFilesSelected}
-        onRemoveAttachment={onRemoveAttachment}
-        onDraftBlur={onDraftBlur}
-        onSubmit={onSubmit}
-        onCancelReply={onCancelReply}
-        draftRef={draftRef}
-      />
+      {!conversation.peer.isDeleted && (
+        <DirectMessageComposer
+          conversation={conversation}
+          draft={draft}
+          queueing={queueing}
+          disabled={!canCompose || loading || conversation.peer.isDeleted}
+          replyTarget={replyTarget}
+          selectedAttachments={selectedAttachments}
+          onDraftChange={onDraftChange}
+          onFilesSelected={onFilesSelected}
+          onRemoveAttachment={onRemoveAttachment}
+          onDraftBlur={onDraftBlur}
+          onSubmit={onSubmit}
+          onCancelReply={onCancelReply}
+          draftRef={draftRef}
+        />
+      )}
       {!canCompose && !conversation.peer.isDeleted ? (
-        <p className="field-hint"><Link href={`/login?next=${encodeURIComponent('/messages')}`}>Sign in again</Link> to queue a message.</p>
+        <p className="field-hint">
+          <Link href={messageLoginLink(conversation.peer.id)}>Sign in again</Link> to send a message.
+        </p>
       ) : null}
-      <p className="friend-feedback" role="status" aria-live="polite">{feedback}</p>
-      {loadError ? <p className="friend-feedback" role="status">{loadError}</p> : null}
+      <p className="friend-feedback" role="status" aria-live="polite">
+        {feedback}
+      </p>
+      {loadError ? (
+        <p className="friend-feedback" role="status">
+          {loadError}
+        </p>
+      ) : null}
     </section>
   );
 }

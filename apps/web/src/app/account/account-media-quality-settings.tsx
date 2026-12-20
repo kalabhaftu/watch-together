@@ -58,16 +58,32 @@ export function AccountMediaQualitySettings({
           disabled={saving}
           onChange={(event) => void updateMode(event.currentTarget.value as DataSaverMode)}
         >
-          {dataSaverOptions.map(({ mode, label }) => <option key={mode} value={mode}>{label}</option>)}
+          {dataSaverOptions.map(({ mode, label }) => (
+            <option key={mode} value={mode}>
+              {label}
+            </option>
+          ))}
         </select>
-        <span className="field-hint">This account preference sets the default for HLS playback and new camera or screen-share captures. Local camera and screen-share choices can override it for the room. HLS targets use the closest available rendition; native-HLS browsers manage quality themselves.</span>
+        <span className="field-hint">
+          Sets the default for HLS video, camera and screen sharing. You can change camera and sharing quality in each
+          room. HLS uses the closest available quality unless your browser manages it.
+        </span>
       </div>
       {message ? (
-        <p className={message === 'Media quality preference updated.' ? 'form-message' : 'form-message form-message-error'} role={message === 'Media quality preference updated.' ? 'status' : 'alert'}>
+        <p
+          className={
+            message === 'Media quality preference updated.' ? 'form-message' : 'form-message form-message-error'
+          }
+          role={message === 'Media quality preference updated.' ? 'status' : 'alert'}
+        >
           {message}
         </p>
       ) : null}
-      {saving ? <p className="fine-print" role="status">Saving playback preference…</p> : null}
+      {saving ? (
+        <p className="fine-print" role="status">
+          Saving playback preference…
+        </p>
+      ) : null}
     </section>
   );
 }

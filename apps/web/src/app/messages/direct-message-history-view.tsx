@@ -48,12 +48,25 @@ export function DirectMessageHistoryView({
   return (
     <>
       {olderCursor ? (
-        <button className="text-action direct-message-older" type="button" onClick={onLoadOlder} disabled={loadingOlder}>
+        <button
+          className="text-action direct-message-older"
+          type="button"
+          onClick={onLoadOlder}
+          disabled={loadingOlder}
+        >
           {loadingOlder ? 'Loading…' : 'Load older messages'}
         </button>
       ) : null}
-      {loading ? <p className="direct-message-state" role="status">Loading conversation…</p> : null}
-      {!loading && messages.length === 0 ? <p className="direct-message-state">{readOnly ? 'No messages in this conversation.' : 'No messages yet. Say hello.'}</p> : null}
+      {loading ? (
+        <p className="direct-message-state" role="status">
+          Loading conversation…
+        </p>
+      ) : null}
+      {!loading && messages.length === 0 ? (
+        <p className="direct-message-state">
+          {readOnly ? 'No messages in this conversation.' : 'Send the first message.'}
+        </p>
+      ) : null}
       <VirtualizedMessageList
         items={messages}
         scrollElementRef={historyRef}
@@ -79,11 +92,17 @@ export function DirectMessageHistoryView({
           />
         )}
       />
-      {mutations.error ? <p className="direct-message-error" role="alert">{mutations.error}</p> : null}
+      {mutations.error ? (
+        <p className="direct-message-error" role="alert">
+          {mutations.error}
+        </p>
+      ) : null}
       {error ? (
         <div className="direct-message-error" role="alert">
           <span>{error}</span>
-          <button className="text-action" type="button" onClick={onRetry}>Try again</button>
+          <button className="text-action" type="button" onClick={onRetry}>
+            Try again
+          </button>
         </div>
       ) : null}
     </>

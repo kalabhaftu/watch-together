@@ -1,8 +1,13 @@
 'use client';
 
-import Link from 'next/link';
-import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
-import type { DirectMessage, DirectMessageSummary, DirectMessageTypingEvent } from '../../../../../packages/contracts/direct-messages';
+import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useLayoutEffect, useRef, type ChangeEventHandler, type FormEventHandler, type RefObject } from 'react';
+import type {
+  DirectMessage,
+  DirectMessageSummary,
+  DirectMessageTypingEvent,
+} from '../../../../../packages/contracts/direct-messages';
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import type { useDirectMessageSearch } from './use-direct-message-search';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
@@ -77,7 +82,7 @@ export function MessagesPanelView({
   outboxMessage: string;
   typingUser: DirectMessageTypingEvent | null;
   onRefreshConversations(): void;
-  onSelectConversation(id: string): void;
+  onSelectConversation(id: string | null): void;
   onBlockSelected(): void;
   onLoadOlder(): void;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
@@ -91,8 +96,29 @@ export function MessagesPanelView({
   onRetryPending(clientMessageId: string): void | Promise<void>;
   onRemovePending(clientMessageId: string): void | Promise<void>;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const threadId = selectedConversation?.id;
+
+  useLayoutEffect(() => {
+    if (threadId) {
+      if (back.current?.getClientRects().length) {
+        opener.current =
+          panel.current?.querySelector<HTMLButtonElement>('.direct-message-conversation.is-selected') ?? null;
+        back.current.focus();
+      }
+    } else if (opener.current) {
+      const target = opener.current.isConnected
+        ? opener.current
+        : panel.current?.querySelector<HTMLButtonElement>('.direct-message-heading button');
+      target?.focus();
+      opener.current = null;
+    }
+  }, [threadId]);
+
   return (
-    <div className="direct-messages-panel">
+    <div ref={panel} className="direct-messages-panel" data-thread-open={!!threadId} data-empty={!conversations.length}>
       <DirectMessageConversationList
         conversations={conversations}
         selectedId={selectedId}
@@ -100,6 +126,12 @@ export function MessagesPanelView({
         onRefresh={onRefreshConversations}
         onSelect={onSelectConversation}
       />
+      {selectedConversation && (
+        <button ref={back} className="direct-message-back" type="button" onClick={() => onSelectConversation(null)}>
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={20} aria-hidden />
+          Conversations
+        </button>
+      )}
       {selectedConversation ? (
         <DirectMessageThreadView
           conversation={selectedConversation}
@@ -138,16 +170,28 @@ export function MessagesPanelView({
           onRemovePending={onRemovePending}
         />
       ) : (
-        <section className="direct-message-thread" aria-label="Message thread">
-          <div className="direct-message-empty direct-message-select-prompt">
-            <h2>{conversationBusy ? 'Opening conversation…' : 'Your messages'}</h2>
-            <p>Select a conversation or open one from your friends list.</p>
-            <Link href="/friends">Go to friends</Link>
-          </div>
-          {outboxMessage ? <p className="friend-feedback" role="status">{outboxMessage}</p> : null}
-          {feedback ? <p className="friend-feedback" role="status" aria-live="polite">{feedback}</p> : null}
-          {loadError ? <p className="friend-feedback" role="status">{loadError}</p> : null}
-        </section>
+        <div className="direct-message-inbox-status">
+          {conversationBusy ? (
+            <p role="status">Opening conversation…</p>
+          ) : conversations.length ? (
+            <p className="direct-message-select-prompt">Choose a conversation</p>
+          ) : null}
+          {outboxMessage ? (
+            <p className="friend-feedback" role="status">
+              {outboxMessage}
+            </p>
+          ) : null}
+          {feedback ? (
+            <p className="friend-feedback" role="status" aria-live="polite">
+              {feedback}
+            </p>
+          ) : null}
+          {loadError ? (
+            <p className="friend-feedback" role="status">
+              {loadError}
+            </p>
+          ) : null}
+        </div>
       )}
     </div>
   );

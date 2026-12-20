@@ -61,26 +61,47 @@ export function AccountCustomStatusSettings({
           value={customStatus}
           onChange={(event) => editStatus(event.currentTarget.value)}
         />
-        <span className="field-hint" id="customStatusHint">Up to 80 characters. Only friends and people in your current rooms can see it while presence visibility is on.</span>
-        <span className="field-hint" id="customStatusCount" aria-live="polite">{Array.from(customStatus).length} / 80</span>
+        <span className="field-hint" id="customStatusHint">
+          Up to 80 characters. Friends and room members can see your status when presence is on.
+        </span>
+        <span className="field-hint" id="customStatusCount" aria-live="polite">
+          {Array.from(customStatus).length} / 80
+        </span>
       </div>
       {message ? (
         <p
-          className={message === 'Custom status updated.' || message === 'Custom status cleared.' ? 'form-message' : 'form-message form-message-error'}
+          className={
+            message === 'Custom status updated.' || message === 'Custom status cleared.'
+              ? 'form-message'
+              : 'form-message form-message-error'
+          }
           role={message === 'Custom status updated.' || message === 'Custom status cleared.' ? 'status' : 'alert'}
         >
           {message}
         </p>
       ) : null}
       <div className="account-setting-actions">
-        <button className="button-primary" type="submit" disabled={saving || customStatus.trim() === (savedCustomStatus ?? '')}>
+        <button
+          className="button-primary"
+          type="submit"
+          disabled={saving || customStatus.trim() === (savedCustomStatus ?? '')}
+        >
           {saving ? 'Saving…' : 'Save status'}
         </button>
-        <button className="button-secondary" type="button" onClick={() => void updateStatus(null)} disabled={saving || savedCustomStatus === null}>
+        <button
+          className="button-secondary"
+          type="button"
+          onClick={() => void updateStatus(null)}
+          disabled={saving || savedCustomStatus === null}
+        >
           Clear status
         </button>
       </div>
-      {saving ? <p className="fine-print" role="status">Saving custom status…</p> : null}
+      {saving ? (
+        <p className="fine-print" role="status">
+          Saving custom status…
+        </p>
+      ) : null}
     </form>
   );
 }

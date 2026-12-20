@@ -14,7 +14,7 @@
 .backLink:hover { color: #ffe3a7; text-decoration: underline; }
 
 .backLink:focus-visible {
-  border-radius: .25rem;
+  border-radius: var(--watch-radius-medium);
   outline: 2px solid #f5cf82;
   outline-offset: 3px;
 }
@@ -36,7 +36,7 @@
 .error {
   padding: .75rem .9rem;
   border: 1px solid rgb(235 113 113 / 30%);
-  border-radius: .75rem;
+  border-radius: var(--watch-radius-large);
   background: rgb(175 49 49 / 11%);
   color: #ffb5b5;
 }
@@ -47,11 +47,7 @@
   max-height: min(72vh, 52rem);
   aspect-ratio: 16 / 9;
   border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 1rem;
+  border-radius: var(--watch-radius-large);
   background: #080809;
   object-fit: contain;
-}
-
-@media (max-width: 600px) {
-  .video { border-radius: .65rem; }
 }

@@ -14,7 +14,9 @@ import styles from './media-library-player.module.css';
 type MediaLibraryPlayerProps = { assetId: string; initialPositionMs: number | null };
 
 function readHistoryTitle(fileName: string | undefined): string {
-  const title = Array.from((fileName ?? '').replace(/\.[^.]+$/u, '').trim()).slice(0, 120).join('');
+  const title = Array.from((fileName ?? '').replace(/\.[^.]+$/u, '').trim())
+    .slice(0, 120)
+    .join('');
   return isPlainMediaTitle(title) ? title : 'Private library video';
 }
 
@@ -40,7 +42,7 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
     videoRef,
     accountQualityMode: accountQuality.mode,
     onPlaybackError: () => {
-      setError('The prepared HLS stream could not be loaded. The original upload will be used instead.');
+      setError('Adaptive playback failed. Switching to the original video.');
       setForceOriginal(true);
     },
   });
@@ -57,8 +59,12 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
         if (disposed) return;
         consecutiveFailures = 0;
         setHasHlsRendition(status.job.state === 'ready' && status.renditions.length > 0);
-        if (status.job.state === 'waiting_capacity' || status.job.state === 'queued' ||
-          status.job.state === 'probing' || status.job.state === 'cancel_requested') {
+        if (
+          status.job.state === 'waiting_capacity' ||
+          status.job.state === 'queued' ||
+          status.job.state === 'probing' ||
+          status.job.state === 'cancel_requested'
+        ) {
           timer = setTimeout(() => void refreshProcessingStatus(), 5_000);
         }
       } catch {
@@ -108,7 +114,9 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
       .catch(() => {
         if (current) setHistoryInfo({ assetId, title: 'Private library video' });
       });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [assetId]);
 
   useWatchHistoryRecording({
@@ -120,14 +128,20 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
 
   return (
     <section className={styles.player} aria-labelledby="private-media-player-title">
-      <Link className={styles.backLink} href="/media-library">Back to your media library</Link>
+      <Link className={styles.backLink} href="/media-library">
+        Back to your media library
+      </Link>
       <h2 id="private-media-player-title">Private video playback</h2>
       <p className={styles.description}>
         {hasHlsRendition && !forceOriginal
-          ? 'This uses private adaptive playback versions prepared for your video.'
-          : 'This plays the original upload while adaptive playback versions are prepared or when your browser needs the original.'}
+          ? 'Playback quality adapts to your connection.'
+          : 'Playing the original upload.'}
       </p>
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
       <video
         ref={videoRef}
         src={hlsEnabled ? undefined : originalSource}
@@ -144,7 +158,7 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
         onError={() => {
           setIsLoaded(false);
           if (hlsEnabled) {
-            setError('The prepared stream could not be loaded. The original upload will be used instead.');
+            setError('Adaptive playback failed. Switching to the original video.');
             setForceOriginal(true);
           } else {
             setError('This upload is unavailable or your browser cannot play its video format.');
@@ -168,7 +182,9 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
           setError('');
           setIsLoaded(true);
         }}
-      >Your browser does not support video playback.</video>
+      >
+        Your browser does not support video playback.
+      </video>
       <HlsQualityControl
         id={assetId}
         isHlsMediaSource={useHls}

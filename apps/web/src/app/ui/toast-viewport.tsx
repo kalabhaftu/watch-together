@@ -1,3 +1,5 @@
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 export type ToastKind = 'success' | 'info' | 'error';
 
 export type ToastNotice = {
@@ -22,8 +24,13 @@ export function ToastViewport({ items, onDismiss }: { items: ToastNotice[]; onDi
             <strong>{item.title}</strong>
             {item.description ? <p>{item.description}</p> : null}
           </div>
-          <button className="watch-toast-dismiss" type="button" onClick={() => onDismiss(item.id)} aria-label={`Dismiss notification: ${item.title}`}>
-            <span aria-hidden="true">×</span>
+          <button
+            className="watch-toast-dismiss"
+            type="button"
+            onClick={() => onDismiss(item.id)}
+            aria-label={`Dismiss notification: ${item.title}`}
+          >
+            <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
           </button>
         </article>
       ))}

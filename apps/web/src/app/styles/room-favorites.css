@@ -24,7 +24,7 @@
   flex: 0 0 auto;
   place-items: center;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-surface);
   color: var(--watch-color-text-secondary);
   font-size: 19px;
@@ -49,6 +49,6 @@
 .room-favorite-error {
   max-width: 150px;
   color: var(--watch-color-error);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
 }

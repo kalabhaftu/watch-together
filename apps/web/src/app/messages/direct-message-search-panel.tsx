@@ -22,10 +22,7 @@ function SearchResult({ message, peerId }: { message: DirectMessage; peerId: str
   );
 }
 
-export function DirectMessageSearchPanel({ search, peerId }: {
-  search: SearchState;
-  peerId: string;
-}) {
+export function DirectMessageSearchPanel({ search, peerId }: { search: SearchState; peerId: string }) {
   const hasResults = search.messages.length > 0;
   const submitted = Boolean(search.query);
 
@@ -33,7 +30,9 @@ export function DirectMessageSearchPanel({ search, peerId }: {
     <section className={styles.panel} aria-labelledby="direct-message-search-title">
       <h3 id="direct-message-search-title">Search this conversation</h3>
       <form className={styles.form} onSubmit={search.submit} role="search">
-        <label className="visually-hidden" htmlFor="direct-message-search-query">Search direct messages</label>
+        <label className="visually-hidden" htmlFor="direct-message-search-query">
+          Search direct messages
+        </label>
         <input
           id="direct-message-search-query"
           className={styles.input}
@@ -45,32 +44,64 @@ export function DirectMessageSearchPanel({ search, peerId }: {
           autoComplete="off"
           disabled={search.disabled || search.searching}
         />
-        <button className="button-secondary" type="submit" disabled={search.disabled || search.searching || !search.draft.trim()}>
+        <button
+          className="button-secondary"
+          type="submit"
+          disabled={search.disabled || search.searching || !search.draft.trim()}
+        >
           {search.searching ? 'Searching…' : 'Search'}
         </button>
         {submitted || search.draft ? (
-          <button className="text-action" type="button" onClick={search.clear} disabled={search.disabled || search.searching || search.loadingOlder}>
+          <button
+            className="text-action"
+            type="button"
+            onClick={search.clear}
+            disabled={search.disabled || search.searching || search.loadingOlder}
+          >
             Clear
           </button>
         ) : null}
       </form>
-      <p className={styles.hint}>Only messages available to both people in this conversation are searched.</p>
+      <p className={styles.hint}>Search covers messages you can both see.</p>
 
-      {search.error ? <p className={styles.error} role="alert">{search.error}</p> : null}
-      {search.searching ? <p className={styles.status} role="status">Searching conversation history…</p> : null}
+      {search.error ? (
+        <p className={styles.error} role="alert">
+          {search.error}
+        </p>
+      ) : null}
+      {search.searching ? (
+        <p className={styles.status} role="status">
+          Searching conversation history…
+        </p>
+      ) : null}
       {submitted && !search.searching && !hasResults && !search.error ? (
-        <p className={styles.empty} role="status">No messages matched “{search.query}”.</p>
+        <p className={styles.empty} role="status">
+          No messages matched “{search.query}”.
+        </p>
       ) : null}
       {hasResults ? (
         <>
           <p className={styles.status} role="status" aria-live="polite">
-            {search.loadingOlder ? 'Loading older results…' : `Showing ${search.messages.length} result${search.messages.length === 1 ? '' : 's'} for “${search.query}”.`}
+            {search.loadingOlder
+              ? 'Loading older results…'
+              : `Showing ${search.messages.length} result${search.messages.length === 1 ? '' : 's'} for “${search.query}”.`}
           </p>
-          <ol className={styles.results} aria-label="Direct message search results" aria-busy={search.searching || search.loadingOlder}>
-            {search.messages.map((message) => <SearchResult key={message.id} message={message} peerId={peerId} />)}
+          <ol
+            className={styles.results}
+            aria-label="Direct message search results"
+            aria-busy={search.searching || search.loadingOlder}
+          >
+            {search.messages.map((message) => (
+              <SearchResult key={message.id} message={message} peerId={peerId} />
+            ))}
           </ol>
           {search.nextCursor ? (
-            <button className="button-secondary" type="button" onClick={search.loadOlder} disabled={search.disabled || search.searching || search.loadingOlder}>
+            <button
+              className="button-secondary"
+              type="button"
+              onClick={search.loadOlder}
+              disabled={search.disabled || search.searching || search.loadingOlder}
+            >
               {search.loadingOlder ? 'Loading…' : 'Load older results'}
             </button>
           ) : null}

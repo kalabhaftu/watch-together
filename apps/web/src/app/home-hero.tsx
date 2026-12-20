@@ -1,25 +1,29 @@
+'use client';
+
 import Link from 'next/link';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PlusSignIcon, Link01Icon } from '@hugeicons/core-free-icons';
+import { useViewer } from './viewer';
 
 export function HomeHero() {
+  const viewer = useViewer();
+
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <p className="eyebrow"><span className="eyebrow-line" />A place for movie night</p>
-      <h1 id="hero-title">Good stories<br />bring us <span>together.</span></h1>
-      <p className="intro">
-        Bring your people together in a private room for shared playback, chat, and a slower movie night.
-      </p>
-      <p className="build-note">
-        Room chat and shared playback are in the web app source. Database-backed and browser behavior are still being verified.
-      </p>
-      <nav className="home-actions" aria-label="Get started">
-        <Link className="button-primary" href="/rooms">Create a room</Link>
-        <Link className="button-secondary" href="/join">Join with an invitation</Link>
-      </nav>
-      <div className="platform-note" aria-label="Development order">
-        <span className="platform-current">Web first</span>
-        <span className="platform-separator" aria-hidden="true" />
-        <span>Desktop and Android follow</span>
+    <header className={viewer ? 'home-heading' : 'home-stage'} aria-labelledby="home-title">
+      <div>
+        <h1 id="home-title">{viewer ? 'Home' : 'Watch together'}</h1>
+        {!viewer && <p>Start a private room for synced video and live chat.</p>}
       </div>
-    </section>
+      <div className="home-actions">
+        <Link className="button-primary" href="/rooms">
+          <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden />
+          Create room
+        </Link>
+        <Link className="button-secondary" href="/join">
+          <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden />
+          Join room
+        </Link>
+      </div>
+    </header>
   );
 }

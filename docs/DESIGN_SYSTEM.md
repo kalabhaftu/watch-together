@@ -1,20 +1,48 @@
-# Design direction
+# Watch design system
 
-**Watch** is a temporary working name, not a final brand decision. The mark combines two open arcs with a play symbol to suggest people sharing a screen. `assets/branding/mark.svg` is the original scalable source using `currentColor`; black and white versions are provided for contexts without inherited CSS color. `wordmark.svg` uses live text and may render differently if Inter is unavailable. Brand and trademark clearance has not been performed. Raster exports and platform-specific icon sets remain to be created and verified.
+The web interface gives playback and conversation the most space. Keep the player, the current room and the next useful action easy to find. Show counts, progress, availability and names from real data. When a list is empty, name what belongs there and offer an action the user can take.
 
-## Principles
+## Web layout
 
-- Let video and conversation take priority. Use true black for the canvas, restrained neutral surfaces, typography, and spacing to establish hierarchy.
-- Use semantic colors sparingly, and pair color with text or an icon. Maintain contrast for actual foreground/background combinations; tokens alone do not guarantee WCAG compliance.
-- Provide visible keyboard focus, accessible names, appropriately sized touch targets, and reduced-motion alternatives. Test these in real components.
-- Use brief, purposeful transitions; respect reduced-motion preferences and avoid animation that interferes with playback or low-end devices.
-- Use the official free Hugeicons integrations when the relevant clients are built; verify licensing and package versions then. Pro assets require a license.
-- Inter is the intended typeface, with system fallbacks. A font file is not bundled yet; review licensing, local hosting, and subsetting during client implementation.
+- [Navigation](../apps/web/src/app/styles/navigation.css) uses a 220 px sidebar that collapses to 72 px above 860 px. At 860 px and below, a five-position bottom bar and a navigation drawer take over. Leave space below content for the bar and the device safe area.
+- [Home](../apps/web/src/app/styles/shell-home.css) reserves its largest type for the opening panel. Inside the app, use short page titles, compact section headings and direct action labels. Avoid repeating a heading as a paragraph.
+- In rooms, keep transport controls next to the picture and the composer next to the message history. Pins and search open from the chat header. Keep secondary tools in their relevant sections. See [room layout](../apps/web/src/app/styles/room-workspace.css), [player controls](../apps/web/src/app/styles/player-transport.css) and [chat](../apps/web/src/app/styles/chat-social-messages.css).
+- Use the same actions on narrow screens. Allow long names to wrap or truncate with an accessible full name. Keep scrollable lists and tool panels within their column.
 
-## Tokens
+## Typography and surfaces
 
-`packages/design-tokens/tokens.json` is the source of truth. Numeric spacing, radius, icon, and font-size values represent CSS pixels or Flutter logical pixels; motion values are milliseconds. Shadows are CSS descriptions, not Flutter `BoxShadow` objects. Generated files are platform primitives, not complete components or a Flutter theme.
+[Global CSS](../apps/web/src/app/globals.css) loads the generated shared tokens first. The [web foundation](../apps/web/src/app/styles/foundation.css) then overrides the font family and two text colors. The shared font token still names Inter. Web uses the locally hosted Latin variable **Instrument Sans**, upright weights 400–700, with system fallbacks. See the [font source and license](../apps/web/public/fonts/README.md).
 
-After changing tokens, run `node packages/design-tokens/generate.mjs`. Run `node packages/design-tokens/generate.mjs --check` to check generated CSS, TypeScript, and Dart constants for drift. Flutter theme integration and component state behavior will be implemented and tested with the clients. Disabled opacity requires contrast testing in context.
+| Element | Web treatment |
+| --- | --- |
+| Canvas and surfaces | Black canvas, `#0A0A0A` panels, `#121212` raised controls, `#1A1A1A` hover and `#262626` borders |
+| Text | White primary, `#B6B6B6` secondary and `#959595` muted. Use tabular numerals for time and progress. |
+| Type | 14 px body. Standard page headings scale from 28 to 36 px at weight 600 with a 1.15 line height. |
+| Actions | White primary controls with black text. Use icons or words alongside semantic color to convey status. |
+| Spacing and shape | Use the 4 px spacing scale. Shared corner radii are 4, 8 and 12 px plus a pill radius. The opening home panel uses 16 px. |
+| Focus and motion | Global keyboard focus uses a 2 px white outline with 3 px offset. Standard press feedback scales to 97% over 120 ms only when motion is allowed. |
 
-The assets and tokens are an initial direction. No visual, accessibility, device, or cross-platform verification is claimed yet.
+Use the pinned free Hugeicons packages in [the web package](../apps/web/package.json). Give icon-only buttons an accessible action name and hide decorative SVGs from assistive technology. Provide a visible focus indicator, allow room for 44 px touch targets and keep essential actions available without hover. Check contrast against the actual surface, especially over video and artwork.
+
+## Brand files
+
+Watch remains a working name. The [master mark](../assets/branding/mark.svg) pairs a vertical stroke with a rounded play outline in a 64-unit square. It inherits `currentColor` when embedded inline. The lowercase wordmark uses Instrument Sans 700 converted to paths, so the lettering renders independently of font loading. Keep each export’s aspect ratio.
+
+| Location | Files and intended use |
+| --- | --- |
+| [Brand sources](../assets/branding/) | `mark.svg` and `wordmark.svg` with black and white SVG variants. Transparent black and white PNG marks at 32, 64, 128, 256, 512 and 1024 px. |
+| [Web public assets](../apps/web/public/) | White `mark.svg` and `wordmark.svg` for dark surfaces. `favicon.svg` adapts to the browser’s color scheme. `favicon.ico` provides a raster fallback. [Page metadata](../apps/web/src/app/layout.tsx) also references the 180 px Apple touch icon. |
+| [Web manifest](../apps/web/src/app/manifest.ts) | `icon-192.png`, `icon-512.png` and `pwa-icon.svg` for general use. `icon-maskable-512.png` has a full background and inset mark for launcher masks. |
+| [Tauri icons](../apps/desktop/src-tauri/icons/) | `icon.png` and multiresolution `icon.ico`. |
+| [Android foreground](../assets/branding/android-adaptive-foreground.svg) | Transparent 108-unit source for future adaptive icon integration. Pair it with a dark background. |
+
+## Maintaining shared tokens
+
+Edit [tokens.json](../packages/design-tokens/tokens.json) for cross-platform primitives. Keep web-specific overrides in the web foundation. Dimensions represent CSS or Flutter logical pixels, timing values use milliseconds and shadow descriptions use CSS syntax. From the repository root, regenerate and check the CSS, TypeScript and Dart outputs after a shared change.
+
+```powershell
+node packages/design-tokens/generate.mjs
+node packages/design-tokens/generate.mjs --check
+```
+
+The responsive layouts describe the web client. Android still needs native theme and icon integration. Brand clearance, launcher rendering, assistive technology behavior and device-specific contrast require separate review. See [Progress](PROGRESS.md) for verification status.

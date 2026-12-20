@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#07090e"/>
-  <path d="M27 10C15 12 7 21 7 32s8 20 20 22M37 10c12 2 20 11 20 22s-8 20-20 22" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-  <path d="M25 20.5 44 32 25 43.5V20.5Z" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none" role="img" aria-label="Watch">
+  <rect width="64" height="64" rx="14" fill="#101012"/>
+  <g transform="translate(32 32) scale(0.735) translate(-32 -32)">
+    <path d="M8 15v34M23 17.5c0-4.6 4-6.8 8-4.4l23 14.4c3.6 2.3 3.6 6.7 0 9L31 50.9c-4 2.4-8 .2-8-4.4z" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

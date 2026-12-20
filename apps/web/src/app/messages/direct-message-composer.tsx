@@ -1,6 +1,9 @@
 'use client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PaperclipIcon, SentIcon, Cancel01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 
-import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
+import { useRef, type ChangeEventHandler, type FormEventHandler, type RefObject } from 'react';
+
 import type { DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
 import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
 import { DirectMessageReplyComposer } from './direct-message-reply';
@@ -42,67 +45,88 @@ export function DirectMessageComposer({
   onCancelReply(): void;
   draftRef: RefObject<HTMLTextAreaElement | null>;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const canAttach = !queueing && !disabled && selectedAttachments.length < 5;
+  const canSend = !queueing && !disabled && (draft.trim().length > 0 || selectedAttachments.length > 0);
+  const length = Array.from(draft).length;
   return (
     <form className="direct-message-compose" onSubmit={onSubmit}>
       <DirectMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
-      <label htmlFor="directMessageDraft">Message</label>
-      <textarea
-        ref={draftRef}
-        id="directMessageDraft"
-        value={draft}
-        onChange={onDraftChange}
-        onBlur={onDraftBlur}
-        maxLength={4_000}
-        rows={3}
-        placeholder={conversation.peer.isDeleted ? 'This conversation is read-only' : `Message @${conversation.peer.username}`}
-        disabled={queueing || disabled}
-      />
-      <div className={styles.picker}>
-        <label htmlFor="directMessageAttachments">Attach files</label>
-        <input
-          id="directMessageAttachments"
-          name="attachments"
-          type="file"
-          multiple
-          onChange={onFilesSelected}
-          disabled={queueing || disabled || selectedAttachments.length >= 5}
-          aria-describedby="directMessageAttachmentHint"
-        />
-        <p id="directMessageAttachmentHint" className="field-hint">
-          Up to 5 files, 4 MiB each. Files upload when you send the message.
-        </p>
-        {selectedAttachments.length > 0 ? (
-          <ul className={styles.selectedList} aria-label="Selected message attachments">
-            {selectedAttachments.map((attachment) => (
-              <li className={styles.selectedItem} key={attachment.key}>
-                <span className={styles.fileDetails}>
-                  <strong>{attachment.file.name}</strong>
-                  <span>{formatFileSize(attachment.file.size)} · {attachment.uploaded ? 'Uploaded' : 'Ready to upload'}</span>
+      {selectedAttachments.length > 0 ? (
+        <ul className={styles.selectedList} aria-label="Selected message attachments">
+          {selectedAttachments.map((attachment) => (
+            <li className={styles.selectedItem} key={attachment.key}>
+              <span className={styles.fileDetails}>
+                <strong>{attachment.file.name}</strong>
+                <span>
+                  {formatFileSize(attachment.file.size)} · {attachment.uploaded ? 'Uploaded' : 'Ready to upload'}
                 </span>
-                <button
-                  className="text-button"
-                  type="button"
-                  onClick={() => onRemoveAttachment(attachment.key)}
-                  disabled={queueing}
-                  aria-label={`Remove ${attachment.file.name}`}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-      <div className="direct-message-compose-footer">
-        <span className="field-hint">{Array.from(draft).length}/2,000 · {selectedAttachments.length}/5 files</span>
+              </span>
+              <button
+                className="dm-icon"
+                type="button"
+                onClick={() => onRemoveAttachment(attachment.key)}
+                disabled={queueing}
+                aria-label={`Remove ${attachment.file.name}`}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="dm-input-bar">
+        <input ref={fileInput} type="file" hidden multiple onChange={onFilesSelected} disabled={!canAttach} />
         <button
-          className="button-primary"
-          type="submit"
-          disabled={queueing || disabled || (!draft.trim() && selectedAttachments.length === 0)}
+          className="dm-icon"
+          type="button"
+          title="Attach files · Up to 5 files, 4 MiB each"
+          aria-label="Attach files"
+          aria-describedby="dm-file-limit"
+          disabled={!canAttach}
+          onClick={() => fileInput.current?.click()}
         >
-          {queueing ? selectedAttachments.some((attachment) => !attachment.uploaded) ? 'Uploading…' : 'Queueing…' : 'Send'}
+          <HugeiconsIcon icon={PaperclipIcon} size={20} aria-hidden />
+        </button>
+        <span id="dm-file-limit" className="visually-hidden">
+          Up to 5 files, 4 MiB each. Files upload when sent.
+        </span>
+        <textarea
+          ref={draftRef}
+          id="directMessageDraft"
+          rows={1}
+          aria-label="Message"
+          value={draft}
+          onChange={onDraftChange}
+          onBlur={onDraftBlur}
+          maxLength={4000}
+          placeholder={'Message @' + conversation.peer.username}
+          disabled={queueing || disabled}
+          onKeyDown={(event) => {
+            if (
+              event.key !== 'Enter' ||
+              event.shiftKey ||
+              event.nativeEvent.isComposing ||
+              event.keyCode === 229 ||
+              !window.matchMedia('(pointer: fine)').matches
+            )
+              return;
+            event.preventDefault();
+            if (canSend && !event.repeat) event.currentTarget.form?.requestSubmit();
+          }}
+        />
+        <button
+          className="dm-icon dm-send"
+          type="submit"
+          title="Send message"
+          aria-label={queueing ? 'Sending message' : 'Send message'}
+          disabled={!canSend}
+        >
+          <HugeiconsIcon icon={queueing ? Loading03Icon : SentIcon} size={20} aria-hidden />
         </button>
       </div>
+      {length >= 1800 && <span className="field-hint">{length}/2,000</span>}
     </form>
   );
 }

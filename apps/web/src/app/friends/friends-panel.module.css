@@ -1,3 +1,4 @@
+.panel {max-width:880px; margin-inline:auto;}
 .panel {
   display: grid;
   gap: 22px;
@@ -8,7 +9,7 @@
   gap: 8px;
   padding: 16px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-large);
   background: var(--watch-color-background);
 }
 
@@ -22,7 +23,7 @@
 .addForm > p {
   margin: -3px 0 2px;
   color: var(--watch-color-text-muted);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   line-height: 1.5;
 }
 
@@ -36,7 +37,7 @@
   display: inline-block;
   margin: 0 0 6px;
   color: var(--watch-color-text-muted);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
 }
 
 .addControls :global(.button-primary) {
@@ -52,7 +53,7 @@
   gap: 4px;
   padding: 0 11px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-surface);
   color: var(--watch-color-text-muted);
 }
@@ -72,7 +73,7 @@
   background: transparent;
   color: var(--watch-color-text-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--watch-font-small);
 }
 
 .usernameField input:focus {
@@ -80,13 +81,13 @@
 }
 
 .usernameHint {
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 .searchFeedback {
   margin: 0;
   color: var(--watch-color-text-secondary);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   line-height: 1.5;
 }
 
@@ -114,39 +115,42 @@
 .sectionHeading p {
   margin: 5px 0 0;
   color: var(--watch-color-text-muted);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   line-height: 1.5;
 }
 
 .count {
   display: grid;
-  width: 25px;
+  min-width: 25px;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
   height: 25px;
   flex: 0 0 auto;
   place-items: center;
   border: 1px solid var(--watch-color-border);
-  border-radius: 50%;
+  border-radius: var(--watch-radius-pill);
   color: var(--watch-color-text-secondary);
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 .search {
   display: grid;
   gap: 6px;
   color: var(--watch-color-text-muted);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
 }
 
 .search input {
+  min-width: 0;
   width: 100%;
   min-height: 38px;
   padding: 0 10px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-background);
   color: var(--watch-color-text-primary);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--watch-font-small);
 }
 
 .search input:focus {
@@ -164,12 +168,13 @@
 
 .friendRow {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   gap: 10px;
   padding: 10px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-large);
   background: var(--watch-color-background);
 }
 
@@ -182,14 +187,14 @@
   border-radius: 50%;
   background: var(--watch-color-elevated);
   color: var(--watch-color-text-secondary);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .friendCopy {
   display: grid;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 9rem;
   gap: 3px;
 }
 
@@ -202,13 +207,13 @@
 
 .friendCopy strong {
   color: var(--watch-color-text-primary);
-  font-size: 11px;
+  font-size: var(--watch-font-small);
   font-weight: 560;
 }
 
 .friendCopy > span {
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 .friendCopy > .customStatusText {
@@ -222,7 +227,7 @@
   align-items: center;
   gap: 6px;
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 .presence :global(.badge-dot) {
@@ -243,15 +248,18 @@
 }
 
 .rowAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 30px;
   padding: 0 8px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: transparent;
   color: var(--watch-color-text-secondary);
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: var(--watch-font-small);
 }
 
 .rowAction:hover:not(:disabled) {
@@ -265,7 +273,9 @@
 }
 
 .requestActions {
+  max-width: 100%;
   display: flex;
+  flex-wrap: wrap;
   flex: 0 0 auto;
   gap: 6px;
 }
@@ -273,16 +283,22 @@
 .requestButton {
   min-height: 30px;
   padding: 0 10px;
-  font-size: 9px;
+  font-size: var(--watch-font-small);
+}
+
+@media (any-pointer: coarse) {
+  .rowAction, .requestButton {
+    min-height: 44px;
+  }
 }
 
 .empty {
   margin: 0;
   padding: 12px;
   border: 1px dashed var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-large);
   color: var(--watch-color-text-muted);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   line-height: 1.6;
 }
 
@@ -290,6 +306,6 @@
   min-height: 16px;
   margin: -8px 0 0;
   color: var(--watch-color-text-secondary);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   line-height: 1.5;
 }

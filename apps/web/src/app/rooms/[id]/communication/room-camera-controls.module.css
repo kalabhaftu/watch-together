@@ -46,7 +46,7 @@
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-medium);
+  border-radius: var(--watch-radius-large);
   background: var(--watch-color-elevated);
 }
 

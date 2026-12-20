@@ -13,8 +13,8 @@ export default async function AccountDeletedPage({
   const localCleanupComplete = localCleanup === 'complete';
   return (
     <AuthFrame
-      eyebrow="Account deleted"
-      title="You’re signed out."
+      compact
+      title="Account deleted"
       description="Your profile was anonymized and private account data was removed. Shared conversations and room history remain under a Deleted account identity."
     >
       <div className="auth-result">
@@ -25,7 +25,9 @@ export default async function AccountDeletedPage({
             ? 'Unsent messages stored on this browser were cleared. Offline drafts on your other devices may remain there and cannot send after deletion.'
             : 'The account is deleted, but this browser could not clear its offline message drafts. Clear this site’s browser data to remove them. Drafts on your other devices may remain there and cannot send after deletion.'}
         </p>
-        <Link className="button-primary auth-action-link" href="/">Go to home</Link>
+        <Link className="button-primary auth-action-link" href="/">
+          Go to home
+        </Link>
       </div>
     </AuthFrame>
   );

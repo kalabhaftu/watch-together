@@ -51,14 +51,23 @@ export function AccountPresenceSettings({
           />
           <label htmlFor="showPresenceToFriends">Show when I’m online</label>
         </div>
-        <span className="field-hint" id="showPresenceToFriendsHint">When off, friends and people in your rooms won’t see your online, last-seen, or custom status. Your account and room access are unchanged.</span>
+        <span className="field-hint" id="showPresenceToFriendsHint">
+          When off, your friends and room members can’t see your online status, last active time or custom status.
+        </span>
       </div>
       {message ? (
-        <p className={message === 'Presence visibility updated.' ? 'form-message' : 'form-message form-message-error'} role={message === 'Presence visibility updated.' ? 'status' : 'alert'}>
+        <p
+          className={message === 'Presence visibility updated.' ? 'form-message' : 'form-message form-message-error'}
+          role={message === 'Presence visibility updated.' ? 'status' : 'alert'}
+        >
           {message}
         </p>
       ) : null}
-      {saving ? <p className="fine-print" role="status">Saving presence setting…</p> : null}
+      {saving ? (
+        <p className="fine-print" role="status">
+          Saving presence setting…
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -17,7 +17,7 @@
 
 .heading h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--watch-font-small);
   font-weight: 570;
 }
 
@@ -26,7 +26,7 @@
 .empty {
   margin: 5px 0 0;
   color: var(--watch-color-text-muted);
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   line-height: 1.55;
 }
 
@@ -37,7 +37,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-large);
   list-style: none;
 }
 
@@ -69,13 +69,13 @@
 
 .identity strong {
   color: var(--watch-color-text-primary);
-  font-size: 11px;
+  font-size: var(--watch-font-small);
   font-weight: 560;
 }
 
 .identity span {
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 .actions {
@@ -89,12 +89,12 @@
   flex: 0 0 auto;
   padding: 0 9px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: transparent;
   color: var(--watch-color-text-secondary);
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: var(--watch-font-small);
 }
 
 .banButton {
@@ -102,12 +102,12 @@
   flex: 0 0 auto;
   padding: 0 9px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: transparent;
   color: var(--watch-color-text-secondary);
   cursor: pointer;
   font: inherit;
-  font-size: 9px;
+  font-size: var(--watch-font-small);
 }
 
 .banButton:hover:not(:disabled) {

@@ -82,7 +82,7 @@ export function DesktopAuthenticatedWorkspace({
     <div className="desktop-shell">
       <aside className="sidebar" aria-label="Main navigation">
         <button className="brand" onClick={onHome} type="button" aria-label="Watch home">
-          <span className="brand-mark" aria-hidden="true">W</span>
+          <img className="brand-mark" src="/mark.svg" alt="" width="30" height="30" />
           <span>Watch</span>
         </button>
 

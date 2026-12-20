@@ -1,14 +1,14 @@
 .room-activity-panel { display: grid; min-width: 0; gap: 13px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
 .room-activity-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .room-activity-heading h3 { margin: 0; color: var(--watch-color-text-primary); font-size: 14px; font-weight: 570; letter-spacing: -0.025em; }
-.room-activity-heading p, .room-activity-state, .room-activity-empty, .room-activity-error { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.55; }
-.room-activity-heading .button-secondary, .room-activity-older { min-height: 33px; padding-inline: 11px; font-size: 9px; }
+.room-activity-heading p, .room-activity-state, .room-activity-empty, .room-activity-error { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.55; }
+.room-activity-heading .button-secondary, .room-activity-older { min-height: 33px; padding-inline: 11px; font-size: 12px; }
 .room-activity-error { color: var(--watch-color-error); }
-.room-activity-list { display: grid; max-height: 350px; overflow: auto; margin: 0; padding: 0; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); list-style: none; }
+.room-activity-list { display: grid; max-height: 350px; overflow: auto; margin: 0; padding: 0; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); list-style: none; }
 .room-activity-list > li { display: grid; gap: 4px; padding: 11px 12px; }
 .room-activity-list > li + li { border-top: 1px solid var(--watch-color-border); }
-.room-activity-list p { margin: 0; overflow-wrap: anywhere; color: var(--watch-color-text-primary); font-size: 10px; line-height: 1.5; }
-.room-activity-list time { color: var(--watch-color-text-muted); font-size: 9px; }
+.room-activity-list p { margin: 0; overflow-wrap: anywhere; color: var(--watch-color-text-primary); font-size: 12px; line-height: 1.5; }
+.room-activity-list time { color: var(--watch-color-text-muted); font-size: 12px; }
 .room-activity-older { justify-self: start; }
 .room-activity-panel button:disabled { cursor: wait; opacity: var(--watch-state-disabled-opacity); }
 .room-activity-panel button:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }

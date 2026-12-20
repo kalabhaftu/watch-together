@@ -1,10 +1,24 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Menu01Icon, Home01Icon, MeetingRoomIcon, Message01Icon, CompassIcon } from '@hugeicons/core-free-icons';
+import { usePathname } from 'next/navigation';
+import { CommandPalette } from './ui/command-palette/command-palette';
+import { ViewerProvider, ViewerLink } from './viewer';
 import { MainNavigation } from './main-navigation';
 
-export function WebAppShell({ children, variant = 'app' }: { children: ReactNode; variant?: 'home' | 'app' }) {
-  const [collapsed, setCollapsed] = useState(false);
+const shortcuts = [
+  ['/', 'Home', Home01Icon],
+  ['/discover', 'Discover', CompassIcon],
+  ['/rooms', 'Rooms', MeetingRoomIcon],
+  ['/messages', 'Messages', Message01Icon],
+] as const;
+
+export function WebAppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(() => pathname.startsWith('/rooms/'));
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigationRef = useRef<HTMLElement | null>(null);
   const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
@@ -21,9 +35,10 @@ export function WebAppShell({ children, variant = 'app' }: { children: ReactNode
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    const focusableItems = () => Array.from(
-      navigation?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [],
-    );
+    const focusableItems = () =>
+      Array.from(navigation?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), summary') ?? []).filter(
+        (item) => item.getClientRects().length > 0,
+      );
     focusableItems()[0]?.focus({ preventScroll: true });
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -80,29 +95,50 @@ export function WebAppShell({ children, variant = 'app' }: { children: ReactNode
   }
 
   return (
-    <div className={`watch-app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}>
-      <MainNavigation
-        collapsed={collapsed}
-        mobileOpen={mobileOpen}
-        variant={variant}
-        navigationRef={navigationRef}
-        onCollapse={() => setCollapsed((value) => !value)}
-        onCloseMobile={closeMobileNavigation}
-      />
-      <div className="watch-app-main">
-        <button
-          className="watch-mobile-nav-toggle"
-          ref={mobileToggleRef}
-          type="button"
-          aria-expanded={mobileOpen}
-          aria-controls="watch-main-navigation"
-          onClick={openMobileNavigation}
-        >
-          <span aria-hidden="true">☰</span>
-          <span>Menu</span>
-        </button>
-        {children}
+    <ViewerProvider>
+      <div className={`watch-app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}>
+        <MainNavigation
+          collapsed={collapsed}
+          mobileOpen={mobileOpen}
+          navigationRef={navigationRef}
+          onCollapse={() => setCollapsed((value) => !value)}
+          onCloseMobile={closeMobileNavigation}
+        />
+        <div className="watch-app-main">
+          <header className="watch-topbar">
+            <Link href="/" className="watch-mobile-brand">
+              <img src="/mark.svg" width="30" height="30" alt="" />
+              watch
+            </Link>
+            {!mobileOpen && <CommandPalette />}
+            <ViewerLink />
+          </header>
+          {children}
+          <nav className="mobile-dock" aria-label="Shortcuts">
+            {shortcuts.map(([href, label, icon]) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}
+              >
+                <HugeiconsIcon icon={icon} size={21} aria-hidden />
+                {label}
+              </Link>
+            ))}
+            <button
+              className="watch-mobile-nav-toggle"
+              ref={mobileToggleRef}
+              type="button"
+              aria-expanded={mobileOpen}
+              aria-controls="watch-main-navigation"
+              onClick={openMobileNavigation}
+            >
+              <HugeiconsIcon icon={Menu01Icon} size={21} aria-hidden />
+              <span>Menu</span>
+            </button>
+          </nav>
+        </div>
       </div>
-    </div>
+    </ViewerProvider>
   );
 }

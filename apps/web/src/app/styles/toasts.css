@@ -4,10 +4,10 @@
 .watch-toast.is-error { border-color: color-mix(in srgb, var(--watch-color-error) 48%, var(--watch-color-border)); }
 .watch-toast-copy { display: grid; gap: 4px; min-width: 0; }
 .watch-toast-copy strong { font-size: 13px; font-weight: 600; line-height: 1.4; }
-.watch-toast-copy p { margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.5; }
+.watch-toast-copy p { margin: 0; color: var(--watch-color-text-secondary); font-size: 14px; line-height: 1.5; }
 .watch-toast.is-success .watch-toast-copy strong { color: var(--watch-color-success); }
 .watch-toast.is-error .watch-toast-copy strong { color: var(--watch-color-error); }
-.watch-toast-dismiss { display: grid; width: 28px; height: 28px; place-items: center; margin: -5px -4px 0 0; border: 0; border-radius: var(--watch-radius-small); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font-size: 21px; line-height: 1; }
+.watch-toast-dismiss { display: grid; width: 28px; height: 28px; place-items: center; margin: -5px -4px 0 0; border: 0; border-radius: var(--watch-radius-medium); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font-size: 21px; line-height: 1; }
 .watch-toast-dismiss:hover { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
 .watch-toast-dismiss:focus-visible { outline: var(--watch-state-focus-width) solid var(--watch-color-focus); outline-offset: var(--watch-state-focus-offset); }
 @media (prefers-reduced-motion: no-preference) {

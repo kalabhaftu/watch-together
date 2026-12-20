@@ -25,7 +25,7 @@
   max-width: 22rem;
   max-height: 18rem;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-large);
   background: var(--watch-color-background);
 }
 
@@ -49,7 +49,7 @@
   justify-content: space-between;
   gap: 2px 8px;
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 
@@ -61,7 +61,7 @@
   gap: 9px;
   padding: 7px 10px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-background);
   color: var(--watch-color-text-primary);
   text-decoration: none;
@@ -78,7 +78,7 @@
   height: 28px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-elevated);
   color: var(--watch-color-text-secondary);
   font-size: 18px;
@@ -98,13 +98,13 @@
 }
 
 .fileName {
-  font-size: 10px;
+  font-size: var(--watch-font-small);
   font-weight: 560;
 }
 
 .fileSize {
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 420px) {
