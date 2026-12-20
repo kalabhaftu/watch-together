@@ -2,16 +2,14 @@
 
 import { useRef, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
-import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
 import { PlaybackAudioTrackControl } from './playback-audio-track-control';
 import { HlsQualityControl } from '../../media-playback/hls-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from '../../media-playback/use-hls-media-source';
-import { useLocalSubtitleTrack } from './use-local-subtitle-track';
+import { usePlaybackSubtitleSelection } from './use-playback-subtitle-selection';
 import { usePlaybackKeyboardShortcuts } from './use-playback-keyboard-shortcuts';
 import { useAccountDataSaverPreference } from '../../media-playback/use-account-data-saver-preference';
-import { useRoomSharedSubtitles } from './use-room-shared-subtitles';
 import type { RemoteAudioTrack, RemoteVideoTrack } from 'livekit-client';
 import { PlaybackStreamVideo } from './playback-stream-video';
 import { usePlaybackFullscreen } from './use-playback-fullscreen';
@@ -106,26 +104,14 @@ export function PlaybackPlayerView({
   ];
   const hlsMediaSource = Boolean(!isYouTubePlayback && playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url));
   const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
-  const subtitleMediaKey = playback && !isYouTubePlayback
-    ? `${playback.currentQueueItemId ?? ''}|${playbackSourceKey(playback.source)}|${playback.source.kind === 'local-file' ? mediaUrl ?? '' : ''}`
-    : null;
-  const subtitles = useLocalSubtitleTrack(subtitleMediaKey);
-  const roomSubtitles = useRoomSharedSubtitles(
+  const subtitleSelection = usePlaybackSubtitleSelection({
     roomId,
-    !isYouTubePlayback && playback?.source.kind === 'url' ? playback.source.url : null,
-  );
-  const activeSubtitleUrl = subtitles.trackUrl ?? roomSubtitles.trackUrl;
-  const activeSubtitleLabel = subtitles.fileName || roomSubtitles.selectedTrack?.label || '';
-
-  function selectSharedSubtitle(subtitleId: string) {
-    if (subtitleId) {
-      subtitles.clear();
-      roomSubtitles.selectTrack(subtitleId);
-      return;
-    }
-    if (roomSubtitles.selectedTrackId) subtitles.clear();
-    roomSubtitles.clearSelection();
-  }
+    playback,
+    isYouTubePlayback,
+    mediaUrl,
+  });
+  const subtitles = subtitleSelection.local;
+  const roomSubtitles = subtitleSelection.shared;
 
   const hlsQuality = useHlsMediaSource({
     sourceUrl: playback?.source.kind === 'url' ? playback.source.url : null,
@@ -187,13 +173,13 @@ export function PlaybackPlayerView({
             onError={onVideoError}
             aria-label={playback.title || 'Room media'}
           >
-            {activeSubtitleUrl ? (
+            {subtitleSelection.activeTrackUrl ? (
               <track
-                key={activeSubtitleUrl}
+                key={subtitleSelection.activeTrackUrl}
                 kind="subtitles"
-                src={activeSubtitleUrl}
+                src={subtitleSelection.activeTrackUrl}
                 srcLang={roomSubtitles.selectedTrack ? roomSubtitles.selectedTrack.language : 'und'}
-                label={activeSubtitleLabel || 'Subtitles'}
+                label={subtitleSelection.activeTrackLabel || 'Subtitles'}
                 default={subtitles.enabled}
                 onLoad={(event) => subtitles.setTextTrack(event.currentTarget.track)}
               />
@@ -339,20 +325,20 @@ export function PlaybackPlayerView({
         enabled={subtitles.enabled}
         fontSize={subtitles.fontSize}
         appearance={subtitles.appearance}
-        hasSelectedTrack={Boolean(subtitles.trackUrl || roomSubtitles.selectedTrack)}
-        selectedTrackLabel={activeSubtitleLabel}
+        hasSelectedTrack={subtitleSelection.hasSelectedTrack}
+        selectedTrackLabel={subtitleSelection.activeTrackLabel}
         sharedAvailable={roomSubtitles.available}
         sharedTracks={roomSubtitles.tracks}
         sharedTrackId={roomSubtitles.selectedTrackId}
         sharedLoading={roomSubtitles.loading}
         sharedError={roomSubtitles.error}
         disabled={!localSourceLoaded}
-        onFileSelected={(file) => { roomSubtitles.clearSelection(); void subtitles.selectFile(file); }}
-        onClear={() => { roomSubtitles.clearSelection(); subtitles.clear(); }}
+        onFileSelected={subtitleSelection.selectLocalFile}
+        onClear={subtitleSelection.clear}
         onEnabledChange={subtitles.setEnabled}
         onFontSizeChange={subtitles.setFontSize}
         onAppearanceChange={subtitles.setAppearance}
-        onSharedTrackChange={selectSharedSubtitle}
+        onSharedTrackChange={subtitleSelection.selectSharedTrack}
       />
       </>}
     </div>
