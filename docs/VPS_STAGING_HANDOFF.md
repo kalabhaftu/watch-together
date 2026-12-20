@@ -1,0 +1,51 @@
+# VPS staging handoff
+
+## Goal and limits
+
+Prepare one Linux VPS for initial public Web/API staging by public IP. A domain is not required. This is a staging host, not a production-ready deployment. Do not enable the shared browser or media-processing worker; their runtime boundaries are not implemented and verified.
+
+The current GitHub remote can be read anonymously. Clone the public repository over HTTPS from its configured `origin`; SSH access to the VPS does not provide GitHub credentials if the repository later becomes private.
+
+## Public network layout
+
+- Use Nginx as the public reverse proxy. Caddy is also possible, but this handoff assumes Nginx.
+- Allow inbound SSH only from the operator's known address where possible. Allow public TCP 80 for ACME HTTP validation and TCP 443 for the Web app. Use TCP 8443 for direct API access from the Tauri client. Do not expose PostgreSQL, Redis, Node ports, Docker, or media-storage paths publicly.
+- Proxy `https://<public-ip>/` to Next.js on `127.0.0.1:3000`.
+- Proxy `https://<public-ip>:8443/` to NestJS on `127.0.0.1:3001`. The API currently binds to loopback in `apps/api/src/main.ts`; leave it private and let Nginx terminate TLS.
+- The Web app uses its same-origin Next.js `/api` routes. Set its server-only `API_URL` to `http://127.0.0.1:3001`.
+- Configure long-lived response handling for room SSE paths (`proxy_buffering off` and a suitable read timeout). Nginx WebSocket upgrade headers are needed only when a stateful shared-browser gateway is later implemented; the current Web panel does not provide that runtime.
+
+## HTTPS on a raw IP
+
+Use a publicly reachable, stable VPS IP. Let's Encrypt supports IP-address certificates through its short-lived profile; the certificates last about 160 hours. Certbot 5.4 or newer can request them, but its current IP-certificate flow requires Nginx certificate paths to be configured manually. Set up automatic renewal and an Nginx reload hook before relying on the certificate. Do not leave the host on plain HTTP for account or media testing.
+
+The certificate must include the exact IPv4 or IPv6 address used by clients. If the IP changes, issue a certificate for the new address and update the client URL. A self-signed certificate will cause trust errors unless each test device trusts it.
+
+## Runtime and persistent services
+
+- Install a supported Linux LTS release, Node.js 26 LTS, and pnpm 11.25.0.
+- Run the API and Web as separate non-root services, supervised by systemd or an equivalent process manager. Build from the repository lockfile with `pnpm install --frozen-lockfile`, `pnpm --filter @watch/api build`, and `pnpm --filter @watch/web build`.
+- Provide PostgreSQL and Redis on a private network or loopback. The repository `docker-compose.yml` is local-development-only: it contains public example credentials and must not be used unchanged on the VPS.
+- Mount a persistent private media directory outside public web roots. Set `MEDIA_STORAGE_PATH` and a positive `MEDIA_STORAGE_LIMIT_BYTES` below the filesystem capacity, leaving headroom for upload assembly, staging, and cleanup.
+- Apply migrations only to a fresh, dedicated staging database after taking a backup and checking `DATABASE_URL`. The local isolated database state does not migrate the VPS automatically. Migration 0052 is generated in source; if the migration command applies it, keep `SHARED_BROWSER_ENABLED=false` because its runtime is not present.
+- Set up automated database backups and verify that a restore can be performed before treating the host as a durable test environment.
+
+## Environment values
+
+Keep the production `.env` on the VPS with owner-only permissions; never commit it.
+
+- Required core values: `NODE_ENV=production`, `API_PORT=3001`, `WEB_ORIGIN=https://<public-ip>`, `WEB_URL=https://<public-ip>`, Web server `API_URL=http://127.0.0.1:3001`, private `DATABASE_URL`, private `REDIS_URL`, `MEDIA_STORAGE_PATH`, and a positive `MEDIA_STORAGE_LIMIT_BYTES`.
+- Keep `AUTH_DEV_EMAIL_LINKS=false`. Real verification and reset email require `RESEND_API_KEY`, `EMAIL_FROM`, and a stable random 32-byte base64url `AUTH_OUTBOX_ENCRYPTION_KEY`; otherwise account flows requiring email delivery cannot be fully tested.
+- TMDB, YouTube Data API, and Web Push are optional. Store provider secrets only on the API.
+- Voice/video requires a reachable LiveKit deployment and TURN/media networking in addition to `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. These services are not part of the current Compose file.
+- Keep `MEDIA_PROCESSING_ENABLED=false` until the processor, Redis queue behavior, and persistent storage are verified.
+- Keep `SHARED_BROWSER_ENABLED=false`. The private supervisor, Watch session gateway, disposable Neko worker, DNS-pinning egress, constrained TURN route, and revocation/expiry workers are not implemented.
+
+## First staging checks
+
+1. Confirm the Web app loads at `https://<public-ip>` with a trusted certificate.
+2. Confirm `GET /health/live` and `GET /health/ready` through the API TLS listener at `https://<public-ip>:8443`.
+3. Confirm the Web same-origin status proxy can reach the loopback API and that PostgreSQL/Redis remain inaccessible from outside the host.
+4. Verify registration/login, cookie persistence, one room and invitation flow, chat, and logout with two test accounts. Keep voice/video unverified until LiveKit and TURN are configured.
+5. Check SSE remains connected through Nginx and that normal page refreshes do not expose API credentials.
+6. Record TLS renewal, database restore, disk-capacity, and service-restart results before sharing the host as a test environment.
