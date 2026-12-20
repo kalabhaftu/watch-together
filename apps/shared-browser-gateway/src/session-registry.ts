@@ -166,6 +166,8 @@ export class GatewaySessionRegistry {
 
           if (grant.revision !== current.grant.revision || grant.permission !== current.grant.permission) {
             const profile = profileFor(grant);
+            const permissionChanged = grant.permission !== current.grant.permission;
+            if (permissionChanged) this.closeGrantConnections(token);
             try {
               await current.admin.updateProfile(current.username, profile);
             } catch {

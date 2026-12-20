@@ -1,5 +1,15 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { request as httpsRequest } from 'node:https';
+import { isSharedBrowserUuid } from '../../../../packages/contracts/shared-browser.js';
+import {
+  readSharedBrowserSupervisorControllerRequest,
+  readSharedBrowserSupervisorControllerResponse,
+  readSharedBrowserSupervisorStartRequest,
+  readSharedBrowserSupervisorStartResponse,
+  readSharedBrowserSupervisorStopResponse,
+  type SharedBrowserSupervisorControllerRequest,
+  type SharedBrowserSupervisorStartRequest,
+} from '../../../../packages/contracts/shared-browser-supervisor.js';
 import type { SharedBrowserSupervisorConfiguration } from './shared-browser.config.service.js';
 
 const UNAVAILABLE_MESSAGE = 'Shared browser is not available.';
@@ -11,32 +21,49 @@ function unavailable(): ServiceUnavailableException {
 
 function isExactAcknowledgement(value: string, key: 'ready' | 'updated' | 'stopped'): boolean {
   // Validate the wire shape as well as the parsed type so duplicate JSON keys cannot hide a false ack.
-  return new RegExp(`^\\s*\\{\\s*"${key}"\\s*:\\s*true\\s*\\}\\s*$`, 'u').test(value);
+  if (!new RegExp(`^\\s*\\{\\s*"${key}"\\s*:\\s*true\\s*\\}\\s*$`, 'u').test(value)) return false;
+  try {
+    const payload: unknown = JSON.parse(value);
+    if (key === 'ready') return readSharedBrowserSupervisorStartResponse(payload) !== null;
+    if (key === 'updated') return readSharedBrowserSupervisorControllerResponse(payload) !== null;
+    return readSharedBrowserSupervisorStopResponse(payload) !== null;
+  } catch {
+    return false;
+  }
 }
 
 @Injectable()
 export class SharedBrowserSupervisorClient {
   async start(
     configuration: SharedBrowserSupervisorConfiguration,
-    input: { sessionId: string; roomId: string; expiresAt: string },
+    input: SharedBrowserSupervisorStartRequest,
   ): Promise<void> {
-    await this.call(configuration, 'POST', '/v1/sessions', input, 'ready');
+    const request = readSharedBrowserSupervisorStartRequest(input);
+    if (!request) throw unavailable();
+    await this.call(configuration, 'POST', '/v1/sessions', request, 'ready');
   }
 
   async setController(
     configuration: SharedBrowserSupervisorConfiguration,
-    input: { sessionId: string; controllerUserId: string | null; revision: number },
+    input: { sessionId: string } & SharedBrowserSupervisorControllerRequest,
   ): Promise<void> {
+    if (!isSharedBrowserUuid(input.sessionId)) throw unavailable();
+    const request = readSharedBrowserSupervisorControllerRequest({
+      controllerUserId: input.controllerUserId,
+      revision: input.revision,
+    });
+    if (!request) throw unavailable();
     await this.call(
       configuration,
       'PUT',
       `/v1/sessions/${encodeURIComponent(input.sessionId)}/controller`,
-      { controllerUserId: input.controllerUserId, revision: input.revision },
+      request,
       'updated',
     );
   }
 
   async stop(configuration: SharedBrowserSupervisorConfiguration, sessionId: string): Promise<void> {
+    if (!isSharedBrowserUuid(sessionId)) throw unavailable();
     await this.call(
       configuration,
       'DELETE',
