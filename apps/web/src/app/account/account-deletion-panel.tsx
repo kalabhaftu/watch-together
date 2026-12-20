@@ -41,7 +41,7 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
       </div>
       <div className="account-deletion-room-guidance">
         <p className="account-deletion-room-note">
-          Transfer ownership of every room you own before continuing. The request will be blocked until all rooms have another owner.
+          Transfer ownership of every room you own before continuing. Choose a current member as the new owner; if a room has no other members, invite someone first. The request will be blocked until every room has another owner.
         </p>
         <Link className="button-secondary" href="/rooms">Manage rooms and transfer ownership</Link>
       </div>
