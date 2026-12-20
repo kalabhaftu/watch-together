@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { readFileSync } from 'node:fs';
 
@@ -15,6 +16,13 @@ const MAX_SESSION_TTL_SECONDS = 86_400;
 const MAX_GRANT_TTL_SECONDS = 900;
 const MIN_SUPERVISOR_TIMEOUT_MS = 100;
 const MAX_SUPERVISOR_TIMEOUT_MS = 30_000;
+const GATEWAY_API_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+function isGatewayApiToken(value: string): boolean {
+  if (!GATEWAY_API_TOKEN_PATTERN.test(value)) return false;
+  const decoded = Buffer.from(value, 'base64url');
+  return decoded.byteLength === 32 && decoded.toString('base64url') === value;
+}
 
 function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException(UNAVAILABLE_MESSAGE);
@@ -94,6 +102,18 @@ export class SharedBrowserConfigService {
   grantLifetimeMs(): number {
     this.assertEnabled();
     return configuredPositiveSeconds('SHARED_BROWSER_GRANT_TTL_SECONDS', MAX_GRANT_TTL_SECONDS);
+  }
+
+  isGatewayAuthorizationValid(authorization: string | undefined): boolean {
+    this.assertEnabled();
+    const configuredToken = process.env.SHARED_BROWSER_GATEWAY_API_TOKEN?.trim() ?? '';
+    if (!isGatewayApiToken(configuredToken)) throw unavailable();
+
+    const match = /^Bearer ([A-Za-z0-9_-]{43})$/u.exec(authorization ?? '');
+    if (!match || !isGatewayApiToken(match[1]!)) return false;
+    const expected = Buffer.from(configuredToken, 'utf8');
+    const supplied = Buffer.from(match[1]!, 'utf8');
+    return expected.byteLength === supplied.byteLength && timingSafeEqual(expected, supplied);
   }
 
   supervisor(): SharedBrowserSupervisorConfiguration {

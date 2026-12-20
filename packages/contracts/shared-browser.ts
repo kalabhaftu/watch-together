@@ -42,6 +42,10 @@ function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_PATTERN.test(value);
 }
 
+export function isSharedBrowserUuid(value: unknown): value is string {
+  return isUuid(value);
+}
+
 function isIsoTimestamp(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
@@ -63,6 +67,10 @@ function isIsoTimestamp(value: unknown): value is string {
   return year >= 1000 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth &&
     hour <= 23 && minute <= 59 && second <= 59 && offsetHour <= 23 && offsetMinute <= 59 &&
     Number.isFinite(Date.parse(value));
+}
+
+export function isSharedBrowserIsoTimestamp(value: unknown): value is string {
+  return isIsoTimestamp(value);
 }
 
 export function readSharedBrowserSession(value: unknown): SharedBrowserSession | null {
