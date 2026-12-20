@@ -5,7 +5,7 @@ Status: accepted for architecture; implementation and public exposure remain gat
 
 ## Context
 
-The master prompt defers shared cloud browsing until Web media, chat, and screen sharing work, and requires session isolation, controlled remote input, audio, idle shutdown, resource limits, private-network blocking, and explicit security review. Those Web foundations are implemented in source, but the shared-browser feature remains absent.
+The master prompt defers shared cloud browsing until Web media, chat, and screen sharing work, and requires session isolation, controlled remote input, audio, idle shutdown, resource limits, private-network blocking, and explicit security review. The Watch API lifecycle, Web client, and separate gateway now exist in source behind a disabled feature flag. End-to-end shared browsing remains unavailable because the private supervisor, isolated Neko worker, egress proxy, TURN path, and deployment wiring are not implemented.
 
 The reference uses Neko. Its current official release is v3.2.0. Neko separates HTTP REST, WebSocket signaling/control, and WebRTC media/input; ordinary HTTP reverse proxies cannot carry the WebRTC media path. Neko also has its own session and permission model, which cannot replace current Watch room membership and controller authorization. Neko's Chromium image configuration and deployment examples must be checked before use; an outer sandbox is required even if Chromium's own process sandbox is disabled.
 
@@ -56,11 +56,11 @@ The upstream quick-start guide rates 2 CPU cores and 2 GiB RAM as not recommende
 - Room leave, ban, membership removal, ownership/security changes, account deletion, room deletion, explicit stop, and expiry revoke credentials and close active signaling/control connections. Process-local events alone are not enough across API replicas. Use durable revocation state or an equivalent shared mechanism and a bounded gateway recheck.
 - Store a durable session row with a uniqueness rule for one active session per room. Use a durable supervisor operation/outbox or an explicitly single-instance initial deployment with reconciliation; never keep a database transaction open while creating a workload.
 
-The remaining controller and stop operations are `PUT /rooms/:roomId/shared-browser/session/:sessionId/controller` with a target member and expected revision, and idempotent `DELETE /rooms/:roomId/shared-browser/session/:sessionId`. Publish only content-free state/revision events; clients refetch authorized state. These paths are a contract sketch, not active routes.
+The controller and stop operations are implemented in the Watch API behind the feature flag. Publish only content-free state/revision events; clients refetch authorized state. Durable supervisor operation recovery and cross-replica workload cleanup remain part of the supervisor implementation.
 
 ## Implementation gates
 
-The session contract, API, supervisor, and Web client may be implemented behind a server-side feature flag that defaults off. A disabled deployment must not allocate a workload or expose a provider URL. Before enabling the feature for shared or public use, verify these items against the pinned Neko client and image:
+The shared-browser contract, Watch API, Web client, and gateway are implemented in source behind a server-side feature flag that defaults off. A disabled deployment must not allocate a workload or expose a provider URL. The supervisor, isolated workload, egress proxy, TURN path, and deployment wiring are still missing. Before enabling the feature for shared or public use, verify these items against the pinned Neko client and image:
 
 1. Cookie-only Neko client authentication and WebSocket transport through the Watch gateway, with autologin disabled and no provider token in URL, logs, referrers, or localStorage.
 2. Per-Watch-member Neko identities with an explicit least-privilege profile; controller handoff updates the active Neko member profile, and membership revocation removes the matching Neko session so active WebSocket and WebRTC connections close. Verify this against the configured provider and exact pinned image.
@@ -70,7 +70,7 @@ The session contract, API, supervisor, and Web client may be implemented behind 
 6. Membership removal, ban, ownership transfer, account deletion, controller change, active socket closure, stale-token expiry, and crash cleanup across API replicas.
 7. Measured session CPU, memory, PID, bandwidth, storage, idle, lifetime, per-account, and global capacity limits on the intended Linux worker.
 
-Keep the feature flag off until every gate is implemented and reviewed. The pinned client package and session schema are implementation work; no Neko image, supervisor, gateway, database migration application, deployment, or runtime has been added by this decision. Tests have not been added or run.
+Keep the feature flag off until every gate is implemented and reviewed. Migration 0052 is applied only to the fresh local database. No Neko image has been pulled, and the supervisor, isolated worker, egress proxy, TURN deployment, and public runtime have not been implemented or verified. API, Web, and gateway source checks passed; no tests or end-to-end runtime checks were run.
 
 ## References
 
