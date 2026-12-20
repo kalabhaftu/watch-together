@@ -13,6 +13,18 @@ The 39.6 kB v3.2.0 TypeScript client tarball was inspected, then pinned as a Web
 
 The pinned Neko v3.2.0 source at commit `92420ca8e4709c1ac49961c4bf5d3cc786d44f0d` clarifies the permission path. Neko stores `can_login`, `can_connect`, `can_watch`, `can_host`, `can_share_media`, and `can_access_clipboard` independently. Its member manager updates the profile held by an active session; revoking `can_host` clears host status, and revoking login/connect/watch permissions closes the corresponding WebSocket or WebRTC connection. Deleting a Neko session removes its active connections. The WebRTC input handler checks current host status for mouse, keyboard, touch, button, and scroll input. These source findings support per-Watch-member Neko identities with an explicit least-privilege profile: viewers have `can_login`, `can_connect`, and `can_watch` enabled, while `can_host`, `can_share_media`, and `can_access_clipboard` are false; only the Watch-assigned controller gets `can_host:true`. Do not rely on Neko's broad default multi-user profile. This source audit does not replace verification against the exact image, configured provider, proxy path, and live permission changes.
 
+## Upstream runtime configuration audit
+
+The first image candidate is `ghcr.io/m1k1o/neko/chromium:3.2.0`, currently published with multi-architecture manifest digest `sha256:270face8b8111e639744fb7bcdbbf0deed227900bb89d58b2f8adfc12af8c41e`. Architecture-specific amd64 and arm64 digests are listed by GHCR. Pin an immutable digest, not a floating tag, in the supervisor, then inspect and compatibility-check that exact image before enabling any workload.
+
+Neko's `NEKO_SESSION_API_TOKEN` is an administrative API credential that cannot connect as a room member. Give each short-lived worker its own random value and disclose it only to the supervisor and authenticated gateway. Use the `object` member provider with an explicit member set and never enable the broad default multi-user profiles. Neko REST and WebSocket signaling use HTTP port 8080; media remains on the separate WebRTC path.
+
+Neko documents Secure and HttpOnly session cookies, configurable name/domain/path, and a default `NEKO_SESSION` name. Its pinned configuration does not define a SameSite setting. The gateway manually forwards this cookie to the private worker and does not give it to the browser, so the gateway validates Secure/HttpOnly, rejects a Domain attribute, constrains Path, and accepts an absent SameSite attribute. The exact Set-Cookie response still needs verification with the pinned image.
+
+The Watch client requests relay-only ICE. Neko has separate frontend ICE servers sent to browsers and backend ICE servers used by the worker; configure both for the selected TURN relay and enforce worker egress to TURN only. Do not expose the Neko UDP ephemeral range as a fallback. Neko's example deployments use 2 GiB shared memory, which must be measured for the chosen image and workload limits rather than treated as a verified per-session minimum. These configuration facts do not establish rootless/gVisor compatibility, Chromium sandboxing, WebRTC connectivity, or workload isolation.
+
+The upstream quick-start guide rates 2 CPU cores and 2 GiB RAM as not recommended even for 1024×576 at 30 fps; it lists 4 cores and 3 GiB as good performance for 1280×720 at 30 fps, and 6 cores/4 GiB as recommended. These are Neko-only recommendations, not total VPS sizing. Start with at most one browser workload until real measurements establish safe concurrency. Rootless Docker and gVisor remain candidates only: gVisor's rootless path may fall back to host networking when `passt` is unavailable. A supervisor must detect and reject host networking, validate cgroup/resource settings, and fail closed if its required runtime profile cannot be applied. A separate worker host or VM remains the stronger isolation option when a single VPS cannot maintain that boundary.
+
 ## Decision
 
 ### Control plane and supervisor
@@ -61,9 +73,14 @@ Keep the feature flag off until every gate is implemented and reviewed. The pinn
 ## References
 
 - [Neko v3.2.0 release](https://github.com/m1k1o/neko/releases/tag/v3.2.0)
+- [Neko Chromium 3.2.0 image digests](https://github.com/m1k1o/neko/pkgs/container/neko%2Fchromium?tag=3.2.0)
 - [Neko v3.2.0 client package](https://www.npmjs.com/package/@m1k1o/neko)
 - [Neko API and transport model](https://neko.m1k1o.net/docs/v3/api)
 - [Neko authentication and permissions](https://neko.m1k1o.net/docs/v3/configuration/authentication)
+- [Neko WebRTC configuration](https://neko.m1k1o.net/docs/v3/configuration/webrtc)
+- [Neko Docker images](https://neko.m1k1o.net/docs/v3/installation/docker-images)
+- [Neko sizing guidance](https://neko.m1k1o.net/docs/v3/quick-start)
+- [Neko v3.2.0 session configuration](https://github.com/m1k1o/neko/blob/92420ca8e4709c1ac49961c4bf5d3cc786d44f0d/server/internal/config/session.go)
 - [Neko v3.2.0 member manager](https://github.com/m1k1o/neko/blob/92420ca8e4709c1ac49961c4bf5d3cc786d44f0d/server/internal/member/manager.go)
 - [Neko v3.2.0 session permissions](https://github.com/m1k1o/neko/blob/92420ca8e4709c1ac49961c4bf5d3cc786d44f0d/server/internal/session/session.go)
 - [Neko v3.2.0 WebRTC input handler](https://github.com/m1k1o/neko/blob/92420ca8e4709c1ac49961c4bf5d3cc786d44f0d/server/internal/webrtc/handler.go)
@@ -71,5 +88,6 @@ Keep the feature flag off until every gate is implemented and reviewed. The pinn
 - [Docker rootless mode](https://docs.docker.com/engine/security/rootless/)
 - [Docker seccomp profiles](https://docs.docker.com/engine/security/seccomp/)
 - [gVisor security model](https://gvisor.dev/docs/architecture_guide/security/)
-- [gVisor networking](https://gvisor.dev/docs/architecture_guide/networking/)
+- [gVisor rootless mode](https://gvisor.dev/docs/user_guide/rootless/)
+- [gVisor networking](https://gvisor.dev/docs/user_guide/networking/)
 - [OWASP SSRF prevention and DNS rebinding](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)

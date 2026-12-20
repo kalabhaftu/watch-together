@@ -313,10 +313,12 @@ function parseCookieValue(setCookie: string, cookieName: string): string {
     attributes.set(name, attributeValue);
   }
 
+  const sameSite = attributes.get('samesite');
   if (
     attributes.get('secure') !== true ||
     attributes.get('httponly') !== true ||
-    (attributes.get('samesite') !== 'None' && attributes.get('samesite') !== 'none') ||
+    (sameSite !== undefined &&
+      (typeof sameSite !== 'string' || !['lax', 'none', 'strict'].includes(sameSite.toLowerCase()))) ||
     attributes.has('domain') ||
     attributes.get('path') !== '/'
   ) throw unavailable();

@@ -12,7 +12,7 @@ The current GitHub remote can be read anonymously. Clone the public repository o
 - Allow inbound SSH only from the operator's known address where possible. Allow public TCP 80 for ACME HTTP validation and TCP 443 for the Web app. Use TCP 8443 for direct API access from the Tauri client. Do not expose PostgreSQL, Redis, Node ports, Docker, or media-storage paths publicly.
 - Proxy `https://<public-ip>/` to Next.js on `127.0.0.1:3000`.
 - Proxy `https://<public-ip>:8443/` to NestJS on `127.0.0.1:3001`. The API currently binds to loopback in `apps/api/src/main.ts`; leave it private and let Nginx terminate TLS.
-- Deny `/internal/` on the public API listener. The future gateway grant-introspection route must be reachable only through a separate private listener/upstream or a gateway-source allowlist; its bearer credential is authentication, not network isolation.
+- Deny `/internal/` on the public API listener. The gateway's grant-introspection requests must reach only a separate private listener/upstream or a gateway-source allowlist; the bearer credential is authentication, not network isolation.
 - The Web app uses its same-origin Next.js `/api` routes. Set its server-only `API_URL` to `http://127.0.0.1:3001`.
 - Configure long-lived response handling for room SSE paths (`proxy_buffering off` and a suitable read timeout). The browser's shared-browser URL uses the public Web origin, so once the missing supervisor and isolated Neko runtime are deployed, Nginx must route `/shared-browser/` to the gateway at `127.0.0.1:3102`, preserve the public `Host` and `Origin`, and forward WebSocket upgrade headers. The gateway source exists but cannot run end to end yet; do not activate this route or enable the feature before the supervisor, worker, egress, and TURN paths are ready.
 
@@ -41,6 +41,8 @@ Keep the production `.env` on the VPS with owner-only permissions; never commit 
 - Voice/video requires a reachable LiveKit deployment and TURN/media networking in addition to `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. These services are not part of the current Compose file.
 - Keep `MEDIA_PROCESSING_ENABLED=false` until the processor, Redis queue behavior, and persistent storage are verified.
 - Keep `SHARED_BROWSER_ENABLED=false`. The gateway source exists, but the private supervisor, disposable Neko worker, DNS-pinning egress, constrained TURN route, and durable cross-process revocation/expiry handling are not implemented.
+
+Do not size the Web/API VPS as if it can also host shared-browser workers. Neko's upstream guide rates 4 CPU cores and 3 GiB RAM as good performance for one 720p/30 fps session; it recommends 6 cores and 4 GiB, before accounting for Web/API, database, Redis, TURN, and system overhead. Start with no more than one worker until measurements establish capacity. Neko's sample uses 2 GiB shared memory, which also needs measurement against the host's memory limit. A separate worker host or VM gives a stronger isolation boundary than colocating it with the API and database.
 
 The gateway package expects its own private API and supervisor mTLS settings (`SHARED_BROWSER_GATEWAY_*` in `.env.example`). It binds to loopback by default. When the missing runtime is implemented, the Nginx `http` context needs an upgrade map:
 
