@@ -154,7 +154,7 @@ export function DesktopAuthScreen({
               </p>
             </>
           )}
-          {notice && <p className="sr-only" role="status">{notice}</p>}
+          <p className="sr-only" role="status">{notice}</p>
         </div>
         <p className="auth-legal">By continuing, your account is protected by the shared Watch API.</p>
       </section>

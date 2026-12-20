@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { readRoomFromResponse, readRoomList, type RoomSummary } from '../room-contracts';
 import { RoomRequestError, roomRequest } from '../room-request';
 import { normalizeRoomName } from '../room-name';
@@ -30,8 +30,10 @@ export function RoomDashboard() {
   const [state, setState] = useState<State>('loading');
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [roomName, setRoomName] = useState('');
+  const [nameError, setNameError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const roomNameInputRef = useRef<HTMLInputElement>(null);
 
   const loadRooms = useCallback(async () => {
     setState('loading');
@@ -65,9 +67,12 @@ export function RoomDashboard() {
     event.preventDefault();
     const name = normalizeRoomName(roomName);
     if (!name) {
-      setMessage('Room name must be between 1 and 80 characters.');
+      setMessage('');
+      setNameError('Room name must be between 1 and 80 characters.');
+      roomNameInputRef.current?.focus();
       return;
     }
+    setNameError('');
     setLoading(true);
     setMessage('');
     try {
@@ -114,12 +119,20 @@ export function RoomDashboard() {
           <input
             id="roomName"
             name="name"
+            ref={roomNameInputRef}
             value={roomName}
-            onChange={(event) => setRoomName(Array.from(event.currentTarget.value).slice(0, 80).join(''))}
+            onChange={(event) => {
+              const nextName = Array.from(event.currentTarget.value).slice(0, 80).join('');
+              setRoomName(nextName);
+              if (nameError && normalizeRoomName(nextName)) setNameError('');
+            }}
             maxLength={160}
             autoComplete="off"
             required
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? 'roomName-error' : undefined}
           />
+          {nameError ? <p className="form-message form-message-error" id="roomName-error" role="alert">{nameError}</p> : null}
           {message ? <p className="form-message form-message-error" role="alert">{message}</p> : null}
           <button className="button-primary" type="submit" disabled={loading}>
             {loading ? 'Creating…' : 'Create private room'}
