@@ -1,0 +1,417 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { DockerEngineClient } from './docker-engine-client.js';
+import { DockerPolicyVolumeManager } from './docker-policy-volume.js';
+import {
+  DockerSessionNetworkManager,
+  networkHasAlias,
+  networkHasExactMembers,
+  type SessionNetwork,
+  type TrustedServices,
+} from './docker-session-network.js';
+import {
+  NEKO_IMAGE,
+  WORKER_LABEL,
+  type DockerRecord,
+  type NekoDockerWorkerConfiguration,
+  invalidConfiguration,
+  isContainerId,
+  isRecord,
+  loadNekoDockerWorkerConfiguration,
+  policyVolumeName,
+  sessionNetworkName,
+  validateNekoDockerWorkerConfiguration,
+  workerEnvironment,
+  workerName,
+  workerUnavailable,
+} from './docker-worker-config.js';
+import type {
+  SupervisorWorkerReference,
+  SupervisorWorkerRuntime,
+  SupervisorWorkerStart,
+} from './model.js';
+
+const API = '/v1.45';
+const DOCKER_RUNTIME = 'runsc';
+const MAX_DOCKER_REQUEST_MS = 15_000;
+const START_BUDGET_MS = 29_000;
+const PREFLIGHT_BUDGET_MS = 25_000;
+const HEALTH_TIMEOUT_MS = 18_000;
+const HEALTH_POLL_MS = 1_000;
+const GIB = 1024 ** 3;
+const WORKER_TMPFS = Object.freeze({
+  '/home/neko': 'rw,nosuid,nodev,size=1g,mode=0700',
+  '/tmp': 'rw,nosuid,nodev,size=512m,mode=1777',
+  '/var/tmp': 'rw,nosuid,nodev,size=128m,mode=1777',
+  '/run': 'rw,nosuid,nodev,size=64m,mode=0755',
+});
+
+type DockerInspect = DockerRecord & {
+  Id?: unknown;
+  Name?: unknown;
+  Config?: DockerRecord;
+  HostConfig?: DockerRecord;
+  State?: DockerRecord;
+  Mounts?: unknown;
+  NetworkSettings?: DockerRecord;
+};
+
+export { loadNekoDockerWorkerConfiguration, type NekoDockerWorkerConfiguration };
+
+export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
+  private readonly configuration: NekoDockerWorkerConfiguration;
+  private readonly docker: DockerEngineClient;
+  private readonly networks: DockerSessionNetworkManager;
+  private readonly policyVolumes: DockerPolicyVolumeManager;
+  private readonly deadline = new AsyncLocalStorage<number>();
+  private pinnedImageConfig: DockerRecord | null = null;
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(configuration: NekoDockerWorkerConfiguration) {
+    validateNekoDockerWorkerConfiguration(configuration);
+    this.configuration = Object.freeze({
+      ...configuration,
+      turnFrontendUrls: Object.freeze([...configuration.turnFrontendUrls]),
+      turnBackendUrls: Object.freeze([...configuration.turnBackendUrls]),
+      turnStaticAuthSecret: Buffer.from(configuration.turnStaticAuthSecret),
+    });
+    this.docker = new DockerEngineClient(this.configuration.socketPath, () => this.remainingBudget());
+    this.networks = new DockerSessionNetworkManager(this.docker, this.configuration);
+    this.policyVolumes = new DockerPolicyVolumeManager(this.docker, this.configuration);
+  }
+
+  preflight(): Promise<void> {
+    return this.withBudget(PREFLIGHT_BUDGET_MS, async () => {
+      await this.assertDaemonReady();
+      await this.assertPinnedImage();
+      await this.networks.resolveTrustedServices();
+    });
+  }
+
+  ensureStarted(input: SupervisorWorkerStart): Promise<SupervisorWorkerReference> {
+    return this.exclusive(() => this.withBudget(START_BUDGET_MS, () => this.startWorker(input)));
+  }
+
+  isRunning(reference: SupervisorWorkerReference, session: SupervisorWorkerStart): Promise<boolean> {
+    return this.withBudget(START_BUDGET_MS, async () => {
+      if (!isContainerId(reference.containerId)) return false;
+      await this.assertDaemonReady();
+      await this.assertPinnedImage();
+      const inspect = await this.inspectById(reference.containerId);
+      if (!inspect) return false;
+      const labels = containerLabels(inspect);
+      if (!labels || labels[WORKER_LABEL.session] !== session.sessionId.toLowerCase()) return false;
+      const services = await this.networks.resolveTrustedServices();
+      const network = await this.networks.ensureSessionNetwork(session.sessionId, services, reference.containerId);
+      await this.policyVolumes.ensure(session.sessionId);
+      return this.validateWorker(inspect, session, network) !== null && isHealthy(inspect);
+    });
+  }
+
+  stop(sessionId: string, reference?: SupervisorWorkerReference): Promise<void> {
+    return this.exclusive(() => this.withBudget(START_BUDGET_MS, async () => {
+      if (!isSharedSessionId(sessionId)) throw invalidConfiguration();
+      await this.assertDaemonReady();
+      const inspect = reference && isContainerId(reference.containerId)
+        ? await this.inspectById(reference.containerId)
+        : await this.inspectByName(workerName(sessionId));
+      if (inspect) {
+        const id = containerId(inspect);
+        const labels = containerLabels(inspect);
+        if (
+          inspect.Name !== `/${workerName(sessionId)}` || !labels ||
+          labels[WORKER_LABEL.managed] !== 'v1' || labels[WORKER_LABEL.kind] !== 'neko-worker' ||
+          labels[WORKER_LABEL.session] !== sessionId.toLowerCase()
+        ) throw workerUnavailable();
+        if (isRecord(inspect.State) && inspect.State.Running === true) {
+          const stopped = await this.request('POST', `${API}/containers/${id}/stop?t=10`);
+          if (![204, 304, 404].includes(stopped.status)) throw workerUnavailable();
+        }
+        const removed = await this.request('DELETE', `${API}/containers/${id}?force=1&v=0`);
+        if (![204, 404].includes(removed.status)) throw workerUnavailable();
+      }
+      await this.policyVolumes.remove(sessionId);
+      await this.networks.removeSessionNetwork(sessionId);
+    }));
+  }
+
+  private async startWorker(input: SupervisorWorkerStart): Promise<SupervisorWorkerReference> {
+    const env = workerEnvironment(this.configuration, input);
+    await this.preflight();
+    let inspect = await this.inspectByName(workerName(input.sessionId));
+    const services = await this.networks.resolveTrustedServices();
+    let network = await this.networks.ensureSessionNetwork(
+      input.sessionId,
+      services,
+      inspect ? containerId(inspect) : undefined,
+    );
+    await this.policyVolumes.ensure(input.sessionId);
+
+    if (inspect) {
+      const id = this.validateWorker(inspect, input, network);
+      if (!id) throw workerUnavailable();
+      if (!isRecord(inspect.State) || inspect.State.Running !== true) {
+        const started = await this.request('POST', `${API}/containers/${id}/start`);
+        if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
+        network = await this.refreshNetwork(input.sessionId, services, id);
+      }
+      await this.waitUntilHealthy(id, input, network);
+      return { containerId: id };
+    }
+
+    if (await this.countManagedWorkers() >= this.configuration.maxWorkers) throw workerUnavailable();
+    await this.policyVolumes.seed(input.sessionId);
+    const created = await this.request(
+      'POST', `${API}/containers/create?name=${encodeURIComponent(workerName(input.sessionId))}`,
+      this.workerConfiguration(input, env),
+    );
+    if (created.status === 409) {
+      const raced = await this.inspectByName(workerName(input.sessionId));
+      if (!raced) throw workerUnavailable();
+      const id = containerId(raced);
+      network = await this.networks.ensureSessionNetwork(input.sessionId, services, id);
+      if (!this.validateWorker(raced, input, network)) throw workerUnavailable();
+      const started = await this.request('POST', `${API}/containers/${id}/start`);
+      if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
+      network = await this.refreshNetwork(input.sessionId, services, id);
+      await this.waitUntilHealthy(id, input, network);
+      return { containerId: id };
+    }
+    if (created.status !== 201 || !isRecord(created.body) || !isContainerId(created.body.Id)) {
+      throw workerUnavailable();
+    }
+    const id = created.body.Id;
+    const started = await this.request('POST', `${API}/containers/${id}/start`);
+    if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
+    network = await this.refreshNetwork(input.sessionId, services, id);
+    await this.waitUntilHealthy(id, input, network);
+    return { containerId: id };
+  }
+
+  private workerConfiguration(input: SupervisorWorkerStart, env: string[]): DockerRecord {
+    const sessionId = input.sessionId.toLowerCase();
+    const roomId = input.roomId.toLowerCase();
+    const alias = `neko-${sessionId}.shared-browser.internal`;
+    const network = sessionNetworkName(this.configuration, sessionId);
+    return {
+      Image: NEKO_IMAGE,
+      Hostname: `neko-${sessionId}`,
+      User: '1000:1000',
+      Env: env,
+      Labels: {
+        [WORKER_LABEL.managed]: 'v1', [WORKER_LABEL.kind]: 'neko-worker',
+        [WORKER_LABEL.session]: sessionId, [WORKER_LABEL.room]: roomId, [WORKER_LABEL.image]: NEKO_IMAGE,
+      },
+      HostConfig: {
+        Runtime: DOCKER_RUNTIME,
+        NetworkMode: network,
+        PublishAllPorts: false,
+        PortBindings: {},
+        Privileged: false,
+        CapDrop: ['ALL'],
+        SecurityOpt: ['no-new-privileges:true'],
+        ReadonlyRootfs: true,
+        PidsLimit: 512,
+        Memory: 4 * GIB,
+        MemorySwap: 4 * GIB,
+        NanoCpus: 6_000_000_000,
+        ShmSize: 2 * GIB,
+        IpcMode: 'private',
+        PidMode: '',
+        UTSMode: '',
+        Tmpfs: WORKER_TMPFS,
+        Mounts: [{
+          Type: 'volume', Source: policyVolumeName(sessionId), Target: '/etc/chromium/policies/managed',
+          ReadOnly: true, VolumeOptions: { NoCopy: true },
+        }],
+        RestartPolicy: { Name: 'no' },
+      },
+      NetworkingConfig: { EndpointsConfig: { [network]: { Aliases: [alias] } } },
+    };
+  }
+
+  private validateWorker(inspect: DockerInspect, input: SupervisorWorkerStart, network: SessionNetwork): string | null {
+    const id = isContainerId(inspect.Id) ? inspect.Id : null;
+    const config = inspect.Config;
+    const host = inspect.HostConfig;
+    const labels = containerLabels(inspect);
+    const settings = inspect.NetworkSettings;
+    const attachedNetworks = isRecord(settings) && isRecord(settings.Networks) ? settings.Networks : null;
+    const workerEndpoint = attachedNetworks?.[network.name];
+    const networkPorts = isRecord(settings) ? settings.Ports : null;
+    const imageConfig = this.pinnedImageConfig;
+    if (
+      !id || !config || !host || !labels || inspect.Name !== `/${workerName(input.sessionId)}` ||
+      config.Image !== NEKO_IMAGE || config.User !== '1000:1000' ||
+      config.Hostname !== `neko-${input.sessionId.toLowerCase()}` || !imageConfig ||
+      !sameJson(config.Entrypoint, imageConfig.Entrypoint) || !sameJson(config.Cmd, imageConfig.Cmd) ||
+      !sameJson(config.Healthcheck, imageConfig.Healthcheck) || !environmentMatches(config.Env, imageConfig.Env, workerEnvironment(this.configuration, input)) ||
+      labels[WORKER_LABEL.managed] !== 'v1' || labels[WORKER_LABEL.kind] !== 'neko-worker' ||
+      labels[WORKER_LABEL.session] !== input.sessionId.toLowerCase() || labels[WORKER_LABEL.room] !== input.roomId.toLowerCase() ||
+      labels[WORKER_LABEL.image] !== NEKO_IMAGE || host.Runtime !== DOCKER_RUNTIME ||
+      host.NetworkMode !== network.name || host.Privileged !== false || host.ReadonlyRootfs !== true ||
+      host.PublishAllPorts !== false || host.Memory !== 4 * GIB || host.MemorySwap !== 4 * GIB ||
+      host.NanoCpus !== 6_000_000_000 || host.PidsLimit !== 512 || host.ShmSize !== 2 * GIB ||
+      host.IpcMode !== 'private' || host.PidMode !== '' || host.UTSMode !== '' ||
+      !isRecord(host.RestartPolicy) || host.RestartPolicy.Name !== 'no' ||
+      !sameJson(host.Tmpfs, WORKER_TMPFS) ||
+      !Array.isArray(host.CapDrop) || host.CapDrop.length !== 1 || host.CapDrop[0] !== 'ALL' ||
+      !emptyOrNull(host.CapAdd) || !Array.isArray(host.SecurityOpt) || host.SecurityOpt.length !== 1 ||
+      host.SecurityOpt[0] !== 'no-new-privileges:true' || !emptyOrNull(host.PortBindings) ||
+      !emptyOrNull(host.Binds) || !emptyOrNull(host.VolumesFrom) || !emptyOrNull(host.Devices) ||
+      !emptyOrNull(host.DeviceRequests) || !emptyOrNull(host.Links) || !emptyOrNull(host.ExtraHosts) ||
+      !emptyOrNull(host.Dns) || !emptyOrNull(host.DnsSearch) || !emptyOrNull(host.Sysctls) ||
+      hasPublishedHostPorts(networkPorts) || !this.policyVolumes.hasExpectedMount(inspect, input.sessionId) ||
+      !attachedNetworks || Object.keys(attachedNetworks).length !== 1 || !isRecord(workerEndpoint) ||
+      !networkHasExactMembers(network.inspect, network.expectedIds, id) ||
+      !networkHasAlias(workerEndpoint, `neko-${input.sessionId.toLowerCase()}.shared-browser.internal`)
+    ) return null;
+    return id;
+  }
+
+  private async waitUntilHealthy(id: string, input: SupervisorWorkerStart, network: SessionNetwork): Promise<void> {
+    const deadline = Date.now() + HEALTH_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      const inspect = await this.inspectById(id);
+      if (!inspect || !this.validateWorker(inspect, input, network)) throw workerUnavailable();
+      const state = inspect.State;
+      if (!isRecord(state) || state.Running !== true) throw workerUnavailable();
+      if (isHealthy(inspect)) return;
+      const health = state.Health;
+      if (!isRecord(health) || health.Status === 'unhealthy') throw workerUnavailable();
+      await new Promise((resolve) => setTimeout(resolve, Math.min(HEALTH_POLL_MS, this.remainingBudget())));
+    }
+    throw workerUnavailable();
+  }
+
+  private async refreshNetwork(sessionId: string, services: TrustedServices, workerId: string): Promise<SessionNetwork> {
+    return this.networks.ensureSessionNetwork(sessionId, services, workerId);
+  }
+
+  private async assertDaemonReady(): Promise<void> {
+    const reply = await this.request('GET', `${API}/info`);
+    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    const securityOptions = Array.isArray(reply.body.SecurityOptions) ? reply.body.SecurityOptions : [];
+    const runtimes = isRecord(reply.body.Runtimes) ? reply.body.Runtimes : null;
+    const runsc = runtimes && isRecord(runtimes[DOCKER_RUNTIME]) ? runtimes[DOCKER_RUNTIME] : null;
+    if (
+      !securityOptions.some((option) => typeof option === 'string' && /^name=rootless(?:,|$)/u.test(option)) ||
+      !runsc || typeof runsc.path !== 'string' || !runsc.path.startsWith('/')
+    ) throw workerUnavailable();
+  }
+
+  private async assertPinnedImage(): Promise<void> {
+    const reply = await this.request('GET', `${API}/images/${encodeURIComponent(NEKO_IMAGE)}/json`);
+    if (reply.status !== 200 || !isRecord(reply.body) || !Array.isArray(reply.body.RepoDigests)) throw workerUnavailable();
+    const at = NEKO_IMAGE.indexOf('@');
+    const tagEnd = NEKO_IMAGE.slice(0, at).lastIndexOf(':');
+    const repository = NEKO_IMAGE.slice(0, tagEnd);
+    if (!reply.body.RepoDigests.includes(`${repository}@${NEKO_IMAGE.slice(at + 1)}`)) throw workerUnavailable();
+    const config = isRecord(reply.body.Config) ? reply.body.Config : null;
+    const healthcheck = config && isRecord(config.Healthcheck) ? config.Healthcheck : null;
+    if (!config || !healthcheck || !Array.isArray(healthcheck.Test) || healthcheck.Test.length < 2) {
+      throw workerUnavailable();
+    }
+    this.pinnedImageConfig = config;
+  }
+
+  private async countManagedWorkers(): Promise<number> {
+    const filters = encodeURIComponent(JSON.stringify({
+      label: [`${WORKER_LABEL.managed}=v1`, `${WORKER_LABEL.kind}=neko-worker`],
+    }));
+    const reply = await this.request('GET', `${API}/containers/json?all=1&filters=${filters}`);
+    if (reply.status !== 200 || !Array.isArray(reply.body)) throw workerUnavailable();
+    return reply.body.filter((entry) => isRecord(entry) && isRecord(entry.Labels) &&
+      entry.Labels[WORKER_LABEL.managed] === 'v1' && entry.Labels[WORKER_LABEL.kind] === 'neko-worker').length;
+  }
+
+  private async inspectByName(name: string): Promise<DockerInspect | null> {
+    const reply = await this.request('GET', `${API}/containers/${encodeURIComponent(name)}/json`);
+    if (reply.status === 404) return null;
+    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    return reply.body as DockerInspect;
+  }
+
+  private async inspectById(id: string): Promise<DockerInspect | null> {
+    const reply = await this.request('GET', `${API}/containers/${encodeURIComponent(id)}/json`);
+    if (reply.status === 404) return null;
+    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    return reply.body as DockerInspect;
+  }
+
+  private request(method: string, path: string, payload?: unknown, contentType = 'application/json') {
+    const timeoutMs = Math.min(MAX_DOCKER_REQUEST_MS, this.remainingBudget());
+    if (timeoutMs < 1) return Promise.reject(workerUnavailable());
+    return this.docker.request(method, path, payload, contentType, timeoutMs);
+  }
+
+  private remainingBudget(): number {
+    const deadline = this.deadline.getStore();
+    return deadline === undefined ? MAX_DOCKER_REQUEST_MS : Math.max(0, deadline - Date.now());
+  }
+
+  private withBudget<T>(budgetMs: number, operation: () => Promise<T>): Promise<T> {
+    if (this.deadline.getStore() !== undefined) return operation();
+    return this.deadline.run(Date.now() + budgetMs, operation);
+  }
+
+  private exclusive<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(operation, operation);
+    this.queue = next.then(() => undefined, () => undefined);
+    return next;
+  }
+}
+
+function containerId(inspect: DockerInspect): string {
+  if (!isContainerId(inspect.Id)) throw workerUnavailable();
+  return inspect.Id;
+}
+
+function containerLabels(inspect: DockerInspect): DockerRecord | null {
+  return isRecord(inspect.Config) && isRecord(inspect.Config.Labels) ? inspect.Config.Labels : null;
+}
+
+function isHealthy(inspect: DockerInspect): boolean {
+  return isRecord(inspect.State) && inspect.State.Running === true &&
+    isRecord(inspect.State.Health) && inspect.State.Health.Status === 'healthy';
+}
+
+function isSharedSessionId(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(value);
+}
+
+function environmentMatches(actual: unknown, imageDefaults: unknown, requested: readonly string[]): boolean {
+  if (!Array.isArray(actual) || !actual.every((entry) => typeof entry === 'string')) return false;
+  if (!Array.isArray(imageDefaults) || !imageDefaults.every((entry) => typeof entry === 'string')) return false;
+  const expectedMap = new Map<string, string>();
+  for (const entry of imageDefaults as string[]) {
+    const split = entry.indexOf('=');
+    if (split > 0) expectedMap.set(entry.slice(0, split), entry.slice(split + 1));
+  }
+  for (const entry of requested) {
+    const split = entry.indexOf('=');
+    expectedMap.set(entry.slice(0, split), entry.slice(split + 1));
+  }
+  const actualMap = new Map<string, string>();
+  for (const entry of actual as string[]) {
+    const split = entry.indexOf('=');
+    if (split > 0) actualMap.set(entry.slice(0, split), entry.slice(split + 1));
+  }
+  return expectedMap.size === actualMap.size && [...expectedMap].every(([key, value]) => actualMap.get(key) === value);
+}
+
+function emptyOrNull(value: unknown): boolean {
+  return value === null || value === undefined ||
+    (Array.isArray(value) && value.length === 0) ||
+    (isRecord(value) && Object.keys(value).length === 0);
+}
+
+function hasPublishedHostPorts(value: unknown): boolean {
+  if (emptyOrNull(value)) return false;
+  if (!isRecord(value)) return true;
+  return Object.values(value).some((bindings) =>
+    bindings !== null && bindings !== undefined && (!Array.isArray(bindings) || bindings.length > 0));
+}
+
+function sameJson(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}

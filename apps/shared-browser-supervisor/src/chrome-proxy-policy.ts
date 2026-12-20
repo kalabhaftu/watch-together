@@ -1,0 +1,105 @@
+const PINNED_Neko_Chromium_DEFAULT_POLICY = {
+  AutofillAddressEnabled: false,
+  AutofillCreditCardEnabled: false,
+  BrowserSignin: 0,
+  DefaultNotificationsSetting: 2,
+  DeveloperToolsAvailability: 2,
+  EditBookmarksEnabled: false,
+  FullscreenAllowed: true,
+  IncognitoModeAvailability: 1,
+  SyncDisabled: true,
+  AutoplayAllowed: true,
+  BrowserAddPersonEnabled: false,
+  BrowserGuestModeEnabled: false,
+  DefaultPopupsSetting: 2,
+  DownloadRestrictions: 3,
+  VideoCaptureAllowed: true,
+  AllowFileSelectionDialogs: false,
+  PromptForDownloadLocation: false,
+  BookmarkBarEnabled: false,
+  PasswordManagerEnabled: false,
+  BrowserLabsEnabled: false,
+  CommandLineFlagSecurityWarningsEnabled: false,
+  URLAllowlist: ['file:///home/neko/Downloads'],
+  URLBlocklist: ['file://*', 'chrome://policy'],
+  ExtensionInstallForcelist: [
+    'ddkjiahejlhfcafbddmgiahcphecmpfh;https://clients2.google.com/service/update2/crx',
+    'mnjggcdmjocbbbhaepdhchncahnbgone;https://clients2.google.com/service/update2/crx',
+  ],
+  ExtensionInstallAllowlist: ['ddkjiahejlhfcafbddmgiahcphecmpfh', 'mnjggcdmjocbbbhaepdhchncahnbgone'],
+  ExtensionInstallBlocklist: ['*'],
+} as const;
+
+function writeOctal(header: Buffer, start: number, length: number, value: number): void {
+  const text = Math.floor(value).toString(8).padStart(length - 1, '0').slice(-(length - 1));
+  header.write(text, start, length - 1, 'ascii');
+  header[start + length - 1] = 0;
+}
+
+function tarEntry(name: string, contents: Buffer): Buffer {
+  const header = Buffer.alloc(512, 0);
+  header.write(name, 0, 100, 'utf8');
+  writeOctal(header, 100, 8, 0o644);
+  writeOctal(header, 108, 8, 0);
+  writeOctal(header, 116, 8, 0);
+  writeOctal(header, 124, 12, contents.byteLength);
+  writeOctal(header, 136, 12, 0);
+  header.fill(0x20, 148, 156);
+  header[156] = '0'.charCodeAt(0);
+  header.write('ustar\0', 257, 6, 'ascii');
+  header.write('00', 263, 2, 'ascii');
+  header.write('root', 265, 32, 'ascii');
+  header.write('root', 297, 32, 'ascii');
+  const checksum = header.reduce((sum, byte) => sum + byte, 0);
+  const checksumText = checksum.toString(8).padStart(6, '0');
+  header.write(checksumText, 148, 6, 'ascii');
+  header[154] = 0;
+  header[155] = 0x20;
+
+  const paddedContentsLength = Math.ceil(contents.byteLength / 512) * 512;
+  const paddedContents = Buffer.alloc(paddedContentsLength, 0);
+  contents.copy(paddedContents);
+  return Buffer.concat([header, paddedContents]);
+}
+
+function parseProxyUrl(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (
+    url.protocol !== 'http:' ||
+    url.hostname !== 'egress.shared-browser.internal' ||
+    url.port !== '3128' ||
+    url.username || url.password ||
+    (url.pathname !== '/' && url.pathname !== '') ||
+    url.search || url.hash
+  ) return null;
+  return `http://${url.hostname}:3128`;
+}
+
+/**
+ * Builds the exact Neko v3.2.0 Chromium managed policy with a mandatory proxy.
+ * Neko's pinned Chromium Dockerfile installs this file at
+ * /etc/chromium/policies/managed/policies.json.
+ */
+export function buildChromeProxyPolicy(proxyUrl: string): Buffer {
+  const validatedProxyUrl = parseProxyUrl(proxyUrl);
+  if (!validatedProxyUrl) throw new Error('Shared browser egress proxy configuration is invalid.');
+  const policy = {
+    ...PINNED_Neko_Chromium_DEFAULT_POLICY,
+    ProxySettings: {
+      ProxyMode: 'fixed_servers',
+      ProxyServer: validatedProxyUrl,
+    },
+  };
+  return Buffer.from(JSON.stringify(policy), 'utf8');
+}
+
+/** Creates a small ustar archive for Docker's container archive PUT endpoint. */
+export function archiveChromeProxyPolicy(proxyUrl: string): Buffer {
+  const policy = buildChromeProxyPolicy(proxyUrl);
+  return Buffer.concat([tarEntry('policies.json', policy), Buffer.alloc(1024, 0)]);
+}

@@ -122,7 +122,7 @@ export class SharedBrowserConfigService {
     const caPath = process.env.SHARED_BROWSER_SUPERVISOR_CA_FILE?.trim() ?? '';
     const certPath = process.env.SHARED_BROWSER_SUPERVISOR_CLIENT_CERT_FILE?.trim() ?? '';
     const keyPath = process.env.SHARED_BROWSER_SUPERVISOR_CLIENT_KEY_FILE?.trim() ?? '';
-    const timeoutValue = process.env.SHARED_BROWSER_SUPERVISOR_TIMEOUT_MS?.trim() ?? '5000';
+    const timeoutValue = process.env.SHARED_BROWSER_SUPERVISOR_TIMEOUT_MS?.trim() ?? '30000';
     if (!rawUrl || !caPath || !certPath || !keyPath || !/^\d+$/.test(timeoutValue)) throw unavailable();
 
     const timeoutMs = Number(timeoutValue);

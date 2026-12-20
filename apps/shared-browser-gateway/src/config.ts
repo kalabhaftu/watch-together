@@ -124,15 +124,25 @@ export function loadGatewayConfiguration(): SharedBrowserGatewayConfiguration {
     throw new Error('SHARED_BROWSER_GATEWAY_API_TOKEN must encode exactly 32 bytes as canonical base64url.');
   }
 
-  const bindHost = process.env.SHARED_BROWSER_GATEWAY_BIND_HOST?.trim() || '127.0.0.1';
+  const bindMode = process.env.SHARED_BROWSER_GATEWAY_BIND_MODE?.trim() || 'host';
+  if (bindMode !== 'host' && bindMode !== 'container') {
+    throw new Error('SHARED_BROWSER_GATEWAY_BIND_MODE must be host or container.');
+  }
+  const bindHost = process.env.SHARED_BROWSER_GATEWAY_BIND_HOST?.trim() ||
+    (bindMode === 'container' ? '0.0.0.0' : '127.0.0.1');
   if (
     bindHost.includes('/') || bindHost.includes('://') || bindHost.includes('@') ||
     bindHost.includes('\r') || bindHost.includes('\n')
   ) throw new Error('SHARED_BROWSER_GATEWAY_BIND_HOST is invalid.');
   if (
     process.env.NODE_ENV === 'production' &&
-    !['127.0.0.1', '::1', 'localhost'].includes(bindHost.toLowerCase())
+    (bindMode === 'container'
+      ? bindHost !== '0.0.0.0'
+      : !['127.0.0.1', '::1', 'localhost'].includes(bindHost.toLowerCase()))
   ) throw new Error('The shared browser gateway must bind to loopback in production.');
+  if (bindMode === 'host' && bindHost === '0.0.0.0') {
+    throw new Error('A wildcard gateway bind requires container bind mode.');
+  }
 
   return {
     bindHost,

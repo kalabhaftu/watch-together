@@ -1,0 +1,321 @@
+import { randomUUID } from 'node:crypto';
+import { chmod, lstat, mkdir, open, readFile, rename, unlink, type FileHandle } from 'node:fs/promises';
+import { dirname, isAbsolute, resolve } from 'node:path';
+import { isSharedBrowserIsoTimestamp, isSharedBrowserUuid } from '../../../packages/contracts/shared-browser.js';
+import type { SupervisorSessionRecord, SupervisorSessionStore, SupervisorSessionStatus } from './model.js';
+
+const STATE_VERSION = 1;
+const MAX_STATE_BYTES = 64 * 1024 * 1024;
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u;
+const CONTAINER_ID_PATTERN = /^[0-9a-f]{64}$/u;
+const STATUS_SET: ReadonlySet<string> = new Set([
+  'starting',
+  'running',
+  'stopping',
+  'stopped',
+  'failed',
+]);
+const RECORD_KEYS = [
+  'sessionId',
+  'roomId',
+  'expiresAt',
+  'revision',
+  'controllerUserId',
+  'status',
+  'nekoAdminToken',
+  'containerId',
+  'createdAt',
+  'updatedAt',
+] as const;
+
+type StateFile = { version: typeof STATE_VERSION; sessions: SupervisorSessionRecord[] };
+
+function stateError(): Error {
+  return new Error('Shared browser supervisor state is unavailable.');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+
+function isCanonicalTimestamp(value: unknown): value is string {
+  return isSharedBrowserIsoTimestamp(value) && new Date(value).toISOString() === value;
+}
+
+function isCanonicalAdminToken(value: unknown): value is string {
+  if (typeof value !== 'string' || !TOKEN_PATTERN.test(value)) return false;
+  const decoded = Buffer.from(value, 'base64url');
+  return decoded.byteLength === 32 && decoded.toString('base64url') === value;
+}
+
+function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
+  if (!isRecord(value) || !hasExactKeys(value, RECORD_KEYS)) return null;
+
+  const {
+    sessionId,
+    roomId,
+    expiresAt,
+    revision,
+    controllerUserId,
+    status,
+    nekoAdminToken,
+    containerId,
+    createdAt,
+    updatedAt,
+  } = value;
+
+  if (
+    !isSharedBrowserUuid(sessionId) ||
+    (roomId !== null && !isSharedBrowserUuid(roomId)) ||
+    (expiresAt !== null && !isCanonicalTimestamp(expiresAt)) ||
+    ((roomId === null) !== (expiresAt === null)) ||
+    typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0 ||
+    (controllerUserId !== null && !isSharedBrowserUuid(controllerUserId)) ||
+    typeof status !== 'string' || !STATUS_SET.has(status) ||
+    (nekoAdminToken !== null && !isCanonicalAdminToken(nekoAdminToken)) ||
+    (containerId !== null && (typeof containerId !== 'string' || !CONTAINER_ID_PATTERN.test(containerId))) ||
+    !isCanonicalTimestamp(createdAt) ||
+    !isCanonicalTimestamp(updatedAt)
+  ) return null;
+
+  const typedStatus = status as SupervisorSessionStatus;
+  if (
+    (typedStatus === 'starting' && (roomId === null || expiresAt === null || nekoAdminToken === null || revision < 1)) ||
+    (typedStatus === 'running' && (
+      roomId === null || expiresAt === null || nekoAdminToken === null || containerId === null || revision < 1
+    )) ||
+    (typedStatus === 'stopping' && (
+      (roomId === null && revision !== 0) ||
+      (roomId !== null && (expiresAt === null || revision < 1))
+    )) ||
+    (typedStatus === 'stopped' && (nekoAdminToken !== null || containerId !== null)) ||
+    (revision === 0 && typedStatus !== 'stopped' && typedStatus !== 'failed')
+  ) return null;
+
+  return {
+    sessionId: sessionId.toLowerCase(),
+    roomId: typeof roomId === 'string' ? roomId.toLowerCase() : null,
+    expiresAt,
+    revision,
+    controllerUserId: typeof controllerUserId === 'string' ? controllerUserId.toLowerCase() : null,
+    status: typedStatus,
+    nekoAdminToken,
+    containerId,
+    createdAt,
+    updatedAt,
+  };
+}
+
+function parseState(text: string): Map<string, SupervisorSessionRecord> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw stateError();
+  }
+
+  if (!isRecord(parsed) || !hasExactKeys(parsed, ['version', 'sessions']) || parsed.version !== STATE_VERSION) {
+    throw stateError();
+  }
+  if (!Array.isArray(parsed.sessions)) throw stateError();
+
+  const sessions = new Map<string, SupervisorSessionRecord>();
+  for (const value of parsed.sessions) {
+    const record = readSessionRecord(value);
+    if (!record || sessions.has(record.sessionId)) throw stateError();
+    sessions.set(record.sessionId, record);
+  }
+  return sessions;
+}
+
+function copyRecord(record: SupervisorSessionRecord): SupervisorSessionRecord {
+  return { ...record };
+}
+
+function normalizeRecord(value: SupervisorSessionRecord): SupervisorSessionRecord {
+  const record = readSessionRecord(value);
+  if (!record) throw stateError();
+  return record;
+}
+
+function isErrno(value: unknown, code: string): boolean {
+  return isRecord(value) && value.code === code;
+}
+
+/**
+ * Durable state for a single supervisor process. Keep this directory private to the
+ * supervisor service account; Neko control credentials are persisted in this file.
+ */
+export class JsonSupervisorSessionStore implements SupervisorSessionStore {
+  private readonly directory: string;
+  private readonly statePath: string;
+  private readonly lockPath: string;
+  private lockHandle: FileHandle | null = null;
+  private records = new Map<string, SupervisorSessionRecord>();
+  private readonly sessionLocks = new Map<string, Promise<void>>();
+  private writeTail: Promise<void> = Promise.resolve();
+  private initialized = false;
+
+  constructor(stateFilePath: string) {
+    if (typeof stateFilePath !== 'string' || !stateFilePath || !isAbsolute(stateFilePath)) throw stateError();
+    this.statePath = resolve(stateFilePath);
+    this.directory = dirname(this.statePath);
+    this.lockPath = `${this.statePath}.lock`;
+  }
+
+  async initialize(): Promise<void> {
+    if (this.initialized) return;
+    try {
+      await mkdir(this.directory, { recursive: true, mode: 0o700 });
+      const directoryStat = await lstat(this.directory);
+      if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) throw stateError();
+      if (process.platform !== 'win32') await chmod(this.directory, 0o700);
+      await this.acquireProcessLock();
+
+      try {
+        const stateStat = await lstat(this.statePath);
+        if (!stateStat.isFile() || stateStat.isSymbolicLink() || stateStat.size > MAX_STATE_BYTES) throw stateError();
+        if (process.platform !== 'win32') await chmod(this.statePath, 0o600);
+        this.records = parseState(await readFile(this.statePath, 'utf8'));
+      } catch (error) {
+        if (!isErrno(error, 'ENOENT')) throw error;
+        this.records = new Map();
+        await this.persist(this.records);
+      }
+      this.initialized = true;
+    } catch {
+      await this.close();
+      throw stateError();
+    }
+  }
+
+  async get(sessionId: string): Promise<SupervisorSessionRecord | null> {
+    this.assertInitialized();
+    if (!isSharedBrowserUuid(sessionId)) return null;
+    await this.writeTail;
+    const record = this.records.get(sessionId.toLowerCase());
+    return record ? copyRecord(record) : null;
+  }
+
+  async list(): Promise<SupervisorSessionRecord[]> {
+    this.assertInitialized();
+    await this.writeTail;
+    return [...this.records.values()]
+      .sort((left, right) => left.sessionId.localeCompare(right.sessionId))
+      .map(copyRecord);
+  }
+
+  async put(value: SupervisorSessionRecord): Promise<void> {
+    this.assertInitialized();
+    const record = normalizeRecord(value);
+    const write = this.writeTail.then(async () => {
+      const next = new Map(this.records);
+      next.set(record.sessionId, copyRecord(record));
+      await this.persist(next);
+      this.records = next;
+    });
+    this.writeTail = write.catch(() => undefined);
+    await write;
+  }
+
+  async withSessionLock<T>(sessionId: string, operation: () => Promise<T>): Promise<T> {
+    this.assertInitialized();
+    if (!isSharedBrowserUuid(sessionId)) throw stateError();
+    const key = sessionId.toLowerCase();
+    const predecessor = this.sessionLocks.get(key) ?? Promise.resolve();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolveGate) => {
+      release = resolveGate;
+    });
+    const tail = predecessor.then(() => gate);
+    this.sessionLocks.set(key, tail);
+    await predecessor;
+    try {
+      return await operation();
+    } finally {
+      release();
+      if (this.sessionLocks.get(key) === tail) this.sessionLocks.delete(key);
+    }
+  }
+
+  async close(): Promise<void> {
+    const handle = this.lockHandle;
+    if (!handle) return;
+    this.lockHandle = null;
+    this.initialized = false;
+    await handle.close().catch(() => undefined);
+    try {
+      const ownerPid = Number((await readFile(this.lockPath, 'utf8')).trim());
+      if (ownerPid === process.pid) await unlink(this.lockPath);
+    } catch {
+      // A missing or replaced lock file does not require recovery here.
+    }
+  }
+
+  private assertInitialized(): void {
+    if (!this.initialized) throw stateError();
+  }
+
+  private async acquireProcessLock(): Promise<void> {
+    try {
+      const handle = await open(this.lockPath, 'wx', 0o600);
+      try {
+        await handle.writeFile(`${process.pid}\n`, 'utf8');
+        await handle.sync();
+        this.lockHandle = handle;
+        if (process.platform !== 'win32') await chmod(this.lockPath, 0o600);
+      } catch (error) {
+        await handle.close().catch(() => undefined);
+        await unlink(this.lockPath).catch(() => undefined);
+        throw error;
+      }
+    } catch (error) {
+      // A leftover lock may be stale, but removing it automatically can race two
+      // simultaneous restarts. Recovery requires an operator to verify the PID
+      // is gone before deleting the lock file.
+      if (isErrno(error, 'EEXIST')) throw stateError();
+      throw error;
+    }
+  }
+
+  private async persist(records: Map<string, SupervisorSessionRecord>): Promise<void> {
+    const contents = `${JSON.stringify({
+      version: STATE_VERSION,
+      sessions: [...records.values()]
+        .sort((left, right) => left.sessionId.localeCompare(right.sessionId)),
+    } satisfies StateFile, null, 2)}\n`;
+    if (Buffer.byteLength(contents, 'utf8') > MAX_STATE_BYTES) throw stateError();
+
+    const temporaryPath = `${this.statePath}.${process.pid}.${randomUUID()}.tmp`;
+    let temporaryCreated = false;
+    try {
+      const file = await open(temporaryPath, 'wx', 0o600);
+      temporaryCreated = true;
+      try {
+        await file.writeFile(contents, 'utf8');
+        await file.sync();
+      } finally {
+        await file.close();
+      }
+      if (process.platform !== 'win32') await chmod(temporaryPath, 0o600);
+      await rename(temporaryPath, this.statePath);
+      temporaryCreated = false;
+      if (process.platform !== 'win32') await chmod(this.statePath, 0o600);
+      if (process.platform !== 'win32') {
+        const directory = await open(this.directory, 'r');
+        try {
+          await directory.sync();
+        } finally {
+          await directory.close();
+        }
+      }
+    } catch {
+      if (temporaryCreated) await unlink(temporaryPath).catch(() => undefined);
+      throw stateError();
+    }
+  }
+}

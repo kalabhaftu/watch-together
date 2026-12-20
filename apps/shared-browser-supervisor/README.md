@@ -1,0 +1,33 @@
+# Shared-browser supervisor
+
+This private Node service implements the mTLS control plane for short-lived Neko browser workers. API clients can start, update controller state, and stop sessions. The gateway can request a short-lived lease only while the recorded worker passes Docker and Neko health checks.
+
+The source is typechecked but has not been tested against a Linux host, Docker, Neko, a TURN server, or the gateway container. Keep `SHARED_BROWSER_ENABLED=false` until the infrastructure and security gates below are deployed and verified.
+
+## Package commands
+
+Run from the repository root after workspace dependencies are installed:
+
+```powershell
+pnpm --filter @watch/shared-browser-supervisor typecheck
+pnpm --filter @watch/shared-browser-supervisor build
+pnpm --filter @watch/shared-browser-supervisor start
+```
+
+`start` requires a Linux host, an already-present Neko Chromium 3.2.0 image at the pinned digest, rootless Docker with the `runsc` runtime, and the dedicated service configuration in the root `.env.example`. The supervisor does not pull images. It binds only to a configured private or loopback IP and requires distinct API and gateway mTLS certificate fingerprints.
+
+## Runtime contract
+
+- Session state is atomically persisted in a private file. A process lock prevents two supervisor instances from sharing it. If the service crashes, the lock file remains; first verify its recorded PID has exited, then remove the stale lock file before restarting.
+- Each Neko worker gets a private, non-attachable Docker bridge containing only that worker and the named Watch gateway, DNS-pinned egress proxy, and TURN containers. The gateway container must listen on its container interface and publish its public-facing listener only on host loopback.
+- Chromium receives a per-session managed policy through a read-only named volume. The policy mandates `http://egress.shared-browser.internal:3128`; Chrome environment variables alone are not treated as egress enforcement.
+- The supervisor creates time-bounded Coturn REST credentials from the private static-auth secret. Worker lifetime is capped at 24 hours, the default capacity is one worker, and the supported hard maximum is three.
+- Cleanup remains retryable until Docker confirms container, network, and policy-volume removal. A failed cleanup keeps the session in a capacity-counted stopping state.
+
+## Required deployment gates
+
+The repository does not yet include a deployment bundle for the trusted gateway, DNS-pinning egress proxy, and Coturn containers. The supervisor checks container names, health, labels, exact per-session network membership, and its proxy-policy URL. The egress label is only a deployment trust marker: it does not prove DNS pinning, destination blocks, or host firewall rules.
+
+When that deployment bundle is added, the service containers must use `com.watch.shared-browser.managed=trusted-v1` and a matching `com.watch.shared-browser.trusted-role` (`gateway`, `egress-proxy`, or `turn`). The gateway also needs `com.watch.shared-browser.gateway-contract=session-network-neko-alias-v1`; the egress container needs `com.watch.shared-browser.egress-policy=dns-pinned-proxy-only-v1` and `com.watch.shared-browser.egress-url=http://egress.shared-browser.internal:3128`; Coturn needs `com.watch.shared-browser.turn-policy=rest-auth-bounded-relay-v1`. These labels identify configured services; they are not proof that their implementations or host network policy are safe.
+
+Before enabling the feature, deploy and independently verify the rootless Docker/runsc host, gateway container bind and loopback-only host publication, proxy DNS pinning and private/metadata destination blocks, Coturn REST-secret agreement and relay-only firewall path, per-session network cleanup, current membership/revocation behavior, expiry recovery, and WebRTC joins. Do not treat a passing typecheck as runtime support.

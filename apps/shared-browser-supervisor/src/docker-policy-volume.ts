@@ -1,0 +1,184 @@
+import { createHash } from 'node:crypto';
+import { archiveChromeProxyPolicy } from './chrome-proxy-policy.js';
+import { DockerEngineClient } from './docker-engine-client.js';
+import {
+  NEKO_IMAGE,
+  POLICY_DIRECTORY,
+  WORKER_LABEL,
+  type DockerRecord,
+  type NekoDockerWorkerConfiguration,
+  isContainerId,
+  isRecord,
+  policySeederName,
+  policyVolumeName,
+  workerUnavailable,
+} from './docker-worker-config.js';
+
+const API = '/v1.45';
+
+export class DockerPolicyVolumeManager {
+  private readonly configuration: NekoDockerWorkerConfiguration;
+  private readonly docker: DockerEngineClient;
+
+  constructor(docker: DockerEngineClient, configuration: NekoDockerWorkerConfiguration) {
+    this.docker = docker;
+    this.configuration = configuration;
+  }
+
+  async ensure(sessionId: string): Promise<void> {
+    const name = policyVolumeName(sessionId);
+    const wantedHash = this.policyDigest();
+    let volume = await this.inspectVolume(name);
+    if (!volume) {
+      const created = await this.docker.request('POST', `${API}/volumes/create`, {
+        Name: name,
+        Driver: 'local',
+        Labels: {
+          [WORKER_LABEL.managed]: 'v1',
+          [WORKER_LABEL.kind]: 'policy-volume',
+          [WORKER_LABEL.session]: sessionId.toLowerCase(),
+          [WORKER_LABEL.policyHash]: wantedHash,
+        },
+      });
+      if (created.status !== 201 || !isRecord(created.body)) throw workerUnavailable();
+      volume = created.body;
+    }
+    if (volume.Driver !== 'local' || !this.validVolumeLabels(sessionId, labelsOf(volume))) throw workerUnavailable();
+  }
+
+  async seed(sessionId: string): Promise<void> {
+    const volumeName = policyVolumeName(sessionId);
+    const name = policySeederName(sessionId);
+    const existing = await this.inspectByName(name);
+    if (existing) {
+      if (!this.validSeeder(existing, sessionId)) throw workerUnavailable();
+      await this.removeSeederContainer(existing);
+    }
+
+    const created = await this.docker.request('POST', `${API}/containers/create?name=${encodeURIComponent(name)}`, {
+      Image: NEKO_IMAGE,
+      User: '0:0',
+      Entrypoint: ['/usr/bin/sleep'],
+      Cmd: ['infinity'],
+      Labels: {
+        [WORKER_LABEL.managed]: 'v1',
+        [WORKER_LABEL.kind]: 'policy-seeder',
+        [WORKER_LABEL.session]: sessionId.toLowerCase(),
+      },
+      HostConfig: {
+        Runtime: 'runsc',
+        NetworkMode: 'none',
+        PublishAllPorts: false,
+        PortBindings: {},
+        Privileged: false,
+        CapDrop: ['ALL'],
+        SecurityOpt: ['no-new-privileges:true'],
+        ReadonlyRootfs: true,
+        PidsLimit: 16,
+        Memory: 64 * 1024 ** 2,
+        MemorySwap: 64 * 1024 ** 2,
+        NanoCpus: 100_000_000,
+        ShmSize: 64 * 1024 ** 2,
+        IpcMode: 'private',
+        Mounts: [{
+          Type: 'volume',
+          Source: volumeName,
+          Target: '/policy',
+          VolumeOptions: { NoCopy: true },
+        }],
+        RestartPolicy: { Name: 'no' },
+      },
+    });
+    if (created.status !== 201 || !isRecord(created.body) || !isContainerId(created.body.Id)) throw workerUnavailable();
+    const id = created.body.Id;
+    try {
+      const started = await this.docker.request('POST', `${API}/containers/${id}/start`);
+      if (started.status !== 204) throw workerUnavailable();
+      const inspect = await this.inspectById(id);
+      if (!inspect || !isRecord(inspect.State) || inspect.State.Running !== true) throw workerUnavailable();
+      const archived = await this.docker.request(
+        'PUT', `${API}/containers/${id}/archive?path=%2Fpolicy`,
+        archiveChromeProxyPolicy(this.configuration.egressProxyUrl),
+        'application/x-tar',
+      );
+      if (archived.status !== 200) throw workerUnavailable();
+    } finally {
+      const inspect = await this.inspectById(id).catch(() => null);
+      if (inspect) await this.removeSeederContainer(inspect);
+    }
+  }
+
+  hasExpectedMount(inspect: DockerRecord, sessionId: string): boolean {
+    if (!Array.isArray(inspect.Mounts) || inspect.Mounts.length !== 1) return false;
+    const mount = inspect.Mounts[0];
+    return isRecord(mount) && mount.Type === 'volume' && mount.Name === policyVolumeName(sessionId) &&
+      mount.Destination === POLICY_DIRECTORY && mount.RW === false;
+  }
+
+  async remove(sessionId: string): Promise<void> {
+    const seeder = await this.inspectByName(policySeederName(sessionId));
+    if (seeder) {
+      if (!this.validSeeder(seeder, sessionId)) throw workerUnavailable();
+      await this.removeSeederContainer(seeder);
+    }
+    const name = policyVolumeName(sessionId);
+    const volume = await this.inspectVolume(name);
+    if (!volume) return;
+    if (!this.validVolumeLabels(sessionId, labelsOf(volume))) throw workerUnavailable();
+    const removed = await this.docker.request('DELETE', `${API}/volumes/${encodeURIComponent(name)}`);
+    if (removed.status !== 204 && removed.status !== 404) throw workerUnavailable();
+  }
+
+  private policyDigest(): string {
+    return createHash('sha256').update(archiveChromeProxyPolicy(this.configuration.egressProxyUrl)).digest('hex');
+  }
+
+  private validVolumeLabels(sessionId: string, labels: DockerRecord | null): boolean {
+    return !!labels && labels[WORKER_LABEL.managed] === 'v1' && labels[WORKER_LABEL.kind] === 'policy-volume' &&
+      labels[WORKER_LABEL.session] === sessionId.toLowerCase() && labels[WORKER_LABEL.policyHash] === this.policyDigest();
+  }
+
+  private validSeeder(inspect: DockerRecord, sessionId: string): boolean {
+    const config = isRecord(inspect.Config) ? inspect.Config : null;
+    const labels = config && isRecord(config.Labels) ? config.Labels : null;
+    return inspect.Name === `/${policySeederName(sessionId)}` && !!labels &&
+      labels[WORKER_LABEL.managed] === 'v1' && labels[WORKER_LABEL.kind] === 'policy-seeder' &&
+      labels[WORKER_LABEL.session] === sessionId.toLowerCase() && !!config && config.Image === NEKO_IMAGE;
+  }
+
+  private async removeSeederContainer(inspect: DockerRecord): Promise<void> {
+    const id = isContainerId(inspect.Id) ? inspect.Id : null;
+    if (!id) throw workerUnavailable();
+    if (isRecord(inspect.State) && inspect.State.Running === true) {
+      const stopped = await this.docker.request('POST', `${API}/containers/${id}/stop?t=2`);
+      if (stopped.status !== 204 && stopped.status !== 304 && stopped.status !== 404) throw workerUnavailable();
+    }
+    const removed = await this.docker.request('DELETE', `${API}/containers/${id}?force=1&v=0`);
+    if (removed.status !== 204 && removed.status !== 404) throw workerUnavailable();
+  }
+
+  private async inspectByName(name: string): Promise<DockerRecord | null> {
+    const reply = await this.docker.request('GET', `${API}/containers/${encodeURIComponent(name)}/json`);
+    if (reply.status === 404) return null;
+    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    return reply.body;
+  }
+
+  private async inspectById(id: string): Promise<DockerRecord | null> {
+    const reply = await this.docker.request('GET', `${API}/containers/${encodeURIComponent(id)}/json`);
+    if (reply.status === 404) return null;
+    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    return reply.body;
+  }
+
+  private async inspectVolume(name: string): Promise<DockerRecord | null> {
+    const reply = await this.docker.request('GET', `${API}/volumes/${encodeURIComponent(name)}`);
+    if (reply.status === 404) return null;
+    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    return reply.body;
+  }
+}
+
+function labelsOf(value: DockerRecord): DockerRecord | null {
+  return isRecord(value.Labels) ? value.Labels : null;
+}
