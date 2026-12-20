@@ -1,18 +1,36 @@
-import type { ComponentProps, FormEvent } from 'react';
+import { lazy, Suspense, type ComponentProps, type FormEvent } from 'react';
 import type { ApiStatus, DesktopAction, DesktopMainView, DesktopUser } from './desktop-contracts';
-import { DesktopAccountSettings } from './DesktopAccountSettings';
+import type { DesktopAccountSettings as DesktopAccountSettingsComponent } from './DesktopAccountSettings';
 import { DesktopCommandPalette } from './DesktopCommandPalette';
-import { DesktopFriends } from './DesktopFriends';
-import { DesktopNotifications } from './DesktopNotifications';
 import { DesktopNotificationNavItem } from './DesktopNotificationNavItem';
-import { DesktopMessages } from './DesktopMessages';
-import { DesktopPersonalWatchlist } from './DesktopPersonalWatchlist';
-import { DesktopWatchHistory } from './DesktopWatchHistory';
-import { DesktopMediaLibrary } from './DesktopMediaLibrary';
-import { DesktopPlaybackSettings } from './DesktopPlaybackSettings';
 import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
+
+const DesktopMessages = lazy(() =>
+  import('./DesktopMessages').then(({ DesktopMessages: Component }) => ({ default: Component })),
+);
+const DesktopFriends = lazy(() =>
+  import('./DesktopFriends').then(({ DesktopFriends: Component }) => ({ default: Component })),
+);
+const DesktopNotifications = lazy(() =>
+  import('./DesktopNotifications').then(({ DesktopNotifications: Component }) => ({ default: Component })),
+);
+const DesktopPersonalWatchlist = lazy(() =>
+  import('./DesktopPersonalWatchlist').then(({ DesktopPersonalWatchlist: Component }) => ({ default: Component })),
+);
+const DesktopWatchHistory = lazy(() =>
+  import('./DesktopWatchHistory').then(({ DesktopWatchHistory: Component }) => ({ default: Component })),
+);
+const DesktopMediaLibrary = lazy(() =>
+  import('./DesktopMediaLibrary').then(({ DesktopMediaLibrary: Component }) => ({ default: Component })),
+);
+const DesktopAccountSettings = lazy(() =>
+  import('./DesktopAccountSettings').then(({ DesktopAccountSettings: Component }) => ({ default: Component })),
+);
+const DesktopPlaybackSettings = lazy(() =>
+  import('./DesktopPlaybackSettings').then(({ DesktopPlaybackSettings: Component }) => ({ default: Component })),
+);
 
 export type { DesktopMainView } from './desktop-contracts';
 
@@ -32,7 +50,7 @@ type DesktopAuthenticatedWorkspaceProps = {
   error: string;
   notice: string;
   rooms: Omit<ComponentProps<typeof DesktopRooms>, 'playbackSettings'>;
-  accountSettings: ComponentProps<typeof DesktopAccountSettings>;
+  accountSettings: ComponentProps<typeof DesktopAccountSettingsComponent>;
   apiConnection: ApiConnectionSettings;
   getInitials(value: string): string;
   onHome(): void;
@@ -139,47 +157,59 @@ export function DesktopAuthenticatedWorkspace({
               <div className="section-heading">
                 <div><p className="eyebrow">Your social circle</p><h1 id="friends-page-title" className="section-title">Friends</h1></div>
               </div>
-              <DesktopFriends accountId={user.id} />
+              <Suspense fallback={<p className="section-description" role="status">Loading friends…</p>}>
+                <DesktopFriends accountId={user.id} />
+              </Suspense>
             </section>
           ) : view === 'notifications' ? (
             <section aria-labelledby="notifications-page-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Stay in the loop</p><h1 id="notifications-page-title" className="section-title">Notifications</h1></div>
               </div>
-              <DesktopNotifications
-                onOpenFriends={() => onNavigate('friends')}
-                onOpenMessages={() => onNavigate('messages')}
-                onOpenRoom={(roomId) => rooms.onOpenRoom(roomId)}
-                onOpenRoomInvitations={() => { rooms.onBackToRooms(); onNavigate('rooms'); }}
-              />
+              <Suspense fallback={<p className="section-description" role="status">Loading notifications…</p>}>
+                <DesktopNotifications
+                  onOpenFriends={() => onNavigate('friends')}
+                  onOpenMessages={() => onNavigate('messages')}
+                  onOpenRoom={(roomId) => rooms.onOpenRoom(roomId)}
+                  onOpenRoomInvitations={() => { rooms.onBackToRooms(); onNavigate('rooms'); }}
+                />
+              </Suspense>
             </section>
           ) : view === 'watchlist' ? (
             <section aria-labelledby="personal-watchlist-page-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Your saved media</p><h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1></div>
               </div>
-              <DesktopPersonalWatchlist />
+              <Suspense fallback={<p className="section-description" role="status">Loading watchlist…</p>}>
+                <DesktopPersonalWatchlist />
+              </Suspense>
             </section>
           ) : view === 'history' ? (
             <section aria-labelledby="watch-history-page-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Your recent media</p><h1 id="watch-history-page-title" className="section-title">History</h1></div>
               </div>
-              <DesktopWatchHistory />
+              <Suspense fallback={<p className="section-description" role="status">Loading history…</p>}>
+                <DesktopWatchHistory />
+              </Suspense>
             </section>
           ) : view === 'media-library' ? (
             <section aria-labelledby="media-library-page-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Your stored videos</p><h1 id="media-library-page-title" className="section-title">Media library</h1></div>
               </div>
-              <DesktopMediaLibrary key={user.id} accountId={user.id} />
+              <Suspense fallback={<p className="section-description" role="status">Loading media library…</p>}>
+                <DesktopMediaLibrary key={user.id} accountId={user.id} />
+              </Suspense>
             </section>
           ) : view === 'messages' ? (
             <section aria-labelledby="messages-title">
               <div className="section-heading">
                 <div><p className="eyebrow">Stay in touch</p><h1 id="messages-title" className="section-title">Messages</h1></div>
               </div>
-              <DesktopMessages accountId={user.id} />
+              <Suspense fallback={<p className="section-description" role="status">Loading messages…</p>}>
+                <DesktopMessages accountId={user.id} />
+              </Suspense>
             </section>
           ) : view === 'account' ? (
             <section aria-labelledby="account-title">
@@ -187,8 +217,10 @@ export function DesktopAuthenticatedWorkspace({
                 <div><p className="eyebrow">Your Watch profile</p><h1 id="account-title" className="section-title">Account</h1></div>
               </div>
               <article className="profile-card">
-                <DesktopAccountSettings {...accountSettings} />
-                <DesktopPlaybackSettings settings={playbackSettings} />
+                <Suspense fallback={<p className="section-description" role="status">Loading account settings…</p>}>
+                  <DesktopAccountSettings {...accountSettings} />
+                  <DesktopPlaybackSettings settings={playbackSettings} />
+                </Suspense>
                 <section className="account-api-settings" aria-labelledby="account-api-title">
                   <div className="api-setup-heading">
                     <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>

@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { lazy, Suspense, type FormEvent } from 'react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
 import { DesktopRoomSettings } from './DesktopRoomSettings';
 import { DesktopRoomMembers } from './DesktopRoomMembers';
@@ -11,15 +11,20 @@ import { DesktopRoomInviteCreation } from './DesktopRoomInviteCreation';
 import { DesktopRoomInviteManagement } from './DesktopRoomInviteManagement';
 import { useDesktopRoomInviteManagement } from './useDesktopRoomInviteManagement';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
-import { DesktopPlayback } from './DesktopPlayback';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
 import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
 import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 import { DesktopRoomFavoriteButton } from './DesktopRoomFavoriteButton';
 import { DesktopRoomBansPanel } from './DesktopRoomBansPanel';
-import { DesktopRoomVoice } from './DesktopRoomVoice';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
+
+const DesktopPlayback = lazy(() =>
+  import('./DesktopPlayback').then(({ DesktopPlayback: Component }) => ({ default: Component })),
+);
+const DesktopRoomVoice = lazy(() =>
+  import('./DesktopRoomVoice').then(({ DesktopRoomVoice: Component }) => ({ default: Component })),
+);
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -121,14 +126,18 @@ export function DesktopRooms({
 
         <div className="room-grid">
           <div className="room-main-column">
-            <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} accountId={userId} playbackSettings={playbackSettings} />
-            <DesktopRoomVoice
-              key={`voice-${selectedRoom.id}`}
-              roomId={selectedRoom.id}
-              accountId={userId}
-              accountQualityMode={playbackSettings.dataSaverMode}
-              accountQualityLoading={playbackSettings.loading}
-            />
+            <Suspense fallback={<p className="section-description" role="status">Loading playback controls…</p>}>
+              <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} accountId={userId} playbackSettings={playbackSettings} />
+            </Suspense>
+            <Suspense fallback={<p className="section-description" role="status">Loading voice controls…</p>}>
+              <DesktopRoomVoice
+                key={`voice-${selectedRoom.id}`}
+                roomId={selectedRoom.id}
+                accountId={userId}
+                accountQualityMode={playbackSettings.dataSaverMode}
+                accountQualityLoading={playbackSettings.loading}
+              />
+            </Suspense>
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
             <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} ownerId={selectedRoom.ownerId} />
             <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />
