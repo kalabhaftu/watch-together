@@ -79,7 +79,7 @@ export class SharedBrowserSupervisorClient {
       }, (response) => {
         // Node's https client does not follow redirects. Reject every non-200 response.
         if (response.statusCode !== 200 || response.headers.location !== undefined) {
-          response.resume();
+          response.destroy();
           fail();
           return;
         }
