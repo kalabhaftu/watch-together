@@ -11,6 +11,8 @@ The reference uses Neko. Its current official release is v3.2.0. Neko separates 
 
 The 39.6 kB v3.2.0 TypeScript client tarball was inspected, then pinned as a Web dependency for the first client integration slice. Its client defaults `autologin` to false, uses credentialed cookies for REST, and adds a token to the WebSocket URL only when a token is explicitly set. Enabling its autologin option writes the session token to localStorage. This shows a cookie-only client path is possible at the library level, but does not prove that the Neko session provider or Watch gateway can enforce the required per-member permissions and revocation.
 
+The pinned Neko v3.2.0 source at commit `92420ca8e4709c1ac49961c4bf5d3cc786d44f0d` clarifies the permission path. Neko stores `can_login`, `can_connect`, `can_watch`, `can_host`, `can_share_media`, and `can_access_clipboard` independently. Its member manager updates the profile held by an active session; revoking `can_host` clears host status, and revoking login/connect/watch permissions closes the corresponding WebSocket or WebRTC connection. Deleting a Neko session removes its active connections. The WebRTC input handler checks current host status for mouse, keyboard, touch, button, and scroll input. These source findings support per-Watch-member Neko identities with an explicit least-privilege profile: viewers have `can_login`, `can_connect`, and `can_watch` enabled, while `can_host`, `can_share_media`, and `can_access_clipboard` are false; only the Watch-assigned controller gets `can_host:true`. Do not rely on Neko's broad default multi-user profile. This source audit does not replace verification against the exact image, configured provider, proxy path, and live permission changes.
+
 ## Decision
 
 ### Control plane and supervisor
@@ -47,11 +49,12 @@ The remaining controller and stop operations are `PUT /rooms/:roomId/shared-brow
 The session contract, API, supervisor, and Web client may be implemented behind a server-side feature flag that defaults off. A disabled deployment must not allocate a workload or expose a provider URL. Before enabling the feature for shared or public use, verify these items against the pinned Neko client and image:
 
 1. Cookie-only Neko client authentication and WebSocket transport through the Watch gateway, with autologin disabled and no provider token in URL, logs, referrers, or localStorage.
-2. Rootless runtime plus gVisor compatibility with the exact Neko image, non-root UID, dropped capabilities, read-only root filesystem, and no host mounts; inspect the image's Chromium sandbox configuration.
-3. HTTP/HTTPS browsing through an egress proxy that pins validated DNS answers and rejects all private, loopback, link-local, mapped, multicast, and metadata targets, including rebinding and redirect cases.
-4. Neko signaling and WebRTC through a constrained TURN route, with expiring credentials and no direct-DNS, QUIC, or direct-network bypass.
-5. Membership removal, ban, ownership transfer, account deletion, controller change, active socket closure, stale-token expiry, and crash cleanup across API replicas.
-6. Measured session CPU, memory, PID, bandwidth, storage, idle, lifetime, per-account, and global capacity limits on the intended Linux worker.
+2. Per-Watch-member Neko identities with an explicit least-privilege profile; controller handoff updates the active Neko member profile, and membership revocation removes the matching Neko session so active WebSocket and WebRTC connections close. Verify this against the configured provider and exact pinned image.
+3. Rootless runtime plus gVisor compatibility with the exact Neko image, non-root UID, dropped capabilities, read-only root filesystem, and no host mounts; inspect the image's Chromium sandbox configuration.
+4. HTTP/HTTPS browsing through an egress proxy that pins validated DNS answers and rejects all private, loopback, link-local, mapped, multicast, and metadata targets, including rebinding and redirect cases.
+5. Neko signaling and WebRTC through a constrained TURN route, with expiring credentials and no direct-DNS, QUIC, or direct-network bypass.
+6. Membership removal, ban, ownership transfer, account deletion, controller change, active socket closure, stale-token expiry, and crash cleanup across API replicas.
+7. Measured session CPU, memory, PID, bandwidth, storage, idle, lifetime, per-account, and global capacity limits on the intended Linux worker.
 
 Keep the feature flag off until every gate is implemented and reviewed. The pinned client package and session schema are implementation work; no Neko image, supervisor, gateway, database migration application, deployment, or runtime has been added by this decision. Tests have not been added or run.
 
@@ -61,6 +64,9 @@ Keep the feature flag off until every gate is implemented and reviewed. The pinn
 - [Neko v3.2.0 client package](https://www.npmjs.com/package/@m1k1o/neko)
 - [Neko API and transport model](https://neko.m1k1o.net/docs/v3/api)
 - [Neko authentication and permissions](https://neko.m1k1o.net/docs/v3/configuration/authentication)
+- [Neko v3.2.0 member manager](https://github.com/m1k1o/neko/blob/92420ca8e4709c1ac49961c4bf5d3cc786d44f0d/server/internal/member/manager.go)
+- [Neko v3.2.0 session permissions](https://github.com/m1k1o/neko/blob/92420ca8e4709c1ac49961c4bf5d3cc786d44f0d/server/internal/session/session.go)
+- [Neko v3.2.0 WebRTC input handler](https://github.com/m1k1o/neko/blob/92420ca8e4709c1ac49961c4bf5d3cc786d44f0d/server/internal/webrtc/handler.go)
 - [Neko WebRTC and ICE configuration](https://neko.m1k1o.net/docs/v3/configuration/webrtc)
 - [Docker rootless mode](https://docs.docker.com/engine/security/rootless/)
 - [Docker seccomp profiles](https://docs.docker.com/engine/security/seccomp/)
