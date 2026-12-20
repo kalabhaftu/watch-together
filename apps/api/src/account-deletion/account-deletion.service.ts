@@ -27,7 +27,7 @@ class MembershipChangedDuringDeletion extends Error {}
 
 type AccountDeletionCommit = {
   roomIds: string[];
-  pendingMessageAttachmentIds: string[];
+  unattachedMessageAttachmentIds: string[];
 };
 
 @Injectable()
@@ -148,9 +148,9 @@ export class AccountDeletionService {
           await this.socialCleanup.removeAccountData(userId, tx);
           await this.personalData.clear(tx, userId);
           await this.notificationData.clear(tx, userId);
-          const pendingMessageAttachmentIds = await this.messageAttachmentCleanup.removePendingRecords(tx, userId);
+          const unattachedMessageAttachmentIds = await this.messageAttachmentCleanup.removeUnattachedRecords(tx, userId);
           await this.identity.anonymize(tx, userId, new Date());
-          return { roomIds: memberRoomIds, pendingMessageAttachmentIds };
+          return { roomIds: memberRoomIds, unattachedMessageAttachmentIds };
         });
       } catch (error) {
         if (!(error instanceof MembershipChangedDuringDeletion) || attempt === 2) {
@@ -163,11 +163,11 @@ export class AccountDeletionService {
     }
     if (deletion === null) throw roomMembershipChangedConflict();
 
-    const failedMessageAttachmentRemovals = await this.messageAttachmentCleanup.removePendingFiles(
-      deletion.pendingMessageAttachmentIds,
+    const failedMessageAttachmentRemovals = await this.messageAttachmentCleanup.removeUnattachedFiles(
+      deletion.unattachedMessageAttachmentIds,
     );
     if (failedMessageAttachmentRemovals > 0) {
-      this.logger.warn('Private pending message attachment cleanup is pending for a deleted account.');
+      this.logger.warn('Private unattached message attachment cleanup is pending for a deleted account.');
     }
 
     try {
