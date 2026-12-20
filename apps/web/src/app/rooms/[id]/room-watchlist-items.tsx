@@ -1,6 +1,6 @@
 'use client';
 
-import { readTmdbCatalogLink } from '../../discover/catalog-link';
+import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
 import type { RoomMember } from '../../room-contracts';
 import type { RoomWatchlistItem } from './watchlist-client';
 

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { DiscoveryRequestError, loadDiscoveryDetails, loadTrendingDiscovery, searchDiscovery } from './discovery-client';
-import type { DiscoveryDetail, DiscoveryFilter, DiscoveryItem } from './discovery-contract';
+import type { DiscoveryDetail, DiscoveryFilter, DiscoveryItem } from '../../../../../packages/contracts/discovery';
 import { DiscoveryDetailView } from './discovery-detail-view';
 import { DiscoveryResultCard } from './discovery-result-card';
 

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { readDiscoveryDetailResponse, readDiscoveryPage } from '../../discover/discovery-contract';
+import { readDiscoveryDetailResponse, readDiscoveryPage } from '../../../../../../packages/contracts/discovery';
 import { buildApiUrl, proxyJson, readSessionCookie } from '../proxy-http';
 
 type DiscoveryRoute = { path: string; responseType: 'page' | 'detail' };

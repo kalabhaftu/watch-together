@@ -4,6 +4,7 @@ mod account_export;
 mod account_sessions;
 mod api_config;
 mod api_transport;
+mod discovery;
 mod media_library;
 mod media_library_download;
 mod media_library_response;
@@ -134,6 +135,9 @@ pub fn run() {
             personal_watchlist::desktop_add_personal_watchlist_item,
             personal_watchlist::desktop_remove_personal_watchlist_item,
             personal_watchlist::desktop_open_personal_watchlist_url,
+            discovery::desktop_discovery_trending,
+            discovery::desktop_discovery_search,
+            discovery::desktop_discovery_details,
             notifications::desktop_list_notifications,
             notifications::desktop_mark_notification_read,
             notifications::desktop_mark_all_notifications_read,

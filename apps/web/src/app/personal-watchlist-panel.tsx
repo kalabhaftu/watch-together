@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { isPlainMediaTitle, normalizeMediaUrl } from './media-source';
-import { readTmdbCatalogLink } from './discover/catalog-link';
+import { readTmdbCatalogLink } from '../../../../packages/contracts/discovery';
 import {
   addPersonalWatchlistItem,
   loadPersonalWatchlist,

@@ -1,4 +1,4 @@
-import type { DiscoveryDetail } from './discovery-contract';
+import type { DiscoveryDetail } from '../../../../../packages/contracts/discovery';
 import { DiscoverySaveActions } from './discovery-save-actions';
 
 function dateLabel(value: string | null): string {

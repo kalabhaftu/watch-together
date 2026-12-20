@@ -1,5 +1,4 @@
-import { tmdbCatalogUrl } from './catalog-link';
-import type { DiscoveryDetail } from './discovery-contract';
+import { tmdbCatalogUrl, type DiscoveryDetail } from '../../../../../packages/contracts/discovery';
 import { DiscoveryPersonalSave } from './discovery-personal-save';
 import { DiscoveryRoomSave } from './discovery-room-save';
 

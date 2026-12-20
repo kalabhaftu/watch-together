@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { readRoomList, type RoomSummary } from '../room-contracts';
 import { roomRequest, RoomRequestError } from '../room-request';
 import { addRoomWatchlistItem } from '../rooms/[id]/watchlist-client';
-import { catalogWatchlistTitle } from './catalog-link';
+import { catalogWatchlistTitle } from '../../../../../packages/contracts/discovery';
 
 type RoomChooserState = 'closed' | 'loading' | 'ready' | 'signed-out' | 'unavailable';
 

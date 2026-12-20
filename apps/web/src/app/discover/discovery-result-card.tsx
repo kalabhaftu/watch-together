@@ -1,4 +1,4 @@
-import type { DiscoveryItem } from './discovery-contract';
+import type { DiscoveryItem } from '../../../../../packages/contracts/discovery';
 
 function releaseLabel(value: string | null): string {
   if (!value) return 'Release date unknown';

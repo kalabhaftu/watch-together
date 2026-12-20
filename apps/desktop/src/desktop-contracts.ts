@@ -2,7 +2,7 @@ import type { RoomSummary } from '../../../packages/contracts/room-summary';
 
 export type AuthMode = 'login' | 'register';
 export type ApiStatus = 'unconfigured' | 'checking' | 'ready' | 'unavailable';
-export type DesktopMainView = 'rooms' | 'friends' | 'notifications' | 'messages' | 'watchlist' | 'history' | 'media-library' | 'account';
+export type DesktopMainView = 'rooms' | 'friends' | 'notifications' | 'messages' | 'discover' | 'watchlist' | 'history' | 'media-library' | 'account';
 
 export type DesktopUser = {
   id: string;

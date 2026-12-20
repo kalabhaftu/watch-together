@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { addPersonalWatchlistItem, PersonalWatchlistError } from '../personal-watchlist-client';
-import { catalogWatchlistTitle } from './catalog-link';
+import { catalogWatchlistTitle } from '../../../../../packages/contracts/discovery';
 
 export function DiscoveryPersonalSave({ catalogUrl, title }: { catalogUrl: string; title: string }) {
   const [saving, setSaving] = useState(false);

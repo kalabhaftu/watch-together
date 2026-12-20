@@ -4,7 +4,7 @@ import {
   type DiscoveryDetailResponse,
   type DiscoveryFilter,
   type DiscoveryPage,
-} from './discovery-contract';
+} from '../../../../../packages/contracts/discovery';
 
 export class DiscoveryRequestError extends Error {
   constructor(message: string, readonly status: number) {

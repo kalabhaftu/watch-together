@@ -19,6 +19,9 @@ const DesktopNotifications = lazy(() =>
 const DesktopPersonalWatchlist = lazy(() =>
   import('./DesktopPersonalWatchlist').then(({ DesktopPersonalWatchlist: Component }) => ({ default: Component })),
 );
+const DesktopDiscovery = lazy(() =>
+  import('./DesktopDiscovery').then(({ DesktopDiscovery: Component }) => ({ default: Component })),
+);
 const DesktopWatchHistory = lazy(() =>
   import('./DesktopWatchHistory').then(({ DesktopWatchHistory: Component }) => ({ default: Component })),
 );
@@ -95,6 +98,9 @@ export function DesktopAuthenticatedWorkspace({
           <DesktopNotificationNavItem active={view === 'notifications'} onClick={() => onNavigate('notifications')} />
           <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('watchlist')} type="button">
             <span className="nav-indicator" aria-hidden="true" />My watchlist
+          </button>
+          <button aria-current={view === 'discover' ? 'page' : undefined} className={`nav-item${view === 'discover' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('discover')} type="button">
+            <span className="nav-indicator" aria-hidden="true" />Discover
           </button>
           <button aria-current={view === 'history' ? 'page' : undefined} className={`nav-item${view === 'history' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('history')} type="button">
             <span className="nav-indicator" aria-hidden="true" />History
@@ -182,6 +188,15 @@ export function DesktopAuthenticatedWorkspace({
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading watchlist…</p>}>
                 <DesktopPersonalWatchlist />
+              </Suspense>
+            </section>
+          ) : view === 'discover' ? (
+            <section aria-labelledby="desktop-discovery-title">
+              <div className="section-heading">
+                <div><p className="eyebrow">Movies and television</p><h1 id="desktop-discovery-title" className="section-title">Discover</h1></div>
+              </div>
+              <Suspense fallback={<p className="section-description" role="status">Loading discovery…</p>}>
+                <DesktopDiscovery selectedRoom={rooms.selectedRoom} onOpenRooms={() => onNavigate('rooms')} />
               </Suspense>
             </section>
           ) : view === 'history' ? (

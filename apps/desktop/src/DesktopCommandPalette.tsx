@@ -12,6 +12,7 @@ const COMMANDS: DesktopCommand[] = [
   { id: 'friends', label: 'Go to friends', keywords: 'people requests social' },
   { id: 'notifications', label: 'Open notifications', keywords: 'alerts activity unread' },
   { id: 'messages', label: 'Open messages', keywords: 'direct messages inbox chat' },
+  { id: 'discover', label: 'Discover movies and TV', keywords: 'tmdb trending search films shows catalog' },
   { id: 'watchlist', label: 'Open my watchlist', keywords: 'saved media films shows' },
   { id: 'history', label: 'Open watch history', keywords: 'recently watched progress' },
   { id: 'media-library', label: 'Open media library', keywords: 'private uploads stored videos files' },
