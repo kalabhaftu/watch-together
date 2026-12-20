@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { MediaShelf, type SourceTab } from './media-shelf';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
@@ -22,7 +22,6 @@ import {
 import { useYouTubePlayback } from './use-youtube-playback';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
-  const playerHeading = useRef<HTMLHeadingElement>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
   const room = useRoomPlaybackController({ roomId, role });
   const localFile = useLocalFilePlayback(room.playback);
@@ -48,7 +47,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
       void room.runCommand(command);
     },
     onOwnerEnded: () => {
-      void room.nextItem();
+      void loadQueueMedia();
     },
   });
   const sourceFingerprint =
@@ -88,24 +87,12 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     isPlaying: youtubePlayback.isPlaying,
   });
 
-  async function loadItem(id: string) {
-    const selected = room.queue?.items.find((item) => item.id === id);
-    if (!selected) {
-      room.setMessage('Choose a queue item to load.');
-      return;
-    }
-    room.setSelectedItemId(id);
-    const source = { kind: 'url' as const, url: selected.sourceUrl };
-    const sourceKey = playbackSourceKey(source);
-    device.allowSource(sourceKey);
-    const loaded = await room.runCommand({ command: 'load', source, title: selected.title });
-    if (loaded) {
-      device.markSourceLoaded(sourceKey);
-      setActive(null);
-      playerHeading.current?.focus();
-    } else {
-      device.revokeSourcePermission();
-    }
+  async function loadQueueMedia(id?: string) {
+    const loaded = await room.nextItem(id);
+    if (!loaded) return;
+
+    if (id && loaded.source.kind === 'url') device.loadSourceOnThisDevice(loaded.source.url);
+    setActive(null);
   }
 
   async function seekTo(value: number) {
@@ -188,9 +175,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     <section className="playback-panel" aria-labelledby="playback-title">
       <div className="playback-section-heading">
         <div>
-          <h3 id="playback-title" tabIndex={-1} ref={playerHeading}>
-            {room.playback?.title || 'Player'}
-          </h3>
+          <h3 id="playback-title">{room.playback?.title || 'Player'}</h3>
         </div>
         <span className={`sync-state sync-${room.connection}`} role="status" aria-live="polite">
           <span className="badge-dot" aria-hidden="true" />
@@ -199,7 +184,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
       </div>
 
       <PlaybackPlayerView
-        onAddMedia={() => setActive('queue')}
+        onAddMedia={() => setActive('link')}
         roomId={roomId}
         playback={room.playback}
         isOwner={room.isOwner}
@@ -241,6 +226,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
       <MediaShelf
         owner={room.isOwner}
         count={room.queue.items.length}
+        message={room.message}
         active={active}
         onChange={setActive}
         queue={
@@ -249,13 +235,16 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
             isOwner={room.isOwner}
             busy={room.busy}
             queue={room.queue}
+            view={active === 'link' ? 'link' : 'queue'}
             currentQueueItemId={room.playback?.currentQueueItemId ?? null}
             sourceUrlInput={room.sourceUrlInput}
             titleInput={room.titleInput}
             onSourceUrlChange={room.setSourceUrlInput}
             onTitleChange={room.setTitleInput}
-            onAddQueueItem={(event) => void room.addQueueItem(event)}
-            onLoadItem={(id) => void loadItem(id)}
+            onAddQueueItem={async (event) => {
+              if (await room.addQueueItem(event)) setActive('queue');
+            }}
+            onLoadItem={(id) => void loadQueueMedia(id)}
             onNextItem={() => void room.nextItem()}
             onChangeQueueItem={(itemId, action, direction) => void room.changeQueueItem(itemId, action, direction)}
           />
@@ -308,7 +297,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
           </>
         }
       />
-      {room.message ? (
+      {room.message && !active ? (
         <p className="form-message" role="status" aria-live="polite">
           {room.message}
         </p>

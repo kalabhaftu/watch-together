@@ -1,4 +1,6 @@
 'use client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { MeetingRoomIcon } from '@hugeicons/core-free-icons';
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -86,8 +88,6 @@ export function JoinInviteFlow() {
   if (state === 'password' && inviteToken) {
     return (
       <div className="auth-result">
-        <h2>This room is password protected</h2>
-        <p>Enter the password shared by the room owner to continue.</p>
         <RoomPasswordPrompt
           id="inviteRoomPassword"
           busy={false}
@@ -153,7 +153,7 @@ export function JoinInviteFlow() {
         ) : null}
       </div>
       <button className="button-primary" type="submit">
-        Join room
+        <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Join room
       </button>
     </form>
   );

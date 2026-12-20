@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  NotFoundException,
   Injectable,
 } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
@@ -172,7 +173,7 @@ export class PlaybackService {
     return { playback, serverTime };
   }
 
-  async nextQueueItem(roomId: string, userId: string, expectedRevision: number) {
+  async nextQueueItem(roomId: string, userId: string, expectedRevision: number, itemId?: string) {
     validateRevision(expectedRevision);
     const playback = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
@@ -189,7 +190,8 @@ export class PlaybackService {
       const currentIndex = current?.currentQueueItemId
         ? items.findIndex((item) => item.id === current.currentQueueItemId)
         : -1;
-      const nextItem = items[currentIndex + 1];
+      const nextItem = itemId ? items.find((item) => item.id === itemId) : items[currentIndex + 1];
+      if (itemId && !nextItem) throw new NotFoundException('This video is no longer in the queue.');
       if (!nextItem) throw new ConflictException({ code: 'NO_NEXT_ITEM', message: 'There is no next queue item.' });
 
       if (isTmdbCatalogPageUrl(nextItem.sourceUrl)) {
@@ -231,7 +233,7 @@ export class PlaybackService {
         streamSessionId: null,
         title: nextItem.title,
         positionMs: 0,
-        isPlaying: true,
+        isPlaying: itemId === undefined,
         playbackRate: current?.playbackRate ?? 1,
         loop: current?.loop ?? false,
         currentQueueItemId: nextItem.id,

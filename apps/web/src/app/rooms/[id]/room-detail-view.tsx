@@ -125,19 +125,23 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
             {details.room.memberCount === 1 ? 'member' : 'members'} · {details.room.role}
           </p>
         </div>
+        <a className="room-jump" href="#room-conversation">
+          <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
+          Chat
+        </a>
       </div>
 
       <div className="room-workspace">
         <div className="room-screen">
           <PlaybackPanel roomId={details.room.id} role={details.room.role} />
-        <SharedBrowserPanel
-          roomId={details.room.id}
-          ownerId={details.room.ownerId}
-          isOwner={isOwner}
-          members={details.members}
-        />
+          <SharedBrowserPanel
+            roomId={details.room.id}
+            ownerId={details.room.ownerId}
+            isOwner={isOwner}
+            members={details.members}
+          />
         </div>
-        <aside className="room-side" aria-label="Room tools">
+        <aside id="room-conversation" className="room-side" aria-label="Room tools" tabIndex={-1}>
           <button
             className="room-more"
             type="button"

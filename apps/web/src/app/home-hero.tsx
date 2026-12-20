@@ -15,7 +15,7 @@ export function HomeHero() {
         {!viewer && <p>Start a private room for synced video and live chat.</p>}
       </div>
       <div className="home-actions">
-        <Link className="button-primary" href="/rooms">
+        <Link className="button-primary" href="/rooms?create=1">
           <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden />
           Create room
         </Link>

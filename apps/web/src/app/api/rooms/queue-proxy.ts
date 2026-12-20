@@ -1,3 +1,4 @@
+import { readQueuePlaybackInput } from '../../../../../../packages/contracts/room-playback';
 import { dateField, ID_PATTERN, isRecord, safeMediaUrl, stringField, titleField, type ProxyValidationResult } from './room-proxy-utils';
 
 export type QueueItem = {
@@ -23,6 +24,10 @@ export function parseQueueMutationBody(
     return { ok: true, value: { sourceUrl, ...(title ? { title } : {}) } };
   }
 
+  if (kind === 'queue-next') {
+    const body = readQueuePlaybackInput(value);
+    return body ? { ok: true, value: body } : { ok: false, message: 'Refresh the queue and choose a video.' };
+  }
   const expectedRevision = value.expectedRevision;
   if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
     return { ok: false, message: 'Refresh the queue and try again.' };

@@ -116,3 +116,55 @@
 
 .auth-shell:has(.notification-dashboard,.notification-result,.watch-history-panel,.room-dashboard,.personal-watchlist) { max-width:980px; }
 .auth-shell:has(.notification-result) { max-width:400px; }
+
+.auth-shell.is-compact:has(.auth-form) {
+  padding-block:clamp(24px,7vh,88px);
+}
+.auth-shell.is-compact:has(#displayName) {
+  padding-block: 28px;
+}
+.is-compact .auth-form,.is-compact .form-field,.is-compact .resend-form {
+  grid-template-columns:minmax(0,1fr);
+}
+.is-compact .label-row { flex-wrap:wrap;gap:4px 12px }
+.is-compact :is(.form-field,.resend-form) input {
+  min-height:48px;
+  min-width:0;
+  font-size:16px;
+  background:var(--watch-color-surface);
+}
+.is-compact .auth-password { position:relative }
+.is-compact .auth-password input {padding-inline-end:48px}
+.is-compact .auth-password button {
+  position:absolute;
+  inset-inline-end:2px;
+  inset-block-start:2px;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:var(--watch-radius-medium);
+  color:var(--watch-color-text-secondary);
+}
+.is-compact .auth-extra {
+  display:flex;
+  min-height:44px;
+  align-items:center;
+  gap:10px;
+  font-size:14px;
+  color:var(--watch-color-text-secondary);
+  text-align:start;
+}
+.is-compact .auth-form + .auth-extra {margin-top:14px}
+.is-compact .auth-extra svg {flex-shrink:0}
+.is-compact .resend-form { margin-block:0 12px; padding:12px 0 0; border:0 }
+.is-compact .auth-footer {padding-block-start:20px;border-top:1px solid var(--watch-color-border)}
+.is-compact .auth-footer a {display:inline-flex;align-items:center;min-height:32px}
+.is-compact .field-hint {font-size:13px;line-height:1.4}
+.is-compact .auth-result > svg {color:var(--watch-color-text-secondary)}
+.is-compact .auth-card .form-message-error {color:var(--watch-color-error)}
+.is-compact .auth-card .form-message:not(.form-message-error) {color:var(--watch-color-text-secondary)}
+@media (hover:hover) {
+  .is-compact :is(.auth-extra,.auth-password button):hover {color:var(--watch-color-text-primary)}
+  .is-compact .auth-password button:hover {background:var(--watch-color-hover)}
+}

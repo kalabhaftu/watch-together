@@ -1,6 +1,9 @@
 'use client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Mail01Icon } from '@hugeicons/core-free-icons';
 
 import { useState, type FormEvent } from 'react';
+import { PasswordInput } from '../login/password-input';
 import { AuthRequestError, authRequest, readVerificationUrl } from '../auth-client';
 
 type Submission = 'idle' | 'sending' | 'sent';
@@ -42,19 +45,23 @@ export function RegisterForm() {
       return;
     }
     if (displayName.length < 1 || displayName.length > 50) {
+      event.currentTarget.querySelector<HTMLInputElement>('#displayName')?.focus();
       setMessage('Display name must be between 1 and 50 characters.');
       return;
     }
     if (new TextEncoder().encode(password).byteLength > 1024) {
-      setMessage('Password is too long. Choose one under 1,024 bytes.');
+      event.currentTarget.querySelector<HTMLInputElement>('input[name=password]')?.focus();
+      setMessage('Choose a shorter password. The limit is 1,024 bytes.');
       return;
     }
     if (password.length < 12) {
+      event.currentTarget.querySelector<HTMLInputElement>('input[name=password]')?.focus();
       setMessage('Use at least 12 characters for your password.');
       return;
     }
     if (password !== confirmation) {
-      setMessage('The passwords do not match.');
+      event.currentTarget.querySelector<HTMLInputElement>('input[name=confirmation]')?.focus();
+      setMessage('Enter the same password in both fields.');
       return;
     }
 
@@ -64,7 +71,7 @@ export function RegisterForm() {
       const link = safeLocalVerificationPath(readVerificationUrl(result));
       setVerificationPath(link);
       setSubmission('sent');
-      setMessage('If the address can be registered, an email with next steps will arrive shortly.');
+      setMessage('If this address is available, we’ll send you a verification link.');
     } catch (error) {
       setSubmission('idle');
       setMessage(error instanceof AuthRequestError ? error.message : 'Could not create the account. Try again.');
@@ -73,19 +80,14 @@ export function RegisterForm() {
 
   return submission === 'sent' ? (
     <div className="auth-result" role="status" aria-live="polite">
-      <span className="result-mark" aria-hidden="true">
-        ✓
-      </span>
-      <h2>Check your email</h2>
-      <p>{message}</p>
+      <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden />
+      <h2>{verificationPath ? 'Verify your email' : 'Check your email'}</h2>
+      {!verificationPath && <p>{message}</p>}
       {verificationPath ? (
         <a className="button-primary auth-action-link" href={verificationPath}>
-          Open local verification link
+          Verify email locally
         </a>
       ) : null}
-      <p className="fine-print">
-        The link expires for your security. If it does not arrive, you can request another from the sign-in page.
-      </p>
     </div>
   ) : (
     <form className="auth-form" onSubmit={submit} aria-describedby={message ? 'register-message' : undefined}>
@@ -99,12 +101,17 @@ export function RegisterForm() {
           id="username"
           name="username"
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-describedby="username-hint"
           minLength={3}
           maxLength={24}
           pattern="[A-Za-z0-9_]{3,24}"
           required
         />
-        <span className="field-hint">3–24 letters, numbers, or underscores.</span>
+        <span className="field-hint" id="username-hint">
+          3–24 letters, numbers, or underscores.
+        </span>
       </div>
       <div className="form-field">
         <label htmlFor="email">Email address</label>
@@ -112,23 +119,26 @@ export function RegisterForm() {
       </div>
       <div className="form-field">
         <label htmlFor="password">Password</label>
-        <input
+        <PasswordInput
+          label="password"
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
           minLength={12}
           maxLength={1024}
           required
+          aria-describedby="password-hint"
         />
-        <span className="field-hint">Use at least 12 characters.</span>
+        <span id="password-hint" className="field-hint">
+          Use at least 12 characters.
+        </span>
       </div>
       <div className="form-field">
         <label htmlFor="confirmation">Confirm password</label>
-        <input
+        <PasswordInput
+          label="password confirmation"
           id="confirmation"
           name="confirmation"
-          type="password"
           autoComplete="new-password"
           minLength={12}
           maxLength={1024}

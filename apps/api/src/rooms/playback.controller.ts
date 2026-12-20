@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -11,7 +12,8 @@ import {
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { PlaybackService } from './playback.service.js';
-import { expectedRevision, parsePlaybackCommand } from './playback-input.js';
+import { parsePlaybackCommand } from './playback-input.js';
+import { readQueuePlaybackInput } from '../../../../packages/contracts/room-playback.js';
 import { normalizeRoomId } from './playback-validation.js';
 
 @Controller('rooms')
@@ -46,6 +48,8 @@ export class PlaybackController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.playback.nextQueueItem(normalizeRoomId(id), user.id, expectedRevision(body));
+    const input = readQueuePlaybackInput(body);
+    if (!input) throw new BadRequestException('Refresh the queue and choose a video.');
+    return this.playback.nextQueueItem(normalizeRoomId(id), user.id, input.expectedRevision, input.itemId);
   }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { RoomInvite } from '../../room-contracts';
 
 type RoomInviteLinksPanelProps = {
@@ -16,6 +16,13 @@ type RoomInviteLinksPanelProps = {
   onCreate: (event: FormEvent<HTMLFormElement>) => void;
   onCopy: () => void;
 };
+
+const expiryPresets = [
+  { minutes: '60', label: 'In 1 hour' },
+  { minutes: '1440', label: 'In 1 day' },
+  { minutes: '10080', label: 'In 7 days' },
+];
+const usePresets = ['1', '5', '10', '50'];
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -34,6 +41,11 @@ export function RoomInviteLinksPanel({
   onCreate,
   onCopy,
 }: RoomInviteLinksPanelProps) {
+  const [customExpiry, setCustomExpiry] = useState(
+    () => !expiryPresets.some((preset) => preset.minutes === expiryMinutes),
+  );
+  const [customUses, setCustomUses] = useState(() => !usePresets.includes(maxUses));
+
   return (
     <section className="room-invite-section" aria-labelledby="invite-title">
       <h3 id="invite-title">Invite people</h3>
@@ -42,20 +54,85 @@ export function RoomInviteLinksPanel({
           <div className="invite-options">
             <div className="form-field">
               <label htmlFor="inviteExpiry">Link expires</label>
-              <select id="inviteExpiry" value={expiryMinutes} onChange={(event) => onExpiryMinutesChange(event.currentTarget.value)}>
-                <option value="60">In 1 hour</option>
-                <option value="1440">In 1 day</option>
-                <option value="10080">In 7 days</option>
+              <select
+                id="inviteExpiry"
+                value={customExpiry ? 'custom' : expiryMinutes}
+                disabled={busy}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  setCustomExpiry(value === 'custom');
+                  if (value !== 'custom') onExpiryMinutesChange(value);
+                }}
+              >
+                {expiryPresets.map(({ minutes, label }) => (
+                  <option key={minutes} value={minutes}>
+                    {label}
+                  </option>
+                ))}
+                <option value="custom">Custom</option>
               </select>
+              {customExpiry && (
+                <>
+                  <label htmlFor="inviteExpiryMinutes">Minutes until expiry</label>
+                  <input
+                    id="inviteExpiryMinutes"
+                    type="number"
+                    inputMode="numeric"
+                    min={5}
+                    max={10080}
+                    step={1}
+                    required
+                    disabled={busy}
+                    value={expiryMinutes}
+                    onChange={(event) => onExpiryMinutesChange(event.currentTarget.value)}
+                    aria-describedby="inviteExpiryHint"
+                  />
+                  <span className="field-hint" id="inviteExpiryHint">
+                    5 to 10,080 minutes (7 days)
+                  </span>
+                </>
+              )}
             </div>
             <div className="form-field">
               <label htmlFor="inviteUses">Maximum uses</label>
-              <select id="inviteUses" value={maxUses} onChange={(event) => onMaxUsesChange(event.currentTarget.value)}>
-                <option value="1">1 use</option>
-                <option value="5">5 uses</option>
-                <option value="10">10 uses</option>
-                <option value="50">Up to 50 uses</option>
+              <select
+                id="inviteUses"
+                value={customUses ? 'custom' : maxUses}
+                disabled={busy}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  setCustomUses(value === 'custom');
+                  if (value !== 'custom') onMaxUsesChange(value);
+                }}
+              >
+                {usePresets.map((uses) => (
+                  <option key={uses} value={uses}>
+                    {uses === '1' ? '1 use' : `${uses} uses`}
+                  </option>
+                ))}
+                <option value="custom">Custom</option>
               </select>
+              {customUses && (
+                <>
+                  <label htmlFor="inviteUseCount">Number of uses</label>
+                  <input
+                    id="inviteUseCount"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={50}
+                    step={1}
+                    required
+                    disabled={busy}
+                    value={maxUses}
+                    onChange={(event) => onMaxUsesChange(event.currentTarget.value)}
+                    aria-describedby="inviteUsesHint"
+                  />
+                  <span className="field-hint" id="inviteUsesHint">
+                    1 to 50 uses
+                  </span>
+                </>
+              )}
             </div>
           </div>
           <button className="button-primary" type="submit" disabled={busy}>
@@ -63,16 +140,28 @@ export function RoomInviteLinksPanel({
           </button>
         </form>
       ) : locked ? (
-        <p className="fine-print">Unlock the room to create invitations. Existing invitations can be used again after you unlock it.</p>
+        <p className="fine-print">
+          Unlock the room to create invitations. Existing invitations can be used again after you unlock it.
+        </p>
       ) : (
         <p className="fine-print">Only the room owner can create invitations.</p>
       )}
       {invite ? (
         <div className="invite-result" role="status" aria-live="polite">
-          <p>Invitation expires {formatDate(invite.expiresAt)} · {invite.maxUses === null ? 'no use limit' : `${invite.maxUses} ${invite.maxUses === 1 ? 'use' : 'uses'}`}</p>
+          <p>
+            Invitation expires {formatDate(invite.expiresAt)} ·{' '}
+            {invite.maxUses === null ? 'no use limit' : `${invite.maxUses} ${invite.maxUses === 1 ? 'use' : 'uses'}`}
+          </p>
           <label htmlFor="inviteLink">Private invitation link</label>
-          <input id="inviteLink" readOnly value={new URL(invite.inviteUrl, window.location.origin).toString()} onFocus={(event) => event.currentTarget.select()} />
-          <button className="button-secondary" type="button" onClick={onCopy}>{copied ? 'Copied' : 'Copy link'}</button>
+          <input
+            id="inviteLink"
+            readOnly
+            value={new URL(invite.inviteUrl, window.location.origin).toString()}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <button className="button-secondary" type="button" onClick={onCopy}>
+            {copied ? 'Copied' : 'Copy link'}
+          </button>
         </div>
       ) : null}
     </section>

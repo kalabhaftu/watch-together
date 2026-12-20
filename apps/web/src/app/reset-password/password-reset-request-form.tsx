@@ -1,6 +1,8 @@
 'use client';
-
 import Link from 'next/link';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Mail01Icon } from '@hugeicons/core-free-icons';
+
 import { useState, type FormEvent } from 'react';
 import { AuthRequestError, authRequest } from '../auth-client';
 
@@ -14,9 +16,13 @@ function safeLocalResetPath(value: unknown): string | null {
     const link = new URL(value.resetUrl, window.location.origin);
     const token = new URLSearchParams(link.hash.slice(1)).get('token');
     if (
-      link.origin !== window.location.origin || link.pathname !== '/reset-password' || link.search ||
-      !token || !/^[A-Za-z0-9_-]{43}$/.test(token)
-    ) return null;
+      link.origin !== window.location.origin ||
+      link.pathname !== '/reset-password' ||
+      link.search ||
+      !token ||
+      !/^[A-Za-z0-9_-]{43}$/.test(token)
+    )
+      return null;
     return `${link.pathname}#token=${encodeURIComponent(token)}`;
   } catch {
     return null;
@@ -49,28 +55,54 @@ export function PasswordResetRequestForm() {
   if (submission === 'sent') {
     return (
       <div className="auth-result" role="status" aria-live="polite">
-        <span className="result-mark" aria-hidden="true">✓</span>
-        <h2>Check your email</h2>
-        <p>If the address is associated with an account, password reset instructions will arrive shortly.</p>
-        {resetPath ? <a className="button-primary auth-action-link" href={resetPath}>Open local reset link</a> : null}
-        <p className="fine-print">For your security, reset links expire and can only be used once.</p>
-        <Link className="button-secondary auth-action-link" href="/login">Back to sign in</Link>
+        <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden />
+        <h2>{resetPath ? 'Reset link ready' : 'Check your email'}</h2>
+        {!resetPath && <p>If this address matches an account, we’ll send a reset link.</p>}
+        {resetPath ? (
+          <a className="button-primary auth-action-link" href={resetPath}>
+            Open local reset link
+          </a>
+        ) : null}
+        <Link className="text-button" href="/login">
+          Back to sign in
+        </Link>
       </div>
     );
   }
 
   return (
-    <form className="auth-form" onSubmit={submit} aria-describedby={message ? 'password-reset-request-message' : undefined}>
+    <form
+      className="auth-form"
+      onSubmit={submit}
+      aria-describedby={message ? 'password-reset-request-message' : undefined}
+    >
       <div className="form-field">
         <label htmlFor="reset-email">Email address</label>
-        <input id="reset-email" name="email" type="email" autoComplete="email" maxLength={320} required />
-        <span className="field-hint">We’ll send a one-time link if an account matches this address.</span>
+        <input
+          id="reset-email"
+          aria-describedby="reset-hint"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={320}
+          required
+        />
+        <span className="field-hint" id="reset-hint">
+          We’ll send a one-time link if an account matches this address.
+        </span>
       </div>
-      {message ? <p className="form-message form-message-error" id="password-reset-request-message" role="alert">{message}</p> : null}
+      {message ? (
+        <p className="form-message form-message-error" id="password-reset-request-message" role="alert">
+          {message}
+        </p>
+      ) : null}
       <button className="button-primary" type="submit" disabled={submission === 'sending'}>
-        {submission === 'sending' ? 'Sending request…' : 'Send reset link'}
+        {submission === 'sending' ? 'Sending request…' : 'Send reset link'}{' '}
+        <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden />
       </button>
-      <Link className="text-button" href="/login">Back to sign in</Link>
+      <Link className="text-button" href="/login">
+        Back to sign in
+      </Link>
     </form>
   );
 }

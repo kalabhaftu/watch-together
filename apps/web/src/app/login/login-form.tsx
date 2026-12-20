@@ -1,8 +1,12 @@
 'use client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon, Mail01Icon, Link01Icon } from '@hugeicons/core-free-icons';
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { ResendVerification } from '../verify/resend-verification';
+import { PasswordInput } from '../login/password-input';
 import { AuthRequestError, authRequest } from '../auth-client';
 
 const returnPages = new Set([
@@ -39,9 +43,9 @@ function safeNextPath(): string {
 export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [resending, setResending] = useState(false);
+
   const [message, setMessage] = useState('');
-  const [resendMessage, setResendMessage] = useState('');
+
   const [showResend, setShowResend] = useState(false);
 
   async function login(event: FormEvent<HTMLFormElement>) {
@@ -54,6 +58,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
 
     try {
       await authRequest('login', 'POST', { email, password });
+      window.dispatchEvent(new Event('watch:viewer-change'));
       if (onSignedIn) {
         onSignedIn();
         return;
@@ -64,22 +69,6 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
       setMessage(error instanceof AuthRequestError ? error.message : 'Could not sign in. Try again.');
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function resend(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setResending(true);
-    setResendMessage('');
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get('resendEmail') ?? '').trim();
-    try {
-      await authRequest('resend-verification', 'POST', { email });
-      setResendMessage('If the account needs verification, an email with next steps will arrive shortly.');
-    } catch (error) {
-      setResendMessage(error instanceof AuthRequestError ? error.message : 'Could not send the request. Try again.');
-    } finally {
-      setResending(false);
     }
   }
 
@@ -97,10 +86,10 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
               Forgot password?
             </Link>
           </div>
-          <input
+          <PasswordInput
+            label="password"
             id="password"
             name="password"
-            type="password"
             autoComplete="current-password"
             maxLength={1024}
             required
@@ -112,40 +101,27 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
           </p>
         ) : null}
         <button className="button-primary" type="submit" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? 'Signing in…' : 'Sign in'} <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
         </button>
       </form>
 
-      <div className="auth-separator" />
-      <p className="auth-secondary-copy">Didn’t receive a verification email?</p>
       <button
-        className="text-button"
+        className="auth-extra"
+        aria-expanded={showResend}
         type="button"
         onClick={() => {
           setShowResend((value) => !value);
-          setResendMessage('');
         }}
       >
-        {showResend ? 'Hide resend form' : 'Request another verification email'}
+        <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden />{' '}
+        {showResend ? 'Close verification form' : 'Resend verification email'}
       </button>
-      {showResend ? (
-        <form className="resend-form" onSubmit={resend}>
-          <label htmlFor="resendEmail">Email address</label>
-          <input id="resendEmail" name="resendEmail" type="email" autoComplete="email" maxLength={320} required />
-          {resendMessage ? (
-            <p className="form-message" role="status">
-              {resendMessage}
-            </p>
-          ) : null}
-          <button className="button-secondary" type="submit" disabled={resending}>
-            {resending ? 'Sending…' : 'Send request'}
-          </button>
-        </form>
-      ) : null}
+      {showResend ? <ResendVerification /> : null}
       {!onSignedIn ? (
-        <p className="fine-print auth-footnote">
-          <Link href="/join">Join with an invitation</Link>
-        </p>
+        <Link className="auth-extra" href="/join">
+          <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden />
+          Join with an invitation
+        </Link>
       ) : null}
     </>
   );

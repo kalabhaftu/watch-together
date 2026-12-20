@@ -4,10 +4,11 @@ import { RoomDashboard } from './room-dashboard';
 
 export const metadata: Metadata = { title: 'Rooms — Watch' };
 
-export default function RoomsPage() {
+export default async function RoomsPage({ searchParams }: { searchParams: Promise<{ create?: string | string[] }> }) {
+  const { create } = await searchParams;
   return (
     <AuthFrame presence title="Rooms">
-      <RoomDashboard />
+      <RoomDashboard create={create === '1'} />
     </AuthFrame>
   );
 }

@@ -185,3 +185,13 @@ export function readQueueItemResponse(
   if (!item || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) return null;
   return { item, revision };
 }
+
+export function readQueuePlaybackInput(value: unknown): { expectedRevision: number; itemId?: string } | null {
+  if (!isRecord(value)) return null;
+  const { expectedRevision, itemId } = value;
+  if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+    return null;
+  }
+  if (itemId !== undefined && (typeof itemId !== 'string' || !UUID_PATTERN.test(itemId))) return null;
+  return itemId === undefined ? { expectedRevision } : { expectedRevision, itemId };
+}

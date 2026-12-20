@@ -1,13 +1,12 @@
 'use client';
 
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Link01Icon, PlusSignIcon, MeetingRoomIcon } from '@hugeicons/core-free-icons';
+import { Link01Icon, MeetingRoomIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { readRoomFromResponse, readRoomList, type RoomSummary } from '../room-contracts';
+import { useCallback, useEffect, useState } from 'react';
+import { readRoomList, type RoomSummary } from '../room-contracts';
 import { RoomRequestError, roomRequest } from '../room-request';
-import { normalizeRoomName } from '../room-name';
+import { CreateRoomDialog } from './create-room-dialog';
 import { RoomInvitationInbox } from './room-invitation-inbox';
 import { RoomFavoriteButton } from './room-favorite-button';
 
@@ -27,15 +26,10 @@ function sortFavoriteRooms(rooms: RoomSummary[]): RoomSummary[] {
   });
 }
 
-export function RoomDashboard() {
-  const router = useRouter();
+export function RoomDashboard({ create }: { create: boolean }) {
   const [state, setState] = useState<State>('loading');
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
-  const [roomName, setRoomName] = useState('');
-  const [nameError, setNameError] = useState('');
   const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const roomNameInputRef = useRef<HTMLInputElement>(null);
 
   const loadRooms = useCallback(async () => {
     setState('loading');
@@ -65,29 +59,6 @@ export function RoomDashboard() {
     void loadRooms();
   }, [loadRooms]);
 
-  async function createRoom(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = normalizeRoomName(roomName);
-    if (!name) {
-      setMessage('');
-      setNameError('Room name must be between 1 and 80 characters.');
-      roomNameInputRef.current?.focus();
-      return;
-    }
-    setNameError('');
-    setLoading(true);
-    setMessage('');
-    try {
-      const result = await roomRequest('/api/rooms', 'POST', { name });
-      const room = readRoomFromResponse(result);
-      if (!room) throw new RoomRequestError('The room service returned an unexpected response.', 502);
-      router.push(`/rooms/${encodeURIComponent(room.id)}`);
-    } catch (error) {
-      setMessage(error instanceof RoomRequestError ? error.message : 'Could not create the room. Try again.');
-      setLoading(false);
-    }
-  }
-
   if (state === 'loading')
     return (
       <p className="auth-status" role="status" aria-live="polite">
@@ -100,7 +71,10 @@ export function RoomDashboard() {
       <div className="auth-result">
         <h2>Sign in to view rooms</h2>
         <p>Create a private room or open an invitation.</p>
-        <Link className="button-primary auth-action-link" href="/login?next=%2Frooms">
+        <Link
+          className="button-primary auth-action-link"
+          href={'/login?next=' + encodeURIComponent(create ? '/rooms?create=1' : '/rooms')}
+        >
           Sign in
         </Link>
         <Link href="/register">Create account</Link>
@@ -122,47 +96,12 @@ export function RoomDashboard() {
 
   return (
     <div className="room-dashboard">
-      <section className="room-create" aria-labelledby="create-room-title">
-        <h2 id="create-room-title">Create a room</h2>
-        <Link href="/join">
-          <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden />
-          Join with a link
+      <div className="room-dashboard-actions">
+        <CreateRoomDialog initialOpen={create} />
+        <Link className="button-secondary" href="/join">
+          <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden /> Join with a link
         </Link>
-        <form className="room-create-form" onSubmit={createRoom}>
-          <label htmlFor="roomName">Room name</label>
-          <input
-            id="roomName"
-            placeholder="Friday movie night"
-            name="name"
-            ref={roomNameInputRef}
-            value={roomName}
-            onChange={(event) => {
-              const nextName = Array.from(event.currentTarget.value).slice(0, 80).join('');
-              setRoomName(nextName);
-              if (nameError && normalizeRoomName(nextName)) setNameError('');
-            }}
-            maxLength={160}
-            autoComplete="off"
-            required
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? 'roomName-error' : undefined}
-          />
-          {nameError ? (
-            <p className="form-message form-message-error" id="roomName-error" role="alert">
-              {nameError}
-            </p>
-          ) : null}
-          {message ? (
-            <p className="form-message form-message-error" role="alert">
-              {message}
-            </p>
-          ) : null}
-          <button className="button-primary" type="submit" disabled={loading}>
-            <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden />
-            {loading ? 'Creating…' : 'Create room'}
-          </button>
-        </form>
-      </section>
+      </div>
 
       <RoomInvitationInbox />
 
@@ -176,7 +115,7 @@ export function RoomDashboard() {
           </button>
         </div>
         {rooms.length === 0 ? (
-          <p className="room-empty">No rooms yet. Create one above or open a member invitation.</p>
+          <p className="room-empty">No rooms yet. Create a room or join with an invite.</p>
         ) : (
           <ul className="room-list">
             {rooms.map((room) => (
@@ -192,7 +131,6 @@ export function RoomDashboard() {
                       {room.role} · created {formatCreatedAt(room.createdAt)}
                     </span>
                   </span>
-                  <span className="room-open-label">Open</span>
                 </Link>
                 <RoomFavoriteButton room={room} onUpdated={updateFavoriteRoom} />
               </li>

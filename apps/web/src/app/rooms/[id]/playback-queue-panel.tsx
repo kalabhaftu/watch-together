@@ -1,7 +1,15 @@
 'use client';
 
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowUp01Icon, ArrowDown01Icon, Delete02Icon, PlayIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import {
+  ArrowUpRight01Icon,
+  ArrowUp01Icon,
+  ArrowDown01Icon,
+  Delete02Icon,
+  PlayIcon,
+  PlusSignIcon,
+} from '@hugeicons/core-free-icons';
+import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
 import type { FormEvent } from 'react';
 import type { RoomQueue } from '../../playback-contracts';
 import { roomMediaAssetIdFromPlaybackUrl } from '../../../../../../packages/contracts/room-media';
@@ -14,6 +22,7 @@ type PlaybackQueuePanelProps = {
   isOwner: boolean;
   busy: boolean;
   queue: RoomQueue;
+  view: 'link' | 'queue';
   currentQueueItemId: string | null;
   sourceUrlInput: string;
   titleInput: string;
@@ -30,6 +39,7 @@ export function PlaybackQueuePanel({
   isOwner,
   busy,
   queue,
+  view,
   currentQueueItemId,
   sourceUrlInput,
   titleInput,
@@ -42,7 +52,7 @@ export function PlaybackQueuePanel({
 }: PlaybackQueuePanelProps) {
   return (
     <div className="queue-sheet">
-      {isOwner ? (
+      {isOwner && view === 'link' ? (
         <form className="media-queue-add" onSubmit={onAddQueueItem}>
           <label htmlFor={`source-${roomId}`}>Video link</label>
           <div className="queue-entry">
@@ -62,7 +72,7 @@ export function PlaybackQueuePanel({
             </button>
           </div>
           <details>
-            <summary>Optional title</summary>
+            <summary>Add a title</summary>
             <label className="visually-hidden" htmlFor={`title-${roomId}`}>
               Title
             </label>
@@ -77,82 +87,103 @@ export function PlaybackQueuePanel({
         </form>
       ) : null}
 
-      <section className="playback-queue" aria-labelledby={`queue-title-${roomId}`}>
-        <div className="room-section-heading">
-          <div>
-            <h4 id={`queue-title-${roomId}`}>Up next · {queue.items.length}</h4>
+      {view === 'queue' && (
+        <section className="playback-queue" aria-labelledby={`queue-title-${roomId}`}>
+          <div className="room-section-heading">
+            <div>
+              <h4 id={`queue-title-${roomId}`}>Up next · {queue.items.length}</h4>
+            </div>
+            {isOwner ? (
+              <button
+                className="button-secondary"
+                type="button"
+                onClick={onNextItem}
+                disabled={busy || queue.items.length === 0}
+              >
+                Next
+              </button>
+            ) : null}
           </div>
-          {isOwner ? (
-            <button
-              className="button-secondary"
-              type="button"
-              onClick={onNextItem}
-              disabled={busy || queue.items.length === 0}
-            >
-              Next
-            </button>
-          ) : null}
-        </div>
-        {queue.items.length === 0 ? (
-          <p className="room-empty">No videos queued.</p>
-        ) : (
-          <ol className="playback-queue-list">
-            {queue.items.map((item, index) => (
-              <li key={item.id} className={item.id === currentQueueItemId ? 'queue-current' : undefined}>
-                <div className="queue-select">
-                  <span className="queue-index">{item.position + 1}</span>
-                  <span className="queue-item-copy">
-                    <strong>{item.title}</strong>
-                    <span>
-                      {roomMediaAssetIdFromPlaybackUrl(item.sourceUrl, roomId) ? 'Shared upload' : item.sourceUrl}
-                    </span>
-                  </span>
-                  {item.id === currentQueueItemId ? <span className="queue-playing">Current</span> : null}
-                </div>
-                {isOwner ? (
-                  <div className="queue-item-actions" aria-label={`Actions for ${item.title}`}>
-                    <button
-                      className="load-row"
-                      type="button"
-                      title="Load in player"
-                      aria-label={`Load ${item.title} in player`}
-                      disabled={busy}
-                      onClick={() => onLoadItem(item.id)}
-                    >
-                      <HugeiconsIcon icon={PlayIcon} size={17} aria-hidden /> Load
-                    </button>
-                    <button
-                      type="button"
-                      title="Move up"
-                      aria-label={`Move ${item.title} up`}
-                      disabled={busy || index === 0}
-                      onClick={() => onChangeQueueItem(item.id, 'move', 'up')}
-                    >
-                      <HugeiconsIcon icon={ArrowUp01Icon} size={18} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Move ${item.title} down`}
-                      disabled={busy || index === queue.items.length - 1}
-                      onClick={() => onChangeQueueItem(item.id, 'move', 'down')}
-                    >
-                      <HugeiconsIcon icon={ArrowDown01Icon} size={18} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${item.title}`}
-                      disabled={busy}
-                      onClick={() => onChangeQueueItem(item.id, 'remove')}
-                    >
-                      <HugeiconsIcon icon={Delete02Icon} size={17} aria-hidden />
-                    </button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+          {queue.items.length === 0 ? (
+            <p className="room-empty">No videos queued.</p>
+          ) : (
+            <ol className="playback-queue-list">
+              {queue.items.map((item, index) => {
+                const catalog = readTmdbCatalogLink(item.sourceUrl);
+                return (
+                  <li key={item.id} className={item.id === currentQueueItemId ? 'queue-current' : undefined}>
+                    <div className="queue-select">
+                      <span className="queue-index">{item.position + 1}</span>
+                      <span className="queue-item-copy">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {catalog
+                            ? 'Catalog details'
+                            : roomMediaAssetIdFromPlaybackUrl(item.sourceUrl, roomId)
+                              ? 'Shared upload'
+                              : item.sourceUrl}
+                        </span>
+                      </span>
+                      {item.id === currentQueueItemId ? <span className="queue-playing">Current</span> : null}
+                    </div>
+                    {isOwner ? (
+                      <div className="queue-item-actions" aria-label={`Actions for ${item.title}`}>
+                        {catalog ? (
+                          <a
+                            className="load-row"
+                            href={item.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open details for ${item.title}`}
+                          >
+                            <HugeiconsIcon icon={ArrowUpRight01Icon} size={17} aria-hidden /> Details
+                          </a>
+                        ) : (
+                          <button
+                            className="load-row"
+                            type="button"
+                            title="Load in player"
+                            aria-label={`Load ${item.title} in player`}
+                            disabled={busy}
+                            onClick={() => onLoadItem(item.id)}
+                          >
+                            <HugeiconsIcon icon={PlayIcon} size={17} aria-hidden /> Load
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          title="Move up"
+                          aria-label={`Move ${item.title} up`}
+                          disabled={busy || index === 0}
+                          onClick={() => onChangeQueueItem(item.id, 'move', 'up')}
+                        >
+                          <HugeiconsIcon icon={ArrowUp01Icon} size={18} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${item.title} down`}
+                          disabled={busy || index === queue.items.length - 1}
+                          onClick={() => onChangeQueueItem(item.id, 'move', 'down')}
+                        >
+                          <HugeiconsIcon icon={ArrowDown01Icon} size={18} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${item.title}`}
+                          disabled={busy}
+                          onClick={() => onChangeQueueItem(item.id, 'remove')}
+                        >
+                          <HugeiconsIcon icon={Delete02Icon} size={17} aria-hidden />
+                        </button>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      )}
     </div>
   );
 }

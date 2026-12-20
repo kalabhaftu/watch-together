@@ -111,32 +111,17 @@ export function useDevicePlayback({
     playback?.loop,
   ]);
 
-  function allowSource(key: string) {
+  function loadSourceOnThisDevice(url: string) {
+    const key = playbackSourceKey({ kind: 'url', url });
     localMediaPermissionRef.current = key;
-  }
-
-  function revokeSourcePermission() {
-    localMediaPermissionRef.current = null;
-    setLocalSourceLoaded(false);
-    setLocalSourceUrl(null);
-    setLocalSourceKey(null);
+    setLocalSourceLoaded(true);
+    setLocalSourceUrl(url);
+    setLocalSourceKey(key);
+    setLocalMessage('');
   }
 
   function loadOnThisDevice() {
-    if (!sourceKey || !mediaUrl || isLocalFileSource) return;
-    localMediaPermissionRef.current = sourceKey;
-    setLocalSourceLoaded(true);
-    setLocalSourceUrl(mediaUrl);
-    setLocalSourceKey(sourceKey);
-    setLocalMessage('');
-  }
-
-  function markSourceLoaded(key: string) {
-    if (localMediaPermissionRef.current !== key || sourceKey !== key || !mediaUrl) return;
-    setLocalSourceLoaded(true);
-    setLocalSourceUrl(mediaUrl);
-    setLocalSourceKey(key);
-    setLocalMessage('');
+    if (mediaUrl && !isLocalFileSource) loadSourceOnThisDevice(mediaUrl);
   }
 
   function unloadOnThisDevice() {
@@ -189,9 +174,7 @@ export function useDevicePlayback({
     localSourceKey,
     localMessage,
     setLocalMessage,
-    allowSource,
-    revokeSourcePermission,
-    markSourceLoaded,
+    loadSourceOnThisDevice,
     loadOnThisDevice,
     unloadOnThisDevice,
     setCurrentPosition,

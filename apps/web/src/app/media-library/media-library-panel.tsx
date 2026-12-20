@@ -99,7 +99,7 @@ export function MediaLibraryPanel() {
 
       <input
         ref={pickerRef}
-        className={styles.fileInput}
+        hidden
         type="file"
         accept=".mp4,.m4v,.mov,.webm,.mkv"
         aria-label="Choose a video file to upload"

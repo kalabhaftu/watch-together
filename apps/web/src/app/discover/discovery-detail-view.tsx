@@ -84,7 +84,7 @@ export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
         {media.cast.length ? (
           <section className="discovery-detail-section" aria-labelledby="discovery-cast-title">
             <h3 id="discovery-cast-title">Cast</h3>
-            <ul className="discovery-cast-list">
+            <ul className="discovery-cast-list" tabIndex={0} aria-labelledby="discovery-cast-title">
               {media.cast.map((member) => (
                 <li key={member.id}>
                   {member.profileUrl ? (

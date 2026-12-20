@@ -139,6 +139,7 @@ export function useRoomPlaybackOwnerActions({
       setTitleInput('');
       setSelectedItemId(created.item.id);
       await loadQueue();
+      return created.item;
     } catch (error) {
       setMessage(messageFor(error, 'Could not add this URL to the queue.'));
     } finally {
@@ -146,24 +147,27 @@ export function useRoomPlaybackOwnerActions({
     }
   }, [busy, isOwner, loadQueue, roomId, setMessage, setSelectedItemId, sourceUrlInput, titleInput]);
 
-  const nextItem = useCallback(async () => {
+  const nextItem = useCallback(async (itemId?: string) => {
     if (!isOwner || busy) return;
     setBusy(true);
     setMessage('');
     try {
       const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue/next`, 'POST', {
         expectedRevision: getPlaybackSnapshot()?.revision ?? 0,
+        ...(itemId ? { itemId } : {}),
       });
       const parsed = readPlaybackResponse(result, roomId);
       if (!parsed) throw new RoomRequestError('The playback service returned an unexpected response.', 502);
       acceptPlayback(parsed);
       await loadQueue();
+      return parsed.playback;
     } catch (error) {
       if (error instanceof RoomRequestError && error.status === 409) {
         await Promise.allSettled([loadPlayback(), loadQueue()]);
-        setMessage('Playback changed in the room. The latest state is shown; try Next again.');
+        setMessage(error.message);
       } else {
-        setMessage(messageFor(error, 'Could not advance the queue.'));
+        if (error instanceof RoomRequestError && error.status === 404) await loadQueue();
+        setMessage(messageFor(error, 'Could not load a video from the queue.'));
       }
     } finally {
       setBusy(false);

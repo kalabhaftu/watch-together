@@ -67,3 +67,9 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
 .room-tools-dialog > header h2 { font-size:20px; font-weight:600; }
 .room-tools-dialog > header button { display:grid; place-items:center; width:44px; height:44px; border-radius:8px; }
 .room-tools-dialog .section-content { padding-bottom:0; }
+
+.room-jump { display:none; }
+@media (max-width:1099px) {
+  .room-jump { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding-inline:9px; margin-inline-start:auto; color:var(--watch-color-text-secondary); }
+  .room-side { scroll-margin-block-start:12px; }
+}

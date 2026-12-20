@@ -1,5 +1,7 @@
 # Progress
 
+**Web design follow-through (2026-12-20):** The Home create-room action opens the form from Rooms. Media sources and queue have distinct dialogs. Selecting a queue item now preserves its server-side identity and shares the existing owner-only path and library authorization with Next. The web redesign also adds exact invite expiry and use limits, improves account entry and recovery, and wraps Discovery, Library and History at narrow widths. Web production build, API typecheck and the local signed-out home response were checked. Signed-in runtime review of the final UI and playback paths remains open.
+
 **Web redesign (2026-12-20):** The responsive web shell, player controls, room navigation, chat, queue, watchlists, discovery, account and library surfaces use the updated design. Existing invitations, message links and signed-in room access are surfaced in the UI. The new Watch mark is included in web and desktop builds. Web and desktop builds were checked locally. The final layouts still need a manual browser review. External media playback is tracked separately. See [design system](DESIGN_SYSTEM.md), [Stitch ideas](STITCH_WEB_GAPS.md) and [WatchParty port gaps](WATCHPARTY_WEB_GAPS.md).
 
 Last updated: 2026-12-20. Canonical project status.

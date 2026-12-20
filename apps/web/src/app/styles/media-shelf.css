@@ -1,9 +1,8 @@
 .source-tabs { display:flex; flex-wrap:wrap; gap:8px; }
 .source-tabs button,.queue-item-actions button { display:inline-flex; gap:7px; align-items:center; justify-content:center; border-radius:8px; min-height:42px; padding-inline:14px; font-weight:550; background:var(--watch-color-elevated); }
-.source-tabs button[aria-expanded=true] { background:#292929; }
+.source-tabs button[aria-pressed=true] { background:#292929; }
 .source-tabs span { font-variant-numeric:tabular-nums; color:var(--watch-color-text-secondary); }
 @media(hover:hover) { .source-tabs button:hover {background:#202020;} }
-.media-shelf > [id]:not([hidden]) { margin-top:12px; padding:16px; border-radius:12px; background:var(--watch-color-surface); }
 .media-shelf .media-queue-add { padding:0; border:0; gap:10px; }
 .queue-sheet { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
 .queue-entry { display:flex; gap:8px; }
@@ -22,3 +21,28 @@
   .queue-sheet .queue-item-actions { justify-content:flex-end; }
   .queue-sheet .load-row { margin-right:auto; }
 }
+
+.media-dialog {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  width:min(600px,calc(100% - 24px));
+  max-height:85dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  color:var(--watch-color-text-primary);
+  background:var(--watch-color-surface);
+  border:1px solid var(--watch-color-border);
+  border-radius:12px;
+  padding:clamp(16px,4vw,24px);
+}
+.media-dialog::backdrop { background:rgb(0 0 0 / 72%); }
+body:has(.media-dialog[open]) { overflow:hidden; }
+.media-dialog > header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.media-dialog > header h2 { font-size:22px; font-weight:600; }
+.media-dialog > header button { display:grid; place-items:center; width:44px; height:44px; border-radius:8px; }
+.media-dialog > .source-tabs { margin-bottom:16px; }
+.media-dialog > .form-message,.media-dialog-add { margin-top:16px; }
+.media-dialog .playback-queue { padding:0; border:0; }
+
+.queue-item-actions a.load-row { display:inline-flex; align-items:center; gap:6px; min-height:44px; border-radius:8px; }

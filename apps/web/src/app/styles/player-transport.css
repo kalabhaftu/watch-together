@@ -63,3 +63,8 @@
   .player-transport .playback-clock { order:-2; width:100%; }
   .player-volume { margin-right:auto; }
 }
+
+@media (any-pointer:coarse) {
+  .player-transport button, .player-transport select { min-width:44px; min-height:44px; }
+  .player-transport .playback-seek { min-height:28px; }
+}
