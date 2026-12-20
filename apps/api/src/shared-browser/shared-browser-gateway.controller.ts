@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Header,
   HttpCode,
@@ -9,7 +10,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  readSharedBrowserGrantIntrospectionBatchRequest,
   readSharedBrowserGrantIntrospectionRequest,
+  type SharedBrowserGrantIntrospectionBatchResponse,
   type SharedBrowserGrantIntrospectionResponse,
 } from '../../../../packages/contracts/shared-browser-gateway.js';
 import { SharedBrowserConfigService } from './shared-browser.config.service.js';
@@ -29,13 +32,30 @@ export class SharedBrowserGatewayController {
     @Body() body: unknown,
     @Headers('authorization') authorization: string | undefined,
   ): Promise<SharedBrowserGrantIntrospectionResponse> {
-    this.configuration.assertEnabled();
-    if (!this.configuration.isGatewayAuthorizationValid(authorization)) {
-      throw new UnauthorizedException('Gateway service authentication required.');
-    }
+    this.authorizeGateway(authorization);
 
     const input = readSharedBrowserGrantIntrospectionRequest(body);
     if (!input) return { grant: null };
     return this.grants.inspect(input.token);
+  }
+
+  @Post('grants/introspect-batch')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async introspectBatch(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+  ): Promise<SharedBrowserGrantIntrospectionBatchResponse> {
+    this.authorizeGateway(authorization);
+    const input = readSharedBrowserGrantIntrospectionBatchRequest(body);
+    if (!input) throw new BadRequestException('A valid shared browser grant batch is required.');
+    return this.grants.inspectMany(input.tokens);
+  }
+
+  private authorizeGateway(authorization: string | undefined): void {
+    this.configuration.assertEnabled();
+    if (!this.configuration.isGatewayAuthorizationValid(authorization)) {
+      throw new UnauthorizedException('Gateway service authentication required.');
+    }
   }
 }
