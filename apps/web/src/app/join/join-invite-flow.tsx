@@ -106,14 +106,13 @@ export function JoinInviteFlow() {
   if (state === 'signed-out' && inviteToken) {
     return (
       <div className="auth-result">
-        <h2>Join room</h2>
         {message && <p role="status">{message}</p>}
         {!message && (
           <button type="button" className="button-primary" onClick={() => void redeem(inviteToken, undefined, true)}>
             <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Join as guest
           </button>
         )}
-        <h3>Sign in with your account</h3>
+        <h2>Sign in with your account</h2>
         <LoginForm onSignedIn={() => void redeem(inviteToken)} />
       </div>
     );

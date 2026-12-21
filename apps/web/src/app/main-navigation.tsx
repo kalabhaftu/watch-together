@@ -25,7 +25,7 @@ const sections = [
   {
     label: 'Browse',
     links: [
-      { label: 'Home', href: '/', glyph: Home01Icon },
+      { label: 'Home', href: '/home', glyph: Home01Icon },
       { label: 'Discover', href: '/discover', glyph: CompassIcon },
       { label: 'Rooms', href: '/rooms', glyph: MeetingRoomIcon },
     ],
@@ -81,7 +81,7 @@ export function MainNavigation({
         aria-label="Watch navigation"
       >
         <div className="watch-sidebar-heading">
-          <Link className="watch-sidebar-brand" href="/" aria-label="Watch home" onClick={onCloseMobile}>
+          <Link className="watch-sidebar-brand" href="/home" aria-label="Watch home" onClick={onCloseMobile}>
             <img src="/mark.svg" width="32" height="32" alt="" />
             <span className="watch-nav-label">watch</span>
           </Link>

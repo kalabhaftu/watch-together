@@ -1,18 +1,12 @@
-'use client';
-
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PlusSignIcon, Link01Icon } from '@hugeicons/core-free-icons';
-import { useViewer } from './viewer';
 
 export function HomeHero() {
-  const viewer = useViewer();
-
   return (
-    <header className={viewer ? 'home-heading' : 'home-stage'} aria-labelledby="home-title">
+    <header className="home-heading" aria-labelledby="home-title">
       <div>
-        <h1 id="home-title">{viewer ? 'Home' : 'Watch together'}</h1>
-        {!viewer && <p>Start a private room for synced video and live chat.</p>}
+        <h1 id="home-title">Home</h1>
       </div>
       <div className="home-actions">
         <Link className="button-primary" href="/rooms?create=1">

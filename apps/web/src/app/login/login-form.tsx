@@ -10,7 +10,7 @@ import { PasswordInput } from './password-input';
 import { AuthRequestError, authRequest } from '../auth-client';
 
 const returnPages = new Set([
-  '/',
+  '/home',
   '/account',
   '/discover',
   '/friends',
@@ -25,7 +25,7 @@ const returnPages = new Set([
 
 function safeNextPath(): string {
   const requested = new URLSearchParams(window.location.search).get('next');
-  if (!requested) return '/account';
+  if (!requested) return '/home';
   try {
     const next = new URL(requested, window.location.origin);
     if (
@@ -35,9 +35,9 @@ function safeNextPath(): string {
       return `${next.pathname}${next.search}`;
     }
   } catch {
-    // Use the account page for invalid or external targets.
+    // Use the home page for invalid or external targets.
   }
-  return '/account';
+  return '/home';
 }
 
 export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {

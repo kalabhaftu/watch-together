@@ -1,8 +1,8 @@
 # Remaining work
 
-Guest viewing of direct HTTPS video is implemented in source. The [guest invite scope](development/GUEST_INVITES.md) tracks verification and the room capabilities still reserved for signed-in members.
+Guest viewing of direct HTTPS video, supported HLS and eligible YouTube is implemented in source. The [guest invite scope](development/GUEST_INVITES.md) tracks verification and the room capabilities still reserved for signed-in members.
 
-Anonymous invitation access needs an expiring, revocable room-scoped session with server-side capability checks. The current account session is tied to a verified user and supports unrelated account actions. Reuse the invitation checks for expiry, maximum uses, passwords, room locks and capacity. Give owners an explicit guest policy and verify room-only access, revocation and cleanup before adding a guest join control.
+Guest sessions are expiring, revocable and room-scoped. Local API verification covered redemption, use limits, scoped access and revocation. Browser playback and guest invitation layouts still need manual review.
 
 The [Stitch ideas](STITCH_WEB_GAPS.md) and [WatchParty port gaps](WATCHPARTY_WEB_GAPS.md) record feature candidates from the reference review. Manual browser review of the final web redesign remains open.
 

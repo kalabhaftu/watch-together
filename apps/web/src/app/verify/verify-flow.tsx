@@ -71,8 +71,8 @@ export function VerifyFlow() {
         <HugeiconsIcon icon={Tick02Icon} size={24} aria-hidden />
         <h2>Email verified</h2>
 
-        <Link className="button-primary auth-action-link" href="/account">
-          Go to your account
+        <Link className="button-primary auth-action-link" href="/home">
+          Open Watch
         </Link>
       </div>
     );

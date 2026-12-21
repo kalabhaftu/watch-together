@@ -1,5 +1,7 @@
 # Progress
 
+**Public Web entry and private navigation:** The landing page is public, and the dashboard moved to /home. The web proxy checks the account session before serving private app routes and preserves supported return paths for sign-in. Join, verification, password reset and account deletion render without the app sidebar or search. Guest-enabled invites remain open to signed-out visitors. The Web production build passed. In a separate local API walkthrough, signup, verification, guest redemption, repeat redemption, room scoping and revocation behaved as expected. Browser layouts and live playback providers remain unverified.
+
 **Guest YouTube and link revocation:** The guest view uses the official synchronized YouTube player after the server checks the room’s current video and the guest grant. Exhausted links stay revocable while a guest session remains active. API and desktop typechecks, Rust formatting, and Web production build passed. Migration 0053 was applied to the local preview database. The running API needs to pick up the new eligibility route. Live player behavior remains unverified.
 
 **Guest invitation access (2026-12-20):** Hosts can allow guests on new links. The web guest room follows the host’s direct HTTPS video or supported HLS playback. Redemption uses an independent HttpOnly room cookie, current invite checks and room capacity. Migration 0053 is generated. See [guest invite scope](development/GUEST_INVITES.md) for runtime verification and source limits.

@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
-import { AuthEntry } from './auth-entry';
+import { PublicEntry } from '../ui/public-entry';
 import { LoginForm } from './login-form';
 
 export const metadata: Metadata = { title: 'Sign in — Watch' };
 
 export default function LoginPage() {
   return (
-    <AuthEntry mode="login">
+    <PublicEntry
+      title="Sign in"
+      footer={<>New to Watch? <Link href="/register">Create account</Link></>}
+    >
       <LoginForm />
-    </AuthEntry>
+    </PublicEntry>
   );
 }

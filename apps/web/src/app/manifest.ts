@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Watch — Watch together',
     short_name: 'Watch',
     description: 'Private watch parties for watching together.',
-    start_url: '/',
+    start_url: '/home',
     scope: '/',
     display: 'standalone',
     background_color: '#000000',

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AuthFrame } from '../../auth-frame';
+import { PublicEntry } from '../../ui/public-entry';
 
 export const metadata: Metadata = { title: 'Account deleted — Watch' };
 
@@ -12,13 +12,11 @@ export default async function AccountDeletedPage({
   const { localCleanup } = await searchParams;
   const localCleanupComplete = localCleanup === 'complete';
   return (
-    <AuthFrame
-      compact
+    <PublicEntry
       title="Account deleted"
       description="Your profile was anonymized and private account data was removed. Shared conversations and room history remain under a Deleted account identity."
     >
       <div className="auth-result">
-        <h2>Account deletion complete</h2>
         <p>Your room memberships and sign-in sessions have ended.</p>
         <p>
           {localCleanupComplete
@@ -29,6 +27,6 @@ export default async function AccountDeletedPage({
           Go to home
         </Link>
       </div>
-    </AuthFrame>
+    </PublicEntry>
   );
 }

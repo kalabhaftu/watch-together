@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AuthFrame } from '../auth-frame';
+import { PublicEntry } from '../ui/public-entry';
 import { JoinInviteFlow } from './join-invite-flow';
 
 export const metadata: Metadata = { title: 'Join a room — Watch', referrer: 'no-referrer' };
 
 export default function JoinPage() {
   return (
-    <AuthFrame
-      compact
+    <PublicEntry
       title="Join room"
       footer={
         <>
@@ -17,6 +16,6 @@ export default function JoinPage() {
       }
     >
       <JoinInviteFlow />
-    </AuthFrame>
+    </PublicEntry>
   );
 }

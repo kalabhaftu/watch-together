@@ -1,5 +1,5 @@
 export type WebCommandRoute =
-  | '/'
+  | '/home'
   | '/discover'
   | '/join'
   | '/rooms'
@@ -22,7 +22,7 @@ export type NavigationCommand = {
 };
 
 export const WEB_NAVIGATION_COMMANDS: readonly NavigationCommand[] = [
-  { id: 'home', label: 'Open home', href: '/', keywords: 'start status landing' },
+  { id: 'home', label: 'Open home', href: '/home', keywords: 'dashboard rooms start' },
   { id: 'discover', label: 'Discover movies and shows', href: '/discover', keywords: 'search trending catalog tmdb' },
   { id: 'rooms', label: 'Browse watch rooms', href: '/rooms', keywords: 'watch party create join' },
   { id: 'join', label: 'Join a room', href: '/join', keywords: 'paste invite invitation link' },

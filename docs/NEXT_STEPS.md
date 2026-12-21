@@ -1,6 +1,6 @@
 # Next steps
 
-Verify migration 0053 and the [guest invite flow](development/GUEST_INVITES.md) on an isolated local database, including near-capacity joins, expired or revoked links, and signed-out desktop and phone layouts. Guest embedded YouTube and private media require separate capability work.
+Manually review the public landing, private-route redirects and [guest invite flow](development/GUEST_INVITES.md) on desktop and phone. Check near-capacity joins, expired links and live YouTube, direct-video and HLS playback. Local API verification already covered account creation, guest-scoped access and revocation.
 
 Review the revamped watch room and media controls on desktop and a phone-sized browser, followed by messages, discovery and account settings. Investigate reported YouTube and direct-link playback failures separately. Reference features awaiting product work are listed in the [Stitch ideas](STITCH_WEB_GAPS.md) and [WatchParty port gaps](WATCHPARTY_WEB_GAPS.md).
 

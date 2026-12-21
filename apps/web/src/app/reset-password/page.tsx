@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 
-import { AuthFrame } from '../auth-frame';
+import { PublicEntry } from '../ui/public-entry';
 import { PasswordResetFlow } from './password-reset-flow';
 
-export const metadata: Metadata = { title: 'Reset password — Watch' };
+export const metadata: Metadata = { title: 'Reset password — Watch', referrer: 'no-referrer' };
 
 export default function ResetPasswordPage() {
   return (
-    <AuthFrame compact title="Reset password">
+    <PublicEntry title="Reset password">
       <PasswordResetFlow />
-    </AuthFrame>
+    </PublicEntry>
   );
 }

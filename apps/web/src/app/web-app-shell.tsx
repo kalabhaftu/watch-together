@@ -10,7 +10,7 @@ import { ViewerProvider, ViewerLink } from './viewer';
 import { MainNavigation } from './main-navigation';
 
 const shortcuts = [
-  ['/', 'Home', Home01Icon],
+  ['/home', 'Home', Home01Icon],
   ['/discover', 'Discover', CompassIcon],
   ['/rooms', 'Rooms', MeetingRoomIcon],
   ['/messages', 'Messages', Message01Icon],
@@ -106,7 +106,7 @@ export function WebAppShell({ children }: { children: ReactNode }) {
         />
         <div className="watch-app-main" inert={mobileOpen}>
           <header className="watch-topbar">
-            <Link href="/" className="watch-mobile-brand">
+            <Link href="/home" className="watch-mobile-brand">
               <img src="/mark.svg" width="30" height="30" alt="" />
               watch
             </Link>

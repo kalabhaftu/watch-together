@@ -12,24 +12,7 @@
   gap:16px 32px;
   padding-block:16px;
 }
-.home-stage {
-  display:grid;
-  justify-items:start;
-  align-content:center;
-  min-height:280px;
-  padding:clamp(24px,5vw,64px);
-  border-radius:16px;
-  background:var(--watch-color-surface);
-  border:1px solid var(--watch-color-border);
-  background-image:url("/mark.svg");
-  background-repeat:no-repeat;
-  background-position:right clamp(20px,6vw,90px) center;
-  background-size:96px;
-}
-.home-stage h1 { font-size:clamp(34px,4vw,60px); }
-.home-stage p { color:var(--watch-color-text-secondary); font-size:16px; margin-top:10px; max-width:34ch; }
 .home-actions { display:flex; gap:8px; flex-wrap:wrap; }
-.home-stage .home-actions { margin-top:24px; }
 @media (max-width:780px) {
   .home-heading { padding-block:8px; }
 }
