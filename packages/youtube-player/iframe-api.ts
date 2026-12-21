@@ -6,13 +6,18 @@ export type YouTubePlayer = {
   getAvailablePlaybackRates(): number[];
   getCurrentTime(): number;
   getDuration(): number;
+  getVolume(): number;
   getPlaybackRate(): number;
   getPlayerState(): number;
+  isMuted(): boolean;
+  mute(): void;
   pauseVideo(): void;
   playVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   setLoop(loop: boolean): void;
   setPlaybackRate(rate: number): void;
+  setVolume(volume: number): void;
+  unMute(): void;
 };
 
 export type YouTubePlayerApi = {

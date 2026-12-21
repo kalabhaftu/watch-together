@@ -101,12 +101,6 @@ export function PlaybackQueuePanel({
           <button className="button-secondary queue-add-later" type="submit" value="queue" disabled={busy}>
             <HugeiconsIcon icon={PlusSignIcon} size={16} aria-hidden /> Add to queue
           </button>
-          <p className="queue-source-note">
-            Playing a YouTube link opens YouTube’s player.{' '}
-            <a href="/privacy" target="_blank" rel="noopener noreferrer">
-              Privacy details
-            </a>
-          </p>
         </form>
       ) : null}
 

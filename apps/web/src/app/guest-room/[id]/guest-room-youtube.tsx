@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { useYouTubePlayback } from '../../rooms/[id]/use-youtube-playback';
 import { YouTubePlaybackSurface } from '../../rooms/[id]/youtube-playback-surface';
@@ -12,6 +12,7 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
   snapshot: PlaybackSnapshot;
   offset: number;
 }) {
+  const autoLoadedVideoIdRef = useRef<string | null>(null);
   const checkEligibility = useCallback(
     () => roomRequest(`/api/room-guest/${roomId}/youtube/${videoId}`, 'GET'),
     [roomId, videoId],
@@ -28,6 +29,12 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
     onOwnerEnded: () => {},
   });
 
+  useEffect(() => {
+    if (player.phase !== 'idle' || autoLoadedVideoIdRef.current === videoId) return;
+    autoLoadedVideoIdRef.current = videoId;
+    void player.load();
+  }, [player.load, player.phase, videoId]);
+
   return (
     <YouTubePlaybackSurface
       videoId={videoId}
@@ -38,7 +45,6 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
       onLoad={() => void player.load()}
       onStartPlayback={player.startPlayback}
       onRetrySynchronization={player.retrySynchronization}
-      onUnload={player.unload}
     />
   );
 }

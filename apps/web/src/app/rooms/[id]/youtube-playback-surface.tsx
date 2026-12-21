@@ -14,7 +14,6 @@ type YouTubePlaybackSurfaceProps = {
   onLoad(): void;
   onStartPlayback(): void;
   onRetrySynchronization(): void;
-  onUnload(): void;
 };
 
 const YOUTUBE_TERMS_URL = 'https://www.youtube.com/t/terms';
@@ -33,7 +32,6 @@ export function YouTubePlaybackSurface({
   onLoad,
   onStartPlayback,
   onRetrySynchronization,
-  onUnload,
 }: YouTubePlaybackSurfaceProps) {
   const loading = phase === 'checking' || phase === 'loading';
   const playerReady = phase === 'ready';
@@ -48,23 +46,8 @@ export function YouTubePlaybackSurface({
           role={phase === 'blocked' || phase === 'error' ? 'alert' : 'group'}
           aria-label="YouTube playback notice"
         >
-          <strong>{phase === 'blocked' ? 'This video cannot play in the room' : 'Watch on YouTube'}</strong>
-          {error ? (
-            <p>{error}</p>
-          ) : (
-            <p>
-              Playing loads YouTube’s player and shares player data with YouTube. See Watch’s <a href="/terms">Terms</a>{' '}
-              and <a href="/privacy">Privacy Policy</a>, the{' '}
-              <a href={YOUTUBE_TERMS_URL} target="_blank" rel="noopener noreferrer">
-                YouTube Terms
-              </a>
-              , and{' '}
-              <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-                Google’s Privacy Policy
-              </a>
-              .
-            </p>
-          )}
+          <strong>{phase === 'blocked' ? 'This video cannot play in the room' : 'YouTube video'}</strong>
+          {error ? <p>{error}</p> : null}
           {loading ? (
             <p role="status">
               {phase === 'checking' ? 'Checking YouTube embed eligibility…' : 'Loading YouTube’s player…'}
@@ -75,13 +58,23 @@ export function YouTubePlaybackSurface({
               {phase !== 'blocked' ? (
                 <button className="button-primary" type="button" onClick={onLoad}>
                   <HugeiconsIcon icon={PlayIcon} size={18} aria-hidden />
-                  {phase === 'error' ? 'Try again' : 'Watch here'}
+                  {phase === 'error' ? 'Try again' : 'Watch in room'}
                 </button>
               ) : null}
               <a href={openOnYouTube(videoId)} target="_blank" rel="noopener noreferrer">
                 Open on YouTube
               </a>
             </div>
+          ) : null}
+          {phase === 'idle' ? (
+            <details className="youtube-player-privacy">
+              <summary>Privacy</summary>
+              <p>
+                Loading the embedded player connects your browser to YouTube. Read Watch’s <a href="/terms">Terms</a>{' '}
+                and <a href="/privacy">Privacy Policy</a>, <a href={YOUTUBE_TERMS_URL} target="_blank" rel="noopener noreferrer">YouTube Terms</a>,
+                {' '}and <a href={GOOGLE_PRIVACY_URL} target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.
+              </p>
+            </details>
           ) : null}
         </div>
       ) : null}
@@ -100,11 +93,6 @@ export function YouTubePlaybackSurface({
             Retry room sync
           </button>
         </p>
-      ) : null}
-      {playerReady ? (
-        <button className="text-button youtube-player-unload" type="button" onClick={onUnload}>
-          Unload YouTube player
-        </button>
       ) : null}
     </div>
   );

@@ -220,13 +220,17 @@ export function PlaybackPlayerView({
         data-overlay={localSourceLoaded && !isYouTubePlayback && !usingHostPlayback}
         data-playing={!!playback?.isPlaying}
       >
-        <div className="playback-heading-overlay">
-          <h3 id="playback-title">{title}</h3>
-          <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
-            <span className="badge-dot" aria-hidden="true" />
-            {connectionLabel}
-          </span>
-        </div>
+        {!isYouTubePlayback ? (
+          <div className="playback-heading-overlay">
+            <h3 id="playback-title">{title}</h3>
+            {connection !== 'connected' ? (
+              <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
+                <span className="badge-dot" aria-hidden="true" />
+                {connectionLabel}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div className="video-frame">
           {usingHostPlayback ? (
             <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
@@ -240,7 +244,6 @@ export function PlaybackPlayerView({
               onLoad={() => void youtubePlayback.load()}
               onStartPlayback={youtubePlayback.startPlayback}
               onRetrySynchronization={youtubePlayback.retrySynchronization}
-              onUnload={youtubePlayback.unload}
             />
           ) : playback?.source && localSourceLoaded && mediaUrl ? (
             <video
@@ -330,7 +333,15 @@ export function PlaybackPlayerView({
               onPointerUp={(event) => onSeekCommit(Number(event.currentTarget.value))}
               onKeyUp={(event) => onSeekKeyUp(Number(event.currentTarget.value), event.key)}
             />
-            {!isYouTubePlayback && !usingHostPlayback && <PlayerVolume videoRef={videoRef} />}
+            {isYouTubePlayback ? (
+              <PlayerVolume
+                level={youtubePlayback.volume}
+                onLevelChange={youtubePlayback.changeVolume}
+                onToggleMute={youtubePlayback.toggleVolumeMute}
+              />
+            ) : (
+              <PlayerVolume videoRef={usingHostPlayback ? hostVideoRef : videoRef} />
+            )}
             <span className="playback-clock">
               {currentPlaybackClock} / {durationClock ?? '—:—'}
             </span>
@@ -423,7 +434,14 @@ export function PlaybackPlayerView({
             aria-label="Player settings"
           >
             {isYouTubePlayback ? (
-              <p className="youtube-player-feature-note">Use YouTube’s controls for captions and quality.</p>
+              <a
+                className="youtube-player-feature-note"
+                href={`https://www.youtube.com/watch?v=${encodeURIComponent(youtubeVideoId ?? '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Captions and quality on YouTube
+              </a>
             ) : (
               <>
                 <HlsQualityControl
@@ -474,6 +492,16 @@ export function PlaybackPlayerView({
                 </details>
               </>
             )}
+            {youtubePlayerReady ? (
+              <button className="text-button player-unload-action" type="button" onClick={youtubePlayback.unload}>
+                Unload YouTube video
+              </button>
+            ) : null}
+            {localSourceLoaded ? (
+              <button className="text-button player-unload-action" type="button" onClick={onUnloadOnThisDevice}>
+                Unload this device
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -494,12 +522,6 @@ export function PlaybackPlayerView({
               ) : null}
             </div>
           ) : null}
-          {localSourceLoaded ? (
-            <button className="text-button unload-media-button" type="button" onClick={onUnloadOnThisDevice}>
-              Unload video
-            </button>
-          ) : null}
-
           {isYouTubePlayback && youtubePlayback.rateWarning ? (
             <p className="playback-quality-note" role="status">
               {youtubePlayback.rateWarning}

@@ -34,10 +34,13 @@ export async function mountYouTubeIframePlayer(
   iframe.className = 'youtube-player-iframe';
   const embedUrl = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
   embedUrl.searchParams.set('autoplay', '0');
+  // Keep YouTube's native captions and quality controls; Watch's fullscreen
+  // control expands the room workspace so the chat stays beside the video.
   embedUrl.searchParams.set('controls', '1');
   embedUrl.searchParams.set('enablejsapi', '1');
   embedUrl.searchParams.set('loop', loop ? '1' : '0');
   embedUrl.searchParams.set('origin', window.location.origin);
+  embedUrl.searchParams.set('fs', '0');
   embedUrl.searchParams.set('playlist', videoId);
   embedUrl.searchParams.set('playsinline', '1');
   iframe.src = embedUrl.toString();

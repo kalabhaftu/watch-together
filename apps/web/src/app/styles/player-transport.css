@@ -18,6 +18,8 @@
   background:linear-gradient(rgb(0 0 0 / 72%), transparent);
   color:white;
   pointer-events:none;
+  opacity:1;
+  transition:opacity 160ms ease-out;
 }
 .playback-heading-overlay h3 {
   min-width:0;
@@ -68,6 +70,7 @@
   background:linear-gradient(transparent,#000b 44%,#000e);
   transition:opacity 160ms ease-out;
 }
+.player-surface[data-overlay=true][data-playing=true]:not(:hover):not(:focus-within) .playback-heading-overlay {opacity:0;}
 @media (hover:hover) and (pointer:fine) {
   .player-surface[data-overlay=true][data-playing=true]:not(:hover):not(:focus-within) .player-transport {opacity:0;}
 }
@@ -97,6 +100,16 @@
 .playback-cinema-stage:fullscreen .player-surface { display:grid; grid-template-rows:minmax(0,1fr) auto; }
 .playback-cinema-stage:fullscreen .player-surface[data-overlay=true] { grid-template-rows:minmax(0,1fr); }
 .playback-cinema-stage:fullscreen .player-surface .video-frame { height:100%; border-radius:0; }
+.playback-cinema-stage:fullscreen .player-surface:has(.youtube-playback-surface) .youtube-player-viewport,
+.playback-cinema-stage:-webkit-full-screen .player-surface:has(.youtube-playback-surface) .youtube-player-viewport,
+.room-workspace:fullscreen .player-surface:has(.youtube-playback-surface) .youtube-player-viewport,
+.room-workspace:-webkit-full-screen .player-surface:has(.youtube-playback-surface) .youtube-player-viewport,
+.room-workspace.is-theater .player-surface:has(.youtube-playback-surface) .youtube-player-viewport {
+  width:100%;
+  height:100%;
+  min-height:0;
+  aspect-ratio:auto;
+}
 .playback-cinema-stage:fullscreen > :not(.player-surface):not(.local-playback-message):not([role=alert]) {display:none;}
 @container (max-width:540px) {
   .player-volume input {display:none;}
