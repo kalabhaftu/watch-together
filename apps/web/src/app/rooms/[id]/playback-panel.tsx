@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { MediaShelf, type SourceTab } from './media-shelf';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
@@ -22,11 +22,26 @@ import {
 } from '../../../../../../packages/contracts/youtube-playback';
 import { useYouTubePlayback } from './use-youtube-playback';
 
-export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
+export function PlaybackPanel({
+  roomId,
+  role,
+  workspaceRef,
+  fullscreenToggleRef,
+  onFullscreenModeChange,
+}: {
+  roomId: string;
+  role: string;
+  workspaceRef?: RefObject<HTMLElement | null>;
+  fullscreenToggleRef?: RefObject<(() => void) | null>;
+  onFullscreenModeChange?(active: boolean): void;
+}) {
   const [requestedYouTube, setRequestedYouTube] = useState<string | null>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
   const room = useRoomPlaybackController({ roomId, role });
-  const localFile = useLocalFilePlayback(room.playback);
+  const localFile = useLocalFilePlayback(room.playback, roomId);
+  useEffect(() => {
+    if (room.loadState === 'no-access' || room.loadState === 'signed-out') localFile.clear();
+  }, [localFile.clear, room.loadState]);
   const [usingHostPlayback, setUsingHostPlayback] = useState(false);
   const currentSourceKey = room.playback ? playbackSourceKey(room.playback.source) : null;
   const localMediaUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : localFile.objectUrl;
@@ -204,19 +219,12 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
 
   return (
     <section className="playback-panel" aria-labelledby="playback-title">
-      <div className="playback-section-heading">
-        <div>
-          <h3 id="playback-title">{room.playback?.title || 'Player'}</h3>
-        </div>
-        <span className={`sync-state sync-${room.connection}`} role="status" aria-live="polite">
-          <span className="badge-dot" aria-hidden="true" />
-          {connectionLabel}
-        </span>
-      </div>
-
       <PlaybackPlayerView
         onAddMedia={() => setActive('link')}
         roomId={roomId}
+        title={room.playback?.title || 'Player'}
+        connection={room.connection}
+        connectionLabel={connectionLabel}
         playback={room.playback}
         isOwner={room.isOwner}
         busy={room.busy}
@@ -252,6 +260,9 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
         usingHostPlayback={usingHostPlayback}
         hostVideoTrack={playbackStream.remoteVideoTrack}
         hostAudioTrack={playbackStream.remoteAudioTrack}
+        workspaceRef={workspaceRef}
+        fullscreenToggleRef={fullscreenToggleRef}
+        onFullscreenModeChange={onFullscreenModeChange}
       />
 
       <MediaShelf
@@ -306,7 +317,10 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
               isMatchingFile={localFile.isMatchingFile}
               onFileSelected={(file) => void localFile.selectFile(file)}
               onClear={localFile.clear}
-              onShare={(source, title) => void room.runCommand({ command: 'load', source, title })}
+              onShare={(source, title) => {
+                setActive(null);
+                void room.runCommand({ command: 'load', source, title });
+              }}
             />
             <PlaybackStreamControls
               isLocalFile={room.playback?.source.kind === 'local-file'}

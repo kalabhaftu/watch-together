@@ -9,6 +9,7 @@ import {
   type RemoteTrackPublication,
   type RemoteVideoTrack,
   type Room,
+  type TrackPublication,
 } from 'livekit-client';
 
 export type RoomRemoteScreenShareTrack = {
@@ -25,15 +26,22 @@ function participantName(participant: RemoteParticipant): string {
 function readRemoteScreenShareTracks(room: Room): RoomRemoteScreenShareTrack[] {
   const tracks: RoomRemoteScreenShareTrack[] = [];
   for (const participant of room.remoteParticipants.values()) {
-    const publication = participant.getTrackPublication(Track.Source.ScreenShare);
-    const track = publication?.videoTrack;
-    if (!publication?.isSubscribed || !track || track.source !== Track.Source.ScreenShare) continue;
-    tracks.push({
-      key: publication.trackSid,
-      participantId: participant.identity,
-      participantName: participantName(participant),
-      track: track as RemoteVideoTrack,
-    });
+    for (const publication of participant.videoTrackPublications.values()) {
+      const track = publication.videoTrack;
+      if (
+        publication.source !== Track.Source.ScreenShare ||
+        !publication.isSubscribed ||
+        publication.isMuted ||
+        !track ||
+        track.source !== Track.Source.ScreenShare
+      ) continue;
+      tracks.push({
+        key: publication.trackSid,
+        participantId: participant.identity,
+        participantName: participantName(participant),
+        track: track as RemoteVideoTrack,
+      });
+    }
   }
   return tracks;
 }
@@ -49,25 +57,12 @@ export function useRoomRemoteScreenShareTracks(room: Room): RoomRemoteScreenShar
     };
     const onTrackSubscribed = (
       track: RemoteTrack,
-      _publication: RemoteTrackPublication,
-      participant: RemoteParticipant,
+      publication: RemoteTrackPublication,
     ) => {
-      if (
-        track.kind !== Track.Kind.Video ||
-        track.source !== Track.Source.ScreenShare ||
-        !mountedRef.current
-      ) return;
-
-      const videoTrack = track as RemoteVideoTrack;
-      setTracks((current) => [
-        ...current.filter((entry) => entry.track !== videoTrack),
-        {
-          key: videoTrack.sid ?? `${participant.identity}-screen-share`,
-          participantId: participant.identity,
-          participantName: participantName(participant),
-          track: videoTrack,
-        },
-      ]);
+      if (track.kind === Track.Kind.Video && publication.source === Track.Source.ScreenShare) syncTracks();
+    };
+    const onTrackMuted = (publication: TrackPublication) => {
+      if (publication.source === Track.Source.ScreenShare) syncTracks();
     };
     const onTrackUnsubscribed = (track: RemoteTrack) => {
       if (!mountedRef.current || track.kind !== Track.Kind.Video || track.source !== Track.Source.ScreenShare) return;
@@ -82,6 +77,8 @@ export function useRoomRemoteScreenShareTracks(room: Room): RoomRemoteScreenShar
     };
 
     room.on(RoomEvent.TrackSubscribed, onTrackSubscribed);
+    room.on(RoomEvent.TrackMuted, onTrackMuted);
+    room.on(RoomEvent.TrackUnmuted, onTrackMuted);
     room.on(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
     room.on(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
     room.on(RoomEvent.Disconnected, onDisconnected);
@@ -90,6 +87,8 @@ export function useRoomRemoteScreenShareTracks(room: Room): RoomRemoteScreenShar
     return () => {
       mountedRef.current = false;
       room.off(RoomEvent.TrackSubscribed, onTrackSubscribed);
+      room.off(RoomEvent.TrackMuted, onTrackMuted);
+      room.off(RoomEvent.TrackUnmuted, onTrackMuted);
       room.off(RoomEvent.TrackUnsubscribed, onTrackUnsubscribed);
       room.off(RoomEvent.ParticipantDisconnected, onParticipantDisconnected);
       room.off(RoomEvent.Disconnected, onDisconnected);

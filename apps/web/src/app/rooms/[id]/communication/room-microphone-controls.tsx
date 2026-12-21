@@ -26,6 +26,7 @@ export function RoomMicrophoneControls({ muted, disabled, pushToTalk, onToggleMu
     return (
       <button
         type="button"
+        title={muted ? 'Unmute microphone' : 'Mute microphone'}
         onClick={() => void onToggleMute()}
         disabled={disabled || pushToTalk.changingMode}
         aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
@@ -35,10 +36,17 @@ export function RoomMicrophoneControls({ muted, disabled, pushToTalk, onToggleMu
         {muted ? 'Unmute' : 'Mute'}
       </button>
     );
+  const label =
+    pushToTalk.pendingAction === 'unmuting' && muted
+      ? 'Starting…'
+      : pushToTalk.held && !muted
+        ? 'Talking…'
+        : 'Hold to talk';
   return (
     <button
       data-active={pushToTalk.held && !muted}
       type="button"
+      title={label}
       disabled={disabled || pushToTalk.changingMode}
       aria-pressed={pushToTalk.held && !muted}
       aria-describedby="push-to-talk-help"
@@ -68,11 +76,7 @@ export function RoomMicrophoneControls({ muted, disabled, pushToTalk, onToggleMu
       }}
     >
       <HugeiconsIcon icon={muted ? MicOff01Icon : Mic01Icon} size={20} aria-hidden />
-      {pushToTalk.pendingAction === 'unmuting' && muted
-        ? 'Starting…'
-        : pushToTalk.held && !muted
-          ? 'Talking…'
-          : 'Hold to talk'}
+      {label}
     </button>
   );
 }

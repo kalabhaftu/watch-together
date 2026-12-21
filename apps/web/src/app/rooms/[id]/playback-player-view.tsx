@@ -9,10 +9,11 @@ import {
   Minimize01Icon,
   Film01Icon,
   PlusSignIcon,
+  Settings01Icon,
 } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 
-import { useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
 import { PlaybackAudioTrackControl } from './playback-audio-track-control';
@@ -30,6 +31,9 @@ import type { YouTubePlaybackController } from './use-youtube-playback';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
+  title: string;
+  connection: string;
+  connectionLabel: string;
   playback: PlaybackSnapshot | null;
   isOwner: boolean;
   busy: boolean;
@@ -58,6 +62,9 @@ type PlaybackPlayerViewProps = {
   usingHostPlayback: boolean;
   hostVideoTrack: RemoteVideoTrack | null;
   hostAudioTrack: RemoteAudioTrack | null;
+  workspaceRef?: RefObject<HTMLElement | null>;
+  fullscreenToggleRef?: RefObject<(() => void) | null>;
+  onFullscreenModeChange?(active: boolean): void;
 };
 
 function formatPlaybackClock(value: number): string {
@@ -67,6 +74,9 @@ function formatPlaybackClock(value: number): string {
 
 export function PlaybackPlayerView({
   roomId,
+  title,
+  connection,
+  connectionLabel,
   playback,
   isOwner,
   busy,
@@ -95,6 +105,9 @@ export function PlaybackPlayerView({
   usingHostPlayback,
   hostVideoTrack,
   hostAudioTrack,
+  workspaceRef,
+  fullscreenToggleRef,
+  onFullscreenModeChange,
 }: PlaybackPlayerViewProps) {
   const hostVideoRef = useRef<HTMLVideoElement | null>(null);
   const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
@@ -104,8 +117,50 @@ export function PlaybackPlayerView({
   const playbackControlsReady = !isYouTubePlayback || youtubePlayerReady;
   const fullscreen = usePlaybackFullscreen(
     usingHostPlayback ? hostVideoRef : videoRef,
-    localSourceLoaded || usingHostPlayback || youtubePlayerReady,
+    localSourceLoaded || usingHostPlayback || youtubePlayerReady || Boolean(workspaceRef),
+    workspaceRef,
   );
+  const canToggleFullscreen =
+    localSourceLoaded || usingHostPlayback || youtubePlayerReady || Boolean(workspaceRef) || fullscreen.cinemaMode;
+  useEffect(() => {
+    onFullscreenModeChange?.(fullscreen.cinemaMode);
+  }, [fullscreen.cinemaMode, onFullscreenModeChange]);
+
+  useEffect(() => {
+    if (!fullscreenToggleRef) return;
+    const toggle = () => void fullscreen.toggleCinemaMode();
+    fullscreenToggleRef.current = toggle;
+    return () => {
+      if (fullscreenToggleRef.current === toggle) fullscreenToggleRef.current = null;
+    };
+  }, [fullscreen.toggleCinemaMode, fullscreenToggleRef]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsPanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (settingsPanelRef.current?.contains(target)) return;
+      if (settingsButtonRef.current?.contains(target)) return;
+      setSettingsOpen(false);
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setSettingsOpen(false);
+      settingsButtonRef.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [settingsOpen]);
+
   const hasKnownDuration = Number.isFinite(duration) && duration > 0;
   const safeCurrentTime = Number.isFinite(currentTime) ? Math.max(0, currentTime) : 0;
   const progressMax = hasKnownDuration ? duration : Math.max(60, safeCurrentTime + 30);
@@ -115,9 +170,7 @@ export function PlaybackPlayerView({
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
     ...(!isYouTubePlayback && isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
-    ...(localSourceLoaded || usingHostPlayback || youtubePlayerReady || fullscreen.cinemaMode
-      ? ['F toggles fullscreen.']
-      : []),
+    ...(canToggleFullscreen ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(
     !isYouTubePlayback && playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url),
@@ -144,7 +197,7 @@ export function PlaybackPlayerView({
     isOwner,
     busy,
     hasPlayback: playbackActive,
-    canToggleFullscreen: localSourceLoaded || usingHostPlayback || youtubePlayerReady || fullscreen.cinemaMode,
+    canToggleFullscreen,
     currentTime,
     duration,
     onTogglePlayback,
@@ -167,6 +220,13 @@ export function PlaybackPlayerView({
         data-overlay={localSourceLoaded && !isYouTubePlayback && !usingHostPlayback}
         data-playing={!!playback?.isPlaying}
       >
+        <div className="playback-heading-overlay">
+          <h3 id="playback-title">{title}</h3>
+          <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
+            <span className="badge-dot" aria-hidden="true" />
+            {connectionLabel}
+          </span>
+        </div>
         <div className="video-frame">
           {usingHostPlayback ? (
             <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
@@ -244,7 +304,7 @@ export function PlaybackPlayerView({
             <button
               aria-label={playback?.isPlaying ? 'Pause' : 'Play'}
               type="button"
-              disabled={!isOwner || busy || !playbackActive || !playbackControlsReady}
+              disabled={!isOwner || !playbackActive || !playbackControlsReady}
               onClick={onTogglePlayback}
             >
               <HugeiconsIcon icon={playback?.isPlaying ? PauseIcon : PlayIcon} size={21} aria-hidden />
@@ -265,7 +325,7 @@ export function PlaybackPlayerView({
                   ? `${currentPlaybackClock} of ${durationClock}`
                   : `${currentPlaybackClock} elapsed; duration unknown`
               }
-              disabled={!isOwner || busy || !playbackActive || !playbackControlsReady}
+              disabled={!isOwner || !playbackActive || !playbackControlsReady}
               onChange={(event) => onSeekChange(Number(event.currentTarget.value))}
               onPointerUp={(event) => onSeekCommit(Number(event.currentTarget.value))}
               onKeyUp={(event) => onSeekKeyUp(Number(event.currentTarget.value), event.key)}
@@ -292,7 +352,6 @@ export function PlaybackPlayerView({
               }
               disabled={
                 !isOwner ||
-                busy ||
                 !playbackActive ||
                 !playbackControlsReady ||
                 (isYouTubePlayback && youtubePlayback.playbackRates === null)
@@ -321,10 +380,21 @@ export function PlaybackPlayerView({
               aria-pressed={!!playback?.loop}
               aria-label="Repeat"
               title="Repeat"
-              disabled={!isOwner || busy || !playbackActive || !playbackControlsReady}
+              disabled={!isOwner || !playbackActive || !playbackControlsReady}
               onClick={() => onLoopChange(!playback?.loop)}
             >
               <HugeiconsIcon icon={RepeatIcon} size={18} aria-hidden />
+            </button>
+            <button
+              ref={settingsButtonRef}
+              type="button"
+              aria-label={settingsOpen ? 'Close player settings' : 'Player settings'}
+              title="Player settings"
+              aria-expanded={settingsOpen}
+              aria-controls={`player-settings-${roomId}`}
+              onClick={() => setSettingsOpen((open) => !open)}
+            >
+              <HugeiconsIcon icon={Settings01Icon} size={18} aria-hidden />
             </button>
             <button
               aria-label={fullscreen.cinemaMode ? 'Exit fullscreen' : 'Fullscreen'}
@@ -343,6 +413,69 @@ export function PlaybackPlayerView({
             )}
           </div>
         )}
+
+        {settingsOpen ? (
+          <div
+            ref={settingsPanelRef}
+            id={`player-settings-${roomId}`}
+            className="player-settings-panel"
+            role="region"
+            aria-label="Player settings"
+          >
+            {isYouTubePlayback ? (
+              <p className="youtube-player-feature-note">Use YouTube’s controls for captions and quality.</p>
+            ) : (
+              <>
+                <HlsQualityControl
+                  id={roomId}
+                  isHlsMediaSource={hlsMediaSource}
+                  enabled={localSourceLoaded && (!hlsMediaSource || accountQuality.ready)}
+                  qualityLevels={hlsQuality.qualityLevels}
+                  currentLevelBitrateBps={hlsQuality.currentLevelBitrateBps}
+                  qualityMode={hlsQuality.qualityMode}
+                  qualitySupport={hlsQuality.qualitySupport}
+                  accountQualityMode={accountQuality.mode}
+                  networkQualityCap={hlsQuality.networkQualityCap}
+                  networkCapApplied={hlsQuality.networkCapApplied}
+                  onQualityModeChange={hlsQuality.setQualityMode}
+                />
+                <PlaybackAudioTrackControl
+                  roomId={roomId}
+                  isHlsMediaSource={hlsMediaSource}
+                  qualitySupport={hlsQuality.qualitySupport}
+                  tracks={hlsQuality.audioTracks}
+                  selectedTrackId={hlsQuality.selectedAudioTrackId}
+                  onTrackChange={hlsQuality.setAudioTrack}
+                />
+                <details className="media-source-options">
+                  <summary>Subtitles</summary>
+                  <SubtitleControls
+                    roomId={roomId}
+                    loading={subtitles.loading}
+                    error={subtitles.error}
+                    enabled={subtitles.enabled}
+                    fontSize={subtitles.fontSize}
+                    appearance={subtitles.appearance}
+                    hasSelectedTrack={subtitleSelection.hasSelectedTrack}
+                    selectedTrackLabel={subtitleSelection.activeTrackLabel}
+                    sharedAvailable={roomSubtitles.available}
+                    sharedTracks={roomSubtitles.tracks}
+                    sharedTrackId={roomSubtitles.selectedTrackId}
+                    sharedLoading={roomSubtitles.loading}
+                    sharedError={roomSubtitles.error}
+                    disabled={!localSourceLoaded}
+                    onFileSelected={subtitleSelection.selectLocalFile}
+                    onClear={subtitleSelection.clear}
+                    onEnabledChange={subtitles.setEnabled}
+                    onFontSizeChange={subtitles.setFontSize}
+                    onAppearanceChange={subtitles.setAppearance}
+                    onSharedTrackChange={subtitleSelection.selectSharedTrack}
+                  />
+                </details>
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
       {playbackActive || usingHostPlayback ? (
         <>
@@ -374,63 +507,9 @@ export function PlaybackPlayerView({
           ) : null}
           {shortcutDescriptions.length > 0 ? (
             <p id={`playback-shortcut-help-${roomId}`} className="visually-hidden">
-              Focus the player: {shortcutDescriptions.join(' ')}
+              The player: {shortcutDescriptions.join(' ')}
             </p>
           ) : null}
-
-          {isYouTubePlayback ? (
-            <p className="youtube-player-feature-note">Use YouTube’s controls for captions and quality.</p>
-          ) : (
-            <>
-              <HlsQualityControl
-                id={roomId}
-                isHlsMediaSource={hlsMediaSource}
-                enabled={localSourceLoaded && (!hlsMediaSource || accountQuality.ready)}
-                qualityLevels={hlsQuality.qualityLevels}
-                currentLevelBitrateBps={hlsQuality.currentLevelBitrateBps}
-                qualityMode={hlsQuality.qualityMode}
-                qualitySupport={hlsQuality.qualitySupport}
-                accountQualityMode={accountQuality.mode}
-                networkQualityCap={hlsQuality.networkQualityCap}
-                networkCapApplied={hlsQuality.networkCapApplied}
-                onQualityModeChange={hlsQuality.setQualityMode}
-              />
-              <PlaybackAudioTrackControl
-                roomId={roomId}
-                isHlsMediaSource={hlsMediaSource}
-                qualitySupport={hlsQuality.qualitySupport}
-                tracks={hlsQuality.audioTracks}
-                selectedTrackId={hlsQuality.selectedAudioTrackId}
-                onTrackChange={hlsQuality.setAudioTrack}
-              />
-
-              <details className="media-source-options">
-                <summary>Subtitles</summary>
-                <SubtitleControls
-                  roomId={roomId}
-                  loading={subtitles.loading}
-                  error={subtitles.error}
-                  enabled={subtitles.enabled}
-                  fontSize={subtitles.fontSize}
-                  appearance={subtitles.appearance}
-                  hasSelectedTrack={subtitleSelection.hasSelectedTrack}
-                  selectedTrackLabel={subtitleSelection.activeTrackLabel}
-                  sharedAvailable={roomSubtitles.available}
-                  sharedTracks={roomSubtitles.tracks}
-                  sharedTrackId={roomSubtitles.selectedTrackId}
-                  sharedLoading={roomSubtitles.loading}
-                  sharedError={roomSubtitles.error}
-                  disabled={!localSourceLoaded}
-                  onFileSelected={subtitleSelection.selectLocalFile}
-                  onClear={subtitleSelection.clear}
-                  onEnabledChange={subtitles.setEnabled}
-                  onFontSizeChange={subtitles.setFontSize}
-                  onAppearanceChange={subtitles.setAppearance}
-                  onSharedTrackChange={subtitleSelection.selectSharedTrack}
-                />
-              </details>
-            </>
-          )}
         </>
       ) : null}
     </div>

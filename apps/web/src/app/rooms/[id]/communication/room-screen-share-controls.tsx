@@ -67,12 +67,14 @@ export function ScreenButton({ controls, reconnecting }: { controls: ScreenContr
       ? 'Cancel preview'
       : screenShare.phase === 'requesting'
         ? 'Choosing…'
-        : 'Share screen';
+        : 'Choose screen';
   return (
     <button
       type="button"
       data-active={sharing}
-      title={screenShare.phase === 'off' ? 'Choose a screen to preview privately' : label}
+      title={screenShare.phase === 'off' ? 'Choose a screen for a private preview' : label}
+      aria-label={label}
+      aria-pressed={sharing}
       disabled={
         screenShare.phase === 'requesting' || (screenShare.phase === 'off' && (!accountQualityReady || reconnecting))
       }

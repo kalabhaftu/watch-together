@@ -1,0 +1,42 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowLeft01Icon, Message01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CommandPalette } from '../../ui/command-palette/command-palette';
+import { NetworkStatusIndicator } from '../../ui/network-status-indicator';
+import { ViewerLink } from '../../viewer';
+
+type RoomHeaderRoom = {
+  name: string;
+  memberCount: number;
+  maxMembers: number;
+  role: string;
+};
+
+export function RoomHeader({ room }: { room: RoomHeaderRoom | null }) {
+  return (
+    <header className="room-header">
+      <Link className="room-back" href="/rooms" aria-label="All rooms" title="All rooms">
+        <HugeiconsIcon icon={ArrowLeft01Icon} size={21} aria-hidden />
+      </Link>
+      <div className="room-header-title">
+        <h2>{room?.name ?? 'Room'}</h2>
+        {room ? (
+          <p className="room-header-meta">
+            {room.memberCount} / {room.maxMembers} {room.memberCount === 1 ? 'member' : 'members'} ·{' '}
+            {room.role}
+          </p>
+        ) : null}
+      </div>
+      <a className="room-header-chat" href="#room-conversation" aria-label="Jump to chat" title="Chat">
+        <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
+      </a>
+      <div className="room-header-actions">
+        <CommandPalette variant="icon" />
+        <NetworkStatusIndicator />
+        <ViewerLink />
+      </div>
+    </header>
+  );
+}

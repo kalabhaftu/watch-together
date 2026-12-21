@@ -1,32 +1,38 @@
 .panel {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 .controls {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 .controls button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 8px 6px;
-  font-size: 13px;
-  line-height: 1.25;
-  font-weight: 550;
-  min-height: 44px;
+  min-height: 40px;
+  padding: 0 12px;
   color: var(--watch-color-text-primary);
   background: var(--watch-color-elevated);
   border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-medium);
-  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
 }
-.controls .join,
+.controls .join {
+  min-width: 76px;
+  padding-inline: 14px;
+  background: var(--watch-color-action);
+  color: var(--watch-color-action-text);
+}
 .controls button[data-active='true'] {
   background: var(--watch-color-action);
   color: var(--watch-color-action-text);
@@ -77,56 +83,81 @@
   }
 }
 @media (any-pointer: coarse) {
+  .controls button {
+    min-height: 44px;
+  }
   .settings summary {
     min-height: 44px;
     padding-block: 12px;
   }
 }
-@container (max-width:540px) {
-  .controls button {
-    flex-direction: column;
-    gap: 4px;
-    font-size: 12px;
-  }
-}
-@container (max-width:355px) {
-  .controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .controls button {
-    flex-direction: row;
-    gap: 6px;
-  }
-}
-.permissionNote,
 .error {
+  flex-basis: 100%;
   margin: 0;
   font-size: var(--watch-font-small);
   line-height: 1.6;
-}
-.permissionNote {
-  font-size: 13px;
-  color: var(--watch-color-text-secondary);
-}
-.error {
   color: var(--watch-color-error);
 }
-.networkEstimate {
-  display: grid;
-  gap: 3px;
+.microphonePrompt {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 0;
+  color: var(--watch-color-warning);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.promptButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-primary);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.promptButton:focus-visible {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .promptButton:hover {
+    border-color: var(--watch-color-text-secondary);
+  }
+}
+@media (any-pointer: coarse) {
+  .promptButton {
+    min-height: 44px;
+  }
+}
+.connectingStatus {
   margin: 0;
   color: var(--watch-color-text-secondary);
-  font-size: 0.75rem;
-  line-height: 1.45;
+  font-size: 13px;
 }
-.networkEstimate strong {
-  color: var(--watch-color-text-primary);
-  font-size: 0.75rem;
-  font-weight: 600;
+.callPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-large);
+  background: var(--watch-color-surface);
+  font-size: 13px;
 }
-.networkEstimate small {
-  color: var(--watch-color-text-muted);
-  font-size: 0.75rem;
+.callStatus {
+  margin: 0;
+  color: var(--watch-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .participants {

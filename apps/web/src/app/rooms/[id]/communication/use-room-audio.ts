@@ -22,10 +22,13 @@ export function useRoomAudio(roomId: string) {
   const [activeSpeakerIdentities, setActiveSpeakerIdentities] = useState<Set<string>>(() => new Set());
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
   const [error, setError] = useState('');
+  const [microphoneError, setMicrophoneError] = useState('');
   const stateRef = useRef<RoomAudioState>('idle');
   const microphoneMuteIntentRef = useRef(true);
   const microphoneCommandRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const roomRef = useRef<Room | null>(null);
+  const connectingRoomsRef = useRef(new Set<Room>());
+  const disconnectAfterReconnectRef = useRef(new Set<Room>());
   const teardownRef = useRef<(() => void) | null>(null);
   const attemptRef = useRef(0);
   const trackKeyRef = useRef(0);
@@ -33,11 +36,21 @@ export function useRoomAudio(roomId: string) {
   const stopRoom = useCallback((room: Room) => {
     if (roomRef.current === room) {
       roomRef.current = null;
+      if (!connectingRoomsRef.current.has(room) && stateRef.current === 'reconnecting') {
+        // LiveKit logs a leave request if disconnect() races its own signal
+        // reconnect. Keep the room listeners until it reconnects or disconnects.
+        disconnectAfterReconnectRef.current.add(room);
+        teardownRef.current = null;
+        return;
+      }
       const teardown = teardownRef.current;
       teardownRef.current = null;
       teardown?.();
     }
-    room.disconnect();
+    // Disconnecting during Room.connect() makes LiveKit log a leave request
+    // while signal reconnection is still pending. Let that attempt settle,
+    // then the stale-attempt check below disconnects it cleanly.
+    if (!connectingRoomsRef.current.has(room)) room.disconnect();
   }, []);
 
   const teardownRoom = useCallback(() => {
@@ -53,6 +66,7 @@ export function useRoomAudio(roomId: string) {
     setRemoteTracks([]);
     setActiveSpeakerIdentities(new Set());
     setAudioPlaybackBlocked(false);
+    setMicrophoneError('');
   }, [teardownRoom]);
 
   const leave = useCallback(() => {
@@ -75,16 +89,16 @@ export function useRoomAudio(roomId: string) {
       const attempt = ++attemptRef.current;
       releaseRoom();
       setError('');
+      setMicrophoneError('');
       stateRef.current = 'joining';
       setState('joining');
 
+      let requestMicrophone = withMicrophone;
       if (withMicrophone && !navigator.mediaDevices?.getUserMedia) {
-        setError(
+        setMicrophoneError(
           roomAudioErrorMessage(Object.assign(new Error('media unavailable'), { name: 'MediaUnavailableError' })),
         );
-        stateRef.current = 'error';
-        setState('error');
-        return;
+        requestMicrophone = false;
       }
 
       let room: Room | null = null;
@@ -92,10 +106,11 @@ export function useRoomAudio(roomId: string) {
         const session = await requestRoomLiveKitSession(roomId);
         if (attempt !== attemptRef.current) return;
 
-        room = new Room({ adaptiveStream: true, dynacast: true });
-        roomRef.current = room;
+        const activeRoom = new Room({ adaptiveStream: true, dynacast: true });
+        room = activeRoom;
+        roomRef.current = activeRoom;
 
-        const teardownParticipantEvents = bindRoomAudioParticipantEvents(room, {
+        const teardownParticipantEvents = bindRoomAudioParticipantEvents(activeRoom, {
           isAttemptCurrent: () => attempt === attemptRef.current,
           isVoiceConnected: () => stateRef.current === 'connected',
           nextTrackKey: () => ++trackKeyRef.current,
@@ -103,6 +118,7 @@ export function useRoomAudio(roomId: string) {
           setRemoteTracks,
           setActiveSpeakerIdentities,
         });
+        let cleanupListeners = () => {};
         const onReconnecting = () => {
           if (attempt === attemptRef.current) {
             stateRef.current = 'reconnecting';
@@ -111,17 +127,29 @@ export function useRoomAudio(roomId: string) {
           }
         };
         const onReconnected = () => {
+          if (disconnectAfterReconnectRef.current.delete(activeRoom)) {
+            cleanupListeners();
+            activeRoom.disconnect();
+            return;
+          }
           if (attempt === attemptRef.current) {
             stateRef.current = 'connected';
             setState('connected');
-            setParticipants(readRoomAudioParticipants(room!));
+            setParticipants(readRoomAudioParticipants(activeRoom));
           }
         };
         const onAudioPlaybackStatusChanged = () => {
-          if (attempt === attemptRef.current) setAudioPlaybackBlocked(!room!.canPlaybackAudio);
+          if (attempt === attemptRef.current) setAudioPlaybackBlocked(!activeRoom.canPlaybackAudio);
         };
         const onDisconnected = () => {
-          if (attempt !== attemptRef.current || roomRef.current !== room) return;
+          if (disconnectAfterReconnectRef.current.delete(activeRoom)) {
+            cleanupListeners();
+            return;
+          }
+          if (attempt !== attemptRef.current || roomRef.current !== activeRoom) return;
+          // Invalidate a pending connect or microphone-permission request so it
+          // cannot report a stale connection after LiveKit has disconnected.
+          attemptRef.current += 1;
           const teardown = teardownRef.current;
           teardownRef.current = null;
           teardown?.();
@@ -134,39 +162,67 @@ export function useRoomAudio(roomId: string) {
           setRemoteTracks([]);
           setActiveSpeakerIdentities(new Set());
           setAudioPlaybackBlocked(false);
+          setMicrophoneError('');
           setError('Call disconnected. Join again to reconnect.');
         };
 
-        room.on(RoomEvent.Reconnecting, onReconnecting);
-        room.on(RoomEvent.Reconnected, onReconnected);
-        room.on(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
-        room.on(RoomEvent.Disconnected, onDisconnected);
+        activeRoom.on(RoomEvent.Reconnecting, onReconnecting);
+        activeRoom.on(RoomEvent.Reconnected, onReconnected);
+        activeRoom.on(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
+        activeRoom.on(RoomEvent.Disconnected, onDisconnected);
         let tornDown = false;
-        teardownRef.current = () => {
+        cleanupListeners = () => {
           if (tornDown) return;
           tornDown = true;
           teardownParticipantEvents();
-          room?.off(RoomEvent.Reconnecting, onReconnecting);
-          room?.off(RoomEvent.Reconnected, onReconnected);
-          room?.off(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
-          room?.off(RoomEvent.Disconnected, onDisconnected);
+          activeRoom.off(RoomEvent.Reconnecting, onReconnecting);
+          activeRoom.off(RoomEvent.Reconnected, onReconnected);
+          activeRoom.off(RoomEvent.AudioPlaybackStatusChanged, onAudioPlaybackStatusChanged);
+          activeRoom.off(RoomEvent.Disconnected, onDisconnected);
         };
+        teardownRef.current = cleanupListeners;
 
-        await room.connect(session.serverUrl, session.token);
+        const connectPromise = activeRoom.connect(session.serverUrl, session.token);
+        connectingRoomsRef.current.add(activeRoom);
+        try {
+          await connectPromise;
+        } finally {
+          connectingRoomsRef.current.delete(activeRoom);
+        }
         if (attempt !== attemptRef.current) {
-          stopRoom(room);
+          stopRoom(activeRoom);
           return;
         }
-        microphoneMuteIntentRef.current = !withMicrophone;
-        if (withMicrophone) await room.localParticipant.setMicrophoneEnabled(true);
+        microphoneMuteIntentRef.current = true;
+        setMuted(true);
+        setParticipants(readRoomAudioParticipants(activeRoom));
+        setActiveSpeakerIdentities(readActiveSpeakerIdentities(activeRoom));
+        setAudioPlaybackBlocked(!activeRoom.canPlaybackAudio);
+        stateRef.current = 'connected';
+        setState('connected');
+
+        microphoneMuteIntentRef.current = !requestMicrophone;
+        if (requestMicrophone) {
+          try {
+            await activeRoom.localParticipant.setMicrophoneEnabled(true);
+          } catch (cause) {
+            if (attempt !== attemptRef.current) {
+              stopRoom(activeRoom);
+              return;
+            }
+            // Keep the call connected muted so the member can still listen and retry microphone access.
+            microphoneMuteIntentRef.current = true;
+            setMicrophoneError(roomAudioErrorMessage(cause));
+          }
+        }
         if (attempt !== attemptRef.current) {
-          stopRoom(room);
+          stopRoom(activeRoom);
           return;
         }
-        setMuted(!withMicrophone);
-        setParticipants(readRoomAudioParticipants(room));
-        setActiveSpeakerIdentities(readActiveSpeakerIdentities(room));
-        setAudioPlaybackBlocked(!room.canPlaybackAudio);
+        setMuted(!activeRoom.localParticipant.isMicrophoneEnabled);
+        setParticipants(readRoomAudioParticipants(activeRoom));
+        setActiveSpeakerIdentities(readActiveSpeakerIdentities(activeRoom));
+        setAudioPlaybackBlocked(!activeRoom.canPlaybackAudio);
         stateRef.current = 'connected';
         setState('connected');
       } catch (cause) {
@@ -177,6 +233,7 @@ export function useRoomAudio(roomId: string) {
         setParticipants([]);
         setRemoteTracks([]);
         setActiveSpeakerIdentities(new Set());
+        setMicrophoneError('');
         setError(roomAudioErrorMessage(cause));
         stateRef.current = 'error';
         setState('error');
@@ -187,6 +244,7 @@ export function useRoomAudio(roomId: string) {
 
   const setMicrophoneMuted = useCallback((nextMuted: boolean): Promise<boolean> => {
     microphoneMuteIntentRef.current = nextMuted;
+    if (!nextMuted) setMicrophoneError('');
     const room = roomRef.current;
     if (!room || (stateRef.current !== 'connected' && stateRef.current !== 'reconnecting')) {
       return Promise.resolve(false);
@@ -207,14 +265,14 @@ export function useRoomAudio(roomId: string) {
             const actualMuted = !room.localParticipant.isMicrophoneEnabled;
             microphoneMuteIntentRef.current = actualMuted;
             setMuted(actualMuted);
-            setError(roomAudioErrorMessage(cause));
+            setMicrophoneError(roomAudioErrorMessage(cause));
             return false;
           }
           if (roomRef.current !== room || (stateRef.current !== 'connected' && stateRef.current !== 'reconnecting'))
             return false;
           if (microphoneMuteIntentRef.current === targetMuted) {
             setMuted(targetMuted);
-            setError('');
+            setMicrophoneError('');
             return true;
           }
         }
@@ -262,6 +320,7 @@ export function useRoomAudio(roomId: string) {
     activeSpeakerIdentities,
     audioPlaybackBlocked,
     error,
+    microphoneError,
     room: roomRef.current,
     join,
     leave,

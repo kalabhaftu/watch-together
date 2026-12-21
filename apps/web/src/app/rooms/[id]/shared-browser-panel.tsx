@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown01Icon, BrowserIcon } from '@hugeicons/core-free-icons';
+import { BrowserIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { authRequest, readPublicUser } from '../../auth-client';
@@ -292,15 +292,14 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const inputEnabled = isAssignedController && connectionStatus === 'connected' && Boolean(nekoHandle?.input);
 
   return (
-    <details className={styles.disclosure}>
-      <summary className={styles.trigger}>
+    <section className={styles.card} aria-label="Virtual browser">
+      <header className={styles.header}>
         <HugeiconsIcon icon={BrowserIcon} size={19} aria-hidden />
-        <span>Virtual browser</span>
+        <h3>Virtual browser</h3>
         <span className={styles.status} role="status">
           {status}
         </span>
-        <HugeiconsIcon icon={ArrowDown01Icon} size={16} aria-hidden />
-      </summary>
+      </header>
       <div className={styles.panel}>
         {availability === 'loading' ? (
           <p>Checking availability…</p>
@@ -442,6 +441,6 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
           </>
         )}
       </div>
-    </details>
+    </section>
   );
 }

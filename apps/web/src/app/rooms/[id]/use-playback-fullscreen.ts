@@ -25,19 +25,31 @@ function readFullscreenElement(): Element | null {
 export function usePlaybackFullscreen(
   activeVideoRef: RefObject<HTMLVideoElement | null>,
   enabled: boolean,
+  containerRef?: RefObject<HTMLElement | null>,
 ) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const nativeVideoFullscreenRef = useRef(false);
   const attachedVideoRef = useRef<HTMLVideoElement | null>(null);
+  const theaterClassOwnedRef = useRef(false);
+  const theaterRef = useRef(false);
   const [cinemaMode, setCinemaMode] = useState(false);
+  const [theaterFallback, setTheaterFallback] = useState(false);
   const [cinemaError, setCinemaError] = useState('');
 
+  const fullscreenTarget = useCallback(
+    () => containerRef?.current ?? stageRef.current,
+    [containerRef],
+  );
+
   const syncCinemaMode = useCallback(() => {
-    const stage = stageRef.current;
+    const target = fullscreenTarget();
     setCinemaMode(
-      (stage !== null && readFullscreenElement() === stage) || nativeVideoFullscreenRef.current,
+      (target !== null && readFullscreenElement() === target) ||
+        (target !== null && target.classList.contains('is-theater')) ||
+        nativeVideoFullscreenRef.current ||
+        theaterRef.current,
     );
-  }, []);
+  }, [fullscreenTarget]);
 
   const onNativeVideoFullscreenStart = useCallback(() => {
     nativeVideoFullscreenRef.current = true;
@@ -49,16 +61,29 @@ export function usePlaybackFullscreen(
     syncCinemaMode();
   }, [syncCinemaMode]);
 
-  const attachNativeVideoListeners = useCallback((video: HTMLVideoElement) => {
-    if (attachedVideoRef.current === video) return;
-    if (attachedVideoRef.current) {
-      attachedVideoRef.current.removeEventListener('webkitbeginfullscreen', onNativeVideoFullscreenStart);
-      attachedVideoRef.current.removeEventListener('webkitendfullscreen', onNativeVideoFullscreenEnd);
-    }
-    attachedVideoRef.current = video;
-    video.addEventListener('webkitbeginfullscreen', onNativeVideoFullscreenStart);
-    video.addEventListener('webkitendfullscreen', onNativeVideoFullscreenEnd);
-  }, [onNativeVideoFullscreenEnd, onNativeVideoFullscreenStart]);
+  const attachNativeVideoListeners = useCallback(
+    (video: HTMLVideoElement) => {
+      if (attachedVideoRef.current === video) return;
+      if (attachedVideoRef.current) {
+        attachedVideoRef.current.removeEventListener('webkitbeginfullscreen', onNativeVideoFullscreenStart);
+        attachedVideoRef.current.removeEventListener('webkitendfullscreen', onNativeVideoFullscreenEnd);
+      }
+      attachedVideoRef.current = video;
+      video.addEventListener('webkitbeginfullscreen', onNativeVideoFullscreenStart);
+      video.addEventListener('webkitendfullscreen', onNativeVideoFullscreenEnd);
+    },
+    [onNativeVideoFullscreenEnd, onNativeVideoFullscreenStart],
+  );
+
+  const disableTheater = useCallback(() => {
+    theaterRef.current = false;
+    setTheaterFallback(false);
+    const target = fullscreenTarget();
+    target?.classList.remove('is-theater');
+    setCinemaMode(
+      (target !== null && readFullscreenElement() === target) || nativeVideoFullscreenRef.current,
+    );
+  }, [fullscreenTarget]);
 
   useEffect(() => {
     document.addEventListener('fullscreenchange', syncCinemaMode);
@@ -85,16 +110,50 @@ export function usePlaybackFullscreen(
     syncCinemaMode,
   ]);
 
+  useEffect(() => {
+    const target = fullscreenTarget();
+    if (!target) return;
+    if (!theaterFallback) return;
+    target.classList.add('is-theater');
+    theaterClassOwnedRef.current = true;
+    return () => {
+      if (!theaterClassOwnedRef.current) return;
+      target.classList.remove('is-theater');
+      theaterClassOwnedRef.current = false;
+    };
+  }, [fullscreenTarget, theaterFallback]);
+
+  useEffect(() => {
+    if (!theaterFallback) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      disableTheater();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [disableTheater, theaterFallback]);
+
+  const enterTheaterFallback = useCallback(() => {
+    theaterRef.current = true;
+    setTheaterFallback(true);
+    setCinemaMode(true);
+  }, []);
+
   const toggleCinemaMode = useCallback(async () => {
-    const stage = stageRef.current;
-    if (!stage) return;
+    const target = fullscreenTarget();
+    if (!target) return;
     setCinemaError('');
 
     try {
       const webkitDocument = document as WebkitFullscreenDocument;
       const fullscreenElement = readFullscreenElement();
-      const activeVideo = activeVideoRef.current;
-      const video = activeVideo as WebkitFullscreenVideo | null;
+      const video = activeVideoRef.current as WebkitFullscreenVideo | null;
       const exitElementFullscreen =
         typeof document.exitFullscreen === 'function'
           ? document.exitFullscreen.bind(document)
@@ -102,7 +161,7 @@ export function usePlaybackFullscreen(
             ? webkitDocument.webkitExitFullscreen.bind(document)
             : null;
 
-      if (fullscreenElement === stage) {
+      if (fullscreenElement === target) {
         if (!exitElementFullscreen) throw new Error('Fullscreen exit is unavailable.');
         await exitElementFullscreen();
         return;
@@ -118,18 +177,29 @@ export function usePlaybackFullscreen(
         return;
       }
 
+      if (theaterRef.current || target.classList.contains('is-theater')) {
+        disableTheater();
+        return;
+      }
+
       if (!enabled) return;
 
-      const webkitStage = stage as WebkitFullscreenElement;
+      const webkitTarget = target as WebkitFullscreenElement;
       const enterElementFullscreen =
-        typeof stage.requestFullscreen === 'function'
-          ? stage.requestFullscreen.bind(stage)
-          : typeof webkitStage.webkitRequestFullscreen === 'function'
-            ? webkitStage.webkitRequestFullscreen.bind(stage)
+        typeof target.requestFullscreen === 'function'
+          ? target.requestFullscreen.bind(target)
+          : typeof webkitTarget.webkitRequestFullscreen === 'function'
+            ? webkitTarget.webkitRequestFullscreen.bind(target)
             : null;
       if (enterElementFullscreen) {
-        await enterElementFullscreen();
-        return;
+        try {
+          await enterElementFullscreen();
+          return;
+        } catch {
+          // Permission or embedding restrictions can reject fullscreen; keep the in-page theater layout.
+          enterTheaterFallback();
+          return;
+        }
       }
 
       if (
@@ -142,11 +212,18 @@ export function usePlaybackFullscreen(
         return;
       }
 
-      setCinemaError('Fullscreen mode is unavailable in this browser.');
+      enterTheaterFallback();
     } catch {
       setCinemaError('Fullscreen mode could not change. Check your browser permissions and try again.');
     }
-  }, [activeVideoRef, attachNativeVideoListeners, enabled]);
+  }, [
+    activeVideoRef,
+    attachNativeVideoListeners,
+    disableTheater,
+    enabled,
+    enterTheaterFallback,
+    fullscreenTarget,
+  ]);
 
   return { stageRef, cinemaMode, cinemaError, toggleCinemaMode };
 }

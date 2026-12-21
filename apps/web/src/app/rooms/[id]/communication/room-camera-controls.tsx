@@ -89,8 +89,9 @@ export function CameraButton({ controls, reconnecting }: { controls: CameraContr
       type="button"
       onClick={() => void toggleCamera()}
       disabled={cameraToggleDisabled || (reconnecting && !camera.cameraEnabled)}
-      title={label}
+      title={camera.switchingCamera ? 'Updating camera…' : label}
       aria-label={label}
+      aria-pressed={camera.cameraEnabled}
       aria-busy={cameraToggleDisabled}
       data-active={camera.cameraEnabled}
     >

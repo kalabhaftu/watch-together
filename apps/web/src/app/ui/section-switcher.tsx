@@ -18,14 +18,23 @@ export function SectionSwitcher({
   label,
   sections,
   initialSection,
+  selected: controlledSelected,
+  onSelect,
 }: {
   label: string;
   sections: Section[];
   initialSection?: string;
+  selected?: string;
+  onSelect?(sectionId: string): void;
 }) {
   const id = useId();
-  const [selected, select] = useState(initialSection ?? sectionId(sections[0]));
+  const [internalSelected, setInternalSelected] = useState(initialSection ?? sectionId(sections[0]));
+  const selected = controlledSelected ?? internalSelected;
   const active = sections.some((section) => sectionId(section) === selected) ? selected : sectionId(sections[0]);
+  function select(next: string) {
+    if (controlledSelected === undefined) setInternalSelected(next);
+    onSelect?.(next);
+  }
 
   return (
     <div className="section-switcher">

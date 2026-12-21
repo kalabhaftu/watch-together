@@ -36,7 +36,21 @@ export function useRoomDetails(roomId: string) {
     }
   }, [roomId]);
 
+  const refreshRoom = useCallback(async () => {
+    if (!UUID_PATTERN.test(roomId)) return;
+    try {
+      const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}`, 'GET');
+      const room = readRoomDetails(result);
+      if (room) {
+        setDetails(room);
+        setState('ready');
+      }
+    } catch {
+      // Keep the currently displayed room when a background refresh fails.
+    }
+  }, [roomId]);
+
   useEffect(() => { void loadRoom(); }, [loadRoom]);
 
-  return { state, details, setDetails, error, loadRoom };
+  return { state, details, setDetails, error, loadRoom, refreshRoom };
 }

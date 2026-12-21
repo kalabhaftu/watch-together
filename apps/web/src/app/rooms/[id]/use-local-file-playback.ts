@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { PlaybackSnapshot, PlaybackSource } from '../../playback-contracts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PlaybackSnapshot } from '../../playback-contracts';
 import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM } from '../../../../../../packages/contracts/room-playback';
 import { fingerprintLocalVideoFile } from '../../../../../../packages/contracts/local-file-fingerprint';
+import { useLocalFilePlaybackSession, type SelectedLocalPlaybackFile } from '../local-file-playback-session';
 
-type SelectedLocalFile = { file: File; source: PlaybackSource };
-
-export function useLocalFilePlayback(playback: PlaybackSnapshot | null) {
+export function useLocalFilePlayback(playback: PlaybackSnapshot | null, roomId: string) {
+  const session = useLocalFilePlaybackSession();
   const generationRef = useRef(0);
-  const [selection, setSelection] = useState<SelectedLocalFile | null>(null);
+  const [storedSelection, setStoredSelection] = useState<{ roomId: string; selection: SelectedLocalPlaybackFile | null }>(
+    () => ({ roomId, selection: session.read(roomId) }),
+  );
+  const selection = storedSelection.roomId === roomId ? storedSelection.selection : session.read(roomId);
   const [fingerprinting, setFingerprinting] = useState(false);
   const [error, setError] = useState('');
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -36,7 +39,8 @@ export function useLocalFilePlayback(playback: PlaybackSnapshot | null) {
 
   async function selectFile(file: File | null) {
     const generation = ++generationRef.current;
-    setSelection(null);
+    setStoredSelection({ roomId, selection: null });
+    session.clear(roomId);
     setError('');
     if (!file) {
       setFingerprinting(false);
@@ -46,10 +50,12 @@ export function useLocalFilePlayback(playback: PlaybackSnapshot | null) {
     try {
       const digestHex = await fingerprintLocalVideoFile(file);
       if (generation !== generationRef.current) return;
-      setSelection({
+      const nextSelection: SelectedLocalPlaybackFile = {
         file,
         source: { kind: 'local-file', fingerprint: { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex } },
-      });
+      };
+      session.write(roomId, nextSelection);
+      setStoredSelection({ roomId, selection: nextSelection });
     } catch (cause) {
       if (generation !== generationRef.current) return;
       setError(cause instanceof Error ? cause.message : 'This browser could not fingerprint the selected file.');
@@ -58,12 +64,13 @@ export function useLocalFilePlayback(playback: PlaybackSnapshot | null) {
     }
   }
 
-  function clear() {
+  const clear = useCallback(() => {
     generationRef.current += 1;
-    setSelection(null);
+    session.clear(roomId);
+    setStoredSelection({ roomId, selection: null });
     setFingerprinting(false);
     setError('');
-  }
+  }, [roomId, session]);
 
   return {
     selection,

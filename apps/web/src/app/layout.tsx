@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { ServiceWorkerRegistration } from './service-worker-registration';
 import { ToastProvider } from './ui/toast-provider';
+import { LocalFilePlaybackSessionProvider } from './rooms/local-file-playback-session';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
-        <ToastProvider>{children}</ToastProvider>
+        <LocalFilePlaybackSessionProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </LocalFilePlaybackSessionProvider>
         <ServiceWorkerRegistration />
       </body>
     </html>

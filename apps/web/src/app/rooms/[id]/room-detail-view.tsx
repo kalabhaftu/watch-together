@@ -2,9 +2,6 @@
 
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  ArrowLeft01Icon,
-  Message01Icon,
-  MoreHorizontalIcon,
   Cancel01Icon,
   UserGroupIcon,
   Link01Icon,
@@ -16,11 +13,9 @@ import { SectionSwitcher } from '../../ui/section-switcher';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
-import { PlaybackPanel } from './playback-panel';
-import { SharedBrowserPanel } from './shared-browser-panel';
-import { RoomCommunicationPanel } from './communication/room-communication-panel';
-import { ChatPanel } from './chat-panel';
+import { useEffect, useRef, useState } from 'react';
+import { RoomHeader } from './room-header';
+import { RoomWorkspace } from './room-workspace';
 import { WatchlistPanel } from './watchlist-panel';
 import { RoomTargetedInvitationPanel } from '../room-targeted-invitation-panel';
 import { RoomMetadataPanel } from './room-metadata-panel';
@@ -42,7 +37,7 @@ import { useRoomLeave } from './use-room-leave';
 
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
-  const { state, details, setDetails, error, loadRoom } = useRoomDetails(roomId);
+  const { state, details, setDetails, error, loadRoom, refreshRoom } = useRoomDetails(roomId);
   const { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState } = useRoomPresence(
     roomId,
     state,
@@ -69,35 +64,60 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     },
   });
 
+  useEffect(() => {
+    if (state !== 'ready') return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshRoom();
+    }, 30_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshRoom();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [refreshRoom, state]);
+
+  const header = <RoomHeader room={details?.room ?? null} />;
   if (state === 'loading')
     return (
-      <p className="auth-status" role="status" aria-live="polite">
-        Loading room…
-      </p>
+      <div className="room-detail">
+        {header}
+        <p className="auth-status" role="status" aria-live="polite">
+          Loading room…
+        </p>
+      </div>
     );
   if (state === 'signed-out') {
     return (
-      <div className="auth-result">
-        <h2>Sign in to view this room</h2>
-        <p>Room details are private. After signing in, open the invitation again if you are not a member yet.</p>
-        <Link
-          className="button-primary auth-action-link"
-          href={`/login?next=${encodeURIComponent(`/rooms/${roomId}`)}`}
-        >
-          Sign in
-        </Link>
+      <div className="room-detail">
+        {header}
+        <div className="auth-result">
+          <h2>Sign in to view this room</h2>
+          <p>Room details are private. After signing in, open the invitation again if you are not a member yet.</p>
+          <Link
+            className="button-primary auth-action-link"
+            href={`/login?next=${encodeURIComponent(`/rooms/${roomId}`)}`}
+          >
+            Sign in
+          </Link>
+        </div>
       </div>
     );
   }
   if (state === 'unavailable' || !details) {
     return (
-      <div className="auth-result" role="status">
-        <h2>Room unavailable</h2>
-        <p>{error}</p>
-        <button className="button-secondary" type="button" onClick={() => void loadRoom()}>
-          Try again
-        </button>
-        <Link href="/rooms">Back to rooms</Link>
+      <div className="room-detail">
+        {header}
+        <div className="auth-result" role="status">
+          <h2>Room unavailable</h2>
+          <p>{error}</p>
+          <button className="button-secondary" type="button" onClick={() => void loadRoom()}>
+            Try again
+          </button>
+          <Link href="/rooms">Back to rooms</Link>
+        </div>
       </div>
     );
   }
@@ -113,58 +133,19 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
 
   return (
     <div className="room-detail">
-      <div className="room-detail-heading">
-        <Link className="room-back" href="/rooms" aria-label="All rooms" title="All rooms">
-          <HugeiconsIcon icon={ArrowLeft01Icon} size={21} aria-hidden />
-        </Link>
-        <div>
-          <h2>{details.room.name}</h2>
-          <p>
-            {details.room.memberCount} / {details.room.maxMembers}{' '}
-            {details.room.memberCount === 1 ? 'member' : 'members'} · {details.room.role}
-          </p>
-        </div>
-        <a className="room-jump" href="#room-conversation">
-          <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
-          Chat
-        </a>
-      </div>
-
-      <div className="room-workspace">
-        <div className="room-screen">
-          <RoomCommunicationPanel key={`communication:${details.room.id}`} roomId={details.room.id} />
-          <PlaybackPanel roomId={details.room.id} role={details.room.role} />
-          <SharedBrowserPanel
-            roomId={details.room.id}
-            ownerId={details.room.ownerId}
-            isOwner={isOwner}
-            members={details.members}
-          />
-        </div>
-        <aside id="room-conversation" className="room-side" aria-label="Room tools" tabIndex={-1}>
-          <button
-            className="room-more"
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => toolsDialog.current?.showModal()}
-          >
-            <HugeiconsIcon icon={MoreHorizontalIcon} size={22} aria-hidden />
-            <span className="visually-hidden">Room options</span>
-          </button>
-          <SectionSwitcher
-            label="Room tools"
-            sections={[
-              {
-                label: 'Chat',
-                icon: Message01Icon,
-                content: (
-                  <ChatPanel key={`chat:${details.room.id}`} roomId={details.room.id} role={details.room.role} />
-                ),
-              },
-            ]}
-          />
-        </aside>
-      </div>
+      <RoomHeader room={details.room} />
+      <RoomWorkspace
+        roomId={details.room.id}
+        role={details.room.role}
+        ownerId={details.room.ownerId}
+        isOwner={isOwner}
+        members={details.members}
+        memberPresence={memberPresence}
+        memberStatusText={memberStatusText}
+        hiddenPresenceMembers={hiddenPresenceMembers}
+        presenceState={presenceState}
+        onOpenTools={() => toolsDialog.current?.showModal()}
+      />
       <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title">
         <header>
           <h2 id="room-tools-title">Room options</h2>
