@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { MediaShelf, type SourceTab } from './media-shelf';
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
@@ -35,7 +35,7 @@ export function PlaybackPanel({
   fullscreenToggleRef?: RefObject<(() => void) | null>;
   onFullscreenModeChange?(active: boolean): void;
 }) {
-  const [requestedYouTube, setRequestedYouTube] = useState<string | null>(null);
+  const autoLoadedYouTubeKeyRef = useRef<string | null>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
   const room = useRoomPlaybackController({ roomId, role });
   const localFile = useLocalFilePlayback(room.playback, roomId);
@@ -68,20 +68,22 @@ export function PlaybackPanel({
     },
   });
   const loadYouTube = youtubePlayback.load;
+  const youtubeAutoLoadKey = youtubeVideoId && currentSourceKey
+    ? `${currentSourceKey}:${room.playback?.currentQueueItemId ?? ''}`
+    : null;
   useEffect(() => {
-    if (!requestedYouTube) return;
-    if (requestedYouTube !== youtubeVideoId) {
-      setRequestedYouTube(null);
+    if (!youtubeAutoLoadKey) {
+      autoLoadedYouTubeKeyRef.current = null;
       return;
     }
-    const { phase, loadedVideoId } = youtubePlayback;
-    if (phase === 'ready' && loadedVideoId === requestedYouTube) {
-      setRequestedYouTube(null);
-    } else if (phase === 'idle' || phase === 'blocked' || phase === 'error') {
-      setRequestedYouTube(null);
-      void loadYouTube();
-    }
-  }, [loadYouTube, requestedYouTube, youtubePlayback.loadedVideoId, youtubePlayback.phase, youtubeVideoId]);
+    if (
+      youtubePlayback.phase !== 'idle' ||
+      youtubePlayback.loadedVideoId === youtubeVideoId ||
+      autoLoadedYouTubeKeyRef.current === youtubeAutoLoadKey
+    ) return;
+    autoLoadedYouTubeKeyRef.current = youtubeAutoLoadKey;
+    void loadYouTube();
+  }, [loadYouTube, youtubeAutoLoadKey, youtubePlayback.loadedVideoId, youtubePlayback.phase, youtubeVideoId]);
 
   const sourceFingerprint =
     room.loadState === 'ready' && room.playback?.source.kind === 'local-file'
@@ -123,8 +125,7 @@ export function PlaybackPanel({
   async function playChosenMedia(loaded: PlaybackSnapshot) {
     if (loaded.source.kind !== 'url' || room.getPlaybackSnapshot()?.revision !== loaded.revision) return;
     const videoId = youtubeVideoIdFromUrl(loaded.source.url);
-    if (videoId) setRequestedYouTube(videoId);
-    else device.loadSourceOnThisDevice(loaded.source.url);
+    if (!videoId) device.loadSourceOnThisDevice(loaded.source.url);
     setActive(null);
     if (!loaded.isPlaying) await room.runCommand({ command: 'play' });
   }
@@ -295,9 +296,15 @@ export function PlaybackPanel({
         library={
           <SharedMediaQueuePicker
             roomId={roomId}
+            active={active === 'library'}
             isOwner={room.isOwner}
             busy={room.busy}
-            onAdded={(item) => {
+            onAdded={(item, action) => {
+              if (action === 'play') {
+                setActive(null);
+                void loadQueueMedia(item.id);
+                return;
+              }
               room.setSelectedItemId(item.id);
               setActive('queue');
               void room.refresh();
