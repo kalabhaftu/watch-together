@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildApiUrl, readSessionCookie } from './proxy-http';
+import { buildApiUrl, readSessionCookie, requestOriginMatches } from './proxy-http';
 
 const PROFILES = new Set(['240p', '480p', '720p', '1080p']);
 const SEGMENT_PATTERN = /^segment_\d{5}\.m4s$/;
@@ -26,10 +26,13 @@ export function readHlsStreamRoute(basePath: string, segments: readonly string[]
 }
 
 function errorResponse(status: number, message: string): Response {
-  return NextResponse.json({ message }, {
-    status,
-    headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff' },
-  });
+  return NextResponse.json(
+    { message },
+    {
+      status,
+      headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff' },
+    },
+  );
 }
 
 function safeStreamHeaders(upstream: Response, contentType: HlsStreamRoute['contentType']): Headers {
@@ -44,10 +47,7 @@ function safeStreamHeaders(upstream: Response, contentType: HlsStreamRoute['cont
   return headers;
 }
 
-export async function proxyPrivateHlsStream(
-  request: NextRequest,
-  route: HlsStreamRoute,
-): Promise<Response> {
+export async function proxyPrivateHlsStream(request: NextRequest, route: HlsStreamRoute): Promise<Response> {
   if (request.method !== 'GET') return errorResponse(405, 'HLS media is read-only.');
   if (request.nextUrl.searchParams.size > 0 || request.body !== null) {
     return errorResponse(400, 'HLS media requests do not accept query parameters or a body.');
@@ -60,12 +60,8 @@ export async function proxyPrivateHlsStream(
   if (cookie) headers.set('cookie', cookie);
   const origin = request.headers.get('origin');
   if (origin) {
-    try {
-      if (new URL(origin).origin !== request.nextUrl.origin) return errorResponse(403, 'This media request is not allowed.');
-      headers.set('origin', origin);
-    } catch {
-      return errorResponse(403, 'This media request is not allowed.');
-    }
+    if (!requestOriginMatches(request, origin)) return errorResponse(403, 'This media request is not allowed.');
+    headers.set('origin', origin);
   }
 
   let upstream: Response;
@@ -87,13 +83,14 @@ export async function proxyPrivateHlsStream(
 
   if (!upstream.ok) {
     await upstream.body?.cancel().catch(() => undefined);
-    const message = upstream.status === 401
-      ? 'Sign in to play this private video.'
-      : upstream.status === 403
-        ? 'You are not allowed to play this private video.'
-        : upstream.status === 404
-          ? 'This HLS rendition is not available.'
-          : 'Private media is temporarily unavailable.';
+    const message =
+      upstream.status === 401
+        ? 'Sign in to play this private video.'
+        : upstream.status === 403
+          ? 'You are not allowed to play this private video.'
+          : upstream.status === 404
+            ? 'This HLS rendition is not available.'
+            : 'Private media is temporarily unavailable.';
     return errorResponse(upstream.status >= 400 && upstream.status < 500 ? upstream.status : 503, message);
   }
   if (upstream.status !== 200 || !upstream.body) {

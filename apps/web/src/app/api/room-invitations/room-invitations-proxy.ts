@@ -36,21 +36,22 @@ function routeFor(method: string, segments: string[], request: NextRequest): Inv
 }
 
 function errorResponse(status = 503, retryAfter?: string | null) {
-  const message = status === 401
-    ? 'Sign in to use room invitations.'
-    : status === 413
-      ? 'The room invitation request is too large.'
-    : status === 403
-      ? 'You are not allowed to make that room invitation change.'
-      : status === 404
-        ? 'That room invitation is no longer available.'
-        : status === 409
-          ? 'That room invitation could not be completed.'
-          : status === 400 || status === 422
-            ? 'Check the room invitation and try again.'
-            : status === 429
-              ? 'Too many invitation changes. Try again shortly.'
-              : 'The room invitations service is temporarily unavailable.';
+  const message =
+    status === 401
+      ? 'Sign in to use room invitations.'
+      : status === 413
+        ? 'The room invitation request is too large.'
+        : status === 403
+          ? 'You are not allowed to make that room invitation change.'
+          : status === 404
+            ? 'That room invitation is no longer available.'
+            : status === 409
+              ? 'That room invitation could not be completed.'
+              : status === 400 || status === 422
+                ? 'Check the room invitation and try again.'
+                : status === 429
+                  ? 'Too many invitation changes. Try again shortly.'
+                  : 'The room invitations service is temporarily unavailable.';
   const headers = new Headers({ 'Cache-Control': 'no-store', Vary: 'Cookie' });
   if (status === 429 && retryAfter && /^\d{1,4}$/.test(retryAfter) && Number(retryAfter) <= 3_600) {
     headers.set('Retry-After', retryAfter);
@@ -62,20 +63,36 @@ function createBody(value: unknown): { roomId: string; recipientId: string } | n
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
   if (
-    Object.keys(body).length !== 2 || !Object.hasOwn(body, 'roomId') || !Object.hasOwn(body, 'recipientId') ||
-    typeof body.roomId !== 'string' || !UUID_PATTERN.test(body.roomId) ||
-    typeof body.recipientId !== 'string' || !UUID_PATTERN.test(body.recipientId)
-  ) return null;
+    Object.keys(body).length !== 2 ||
+    !Object.hasOwn(body, 'roomId') ||
+    !Object.hasOwn(body, 'recipientId') ||
+    typeof body.roomId !== 'string' ||
+    !UUID_PATTERN.test(body.roomId) ||
+    typeof body.recipientId !== 'string' ||
+    !UUID_PATTERN.test(body.recipientId)
+  )
+    return null;
   return { roomId: body.roomId.toLowerCase(), recipientId: body.recipientId.toLowerCase() };
 }
 
 function acceptBody(value: unknown): { password: string } | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
-  return Object.keys(body).length === 1 && Object.hasOwn(body, 'password') &&
-    typeof body.password === 'string' && isValidRoomPassword(body.password)
+  return Object.keys(body).length === 1 &&
+    Object.hasOwn(body, 'password') &&
+    typeof body.password === 'string' &&
+    isValidRoomPassword(body.password)
     ? { password: body.password }
     : null;
+}
+
+function requestDeclaresBody(request: NextRequest): boolean {
+  const contentLength = request.headers.get('content-length');
+  return (
+    request.headers.has('content-type') ||
+    request.headers.has('transfer-encoding') ||
+    (contentLength !== null && !/^0+$/.test(contentLength.trim()))
+  );
 }
 
 export async function proxyRoomInvitations(request: NextRequest, rawSegments: string[] | undefined) {
@@ -99,7 +116,7 @@ export async function proxyRoomInvitations(request: NextRequest, rawSegments: st
     const parsed = createBody(value);
     if (!parsed) return proxyJson({ message: 'Choose a valid room and friend to invite.' }, 400);
     body = JSON.stringify(parsed);
-  } else if (route.kind === 'accept' && request.body !== null) {
+  } else if (route.kind === 'accept' && requestDeclaresBody(request)) {
     let value: unknown;
     try {
       value = await readLimitedJson(request, 2_048);
@@ -112,10 +129,10 @@ export async function proxyRoomInvitations(request: NextRequest, rawSegments: st
     if (!parsed) return proxyJson({ message: 'Room passwords must be 8 to 128 characters.' }, 400);
     body = JSON.stringify(parsed);
   } else if (request.method === 'GET') {
-    if (request.body !== null || request.headers.has('content-type')) {
+    if (requestDeclaresBody(request)) {
       return proxyJson({ message: 'Room invitation reads do not accept a request body.' }, 415);
     }
-  } else if (request.body !== null || request.headers.has('content-type')) {
+  } else if (requestDeclaresBody(request)) {
     return proxyJson({ message: 'This room invitation action does not accept a request body.' }, 415);
   }
 
@@ -154,21 +171,24 @@ export async function proxyRoomInvitations(request: NextRequest, rawSegments: st
     return errorResponse(502);
   }
 
-  const normalized = route.kind === 'list'
-    ? (() => {
-        const invitations = readRoomInvitationList(payload);
-        return invitations ? { invitations } : null;
-      })()
-    : route.kind === 'create'
+  const normalized =
+    route.kind === 'list'
       ? (() => {
-          const invitation = readCreatedRoomInvitation(payload);
-          return invitation ? { invitation } : null;
+          const invitations = readRoomInvitationList(payload);
+          return invitations ? { invitations } : null;
         })()
-      : route.kind === 'accept'
+      : route.kind === 'create'
         ? (() => {
-            const room = readAcceptedRoomInvitation(payload);
-            return room ? { room } : null;
+            const invitation = readCreatedRoomInvitation(payload);
+            return invitation ? { invitation } : null;
           })()
-        : isRoomInvitationDeclined(payload) ? { updated: true } : null;
+        : route.kind === 'accept'
+          ? (() => {
+              const room = readAcceptedRoomInvitation(payload);
+              return room ? { room } : null;
+            })()
+          : isRoomInvitationDeclined(payload)
+            ? { updated: true }
+            : null;
   return normalized ? proxyJson(normalized, upstream.status) : errorResponse(502);
 }

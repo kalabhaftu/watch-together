@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requestOriginMatches } from '../../proxy-http';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -14,18 +15,20 @@ function json(body: unknown, status: number) {
 function readSessionCookie(request: NextRequest) {
   const cookie = request.headers.get('cookie');
   if (!cookie) return null;
-  const selected = cookie.split(';').map((part) => part.trim()).filter((part) => {
-    const separator = part.indexOf('=');
-    return separator > 0 && SESSION_COOKIE_NAMES.has(part.slice(0, separator));
-  });
+  const selected = cookie
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => {
+      const separator = part.indexOf('=');
+      return separator > 0 && SESSION_COOKIE_NAMES.has(part.slice(0, separator));
+    });
   return selected.length ? selected.join('; ') : null;
 }
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
   if (origin) {
-    try { if (new URL(origin).origin !== request.nextUrl.origin) return json({ message: 'The request origin is not allowed.' }, 403); }
-    catch { return json({ message: 'The request origin is not allowed.' }, 403); }
+    if (!requestOriginMatches(request, origin)) return json({ message: 'The request origin is not allowed.' }, 403);
   }
 
   const contentLength = request.headers.get('content-length');
@@ -52,25 +55,46 @@ export async function POST(request: NextRequest) {
         }
         chunks.push(chunk);
       }
-    } finally { reader.releaseLock(); }
+    } finally {
+      reader.releaseLock();
+    }
     const bytes = new Uint8Array(total);
     let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
     value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
-  } catch { return json({ message: 'Send valid presence information as JSON.' }, 400); }
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return json({ message: 'Send valid presence information as JSON.' }, 400);
+  } catch {
+    return json({ message: 'Send valid presence information as JSON.' }, 400);
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return json({ message: 'Send valid presence information as JSON.' }, 400);
   const body = value as Record<string, unknown>;
-  if (Object.keys(body).some((key) => key !== 'roomId') ||
-    (body.roomId !== undefined && body.roomId !== null && (typeof body.roomId !== 'string' || !ID_PATTERN.test(body.roomId)))) {
+  if (
+    Object.keys(body).some((key) => key !== 'roomId') ||
+    (body.roomId !== undefined &&
+      body.roomId !== null &&
+      (typeof body.roomId !== 'string' || !ID_PATTERN.test(body.roomId)))
+  ) {
     return json({ message: 'Choose a valid room.' }, 400);
   }
 
   let endpoint: URL;
   try {
     const base = new URL(process.env.API_URL || 'http://127.0.0.1:3001');
-    if ((base.protocol !== 'http:' && base.protocol !== 'https:') || base.username || base.password || base.search || base.hash) throw new Error('invalid API URL');
+    if (
+      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
+      base.username ||
+      base.password ||
+      base.search ||
+      base.hash
+    )
+      throw new Error('invalid API URL');
     endpoint = new URL('/presence/heartbeat', base);
-  } catch { return json({ message: 'The presence service is temporarily unavailable.' }, 503); }
+  } catch {
+    return json({ message: 'The presence service is temporarily unavailable.' }, 503);
+  }
 
   const headers = new Headers({ accept: 'application/json', 'content-type': 'application/json' });
   if (origin) headers.set('origin', origin);
@@ -80,24 +104,34 @@ export async function POST(request: NextRequest) {
   let upstream: Response;
   try {
     upstream = await fetch(endpoint, {
-      method: 'POST', headers,
+      method: 'POST',
+      headers,
       body: JSON.stringify({ roomId: body.roomId ?? null }),
-      cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(8_000),
+      cache: 'no-store',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8_000),
     });
-  } catch { return json({ message: 'The presence service is temporarily unavailable.' }, 503); }
+  } catch {
+    return json({ message: 'The presence service is temporarily unavailable.' }, 503);
+  }
 
-  if (upstream.status === 204) return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
-  const message = upstream.status === 401
-    ? 'Sign in to update presence.'
-    : upstream.status === 403
-      ? 'You are not a member of that room.'
-      : upstream.status === 404
-        ? 'The selected room is no longer available.'
-        : upstream.status === 429
-          ? 'Presence updates are arriving too quickly.'
-          : 'The presence service is temporarily unavailable.';
+  if (upstream.status === 204)
+    return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
+  const message =
+    upstream.status === 401
+      ? 'Sign in to update presence.'
+      : upstream.status === 403
+        ? 'You are not a member of that room.'
+        : upstream.status === 404
+          ? 'The selected room is no longer available.'
+          : upstream.status === 429
+            ? 'Presence updates are arriving too quickly.'
+            : 'The presence service is temporarily unavailable.';
   const headersOut = new Headers({ 'Cache-Control': 'no-store', Vary: 'Cookie' });
   const retryAfter = upstream.headers.get('retry-after');
   if (upstream.status === 429 && retryAfter && /^\d{1,4}$/.test(retryAfter)) headersOut.set('Retry-After', retryAfter);
-  return NextResponse.json({ message }, { status: upstream.status >= 400 && upstream.status < 500 ? upstream.status : 503, headers: headersOut });
+  return NextResponse.json(
+    { message },
+    { status: upstream.status >= 400 && upstream.status < 500 ? upstream.status : 503, headers: headersOut },
+  );
 }

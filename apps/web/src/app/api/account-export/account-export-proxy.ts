@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readAccountExport, ACCOUNT_EXPORT_MAX_BYTES } from '../../../../../../packages/contracts/account-export';
 import { readAuthSessionCookies } from '@/lib/auth/proxy-request';
+import { requestOriginMatches } from '../proxy-http';
 
 const PRIVATE_HEADERS = {
   'Cache-Control': 'private, no-store',
-  'Pragma': 'no-cache',
-  'Vary': 'Cookie',
+  Pragma: 'no-cache',
+  Vary: 'Cookie',
   'X-Content-Type-Options': 'nosniff',
 } satisfies Record<string, string>;
 
@@ -22,11 +23,7 @@ export async function proxyAccountExport(request: NextRequest): Promise<NextResp
   const origin = request.headers.get('origin');
   if (fetchSite === 'cross-site') return errorResponse('This request is not allowed.', 403);
   if (origin) {
-    try {
-      if (new URL(origin).origin !== request.nextUrl.origin) return errorResponse('This request is not allowed.', 403);
-    } catch {
-      return errorResponse('This request is not allowed.', 403);
-    }
+    if (!requestOriginMatches(request, origin)) return errorResponse('This request is not allowed.', 403);
   }
 
   const configuredApi = process.env.API_URL || 'http://127.0.0.1:3001';
@@ -62,10 +59,16 @@ export async function proxyAccountExport(request: NextRequest): Promise<NextResp
   if (!upstream.ok) {
     if (upstream.status === 401) return errorResponse('Sign in again to download your account data.', 401);
     if (upstream.status === 413) {
-      return errorResponse('The complete account export exceeds a record or size limit. No partial file was created.', 413);
+      return errorResponse(
+        'The complete account export exceeds a record or size limit. No partial file was created.',
+        413,
+      );
     }
     if (upstream.status === 403) return errorResponse('This request is not allowed.', 403);
-    return errorResponse('The account export could not be created. Try again later.', upstream.status >= 500 ? 503 : 502);
+    return errorResponse(
+      'The account export could not be created. Try again later.',
+      upstream.status >= 500 ? 503 : 502,
+    );
   }
 
   try {

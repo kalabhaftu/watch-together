@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie } from '../../proxy-http';
+import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie, requestOriginMatches, requestPublicOrigin } from '../../proxy-http';
 import { isRecord } from '../room-proxy-utils';
 import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
@@ -92,13 +92,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (!beforeOriginQuery.ok) return json({ message: beforeOriginQuery.message }, 400);
 
   const origin = request.headers.get('origin');
-  if (origin) {
-    try {
-      if (new URL(origin).origin !== request.nextUrl.origin) return genericError(403);
-    } catch {
-      return genericError(403);
-    }
-  }
+  if (origin && !requestOriginMatches(request, origin)) return genericError(403);
 
   const endpoint = buildApiUrl(route.path);
   if (!endpoint) return genericError(503);
@@ -250,10 +244,12 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(502);
   }
 
+  const requestOrigin = requestPublicOrigin(request);
+  if (!requestOrigin) return genericError(502);
   const normalizedPayload = readRoomJsonResponse(
     route,
     payload,
-    request.nextUrl.origin,
+    requestOrigin,
     ownershipTargetId,
     parsedQuery.value.responseMetadata.activityPagination,
     favoriteExpected,

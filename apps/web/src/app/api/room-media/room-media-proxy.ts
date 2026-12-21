@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readQueueItemResponse } from '../../../../../../packages/contracts/room-playback';
-import { buildApiUrl, isSameOriginWrite, proxyJson, readSessionCookie } from '../proxy-http';
+import { buildApiUrl, isSameOriginWrite, proxyJson, readSessionCookie, requestOriginMatches } from '../proxy-http';
 
 export const ROOM_MEDIA_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,20 +24,22 @@ function originMatchesRequest(request: NextRequest): boolean {
   if (fetchSite !== null && fetchSite !== 'same-origin') return false;
   const origin = request.headers.get('origin');
   if (!origin) return true;
-  try { return new URL(origin).origin === request.nextUrl.origin; }
-  catch { return false; }
+  return requestOriginMatches(request, origin);
 }
 
 export async function proxyQueueRoomMedia(request: NextRequest, params: RoomMediaParams): Promise<NextResponse> {
   if (!validParams(params)) return errorResponse(404, 'Room media route not found.');
-  if (request.nextUrl.searchParams.size > 0) return errorResponse(400, 'Room media routes do not accept query parameters.');
+  if (request.nextUrl.searchParams.size > 0)
+    return errorResponse(400, 'Room media routes do not accept query parameters.');
   if (!isSameOriginWrite(request)) return errorResponse(403, 'This request is not allowed.');
   if (!isNoBody(request)) return errorResponse(415, 'This room media action does not accept a request body.');
 
   const origin = request.headers.get('origin');
   if (!origin) return errorResponse(403, 'This request is not allowed.');
 
-  const endpoint = buildApiUrl(`/rooms/${params.roomId.toLowerCase()}/queue/media-assets/${params.assetId.toLowerCase()}`);
+  const endpoint = buildApiUrl(
+    `/rooms/${params.roomId.toLowerCase()}/queue/media-assets/${params.assetId.toLowerCase()}`,
+  );
   if (!endpoint) return errorResponse(503);
   const headers = new Headers({ accept: 'application/json', origin });
   const cookie = readSessionCookie(request);
@@ -58,14 +60,20 @@ export async function proxyQueueRoomMedia(request: NextRequest, params: RoomMedi
 
   if (!upstream.ok) {
     await upstream.body?.cancel().catch(() => undefined);
-    return errorResponse(upstream.status, upstream.status >= 500
-      ? 'Room media could not be added to the queue.'
-      : 'Room media could not be added. Check that the asset and room are still available.');
+    return errorResponse(
+      upstream.status,
+      upstream.status >= 500
+        ? 'Room media could not be added to the queue.'
+        : 'Room media could not be added. Check that the asset and room are still available.',
+    );
   }
 
   let payload: unknown;
-  try { payload = await upstream.json(); }
-  catch { return errorResponse(502, 'The room queue returned an unexpected response.'); }
+  try {
+    payload = await upstream.json();
+  } catch {
+    return errorResponse(502, 'The room queue returned an unexpected response.');
+  }
   const parsed = readQueueItemResponse(payload, params.roomId, process.env.NODE_ENV === 'development');
   return parsed
     ? proxyJson(parsed, upstream.status)
@@ -75,7 +83,7 @@ export async function proxyQueueRoomMedia(request: NextRequest, params: RoomMedi
 function parseStreamHeaders(upstream: Response): Headers {
   const headers = new Headers({
     'Cache-Control': 'private, no-store',
-    'Pragma': 'no-cache',
+    Pragma: 'no-cache',
     Vary: 'Cookie',
     'X-Content-Type-Options': 'nosniff',
   });
@@ -105,7 +113,8 @@ function parseStreamHeaders(upstream: Response): Headers {
 
 export async function proxyRoomMediaPlayback(request: NextRequest, params: RoomMediaParams): Promise<Response> {
   if (!validParams(params)) return errorResponse(404, 'Room media route not found.');
-  if (request.nextUrl.searchParams.size > 0) return errorResponse(400, 'Room media routes do not accept query parameters.');
+  if (request.nextUrl.searchParams.size > 0)
+    return errorResponse(400, 'Room media routes do not accept query parameters.');
   if (!originMatchesRequest(request)) return errorResponse(403, 'This request is not allowed.');
   if (request.body !== null) return errorResponse(415, 'Room media playback does not accept a request body.');
 
@@ -115,7 +124,7 @@ export async function proxyRoomMediaPlayback(request: NextRequest, params: RoomM
       status: 416,
       headers: {
         'Cache-Control': 'private, no-store',
-        'Pragma': 'no-cache',
+        Pragma: 'no-cache',
         Vary: 'Cookie',
         'X-Content-Type-Options': 'nosniff',
       },
