@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isGuestRoomId, readGuestRoom, readGuestRoomId } from '../../../../../../../packages/contracts/room-guest';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson } from '../../proxy-http';
 
+import { guestCookieHeader } from '../guest-cookie';
+
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const COOKIE_NAMES = ['__Host-watch_guest', 'watch_guest'];
 type Context = { params: Promise<{ action: string }> };
 
 export async function POST(request: NextRequest, { params }: Context) {
@@ -104,11 +105,4 @@ export async function GET(request: NextRequest, { params }: Context) {
   } catch {
     return proxyJson({ message: 'The room service is unavailable.' }, 503);
   }
-}
-
-function guestCookieHeader(request: NextRequest) {
-  return COOKIE_NAMES.map((name) => ({ name, token: request.cookies.get(name)?.value }))
-    .filter(({ token }) => token && TOKEN.test(token))
-    .map(({ name, token }) => name + '=' + token)
-    .join('; ');
 }

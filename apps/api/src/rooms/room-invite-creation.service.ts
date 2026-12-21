@@ -1,8 +1,9 @@
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { and, eq, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, isNull, lt, lte, not, or, sql } from 'drizzle-orm';
 import { createOpaqueToken, hashOpaqueToken } from '../auth/crypto.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomInvites, rooms, users } from '../database/schema.js';
+import { hasActiveInviteGuests } from './room-invite-guest-query.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 
 const MAX_ACTIVE_INVITES_PER_ROOM = 50;
@@ -90,7 +91,7 @@ export class RoomInviteCreationService {
             or(
               lte(roomInvites.expiresAt, now),
               isNotNull(roomInvites.revokedAt),
-              gte(roomInvites.uses, roomInvites.maxUses),
+              and(gte(roomInvites.uses, roomInvites.maxUses), not(hasActiveInviteGuests(now))),
             ),
           ),
         );
@@ -103,7 +104,7 @@ export class RoomInviteCreationService {
             eq(roomInvites.roomId, roomId),
             isNull(roomInvites.revokedAt),
             sql`${roomInvites.expiresAt} > ${now}`,
-            sql`${roomInvites.uses} < ${roomInvites.maxUses}`,
+            or(lt(roomInvites.uses, roomInvites.maxUses), hasActiveInviteGuests(now)),
           ),
         );
       if ((activeInvites?.value ?? 0) >= MAX_ACTIVE_INVITES_PER_ROOM) {

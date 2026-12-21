@@ -1,5 +1,7 @@
 # Feature matrix
 
+Web guest sessions support direct HTTPS media, supported public HLS and eligible YouTube embeds. Player eligibility is checked against the active room source and current guest grant. Exhausted links remain revocable while guests are connected. Local migration 0053 applied. Signed-out browser and provider behavior remain open.
+
 **Guest invites:** Web direct-video viewing is implemented in source with opt-in guest links and an expiring room-scoped API session. Guests cannot use account, chat, LiveKit, cloud browser, private media or embedded YouTube endpoints. Migration 0053 is required. Runtime verification remains open.
 
 **Web room controls:** Host Play on a link or queue row loads the chosen video without a second confirmation. Queue sharing from Watchlist and Library uses the existing owner-only endpoints. Call and virtual-browser availability are surfaced separately. Anonymous invitation access remains unimplemented.

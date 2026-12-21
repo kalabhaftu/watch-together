@@ -7,7 +7,8 @@ import { RoomPasswordService } from './room-password.service.js';
 import { RoomPasswordAttemptLimiter } from './room-password-attempt-limiter.js';
 import { playbackView } from './playback-query.js';
 import { isRoomMediaPlaybackUrl } from './room-media-url.js';
-import { youtubeVideoIdFromUrl } from '../../../../packages/contracts/youtube-playback.js';
+import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../../packages/contracts/youtube-playback.js';
+import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
 import { countOccupiedRoomSeats } from './room-seat-count.js';
 
 export const ROOM_GUEST_MAX_AGE_SECONDS = 4 * 60 * 60;
@@ -18,6 +19,7 @@ export class RoomGuestAccessService {
     private readonly database: DatabaseService,
     private readonly passwords: RoomPasswordService,
     private readonly attempts: RoomPasswordAttemptLimiter,
+    private readonly eligibility: YouTubePlaybackEligibilityService,
   ) {}
 
   async redeem(inviteToken: string, attemptKey: string, password?: string, previousSession?: string | null) {
@@ -77,12 +79,12 @@ export class RoomGuestAccessService {
     });
   }
 
-  async getRoom(roomId: string, session: string | null) {
+  private async readView(roomId: string, session: string | null) {
     if (!session || !/^[A-Za-z0-9_-]{43}$/.test(session)) {
       throw new UnauthorizedException('A guest invitation is required.');
     }
     const now = new Date();
-    const [view] = await this.database.db.select({ room: { id: rooms.id, name: rooms.name }, playback: roomPlayback }).from(roomGuestSessions)
+    const [view] = await this.database.db.select({ room: { id: rooms.id, name: rooms.name }, playback: roomPlayback, inviteId: roomInvites.id }).from(roomGuestSessions)
       .innerJoin(roomInvites, eq(roomInvites.id, roomGuestSessions.inviteId))
       .innerJoin(rooms, eq(rooms.id, roomInvites.roomId))
       .leftJoin(roomPlayback, eq(roomPlayback.roomId, rooms.id))
@@ -95,15 +97,36 @@ export class RoomGuestAccessService {
         gt(roomGuestSessions.expiresAt, now),
       )).limit(1);
     if (!view) throw new UnauthorizedException('Guest access expired or was revoked.');
+    return view;
+  }
+
+  async checkYouTube(roomId: string, session: string | null, videoId: string) {
+    const view = await this.readView(roomId, session);
+    if (view.playback?.sourceKind !== 'url' || youtubeVideoIdFromUrl(view.playback.sourceUrl) !== videoId) {
+      throw new NotFoundException('YouTube video not found.');
+    }
+    const result = await this.eligibility.check(videoId, 'guest-invite:' + view.inviteId);
+    const current = await this.readView(roomId, session);
+    if (current.playback?.sourceKind !== 'url' || youtubeVideoIdFromUrl(current.playback.sourceUrl) !== videoId) {
+      throw new NotFoundException('YouTube video not found.');
+    }
+    return result;
+  }
+
+  async getRoom(roomId: string, session: string | null) {
+    const view = await this.readView(roomId, session);
     const { room } = view;
     const snapshot = view.playback ? playbackView(view.playback) : null;
     const source = snapshot?.source;
     const youtubeId = source?.kind === 'url' ? youtubeVideoIdFromUrl(source.url) : null;
     const canPlay = source?.kind === 'url' && source.url.startsWith('https://') &&
-      !isRoomMediaPlaybackUrl(source.url) && !youtubeId;
+      !isRoomMediaPlaybackUrl(source.url);
+    const canonicalYouTubeUrl = youtubeWatchUrlFromVideoId(youtubeId);
     return {
       room,
-      playback: canPlay ? snapshot : null,
+      playback: canPlay && snapshot
+        ? canonicalYouTubeUrl ? { ...snapshot, source: { kind: 'url' as const, url: canonicalYouTubeUrl } } : snapshot
+        : null,
       sourceUnavailable: Boolean(snapshot && !canPlay),
       youTubeVideoId: youtubeId,
       serverTime: new Date(),

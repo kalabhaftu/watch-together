@@ -20,6 +20,7 @@ type UseYouTubePlaybackOptions = {
   isOwner: boolean;
   onOwnerCommand(command: YouTubePlaybackCommand): void;
   onOwnerEnded(): void;
+  checkEligibility?(): Promise<unknown>;
 };
 
 export function useYouTubePlayback({
@@ -31,6 +32,7 @@ export function useYouTubePlayback({
   isOwner,
   onOwnerCommand,
   onOwnerEnded,
+  checkEligibility,
 }: UseYouTubePlaybackOptions) {
   return useSynchronizedYouTubePlayback({
     videoId,
@@ -40,10 +42,10 @@ export function useYouTubePlayback({
       const snapshot = getPlaybackSnapshot();
       return snapshot ? expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), Date.now()) : null;
     },
-    checkEligibility: () => roomRequest(
+    checkEligibility: checkEligibility ?? (() => roomRequest(
       `/api/rooms/${encodeURIComponent(roomId)}/playback/youtube/${encodeURIComponent(videoId ?? '')}/eligibility`,
       'GET',
-    ),
+    )),
     isOwner,
     onOwnerCommand,
     onOwnerEnded,

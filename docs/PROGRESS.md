@@ -1,5 +1,7 @@
 # Progress
 
+**Guest YouTube and link revocation:** The guest view uses the official synchronized YouTube player after the server checks the room’s current video and the guest grant. Exhausted links stay revocable while a guest session remains active. API and desktop typechecks, Rust formatting, and Web production build passed. Migration 0053 was applied to the local preview database. The running API needs to pick up the new eligibility route. Live player behavior remains unverified.
+
 **Guest invitation access (2026-12-20):** Hosts can allow guests on new links. The web guest room follows the host’s direct HTTPS video or supported HLS playback. Redemption uses an independent HttpOnly room cookie, current invite checks and room capacity. Migration 0053 is generated. See [guest invite scope](development/GUEST_INVITES.md) for runtime verification and source limits.
 
 **Web workflow follow-through (2026-12-20):** Direct Play, queue row Play, visible call controls, a Virtual browser availability entry, standalone login and registration, and room queue shortcuts from Watchlist and Library are in source. Duplicate usernames now return a usable field error. Explicit local email-link mode takes precedence for a loopback development origin. API compile and Web production build passed. The running preview serves the standalone auth page. Signed-in playback, capture, sign-up and delivery require interactive verification. Anonymous invite redemption remains open.

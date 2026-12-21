@@ -28,7 +28,7 @@ function readInvite(value: unknown): ActiveDesktopRoomInvite | null {
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.expiresAt) ||
     typeof value.maxUses !== 'number' || !Number.isSafeInteger(value.maxUses) || value.maxUses < 1 || value.maxUses > 50 ||
-    typeof value.uses !== 'number' || !Number.isSafeInteger(value.uses) || value.uses < 0 || value.uses >= value.maxUses
+    typeof value.uses !== 'number' || !Number.isSafeInteger(value.uses) || value.uses < 0 || value.uses > value.maxUses
   ) return null;
   return {
     id: value.id.toLowerCase(),

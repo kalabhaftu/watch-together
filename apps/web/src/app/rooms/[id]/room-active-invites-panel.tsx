@@ -39,7 +39,7 @@ export function RoomActiveInvitesPanel({
       <div className="room-active-invites-heading">
         <div>
           <h3 id="room-active-invites-title">Active invitation links</h3>
-          <p>Revoke a link at any time. Revoked links cannot add new members.</p>
+          <p>Revoke a link at any time. Revoking a link also ends guest access.</p>
         </div>
         <button className="text-button" type="button" onClick={onRefresh} disabled={loading || revokingId !== null}>
           {loading ? 'Refreshing…' : 'Refresh'}

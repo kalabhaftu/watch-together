@@ -82,7 +82,7 @@ fn validate_active_invites(value: &Value) -> Result<(), ApiError> {
             || !valid_utc_timestamp(created_at)
             || !valid_utc_timestamp(expires_at)
             || !(1..=50).contains(&max_uses)
-            || uses >= max_uses
+            || uses > max_uses
         {
             return Err(ApiError::response());
         }

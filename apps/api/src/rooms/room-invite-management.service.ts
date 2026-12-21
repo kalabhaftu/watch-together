@@ -1,7 +1,8 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import { roomInvites, roomMembers, rooms } from '../database/schema.js';
+import { hasActiveInviteGuests } from './room-invite-guest-query.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 
 type RoomInviteView = {
@@ -44,6 +45,7 @@ export class RoomInviteManagementService {
   async list(roomId: string, userId: string): Promise<RoomInviteView[]> {
     return this.database.db.transaction(async (tx) => {
       await lockAndAuthorizeOwner(tx, roomId, userId, 'share');
+      const now = new Date();
       return tx
         .select({
           id: roomInvites.id,
@@ -56,8 +58,8 @@ export class RoomInviteManagementService {
         .where(and(
           eq(roomInvites.roomId, roomId),
           isNull(roomInvites.revokedAt),
-          gt(roomInvites.expiresAt, new Date()),
-          lt(roomInvites.uses, roomInvites.maxUses),
+          gt(roomInvites.expiresAt, now),
+          or(lt(roomInvites.uses, roomInvites.maxUses), hasActiveInviteGuests(now)),
         ))
         .orderBy(desc(roomInvites.createdAt), desc(roomInvites.id));
     });
@@ -75,7 +77,7 @@ export class RoomInviteManagementService {
           eq(roomInvites.roomId, roomId),
           isNull(roomInvites.revokedAt),
           gt(roomInvites.expiresAt, now),
-          lt(roomInvites.uses, roomInvites.maxUses),
+          or(lt(roomInvites.uses, roomInvites.maxUses), hasActiveInviteGuests(now)),
         ))
         .returning({ id: roomInvites.id });
       if (!revoked) throw new NotFoundException('Invite not found or no longer active.');

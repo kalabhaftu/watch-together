@@ -26,7 +26,7 @@ export function readActiveRoomInvites(value: unknown): ActiveRoomInvite[] | null
       typeof entry.id !== 'string' || !UUID_PATTERN.test(entry.id) ||
       !isTimestamp(entry.createdAt) || !isTimestamp(entry.expiresAt) ||
       typeof entry.maxUses !== 'number' || !Number.isSafeInteger(entry.maxUses) || entry.maxUses < 1 || entry.maxUses > 50 ||
-      typeof entry.uses !== 'number' || !Number.isSafeInteger(entry.uses) || entry.uses < 0 || entry.uses >= entry.maxUses
+      typeof entry.uses !== 'number' || !Number.isSafeInteger(entry.uses) || entry.uses < 0 || entry.uses > entry.maxUses
     ) return null;
     return {
       id: entry.id.toLowerCase(),

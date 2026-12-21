@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { readGuestRoom } from '../../../../../../packages/contracts/room-guest';
 import { roomRequest, RoomRequestError } from '../../room-request';
+import { GuestRoomYouTube } from './guest-room-youtube';
 import { GuestRoomVideo } from './guest-room-video';
 import styles from './guest-room.module.css';
 
@@ -74,6 +75,8 @@ export function GuestRoom({ roomId }: { roomId: string }) {
               Try again
             </button>
           </div>
+        ) : playback && state?.youTubeVideoId ? (
+          <GuestRoomYouTube key={state.youTubeVideoId} roomId={roomId} videoId={state.youTubeVideoId} snapshot={playback} offset={clockOffset.current} />
         ) : url && playback && sourceApproved === url ? (
           <GuestRoomVideo key={url} snapshot={playback} url={url} offset={clockOffset.current} />
         ) : (
@@ -86,19 +89,6 @@ export function GuestRoom({ roomId }: { roomId: string }) {
                 <button className="button-primary" type="button" onClick={() => approveSource(url)}>
                   <HugeiconsIcon icon={PlayIcon} size={18} aria-hidden /> Watch video
                 </button>
-              </>
-            ) : state.youTubeVideoId ? (
-              <>
-                <h2>YouTube video</h2>
-                <p>Sign in to watch YouTube in sync with the room.</p>
-                <a
-                  className="button-secondary"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  href={'https://www.youtube.com/watch?v=' + state.youTubeVideoId}
-                >
-                  Open on YouTube
-                </a>
               </>
             ) : (
               <p>

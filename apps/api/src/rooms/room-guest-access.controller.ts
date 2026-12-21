@@ -1,5 +1,6 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Ip, Param, Post, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Ip, NotFoundException, Param, Post, Req, Res } from '@nestjs/common';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
+import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js';
 import { optionalRoomPassword } from './room-password-validation.js';
@@ -28,6 +29,20 @@ export class RoomGuestAccessController {
     response.header('set-cookie', cookie.join('; '));
     response.header('cache-control', 'no-store');
     return { roomId: access.roomId };
+  }
+
+  @Get(':id/youtube/:videoId')
+  async checkYouTube(
+    @Param('id') id: string,
+    @Param('videoId') videoId: string,
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: GuestResponse,
+  ) {
+    response.header('cache-control', 'no-store');
+    assertAllowedBrowserOrigin(request);
+    if (!isYouTubeVideoId(videoId)) throw new NotFoundException('YouTube video not found.');
+    const session = sessionFromCookieHeader(request.headers.cookie, sessionCookieName());
+    return this.guests.checkYouTube(roomId(id), session, videoId);
   }
 
   @Get(':id')
