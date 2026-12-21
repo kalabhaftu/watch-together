@@ -106,10 +106,9 @@ export function MediaLibraryPanel() {
         onChange={onFileSelected}
       />
 
-      <div className={styles.privacyNotice}>
-        <strong>Private until shared.</strong> Choosing a file starts the upload. You can play MP4 and WebM videos or
-        share them in rooms you own. Other formats are download-only.
-      </div>
+      <p className={styles.uploadHint}>
+        Private until shared · MP4 and WebM play here; other accepted files are download-only.
+      </p>
 
       <div className={styles.quota}>
         <div className={styles.quotaLabel}>

@@ -156,11 +156,6 @@ export function WatchHistoryPanel() {
         ) : null}
       </div>
 
-      <aside className="watch-history-privacy">
-        Links and progress are saved when you load a video here. External videos load directly from the source. Library
-        videos reopen in Watch.
-      </aside>
-
       {state === 'loading' ? (
         <p className="watch-history-empty" role="status">
           Loading your watch history…

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { PlayListIcon } from '@hugeicons/core-free-icons';
+import { MoreHorizontalIcon, PlayListIcon } from '@hugeicons/core-free-icons';
 import { RoomQueueDialog, type QueueTarget } from '../rooms/room-queue-dialog';
 import type { MediaAsset, MediaUploadSession } from './media-library-contract';
 import { browserPlaybackMediaType } from './media-library-contract';
@@ -152,60 +152,74 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
             </p>
           ) : (
             <ul className={styles.list}>
-              {filteredItems.map((item) => (
-                <li className={styles.listItem} key={item.id}>
-                  <MediaAssetThumbnail assetId={item.id} fileName={item.fileName} available={item.thumbnailAvailable} />
-                  <div className={styles.itemCopy}>
-                    <strong title={item.fileName}>{item.fileName}</strong>
-                    <span>
-                      {formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}
-                    </span>
-                    {item.subtitleBytes > 0 ? (
-                      <span>{formatMediaBytes(item.subtitleBytes)} saved subtitle data</span>
-                    ) : null}
-                    <span className={styles.hash}>Verified SHA-256 · {item.sha256.slice(0, 12)}…</span>
-                    <MediaProcessingStatus assetId={item.id} onLibraryChanged={onLibraryChanged} />
-                  </div>
-                  {browserPlaybackMediaType(item.fileName) ? (
-                    <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
-                  ) : null}
-                  <div className={styles.itemActions}>
-                    {browserPlaybackMediaType(item.fileName) ? (
-                      <>
-                        <Link className={styles.secondaryButton} href={mediaLibraryPlaybackPath(item.id)}>
+              {filteredItems.map((item) => {
+                const playable = Boolean(browserPlaybackMediaType(item.fileName));
+                return (
+                  <li className={styles.listItem} key={item.id}>
+                    <MediaAssetThumbnail assetId={item.id} fileName={item.fileName} available={item.thumbnailAvailable} />
+                    <div className={styles.itemCopy}>
+                      <strong title={item.fileName}>{item.fileName}</strong>
+                      <span>
+                        {formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}
+                      </span>
+                      <details className={styles.fileDetails}>
+                        <summary>File details</summary>
+                        <span className={styles.hash}>SHA-256 · {item.sha256}</span>
+                      </details>
+                      <MediaProcessingStatus assetId={item.id} onLibraryChanged={onLibraryChanged} />
+                    </div>
+                    <div className={styles.itemActions}>
+                      {playable ? (
+                        <Link
+                          className={styles.primaryButton}
+                          href={mediaLibraryPlaybackPath(item.id)}
+                          aria-label={`Play ${item.fileName}`}
+                        >
                           Play
                         </Link>
-                        <button
-                          className={styles.secondaryButton}
-                          type="button"
-                          disabled={busyAction !== null}
-                          aria-haspopup="dialog"
-                          onClick={() => {
-                            setQueueTarget({ kind: 'upload', assetId: item.id, title: item.fileName });
-                          }}
-                        >
-                          <HugeiconsIcon icon={PlayListIcon} size={16} aria-hidden /> Add to room queue
-                        </button>
-                      </>
-                    ) : null}
-                    <a
-                      className={styles.secondaryButton}
-                      href={`/api/media-library/${encodeURIComponent(item.id)}/content`}
-                      download={item.fileName}
-                    >
-                      Download original
-                    </a>
-                    <button
-                      className={styles.textButton}
-                      type="button"
-                      onClick={() => onDelete(item)}
-                      disabled={busyAction !== null}
-                    >
-                      {busyAction === `delete:${item.id}` ? 'Deleting…' : 'Delete'}
-                    </button>
-                  </div>
-                </li>
-              ))}
+                      ) : null}
+                      <details className={styles.assetMore}>
+                        <summary aria-label={`More actions for ${item.fileName}`} title="More actions">
+                          <HugeiconsIcon icon={MoreHorizontalIcon} size={20} aria-hidden />
+                        </summary>
+                        <div className={styles.assetMoreMenu}>
+                          {playable ? (
+                            <>
+                              <button
+                                className={styles.menuAction}
+                                type="button"
+                                disabled={busyAction !== null}
+                                aria-haspopup="dialog"
+                                onClick={() => {
+                                  setQueueTarget({ kind: 'upload', assetId: item.id, title: item.fileName });
+                                }}
+                              >
+                                <HugeiconsIcon icon={PlayListIcon} size={17} aria-hidden /> Add to room queue
+                              </button>
+                              <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
+                            </>
+                          ) : null}
+                          <a
+                            className={styles.menuAction}
+                            href={`/api/media-library/${encodeURIComponent(item.id)}/content`}
+                            download={item.fileName}
+                          >
+                            Download original
+                          </a>
+                          <button
+                            className={`${styles.menuAction} ${styles.destructiveAction}`}
+                            type="button"
+                            onClick={() => onDelete(item)}
+                            disabled={busyAction !== null}
+                          >
+                            {busyAction === `delete:${item.id}` ? 'Deleting…' : 'Delete video'}
+                          </button>
+                        </div>
+                      </details>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>

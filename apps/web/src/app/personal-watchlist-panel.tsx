@@ -9,6 +9,7 @@ import {
   ArrowUpRight01Icon,
   Bookmark01Icon,
   PlayListIcon,
+  MoreHorizontalIcon,
 } from '@hugeicons/core-free-icons';
 
 import Link from 'next/link';
@@ -326,15 +327,22 @@ export function PersonalWatchlistPanel() {
                         {catalogLink ? 'Open catalog' : 'Open source'}{' '}
                         <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden />
                       </a>
-                      <button
-                        className="text-action"
-                        type="button"
-                        onClick={() => void remove(item)}
-                        disabled={refreshing || action !== null}
-                        aria-label={`Remove ${item.title} from your watchlist`}
-                      >
-                        {action === `remove:${item.id}` ? 'Removing…' : 'Remove'}
-                      </button>
+                      <details className="watchlist-item-more">
+                        <summary aria-label={`More actions for ${item.title}`} title="More actions">
+                          <HugeiconsIcon icon={MoreHorizontalIcon} size={19} aria-hidden />
+                        </summary>
+                        <div className="watchlist-item-menu">
+                          <button
+                            className="text-action"
+                            type="button"
+                            onClick={() => void remove(item)}
+                            disabled={refreshing || action !== null}
+                            aria-label={`Remove ${item.title} from your watchlist`}
+                          >
+                            {action === `remove:${item.id}` ? 'Removing…' : 'Remove from watchlist'}
+                          </button>
+                        </div>
+                      </details>
                     </div>
                   </li>
                 );

@@ -65,6 +65,35 @@
   width: auto;
   flex-wrap: wrap;
 }
+.saved-list .watchlist-item-more { position:relative; flex:0 0 auto; }
+.saved-list .watchlist-item-more > summary {
+  display:grid;
+  width:40px;
+  height:40px;
+  place-items:center;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+  color:var(--watch-color-text-secondary);
+  cursor:pointer;
+  list-style:none;
+}
+.saved-list .watchlist-item-more > summary::-webkit-details-marker { display:none; }
+.saved-list .watchlist-item-more > summary:hover,
+.saved-list .watchlist-item-more[open] > summary { color:var(--watch-color-text-primary); background:var(--watch-color-elevated); }
+.saved-list .watchlist-item-more > summary:focus-visible { outline:var(--watch-state-focus-width) solid var(--watch-color-focus); outline-offset:var(--watch-state-focus-offset); }
+.saved-list .watchlist-item-menu {
+  position:absolute;
+  z-index:8;
+  top:calc(100% + 4px);
+  right:0;
+  min-width:190px;
+  padding:5px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+  background:var(--watch-color-elevated);
+  box-shadow:var(--watch-shadow-elevated);
+}
+.saved-list .watchlist-item-menu .text-action { display:flex; width:100%; min-height:40px; align-items:center; padding:0 10px; text-align:left; }
 .saved-list .room-watchlist-actions :is(a, button) {
   font-size: 13px;
   min-height: 40px;
@@ -106,6 +135,7 @@
     gap: 16px;
   }
   .saved-list .room-watchlist-actions :is(a, button),
+  .saved-list .watchlist-item-more > summary,
   .saved-controls button {
     min-height: 44px;
   }
