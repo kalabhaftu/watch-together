@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { readInviteFromResponse, type RoomInvite } from '../../room-contracts';
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { readInviteToken } from '../../join/invite-link';
@@ -15,14 +15,16 @@ export function useRoomInviteLinks({
   const [invite, setInvite] = useState<RoomInvite | null>(null);
   const [expiryMinutes, setExpiryMinutes] = useState('1440');
   const [maxUses, setMaxUses] = useState('10');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const copyAttempt = useRef(0);
 
   async function createInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onBusyChange(true);
     onMessage('');
+    copyAttempt.current += 1;
     setInvite(null);
-    setCopied(false);
+    setCopied(null);
     try {
       const body: Record<string, string | number | boolean> = { expiresInMinutes: Number(expiryMinutes) };
       body.maxUses = Number(maxUses);
@@ -33,7 +35,9 @@ export function useRoomInviteLinks({
       if (!created || !token) {
         throw new RoomRequestError('The room service returned an unexpected invitation.', 502);
       }
-      setInvite({ ...created, inviteUrl: `/join#invite=${token}` });
+      const nextInvite = { ...created, inviteUrl: `/join#invite=${token}` };
+      setInvite(nextInvite);
+      void copyInvite(nextInvite);
     } catch (error) {
       onMessage(error instanceof RoomRequestError ? error.message : 'Could not create an invitation. Try again.');
     } finally {
@@ -41,22 +45,27 @@ export function useRoomInviteLinks({
     }
   }
 
-  async function copyInvite() {
-    if (!invite) return;
+  async function copyInvite(target = invite) {
+    if (!target) return;
+    const attempt = ++copyAttempt.current;
+    setCopied(null);
     try {
-      await navigator.clipboard.writeText(new URL(invite.inviteUrl, window.location.origin).toString());
+      await navigator.clipboard.writeText(new URL(target.inviteUrl, window.location.origin).toString());
+      if (copyAttempt.current !== attempt) return;
       setCopied(true);
       onMessage('Invitation link copied.');
     } catch {
+      if (copyAttempt.current !== attempt) return;
       setCopied(false);
-      onMessage('Copy is unavailable in this browser. Select and copy the invitation link below.');
+      onMessage('Copy failed. Select the invitation link and copy it manually.');
     }
   }
 
   function clearInviteIfRevoked(inviteId: string) {
     if (invite?.id !== inviteId) return;
+    copyAttempt.current += 1;
     setInvite(null);
-    setCopied(false);
+    setCopied(null);
   }
 
   return {

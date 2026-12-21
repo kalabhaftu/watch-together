@@ -10,7 +10,7 @@ type RoomInviteLinksPanelProps = {
   invite: RoomInvite | null;
   expiryMinutes: string;
   maxUses: string;
-  copied: boolean;
+  copied: boolean | null;
   onExpiryMinutesChange: (value: string) => void;
   onMaxUsesChange: (value: string) => void;
   onCreate: (event: FormEvent<HTMLFormElement>) => void;
@@ -136,11 +136,11 @@ export function RoomInviteLinksPanel({
             </div>
           </div>
           <label className="invite-guest-option">
-            <input name="allowGuests" type="checkbox" disabled={busy} />
+            <input name="allowGuests" type="checkbox" defaultChecked disabled={busy} />
             <span>Allow guests to watch without an account</span>
           </label>
           <button className="button-primary" type="submit" disabled={busy}>
-            {busy ? 'Creating link…' : 'Create invitation link'}
+            {busy ? 'Creating link…' : 'Create and copy link'}
           </button>
         </form>
       ) : locked ? (
@@ -163,7 +163,8 @@ export function RoomInviteLinksPanel({
             value={new URL(invite.inviteUrl, window.location.origin).toString()}
             onFocus={(event) => event.currentTarget.select()}
           />
-          <button className="button-secondary" type="button" onClick={onCopy}>
+          {copied === false ? <p>Copy failed. Select the link above and copy it manually.</p> : null}
+          <button className="button-secondary" type="button" onClick={onCopy} disabled={copied === null}>
             {copied ? 'Copied' : 'Copy link'}
           </button>
         </div>
