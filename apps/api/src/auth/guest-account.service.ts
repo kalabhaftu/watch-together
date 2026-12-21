@@ -53,8 +53,12 @@ export class GuestAccountService {
     const expiresAt = new Date(Date.now() + AUTH_SESSION_LIFETIME_MS);
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const userId = randomUUID();
-      const displayName = `${adjectives[randomInt(adjectives.length)]} ${nouns[randomInt(nouns.length)]}`;
-      const username = `guest_${randomBytes(8).toString('hex')}`;
+      // Keep the full random identifier in both names so username retries also protect generated display names.
+      const guestId = randomBytes(8);
+      const adjective = adjectives[randomInt(adjectives.length)];
+      const noun = nouns[randomInt(nouns.length)];
+      const displayName = `${adjective} ${noun} #${guestId.toString('base64url')}`;
+      const username = `guest_${guestId.toString('hex')}`;
       try {
         const user = await this.database.db.transaction(async (tx) => {
           await tx.insert(users).values({ id: userId, isGuest: true });
