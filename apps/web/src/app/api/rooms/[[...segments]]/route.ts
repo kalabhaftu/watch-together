@@ -5,7 +5,7 @@ import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
 import { isRoomBanMutationSuccess } from '../room-bans-proxy';
 import { matchRoomRoute } from '../room-route-shape';
-import { hasRoomJsonBody, parseRoomRequestBody } from '../room-request-body';
+import { hasRoomJsonBody, hasRoomLeaveBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
 import {
@@ -177,9 +177,11 @@ async function proxy(request: NextRequest, context: RouteContext) {
     headers.set('content-type', 'application/json');
   } else if (route.kind === 'leave' || route.kind === 'watchlist-remove' || route.kind === 'member-remove' || route.kind === 'invite-revoke' || route.kind === 'ban-create' || route.kind === 'ban-delete' || route.kind === 'chat-message-delete' || route.kind === 'message-pin' || route.kind === 'message-unpin') {
     const contentType = request.headers.get('content-type');
-    const hasBody = route.kind === 'member-remove'
-      ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
-      : contentType !== null || request.body !== null;
+    const hasBody = route.kind === 'leave'
+      ? await hasRoomLeaveBody(request)
+      : route.kind === 'member-remove'
+        ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
+        : contentType !== null || request.body !== null;
     if (hasBody) return json({ message: 'This room action does not accept a request body.' }, 415);
   } else if (request.method !== 'GET') {
     return json({ message: 'Send valid room information as JSON.' }, 415);
