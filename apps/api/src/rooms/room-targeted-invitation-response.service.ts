@@ -12,12 +12,14 @@ import { recordRoomActivity } from './room-activity-writer.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
+import { RoomEventHub } from './room-event-hub.js';
 
 @Injectable()
 export class RoomTargetedInvitationResponseService {
   constructor(
     private readonly database: DatabaseService,
     private readonly passwords: RoomPasswordService,
+    private readonly events: RoomEventHub,
   ) {}
 
   async accept(inviteeId: string, invitationId: string, password?: string): Promise<{ room: RoomSummary }> {
@@ -52,6 +54,7 @@ export class RoomTargetedInvitationResponseService {
       if (!blocked) passwordProof = await this.passwords.prepareJoin(inviteeId, candidate.roomId, password);
     }
 
+    let membershipAdded = false;
     const room = await this.database.db.transaction(async (tx) => {
       // Lock the room before the sorted account pair, then lock the invitation row.
       // BlocksService takes the account pair before revoking these rows, so keeping
@@ -168,6 +171,8 @@ export class RoomTargetedInvitationResponseService {
         .returning({ userId: roomMembers.userId });
       if (!membership) throw new ConflictException('You already joined this room.');
 
+      membershipAdded = true;
+
       await recordRoomActivity(tx, { roomId: invitation.roomId, type: 'member_joined', actorId: inviteeId });
       await tx.update(rooms).set({ updatedAt: now }).where(eq(rooms.id, invitation.roomId));
       await this.resolve(tx, invitation.id, inviteeId, 'accepted', now);
@@ -175,6 +180,7 @@ export class RoomTargetedInvitationResponseService {
     });
 
     if (!room) throw new NotFoundException('Room invitation not found or expired.');
+    if (membershipAdded) this.events.publishMembers(candidate.roomId);
 
     return { room };
   }

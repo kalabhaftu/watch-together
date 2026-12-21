@@ -171,6 +171,7 @@ export class RoomsService {
       await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));
       await recordRoomActivity(tx, { roomId, type: 'member_left', actorId: userId });
     });
+    this.events.publishMembers(roomId);
     this.events.revokeUser(roomId, userId);
   }
 }

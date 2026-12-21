@@ -15,6 +15,7 @@ import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
+import { RoomEventHub } from './room-event-hub.js';
 
 export const ROOM_GUEST_MAX_AGE_SECONDS = 4 * 60 * 60;
 
@@ -26,6 +27,7 @@ export class RoomGuestAccessService {
     private readonly attempts: RoomPasswordAttemptLimiter,
     private readonly eligibility: YouTubePlaybackEligibilityService,
     private readonly auth: AuthService,
+    private readonly events: RoomEventHub,
   ) {}
 
   async redeem(inviteToken: string, attemptKey: string, password?: string, previousSession?: string | null) {
@@ -130,7 +132,8 @@ export class RoomGuestAccessService {
     }
     const guestTokenHash = hashOpaqueToken(guestSession);
     const now = new Date();
-    return this.database.db.transaction(async (tx) => {
+    let membershipAdded = false;
+    const result = await this.database.db.transaction(async (tx) => {
         const [room] = await tx
           .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers })
           .from(rooms)
@@ -196,6 +199,7 @@ export class RoomGuestAccessService {
             .onConflictDoNothing()
             .returning({ userId: roomMembers.userId });
           if (membership) {
+            membershipAdded = true;
             await recordRoomActivity(tx, { roomId, type: 'member_joined', actorId: viewer.id });
             await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));
           }
@@ -207,6 +211,8 @@ export class RoomGuestAccessService {
         }
         return roomSummaryWith(tx, roomId, viewer.id);
     });
+    if (membershipAdded) this.events.publishMembers(roomId);
+    return result;
   }
 
   async getRoom(roomId: string, session: string | null) {

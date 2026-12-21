@@ -79,6 +79,7 @@ export class RoomMembersService {
       });
     });
 
+    this.events.publishMembers(roomId);
     this.events.revokeUser(roomId, memberId);
   }
 }

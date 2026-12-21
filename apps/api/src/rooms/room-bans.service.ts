@@ -117,7 +117,10 @@ export class RoomBansService {
       }
       return { changed: Boolean(created || membership), streamSessionId: playback?.streamSessionId ?? null };
     });
-    if (changed) this.events.revokeUser(roomId, targetId);
+    if (changed) {
+      this.events.publishMembers(roomId);
+      this.events.revokeUser(roomId, targetId);
+    }
 
     try {
       // Keep provider latency outside the room-locked transaction. A repeated ban also

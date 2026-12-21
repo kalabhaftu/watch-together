@@ -9,6 +9,7 @@ export type RoomStreamEvent =
   | { event: 'messages'; sequence: number; revision: number; data: { latestMessageSequence: number } }
   | { event: 'message-change'; sequence: number; revision: number; data: RoomMessageMutationEvent }
   | { event: 'message-reactions'; sequence: number; revision: number; data: { revision: number } }
+  | { event: 'members'; sequence: number; revision: number; data: { revision: number } }
   | {
     event: 'typing';
     sequence: number;
@@ -26,6 +27,7 @@ type RoomStream = {
   latestMessageSequence: number;
   latestMessageMutationRevision: number;
   latestMessageReactionRevision: number;
+  latestMembersRevision: number;
   latestTypingRevision: number;
 };
 
@@ -66,6 +68,7 @@ export class RoomEventHub {
         latestMessageSequence: 0,
         latestMessageMutationRevision: 0,
         latestMessageReactionRevision: 0,
+        latestMembersRevision: 0,
         latestTypingRevision: 0,
       };
       this.streams.set(roomId, stream);
@@ -170,6 +173,19 @@ export class RoomEventHub {
     const revision = ++stream.latestMessageReactionRevision;
     stream.events.next({
       event: 'message-reactions',
+      sequence: ++stream.sequence,
+      revision,
+      data: { revision },
+    });
+  }
+
+  /** Publishes a low-payload roster invalidation; authorized clients fetch current membership. */
+  publishMembers(roomId: string): void {
+    const stream = this.streams.get(roomId);
+    if (!stream) return;
+    const revision = ++stream.latestMembersRevision;
+    stream.events.next({
+      event: 'members',
       sequence: ++stream.sequence,
       revision,
       data: { revision },

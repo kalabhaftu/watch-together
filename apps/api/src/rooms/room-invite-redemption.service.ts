@@ -9,12 +9,14 @@ import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
+import { RoomEventHub } from './room-event-hub.js';
 
 @Injectable()
 export class RoomInviteRedemptionService {
   constructor(
     private readonly database: DatabaseService,
     private readonly passwords: RoomPasswordService,
+    private readonly events: RoomEventHub,
   ) {}
 
   async joinWithInvite(userId: string, token: string, password?: string): Promise<RoomSummary> {
@@ -53,7 +55,8 @@ export class RoomInviteRedemptionService {
       ? { hashSnapshot: null }
       : await this.passwords.prepareJoin(userId, candidate.roomId, password);
 
-    return this.database.db.transaction(async (tx) => {
+    let membershipAdded = false;
+    const result = await this.database.db.transaction(async (tx) => {
       // Room-first lock order matches invite creation/pruning and member leave.
       const [room] = await tx
         .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers, passwordHash: rooms.passwordHash })
@@ -146,6 +149,8 @@ export class RoomInviteRedemptionService {
         return roomSummaryWith(tx, invite.roomId, userId);
       }
 
+      membershipAdded = true;
+
       await recordRoomActivity(tx, { roomId: invite.roomId, type: 'member_joined', actorId: userId });
 
       const [usedInvite] = await tx
@@ -164,5 +169,7 @@ export class RoomInviteRedemptionService {
       await tx.update(rooms).set({ updatedAt: now }).where(eq(rooms.id, invite.roomId));
       return roomSummaryWith(tx, invite.roomId, userId);
     });
+    if (membershipAdded) this.events.publishMembers(candidate.roomId);
+    return result;
   }
 }

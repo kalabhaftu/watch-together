@@ -151,6 +151,7 @@ export class RoomOwnershipService {
       }
       return { room: summary, playbackSnapshot };
     });
+    this.events.publishMembers(roomId);
     if (result.playbackSnapshot) this.events.publishSnapshot(roomId, result.playbackSnapshot, new Date());
     return result.room;
   }

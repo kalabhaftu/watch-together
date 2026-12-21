@@ -204,7 +204,10 @@ export class AccountDeletionService {
 
     // The DB commit revokes API authorization. These external provider updates are
     // best effort; LiveKit access tokens expire within five minutes if unreachable.
-    for (const roomId of deletion.roomIds) this.roomEvents.revokeUser(roomId, userId);
+    for (const roomId of deletion.roomIds) {
+      this.roomEvents.publishMembers(roomId);
+      this.roomEvents.revokeUser(roomId, userId);
+    }
     const disconnectResults = await Promise.allSettled(
       deletion.roomIds.map((roomId) => this.liveKitParticipants.disconnectMember(roomId, userId)),
     );

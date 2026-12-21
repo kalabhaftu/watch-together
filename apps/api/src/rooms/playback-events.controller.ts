@@ -158,6 +158,8 @@ export class PlaybackEventsController {
         writeEvent(event.event, event.data, event.sequence);
       } else if (event.event === 'message-change') {
         writeStreamEvent(event);
+      } else if (event.event === 'members') {
+        writeStreamEvent(event);
       } else if (event.event === 'typing') {
         writeStreamEvent(event);
       }
