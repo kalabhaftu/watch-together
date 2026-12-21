@@ -4,7 +4,6 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft01Icon,
   Message01Icon,
-  Video01Icon,
   MoreHorizontalIcon,
   Cancel01Icon,
   UserGroupIcon,
@@ -133,6 +132,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
 
       <div className="room-workspace">
         <div className="room-screen">
+          <RoomCommunicationPanel key={`communication:${details.room.id}`} roomId={details.room.id} />
           <PlaybackPanel roomId={details.room.id} role={details.room.role} />
           <SharedBrowserPanel
             roomId={details.room.id}
@@ -160,11 +160,6 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                 content: (
                   <ChatPanel key={`chat:${details.room.id}`} roomId={details.room.id} role={details.room.role} />
                 ),
-              },
-              {
-                label: 'Call',
-                icon: Video01Icon,
-                content: <RoomCommunicationPanel key={`communication:${details.room.id}`} roomId={details.room.id} />,
               },
             ]}
           />

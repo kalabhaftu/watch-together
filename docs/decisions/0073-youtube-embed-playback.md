@@ -1,5 +1,7 @@
 # ADR 0073: Official YouTube embed playback
 
+The Web host’s explicit Play action now covers both queue selection and loading the selected YouTube player. Keep the provider disclosure beside the action. Guests who receive a new source still choose when to start it. Browser autoplay recovery, membership and eligibility checks stay in place.
+
 Date: 2026-12-17
 Status: accepted; Web/API/Tauri source implemented; provider and client runtime verification pending.
 

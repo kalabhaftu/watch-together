@@ -1,22 +1,14 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { AuthFrame } from '../auth-frame';
+
+import { AuthEntry } from '../login/auth-entry';
 import { RegisterForm } from './register-form';
 
 export const metadata: Metadata = { title: 'Create account — Watch' };
 
 export default function RegisterPage() {
   return (
-    <AuthFrame
-      compact
-      title="Create account"
-      footer={
-        <>
-          Already have an account? <Link href="/login">Sign in</Link>
-        </>
-      }
-    >
+    <AuthEntry mode="register">
       <RegisterForm />
-    </AuthFrame>
+    </AuthEntry>
   );
 }

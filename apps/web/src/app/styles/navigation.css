@@ -70,7 +70,7 @@
 @media (hover:hover) {
   :is(.watch-nav-link,.watch-nav-collapse,.watch-nav-close,.viewer-link,.top-action):hover { background:var(--watch-color-hover); color:white; }
 }
-@media (min-width:861px) {
+@media (width > 860px) {
   .watch-app-shell.is-collapsed { --rail:72px; }
   .watch-sidebar.is-collapsed .watch-nav-label, .watch-sidebar.is-collapsed .watch-sidebar-brand { display:none; }
   .watch-sidebar.is-collapsed :is(.watch-nav-link,.watch-sidebar-heading) { justify-content:center; }
@@ -120,6 +120,6 @@
 .nav-legal summary::-webkit-details-marker { display:none; }
 .nav-legal a { display:block; padding:10px 12px 10px 44px; color:var(--watch-color-text-secondary); }
 .nav-legal a:hover { color:white; }
-@media(min-width:861px) {
+@media(width > 860px) {
   .is-collapsed .nav-legal a { font-size:12px; padding-inline:0; text-align:center; }
 }

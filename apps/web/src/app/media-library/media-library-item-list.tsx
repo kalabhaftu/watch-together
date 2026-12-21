@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PlayListIcon } from '@hugeicons/core-free-icons';
+import { RoomQueueDialog, type QueueTarget } from '../rooms/room-queue-dialog';
 import type { MediaAsset, MediaUploadSession } from './media-library-contract';
 import { browserPlaybackMediaType } from './media-library-contract';
 import { formatMediaBytes, formatMediaDate } from './media-library-format';
@@ -108,6 +111,7 @@ type AssetListProps = {
 };
 
 export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }: AssetListProps) {
+  const [queueTarget, setQueueTarget] = useState<QueueTarget | null>(null);
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const filteredItems = query ? items.filter((item) => item.fileName.toLowerCase().includes(query)) : items;
@@ -167,9 +171,22 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                   ) : null}
                   <div className={styles.itemActions}>
                     {browserPlaybackMediaType(item.fileName) ? (
-                      <Link className={styles.secondaryButton} href={mediaLibraryPlaybackPath(item.id)}>
-                        Play in browser
-                      </Link>
+                      <>
+                        <Link className={styles.secondaryButton} href={mediaLibraryPlaybackPath(item.id)}>
+                          Play
+                        </Link>
+                        <button
+                          className={styles.secondaryButton}
+                          type="button"
+                          disabled={busyAction !== null}
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            setQueueTarget({ kind: 'upload', assetId: item.id, title: item.fileName });
+                          }}
+                        >
+                          <HugeiconsIcon icon={PlayListIcon} size={16} aria-hidden /> Add to room queue
+                        </button>
+                      </>
                     ) : null}
                     <a
                       className={styles.secondaryButton}
@@ -193,6 +210,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
           )}
         </>
       )}
+      {queueTarget && <RoomQueueDialog target={queueTarget} onClose={() => setQueueTarget(null)} />}
     </section>
   );
 }

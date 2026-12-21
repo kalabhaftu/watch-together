@@ -219,7 +219,7 @@ export function PlaybackPlayerView({
                 {playback?.source.kind === 'local-file'
                   ? 'Choose the same local video file on this device to watch the room source.'
                   : playback?.source.kind === 'url'
-                    ? 'The shared URL stays unloaded until you choose to play it on this device.'
+                    ? 'Join the room’s playback.'
                     : isOwner
                       ? 'Choose a link, a local video or an upload.'
                       : 'The room owner can load an item from the queue.'}
@@ -231,8 +231,8 @@ export function PlaybackPlayerView({
                 </button>
               ) : null}
               {playback?.source.kind === 'url' ? (
-                <button className="button-secondary" type="button" onClick={onLoadOnThisDevice}>
-                  Load media on this device
+                <button className="button-primary" type="button" onClick={onLoadOnThisDevice}>
+                  <HugeiconsIcon icon={PlayIcon} size={18} aria-hidden /> Watch video
                 </button>
               ) : null}
             </div>

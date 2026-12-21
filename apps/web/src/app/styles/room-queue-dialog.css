@@ -1,0 +1,46 @@
+.room-queue-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(460px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 5vw, 24px);
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-large);
+  background: var(--watch-color-surface);
+  color: var(--watch-color-text-primary);
+}
+.room-queue-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+body:has(.room-queue-dialog[open]) { overflow: hidden; }
+.room-queue-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+.room-queue-dialog h2 { font-size: 22px; font-weight: 600; }
+.room-queue-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--watch-radius-medium);
+}
+.room-queue-target { font-weight: 550; overflow-wrap: anywhere; margin-block-end: 16px; }
+.room-queue-dialog form, .room-queue-feedback { display: grid; gap: 10px; }
+.room-queue-feedback p > svg { display: inline; vertical-align: text-bottom; margin-inline-end: 4px; }
+.room-queue-dialog :is(form, .room-queue-feedback) > :is(a, button) { justify-self: start; }
+.room-queue-dialog select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-elevated);
+  padding-inline: 12px;
+  font-size: 16px;
+}
+.room-queue-note { color: var(--watch-color-text-secondary); font-size: 14px; }

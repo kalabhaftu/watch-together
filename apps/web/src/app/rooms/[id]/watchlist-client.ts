@@ -1,7 +1,5 @@
-import {
-  readQueueItemResponse,
-  type QueueItem,
-} from '../../playback-contracts';
+import { type QueueItem } from '../../playback-contracts';
+import { addLinkToRoomQueue } from '../room-queue-client';
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { isPlainMediaTitle, normalizeMediaUrl } from '../../media-source';
 
@@ -33,20 +31,28 @@ export function isSafeWatchlistUrl(value: unknown): value is string {
 }
 
 function readWatchlistItem(value: unknown, expectedRoomId: string): RoomWatchlistItem | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['id', 'roomId', 'sourceUrl', 'title', 'addedByUserId', 'addedAt'])) return null;
+  if (!isRecord(value) || !hasExactKeys(value, ['id', 'roomId', 'sourceUrl', 'title', 'addedByUserId', 'addedAt']))
+    return null;
   const { id, roomId, sourceUrl, title, addedByUserId, addedAt } = value;
   if (
-    typeof id !== 'string' || !UUID_PATTERN.test(id) ||
-    typeof roomId !== 'string' || !UUID_PATTERN.test(roomId) || roomId.toLowerCase() !== expectedRoomId.toLowerCase() ||
-    !isSafeWatchlistUrl(sourceUrl) || !isPlainMediaTitle(title) ||
-    typeof addedByUserId !== 'string' || !UUID_PATTERN.test(addedByUserId) ||
+    typeof id !== 'string' ||
+    !UUID_PATTERN.test(id) ||
+    typeof roomId !== 'string' ||
+    !UUID_PATTERN.test(roomId) ||
+    roomId.toLowerCase() !== expectedRoomId.toLowerCase() ||
+    !isSafeWatchlistUrl(sourceUrl) ||
+    !isPlainMediaTitle(title) ||
+    typeof addedByUserId !== 'string' ||
+    !UUID_PATTERN.test(addedByUserId) ||
     !isDateString(addedAt)
-  ) return null;
+  )
+    return null;
   return { id, roomId, sourceUrl, title, addedByUserId, addedAt };
 }
 
 export function readRoomWatchlist(value: unknown, roomId: string): RoomWatchlistItem[] | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['items']) || !Array.isArray(value.items) || value.items.length > 100) return null;
+  if (!isRecord(value) || !hasExactKeys(value, ['items']) || !Array.isArray(value.items) || value.items.length > 100)
+    return null;
   const items = value.items.map((item) => readWatchlistItem(item, roomId));
   return items.every((item): item is RoomWatchlistItem => item !== null) ? items : null;
 }
@@ -71,7 +77,11 @@ export async function loadRoomWatchlist(roomId: string): Promise<RoomWatchlistIt
   return items;
 }
 
-export async function addRoomWatchlistItem(roomId: string, sourceUrl: string, title?: string): Promise<RoomWatchlistItem> {
+export async function addRoomWatchlistItem(
+  roomId: string,
+  sourceUrl: string,
+  title?: string,
+): Promise<RoomWatchlistItem> {
   const result = await roomRequest(watchlistPath(roomId), 'POST', {
     sourceUrl,
     ...(title ? { title } : {}),
@@ -83,15 +93,10 @@ export async function addRoomWatchlistItem(roomId: string, sourceUrl: string, ti
 
 export async function removeRoomWatchlistItem(roomId: string, itemId: string): Promise<void> {
   const result = await roomRequest(`${watchlistPath(roomId)}/${encodeURIComponent(itemId)}`, 'DELETE');
-  if (!readRemovedWatchlistItem(result)) throw new RoomRequestError('The room watchlist returned an unexpected response.', 502);
+  if (!readRemovedWatchlistItem(result))
+    throw new RoomRequestError('The room watchlist returned an unexpected response.', 502);
 }
 
 export async function addWatchlistItemToQueue(roomId: string, item: RoomWatchlistItem): Promise<QueueItem> {
-  const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue`, 'POST', {
-    sourceUrl: item.sourceUrl,
-    title: item.title,
-  });
-  const added = readQueueItemResponse(result, roomId);
-  if (!added) throw new RoomRequestError('The playback queue returned an unexpected response.', 502);
-  return added.item;
+  return addLinkToRoomQueue(roomId, item.sourceUrl, item.title);
 }

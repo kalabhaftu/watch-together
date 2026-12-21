@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web room controls:** Host Play on a link or queue row loads the chosen video without a second confirmation. Queue sharing from Watchlist and Library uses the existing owner-only endpoints. Call and virtual-browser availability are surfaced separately. Anonymous invitation access remains unimplemented.
+
 **Queue row selection:** Web sends the selected queue item ID to the owner-only queue playback endpoint. The API verifies the playback revision, room scope and current private-media share. Clients that omit the ID keep the existing Next behavior. Source checks and Web build passed. Signed-in queue playback remains to be verified.
 
 **Web redesign:** Responsive navigation, room and player layouts, media queue, watchlists, chat and account presentation are implemented on existing web routes. The UI change does not establish external playback, media permission, install or screen-reader runtime support. See [design system](DESIGN_SYSTEM.md).

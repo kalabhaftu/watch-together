@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { MediaShelf, type SourceTab } from './media-shelf';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
 import { LocalFileSourcePicker } from './local-file-source-picker';
 import { useLocalFilePlayback } from './use-local-file-playback';
+import type { PlaybackSnapshot } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { useWatchHistoryRecording } from '../../watch-history/use-watch-history-recording';
 import { useYouTubeWatchHistoryRecording } from '../../watch-history/use-youtube-watch-history-recording';
@@ -22,6 +23,7 @@ import {
 import { useYouTubePlayback } from './use-youtube-playback';
 
 export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }) {
+  const [requestedYouTube, setRequestedYouTube] = useState<string | null>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
   const room = useRoomPlaybackController({ roomId, role });
   const localFile = useLocalFilePlayback(room.playback);
@@ -50,6 +52,22 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
       void loadQueueMedia();
     },
   });
+  const loadYouTube = youtubePlayback.load;
+  useEffect(() => {
+    if (!requestedYouTube) return;
+    if (requestedYouTube !== youtubeVideoId) {
+      setRequestedYouTube(null);
+      return;
+    }
+    const { phase, loadedVideoId } = youtubePlayback;
+    if (phase === 'ready' && loadedVideoId === requestedYouTube) {
+      setRequestedYouTube(null);
+    } else if (phase === 'idle' || phase === 'blocked' || phase === 'error') {
+      setRequestedYouTube(null);
+      void loadYouTube();
+    }
+  }, [loadYouTube, requestedYouTube, youtubePlayback.loadedVideoId, youtubePlayback.phase, youtubeVideoId]);
+
   const sourceFingerprint =
     room.loadState === 'ready' && room.playback?.source.kind === 'local-file'
       ? room.playback.source.fingerprint.digestHex
@@ -87,12 +105,25 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
     isPlaying: youtubePlayback.isPlaying,
   });
 
+  async function playChosenMedia(loaded: PlaybackSnapshot) {
+    if (loaded.source.kind !== 'url' || room.getPlaybackSnapshot()?.revision !== loaded.revision) return;
+    const videoId = youtubeVideoIdFromUrl(loaded.source.url);
+    if (videoId) setRequestedYouTube(videoId);
+    else device.loadSourceOnThisDevice(loaded.source.url);
+    setActive(null);
+    if (!loaded.isPlaying) await room.runCommand({ command: 'play' });
+  }
+
   async function loadQueueMedia(id?: string) {
     const loaded = await room.nextItem(id);
     if (!loaded) return;
+    if (id) await playChosenMedia(loaded);
+    else setActive(null);
+  }
 
-    if (id && loaded.source.kind === 'url') device.loadSourceOnThisDevice(loaded.source.url);
-    setActive(null);
+  async function playLink() {
+    const loaded = await room.loadLink();
+    if (loaded) await playChosenMedia(loaded);
   }
 
   async function seekTo(value: number) {
@@ -241,6 +272,7 @@ export function PlaybackPanel({ roomId, role }: { roomId: string; role: string }
             titleInput={room.titleInput}
             onSourceUrlChange={room.setSourceUrlInput}
             onTitleChange={room.setTitleInput}
+            onPlayLink={() => void playLink()}
             onAddQueueItem={async (event) => {
               if (await room.addQueueItem(event)) setActive('queue');
             }}

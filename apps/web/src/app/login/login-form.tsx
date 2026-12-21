@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ResendVerification } from '../verify/resend-verification';
-import { PasswordInput } from '../login/password-input';
+import { PasswordInput } from './password-input';
 import { AuthRequestError, authRequest } from '../auth-client';
 
 const returnPages = new Set([
@@ -43,9 +43,7 @@ function safeNextPath(): string {
 export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-
   const [message, setMessage] = useState('');
-
   const [showResend, setShowResend] = useState(false);
 
   async function login(event: FormEvent<HTMLFormElement>) {
@@ -74,10 +72,26 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
 
   return (
     <>
-      <form className="auth-form" onSubmit={login} aria-describedby={message ? 'login-message' : undefined}>
+      <form
+        className="auth-form"
+        onSubmit={login}
+        onInput={() => {
+          if (message) setMessage('');
+        }}
+        aria-describedby={message ? 'login-message' : undefined}
+      >
         <div className="form-field">
           <label htmlFor="email">Email address</label>
-          <input id="email" name="email" type="email" autoComplete="email" maxLength={320} required />
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            spellCheck={false}
+            autoCapitalize="none"
+            maxLength={320}
+            required
+          />
         </div>
         <div className="form-field">
           <div className="label-row">
@@ -109,9 +123,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
         className="auth-extra"
         aria-expanded={showResend}
         type="button"
-        onClick={() => {
-          setShowResend((value) => !value);
-        }}
+        onClick={() => setShowResend((value) => !value)}
       >
         <HugeiconsIcon icon={Mail01Icon} size={18} aria-hidden />{' '}
         {showResend ? 'Close verification form' : 'Resend verification email'}

@@ -67,7 +67,7 @@ export function WebAppShell({ children }: { children: ReactNode }) {
       }
     }
 
-    const desktopViewport = window.matchMedia('(min-width: 861px)');
+    const desktopViewport = window.matchMedia('(width > 860px)');
     function handleViewportChange(event: MediaQueryListEvent) {
       if (!event.matches) return;
       // The desktop sidebar remains visible, so leave focus where it is instead of
@@ -104,7 +104,7 @@ export function WebAppShell({ children }: { children: ReactNode }) {
           onCollapse={() => setCollapsed((value) => !value)}
           onCloseMobile={closeMobileNavigation}
         />
-        <div className="watch-app-main">
+        <div className="watch-app-main" inert={mobileOpen}>
           <header className="watch-topbar">
             <Link href="/" className="watch-mobile-brand">
               <img src="/mark.svg" width="30" height="30" alt="" />

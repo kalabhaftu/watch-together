@@ -8,9 +8,11 @@ import {
   Cancel01Icon,
   ArrowUpRight01Icon,
   Bookmark01Icon,
+  PlayListIcon,
 } from '@hugeicons/core-free-icons';
 
 import Link from 'next/link';
+import { RoomQueueDialog, type QueueTarget } from './rooms/room-queue-dialog';
 import { isPlainMediaTitle, normalizeMediaUrl } from './media-source';
 import { readTmdbCatalogLink } from '../../../../packages/contracts/discovery';
 import {
@@ -44,6 +46,7 @@ function readableError(error: unknown, fallback: string): string {
 }
 
 export function PersonalWatchlistPanel() {
+  const [queueTarget, setQueueTarget] = useState<QueueTarget | null>(null);
   const [editing, setEditing] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   function closeForm() {
@@ -297,6 +300,18 @@ export function PersonalWatchlistPanel() {
                       <span className="room-watchlist-meta">Added {addedAtLabel(item.addedAt)}</span>
                     </div>
                     <div className="room-watchlist-actions">
+                      {!catalogLink && (
+                        <button
+                          className="button-secondary"
+                          type="button"
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            setQueueTarget({ kind: 'link', sourceUrl: item.sourceUrl, title: item.title });
+                          }}
+                        >
+                          <HugeiconsIcon icon={PlayListIcon} size={16} aria-hidden /> Add to room queue
+                        </button>
+                      )}
                       <a
                         className="button-secondary"
                         href={item.sourceUrl}
@@ -330,6 +345,7 @@ export function PersonalWatchlistPanel() {
           )}
         </>
       ) : null}
+      {queueTarget && <RoomQueueDialog target={queueTarget} onClose={() => setQueueTarget(null)} />}
     </section>
   );
 }

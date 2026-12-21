@@ -28,6 +28,7 @@ type PlaybackQueuePanelProps = {
   titleInput: string;
   onSourceUrlChange(value: string): void;
   onTitleChange(value: string): void;
+  onPlayLink(): void;
   onAddQueueItem(event: FormEvent<HTMLFormElement>): void;
   onLoadItem(id: string): void;
   onNextItem(): void;
@@ -45,6 +46,7 @@ export function PlaybackQueuePanel({
   titleInput,
   onSourceUrlChange,
   onTitleChange,
+  onPlayLink,
   onAddQueueItem,
   onLoadItem,
   onNextItem,
@@ -53,7 +55,20 @@ export function PlaybackQueuePanel({
   return (
     <div className="queue-sheet">
       {isOwner && view === 'link' ? (
-        <form className="media-queue-add" onSubmit={onAddQueueItem}>
+        <form
+          className="media-queue-add"
+          onSubmit={(event) => {
+            if (
+              event.nativeEvent instanceof SubmitEvent &&
+              (event.nativeEvent.submitter as HTMLButtonElement | null)?.value === 'queue'
+            ) {
+              onAddQueueItem(event);
+              return;
+            }
+            event.preventDefault();
+            onPlayLink();
+          }}
+        >
           <label htmlFor={`source-${roomId}`}>Video link</label>
           <div className="queue-entry">
             <input
@@ -66,9 +81,8 @@ export function PlaybackQueuePanel({
               maxLength={2048}
               required
             />
-            <button className="button-primary" type="submit" disabled={busy}>
-              <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden />
-              Add to queue
+            <button className="button-primary" type="submit" value="play" disabled={busy}>
+              <HugeiconsIcon icon={PlayIcon} size={18} aria-hidden /> Play now
             </button>
           </div>
           <details>
@@ -84,6 +98,15 @@ export function PlaybackQueuePanel({
               maxLength={120}
             />
           </details>
+          <button className="button-secondary queue-add-later" type="submit" value="queue" disabled={busy}>
+            <HugeiconsIcon icon={PlusSignIcon} size={16} aria-hidden /> Add to queue
+          </button>
+          <p className="queue-source-note">
+            Playing a YouTube link opens YouTube’s player.{' '}
+            <a href="/privacy" target="_blank" rel="noopener noreferrer">
+              Privacy details
+            </a>
+          </p>
         </form>
       ) : null}
 
@@ -142,12 +165,12 @@ export function PlaybackQueuePanel({
                           <button
                             className="load-row"
                             type="button"
-                            title="Load in player"
-                            aria-label={`Load ${item.title} in player`}
+                            title="Play in room"
+                            aria-label={`Play ${item.title} in room`}
                             disabled={busy}
                             onClick={() => onLoadItem(item.id)}
                           >
-                            <HugeiconsIcon icon={PlayIcon} size={17} aria-hidden /> Load
+                            <HugeiconsIcon icon={PlayIcon} size={17} aria-hidden /> Play
                           </button>
                         )}
                         <button

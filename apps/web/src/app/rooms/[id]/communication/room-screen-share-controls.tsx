@@ -1,5 +1,7 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ScreenShareIcon, ScreenShareOffIcon } from '@hugeicons/core-free-icons';
 import { useEffect, useState } from 'react';
 import type { Room } from 'livekit-client';
 import type { DataSaverMode } from '../../../auth-client';
@@ -14,7 +16,7 @@ import {
 import { useRoomScreenShare } from './use-room-screen-share';
 import { useBrowserNetworkEstimate } from '../../../media-playback/use-browser-network-estimate';
 
-export function RoomScreenShareControls({
+export function useRoomScreenShareControls({
   room,
   accountQualityMode,
   accountQualityReady,
@@ -41,27 +43,63 @@ export function RoomScreenShareControls({
     if (!qualityModeOverridden) setQualityMode(accountDefaultMode);
   }, [accountDefaultMode, qualityModeOverridden]);
 
-  return (
-    <section className={styles.section} aria-label="Room screen sharing">
-      <div className={styles.heading}>
-        <div>
-          <h4 className={styles.title}>Screen sharing</h4>
-          <p className={styles.description}>
-            Choose a screen to preview it privately, then share it with everyone in the room.
-          </p>
-        </div>
-        {screenShare.phase === 'off' ? (
-          <button
-            className="button-secondary"
-            type="button"
-            onClick={() => void screenShare.startPreview(includeAudio, selectedProfile)}
-            disabled={!accountQualityReady}
-          >
-            {accountQualityReady ? 'Choose screen' : 'Loading quality default…'}
-          </button>
-        ) : null}
-      </div>
+  return {
+    screenShare,
+    accountQualityReady,
+    includeAudio,
+    setIncludeAudio,
+    selectedProfile,
+    displayProfile,
+    qualityModeOverridden,
+    setQualityModeOverridden,
+    setQualityMode,
+  };
+}
+type ScreenControls = ReturnType<typeof useRoomScreenShareControls>;
 
+export function ScreenButton({ controls, reconnecting }: { controls: ScreenControls; reconnecting: boolean }) {
+  const { screenShare, accountQualityReady, includeAudio, selectedProfile } = controls;
+  const sharing = screenShare.phase === 'sharing';
+  const previewing = screenShare.phase === 'previewing' || screenShare.phase === 'publishing';
+  const label = sharing
+    ? 'Stop sharing'
+    : previewing
+      ? 'Cancel preview'
+      : screenShare.phase === 'requesting'
+        ? 'Choosing…'
+        : 'Share screen';
+  return (
+    <button
+      type="button"
+      data-active={sharing}
+      title={screenShare.phase === 'off' ? 'Choose a screen to preview privately' : label}
+      disabled={
+        screenShare.phase === 'requesting' || (screenShare.phase === 'off' && (!accountQualityReady || reconnecting))
+      }
+      onClick={() => {
+        if (sharing) screenShare.stopSharing();
+        else if (previewing) screenShare.cancelPreview();
+        else void screenShare.startPreview(includeAudio, selectedProfile);
+      }}
+    >
+      <HugeiconsIcon icon={sharing ? ScreenShareOffIcon : ScreenShareIcon} size={20} aria-hidden />
+      {label}
+    </button>
+  );
+}
+export function ScreenSettings({ controls }: { controls: ScreenControls }) {
+  const {
+    screenShare,
+    accountQualityReady,
+    includeAudio,
+    setIncludeAudio,
+    displayProfile,
+    qualityModeOverridden,
+    setQualityModeOverridden,
+    setQualityMode,
+  } = controls;
+  return (
+    <div className={styles.section}>
       <RoomScreenShareQualityControls
         mode={displayProfile.mode}
         profile={displayProfile}
@@ -77,10 +115,6 @@ export function RoomScreenShareControls({
 
       {screenShare.phase === 'off' ? (
         <>
-          <div className={styles.status} role="status">
-            <span className={styles.statusTitle}>Not sharing</span>
-            <span>Screen capture starts only when you choose a screen.</span>
-          </div>
           <label className={styles.description}>
             <input
               type="checkbox"
@@ -89,16 +123,20 @@ export function RoomScreenShareControls({
             />{' '}
             Include available screen or tab audio
           </label>
-          <p className={styles.description}>
-            Audio choices depend on your browser and the screen or tab you select. The browser may offer tab audio or system audio where supported.
-          </p>
+          <p className={styles.description}>Choose a tab or screen with audio support.</p>
         </>
       ) : null}
-
+    </div>
+  );
+}
+export function ScreenFeeds({ controls, reconnecting }: { controls: ScreenControls; reconnecting: boolean }) {
+  const { screenShare } = controls;
+  return (
+    <>
       {screenShare.phase === 'requesting' ? (
         <div className={styles.status} role="status" aria-live="polite">
           <span className={styles.statusTitle}>Waiting for screen selection</span>
-          <span>The browser screen picker is open. Your screen has not been shared. Cancel in the picker to return.</span>
+          <span>Choose a screen to preview privately.</span>
         </div>
       ) : null}
 
@@ -111,12 +149,12 @@ export function RoomScreenShareControls({
             <span>
               {screenShare.phase === 'publishing'
                 ? 'Connecting to the room. Your screen may appear to members as soon as it connects.'
-                : 'Nobody else in the room can see this preview or hear captured audio until you choose Share screen.'}
+                : 'Only you can see or hear the preview until you share.'}
             </span>
             {screenShare.phase === 'previewing' ? (
               <span>
                 {screenShare.hasScreenAudio
-                  ? 'A screen audio track is ready and remains private until you share.'
+                  ? 'Screen audio included.'
                   : screenShare.audioRequested
                     ? 'The browser did not provide audio for this selection. Video can still be shared.'
                     : 'Screen audio is off for this preview.'}
@@ -140,7 +178,7 @@ export function RoomScreenShareControls({
               className="button-primary"
               type="button"
               onClick={() => void screenShare.publishPreview()}
-              disabled={screenShare.phase !== 'previewing' || !screenShare.previewTrack}
+              disabled={reconnecting || screenShare.phase !== 'previewing' || !screenShare.previewTrack}
               aria-busy={screenShare.phase === 'publishing'}
             >
               {screenShare.phase === 'publishing' ? 'Starting share…' : 'Share screen'}
@@ -159,14 +197,11 @@ export function RoomScreenShareControls({
             <span className={styles.statusTitle}>Sharing with room members</span>
             <span>
               {screenShare.hasScreenAudio
-                ? 'Your screen and captured audio are being shared with room members.'
+                ? 'Screen audio is on.'
                 : screenShare.audioRequested
                   ? 'Your screen is shared. The browser did not provide a shareable audio track.'
-                  : 'Your screen is visible to people in this room without screen audio.'}
+                  : 'Screen audio is off.'}
             </span>
-            <button className="button-secondary" type="button" onClick={screenShare.stopSharing}>
-              Stop sharing
-            </button>
           </div>
           {screenShare.previewTrack ? (
             <div className={styles.tiles} aria-label="Your shared screen">
@@ -179,18 +214,27 @@ export function RoomScreenShareControls({
         </>
       ) : null}
 
-      {screenShare.error ? <p className={styles.error} role="alert">{screenShare.error}</p> : null}
+      {screenShare.error ? (
+        <p className={styles.error} role="alert">
+          {screenShare.error}
+        </p>
+      ) : null}
 
       {screenShare.remoteScreenTracks.length > 0 ? (
         <div className={styles.tiles} aria-label="Room member screen shares">
           {screenShare.remoteScreenTracks.map((entry) => (
             <figure className={styles.tile} key={entry.key}>
-              <RoomVideoTrack track={entry.track} label={`Screen shared by ${entry.participantName}`} muted fit="contain" />
+              <RoomVideoTrack
+                track={entry.track}
+                label={`Screen shared by ${entry.participantName}`}
+                muted
+                fit="contain"
+              />
               <figcaption className={styles.caption}>{entry.participantName} is sharing a screen</figcaption>
             </figure>
           ))}
         </div>
       ) : null}
-    </section>
+    </>
   );
 }

@@ -44,6 +44,13 @@ export class EmailDeliveryService {
     const from = process.env.EMAIL_FROM?.trim();
     const webUrl = canonicalWebUrl(process.env.WEB_URL);
 
+    const localDevelopmentLink =
+      process.env.NODE_ENV === 'development' &&
+      process.env.AUTH_DEV_EMAIL_LINKS === 'true' &&
+      webUrl &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(webUrl.hostname);
+    if (localDevelopmentLink) return { kind: 'development-link', webUrl };
+
     if (apiKey && from && webUrl) {
       try {
         validateEmailOutboxKey();
@@ -54,9 +61,6 @@ export class EmailDeliveryService {
         throw error;
       }
       return { kind: 'resend', apiKey, from, webUrl };
-    }
-    if (process.env.NODE_ENV === 'development' && process.env.AUTH_DEV_EMAIL_LINKS === 'true' && webUrl) {
-      return { kind: 'development-link', webUrl };
     }
     throw new ServiceUnavailableException('Account email delivery is not configured.');
   }

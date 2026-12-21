@@ -1,11 +1,67 @@
-.panel {
-  display: grid;
+.disclosure {
   min-width: 0;
-  gap: 13px;
-  padding: 18px;
   border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-large);
   background: var(--watch-color-surface);
+}
+.trigger {
+  display: flex;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  align-items: center;
+  list-style: none;
+  font-size: var(--watch-font-small);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  border-radius: inherit;
+}
+.trigger::-webkit-details-marker {
+  display: none;
+}
+.disclosure[open] > .trigger > svg:last-child {
+  transform: rotate(180deg);
+}
+.status {
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  font-weight: 450;
+  color: var(--watch-color-text-muted);
+}
+.status::first-letter {
+  text-transform: uppercase;
+}
+.availability {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--watch-color-text-secondary);
+}
+.refresh {
+  justify-self: start;
+  min-height: 36px;
+  color: var(--watch-color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .trigger:hover {
+    background: var(--watch-color-hover);
+  }
+  .refresh:hover {
+    color: var(--watch-color-text-primary);
+  }
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--watch-color-border);
+  overflow-wrap: anywhere;
+  font-size: var(--watch-font-small);
 }
 
 .panel > p {
@@ -13,10 +69,6 @@
   color: var(--watch-color-text-muted);
   font-size: var(--watch-font-small);
   line-height: 1.55;
-}
-
-.panel :global(.room-section-heading) {
-  align-items: flex-start;
 }
 
 .controllerPicker {
@@ -59,17 +111,9 @@
   color: var(--watch-color-error) !important;
 }
 
-@media (max-width: 520px) {
-  .panel {
-    padding: 13px;
-  }
-
-  .panel :global(.room-section-heading) {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .panel :global(.room-section-heading > button) {
-    align-self: flex-start;
+@media (any-pointer: coarse) {
+  .refresh,
+  .controllerPicker select {
+    min-height: 44px;
   }
 }

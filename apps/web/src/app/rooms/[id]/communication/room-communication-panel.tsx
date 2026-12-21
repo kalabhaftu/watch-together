@@ -2,14 +2,18 @@
 
 import styles from './room-communication.module.css';
 import { RoomAudioDeviceControls } from './room-audio-device-controls';
-import { RoomCameraControls } from './room-camera-controls';
-import { RoomScreenShareControls } from './room-screen-share-controls';
+import { useRoomCameraControls, CameraButton, CameraFeeds, CameraSettings } from './room-camera-controls';
+import { useRoomScreenShareControls, ScreenButton, ScreenFeeds, ScreenSettings } from './room-screen-share-controls';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CallEnd01Icon, Mic01Icon, MicOff01Icon, ScreenShareIcon, VideoOffIcon } from '@hugeicons/core-free-icons';
+import type { Room } from 'livekit-client';
+import { useRoomPushToTalk } from './use-room-push-to-talk';
 import { useRoomAudio } from './use-room-audio';
 import { useRoomParticipantVolumes } from './use-room-participant-volumes';
 import { RoomParticipantVolumeControls } from './room-participant-volume-controls';
 import { RoomRemoteAudio } from './room-remote-audio';
 import { RoomNetworkQualityStatus } from './room-network-quality-status';
-import { RoomMicrophoneControls } from './room-microphone-controls';
+import { RoomMicrophoneControls, PushToTalkStatus } from './room-microphone-controls';
 import { useAccountDataSaverPreference } from '../../../media-playback/use-account-data-saver-preference';
 import { ProfileAvatar } from '../../../profile-photos/profile-avatar';
 
@@ -17,108 +21,56 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
   const audio = useRoomAudio(roomId);
   const participantVolumes = useRoomParticipantVolumes(roomId);
   const isActive = audio.state === 'connected' || audio.state === 'reconnecting';
-  const isReconnecting = audio.state === 'reconnecting';
   const isJoining = audio.state === 'joining';
-  const accountQuality = useAccountDataSaverPreference(isActive);
   const localIdentity = audio.room?.localParticipant.identity;
   const localIsSpeaking =
     !audio.muted && localIdentity !== undefined && audio.activeSpeakerIdentities.has(localIdentity);
-  const statusText =
-    audio.state === 'joining'
-      ? 'Connecting to voice…'
-      : audio.state === 'connected'
-        ? audio.muted
-          ? 'Connected · microphone muted'
-          : 'Connected · microphone on'
-        : audio.state === 'reconnecting'
-          ? 'Reconnecting to voice…'
-          : audio.state === 'disconnected'
-            ? 'Voice disconnected'
-            : 'Not connected';
-
   return (
-    <section className={styles.panel} aria-labelledby="room-voice-title">
-      <div className={styles.heading}>
-        <div>
-          <h3 id="room-voice-title">Room voice</h3>
-          <p>Join to talk, turn on your camera or share your screen.</p>
-        </div>
-        <span
-          className={`${styles.state} ${isActive && !isReconnecting ? styles.stateActive : ''} ${isReconnecting ? styles.stateReconnecting : ''}`}
-          role="status"
-          aria-live="polite"
-        >
-          <span className={styles.stateDot} aria-hidden="true" />
-          {statusText}
-        </span>
-      </div>
-
-      <details>
-        <summary>Network quality</summary>
-        <RoomNetworkQualityStatus />
-      </details>
-
-      {audio.error ? (
+    <section className={styles.panel} aria-label="Room call">
+      {audio.error && (
         <p className={styles.error} role="alert">
           {audio.error}
         </p>
-      ) : null}
+      )}
 
-      <div className={styles.controls}>
-        {!isActive ? (
-          <button className="button-primary" type="button" onClick={() => void audio.join()} disabled={isJoining}>
-            {isJoining
-              ? 'Joining voice…'
-              : audio.state === 'disconnected' || audio.state === 'error'
-                ? 'Try voice again'
-                : 'Join voice'}
-          </button>
-        ) : (
-          <>
-            <RoomMicrophoneControls
-              muted={audio.muted}
-              disabled={audio.state !== 'connected'}
-              onSetMuted={audio.setMicrophoneMuted}
-              onToggleMute={audio.toggleMute}
-            />
-            <button className={styles.leaveButton} type="button" onClick={audio.leave}>
-              Leave voice
+      {isActive && audio.room ? (
+        <ConnectedCall key={roomId} room={audio.room} audio={audio} />
+      ) : (
+        <>
+          <div className={styles.controls} role="group" aria-label="Join the room call">
+            <button
+              type="button"
+              className={styles.join}
+              onClick={() => void audio.join({ withMicrophone: false })}
+              disabled={isJoining}
+            >
+              <HugeiconsIcon icon={MicOff01Icon} size={20} aria-hidden />
+              Join muted
             </button>
-          </>
-        )}
-      </div>
-
-      {isActive && audio.audioPlaybackBlocked ? (
-        <button className="button-secondary" type="button" onClick={() => void audio.startAudio()}>
-          Enable voice audio
-        </button>
-      ) : null}
-
-      {isActive && audio.room ? <RoomAudioDeviceControls room={audio.room} /> : null}
-      {isActive && audio.room ? (
-        <RoomCameraControls
-          key={roomId}
-          room={audio.room}
-          accountQualityMode={accountQuality.mode}
-          accountQualityReady={accountQuality.ready}
-        />
-      ) : null}
-      {isActive && audio.room ? (
-        <RoomScreenShareControls
-          room={audio.room}
-          accountQualityMode={accountQuality.mode}
-          accountQualityReady={accountQuality.ready}
-        />
-      ) : null}
-
-      {isJoining ? (
-        <p className={styles.permissionNote} role="status">
-          After connecting, your browser will ask for microphone access. Allow it to speak; you can mute or leave at any
-          time.
-        </p>
-      ) : null}
-
-      {isActive || audio.state === 'disconnected' ? (
+            <button type="button" onClick={() => void audio.join({ withMicrophone: true })} disabled={isJoining}>
+              <HugeiconsIcon icon={Mic01Icon} size={20} aria-hidden />
+              Join with mic
+            </button>
+            <button type="button" disabled aria-describedby="call-join-help">
+              <HugeiconsIcon icon={VideoOffIcon} size={20} aria-hidden />
+              Start camera
+            </button>
+            <button type="button" disabled aria-describedby="call-join-help">
+              <HugeiconsIcon icon={ScreenShareIcon} size={20} aria-hidden />
+              Share screen
+            </button>
+          </div>
+          <p className={styles.permissionNote} id="call-join-help" role="status">
+            {isJoining ? 'Joining call…' : 'Join to use your camera or share a screen.'}
+          </p>
+          {isJoining && (
+            <button className="text-button" type="button" onClick={audio.leave}>
+              Cancel
+            </button>
+          )}
+        </>
+      )}
+      {isActive ? (
         <ul className={styles.participants} aria-label="Voice participants">
           <li className={styles.participant}>
             <span className={styles.avatar} aria-hidden="true">
@@ -149,14 +101,21 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
         </ul>
       ) : null}
 
-      {isActive ? (
-        <RoomParticipantVolumeControls
-          participants={audio.participants}
-          volumes={participantVolumes.volumes}
-          onVolumeChange={participantVolumes.setParticipantVolume}
-        />
+      {isActive && audio.participants.length > 0 ? (
+        <details className={styles.settings}>
+          <summary>Participant volume</summary>
+          <RoomParticipantVolumeControls
+            participants={audio.participants}
+            volumes={participantVolumes.volumes}
+            onVolumeChange={participantVolumes.setParticipantVolume}
+          />
+        </details>
       ) : null}
 
+      <details className={styles.settings}>
+        <summary>Network quality</summary>
+        <RoomNetworkQualityStatus />
+      </details>
       {audio.remoteTracks.map((entry) => (
         <RoomRemoteAudio
           key={entry.key}
@@ -166,5 +125,65 @@ export function RoomCommunicationPanel({ roomId }: { roomId: string }) {
         />
       ))}
     </section>
+  );
+}
+
+function ConnectedCall({ audio, room }: { audio: ReturnType<typeof useRoomAudio>; room: Room }) {
+  const reconnecting = audio.state === 'reconnecting';
+  const quality = useAccountDataSaverPreference(true);
+  const media = { room, accountQualityMode: quality.mode, accountQualityReady: quality.ready };
+  const camera = useRoomCameraControls(media);
+  const screen = useRoomScreenShareControls(media);
+  const pushToTalk = useRoomPushToTalk({ disabled: reconnecting, setMicrophoneMuted: audio.setMicrophoneMuted });
+  return (
+    <>
+      <div className={styles.controls} role="group" aria-label="Call controls">
+        <RoomMicrophoneControls
+          muted={audio.muted}
+          disabled={reconnecting && (pushToTalk.enabled || audio.muted)}
+          pushToTalk={pushToTalk}
+          onToggleMute={audio.toggleMute}
+        />
+        <CameraButton controls={camera} reconnecting={reconnecting} />
+        <ScreenButton controls={screen} reconnecting={reconnecting} />
+        <button className={styles.leaveButton} type="button" onClick={audio.leave}>
+          <HugeiconsIcon icon={CallEnd01Icon} size={20} aria-hidden />
+          Leave call
+        </button>
+      </div>
+      <p role="status" className={styles.permissionNote}>
+        {reconnecting ? 'Reconnecting…' : audio.muted ? 'Connected · Mic muted' : 'Connected · Mic on'}
+        {!quality.ready ? ' · Loading video settings…' : ''}
+      </p>
+      <PushToTalkStatus pushToTalk={pushToTalk} muted={audio.muted} />
+      {audio.audioPlaybackBlocked && (
+        <button className="button-secondary" type="button" onClick={() => void audio.startAudio()}>
+          Enable call audio
+        </button>
+      )}
+      <ScreenFeeds controls={screen} reconnecting={reconnecting} />
+      <CameraFeeds controls={camera} />
+      <details className={styles.settings}>
+        <summary>Microphone and speakers</summary>
+        <label className={styles.toggle}>
+          <input
+            type="checkbox"
+            checked={pushToTalk.enabled}
+            disabled={reconnecting || pushToTalk.changingMode}
+            onChange={() => void pushToTalk.toggleMode()}
+          />{' '}
+          Push to talk
+        </label>
+        <RoomAudioDeviceControls room={room} />
+      </details>
+      <details className={styles.settings}>
+        <summary>Camera settings</summary>
+        <CameraSettings controls={camera} />
+      </details>
+      <details className={styles.settings}>
+        <summary>Screen quality and audio</summary>
+        <ScreenSettings controls={screen} />
+      </details>
+    </>
   );
 }

@@ -17,7 +17,7 @@ export function RoomCameraPreviews({
   const showLocalPreview = cameraEnabled && localTrack;
 
   if (!showLocalPreview && remoteTracks.length === 0) {
-    return <p className={styles.note} role="status">Your camera is off. Other room cameras appear here when members enable them.</p>;
+    return null;
   }
 
   return (

@@ -1,6 +1,8 @@
 'use client';
 
 import type { Room } from 'livekit-client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Video01Icon, VideoOffIcon } from '@hugeicons/core-free-icons';
 import { useRef } from 'react';
 import type { DataSaverMode } from '../../../auth-client';
 import styles from './room-camera-controls.module.css';
@@ -14,7 +16,7 @@ import { RoomCameraQualityControls } from './room-camera-quality-controls';
 import { useRoomRemoteCameraTracks } from './use-room-remote-camera-tracks';
 import { RoomCameraAutoDisableControls } from './room-camera-auto-disable-controls';
 
-export function RoomCameraControls({
+export function useRoomCameraControls({
   room,
   accountQualityMode,
   accountQualityReady,
@@ -65,36 +67,61 @@ export function RoomCameraControls({
     }
   };
 
-  return (
-    <section className={styles.section} aria-label="Room camera">
-      <div className={styles.heading}>
-        <div>
-          <h4 className={styles.title}>Camera</h4>
-          <p className={styles.description}>
-            Your camera stays off until you turn it on. When enabled, your preview and video are shared with room members.
-          </p>
-          {!accountQualityReady ? <p className={styles.description} role="status">Loading your account media quality default…</p> : null}
-        </div>
-        <button
-          className="button-secondary"
-          type="button"
-          onClick={() => void toggleCamera()}
-          disabled={cameraToggleDisabled}
-          aria-pressed={camera.cameraEnabled}
-          aria-busy={cameraToggleDisabled}
-        >
-          {!accountQualityReady && !camera.cameraEnabled
-            ? 'Loading quality default…'
-            : camera.switchingCamera
-            ? (camera.cameraEnabled ? 'Turning camera off…' : 'Starting camera…')
-            : operations.busy
-              ? 'Updating camera…'
-            : camera.cameraEnabled
-              ? 'Turn camera off'
-              : 'Turn camera on'}
-        </button>
-      </div>
+  return {
+    camera,
+    remoteCameraTracks,
+    devices,
+    quality,
+    controlsDisabled,
+    cameraToggleDisabled,
+    qualityDisabled,
+    toggleCamera,
+  };
+}
 
+type CameraControls = ReturnType<typeof useRoomCameraControls>;
+
+export function CameraButton({ controls, reconnecting }: { controls: CameraControls; reconnecting: boolean }) {
+  const { camera, cameraToggleDisabled, toggleCamera } = controls;
+  const label = camera.cameraEnabled ? 'Stop camera' : 'Start camera for the room';
+  return (
+    <button
+      type="button"
+      onClick={() => void toggleCamera()}
+      disabled={cameraToggleDisabled || (reconnecting && !camera.cameraEnabled)}
+      title={label}
+      aria-label={label}
+      aria-busy={cameraToggleDisabled}
+      data-active={camera.cameraEnabled}
+    >
+      <HugeiconsIcon icon={camera.cameraEnabled ? Video01Icon : VideoOffIcon} size={20} aria-hidden />
+      {camera.switchingCamera ? 'Updating…' : camera.cameraEnabled ? 'Stop camera' : 'Start camera'}
+    </button>
+  );
+}
+
+export function CameraFeeds({ controls }: { controls: CameraControls }) {
+  const { camera, remoteCameraTracks } = controls;
+  return (
+    <>
+      {camera.error && (
+        <p className={styles.error} role="alert">
+          {camera.error}
+        </p>
+      )}
+      <RoomCameraPreviews
+        cameraEnabled={camera.cameraEnabled}
+        localTrack={camera.localCameraTrack}
+        remoteTracks={remoteCameraTracks}
+      />
+    </>
+  );
+}
+
+export function CameraSettings({ controls }: { controls: CameraControls }) {
+  const { camera, quality, qualityDisabled, devices, controlsDisabled } = controls;
+  return (
+    <div className={styles.section}>
       <RoomCameraQualityControls
         mode={quality.mode}
         profile={quality.profile}
@@ -113,14 +140,6 @@ export function RoomCameraControls({
       />
 
       <RoomCameraDeviceControls devices={devices} disabled={controlsDisabled} />
-
-      {camera.error ? <p className={styles.error} role="alert">{camera.error}</p> : null}
-
-      <RoomCameraPreviews
-        cameraEnabled={camera.cameraEnabled}
-        localTrack={camera.localCameraTrack}
-        remoteTracks={remoteCameraTracks}
-      />
-    </section>
+    </div>
   );
 }

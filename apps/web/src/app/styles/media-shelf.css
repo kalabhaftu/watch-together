@@ -46,3 +46,7 @@ body:has(.media-dialog[open]) { overflow:hidden; }
 .media-dialog .playback-queue { padding:0; border:0; }
 
 .queue-item-actions a.load-row { display:inline-flex; align-items:center; gap:6px; min-height:44px; border-radius:8px; }
+
+.queue-add-later { justify-self:start; }
+.queue-source-note { color:var(--watch-color-text-secondary); font-size:13px; }
+.queue-source-note a { text-decoration:underline; text-underline-offset:3px; }

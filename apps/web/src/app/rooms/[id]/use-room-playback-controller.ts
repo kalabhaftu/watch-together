@@ -71,14 +71,20 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   }, []);
 
   const canOpenEvents = useCallback(() => !streamDisabledRef.current, []);
-  const onPlaybackEvent = useCallback((payload: unknown) => {
-    const parsed = readPlaybackResponse(payload, roomId);
-    if (parsed) acceptPlayback(parsed);
-  }, [acceptPlayback, roomId]);
-  const onQueueEvent = useCallback((payload: unknown) => {
-    const parsed = readRoomQueue(payload, roomId);
-    if (parsed) acceptQueue(parsed);
-  }, [acceptQueue, roomId]);
+  const onPlaybackEvent = useCallback(
+    (payload: unknown) => {
+      const parsed = readPlaybackResponse(payload, roomId);
+      if (parsed) acceptPlayback(parsed);
+    },
+    [acceptPlayback, roomId],
+  );
+  const onQueueEvent = useCallback(
+    (payload: unknown) => {
+      const parsed = readRoomQueue(payload, roomId);
+      if (parsed) acceptQueue(parsed);
+    },
+    [acceptQueue, roomId],
+  );
   const onHeartbeat = useCallback((serverTime: number | null) => {
     if (serverTime !== null) serverOffsetRef.current = serverTime - Date.now();
   }, []);
@@ -88,8 +94,14 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     setLoadState('no-access');
     setMessage('Your access to this room has ended.');
   }, []);
-  const onEventVisible = useCallback(() => { refreshRef.current(); }, []);
-  const { connection, open: openEvents, close: closeEvents } = useRoomPlaybackEvents({
+  const onEventVisible = useCallback(() => {
+    refreshRef.current();
+  }, []);
+  const {
+    connection,
+    open: openEvents,
+    close: closeEvents,
+  } = useRoomPlaybackEvents({
     roomId,
     enabled: UUID_PATTERN.test(roomId),
     canOpen: canOpenEvents,
@@ -100,7 +112,9 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     onVisible: onEventVisible,
   });
 
-  useEffect(() => { selectedItemRef.current = selectedItemId; }, [selectedItemId]);
+  useEffect(() => {
+    selectedItemRef.current = selectedItemId;
+  }, [selectedItemId]);
 
   const loadPlayback = useCallback(async () => {
     const sentAt = Date.now();
@@ -130,9 +144,10 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
       const results = await Promise.allSettled([loadPlayback(), loadQueue()]);
       if (streamDisabledRef.current) return;
       const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
-      const failure = failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 401)
-        ?? failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 404)
-        ?? failures[0];
+      const failure =
+        failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 401) ??
+        failures.find((result) => result.reason instanceof RoomRequestError && result.reason.status === 404) ??
+        failures[0];
       if (failure) {
         if (failure.reason instanceof RoomRequestError && failure.reason.status === 401) {
           streamDisabledRef.current = true;
@@ -159,7 +174,9 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
       refreshInFlightRef.current = false;
       if (refreshPendingRef.current && !streamDisabledRef.current) {
         refreshPendingRef.current = false;
-        queueMicrotask(() => { void refresh(); });
+        queueMicrotask(() => {
+          void refresh();
+        });
       } else {
         refreshPendingRef.current = false;
       }
@@ -181,7 +198,9 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     setMessage,
   });
 
-  refreshRef.current = () => { void refresh(); };
+  refreshRef.current = () => {
+    void refresh();
+  };
 
   useEffect(() => {
     if (!UUID_PATTERN.test(roomId)) {
@@ -227,6 +246,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     refresh,
     retry,
     runCommand: ownerActions.runCommand,
+    loadLink: ownerActions.loadLink,
     addQueueItem: ownerActions.addQueueItem,
     nextItem: ownerActions.nextItem,
     changeQueueItem: ownerActions.changeQueueItem,

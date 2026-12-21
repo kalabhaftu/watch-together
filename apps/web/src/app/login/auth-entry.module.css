@@ -1,0 +1,107 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  padding: clamp(24px, 5vh, 64px) max(20px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(20px, env(safe-area-inset-left));
+}
+.entry {
+  width: min(100%, 400px);
+  margin-block: auto;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  margin-inline: auto;
+  gap: 8px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.entry h1 {
+  margin-block: 24px 28px;
+  text-align: center;
+  font-size: clamp(28px, 4vw, 32px);
+}
+.entry :global(.auth-form) {
+  gap: 16px;
+}
+.entry :global(.button-primary) {
+  min-height: 48px;
+  margin-top: 4px;
+  font-size: 15px;
+}
+.entry :global(.auth-extra) {
+  margin-inline: auto;
+  justify-content: center;
+  width: fit-content;
+  min-height: 40px;
+}
+.entry :global(.auth-result) {
+  text-align: center;
+  justify-items: center;
+  padding-block: 16px;
+}
+.entry :global(.auth-result) h2 {
+  font-size: 22px;
+}
+.entry :global(.field-hint) {
+  color: var(--watch-color-text-secondary);
+}
+.entry input[aria-invalid='true'] {
+  border-color: var(--watch-color-error);
+}
+.entry :global(.label-row) a {
+  color: var(--watch-color-text-secondary);
+  text-decoration: none;
+}
+.switcher {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--watch-color-border);
+  color: var(--watch-color-text-secondary);
+  text-align: center;
+}
+.switcher a,
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.switcher a {
+  font-weight: 600;
+  color: var(--watch-color-text-primary);
+}
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-block: 16px 8px;
+  color: var(--watch-color-text-muted);
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .page a:not(.brand):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: var(--watch-color-text-primary);
+  }
+}
+@media (max-height: 840px) {
+  .page {
+    padding-block-start: 20px;
+  }
+  .entry h1 {
+    margin-block: 12px 20px;
+  }
+  .entry :global(.auth-form) {
+    gap: 14px;
+  }
+  .switcher {
+    margin-top: 16px;
+    padding-top: 8px;
+  }
+}

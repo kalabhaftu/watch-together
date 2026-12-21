@@ -47,6 +47,9 @@ export async function normalizeAuthUpstreamResponse(
   }
 
   if (!upstream.ok) {
+    if (action === 'register' && upstream.status === 409 && payload && typeof payload === 'object' && 'code' in payload && payload.code === 'USERNAME_UNAVAILABLE') {
+      return authProxyJson({ message: 'That username is taken. Choose another.' }, 409);
+    }
     if ((action === 'register' || action === 'resend-verification') && upstream.status === 409) {
       return authProxyJson({
         message: 'If the address can be used, an email with next steps will arrive shortly.',
