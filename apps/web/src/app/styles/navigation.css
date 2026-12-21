@@ -23,6 +23,7 @@
   justify-content:space-between;
   height: 76px;
 }
+.watch-topbar-actions { display:flex; flex:0 0 auto; align-items:center; gap:4px; margin-inline-start:auto; }
 .watch-sidebar-heading { padding-inline: 6px; }
 .watch-topbar { padding-inline: var(--gutter); }
 .watch-sidebar-brand, .watch-mobile-brand {

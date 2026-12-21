@@ -3,11 +3,19 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import { useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useCommandPalette } from './use-command-palette';
 import './command-palette.css';
 
-export function CommandPalette() {
+function readPortalTarget(): HTMLElement {
+  const webkitDocument = document as Document & { webkitFullscreenElement?: Element | null };
+  const fullscreenElement = document.fullscreenElement ?? webkitDocument.webkitFullscreenElement;
+  return fullscreenElement instanceof HTMLElement ? fullscreenElement : document.body;
+}
+
+export function CommandPalette({ variant = 'default' }: { variant?: 'default' | 'icon' } = {}) {
+  const iconOnly = variant === 'icon';
   const router = useRouter();
   const navigate = useCallback(
     (command: { href: string }) => {
@@ -21,9 +29,10 @@ export function CommandPalette() {
     <>
       <button
         ref={palette.triggerRef}
-        className="watch-command-trigger"
+        className={`watch-command-trigger${iconOnly ? ' is-icon' : ''}`}
         type="button"
-        aria-label="Open command palette"
+        aria-label={iconOnly ? 'Search pages' : 'Open command palette'}
+        title={iconOnly ? 'Search pages (Ctrl K)' : undefined}
         aria-haspopup="dialog"
         aria-expanded={palette.isOpen}
         aria-controls="watch-command-dialog"
@@ -37,7 +46,8 @@ export function CommandPalette() {
         </kbd>
       </button>
 
-      {palette.isOpen ? (
+      {palette.isOpen && typeof document !== 'undefined'
+        ? createPortal(
         <div
           className="watch-command-backdrop"
           onMouseDown={(event) => {
@@ -120,8 +130,10 @@ export function CommandPalette() {
               </p>
             ) : null}
           </div>
-        </div>
-      ) : null}
+        </div>,
+        readPortalTarget(),
+      )
+        : null}
     </>
   );
 }

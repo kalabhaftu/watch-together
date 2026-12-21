@@ -12,9 +12,26 @@
 }
 .watch-command-trigger kbd { margin-left:auto; }
 
+.watch-command-trigger.is-icon {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+}
+
+.watch-command-trigger.is-icon > :is(span, kbd) { display: none; }
+
 .watch-command-trigger:hover {
   border-color: var(--watch-color-text-muted);
   background: var(--watch-color-hover);
+}
+
+.watch-command-trigger.is-icon:hover {
+  border-color: transparent;
+  background: var(--watch-color-hover);
+  color: var(--watch-color-text-primary);
 }
 
 .watch-command-trigger:focus-visible,

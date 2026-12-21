@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Menu01Icon, Home01Icon, MeetingRoomIcon, Message01Icon, CompassIcon } from '@hugeicons/core-free-icons';
 import { usePathname } from 'next/navigation';
 import { CommandPalette } from './ui/command-palette/command-palette';
+import { NetworkStatusIndicator } from './ui/network-status-indicator';
 import { ViewerProvider, ViewerLink } from './viewer';
 import { MainNavigation } from './main-navigation';
 
@@ -18,6 +19,7 @@ const shortcuts = [
 
 export function WebAppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const isRoomRoute = pathname.startsWith('/rooms/');
   const [collapsed, setCollapsed] = useState(() => pathname.startsWith('/rooms/'));
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigationRef = useRef<HTMLElement | null>(null);
@@ -105,14 +107,19 @@ export function WebAppShell({ children }: { children: ReactNode }) {
           onCloseMobile={closeMobileNavigation}
         />
         <div className="watch-app-main" inert={mobileOpen}>
-          <header className="watch-topbar">
-            <Link href="/home" className="watch-mobile-brand">
-              <img src="/mark.svg" width="30" height="30" alt="" />
-              watch
-            </Link>
-            {!mobileOpen && <CommandPalette />}
-            <ViewerLink />
-          </header>
+          {!isRoomRoute ? (
+            <header className="watch-topbar">
+              <Link href="/home" className="watch-mobile-brand">
+                <img src="/mark.svg" width="30" height="30" alt="" />
+                watch
+              </Link>
+              <div className="watch-topbar-actions">
+                {!mobileOpen && <CommandPalette variant="icon" />}
+                <NetworkStatusIndicator />
+                <ViewerLink />
+              </div>
+            </header>
+          ) : null}
           {children}
           <nav className="mobile-dock" aria-label="Shortcuts">
             {shortcuts.map(([href, label, icon]) => (
