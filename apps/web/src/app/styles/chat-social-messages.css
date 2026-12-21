@@ -9,6 +9,7 @@
 .chat-message { display: flex; min-width: 0; align-items: flex-start; gap: 9px; padding-block-end: 13px; }
 .chat-avatar { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 600; }
 .chat-message-body { min-width: 0; flex: 1; }
+.chat-message-body[data-own-message='true'] { width: fit-content; max-width: min(88%, 34rem); flex: 0 1 auto; margin-inline-start: auto; padding: 9px 12px; border-radius: var(--watch-radius-large); background: var(--watch-color-elevated); }
 .chat-message-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; overflow-wrap:anywhere; }
 .chat-message-heading strong { color: var(--watch-color-text-primary); font-size: 14px; font-weight: 600; }
 .chat-message-heading > span, .chat-message-heading time { color: var(--watch-color-text-muted); font-size: 12px; }

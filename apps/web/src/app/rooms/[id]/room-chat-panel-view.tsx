@@ -38,6 +38,7 @@ type ChatPanelViewProps = {
   roomId: string;
   search: ReturnType<typeof useRoomMessageSearch>;
   pinsState: ReturnType<typeof useRoomMessagePins>;
+  currentAccountId: string | null;
   isOwner: boolean;
   messages: ChatMessage[];
   messageActions: ReturnType<typeof useRoomMessageActions>;
@@ -91,6 +92,7 @@ export function ChatPanelView({
   roomId,
   search,
   pinsState,
+  currentAccountId,
   isOwner,
   messages,
   messageActions,
@@ -223,6 +225,7 @@ export function ChatPanelView({
           renderItem={(item) => (
             <RoomChatMessageItem
               message={item}
+              currentAccountId={currentAccountId}
               isOwner={isOwner}
               signedOut={signedOut}
               accessRevoked={accessRevoked}

@@ -85,6 +85,7 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
       roomId={roomId}
       search={search}
       pinsState={pins}
+      currentAccountId={outbox.accountId}
       isOwner={isOwner}
       messages={history.messages}
       messageActions={messageActions}

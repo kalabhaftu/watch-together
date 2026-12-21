@@ -63,7 +63,7 @@ export function DirectMessageMessageItem({
   }
   return (
     <div className={['direct-message-bubble',isMine && 'is-mine',editing && menuStyles.editing].filter(Boolean).join(' ')}
-      onContextMenu={openFromMessage} onClick={openFromMessage}>
+      onContextMenu={openFromMessage}>
       <DirectMessageReplyContext preview={message.replyTo} />
       {message.deletedAt ? (
         <p className={styles.deleted}>Message deleted</p>

@@ -174,7 +174,6 @@ export function RoomMessageContextMenu({
   const handleMenuKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
       if (event.key === 'Tab') {
-        event.preventDefault();
         onClose();
         return;
       }
