@@ -28,9 +28,13 @@ import { PlaybackStreamVideo } from './playback-stream-video';
 import { usePlaybackFullscreen } from './use-playback-fullscreen';
 import { YouTubePlaybackSurface } from './youtube-playback-surface';
 import type { YouTubePlaybackController } from './use-youtube-playback';
+import { RoomCallPictureInPicture } from './communication/room-call-picture-in-picture';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
+  ownerId: string;
+  pictureInPictureActive: boolean;
+  onOpenCallMedia(): void;
   title: string;
   connection: string;
   connectionLabel: string;
@@ -40,6 +44,7 @@ type PlaybackPlayerViewProps = {
   mediaUrl: string | null;
   localSourceLoaded: boolean;
   youtubeVideoId: string | null;
+  showYouTubeLoadAction: boolean;
   youtubePlayback: YouTubePlaybackController;
   localMessage: string;
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -74,6 +79,9 @@ function formatPlaybackClock(value: number): string {
 
 export function PlaybackPlayerView({
   roomId,
+  ownerId,
+  pictureInPictureActive,
+  onOpenCallMedia,
   title,
   connection,
   connectionLabel,
@@ -83,6 +91,7 @@ export function PlaybackPlayerView({
   mediaUrl,
   localSourceLoaded,
   youtubeVideoId,
+  showYouTubeLoadAction,
   youtubePlayback,
   localMessage,
   videoRef,
@@ -238,6 +247,7 @@ export function PlaybackPlayerView({
             <YouTubePlaybackSurface
               videoId={youtubeVideoId}
               phase={youtubePhase}
+              showIdleAction={showYouTubeLoadAction}
               error={youtubePlayback.error}
               autoplayBlocked={youtubePlayback.autoplayBlocked}
               hostRef={youtubePlayback.hostRef}
@@ -300,6 +310,11 @@ export function PlaybackPlayerView({
               ) : null}
             </div>
           )}
+          <RoomCallPictureInPicture
+            ownerId={ownerId}
+            active={pictureInPictureActive}
+            onOpenCallMedia={onOpenCallMedia}
+          />
         </div>
 
         {(localSourceLoaded || youtubePlayerReady || usingHostPlayback) && (

@@ -13,6 +13,8 @@ export function RoomPeoplePanel({
   memberStatusText,
   hiddenPresenceMembers,
   presenceState,
+  canRemoveMembers,
+  onMemberRemoved,
 }: {
   roomId: string;
   ownerId: string;
@@ -21,6 +23,8 @@ export function RoomPeoplePanel({
   memberStatusText: Record<string, string>;
   hiddenPresenceMembers: Set<string>;
   presenceState: PresenceState;
+  canRemoveMembers: boolean;
+  onMemberRemoved(memberId: string): void;
 }) {
   const onlineCount = members.filter((member) => memberPresence[member.userId] === 'online').length;
   return (
@@ -46,13 +50,13 @@ export function RoomPeoplePanel({
         roomId={roomId}
         ownerId={ownerId}
         members={members}
-        canRemoveMembers={false}
+        canRemoveMembers={canRemoveMembers}
         canBanMembers={false}
         memberPresence={memberPresence}
         memberStatusText={memberStatusText}
         hiddenPresenceMembers={hiddenPresenceMembers}
         presenceState={presenceState}
-        onMemberRemoved={() => {}}
+        onMemberRemoved={onMemberRemoved}
         onMemberBanned={() => {}}
       />
     </section>

@@ -144,6 +144,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         memberStatusText={memberStatusText}
         hiddenPresenceMembers={hiddenPresenceMembers}
         presenceState={presenceState}
+        onMemberRemoved={roomUpdates.memberRemoved}
         onOpenTools={() => toolsDialog.current?.showModal()}
       />
       <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title">

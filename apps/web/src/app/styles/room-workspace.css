@@ -71,7 +71,8 @@
     flex-direction:column;
     overflow:hidden;
   }
-  .room-workspace .room-chat { min-height:0; flex:1; overflow:hidden; }
+  .room-workspace .room-chat { min-height:0; flex:1 1 auto; overflow:hidden; }
+  .room-workspace .room-chat > :not(.chat-history) { flex:0 0 auto; }
   .room-workspace .chat-history { height:auto; min-height:0; max-height:none; flex:1 1 0; }
 }
 @media (max-width:1099px) {

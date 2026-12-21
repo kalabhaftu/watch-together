@@ -44,6 +44,7 @@ type RoomWorkspaceProps = {
   memberStatusText: Record<string, string>;
   hiddenPresenceMembers: Set<string>;
   presenceState: PresenceState;
+  onMemberRemoved(memberId: string): void;
   onOpenTools(): void;
 };
 
@@ -74,6 +75,7 @@ function RoomWorkspaceLayout({
   memberStatusText,
   hiddenPresenceMembers,
   presenceState,
+  onMemberRemoved,
   onOpenTools,
 }: RoomWorkspaceProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -82,9 +84,6 @@ function RoomWorkspaceLayout({
   const sideRef = useRef<HTMLElement>(null);
   const resizeRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
   const [stageView, setStageView] = useState<'player' | 'call' | 'browser'>('player');
-  const autoStageRef = useRef(false);
-  const previousAutoStageRef = useRef<'player' | 'browser' | null>(null);
-  const previousAutoMediaKeysRef = useRef<Set<string>>(new Set());
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
   const [cinemaMode, setCinemaMode] = useState(false);
@@ -93,28 +92,12 @@ function RoomWorkspaceLayout({
   const callStarted = call.isActive || call.isJoining;
   const callLabel = call.audio.participants.length > 0 ? `Call · ${call.audio.participants.length + 1}` : 'Call';
   const activeSideTool = sideTool === 'call' && !callStarted ? 'chat' : sideTool;
-  const screenActive = connected ? connected.screen.screenShare.phase !== 'off' : false;
   const screenRequesting = connected?.screen.screenShare.phase === 'requesting';
-  const cameraActive = connected ? connected.camera.camera.cameraEnabled : false;
-  const remoteCameraTracks = connected ? connected.camera.remoteCameraTracks : [];
-  const localScreenTrackKey = connected?.screen.screenShare.previewTrack?.mediaStreamTrack.id;
-  const localCameraTrackKey = connected?.camera.camera.localCameraTrack?.sid;
   const callMediaCount =
     (connected ? connected.screen.screenShare.remoteScreenTracks.length : 0) +
-    (localScreenTrackKey && screenActive ? 1 : 0) +
-    remoteCameraTracks.length +
-    (cameraActive ? 1 : 0);
-  const autoMediaKeys = new Set<string>();
-  if (screenActive && localScreenTrackKey) autoMediaKeys.add(`local-screen:${localScreenTrackKey}`);
-  if (cameraActive && localCameraTrackKey) autoMediaKeys.add(`local-camera:${localCameraTrackKey}`);
-  if (connected) {
-    for (const entry of connected.screen.screenShare.remoteScreenTracks) {
-      autoMediaKeys.add(`remote-screen:${entry.key}`);
-    }
-    for (const entry of remoteCameraTracks) {
-      autoMediaKeys.add(`remote-camera:${entry.key}`);
-    }
-  }
+    (connected?.screen.screenShare.previewTrack && connected.screen.screenShare.phase !== 'off' ? 1 : 0) +
+    (connected?.camera.camera.cameraEnabled ? 1 : 0) +
+    (connected?.camera.remoteCameraTracks.length ?? 0);
 
   useEffect(() => {
     if (!callStarted && sideTool === 'call') setSideTool('chat');
@@ -126,32 +109,7 @@ function RoomWorkspaceLayout({
     setStageView('call');
   }, [screenRequesting]);
 
-  useEffect(() => {
-    const previousKeys = previousAutoMediaKeysRef.current;
-    const hasNewMedia = [...autoMediaKeys].some((key) => !previousKeys.has(key));
-    previousAutoMediaKeysRef.current = autoMediaKeys;
-
-    if (autoMediaKeys.size === 0) {
-      if (autoStageRef.current) {
-        autoStageRef.current = false;
-        const previousStage = previousAutoStageRef.current;
-        previousAutoStageRef.current = null;
-        setStageView((current) => current === 'call' ? previousStage ?? 'player' : current);
-      }
-      return;
-    }
-
-    if (hasNewMedia) {
-      if (!autoStageRef.current) previousAutoStageRef.current = stageView === 'call' ? null : stageView;
-      autoStageRef.current = true;
-      setStageView('call');
-      if (callStarted) setSideTool('call');
-    }
-  }, [autoMediaKeys, callStarted, stageView]);
-
   const selectStage = useCallback((next: 'player' | 'call' | 'browser') => {
-    autoStageRef.current = false;
-    previousAutoStageRef.current = null;
     setStageView(next);
   }, []);
 
@@ -334,13 +292,16 @@ function RoomWorkspaceLayout({
             <PlaybackPanel
               roomId={roomId}
               role={role}
+              ownerId={ownerId}
+              pictureInPictureActive={stageView === 'player'}
+              onOpenCallMedia={() => selectStage('call')}
               workspaceRef={workspaceRef}
               fullscreenToggleRef={fullscreenToggleRef}
               onFullscreenModeChange={setCinemaMode}
             />
           </div>
           <div className="room-stage-view" hidden={stageView !== 'call'}>
-            <RoomCallStage ownerId={ownerId} />
+            {stageView === 'call' ? <RoomCallStage ownerId={ownerId} /> : null}
           </div>
           <div className="room-stage-view" hidden={stageView !== 'browser'}>
             <SharedBrowserPanel
@@ -410,6 +371,8 @@ function RoomWorkspaceLayout({
                   memberStatusText={memberStatusText}
                   hiddenPresenceMembers={hiddenPresenceMembers}
                   presenceState={presenceState}
+                  canRemoveMembers={isOwner}
+                  onMemberRemoved={onMemberRemoved}
                 />
               ),
             },

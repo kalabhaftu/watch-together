@@ -25,12 +25,18 @@ import { useYouTubePlayback } from './use-youtube-playback';
 export function PlaybackPanel({
   roomId,
   role,
+  ownerId,
+  pictureInPictureActive,
+  onOpenCallMedia,
   workspaceRef,
   fullscreenToggleRef,
   onFullscreenModeChange,
 }: {
   roomId: string;
   role: string;
+  ownerId: string;
+  pictureInPictureActive: boolean;
+  onOpenCallMedia(): void;
   workspaceRef?: RefObject<HTMLElement | null>;
   fullscreenToggleRef?: RefObject<(() => void) | null>;
   onFullscreenModeChange?(active: boolean): void;
@@ -223,6 +229,9 @@ export function PlaybackPanel({
       <PlaybackPlayerView
         onAddMedia={() => setActive('link')}
         roomId={roomId}
+        ownerId={ownerId}
+        pictureInPictureActive={pictureInPictureActive}
+        onOpenCallMedia={onOpenCallMedia}
         title={room.playback?.title || 'Player'}
         connection={room.connection}
         connectionLabel={connectionLabel}
@@ -234,6 +243,7 @@ export function PlaybackPanel({
           device.localSourceLoaded && device.localSourceKey === currentSourceKey && device.localSourceUrl === mediaUrl
         }
         youtubeVideoId={youtubeVideoId}
+        showYouTubeLoadAction={youtubeAutoLoadKey !== null && autoLoadedYouTubeKeyRef.current === youtubeAutoLoadKey}
         youtubePlayback={youtubePlayback}
         localMessage={device.localMessage}
         videoRef={device.videoRef}

@@ -68,9 +68,9 @@ export function RoomMemberList({
                   type="button"
                   onClick={() => void remove(member)}
                   disabled={pendingMemberId !== null}
-                  aria-label={`Remove ${member.displayName} from room`}
+                  aria-label={`Kick ${member.displayName} from room`}
                 >
-                  {pending && feedback === null ? 'Working…' : 'Remove'}
+                  {pending && feedback === null ? 'Kicking…' : 'Kick'}
                 </button>
               ) : null}
               {canBan ? (

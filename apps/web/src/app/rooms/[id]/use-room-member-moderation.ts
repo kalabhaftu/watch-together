@@ -57,13 +57,13 @@ export function useRoomMemberModeration({
         await removeRoomMember(roomId, member.userId);
         if (generationRef.current !== generation) return;
         onMemberRemovedRef.current(member.userId);
-        setFeedback({ kind: 'success', message: `${member.displayName} was removed from the room.` });
+        setFeedback({ kind: 'success', message: `${member.displayName} was kicked from the room.` });
       }
     } catch (error) {
       if (generationRef.current === generation) {
         setFeedback({
           kind: 'error',
-          message: requestMessage(error, action === 'ban' ? 'Could not ban this member. Try again.' : 'Could not remove this member. Try again.'),
+          message: requestMessage(error, action === 'ban' ? 'Could not ban this member. Try again.' : 'Could not kick this member. Try again.'),
         });
       }
     } finally {

@@ -53,6 +53,12 @@ export function useRoomCamera(room: Room, runOperation: RoomCameraOperationRunne
   }, [room]);
 
   useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(''), 8_000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
+
+  useEffect(() => {
     if (!localCameraTrack) return;
     const mediaTrack = localCameraTrack.mediaStreamTrack;
     const onEnded = () => {

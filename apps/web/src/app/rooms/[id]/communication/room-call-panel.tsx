@@ -3,8 +3,8 @@
 import styles from './room-communication.module.css';
 import { useConnectedCall, useRoomCall } from './room-call-context';
 import { RoomAudioDeviceControls } from './room-audio-device-controls';
-import { CameraFeeds, CameraSettings } from './room-camera-controls';
-import { ScreenFeeds, ScreenSettings } from './room-screen-share-controls';
+import { CameraSettings } from './room-camera-controls';
+import { ScreenSettings } from './room-screen-share-controls';
 import { RoomParticipantVolumeControls } from './room-participant-volume-controls';
 import { PushToTalkStatus } from './room-microphone-controls';
 import { ProfileAvatar } from '../../../profile-photos/profile-avatar';
@@ -99,8 +99,6 @@ export function RoomCallPanel() {
       {connected && audio.room ? (
         <>
           <PushToTalkStatus pushToTalk={connected.pushToTalk} muted={audio.muted} />
-          <ScreenFeeds controls={connected.screen} reconnecting={reconnecting} />
-          <CameraFeeds controls={connected.camera} />
           <details className={styles.settings}>
             <summary>Microphone and speakers</summary>
             <label className={styles.toggle}>

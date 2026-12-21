@@ -7,7 +7,7 @@
 .sync-connected .badge-dot { background: var(--watch-color-success); }
 .sync-reconnecting, .sync-connecting { color: var(--watch-color-warning); }
 .sync-reconnecting .badge-dot, .sync-connecting .badge-dot { background: var(--watch-color-warning); }
-.video-frame { display: grid; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; place-items: center; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: #050505; }
+.video-frame { position:relative; display: grid; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; place-items: center; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: #050505; }
 .video-frame video { display: block; width: 100%; height: 100%; background: #050505; object-fit: contain; }
 .youtube-playback-surface { display: grid; width: 100%; min-height: 200px; gap: 10px; }
 .youtube-player-viewport { position:relative; width: 100%; min-width: 200px; min-height: 200px; aspect-ratio: 16 / 9; background: #050505; }
