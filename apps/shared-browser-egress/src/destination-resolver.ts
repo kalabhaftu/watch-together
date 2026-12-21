@@ -1,0 +1,52 @@
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+import { isGloballyRoutableAddress, parseDestinationHost } from './ip-policy.js';
+
+export type PinnedDestination = Readonly<{ host: string; address: string; family: 4 | 6; port: 80 | 443 }>;
+
+export async function resolvePinnedDestination(
+  rawHost: string,
+  port: 80 | 443,
+  timeoutMs: number,
+): Promise<PinnedDestination> {
+  const host = parseDestinationHost(rawHost);
+  if (!host) throw destinationDenied();
+  const literalFamily = isIP(host);
+  if (literalFamily !== 0) {
+    if (!isGloballyRoutableAddress(host)) throw destinationDenied();
+    return { host, address: host, family: literalFamily as 4 | 6, port };
+  }
+
+  let records: ReadonlyArray<Readonly<{ address: string; family: number }>>;
+  try {
+    records = await withTimeout(lookup(host, { all: true, verbatim: true }), timeoutMs);
+  } catch {
+    throw destinationDenied();
+  }
+  if (records.length < 1 || records.length > 32) throw destinationDenied();
+  const seen = new Set<string>();
+  const candidates: PinnedDestination[] = [];
+  for (const record of records) {
+    if (
+      !record || (record.family !== 4 && record.family !== 6) ||
+      !isGloballyRoutableAddress(record.address) || seen.has(`${record.family}:${record.address}`)
+    ) throw destinationDenied();
+    seen.add(`${record.family}:${record.address}`);
+    candidates.push({ host, address: record.address, family: record.family, port });
+  }
+  if (candidates.length === 0) throw destinationDenied();
+  candidates.sort((left, right) => left.family - right.family);
+  return candidates[0]!;
+}
+
+function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('DNS resolution timed out.')), milliseconds);
+    timer.unref();
+    promise.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+function destinationDenied(): Error {
+  return new Error('Destination is unavailable.');
+}
