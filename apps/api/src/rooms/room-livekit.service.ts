@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import type { PublicUser } from '../auth/auth.types.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { roomMembers, roomPlayback } from '../database/schema.js';
+import { roomMembers, roomPlayback, rooms } from '../database/schema.js';
 import { RoomLiveKitConfigService } from './room-livekit-config.service.js';
 import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
@@ -97,6 +97,34 @@ export class RoomLiveKitService {
 
       return { serverUrl: mediaUrl, roomName, token, expiresAt };
     });
+  }
+
+  async readCallState(roomId: string, user: PublicUser) {
+    const [membership] = await this.database.db
+      .select({ userId: roomMembers.userId })
+      .from(roomMembers)
+      .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, user.id)))
+      .limit(1);
+    if (!membership) throw new NotFoundException('Room not found.');
+    const [room] = await this.database.db
+      .select({ ownerId: rooms.ownerId })
+      .from(rooms)
+      .where(eq(rooms.id, roomId))
+      .limit(1);
+    if (!room) throw new NotFoundException('Room not found.');
+
+    this.rateLimiter.consume('call-state-user', user.id, 120, 60_000);
+    const participants = await this.participants.listRoomParticipants(roomId);
+    if (participants === null) return { available: false, hostPresent: false, participants: [] };
+    const members = participants.filter((participant) => isUuid(participant.identity));
+    return {
+      available: true,
+      hostPresent: members.some((participant) => participant.identity.toLowerCase() === room.ownerId.toLowerCase()),
+      participants: members.map((participant) => ({
+        userId: participant.identity.toLowerCase(),
+        displayName: participant.name.slice(0, 80),
+      })),
+    };
   }
 
   async issuePlaybackStreamToken(

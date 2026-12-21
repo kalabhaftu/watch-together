@@ -39,6 +39,28 @@ export class RoomLiveKitParticipantService {
     await Promise.all(removals);
   }
 
+  async listRoomParticipants(roomId: string): Promise<Array<{ identity: string; name: string }> | null> {
+    const configuration = this.configuration.optional();
+    if (!configuration) return null;
+
+    const client = new RoomServiceClient(
+      configuration.adminUrl,
+      configuration.apiKey,
+      configuration.apiSecret,
+      { requestTimeout: 3, failover: false },
+    );
+    try {
+      const participants = await client.listParticipants(`watch:${roomId}`);
+      return participants.map((participant) => ({
+        identity: participant.identity,
+        name: participant.name?.trim() || 'Room member',
+      }));
+    } catch (error) {
+      if (error instanceof ServerError && error.code === 'not_found') return [];
+      throw unavailable();
+    }
+  }
+
   async revokePlaybackPublisher(roomId: string, userId: string, streamSessionId: string | null): Promise<void> {
     if (!streamSessionId) return;
     const configuration = this.configuration.optional();

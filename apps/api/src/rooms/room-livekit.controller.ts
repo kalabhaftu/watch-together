@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { asRoomObject, roomId } from './room-route-input.js';
@@ -47,6 +47,14 @@ export class RoomLiveKitController {
     private readonly auth: AuthService,
     private readonly liveKit: RoomLiveKitService,
   ) {}
+
+  @Get(':id/call-state')
+  async callState(@Param('id') id: string, @Req() request: SessionRequest) {
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return this.liveKit.readCallState(roomId(id), user);
+  }
 
   @Post(':id/livekit-token')
   @HttpCode(HttpStatus.OK)

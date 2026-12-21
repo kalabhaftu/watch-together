@@ -85,6 +85,9 @@ export function parseRoomProxyQueryBeforeOrigin(
   if (route.kind === 'room-presence' && query.size > 0) {
     return { ok: false, message: 'This room presence route does not accept query parameters.' };
   }
+  if (route.kind === 'room-call-state' && query.size > 0) {
+    return { ok: false, message: 'This room call route does not accept query parameters.' };
+  }
 
   if (route.kind === 'message-reactions-list') {
     const parsed = parseRoomReactionMessageIds(query);
