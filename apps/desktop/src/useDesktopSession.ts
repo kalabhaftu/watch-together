@@ -12,7 +12,9 @@ type DesktopSessionOptions = {
   readableError(error: unknown): string;
 };
 
-const DEVELOPMENT_API_ORIGIN = import.meta.env.DEV ? 'http://127.0.0.1:3001' : '';
+const DEVELOPMENT_API_ORIGIN = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_URL?.trim() || 'http://127.0.0.1:3001')
+  : '';
 
 export function useDesktopSession({
   setAction,

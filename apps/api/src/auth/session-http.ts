@@ -54,6 +54,8 @@ export function assertAllowedBrowserOrigin(request: SessionRequest): void {
   if (process.env.NODE_ENV === 'development') {
     allowedOrigins.add('http://localhost:3000');
     allowedOrigins.add('http://127.0.0.1:3000');
+    allowedOrigins.add('http://localhost:3400');
+    allowedOrigins.add('http://127.0.0.1:3400');
   }
 
   let parsedOrigin: URL;
