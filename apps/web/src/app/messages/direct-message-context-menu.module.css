@@ -1,0 +1,45 @@
+.trigger {
+  margin-inline-start: auto;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-text-secondary);
+}
+.menu {
+  display: grid;
+  position: fixed;
+  z-index: 1300;
+  width: min(208px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-large);
+  background: var(--watch-color-elevated);
+  box-shadow: var(--watch-shadow-elevated), 0 18px 48px rgb(0 0 0 / 55%);
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding-inline: 10px;
+  border-radius: var(--watch-radius-medium);
+  font-size: var(--watch-font-small);
+}
+.menu button:disabled { opacity: var(--watch-state-disabled-opacity); }
+.remove { color: var(--watch-color-error); }
+.trigger[aria-expanded=true], .menu button:focus-visible { background: var(--watch-color-hover); }
+.menu button:focus-visible { outline-offset: -2px; }
+.editing { width: min(86%, 22rem); }
+@media (hover:hover) {
+  .trigger:hover, .menu button:enabled:hover { background: var(--watch-color-hover); }
+}
+@media (any-pointer: coarse) {
+  .trigger { width: 44px; height: 44px; }
+  .menu button { min-height: 44px; }
+}

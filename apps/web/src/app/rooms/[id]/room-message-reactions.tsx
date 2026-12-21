@@ -20,25 +20,27 @@ export function RoomMessageReactions({
   disabled: boolean;
   onToggle(emoji: RoomReactionEmoji): void;
 }) {
+  const active = ROOM_REACTION_EMOJIS.map((emoji) => reactions.find((item) => item.emoji === emoji)).filter(
+    (reaction): reaction is RoomMessageReaction => Boolean(reaction && reaction.count > 0),
+  );
+  if (active.length === 0) return null;
+
   return (
     <div className={styles.reactions} role="group" aria-label="Message reactions">
-      {ROOM_REACTION_EMOJIS.map((emoji) => {
-        const reaction = reactions.find((item) => item.emoji === emoji);
-        const reactedByMe = reaction?.reactedByMe ?? false;
-        const count = reaction?.count ?? 0;
+      {active.map(({ emoji, count, reactedByMe }) => {
         const key = `${messageId}:${emoji}`;
         return (
           <button
             key={emoji}
             type="button"
             className={styles.reaction}
-            aria-label={`${reactedByMe ? 'Remove your' : 'Add'} ${emoji} reaction${count ? `, ${count} total` : ''}`}
+            aria-label={`${reactedByMe ? 'Remove your' : 'Add'} ${emoji} reaction, ${count} total`}
             aria-pressed={reactedByMe}
             disabled={disabled || Boolean(pendingReactions[key])}
             onClick={() => onToggle(emoji)}
           >
             <span aria-hidden="true">{emoji}</span>
-            {count > 0 ? <span className={styles.count}>{count}</span> : null}
+            <span className={styles.count}>{count}</span>
           </button>
         );
       })}

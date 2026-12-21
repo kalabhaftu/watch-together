@@ -25,7 +25,6 @@
 .chat-buttons button[aria-expanded=true],.chat-more[aria-expanded=true] {background:var(--watch-color-hover); color:var(--watch-color-text-primary);}
 .chat-drawer { max-height: min(40dvh,320px); overflow:auto; }
 .chat-more { margin-inline-start:auto; min-width:28px; min-height:28px; }
-.chat-message-body[data-expanded=false] > [role=group] button:not(:has(span + span)) { display:none; }
 .chat-message-options > div { min-width:0; }
 .chat-message-options > div:has(textarea) { flex-basis:100%; }
 .chat-compose { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }

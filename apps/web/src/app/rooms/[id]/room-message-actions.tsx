@@ -19,12 +19,21 @@ export function RoomMessageActions({
   const editing = actions.editingMessageId === message.id;
   const confirmingDelete = actions.confirmingDeleteId === message.id;
   const pending = actions.pendingMessageId === message.id;
+  if (!editing && !confirmingDelete) {
+    return actions.error?.messageId === message.id ? (
+      <p className={styles.error} role="alert">
+        {actions.error.message}
+      </p>
+    ) : null;
+  }
 
   return (
     <div className={styles.root}>
       {editing ? (
         <div className={styles.editor}>
-          <label className="visually-hidden" htmlFor={`room-message-edit-${message.id}`}>Edit your message</label>
+          <label className="visually-hidden" htmlFor={`room-message-edit-${message.id}`}>
+            Edit your message
+          </label>
           <textarea
             id={`room-message-edit-${message.id}`}
             value={actions.editDraft}
@@ -32,34 +41,46 @@ export function RoomMessageActions({
             rows={3}
             maxLength={MAX_ROOM_MESSAGE_LENGTH * 2}
             disabled={pending}
+            autoFocus
           />
           <div className={styles.editorFooter}>
-            <span className="field-hint">{Array.from(actions.editDraft).length} / {MAX_ROOM_MESSAGE_LENGTH.toLocaleString()}</span>
-            <button className="button-secondary" type="button" onClick={actions.cancelEditing} disabled={pending}>Cancel</button>
-            <button className="button-primary" type="button" onClick={() => void actions.saveEdit(message)} disabled={pending || !actions.editDraft.trim()}>
+            <span className="field-hint">
+              {Array.from(actions.editDraft).length} / {MAX_ROOM_MESSAGE_LENGTH.toLocaleString()}
+            </span>
+            <button className="button-secondary" type="button" onClick={actions.cancelEditing} disabled={pending}>
+              Cancel
+            </button>
+            <button
+              className="button-primary"
+              type="button"
+              onClick={() => void actions.saveEdit(message)}
+              disabled={pending || !actions.editDraft.trim()}
+            >
               {pending ? 'Saving…' : 'Save edit'}
             </button>
           </div>
         </div>
-      ) : confirmingDelete ? (
+      ) : (
         <div className={styles.confirm} role="group" aria-label="Confirm message deletion">
           <span>Delete this message?</span>
-          <button className="button-secondary" type="button" onClick={actions.cancelDelete} disabled={pending}>Keep message</button>
-          <button className={styles.deleteConfirm} type="button" onClick={() => void actions.deleteMessage(message)} disabled={pending}>
+          <button className="button-secondary" type="button" onClick={actions.cancelDelete} disabled={pending}>
+            Keep message
+          </button>
+          <button
+            className={styles.deleteConfirm}
+            type="button"
+            onClick={() => void actions.deleteMessage(message)}
+            disabled={pending}
+          >
             {pending ? 'Deleting…' : 'Delete message'}
           </button>
         </div>
-      ) : (
-        <div className={styles.controls}>
-          <button className={styles.actionButton} type="button" onClick={() => actions.startEditing(message)} disabled={pending} aria-label="Edit message">
-            Edit
-          </button>
-          <button className={styles.actionButton} type="button" onClick={() => actions.requestDelete(message)} disabled={pending} aria-label="Delete message">
-            Delete
-          </button>
-        </div>
       )}
-      {actions.error?.messageId === message.id ? <p className={styles.error} role="alert">{actions.error.message}</p> : null}
+      {actions.error?.messageId === message.id ? (
+        <p className={styles.error} role="alert">
+          {actions.error.message}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ReplyIcon } from '@hugeicons/core-free-icons';
 import type { DirectMessage, DirectMessageReplyPreview } from '../../../../../packages/contracts/direct-messages';
 import styles from './direct-message-reply.module.css';
 
@@ -27,13 +29,13 @@ export function DirectMessageReplyButton({
   if (message.deletedAt !== null) return null;
   return (
     <button
-      className={styles.action}
+      role="menuitem" tabIndex={-1}
       type="button"
       onClick={() => onReply(message)}
       disabled={disabled}
       aria-label={`Reply to ${message.sender.displayName}`}
     >
-      Reply
+      <HugeiconsIcon icon={ReplyIcon} size={17} aria-hidden /> Reply
     </button>
   );
 }

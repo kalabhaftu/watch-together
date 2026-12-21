@@ -1,12 +1,15 @@
 'use client';
+import { useCallback, useId, useRef, useState, type MouseEvent } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { MoreHorizontalIcon } from '@hugeicons/core-free-icons';
 
 import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
 import { formatDirectMessageTime } from './direct-message-format';
-import { DirectMessageMessageActions } from './direct-message-message-actions';
-import { DirectMessageReplyButton, DirectMessageReplyContext } from './direct-message-reply';
+import { DirectMessageEditor } from './direct-message-message-actions';
+import { DirectMessageContextMenu, type MessageAnchor } from './direct-message-context-menu';
+import menuStyles from './direct-message-context-menu.module.css';
+import { DirectMessageReplyContext } from './direct-message-reply';
 import styles from './direct-message-message-actions.module.css';
 import { MessageAttachmentList } from '../message-attachments/message-attachment-list';
 
@@ -31,23 +34,74 @@ export function DirectMessageMessageItem({
   mutations: Mutations;
   onReply(message: DirectMessage): void;
 }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const [anchor, setAnchor] = useState<MessageAnchor | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const closeMenu = useCallback(() => {
+    setAnchor(null);
+    trigger.current?.focus({preventScroll:true});
+  }, []);
   const isMine = message.sender.userId !== peerId;
   const isReadByPeer =
     isMine && message.deletedAt === null && peerReadSequence !== null && message.sequence <= peerReadSequence;
   const canEdit = isMine && !readOnly && !mutations.disabled && message.deletedAt === null;
   const busy = mutations.mutatingMessageIds.has(message.id);
 
+  const showActions = !readOnly && !message.deletedAt && !editing && (!replyDisabled || canEdit);
+  function openFromTrigger() {
+    const rect = trigger.current?.getBoundingClientRect();
+    if (rect) setAnchor({x:rect.right,y:rect.bottom + 4,above:rect.top - 4});
+  }
+  function openFromMessage(event:MouseEvent<HTMLDivElement>) {
+    if (!showActions || !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
+    if (event.target.closest('a,button,input,textarea,select,video,audio,summary') || !window.getSelection()?.isCollapsed) return;
+    event.preventDefault();
+    if(event.clientX || event.clientY) setAnchor({x:event.clientX,y:event.clientY});
+    else openFromTrigger();
+  }
   return (
-    <div className={`direct-message-bubble${isMine ? ' is-mine' : ''}`}>
+    <div className={['direct-message-bubble',isMine && 'is-mine',editing && menuStyles.editing].filter(Boolean).join(' ')}
+      onContextMenu={openFromMessage} onClick={openFromMessage}>
       <DirectMessageReplyContext preview={message.replyTo} />
       {message.deletedAt ? (
         <p className={styles.deleted}>Message deleted</p>
       ) : (
         <>
-          {message.content ? <p>{message.content}</p> : null}
+          {editing && canEdit ? <DirectMessageEditor messageId={message.id} content={message.content} busy={busy}
+            onEdit={content=>mutations.editMessage(message,content)}
+            onClose={()=>{setEditing(false);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))}}/> : message.content ? <p>{message.content}</p> : null}
           <MessageAttachmentList attachments={message.attachments} />
         </>
       )}
+      {confirmingDelete && message.deletedAt === null ? (
+        <div className={styles.deleteConfirmation} role="group" aria-label="Confirm message deletion">
+          <span>Delete this message for both people?</span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setConfirmingDelete(false);
+              requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+            }}
+          >
+            Keep
+          </button>
+          <button
+            type="button"
+            className={styles.remove}
+            disabled={busy}
+            onClick={() => {
+              void mutations.deleteMessage(message).then((deleted) => {
+                if (deleted) setConfirmingDelete(false);
+              });
+            }}
+          >
+            {busy ? 'Deleting…' : 'Delete message'}
+          </button>
+        </div>
+      ) : null}
 
       <div className="direct-message-meta">
         <strong className="visually-hidden">{isMine ? 'You' : message.sender.displayName}</strong>
@@ -62,26 +116,22 @@ export function DirectMessageMessageItem({
           </span>
         ) : null}
 
-        {!readOnly && !message.deletedAt && (
-          <details className="dm-actions">
-            <summary aria-label="Message actions" title="Message actions">
-              <HugeiconsIcon icon={MoreHorizontalIcon} size={18} aria-hidden />
-            </summary>
-            <div className="dm-options">
-              <DirectMessageReplyButton message={message} disabled={replyDisabled} onReply={onReply} />
-              {canEdit ? (
-                <DirectMessageMessageActions
-                  messageId={message.id}
-                  content={message.content}
-                  disabled={mutations.disabled}
-                  busy={busy}
-                  onEdit={(content) => mutations.editMessage(message, content)}
-                  onDelete={() => mutations.deleteMessage(message)}
-                />
-              ) : null}
-            </div>
-          </details>
+        {showActions && (
+          <button className={menuStyles.trigger} ref={trigger} type="button" aria-haspopup="menu" aria-controls={anchor ? menuId : undefined}
+            aria-expanded={!!anchor} aria-label="Message actions" title="Message actions"
+            onClick={()=>anchor ? closeMenu() : openFromTrigger()}
+            onContextMenu={event=>{event.preventDefault();openFromTrigger()}}
+            onKeyDown={event=>{
+              if(event.key==='ArrowDown'||event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')) {
+                event.preventDefault(); openFromTrigger();
+              }
+            }}>
+            <HugeiconsIcon icon={MoreHorizontalIcon} size={18} aria-hidden />
+          </button>
         )}
+        {showActions && anchor && <DirectMessageContextMenu id={menuId} anchor={anchor} trigger={trigger}
+          message={message} canEdit={canEdit} busy={busy} replyDisabled={replyDisabled} onReply={onReply}
+          onClose={closeMenu} onEdit={()=>setEditing(true)} onDelete={()=>setConfirmingDelete(true)} />}
       </div>
     </div>
   );

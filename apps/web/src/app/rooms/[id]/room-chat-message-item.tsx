@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { MoreHorizontalIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { ChatMessage } from './room-chat-contracts';
@@ -8,10 +8,10 @@ import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../p
 import { ProfileAvatar } from '../../profile-photos/profile-avatar';
 import { RoomMessageActions } from './room-message-actions';
 import type { useRoomMessageActions } from './use-room-message-actions';
-import { RoomMessagePinButton } from './room-message-pins';
 import type { useRoomMessagePins } from './use-room-message-pins';
 import { RoomMessageReactions } from './room-message-reactions';
-import { RoomMessageReplyButton, RoomMessageReplyContext } from './room-message-reply';
+import { RoomMessageReplyContext } from './room-message-reply';
+import { RoomMessageContextMenu, type MessageMenuAnchor } from './room-message-context-menu';
 import { MessageAttachmentList } from '../../message-attachments/message-attachment-list';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
@@ -23,6 +23,7 @@ function messageTime(value: string) {
 
 export function RoomChatMessageItem({
   message,
+  currentAccountId,
   isOwner,
   signedOut,
   accessRevoked,
@@ -35,6 +36,7 @@ export function RoomChatMessageItem({
   onReply,
 }: {
   message: ChatMessage;
+  currentAccountId: string | null;
   isOwner: boolean;
   signedOut: boolean;
   accessRevoked: boolean;
@@ -46,26 +48,70 @@ export function RoomChatMessageItem({
   onToggleReaction(messageId: string, emoji: RoomReactionEmoji): void | Promise<void>;
   onReply(message: ChatMessage): void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<MessageMenuAnchor | null>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
   const managing = actions.editingMessageId === message.id || actions.confirmingDeleteId === message.id;
+  const isMine = message.sender.userId.toLowerCase() === currentAccountId?.toLowerCase();
+
+  const closeMenu = useCallback(() => {
+    const restore = menuAnchor?.restoreFocus;
+    setMenuAnchor(null);
+    restore?.focus({ preventScroll: true });
+  }, [menuAnchor]);
+
+  useEffect(() => {
+    if (message.deletedAt || managing) {
+      setMenuAnchor((current) => (current ? null : current));
+    }
+  }, [managing, message.deletedAt]);
+
+  const toggleMenuFromButton = useCallback(() => {
+    if (menuAnchor) {
+      closeMenu();
+      return;
+    }
+    const trigger = moreRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    setMenuAnchor({
+      x: rect.right,
+      y: rect.bottom + 4,
+      restoreFocus: trigger,
+      trigger: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+    });
+  }, [closeMenu, menuAnchor]);
+
+  const handleContextMenu = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (message.deletedAt || window.getSelection()?.toString()) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('a, button, input, textarea, select, video, iframe')) return;
+      event.preventDefault();
+      setMenuAnchor({ x: event.clientX, y: event.clientY, restoreFocus: moreRef.current });
+    },
+    [message.deletedAt],
+  );
+
   const initials = Array.from(message.sender.displayName.trim())[0]?.toUpperCase() ?? 'W';
   return (
     <>
-      <ProfileAvatar userId={message.sender.userId} initials={initials} className="chat-avatar" />
-      <div className="chat-message-body" data-expanded={expanded}>
+      {!isMine ? <ProfileAvatar userId={message.sender.userId} initials={initials} className="chat-avatar" /> : null}
+      <div className="chat-message-body" data-own-message={isMine ? 'true' : undefined} onContextMenu={handleContextMenu}>
         <RoomMessageReplyContext preview={message.replyTo} />
         <div className="chat-message-heading">
-          <strong>{message.sender.displayName}</strong>
-          <span>@{message.sender.username}</span>
+          <strong>{isMine ? 'You' : message.sender.displayName}</strong>
+          {!isMine ? <span>@{message.sender.username}</span> : null}
           <time dateTime={message.createdAt}>{messageTime(message.createdAt)}</time>
-          {!message.deletedAt && !managing && (
+          {!message.deletedAt && (
             <button
+              ref={moreRef}
               type="button"
               className="chat-more"
               aria-label="Message actions and reactions"
               title="Message actions and reactions"
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
+              aria-haspopup="menu"
+              aria-expanded={menuAnchor !== null}
+              onClick={toggleMenuFromButton}
             >
               <HugeiconsIcon icon={MoreHorizontalIcon} size={18} aria-hidden />
             </button>
@@ -80,27 +126,35 @@ export function RoomChatMessageItem({
           </>
         )}
         {message.editedAt && !message.deletedAt ? <span className="chat-message-edited">Edited</span> : null}
-        {!message.deletedAt && (expanded || managing) && (
+        {!message.deletedAt && managing && (
           <div className="chat-message-options">
-            <RoomMessageReplyButton
-              message={message}
-              onReply={(target) => {
-                setExpanded(false);
-                onReply(target);
-              }}
-              disabled={signedOut || accessRevoked}
-            />
-            <RoomMessagePinButton message={message} isOwner={isOwner} state={pins} />
             <RoomMessageActions message={message} actions={actions} />
           </div>
         )}
-        {!message.deletedAt && (expanded || reactions.length > 0) ? (
+        {!message.deletedAt && reactions.length > 0 ? (
           <RoomMessageReactions
             messageId={message.id}
             reactions={reactions}
             pendingReactions={pendingReactions}
             disabled={reactionsDisabled}
             onToggle={(emoji) => onToggleReaction(message.id, emoji)}
+          />
+        ) : null}
+        {!message.deletedAt && menuAnchor ? (
+          <RoomMessageContextMenu
+            message={message}
+            anchor={menuAnchor}
+            isOwner={isOwner}
+            signedOut={signedOut}
+            accessRevoked={accessRevoked}
+            actions={actions}
+            pins={pins}
+            reactions={reactions}
+            pendingReactions={pendingReactions}
+            reactionsDisabled={reactionsDisabled}
+            onToggleReaction={onToggleReaction}
+            onReply={onReply}
+            onClose={closeMenu}
           />
         ) : null}
       </div>
