@@ -24,8 +24,9 @@ export function useRoomInviteLinks({
     setInvite(null);
     setCopied(false);
     try {
-      const body: Record<string, string | number> = { expiresInMinutes: Number(expiryMinutes) };
+      const body: Record<string, string | number | boolean> = { expiresInMinutes: Number(expiryMinutes) };
       body.maxUses = Number(maxUses);
+      body.allowGuests = new FormData(event.currentTarget).get('allowGuests') === 'on';
       const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/invites`, 'POST', body);
       const created = readInviteFromResponse(result);
       const token = created ? readInviteToken(created.inviteUrl, window.location.origin) : null;

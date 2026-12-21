@@ -1,3 +1,4 @@
+import { countOccupiedRoomSeats } from './room-seat-count.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { hashOpaqueToken } from '../auth/crypto.js';
@@ -124,11 +125,8 @@ export class RoomInviteRedemptionService {
         });
       }
 
-      const [memberCount] = await tx
-        .select({ value: sql<number>`count(*)::int` })
-        .from(roomMembers)
-        .where(eq(roomMembers.roomId, invite.roomId));
-      if ((memberCount?.value ?? 0) >= room.maxMembers) {
+      const memberCount = await countOccupiedRoomSeats(tx, invite.roomId);
+      if (memberCount >= room.maxMembers) {
         throw new ConflictException({ code: 'ROOM_FULL', message: 'This room has reached its member limit.' });
       }
 

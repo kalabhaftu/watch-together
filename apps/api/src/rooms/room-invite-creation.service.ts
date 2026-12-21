@@ -13,7 +13,7 @@ const INVITE_CREATIONS_PER_OWNER_PER_HOUR = 30;
 
 type InviteCreationBucket = { count: number; resetsAt: number };
 
-export type CreateInviteInput = { expiresInMinutes?: number; maxUses?: number };
+export type CreateInviteInput = { expiresInMinutes?: number; maxUses?: number; allowGuests?: boolean };
 
 function inviteWebUrl(): URL {
   const configured = process.env.WEB_URL;
@@ -115,7 +115,7 @@ export class RoomInviteCreationService {
 
       const [created] = await tx
         .insert(roomInvites)
-        .values({ roomId, createdBy: userId, tokenHash, expiresAt, maxUses })
+        .values({ roomId, createdBy: userId, tokenHash, expiresAt, maxUses, allowGuests: input.allowGuests ?? false })
         .returning({ id: roomInvites.id, expiresAt: roomInvites.expiresAt });
       if (!created) throw new Error('Invite creation did not return an identifier');
       await recordRoomActivity(tx, { roomId, type: 'invite_created', actorId: userId });

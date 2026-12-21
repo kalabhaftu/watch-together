@@ -135,6 +135,10 @@ export function RoomInviteLinksPanel({
               )}
             </div>
           </div>
+          <label className="invite-guest-option">
+            <input name="allowGuests" type="checkbox" disabled={busy} />
+            <span>Allow guests to watch without an account</span>
+          </label>
           <button className="button-primary" type="submit" disabled={busy}>
             {busy ? 'Creating link…' : 'Create invitation link'}
           </button>

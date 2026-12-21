@@ -183,6 +183,7 @@ export const roomInvites = pgTable(
     roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
     createdBy: uuid('created_by').notNull().references(() => users.id, { onDelete: 'cascade' }),
     tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    allowGuests: boolean('allow_guests').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
     maxUses: smallint('max_uses').notNull(),
@@ -201,5 +202,20 @@ export const roomInvites = pgTable(
       'room_invites_uses_within_limit_check',
       sql`${table.maxUses} BETWEEN 1 AND 50 AND ${table.uses} BETWEEN 0 AND ${table.maxUses}`,
     ),
+  }),
+);
+
+export const roomGuestSessions = pgTable(
+  'room_guest_sessions',
+  {
+    tokenHash: varchar('token_hash', { length: 64 }).primaryKey(),
+    inviteId: uuid('invite_id').notNull().references(() => roomInvites.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
+  },
+  (table) => ({
+    invite: index('room_guest_sessions_invite_idx').on(table.inviteId),
+    tokenHashFormat: check('room_guest_sessions_token_hash_check', sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    expiryAfterCreation: check('room_guest_sessions_expiry_check', sql`${table.expiresAt} > ${table.createdAt}`),
   }),
 );

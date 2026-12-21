@@ -372,6 +372,13 @@
       "when": 1797759954382,
       "tag": "0052_shared_browser_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797828013137,
+      "tag": "0053_room_guest_access",
+      "breakpoints": true
     }
   ]
 }

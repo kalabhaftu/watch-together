@@ -9,6 +9,7 @@ import { readRoomFromResponse } from '../room-contracts';
 import { roomRequest, RoomRequestError } from '../room-request';
 import { RoomPasswordPrompt } from '../rooms/room-password-prompt';
 import { ROOM_PASSWORD_INVALID_CODE } from '../rooms/room-password-policy';
+import { readGuestRoomId } from '../../../../../packages/contracts/room-guest';
 import { readInviteToken } from './invite-link';
 
 type State = 'checking' | 'password' | 'joined' | 'missing' | 'invalid' | 'signed-out' | 'unavailable';
@@ -17,33 +18,38 @@ const invalidLink = 'Paste the full invitation link from this Watch site.';
 export function JoinInviteFlow() {
   const router = useRouter();
   const started = useRef(false);
+  const guestMode = useRef(false);
   const linkField = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>('checking');
   const [roomId, setRoomId] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [message, setMessage] = useState('');
 
-  const redeem = useCallback(async (token: string, password?: string): Promise<void> => {
+  const redeem = useCallback(async (token: string, password?: string, asGuest = false): Promise<void> => {
+    guestMode.current = asGuest;
     setState('checking');
     setMessage('');
     try {
-      const result = await roomRequest('/api/rooms/join', 'POST', {
+      const result = await roomRequest(asGuest ? '/api/room-guest/join' : '/api/rooms/join', 'POST', {
         token,
         ...(password === undefined ? {} : { password }),
       });
-      const room = readRoomFromResponse(result);
-      if (!room) throw new RoomRequestError('The room service returned an unexpected response.', 502);
-      setRoomId(room.id);
+      const joinedRoom = asGuest ? readGuestRoomId(result) : readRoomFromResponse(result)?.id;
+      if (!joinedRoom) throw new RoomRequestError('The room service returned an unexpected response.', 502);
+      setRoomId(joinedRoom);
       setState('joined');
     } catch (error: unknown) {
       if (error instanceof RoomRequestError && error.code === ROOM_PASSWORD_INVALID_CODE) {
         setState('password');
         setMessage(error.message);
+      } else if (asGuest && error instanceof RoomRequestError && [401, 404].includes(error.status)) {
+        setState('signed-out');
+        setMessage(error.message);
       } else if (error instanceof RoomRequestError && error.status === 401) {
         setState('signed-out');
       } else if (
         error instanceof RoomRequestError &&
-        (error.status === 0 || error.status === 429 || error.status >= 500)
+        (error.status === 0 || error.status === 409 || error.status === 429 || error.status >= 500)
       ) {
         setState('unavailable');
         setMessage(error.message);
@@ -73,7 +79,7 @@ export function JoinInviteFlow() {
 
   useEffect(() => {
     if (state === 'joined' && roomId) {
-      router.replace(`/rooms/${encodeURIComponent(roomId)}`);
+      router.replace((guestMode.current ? '/guest-room/' : '/rooms/') + encodeURIComponent(roomId));
       router.refresh();
     }
   }, [roomId, router, state]);
@@ -92,7 +98,7 @@ export function JoinInviteFlow() {
           id="inviteRoomPassword"
           busy={false}
           feedback={message}
-          onSubmit={(password) => redeem(inviteToken, password)}
+          onSubmit={(password) => redeem(inviteToken, password, guestMode.current)}
         />
       </div>
     );
@@ -100,7 +106,14 @@ export function JoinInviteFlow() {
   if (state === 'signed-out' && inviteToken) {
     return (
       <div className="auth-result">
-        <h2>Sign in to join this room</h2>
+        <h2>Join room</h2>
+        {message && <p role="status">{message}</p>}
+        {!message && (
+          <button type="button" className="button-primary" onClick={() => void redeem(inviteToken, undefined, true)}>
+            <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Join as guest
+          </button>
+        )}
+        <h3>Sign in with your account</h3>
         <LoginForm onSignedIn={() => void redeem(inviteToken)} />
       </div>
     );
@@ -109,7 +122,11 @@ export function JoinInviteFlow() {
     return (
       <div className="auth-result">
         <p role="alert">{message}</p>
-        <button className="button-secondary" type="button" onClick={() => void redeem(inviteToken)}>
+        <button
+          className="button-secondary"
+          type="button"
+          onClick={() => void redeem(inviteToken, undefined, guestMode.current)}
+        >
           Try again
         </button>
       </div>

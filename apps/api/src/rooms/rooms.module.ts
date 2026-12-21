@@ -1,3 +1,5 @@
+import { RoomGuestAccessService } from './room-guest-access.service.js';
+import { RoomGuestAccessController } from './room-guest-access.controller.js';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { MediaLibraryModule } from '../media-library/media-library.module.js';
@@ -63,6 +65,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
 @Module({
   imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule, SharedBrowserModule],
   controllers: [
+    RoomGuestAccessController,
     RoomsController,
     RoomCapacityController,
     RoomPasswordController,
@@ -90,6 +93,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomLiveKitController,
   ],
   providers: [
+    RoomGuestAccessService,
     RoomsService,
     RoomCapacityService,
     RoomPasswordService,

@@ -1,5 +1,6 @@
+import { countOccupiedRoomSeats } from './room-seat-count.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, rooms } from '../database/schema.js';
 import { MAX_ROOM_MEMBERS } from './room-limits.js';
@@ -35,11 +36,8 @@ export class RoomCapacityService {
         throw new ForbiddenException('Only the room owner can change room capacity.');
       }
 
-      const [count] = await tx
-        .select({ value: sql<number>`count(*)::int` })
-        .from(roomMembers)
-        .where(eq(roomMembers.roomId, roomId));
-      if (maxMembers < (count?.value ?? 0)) {
+      const count = await countOccupiedRoomSeats(tx, roomId);
+      if (maxMembers < count) {
         throw new ConflictException({
           code: 'ROOM_CAPACITY_BELOW_MEMBER_COUNT',
           message: 'Room capacity cannot be lower than the current member count.',

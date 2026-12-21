@@ -13,3 +13,6 @@
 .room-invite-revoke:disabled, .room-invite-revoke-confirm:disabled { opacity: .55; cursor: not-allowed; }
 .room-invite-revoke:focus-visible, .room-invite-revoke-confirm:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
 @media (max-width: 520px) { .room-active-invites-list > li { align-items: flex-start; flex-direction: column; } .room-active-invite-confirmation { justify-content: flex-start; } }
+
+.invite-guest-option { display:flex; align-items:center; gap:10px; min-height:44px; font-size:14px; }
+.invite-guest-option input { flex:none; }

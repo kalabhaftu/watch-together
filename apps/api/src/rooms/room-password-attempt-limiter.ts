@@ -12,14 +12,14 @@ export class RoomPasswordAttemptLimiter {
   private readonly windows = new Map<string, AttemptWindow>();
   private checksSincePrune = 0;
 
-  begin(userId: string, roomId: string, now = Date.now()): void {
+  begin(userId: string, roomId: string, now = Date.now(), maximum = ATTEMPTS_PER_WINDOW): void {
     const key = `${userId}:${roomId}`;
     let current = this.windows.get(key);
     if (current && current.expiresAt <= now) {
       this.windows.delete(key);
       current = undefined;
     }
-    if (current && current.attempts >= ATTEMPTS_PER_WINDOW) {
+    if (current && current.attempts >= maximum) {
       throw new HttpException(
         { code: 'ROOM_PASSWORD_RATE_LIMITED', message: 'Too many password attempts. Try again later.' },
         HttpStatus.TOO_MANY_REQUESTS,

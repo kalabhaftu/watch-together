@@ -79,12 +79,24 @@ export class RoomPasswordService {
     if (membership || room.passwordHash === null) return { hashSnapshot: null };
     if (room.locked) return { hashSnapshot: null };
 
-    this.attempts.begin(userId, roomId);
-    if (password === undefined || !(await verifyRoomPassword(password, room.passwordHash))) {
+    return this.checkJoinPassword(userId, roomId, room.passwordHash, password);
+  }
+
+  async prepareGuestJoin(attemptKey: string, roomId: string, password?: string): Promise<RoomPasswordProof> {
+    const [room] = await this.database.db.select({ passwordHash: rooms.passwordHash, locked: rooms.locked })
+      .from(rooms).where(eq(rooms.id, roomId)).limit(1);
+    if (!room) throw new NotFoundException('Room not found.');
+    if (room.locked || room.passwordHash === null) return { hashSnapshot: null };
+    return this.checkJoinPassword(attemptKey, roomId, room.passwordHash, password);
+  }
+
+  private async checkJoinPassword(attemptKey: string, roomId: string, hash: string, password?: string): Promise<RoomPasswordProof> {
+    this.attempts.begin(attemptKey, roomId);
+    if (password === undefined || !(await verifyRoomPassword(password, hash))) {
       throw new ForbiddenException(INVALID_PASSWORD);
     }
-    this.attempts.clear(userId, roomId);
-    return { hashSnapshot: room.passwordHash };
+    this.attempts.clear(attemptKey, roomId);
+    return { hashSnapshot: hash };
   }
 
   assertPasswordUnchanged(currentHash: string | null, proof: RoomPasswordProof): void {

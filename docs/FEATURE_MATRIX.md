@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Guest invites:** Web direct-video viewing is implemented in source with opt-in guest links and an expiring room-scoped API session. Guests cannot use account, chat, LiveKit, cloud browser, private media or embedded YouTube endpoints. Migration 0053 is required. Runtime verification remains open.
+
 **Web room controls:** Host Play on a link or queue row loads the chosen video without a second confirmation. Queue sharing from Watchlist and Library uses the existing owner-only endpoints. Call and virtual-browser availability are surfaced separately. Anonymous invitation access remains unimplemented.
 
 **Queue row selection:** Web sends the selected queue item ID to the owner-only queue playback endpoint. The API verifies the playback revision, room scope and current private-media share. Clients that omit the ID keep the existing Next behavior. Source checks and Web build passed. Signed-in queue playback remains to be verified.

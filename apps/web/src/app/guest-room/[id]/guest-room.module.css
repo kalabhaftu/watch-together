@@ -1,0 +1,8 @@
+.shell { max-width: 1160px; margin-inline: auto; padding: clamp(16px, 4vw, 40px); }
+.header { display: flex; align-items: center; gap: 12px; margin-block-end: 18px; }
+.header h1 { min-width: 0; font-size: clamp(24px, 4vw, 34px); }
+.header span { margin-inline-start: auto; color: var(--watch-color-text-secondary); }
+.stage { overflow: hidden; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
+.stage video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+.card { min-height: 200px; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; }
+.stage h2 { font-size: 22px; font-weight: 550; }

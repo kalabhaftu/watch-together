@@ -21,8 +21,12 @@ function optionalInteger(
 
 function createInviteInput(value: unknown): CreateInviteInput {
   const body = asRoomObject(value);
+  if (body.allowGuests !== undefined && typeof body.allowGuests !== 'boolean') {
+    throw new BadRequestException('Choose whether this link allows guests.');
+  }
   return {
     expiresInMinutes: optionalInteger(body, 'expiresInMinutes', 24 * 60, 1, 7 * 24 * 60),
+    allowGuests: body.allowGuests === true,
     maxUses: optionalInteger(body, 'maxUses', 5, 1, 50),
   };
 }
