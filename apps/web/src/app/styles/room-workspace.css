@@ -52,7 +52,27 @@
 .room-side { max-width:100%; min-width:0; }
 .room-detail .section-content > * { min-width:0; }
 @media (min-width:1100px) {
-  .room-side { position:sticky; top:16px; max-height:calc(100dvh - 32px); overflow:auto; }
+  .room-workspace { align-items:stretch; }
+  .room-side {
+    position:sticky;
+    top:12px;
+    display:flex;
+    height:clamp(360px,calc(100dvh - 190px),1000px);
+    max-height:calc(100dvh - 190px);
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .room-side > .section-switcher { display:flex; min-height:0; flex:1; flex-direction:column; }
+  .room-side > .section-switcher > .section-options { flex:0 0 auto; }
+  .room-side > .section-switcher > .section-content:not([hidden]) {
+    display:flex;
+    min-height:0;
+    flex:1;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .room-workspace .room-chat { min-height:0; flex:1; overflow:hidden; }
+  .room-workspace .chat-history { height:auto; min-height:0; max-height:none; flex:1 1 0; }
 }
 @media (max-width:1099px) {
   .room-workspace { grid-template-columns:minmax(0,1fr); }

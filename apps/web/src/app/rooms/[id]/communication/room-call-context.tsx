@@ -86,6 +86,8 @@ export function RoomCallProvider({
   const joinRef = useRef(audio.join);
   const leaveRef = useRef(audio.leave);
   const hostWasPresentRef = useRef(false);
+  const autoJoinPendingRef = useRef(false);
+  const autoJoinAttemptsRef = useRef(0);
   const [hostPresent, setHostPresent] = useState(false);
   if (!storeRef.current) storeRef.current = new ConnectedCallStore();
   const store = storeRef.current;
@@ -138,23 +140,50 @@ export function RoomCallProvider({
 
   useEffect(() => {
     if (isOwner) return;
-    if (hostPresent) {
-      if (!hostWasPresentRef.current) {
-        hostWasPresentRef.current = true;
-        if (audio.state === 'idle' || audio.state === 'disconnected' || audio.state === 'error') {
-          // A host starting a room call should bring members into listening mode.
-          // Microphone access stays behind an explicit user action.
-          void joinRef.current({ withMicrophone: false });
-        }
-      }
-      return;
-    }
-    if (hostWasPresentRef.current) {
+    if (!hostPresent) {
+      if (!hostWasPresentRef.current) return;
       hostWasPresentRef.current = false;
+      autoJoinPendingRef.current = false;
+      autoJoinAttemptsRef.current = 0;
       if (audio.state === 'connected' || audio.state === 'reconnecting' || audio.state === 'joining') {
         leaveRef.current();
       }
+      return;
     }
+
+    if (!hostWasPresentRef.current) {
+      hostWasPresentRef.current = true;
+      autoJoinPendingRef.current = true;
+      autoJoinAttemptsRef.current = 0;
+    }
+
+    if (!autoJoinPendingRef.current) return;
+    if (audio.state === 'connected' || audio.state === 'reconnecting') {
+      autoJoinPendingRef.current = false;
+      autoJoinAttemptsRef.current = 0;
+      return;
+    }
+    if (audio.state === 'joining') return;
+    if (audio.state === 'idle' && autoJoinAttemptsRef.current > 0) {
+      // A member may cancel the initial attempt. Keep their choice until the host
+      // leaves and starts another call.
+      autoJoinPendingRef.current = false;
+      return;
+    }
+    if (audio.state !== 'idle' && audio.state !== 'disconnected' && audio.state !== 'error') return;
+    if (autoJoinAttemptsRef.current >= 3) {
+      autoJoinPendingRef.current = false;
+      return;
+    }
+
+    const retryDelayMs = autoJoinAttemptsRef.current === 0 ? 0 : 3_000 * autoJoinAttemptsRef.current;
+    const retry = window.setTimeout(() => {
+      if (!hostWasPresentRef.current || !autoJoinPendingRef.current) return;
+      autoJoinAttemptsRef.current += 1;
+      // Auto-join is listening-only; microphone access remains an explicit action.
+      void joinRef.current({ withMicrophone: false });
+    }, retryDelayMs);
+    return () => window.clearTimeout(retry);
   }, [audio.state, hostPresent, isOwner]);
 
   return (
