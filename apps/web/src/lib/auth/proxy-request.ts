@@ -35,8 +35,18 @@ export async function readAuthProxyRequestBody(
   action: string,
 ): Promise<string | undefined> {
   if (request.method !== 'POST' && request.method !== 'PATCH' && request.method !== 'DELETE') return undefined;
-  const emptyLogout = action === 'logout' && request.body === null;
-  if (emptyLogout) return undefined;
+  if ((action === 'logout' || action === 'anonymous') && request.body === null) return undefined;
+  if (action === 'anonymous' && request.method === 'POST') {
+    try {
+      if ((await readLimitedBody(request)).length === 0) return undefined;
+    } catch (error) {
+      if (error instanceof RequestBodyLimitError) {
+        throw new AuthProxyRequestError('The submitted information is too large.', 413);
+      }
+      throw new AuthProxyRequestError('The submitted information could not be read.', 400);
+    }
+    throw new AuthProxyRequestError('This action does not accept a body.', 400);
+  }
 
   const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
   if (contentType !== 'application/json') {

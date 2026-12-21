@@ -2,17 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readAccountDeletionConflict } from '../../../../../packages/contracts/account-deletion';
 import { readAccountSessionsResponse } from '../../../../../packages/contracts/account-sessions';
 import { appendAuthSessionCookies } from './proxy-cookies';
+import { requestPublicOrigin } from '../../app/api/proxy-http';
 
-type PublicUser = {
-  id: string;
-  email: string;
-  emailVerifiedAt: string | null;
-  profile: {
-    username: string;
-    displayName: string;
-    bio: string | null;
-  };
-};
+import { readPublicUser } from '../../../../../packages/contracts/account-viewer';
 
 type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
 
@@ -50,6 +42,12 @@ export async function normalizeAuthUpstreamResponse(
     if (action === 'register' && upstream.status === 409 && payload && typeof payload === 'object' && 'code' in payload && payload.code === 'USERNAME_UNAVAILABLE') {
       return authProxyJson({ message: 'That username is taken. Choose another.' }, 409);
     }
+    if (action === 'profile' && upstream.status === 409) {
+      return authProxyJson({ message: 'That username is taken. Choose another.' }, 409);
+    }
+    if (['login', 'verify-email', 'reset-password', 'logout'].includes(action) && upstream.status === 409) {
+      return authProxyJson({ message: 'Clear your anonymous account in settings before switching accounts.' }, 409);
+    }
     if ((action === 'register' || action === 'resend-verification') && upstream.status === 409) {
       return authProxyJson({
         message: 'If the address can be used, an email with next steps will arrive shortly.',
@@ -62,8 +60,15 @@ export async function normalizeAuthUpstreamResponse(
         : 'Your sign-in expired.';
       return authProxyJson({ message }, 401);
     }
-    if (action === 'account' && upstream.status === 409) {
+    if (action === 'anonymous' && request.method === 'DELETE' && upstream.status === 409 &&
+        payload && typeof payload === 'object' && 'code' in payload && payload.code === 'ACCOUNT_CHANGED') {
+      return authProxyJson({ message: 'Your active account changed. Reload settings and try again.' }, 409);
+    }
+    if ((action === 'account' || action === 'anonymous') && upstream.status === 409 && request.method === 'DELETE') {
       return authProxyJson(accountDeletionConflict(payload), 409);
+    }
+    if (action === 'anonymous' && request.method === 'POST' && upstream.status === 409) {
+      return authProxyJson({ message: 'Sign out before starting an anonymous profile.' }, 409);
     }
     return genericFailure(upstream.status, action, upstream.headers.get('retry-after'));
   }
@@ -108,7 +113,7 @@ export async function normalizeAuthUpstreamResponse(
     return response;
   }
 
-  const user = publicUser(payload);
+  const user = readPublicUser(payload);
   if (!user) return genericFailure(502, action);
 
   const response = authProxyJson({ user }, upstream.status);
@@ -134,39 +139,6 @@ function accountDeletionConflict(value: unknown): {
       ? 'Transfer ownership of every room before deleting this account.'
       : `Transfer ownership of ${conflict.roomCount} ${conflict.roomCount === 1 ? 'room' : 'rooms'} before deleting this account.`,
     ...(conflict.roomCount === undefined ? {} : { roomCount: conflict.roomCount }),
-  };
-}
-
-function publicUser(value: unknown): PublicUser | null {
-  if (typeof value !== 'object' || value === null || !('user' in value)) return null;
-  const user = value.user;
-  if (typeof user !== 'object' || user === null) return null;
-  if (!('id' in user) || !('email' in user) || !('emailVerifiedAt' in user) || !('profile' in user)) {
-    return null;
-  }
-  const profile = user.profile;
-  if (typeof profile !== 'object' || profile === null) return null;
-  if (!('username' in profile) || !('displayName' in profile) || !('bio' in profile)) return null;
-  if (
-    typeof user.id !== 'string' ||
-    typeof user.email !== 'string' ||
-    (typeof user.emailVerifiedAt !== 'string' && user.emailVerifiedAt !== null) ||
-    typeof profile.username !== 'string' ||
-    typeof profile.displayName !== 'string' ||
-    (typeof profile.bio !== 'string' && profile.bio !== null)
-  ) {
-    return null;
-  }
-
-  return {
-    id: user.id,
-    email: user.email,
-    emailVerifiedAt: user.emailVerifiedAt,
-    profile: {
-      username: profile.username,
-      displayName: profile.displayName,
-      bio: profile.bio,
-    },
   };
 }
 
@@ -211,11 +183,13 @@ function accountSettings(value: unknown): {
 function safeVerificationUrl(value: unknown, request: NextRequest): string | null {
   if (typeof value !== 'object' || value === null || !('verificationUrl' in value)) return null;
   if (typeof value.verificationUrl !== 'string') return null;
+  const requestOrigin = requestPublicOrigin(request);
+  if (!requestOrigin) return null;
 
   try {
-    const link = new URL(value.verificationUrl, request.nextUrl.origin);
+    const link = new URL(value.verificationUrl, requestOrigin);
     if (
-      link.origin !== request.nextUrl.origin ||
+      link.origin !== requestOrigin ||
       link.pathname !== '/verify' ||
       link.search ||
       !/^#token=[A-Za-z0-9_-]{43}$/.test(link.hash)
@@ -231,11 +205,13 @@ function safeVerificationUrl(value: unknown, request: NextRequest): string | nul
 function safePasswordResetUrl(value: unknown, request: NextRequest): string | null {
   if (typeof value !== 'object' || value === null || !('resetUrl' in value)) return null;
   if (typeof value.resetUrl !== 'string') return null;
+  const requestOrigin = requestPublicOrigin(request);
+  if (!requestOrigin) return null;
 
   try {
-    const link = new URL(value.resetUrl, request.nextUrl.origin);
+    const link = new URL(value.resetUrl, requestOrigin);
     if (
-      link.origin !== request.nextUrl.origin ||
+      link.origin !== requestOrigin ||
       link.pathname !== '/reset-password' ||
       link.search ||
       !/^#token=[A-Za-z0-9_-]{43}$/.test(link.hash)

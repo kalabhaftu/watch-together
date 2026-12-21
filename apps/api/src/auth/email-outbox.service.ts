@@ -200,7 +200,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
       .from(users)
       .where(and(eq(users.id, job.userId), isNull(users.deletedAt)))
       .limit(1);
-    if (!account) {
+    if (!account?.email) {
       await this.markFailed(job.id);
       return;
     }

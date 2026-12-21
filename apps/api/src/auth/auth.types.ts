@@ -16,7 +16,8 @@ export type UserProfile = {
 export type PublicUser = {
   id: string;
   email: string;
-  emailVerifiedAt: Date;
+  emailVerifiedAt: Date | null;
+  isAnonymous: boolean;
   profile: UserProfile;
 };
 

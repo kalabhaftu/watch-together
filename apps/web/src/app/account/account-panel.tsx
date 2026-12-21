@@ -21,6 +21,7 @@ import { AccountSessionsPanel } from './account-sessions-panel';
 import { AccountMediaQualitySettings } from './account-media-quality-settings';
 import { AccountPresenceSettings } from './account-presence-settings';
 import { AccountProfileEditor } from './account-profile-editor';
+import { AnonymousAccountPanel } from './anonymous-account-panel';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 
@@ -35,9 +36,10 @@ export function AccountPanel() {
   const loadAccount = useCallback(async () => {
     setState('loading');
     setMessage('');
+    let currentUser: PublicUser | null = null;
     try {
       const result = await authRequest('me', 'GET');
-      const currentUser = readPublicUser(result);
+      currentUser = readPublicUser(result);
       if (!currentUser) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       const settingsResult = await authRequest('settings', 'GET');
       const accountSettings = readAccountSettings(settingsResult);
@@ -46,10 +48,16 @@ export function AccountPanel() {
       setSettings(accountSettings);
       setState('signed-in');
     } catch (error) {
+      setSettings(null);
+      const expired = error instanceof AuthRequestError && error.status === 401;
+      if (currentUser?.isAnonymous && !expired) {
+        setUser(currentUser);
+        setState('signed-in');
+        return;
+      }
       setUser(null);
       window.dispatchEvent(new Event('watch:viewer-change'));
-      setSettings(null);
-      if (error instanceof AuthRequestError && error.status === 401) {
+      if (expired) {
         setState('signed-out');
         return;
       }
@@ -117,7 +125,7 @@ export function AccountPanel() {
     );
   }
 
-  if (state === 'unavailable' || !user || !settings) {
+  if (state === 'unavailable' || !user) {
     return (
       <div className="auth-result" role="status">
         <h2>Account service unavailable</h2>
@@ -131,6 +139,14 @@ export function AccountPanel() {
 
   return (
     <div className="account-profile">
+      {!settings && (
+        <div className="auth-result" role="status">
+          <p>Couldn’t load your status, presence and playback settings.</p>
+          <button className="button-secondary" type="button" onClick={() => void loadAccount()}>
+            Retry settings
+          </button>
+        </div>
+      )}
       <SectionSwitcher
         label="Settings"
         sections={[
@@ -147,43 +163,57 @@ export function AccountPanel() {
                   }}
                   onSessionExpired={handleSessionExpired}
                 />
-                <AccountCustomStatusSettings
-                  initialStatus={settings.customStatus}
-                  onSessionExpired={handleSessionExpired}
-                />
-                <AccountPresenceSettings
-                  initialVisibility={settings.showPresenceToFriends}
-                  onSessionExpired={handleSessionExpired}
-                />
+                {settings && (
+                  <AccountCustomStatusSettings
+                    initialStatus={settings.customStatus}
+                    onSessionExpired={handleSessionExpired}
+                  />
+                )}
+                {settings && (
+                  <AccountPresenceSettings
+                    initialVisibility={settings.showPresenceToFriends}
+                    onSessionExpired={handleSessionExpired}
+                  />
+                )}
               </>
             ),
           },
-          {
-            label: 'Playback',
-            icon: Video01Icon,
-            content: (
-              <AccountMediaQualitySettings
-                initialMode={settings.dataSaverMode}
-                onSessionExpired={handleSessionExpired}
-              />
-            ),
-          },
-          {
-            label: 'Sessions',
-            icon: SecurityCheckIcon,
-            content: <AccountSessionsPanel onSessionExpired={handleSessionExpired} />,
-          },
+          ...(settings
+            ? [
+                {
+                  label: 'Playback',
+                  icon: Video01Icon,
+                  content: (
+                    <AccountMediaQualitySettings
+                      initialMode={settings.dataSaverMode}
+                      onSessionExpired={handleSessionExpired}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(user.isAnonymous
+            ? []
+            : [
+                {
+                  label: 'Sessions',
+                  icon: SecurityCheckIcon,
+                  content: <AccountSessionsPanel onSessionExpired={handleSessionExpired} />,
+                },
+              ]),
           {
             label: 'Data',
             icon: FolderVideoIcon,
             content: (
               <>
                 <AccountExportPanel onSessionExpired={handleSessionExpired} />
-                <AccountDeletionPanel
-                  accountId={user.id}
-                  onSessionExpired={handleSessionExpired}
-                  onDeleted={handleAccountDeleted}
-                />
+                {!user.isAnonymous && (
+                  <AccountDeletionPanel
+                    accountId={user.id}
+                    onSessionExpired={handleSessionExpired}
+                    onDeleted={handleAccountDeleted}
+                  />
+                )}
               </>
             ),
           },
@@ -194,9 +224,13 @@ export function AccountPanel() {
           {message}
         </p>
       ) : null}
-      <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
-        {signingOut ? 'Signing out…' : 'Sign out'}
-      </button>
+      {user.isAnonymous ? (
+        <AnonymousAccountPanel accountId={user.id} />
+      ) : (
+        <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
+          {signingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      )}
     </div>
   );
 }

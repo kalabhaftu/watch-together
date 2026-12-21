@@ -1,12 +1,14 @@
 import {
   Body,
   BadRequestException,
+  ConflictException,
   Controller,
   HttpCode,
   HttpStatus,
   Post,
   Req,
   Res,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { AccountRegistrationService } from './account-registration.service.js';
@@ -106,6 +108,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: AuthResponse,
   ) {
     assertAllowedBrowserOrigin(request);
+    await this.assertNoAnonymousSession(request);
     const { token, password } = passwordResetInput(value);
     const result = await this.passwordReset.resetPassword(token, password, clientAddress(request));
     response.header('set-cookie', this.auth.buildSessionCookie('', true));
@@ -120,6 +123,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: AuthResponse,
   ) {
     assertAllowedBrowserOrigin(request);
+    await this.assertNoAnonymousSession(request);
     const body = asObject(value);
     const token = requiredString(body, 'token', 128);
     const result = await this.registration.verifyEmail(token, clientAddress(request));
@@ -135,6 +139,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: AuthResponse,
   ) {
     assertAllowedBrowserOrigin(request);
+    await this.assertNoAnonymousSession(request);
     const result = await this.auth.login(loginInput(value), clientAddress(request));
     response.header('set-cookie', this.auth.buildSessionCookie(result.sessionToken));
     return { user: result.user };
@@ -147,9 +152,22 @@ export class AuthController {
     @Res({ passthrough: true }) response: AuthResponse,
   ): Promise<void> {
     assertAllowedBrowserOrigin(request);
+    await this.assertNoAnonymousSession(request);
     const name = this.auth.getSessionCookieName();
     const sessionToken = sessionFromCookieHeader(request.headers.cookie, name);
     await this.auth.logout(sessionToken);
     response.header('set-cookie', this.auth.buildSessionCookie('', true));
+  }
+
+  private async assertNoAnonymousSession(request: AuthRequest): Promise<void> {
+    const token = sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName());
+    if (!token) return;
+    const viewer = await this.auth.currentUser(token).catch((error: unknown) => {
+      if (error instanceof UnauthorizedException) return null;
+      throw error;
+    });
+    if (viewer?.isAnonymous) {
+      throw new ConflictException('Clear your anonymous account in settings before switching accounts.');
+    }
   }
 }

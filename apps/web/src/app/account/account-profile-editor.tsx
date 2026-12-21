@@ -45,13 +45,25 @@ export function AccountProfileEditor({ user, onUserChange, onSessionExpired }: A
 
   return (
     <>
-      <ProfilePhotoSettings userId={user.id} displayName={user.profile.displayName} onSessionExpired={onSessionExpired} />
+      <ProfilePhotoSettings
+        userId={user.id}
+        displayName={user.profile.displayName}
+        onSessionExpired={onSessionExpired}
+      />
       <h2>{user.profile.displayName}</h2>
       <p className="profile-handle">@{user.profile.username}</p>
-      <dl className="profile-details">
-        <div><dt>Email</dt><dd>{user.email}</dd></div>
-        <div><dt>Verification</dt><dd>{user.emailVerifiedAt ? 'Verified' : 'Pending'}</dd></div>
-      </dl>
+      {!user.isAnonymous && (
+        <dl className="profile-details">
+          <div>
+            <dt>Email</dt>
+            <dd>{user.email}</dd>
+          </div>
+          <div>
+            <dt>Verification</dt>
+            <dd>{user.emailVerifiedAt ? 'Verified' : 'Pending'}</dd>
+          </div>
+        </dl>
+      )}
       {user.profile.bio ? <p className="profile-bio">{user.profile.bio}</p> : null}
       <form className="account-edit-form" onSubmit={saveProfile}>
         <div className="form-field">
@@ -79,11 +91,20 @@ export function AccountProfileEditor({ user, onUserChange, onSessionExpired }: A
           />
           <span className="field-hint">3–24 letters, numbers, or underscores. Usernames are case-insensitive.</span>
         </div>
-        {message ? <p className={message === 'Profile updated.' ? 'form-message' : 'form-message form-message-error'} role={message === 'Profile updated.' ? 'status' : 'alert'}>{message}</p> : null}
+        {message ? (
+          <p
+            className={message === 'Profile updated.' ? 'form-message' : 'form-message form-message-error'}
+            role={message === 'Profile updated.' ? 'status' : 'alert'}
+          >
+            {message}
+          </p>
+        ) : null}
         <button
           className="button-primary"
           type="submit"
-          disabled={saving || (username.trim() === user.profile.username && displayName.trim() === user.profile.displayName)}
+          disabled={
+            saving || (username.trim() === user.profile.username && displayName.trim() === user.profile.displayName)
+          }
         >
           {saving ? 'Saving…' : 'Save profile'}
         </button>

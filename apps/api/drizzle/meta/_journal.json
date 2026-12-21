@@ -379,6 +379,13 @@
       "when": 1797828013137,
       "tag": "0053_room_guest_access",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797848206116,
+      "tag": "0054_anonymous_accounts",
+      "breakpoints": true
     }
   ]
 }

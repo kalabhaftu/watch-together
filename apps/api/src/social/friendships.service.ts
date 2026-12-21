@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
+import { visibleFriendshipPeer } from './friendship-eligibility.js';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userPresence, users } from '../database/schema.js';
 import {
@@ -25,6 +26,7 @@ export class FriendshipsService {
 
   async listForUser(userId: string) {
     const db = this.database.db;
+    const visiblePeer = visibleFriendshipPeer(db, userId);
     const [asFirst, asSecond, incoming, outgoing] = await Promise.all([
       db
         .select({
@@ -40,7 +42,7 @@ export class FriendshipsService {
         .innerJoin(users, eq(users.id, friendships.userTwoId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
         .leftJoin(userPresence, eq(userPresence.userId, users.id))
-        .where(and(eq(friendships.userOneId, userId), isNull(users.deletedAt))),
+        .where(and(eq(friendships.userOneId, userId), visiblePeer)),
       db
         .select({
           id: users.id,
@@ -55,7 +57,7 @@ export class FriendshipsService {
         .innerJoin(users, eq(users.id, friendships.userOneId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
         .leftJoin(userPresence, eq(userPresence.userId, users.id))
-        .where(and(eq(friendships.userTwoId, userId), isNull(users.deletedAt))),
+        .where(and(eq(friendships.userTwoId, userId), visiblePeer)),
       db
         .select({
           id: friendRequests.id,
@@ -65,7 +67,7 @@ export class FriendshipsService {
         .from(friendRequests)
         .innerJoin(users, eq(users.id, friendRequests.requesterId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
-        .where(and(eq(friendRequests.recipientId, userId), isNull(users.deletedAt)))
+        .where(and(eq(friendRequests.recipientId, userId), visiblePeer))
         .orderBy(desc(friendRequests.createdAt), desc(friendRequests.id)),
       db
         .select({
@@ -76,7 +78,7 @@ export class FriendshipsService {
         .from(friendRequests)
         .innerJoin(users, eq(users.id, friendRequests.recipientId))
         .innerJoin(profiles, eq(profiles.userId, users.id))
-        .where(and(eq(friendRequests.requesterId, userId), isNull(users.deletedAt)))
+        .where(and(eq(friendRequests.requesterId, userId), visiblePeer))
         .orderBy(desc(friendRequests.createdAt), desc(friendRequests.id)),
     ]);
 
@@ -114,7 +116,7 @@ export class FriendshipsService {
       const lockedUsers = await tx
         .select({ id: users.id })
         .from(users)
-        .where(inArray(users.id, [userOneId, userTwoId]))
+        .where(and(inArray(users.id, [userOneId, userTwoId]), eq(users.isAnonymous, false)))
         .orderBy(asc(users.id))
         .for('update');
       if (lockedUsers.length !== 2) throw new NotFoundException('Friend could not be found.');

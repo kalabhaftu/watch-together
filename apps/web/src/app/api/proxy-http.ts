@@ -68,8 +68,12 @@ export function buildApiUrl(path: string): URL | null {
     const base = new URL(baseValue);
     if (
       (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username || base.password || base.search || base.hash
-    ) return null;
+      base.username ||
+      base.password ||
+      base.search ||
+      base.hash
+    )
+      return null;
     return new URL(path, base);
   } catch {
     return null;
@@ -79,10 +83,31 @@ export function buildApiUrl(path: string): URL | null {
 export function isSameOriginWrite(request: NextRequest): boolean {
   const origin = request.headers.get('origin');
   if (!origin || request.headers.get('sec-fetch-site') === 'cross-site') return false;
+  return requestOriginMatches(request, origin);
+}
+
+export function requestOriginMatches(request: NextRequest, origin = request.headers.get('origin')): boolean {
+  if (!origin) return false;
   try {
     const parsed = new URL(origin);
-    return origin === parsed.origin && parsed.origin === request.nextUrl.origin;
+    const expectedOrigin = requestPublicOrigin(request);
+    return expectedOrigin !== null && origin === parsed.origin && parsed.origin === expectedOrigin;
   } catch {
     return false;
+  }
+}
+
+export function requestPublicOrigin(request: NextRequest): string | null {
+  const host = request.headers.get('host');
+  const forwardedProtocol = request.headers.get('x-forwarded-proto');
+  const protocol = forwardedProtocol ?? request.nextUrl.protocol.slice(0, -1);
+  if (!host || /[\s,/@\\]/.test(host) || (protocol !== 'http' && protocol !== 'https')) return null;
+
+  try {
+    const parsed = new URL(`${protocol}://${host}`);
+    if (parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) return null;
+    return parsed.origin;
+  } catch {
+    return null;
   }
 }

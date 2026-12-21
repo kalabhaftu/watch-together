@@ -1,0 +1,28 @@
+.entry {
+  margin-block-start: 10px;
+}
+
+.entry button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--watch-color-text-secondary);
+  font-weight: 550;
+}
+
+:global(.is-compact) .entry {
+  text-align: center;
+}
+
+.entry button:disabled {
+  opacity: var(--watch-state-disabled-opacity);
+}
+
+@media (hover: hover) {
+  .entry button:enabled:hover {
+    color: var(--watch-color-text-primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}

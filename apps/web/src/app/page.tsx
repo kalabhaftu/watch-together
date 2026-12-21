@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { ArrowRight01Icon, Link01Icon, Message01Icon, PlayCircleIcon, Video01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import styles from './landing.module.css';
+import { AnonymousEntry } from './login/anonymous-entry';
 
 export const metadata: Metadata = {
   title: 'Watch — Movie night, wherever you are',
@@ -65,6 +66,7 @@ export default async function LandingPage() {
                 <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden /> Join with an invite
               </Link>
             </div>
+            {!hasSession && <AnonymousEntry />}
           </div>
           <div className={styles.art} aria-hidden="true">
             <div className={styles.outerFrame}>

@@ -5,6 +5,7 @@ import { MeetingRoomIcon } from '@hugeicons/core-free-icons';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoginForm } from '../login/login-form';
+import { AnonymousEntry } from '../login/anonymous-entry';
 import { readRoomFromResponse } from '../room-contracts';
 import { roomRequest, RoomRequestError } from '../room-request';
 import { RoomPasswordPrompt } from '../rooms/room-password-prompt';
@@ -24,6 +25,7 @@ export function JoinInviteFlow() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [entryPending, setEntryPending] = useState<'anonymous' | 'login' | null>(null);
 
   const redeem = useCallback(async (token: string, password?: string, asGuest = false): Promise<void> => {
     guestMode.current = asGuest;
@@ -108,12 +110,21 @@ export function JoinInviteFlow() {
       <div className="auth-result">
         {message && <p role="status">{message}</p>}
         {!message && (
-          <button type="button" className="button-primary" onClick={() => void redeem(inviteToken, undefined, true)}>
+          <button type="button" className="button-primary" disabled={entryPending !== null} onClick={() => void redeem(inviteToken, undefined, true)}>
             <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Join as guest
           </button>
         )}
+        <AnonymousEntry
+          disabled={entryPending === 'login'}
+          onPendingChange={(pending) => setEntryPending(pending ? 'anonymous' : null)}
+          onStarted={() => void redeem(inviteToken)}
+        />
         <h2>Sign in with your account</h2>
-        <LoginForm onSignedIn={() => void redeem(inviteToken)} />
+        <LoginForm
+          disabled={entryPending === 'anonymous'}
+          onPendingChange={(pending) => setEntryPending(pending ? 'login' : null)}
+          onSignedIn={() => void redeem(inviteToken)}
+        />
       </div>
     );
   }

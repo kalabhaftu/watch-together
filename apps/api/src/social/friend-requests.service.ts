@@ -3,7 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { visibleFriendshipPeer } from './friendship-eligibility.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userBlocks, users } from '../database/schema.js';
@@ -49,7 +50,7 @@ export class FriendRequestsService {
       .select({ id: users.id, username: profiles.username, displayName: profiles.displayName })
       .from(profiles)
       .innerJoin(users, eq(users.id, profiles.userId))
-      .where(and(eq(profiles.username, username), isNull(users.deletedAt)))
+      .where(and(eq(profiles.username, username), visibleFriendshipPeer(this.database.db, requesterId)))
       .limit(1);
     if (!recipient || recipient.id === requesterId) throw new NotFoundException('That account could not be found.');
 
@@ -59,7 +60,7 @@ export class FriendRequestsService {
         const lockedUsers = await tx
           .select({ id: users.id, deletedAt: users.deletedAt })
           .from(users)
-          .where(inArray(users.id, [firstId, secondId]))
+          .where(and(inArray(users.id, [firstId, secondId]), eq(users.isAnonymous, false)))
           .orderBy(asc(users.id))
           .for('update');
         if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
@@ -155,7 +156,7 @@ export class FriendRequestsService {
       const lockedUsers = await tx
         .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
-        .where(inArray(users.id, [firstId, secondId]))
+        .where(and(inArray(users.id, [firstId, secondId]), eq(users.isAnonymous, false)))
         .orderBy(asc(users.id))
         .for('update');
       if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
@@ -242,7 +243,7 @@ export class FriendRequestsService {
       const lockedUsers = await tx
         .select({ id: users.id })
         .from(users)
-        .where(inArray(users.id, [firstId, secondId]))
+        .where(and(inArray(users.id, [firstId, secondId]), eq(users.isAnonymous, false)))
         .orderBy(asc(users.id))
         .for('update');
       if (lockedUsers.length !== 2) throw new NotFoundException('Friend request could not be found.');

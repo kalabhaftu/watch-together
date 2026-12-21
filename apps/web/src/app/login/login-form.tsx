@@ -7,6 +7,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ResendVerification } from '../verify/resend-verification';
 import { PasswordInput } from './password-input';
+import { AnonymousEntry } from './anonymous-entry';
 import { AuthRequestError, authRequest } from '../auth-client';
 
 const returnPages = new Set([
@@ -40,15 +41,26 @@ function safeNextPath(): string {
   return '/home';
 }
 
-export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
+export function LoginForm({
+  onSignedIn,
+  disabled = false,
+  onPendingChange,
+}: {
+  onSignedIn?: () => void;
+  disabled?: boolean;
+  onPendingChange?: (pending: boolean) => void;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [startingAnonymous, setStartingAnonymous] = useState(false);
   const [message, setMessage] = useState('');
   const [showResend, setShowResend] = useState(false);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || startingAnonymous || disabled) return;
     setBusy(true);
+    onPendingChange?.(true);
     setMessage('');
     const form = new FormData(event.currentTarget);
     const email = String(form.get('email') ?? '').trim();
@@ -67,6 +79,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
       setMessage(error instanceof AuthRequestError ? error.message : 'Could not sign in. Try again.');
     } finally {
       setBusy(false);
+      onPendingChange?.(false);
     }
   }
 
@@ -114,10 +127,14 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: () => void }) {
             {message}
           </p>
         ) : null}
-        <button className="button-primary" type="submit" disabled={busy}>
+        <button className="button-primary" type="submit" disabled={busy || startingAnonymous || disabled}>
           {busy ? 'Signing in…' : 'Sign in'} <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
         </button>
       </form>
+
+      {!onSignedIn && (
+        <AnonymousEntry disabled={busy} destination={safeNextPath} onPendingChange={setStartingAnonymous} />
+      )}
 
       <button
         className="auth-extra"

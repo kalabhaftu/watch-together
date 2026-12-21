@@ -3,7 +3,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, or } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { sessions, users } from '../database/schema.js';
 import {
@@ -131,7 +131,7 @@ export class AuthService {
           eq(sessions.tokenHash, tokenHash),
           isNull(sessions.revokedAt),
           gt(sessions.expiresAt, new Date()),
-          sql`${users.emailVerifiedAt} IS NOT NULL`,
+          or(eq(users.isAnonymous, true), isNotNull(users.emailVerifiedAt)),
           isNull(users.deletedAt),
         ),
       )

@@ -31,7 +31,7 @@ export class AccountExportIdentityCollectorService {
     if (!row) throw new UnauthorizedException('Authentication required.');
     return {
       id: row.id,
-      email: row.email,
+      email: row.email ?? '',
       emailVerifiedAt: row.emailVerifiedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),

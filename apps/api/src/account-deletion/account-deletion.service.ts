@@ -54,6 +54,19 @@ export class AccountDeletionService {
     currentPassword: string,
     clientAddress: string,
   ): Promise<void> {
+    return this.removeAccount(userId, sessionToken, clientAddress, { currentPassword });
+  }
+
+  async clearAnonymousAccount(userId: string, sessionToken: string, clientAddress: string): Promise<void> {
+    return this.removeAccount(userId, sessionToken, clientAddress, null);
+  }
+
+  private async removeAccount(
+    userId: string,
+    sessionToken: string,
+    clientAddress: string,
+    credentials: { currentPassword: string } | null,
+  ): Promise<void> {
     this.rateLimiter.consume('delete-account-ip', clientAddress, 10, 15 * 60 * 1_000);
     this.rateLimiter.consume('delete-account-user', userId, 5, 60 * 60 * 1_000);
 
@@ -65,11 +78,12 @@ export class AccountDeletionService {
     }
 
     const [account] = await this.database.db
-        .select({ passwordHash: users.passwordHash })
+      .select({ passwordHash: users.passwordHash })
       .from(users)
       .innerJoin(sessions, eq(sessions.userId, users.id))
       .where(and(
         eq(users.id, userId),
+        eq(users.isAnonymous, credentials === null),
         eq(sessions.tokenHash, tokenHash),
         isNull(users.deletedAt),
         isNull(sessions.revokedAt),
@@ -78,16 +92,19 @@ export class AccountDeletionService {
       .limit(1);
     if (!account) throw new UnauthorizedException('Authentication required.');
 
-    let passwordMatches: boolean;
-    try {
-      passwordMatches = await verifyPassword(currentPassword, account.passwordHash);
-    } catch (error) {
-      if (error instanceof ScryptCapacityError) {
-        throw new ServiceUnavailableException('Authentication is busy. Try again shortly.');
+    if (credentials) {
+      if (!account.passwordHash) throw new UnauthorizedException(INVALID_CREDENTIALS);
+      try {
+        if (!await verifyPassword(credentials.currentPassword, account.passwordHash)) {
+          throw new UnauthorizedException(INVALID_CREDENTIALS);
+        }
+      } catch (error) {
+        if (error instanceof ScryptCapacityError) {
+          throw new ServiceUnavailableException('Authentication is busy. Try again shortly.');
+        }
+        throw error;
       }
-      throw error;
     }
-    if (!passwordMatches) throw new UnauthorizedException(INVALID_CREDENTIALS);
 
     let deletion: AccountDeletionCommit | null = null;
     for (let attempt = 0; attempt < 3 && deletion === null; attempt += 1) {
@@ -100,6 +117,7 @@ export class AccountDeletionService {
             .select({
               passwordHash: users.passwordHash,
               emailVerifiedAt: users.emailVerifiedAt,
+              isAnonymous: users.isAnonymous,
               deletedAt: users.deletedAt,
             })
             .from(users)
@@ -109,7 +127,8 @@ export class AccountDeletionService {
           if (
             !lockedAccount ||
             lockedAccount.deletedAt ||
-            !lockedAccount.emailVerifiedAt ||
+            lockedAccount.isAnonymous !== (credentials === null) ||
+            (!lockedAccount.isAnonymous && !lockedAccount.emailVerifiedAt) ||
             lockedAccount.passwordHash !== account.passwordHash
           ) {
             throw new UnauthorizedException('Authentication required.');
@@ -134,22 +153,28 @@ export class AccountDeletionService {
             .limit(1);
           if (!activeSession) throw new UnauthorizedException('Authentication required.');
 
+          const deletedRooms = lockedAccount.isAnonymous
+            ? await this.roomCleanup.deleteUnusedOwnedRooms(userId, memberRoomIds, tx)
+            : new Set<string>();
           const ownedRoomIds = await this.roomCleanup.ownedRoomIds(userId, tx);
           if (ownedRoomIds.length > 0) {
             const conflict: AccountDeletionConflict = {
               code: 'ROOMS_REQUIRE_TRANSFER',
-              message: 'Transfer ownership of every room before deleting this account.',
+              message: lockedAccount.isAnonymous
+                ? 'Only empty, unused rooms can be cleared. Transfer your other rooms to another member first.'
+                : 'Transfer ownership of every room before deleting this account.',
               roomCount: ownedRoomIds.length,
             };
             throw new ConflictException(conflict);
           }
 
-          await this.roomCleanup.removeAccountFromRooms(userId, memberRoomIds, tx);
+          const retainedRooms = memberRoomIds.filter((roomId) => !deletedRooms.has(roomId));
+          await this.roomCleanup.removeAccountFromRooms(userId, retainedRooms, tx);
           await this.socialCleanup.removeAccountData(userId, tx);
           await this.personalData.clear(tx, userId);
           await this.notificationData.clear(tx, userId);
           const unattachedMessageAttachmentIds = await this.messageAttachmentCleanup.removeUnattachedRecords(tx, userId);
-          await this.identity.anonymize(tx, userId, new Date());
+          await this.identity.anonymize(tx, userId, new Date(), lockedAccount.isAnonymous);
           return { roomIds: memberRoomIds, unattachedMessageAttachmentIds };
         });
       } catch (error) {

@@ -1,6 +1,8 @@
 export function isUniqueViolation(error: unknown, constraint: string): boolean {
-  if (typeof error !== 'object' || error === null || !('code' in error) || !('constraint' in error)) {
-    return false;
-  }
-  return error.code === '23505' && error.constraint === constraint;
+  const cause = error instanceof Error ? error.cause : undefined;
+  return [error, cause].some((candidate) =>
+    typeof candidate === 'object' && candidate !== null &&
+    'code' in candidate && candidate.code === '23505' &&
+    'constraint' in candidate && candidate.constraint === constraint,
+  );
 }

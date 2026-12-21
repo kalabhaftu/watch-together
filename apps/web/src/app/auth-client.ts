@@ -4,16 +4,7 @@ import {
   type DataSaverMode,
 } from '../../../../packages/contracts/account-settings';
 
-export type PublicUser = {
-  id: string;
-  email: string;
-  emailVerifiedAt: string | null;
-  profile: {
-    username: string;
-    displayName: string;
-    bio: string | null;
-  };
-};
+export { readPublicUser, type PublicUser } from '../../../../packages/contracts/account-viewer';
 
 export type AuthAction =
   | 'register'
@@ -27,6 +18,7 @@ export type AuthAction =
   | 'settings'
   | 'sessions'
   | 'account'
+  | 'anonymous'
   | 'me';
 
 export class AuthRequestError extends Error {
@@ -79,37 +71,6 @@ export async function authRequest(
   }
 
   return payload;
-}
-
-export function readPublicUser(value: unknown): PublicUser | null {
-  if (typeof value !== 'object' || value === null || !('user' in value)) return null;
-  const user = value.user;
-  if (typeof user !== 'object' || user === null) return null;
-  if (!('id' in user) || !('email' in user) || !('emailVerifiedAt' in user) || !('profile' in user)) return null;
-  const profile = user.profile;
-  if (typeof profile !== 'object' || profile === null) return null;
-  if (!('username' in profile) || !('displayName' in profile) || !('bio' in profile)) return null;
-  if (
-    typeof user.id !== 'string' ||
-    typeof user.email !== 'string' ||
-    (typeof user.emailVerifiedAt !== 'string' && user.emailVerifiedAt !== null) ||
-    typeof profile.username !== 'string' ||
-    typeof profile.displayName !== 'string' ||
-    (typeof profile.bio !== 'string' && profile.bio !== null)
-  ) {
-    return null;
-  }
-
-  return {
-    id: user.id,
-    email: user.email,
-    emailVerifiedAt: user.emailVerifiedAt,
-    profile: {
-      username: profile.username,
-      displayName: profile.displayName,
-      bio: profile.bio,
-    },
-  };
 }
 
 export { readAccountSettings };

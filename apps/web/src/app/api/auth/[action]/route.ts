@@ -1,10 +1,7 @@
 import { NextRequest } from 'next/server';
-import {
-  AuthProxyRequestError,
-  readAuthProxyRequestBody,
-  readAuthSessionCookies,
-} from '@/lib/auth/proxy-request';
+import { AuthProxyRequestError, readAuthProxyRequestBody, readAuthSessionCookies } from '@/lib/auth/proxy-request';
 import { authProxyJson, normalizeAuthUpstreamResponse } from '@/lib/auth/proxy-response';
+import { isSameOriginWrite, requestOriginMatches } from '../../proxy-http';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -22,6 +19,7 @@ const allowedMethods: Record<string, readonly string[]> = {
   settings: ['GET', 'PATCH'],
   sessions: ['GET', 'PATCH'],
   account: ['DELETE'],
+  anonymous: ['POST', 'DELETE'],
 };
 
 export async function GET(request: NextRequest, context: { params: Promise<{ action: string }> }) {
@@ -45,6 +43,9 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
   const methods = allowedMethods[action];
   if (!methods) return authProxyJson({ message: 'Not found.' }, 404);
   if (!methods.includes(request.method)) return authProxyJson({ message: 'Method not allowed.' }, 405);
+  if (action === 'anonymous' && !isSameOriginWrite(request)) {
+    return authProxyJson({ message: 'This request is not allowed.' }, 403);
+  }
 
   const configuredApi = process.env.API_URL || 'http://127.0.0.1:3001';
   let endpoint: URL;
@@ -52,7 +53,10 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
     const base = new URL(configuredApi);
     if (
       (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username || base.password || base.search || base.hash
+      base.username ||
+      base.password ||
+      base.search ||
+      base.hash
     ) {
       throw new Error('Invalid API URL');
     }
@@ -64,18 +68,20 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
   const headers = new Headers({ accept: 'application/json' });
   const origin = request.headers.get('origin');
   if (origin) {
-    try {
-      if (new URL(origin).origin !== request.nextUrl.origin) {
-        return authProxyJson({ message: 'This request is not allowed.' }, 403);
-      }
-      headers.set('origin', origin);
-    } catch {
-      return authProxyJson({ message: 'This request is not allowed.' }, 403);
-    }
+    if (!requestOriginMatches(request, origin)) return authProxyJson({ message: 'This request is not allowed.' }, 403);
+    headers.set('origin', origin);
   }
   if (
-    action === 'me' || action === 'logout' || action === 'profile' ||
-    action === 'settings' || action === 'sessions' || action === 'account'
+    action === 'me' ||
+    action === 'login' ||
+    action === 'verify-email' ||
+    action === 'reset-password' ||
+    action === 'logout' ||
+    action === 'profile' ||
+    action === 'settings' ||
+    action === 'sessions' ||
+    action === 'anonymous' ||
+    action === 'account'
   ) {
     const cookie = readAuthSessionCookies(request);
     if (cookie) headers.set('cookie', cookie);
