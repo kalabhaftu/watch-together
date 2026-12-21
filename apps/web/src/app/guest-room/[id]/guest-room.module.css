@@ -6,3 +6,20 @@
 .stage video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
 .card { min-height: 200px; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; }
 .stage h2 { font-size: 22px; font-weight: 550; }
+.cardCopy { display: grid; justify-items: center; gap: 14px; }
+.cardCopy p { margin: 0; color: var(--watch-color-text-secondary); }
+.accountBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block-start: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-large);
+  background: var(--watch-color-surface);
+}
+.accountBar h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.accountBar p { margin: 0; color: var(--watch-color-text-secondary); line-height: 1.45; }
+.accountBar button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }

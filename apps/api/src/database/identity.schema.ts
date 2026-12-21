@@ -26,7 +26,7 @@ export const users = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     email: varchar('email', { length: 320 }),
     passwordHash: text('password_hash'),
-    isAnonymous: boolean('is_anonymous').notNull().default(false),
+    isGuest: boolean('is_guest').notNull().default(false),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true, mode: 'date' }),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -36,8 +36,8 @@ export const users = pgTable(
     emailUnique: uniqueIndex('users_email_lower_unique').on(sql`lower(${table.email})`),
     emailLowercase: check('users_email_lowercase_check', sql`${table.email} = lower(${table.email})`),
     credentialType: check('users_credential_type_check', sql`
-      (${table.isAnonymous} AND ${table.email} IS NULL AND ${table.passwordHash} IS NULL AND ${table.emailVerifiedAt} IS NULL)
-      OR (NOT ${table.isAnonymous} AND ${table.email} IS NOT NULL AND ${table.passwordHash} IS NOT NULL)
+      (${table.isGuest} AND ${table.email} IS NULL AND ${table.passwordHash} IS NULL AND ${table.emailVerifiedAt} IS NULL)
+      OR (NOT ${table.isGuest} AND ${table.email} IS NOT NULL AND ${table.passwordHash} IS NOT NULL)
     `),
   }),
 );

@@ -3,8 +3,8 @@ import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 
-@Controller('auth/anonymous')
-export class AnonymousAccountClearController {
+@Controller('auth/guest')
+export class GuestAccountClearController {
   constructor(
     private readonly auth: AuthService,
     private readonly deletion: AccountDeletionService,
@@ -20,11 +20,14 @@ export class AnonymousAccountClearController {
     assertAllowedBrowserOrigin(request);
     const token = sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName());
     const viewer = await this.auth.currentUser(token);
-    if (!token || !viewer.isAnonymous) throw new UnauthorizedException('Anonymous session required.');
+    if (!token || !viewer.isGuest) throw new UnauthorizedException('Guest session required.');
     if (!body || typeof body !== 'object' || !('accountId' in body) || body.accountId !== viewer.id) {
-      throw new ConflictException({ code: 'ACCOUNT_CHANGED', message: 'Your active account changed. Reload settings and try again.' });
+      throw new ConflictException({
+        code: 'ACCOUNT_CHANGED',
+        message: 'Your active account changed. Reload settings and try again.',
+      });
     }
-    await this.deletion.clearAnonymousAccount(viewer.id, token, request.ip || 'unknown');
+    await this.deletion.clearGuestAccount(viewer.id, token, request.ip || 'unknown');
     response.header('set-cookie', this.auth.buildSessionCookie('', true));
   }
 }

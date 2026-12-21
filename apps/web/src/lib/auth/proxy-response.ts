@@ -46,7 +46,22 @@ export async function normalizeAuthUpstreamResponse(
       return authProxyJson({ message: 'That username is taken. Choose another.' }, 409);
     }
     if (['login', 'verify-email', 'reset-password', 'logout'].includes(action) && upstream.status === 409) {
-      return authProxyJson({ message: 'Clear your anonymous account in settings before switching accounts.' }, 409);
+      return authProxyJson({ message: 'Clear or upgrade your guest account in settings before switching accounts.' }, 409);
+    }
+    if (action === 'guest' && request.method === 'DELETE' && upstream.status === 409 &&
+        payload && typeof payload === 'object' && 'code' in payload && payload.code === 'ACCOUNT_CHANGED') {
+      return authProxyJson({ message: 'Your active account changed. Reload settings and try again.' }, 409);
+    }
+    if ((action === 'account' || action === 'guest') && upstream.status === 409 && request.method === 'DELETE') {
+      return authProxyJson(accountDeletionConflict(payload), 409);
+    }
+    if (action === 'guest' && upstream.status === 409) {
+      const message = typeof payload === 'object' && payload !== null && 'message' in payload && typeof payload.message === 'string'
+        ? payload.message
+        : request.method === 'POST'
+          ? 'Sign out before starting a guest account.'
+          : 'Could not complete the guest account request.';
+      return authProxyJson({ message }, 409);
     }
     if ((action === 'register' || action === 'resend-verification') && upstream.status === 409) {
       return authProxyJson({
@@ -59,16 +74,6 @@ export async function normalizeAuthUpstreamResponse(
         ? 'The current password is incorrect.'
         : 'Your sign-in expired.';
       return authProxyJson({ message }, 401);
-    }
-    if (action === 'anonymous' && request.method === 'DELETE' && upstream.status === 409 &&
-        payload && typeof payload === 'object' && 'code' in payload && payload.code === 'ACCOUNT_CHANGED') {
-      return authProxyJson({ message: 'Your active account changed. Reload settings and try again.' }, 409);
-    }
-    if ((action === 'account' || action === 'anonymous') && upstream.status === 409 && request.method === 'DELETE') {
-      return authProxyJson(accountDeletionConflict(payload), 409);
-    }
-    if (action === 'anonymous' && request.method === 'POST' && upstream.status === 409) {
-      return authProxyJson({ message: 'Sign out before starting an anonymous profile.' }, 409);
     }
     return genericFailure(upstream.status, action, upstream.headers.get('retry-after'));
   }
@@ -116,7 +121,12 @@ export async function normalizeAuthUpstreamResponse(
   const user = readPublicUser(payload);
   if (!user) return genericFailure(502, action);
 
-  const response = authProxyJson({ user }, upstream.status);
+  const response = authProxyJson({
+    user,
+    ...(action === 'guest' && request.method === 'PATCH'
+      ? { verificationUrl: safeVerificationUrl(payload, request) }
+      : {}),
+  }, upstream.status);
   appendAuthSessionCookies(upstream, response);
   return response;
 }
@@ -234,6 +244,8 @@ function genericFailure(status: number, action: string, retryAfter: string | nul
         ? 'Your sign-in expired.'
       : action === 'sessions'
         ? 'Your sign-in expired.'
+      : action === 'guest'
+        ? 'Your guest session expired. Reload and try again.'
       : action === 'verify-email'
         ? 'This verification link is invalid or expired.'
       : action === 'reset-password'

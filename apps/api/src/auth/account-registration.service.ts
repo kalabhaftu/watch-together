@@ -210,7 +210,7 @@ export class AccountRegistrationService {
     return { user: result, sessionToken };
   }
 
-  private async issueVerification(
+  async issueVerification(
     userId: string,
     delivery: EmailDelivery,
   ): Promise<{ verificationUrl?: string } | null> {

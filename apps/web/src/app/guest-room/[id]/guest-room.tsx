@@ -1,11 +1,12 @@
 'use client';
 
-import { PlayIcon } from '@hugeicons/core-free-icons';
+import { Message01Icon, PlayIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { readGuestRoom } from '../../../../../../packages/contracts/room-guest';
 import { roomRequest, RoomRequestError } from '../../room-request';
+import { GuestAccountPrompt } from './guest-account-prompt';
 import { GuestRoomYouTube } from './guest-room-youtube';
 import { GuestRoomVideo } from './guest-room-video';
 import styles from './guest-room.module.css';
@@ -14,6 +15,7 @@ export function GuestRoom({ roomId }: { roomId: string }) {
   const [state, setState] = useState<ReturnType<typeof readGuestRoom>>(null);
   const [failure, setFailure] = useState('');
   const [sourceApproved, approveSource] = useState<string | null>(null);
+  const [promptOpen, setPromptOpen] = useState(false);
   const [retry, setRetry] = useState(0);
   const clockOffset = useRef(0);
 
@@ -91,15 +93,32 @@ export function GuestRoom({ roomId }: { roomId: string }) {
                 </button>
               </>
             ) : (
-              <p>
-                {state.sourceUnavailable
-                  ? 'This source is available to signed-in room members.'
-                  : 'Waiting for the host to choose a video.'}
-              </p>
+              <div className={styles.cardCopy}>
+                <p>
+                  {state.sourceUnavailable
+                    ? 'This source is available to signed-in room members.'
+                    : 'Waiting for the host to choose a video.'}
+                </p>
+                {state.sourceUnavailable ? (
+                  <button className="button-secondary" type="button" onClick={() => setPromptOpen(true)}>
+                    Continue with an account
+                  </button>
+                ) : null}
+              </div>
             )}
           </div>
         )}
       </section>
+      <section className={styles.accountBar} aria-label="Account features">
+        <div>
+          <h2>Chat, calls and screen sharing</h2>
+          <p>Continue with a guest account or sign in to use them. Your invite-link viewing stays open if you cancel.</p>
+        </div>
+        <button className="button-secondary" type="button" onClick={() => setPromptOpen(true)}>
+          <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden /> Use room features
+        </button>
+      </section>
+      {promptOpen ? <GuestAccountPrompt roomId={roomId} onClose={() => setPromptOpen(false)} /> : null}
     </>
   );
 }

@@ -5,7 +5,7 @@ import { MeetingRoomIcon } from '@hugeicons/core-free-icons';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoginForm } from '../login/login-form';
-import { AnonymousEntry } from '../login/anonymous-entry';
+import { GuestEntry } from '../login/guest-entry';
 import { readRoomFromResponse } from '../room-contracts';
 import { roomRequest, RoomRequestError } from '../room-request';
 import { RoomPasswordPrompt } from '../rooms/room-password-prompt';
@@ -25,7 +25,7 @@ export function JoinInviteFlow() {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const [entryPending, setEntryPending] = useState<'anonymous' | 'login' | null>(null);
+  const [entryPending, setEntryPending] = useState<'guest' | 'login' | null>(null);
 
   const redeem = useCallback(async (token: string, password?: string, asGuest = false): Promise<void> => {
     guestMode.current = asGuest;
@@ -108,20 +108,23 @@ export function JoinInviteFlow() {
   if (state === 'signed-out' && inviteToken) {
     return (
       <div className="auth-result">
+        <h2>Watch this room</h2>
+        <p>Watch with the invitation link, or use an account to chat, call and keep your rooms.</p>
         {message && <p role="status">{message}</p>}
         {!message && (
           <button type="button" className="button-primary" disabled={entryPending !== null} onClick={() => void redeem(inviteToken, undefined, true)}>
-            <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Join as guest
+            <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Watch with this link
           </button>
         )}
-        <AnonymousEntry
+        <GuestEntry
+          label="Continue with a guest account"
           disabled={entryPending === 'login'}
-          onPendingChange={(pending) => setEntryPending(pending ? 'anonymous' : null)}
+          onPendingChange={(pending) => setEntryPending(pending ? 'guest' : null)}
           onStarted={() => void redeem(inviteToken)}
         />
         <h2>Sign in with your account</h2>
         <LoginForm
-          disabled={entryPending === 'anonymous'}
+          disabled={entryPending === 'guest'}
           onPendingChange={(pending) => setEntryPending(pending ? 'login' : null)}
           onSignedIn={() => void redeem(inviteToken)}
         />

@@ -91,7 +91,7 @@ export class RoomAccountDeletionService {
     return rows.map((row) => row.roomId);
   }
 
-  /** Only for an authenticated anonymous clear, after locking rooms, account and session. */
+  /** Only for an authenticated guest clear, after locking rooms, account and session. */
   async deleteUnusedOwnedRooms(
     userId: string,
     lockedRoomIds: readonly string[],

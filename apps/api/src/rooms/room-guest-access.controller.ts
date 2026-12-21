@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Ip, N
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
+import { AuthService } from '../auth/auth.service.js';
 import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js';
 import { optionalRoomPassword } from './room-password-validation.js';
 
@@ -13,7 +14,28 @@ function sessionCookieName() {
 
 @Controller('room-guest')
 export class RoomGuestAccessController {
-  constructor(private readonly guests: RoomGuestAccessService) {}
+  constructor(
+    private readonly guests: RoomGuestAccessService,
+    private readonly auth: AuthService,
+  ) {}
+
+  @Post(':id/promote')
+  @HttpCode(HttpStatus.OK)
+  async promote(
+    @Param('id') id: string,
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: GuestResponse,
+  ) {
+    assertAllowedBrowserOrigin(request);
+    response.header('cache-control', 'no-store');
+    const guestSession = sessionFromCookieHeader(request.headers.cookie, sessionCookieName());
+    const accountSession = sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName());
+    const room = await this.guests.promote(roomId(id), guestSession, accountSession);
+    const cookie = [`${sessionCookieName()}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0', 'Expires=Thu, 01 Jan 1970 00:00:00 GMT'];
+    if (process.env.NODE_ENV === 'production') cookie.push('Secure');
+    response.header('set-cookie', cookie.join('; '));
+    return { room };
+  }
 
   @Post('join')
   @HttpCode(HttpStatus.OK)

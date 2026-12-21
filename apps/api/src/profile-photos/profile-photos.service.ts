@@ -27,12 +27,12 @@ export class ProfilePhotosService {
     try {
       previousStorageKey = await this.database.db.transaction(async (tx) => {
         const [account] = await tx
-          .select({ isAnonymous: users.isAnonymous, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
+          .select({ isGuest: users.isGuest, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
           .from(users)
           .where(eq(users.id, userId))
           .for('update')
           .limit(1);
-        if (!account || account.deletedAt || (!account.isAnonymous && !account.emailVerifiedAt)) {
+        if (!account || account.deletedAt || (!account.isGuest && !account.emailVerifiedAt)) {
           throw new UnauthorizedException('Authentication required.');
         }
 
@@ -83,12 +83,12 @@ export class ProfilePhotosService {
     this.rateLimiter.consume('profile-photo-mutation', userId, PROFILE_PHOTO_MUTATIONS_PER_HOUR, 60 * 60 * 1_000);
     const storageKey = await this.database.db.transaction(async (tx) => {
       const [account] = await tx
-        .select({ isAnonymous: users.isAnonymous, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
+        .select({ isGuest: users.isGuest, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
         .from(users)
         .where(eq(users.id, userId))
         .for('update')
         .limit(1);
-      if (!account || account.deletedAt || (!account.isAnonymous && !account.emailVerifiedAt)) {
+      if (!account || account.deletedAt || (!account.isGuest && !account.emailVerifiedAt)) {
         throw new UnauthorizedException('Authentication required.');
       }
 

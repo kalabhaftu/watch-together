@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { visibleFriendshipPeer } from './friendship-eligibility.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -60,7 +60,7 @@ export class FriendRequestsService {
         const lockedUsers = await tx
           .select({ id: users.id, deletedAt: users.deletedAt })
           .from(users)
-          .where(and(inArray(users.id, [firstId, secondId]), eq(users.isAnonymous, false)))
+          .where(and(inArray(users.id, [firstId, secondId]), and(eq(users.isGuest, false), isNotNull(users.emailVerifiedAt))))
           .orderBy(asc(users.id))
           .for('update');
         if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
@@ -156,7 +156,7 @@ export class FriendRequestsService {
       const lockedUsers = await tx
         .select({ id: users.id, deletedAt: users.deletedAt })
         .from(users)
-        .where(and(inArray(users.id, [firstId, secondId]), eq(users.isAnonymous, false)))
+        .where(and(inArray(users.id, [firstId, secondId]), and(eq(users.isGuest, false), isNotNull(users.emailVerifiedAt))))
         .orderBy(asc(users.id))
         .for('update');
       if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
@@ -243,7 +243,7 @@ export class FriendRequestsService {
       const lockedUsers = await tx
         .select({ id: users.id })
         .from(users)
-        .where(and(inArray(users.id, [firstId, secondId]), eq(users.isAnonymous, false)))
+        .where(and(inArray(users.id, [firstId, secondId]), and(eq(users.isGuest, false), isNotNull(users.emailVerifiedAt))))
         .orderBy(asc(users.id))
         .for('update');
       if (lockedUsers.length !== 2) throw new NotFoundException('Friend request could not be found.');

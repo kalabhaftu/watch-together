@@ -11,6 +11,15 @@
   font-weight: 550;
 }
 
+.entry.primary {
+  margin-block-start: 0;
+}
+
+.entry.primary button {
+  min-height: 48px;
+  color: var(--watch-color-background);
+}
+
 :global(.is-compact) .entry {
   text-align: center;
 }
@@ -20,7 +29,7 @@
 }
 
 @media (hover: hover) {
-  .entry button:enabled:hover {
+  .entry:not(.primary) button:enabled:hover {
     color: var(--watch-color-text-primary);
     text-decoration: underline;
     text-underline-offset: 4px;

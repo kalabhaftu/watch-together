@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { ArrowRight01Icon, Link01Icon, Message01Icon, PlayCircleIcon, Video01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import styles from './landing.module.css';
-import { AnonymousEntry } from './login/anonymous-entry';
+import { GuestEntry } from './login/guest-entry';
 
 export const metadata: Metadata = {
   title: 'Watch — Movie night, wherever you are',
@@ -58,15 +58,22 @@ export default async function LandingPage() {
             </h1>
             <p>Start a private room for synced video, live chat, and calls with the people you invite.</p>
             <div className={styles.actions}>
-              <Link className="button-primary" href={hasSession ? '/home' : '/register'}>
-                {hasSession ? 'Open Watch' : 'Create account'}{' '}
-                <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
-              </Link>
+              {hasSession ? (
+                <Link className="button-primary" href="/home">
+                  Open Watch <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
+                </Link>
+              ) : (
+                <GuestEntry primary />
+              )}
               <Link className="button-secondary" href="/join">
                 <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden /> Join with an invite
               </Link>
             </div>
-            {!hasSession && <AnonymousEntry />}
+            {!hasSession && (
+              <p className={styles.alternate}>
+                <Link href="/register">Create account</Link> or <Link href="/login">Sign in</Link>
+              </p>
+            )}
           </div>
           <div className={styles.art} aria-hidden="true">
             <div className={styles.outerFrame}>

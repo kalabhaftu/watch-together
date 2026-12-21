@@ -1,8 +1,9 @@
 import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { and, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import { createOpaqueToken, hashOpaqueToken } from '../auth/crypto.js';
+import { AuthService } from '../auth/auth.service.js';
 import { DatabaseService } from '../database/database.service.js';
-import { roomGuestSessions, roomInvites, roomPlayback, rooms } from '../database/schema.js';
+import { roomGuestSessions, roomInvites, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
 import { RoomPasswordService } from './room-password.service.js';
 import { RoomPasswordAttemptLimiter } from './room-password-attempt-limiter.js';
 import { playbackView } from './playback-query.js';
@@ -10,6 +11,10 @@ import { isRoomMediaPlaybackUrl } from './room-media-url.js';
 import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../../packages/contracts/youtube-playback.js';
 import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
 import { countOccupiedRoomSeats } from './room-seat-count.js';
+import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
+import { roomSummaryWith, type RoomSummary } from './room-summary.js';
+import { recordRoomActivity } from './room-activity-writer.js';
+import { assertRoomJoinNotBanned } from './room-ban-access.js';
 
 export const ROOM_GUEST_MAX_AGE_SECONDS = 4 * 60 * 60;
 
@@ -20,6 +25,7 @@ export class RoomGuestAccessService {
     private readonly passwords: RoomPasswordService,
     private readonly attempts: RoomPasswordAttemptLimiter,
     private readonly eligibility: YouTubePlaybackEligibilityService,
+    private readonly auth: AuthService,
   ) {}
 
   async redeem(inviteToken: string, attemptKey: string, password?: string, previousSession?: string | null) {
@@ -111,6 +117,96 @@ export class RoomGuestAccessService {
       throw new NotFoundException('YouTube video not found.');
     }
     return result;
+  }
+
+  async promote(
+    roomId: string,
+    guestSession: string | null,
+    accountSession: string | null,
+  ): Promise<RoomSummary> {
+    const viewer = await this.auth.currentUser(accountSession);
+    if (!guestSession || !/^[A-Za-z0-9_-]{43}$/.test(guestSession)) {
+      throw new UnauthorizedException('A guest invitation is required.');
+    }
+    const guestTokenHash = hashOpaqueToken(guestSession);
+    const now = new Date();
+    return this.database.db.transaction(async (tx) => {
+        const [room] = await tx
+          .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers })
+          .from(rooms)
+          .where(eq(rooms.id, roomId))
+          .for('update')
+          .limit(1);
+        if (!room) throw new NotFoundException('Room not found.');
+
+        const [account] = await tx
+          .select({ id: users.id, deletedAt: users.deletedAt })
+          .from(users)
+          .where(eq(users.id, viewer.id))
+          .for('update')
+          .limit(1);
+        if (!account || account.deletedAt) throw new UnauthorizedException('Authentication required.');
+
+        const [grant] = await tx
+          .select({ inviteId: roomGuestSessions.inviteId })
+          .from(roomGuestSessions)
+          .innerJoin(roomInvites, eq(roomInvites.id, roomGuestSessions.inviteId))
+          .where(and(
+            eq(roomGuestSessions.tokenHash, guestTokenHash),
+            eq(roomInvites.roomId, roomId),
+            eq(roomInvites.allowGuests, true),
+            isNull(roomInvites.revokedAt),
+            gt(roomInvites.expiresAt, now),
+            gt(roomGuestSessions.expiresAt, now),
+          ))
+          .for('update')
+          .limit(1);
+        if (!grant) throw new UnauthorizedException('Guest access expired or was revoked.');
+        if (room.locked) throw new ConflictException('This room is locked.');
+        await assertRoomJoinNotBanned(tx, roomId, viewer.id);
+
+        const [existing] = await tx
+          .select({ role: roomMembers.role })
+          .from(roomMembers)
+          .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, viewer.id)))
+          .limit(1);
+
+        if (!existing) {
+          const [membershipCount] = await tx
+            .select({ value: sql<number>`count(*)::int` })
+            .from(roomMembers)
+            .where(eq(roomMembers.userId, viewer.id));
+          if ((membershipCount?.value ?? 0) >= MAX_ROOM_MEMBERSHIPS_PER_USER) {
+            throw new ConflictException({
+              code: 'ROOM_MEMBERSHIP_LIMIT_REACHED',
+              message: 'You have reached the room membership limit.',
+            });
+          }
+          // Convert the viewer-only guest seat into the member seat atomically.
+          await tx.delete(roomGuestSessions).where(and(
+            eq(roomGuestSessions.tokenHash, guestTokenHash),
+            eq(roomGuestSessions.inviteId, grant.inviteId),
+          ));
+          if (await countOccupiedRoomSeats(tx, roomId) >= room.maxMembers) {
+            throw new ConflictException({ code: 'ROOM_FULL', message: 'This room has reached its member limit.' });
+          }
+          const [membership] = await tx
+            .insert(roomMembers)
+            .values({ roomId, userId: viewer.id, role: 'member' })
+            .onConflictDoNothing()
+            .returning({ userId: roomMembers.userId });
+          if (membership) {
+            await recordRoomActivity(tx, { roomId, type: 'member_joined', actorId: viewer.id });
+            await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));
+          }
+        } else {
+          await tx.delete(roomGuestSessions).where(and(
+            eq(roomGuestSessions.tokenHash, guestTokenHash),
+            eq(roomGuestSessions.inviteId, grant.inviteId),
+          ));
+        }
+        return roomSummaryWith(tx, roomId, viewer.id);
+    });
   }
 
   async getRoom(roomId: string, session: string | null) {

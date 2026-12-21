@@ -18,7 +18,7 @@ export type AuthAction =
   | 'settings'
   | 'sessions'
   | 'account'
-  | 'anonymous'
+  | 'guest'
   | 'me';
 
 export class AuthRequestError extends Error {

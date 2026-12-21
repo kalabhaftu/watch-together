@@ -13,7 +13,7 @@ export async function getPublicUserWith(
       id: users.id,
       email: users.email,
       emailVerifiedAt: users.emailVerifiedAt,
-      isAnonymous: users.isAnonymous,
+      isGuest: users.isGuest,
       username: profiles.username,
       displayName: profiles.displayName,
       bio: profiles.bio,
@@ -23,14 +23,14 @@ export async function getPublicUserWith(
     .where(and(eq(users.id, userId), isNull(users.deletedAt)))
     .limit(1);
 
-  if (!result || (!result.isAnonymous && !result.emailVerifiedAt)) {
+  if (!result) {
     throw new UnauthorizedException('Authentication required.');
   }
   return {
     id: result.id,
     email: result.email ?? '',
     emailVerifiedAt: result.emailVerifiedAt,
-    isAnonymous: result.isAnonymous,
+    isGuest: result.isGuest,
     profile: {
       username: result.username,
       displayName: result.displayName,

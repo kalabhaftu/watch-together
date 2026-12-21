@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { visibleFriendshipPeer } from './friendship-eligibility.js';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userPresence, users } from '../database/schema.js';
@@ -116,7 +116,7 @@ export class FriendshipsService {
       const lockedUsers = await tx
         .select({ id: users.id })
         .from(users)
-        .where(and(inArray(users.id, [userOneId, userTwoId]), eq(users.isAnonymous, false)))
+        .where(and(inArray(users.id, [userOneId, userTwoId]), and(eq(users.isGuest, false), isNotNull(users.emailVerifiedAt))))
         .orderBy(asc(users.id))
         .for('update');
       if (lockedUsers.length !== 2) throw new NotFoundException('Friend could not be found.');

@@ -131,7 +131,7 @@ export class AuthService {
           eq(sessions.tokenHash, tokenHash),
           isNull(sessions.revokedAt),
           gt(sessions.expiresAt, new Date()),
-          or(eq(users.isAnonymous, true), isNotNull(users.emailVerifiedAt)),
+          or(eq(users.isGuest, true), and(isNotNull(users.email), isNotNull(users.passwordHash))),
           isNull(users.deletedAt),
         ),
       )

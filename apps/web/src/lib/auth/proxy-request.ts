@@ -35,8 +35,8 @@ export async function readAuthProxyRequestBody(
   action: string,
 ): Promise<string | undefined> {
   if (request.method !== 'POST' && request.method !== 'PATCH' && request.method !== 'DELETE') return undefined;
-  if ((action === 'logout' || action === 'anonymous') && request.body === null) return undefined;
-  if (action === 'anonymous' && request.method === 'POST') {
+  if ((action === 'logout' || action === 'guest') && request.body === null) return undefined;
+  if (action === 'guest' && request.method === 'POST') {
     try {
       if ((await readLimitedBody(request)).length === 0) return undefined;
     } catch (error) {
@@ -69,10 +69,54 @@ export async function readAuthProxyRequestBody(
   if (action === 'settings') validateSettingsBody(body);
   if (action === 'sessions') validateAccountSessionsMutationBody(body);
   if (action === 'account') validateAccountDeletionBody(body);
+  if (action === 'guest' && request.method === 'PATCH') validateGuestUpgradeBody(body);
+  if (action === 'guest' && request.method === 'DELETE') validateGuestClearBody(body);
   if (action === 'request-password-reset' || action === 'reset-password') {
     validatePasswordResetBody(body, action);
   }
   return body;
+}
+
+function parseSubmittedBody(body: string): Record<string, unknown> | null {
+  let submitted: unknown;
+  try {
+    submitted = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  return typeof submitted === 'object' && submitted !== null && !Array.isArray(submitted)
+    ? submitted as Record<string, unknown>
+    : null;
+}
+
+function validateGuestUpgradeBody(body: string): void {
+  const values = parseSubmittedBody(body);
+  const fields = values ? Object.keys(values) : [];
+  if (
+    !values ||
+    fields.length !== 2 ||
+    !Object.hasOwn(values, 'email') ||
+    !Object.hasOwn(values, 'password') ||
+    typeof values.email !== 'string' ||
+    values.email.length === 0 ||
+    values.email.length > 320 ||
+    typeof values.password !== 'string' ||
+    Array.from(values.password).length < 12 ||
+    new TextEncoder().encode(values.password).byteLength > 1024
+  ) {
+    throw new AuthProxyRequestError('Choose a valid email address and a password with at least 12 characters.', 400);
+  }
+}
+
+function validateGuestClearBody(body: string): void {
+  const values = parseSubmittedBody(body);
+  if (
+    !values ||
+    Object.keys(values).length !== 1 ||
+    typeof values.accountId !== 'string'
+  ) {
+    throw new AuthProxyRequestError('Reload settings and try clearing the guest account again.', 400);
+  }
 }
 
 function validateAccountDeletionBody(body: string): void {

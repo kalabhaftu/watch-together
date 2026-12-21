@@ -52,7 +52,7 @@ export function AccountProfileEditor({ user, onUserChange, onSessionExpired }: A
       />
       <h2>{user.profile.displayName}</h2>
       <p className="profile-handle">@{user.profile.username}</p>
-      {!user.isAnonymous && (
+      {!user.isGuest && (
         <dl className="profile-details">
           <div>
             <dt>Email</dt>

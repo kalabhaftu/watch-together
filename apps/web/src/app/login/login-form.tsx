@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ResendVerification } from '../verify/resend-verification';
 import { PasswordInput } from './password-input';
-import { AnonymousEntry } from './anonymous-entry';
+import { GuestEntry } from './guest-entry';
 import { AuthRequestError, authRequest } from '../auth-client';
 
 const returnPages = new Set([
@@ -52,13 +52,13 @@ export function LoginForm({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [startingAnonymous, setStartingAnonymous] = useState(false);
+  const [startingGuest, setStartingGuest] = useState(false);
   const [message, setMessage] = useState('');
   const [showResend, setShowResend] = useState(false);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || startingAnonymous || disabled) return;
+    if (busy || startingGuest || disabled) return;
     setBusy(true);
     onPendingChange?.(true);
     setMessage('');
@@ -127,13 +127,13 @@ export function LoginForm({
             {message}
           </p>
         ) : null}
-        <button className="button-primary" type="submit" disabled={busy || startingAnonymous || disabled}>
+        <button className="button-primary" type="submit" disabled={busy || startingGuest || disabled}>
           {busy ? 'Signing in…' : 'Sign in'} <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
         </button>
       </form>
 
       {!onSignedIn && (
-        <AnonymousEntry disabled={busy} destination={safeNextPath} onPendingChange={setStartingAnonymous} />
+        <GuestEntry disabled={busy} destination={safeNextPath} onPendingChange={setStartingGuest} />
       )}
 
       <button

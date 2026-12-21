@@ -55,6 +55,11 @@
 }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .actions a { min-height: 48px; }
+.alternate {
+  margin: 14px 0 0;
+  color: var(--watch-color-text-secondary);
+}
+.alternate a { text-decoration: underline; text-underline-offset: 4px; }
 .art {
   isolation: isolate;
   position: relative;

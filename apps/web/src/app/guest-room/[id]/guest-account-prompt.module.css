@@ -1,0 +1,76 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 72%);
+}
+
+.panel {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: min(720px, calc(100dvh - 40px));
+  overflow-y: auto;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-large);
+  background: var(--watch-color-surface);
+  color: var(--watch-color-text-primary);
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  padding-inline-end: 48px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.panel p {
+  margin: 0 0 16px;
+  color: var(--watch-color-text-secondary);
+  line-height: 1.5;
+}
+
+.close {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-end: 16px;
+  min-height: 32px;
+  padding-inline: 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-text-secondary);
+}
+
+.close:disabled {
+  opacity: var(--watch-state-disabled-opacity);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.actions button {
+  min-height: 44px;
+}
+
+.dismiss {
+  color: var(--watch-color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.dismiss:hover:not(:disabled) {
+  color: var(--watch-color-text-primary);
+}
+
+.panel .error {
+  padding: 10px 12px;
+  border: 1px solid var(--watch-color-danger, #f87171);
+  border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-danger, #f87171);
+}

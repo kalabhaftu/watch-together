@@ -19,7 +19,7 @@ const allowedMethods: Record<string, readonly string[]> = {
   settings: ['GET', 'PATCH'],
   sessions: ['GET', 'PATCH'],
   account: ['DELETE'],
-  anonymous: ['POST', 'DELETE'],
+  guest: ['POST', 'PATCH', 'DELETE'],
 };
 
 export async function GET(request: NextRequest, context: { params: Promise<{ action: string }> }) {
@@ -43,7 +43,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
   const methods = allowedMethods[action];
   if (!methods) return authProxyJson({ message: 'Not found.' }, 404);
   if (!methods.includes(request.method)) return authProxyJson({ message: 'Method not allowed.' }, 405);
-  if (action === 'anonymous' && !isSameOriginWrite(request)) {
+  if (action === 'guest' && !isSameOriginWrite(request)) {
     return authProxyJson({ message: 'This request is not allowed.' }, 403);
   }
 
@@ -80,7 +80,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
     action === 'profile' ||
     action === 'settings' ||
     action === 'sessions' ||
-    action === 'anonymous' ||
+    action === 'guest' ||
     action === 'account'
   ) {
     const cookie = readAuthSessionCookies(request);

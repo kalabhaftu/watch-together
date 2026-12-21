@@ -21,7 +21,7 @@ import { AccountSessionsPanel } from './account-sessions-panel';
 import { AccountMediaQualitySettings } from './account-media-quality-settings';
 import { AccountPresenceSettings } from './account-presence-settings';
 import { AccountProfileEditor } from './account-profile-editor';
-import { AnonymousAccountPanel } from './anonymous-account-panel';
+import { GuestAccountPanel } from './guest-account-panel';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 
@@ -50,7 +50,7 @@ export function AccountPanel() {
     } catch (error) {
       setSettings(null);
       const expired = error instanceof AuthRequestError && error.status === 401;
-      if (currentUser?.isAnonymous && !expired) {
+      if (currentUser?.isGuest && !expired) {
         setUser(currentUser);
         setState('signed-in');
         return;
@@ -192,7 +192,7 @@ export function AccountPanel() {
                 },
               ]
             : []),
-          ...(user.isAnonymous
+          ...(user.isGuest
             ? []
             : [
                 {
@@ -207,7 +207,7 @@ export function AccountPanel() {
             content: (
               <>
                 <AccountExportPanel onSessionExpired={handleSessionExpired} />
-                {!user.isAnonymous && (
+                {!user.isGuest && user.emailVerifiedAt && (
                   <AccountDeletionPanel
                     accountId={user.id}
                     onSessionExpired={handleSessionExpired}
@@ -224,9 +224,17 @@ export function AccountPanel() {
           {message}
         </p>
       ) : null}
-      {user.isAnonymous ? (
-        <AnonymousAccountPanel accountId={user.id} />
-      ) : (
+      {(user.isGuest || !user.emailVerifiedAt) && (
+        <GuestAccountPanel
+          user={user}
+          onUserChange={(updated) => {
+            setUser(updated);
+            window.dispatchEvent(new Event('watch:viewer-change'));
+          }}
+          onSessionExpired={handleSessionExpired}
+        />
+      )}
+      {!user.isGuest && (
         <button className="button-secondary" type="button" onClick={() => void signOut()} disabled={signingOut}>
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>

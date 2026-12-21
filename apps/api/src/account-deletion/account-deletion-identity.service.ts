@@ -10,12 +10,12 @@ export class AccountDeletionIdentityService {
     tx: AccountDeletionTransaction,
     userId: string,
     now: Date,
-    isAnonymous: boolean,
+    isGuest: boolean,
   ): Promise<void> {
     const username = `deleted_${createOpaqueToken().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16)}`;
     await tx.update(users).set({
-      email: isAnonymous ? null : `deleted+${userId}@deleted.invalid`,
-      passwordHash: isAnonymous ? null : `deleted$${createOpaqueToken()}`,
+      email: isGuest ? null : `deleted+${userId}@deleted.invalid`,
+      passwordHash: isGuest ? null : `deleted$${createOpaqueToken()}`,
       emailVerifiedAt: null,
       deletedAt: now,
       updatedAt: now,

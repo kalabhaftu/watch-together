@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AccountController } from './account.controller.js';
 import { AuthController } from './auth.controller.js';
-import { AnonymousAccountController } from './anonymous-account.controller.js';
-import { AnonymousAccountService } from './anonymous-account.service.js';
+import { GuestAccountController } from './guest-account.controller.js';
+import { GuestAccountService } from './guest-account.service.js';
 import { AuthService } from './auth.service.js';
 import { AccountRegistrationService } from './account-registration.service.js';
 import { AccountSettingsService } from './account-settings.service.js';
@@ -31,10 +31,10 @@ import { AccountExportPersonalCollectorService } from './account-export-personal
 import { AccountExportNotificationsCollectorService } from './account-export-notifications-collector.service.js';
 
 @Module({
-  controllers: [AuthController, AnonymousAccountController, AccountController, AccountSessionsController, AccountExportController],
+  controllers: [AuthController, GuestAccountController, AccountController, AccountSessionsController, AccountExportController],
   providers: [
     AuthService,
-    AnonymousAccountService,
+    GuestAccountService,
     AccountRegistrationService,
     AuthRateLimiter,
     AccountSettingsService,

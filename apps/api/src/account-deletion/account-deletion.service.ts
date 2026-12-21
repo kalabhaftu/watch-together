@@ -57,7 +57,7 @@ export class AccountDeletionService {
     return this.removeAccount(userId, sessionToken, clientAddress, { currentPassword });
   }
 
-  async clearAnonymousAccount(userId: string, sessionToken: string, clientAddress: string): Promise<void> {
+  async clearGuestAccount(userId: string, sessionToken: string, clientAddress: string): Promise<void> {
     return this.removeAccount(userId, sessionToken, clientAddress, null);
   }
 
@@ -83,7 +83,7 @@ export class AccountDeletionService {
       .innerJoin(sessions, eq(sessions.userId, users.id))
       .where(and(
         eq(users.id, userId),
-        eq(users.isAnonymous, credentials === null),
+        eq(users.isGuest, credentials === null),
         eq(sessions.tokenHash, tokenHash),
         isNull(users.deletedAt),
         isNull(sessions.revokedAt),
@@ -117,7 +117,7 @@ export class AccountDeletionService {
             .select({
               passwordHash: users.passwordHash,
               emailVerifiedAt: users.emailVerifiedAt,
-              isAnonymous: users.isAnonymous,
+              isGuest: users.isGuest,
               deletedAt: users.deletedAt,
             })
             .from(users)
@@ -127,8 +127,8 @@ export class AccountDeletionService {
           if (
             !lockedAccount ||
             lockedAccount.deletedAt ||
-            lockedAccount.isAnonymous !== (credentials === null) ||
-            (!lockedAccount.isAnonymous && !lockedAccount.emailVerifiedAt) ||
+            lockedAccount.isGuest !== (credentials === null) ||
+            (!lockedAccount.isGuest && !lockedAccount.emailVerifiedAt) ||
             lockedAccount.passwordHash !== account.passwordHash
           ) {
             throw new UnauthorizedException('Authentication required.');
@@ -153,14 +153,14 @@ export class AccountDeletionService {
             .limit(1);
           if (!activeSession) throw new UnauthorizedException('Authentication required.');
 
-          const deletedRooms = lockedAccount.isAnonymous
+          const deletedRooms = lockedAccount.isGuest
             ? await this.roomCleanup.deleteUnusedOwnedRooms(userId, memberRoomIds, tx)
             : new Set<string>();
           const ownedRoomIds = await this.roomCleanup.ownedRoomIds(userId, tx);
           if (ownedRoomIds.length > 0) {
             const conflict: AccountDeletionConflict = {
               code: 'ROOMS_REQUIRE_TRANSFER',
-              message: lockedAccount.isAnonymous
+              message: lockedAccount.isGuest
                 ? 'Only empty, unused rooms can be cleared. Transfer your other rooms to another member first.'
                 : 'Transfer ownership of every room before deleting this account.',
               roomCount: ownedRoomIds.length,
@@ -174,7 +174,7 @@ export class AccountDeletionService {
           await this.personalData.clear(tx, userId);
           await this.notificationData.clear(tx, userId);
           const unattachedMessageAttachmentIds = await this.messageAttachmentCleanup.removeUnattachedRecords(tx, userId);
-          await this.identity.anonymize(tx, userId, new Date(), lockedAccount.isAnonymous);
+          await this.identity.anonymize(tx, userId, new Date(), lockedAccount.isGuest);
           return { roomIds: memberRoomIds, unattachedMessageAttachmentIds };
         });
       } catch (error) {
