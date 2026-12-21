@@ -10,6 +10,7 @@ type YouTubePlaybackSurfaceProps = {
   phase: YouTubePlaybackPhase;
   error: string;
   autoplayBlocked: boolean;
+  showIdleAction?: boolean;
   hostRef: RefObject<HTMLDivElement | null>;
   onLoad(): void;
   onStartPlayback(): void;
@@ -28,6 +29,7 @@ export function YouTubePlaybackSurface({
   phase,
   error,
   autoplayBlocked,
+  showIdleAction = true,
   hostRef,
   onLoad,
   onStartPlayback,
@@ -35,7 +37,7 @@ export function YouTubePlaybackSurface({
 }: YouTubePlaybackSurfaceProps) {
   const loading = phase === 'checking' || phase === 'loading';
   const playerReady = phase === 'ready';
-  const showNotice = !playerReady;
+  const showNotice = !playerReady && (phase !== 'idle' || showIdleAction);
 
   return (
     <div className="youtube-playback-surface" aria-busy={loading}>
@@ -53,7 +55,7 @@ export function YouTubePlaybackSurface({
               {phase === 'checking' ? 'Checking YouTube embed eligibility…' : 'Loading YouTube’s player…'}
             </p>
           ) : null}
-          {phase === 'idle' || phase === 'error' || phase === 'blocked' ? (
+          {(phase === 'idle' && showIdleAction) || phase === 'error' || phase === 'blocked' ? (
             <div className="youtube-player-actions">
               {phase !== 'blocked' ? (
                 <button className="button-primary" type="button" onClick={onLoad}>
@@ -66,7 +68,7 @@ export function YouTubePlaybackSurface({
               </a>
             </div>
           ) : null}
-          {phase === 'idle' ? (
+          {phase === 'idle' && showIdleAction ? (
             <details className="youtube-player-privacy">
               <summary>Privacy</summary>
               <p>

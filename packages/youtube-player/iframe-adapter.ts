@@ -81,9 +81,15 @@ export async function mountYouTubeIframePlayer(
             callbacks.onReady(event.target);
             resolve({ player: event.target, iframe, destroy });
           },
-          onStateChange: (event) => callbacks.onStateChange(event.target, event.data),
-          onPlaybackRateChange: (event) => callbacks.onPlaybackRateChange(event.target, event.data),
-          onAutoplayBlocked: () => callbacks.onAutoplayBlocked(),
+          onStateChange: (event) => {
+            if (ready) callbacks.onStateChange(event.target, event.data);
+          },
+          onPlaybackRateChange: (event) => {
+            if (ready) callbacks.onPlaybackRateChange(event.target, event.data);
+          },
+          onAutoplayBlocked: () => {
+            if (ready) callbacks.onAutoplayBlocked();
+          },
           onError: (event) => {
             callbacks.onError(event.data);
             if (!ready) {

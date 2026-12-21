@@ -227,6 +227,31 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       }
 
       try {
+        const playerPosition = player.getCurrentTime();
+        if (!Number.isFinite(playerPosition) || playerPosition < 0) {
+          setSynchronizedRevision(null);
+          return;
+        }
+        const previousPosition = lastObservedPositionRef.current;
+        const programmaticTarget = programmaticSeekTargetRef.current;
+        if (
+          !pendingNativeSeekRef.current &&
+          latestRef.current.isOwner &&
+          previousPosition !== null &&
+          Math.abs(playerPosition - previousPosition) > 2 &&
+          (programmaticTarget === null || Math.abs(playerPosition - programmaticTarget) > 2)
+        ) {
+          // The IFrame API has no seek event while playback continues. Detect a native
+          // YouTube seek from the sampled position before room drift correction snaps it back.
+          pendingNativeSeekRef.current = { position: playerPosition, expiresAt: Date.now() + 2_500 };
+          latestRef.current.onOwnerCommand({ command: 'seek', positionMs: Math.round(playerPosition * 1_000) });
+          refreshPlayerReadouts(player);
+          setSynchronizedRevision(null);
+          return;
+        }
+        if (programmaticTarget !== null && Math.abs(playerPosition - programmaticTarget) < 2) {
+          programmaticSeekTargetRef.current = null;
+        }
         refreshPlayerReadouts(player);
         const currentState = player.getPlayerState();
         const playerDuration = player.getDuration();
@@ -252,11 +277,6 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         if (target === null || !Number.isFinite(target)) target = snapshot.positionMs / 1_000;
         if (snapshot.loop && Number.isFinite(playerDuration) && playerDuration > 0) target %= playerDuration;
         if (Number.isFinite(playerDuration) && playerDuration > 0) target = Math.min(target, Math.max(0, playerDuration - 0.05));
-        const playerPosition = player.getCurrentTime();
-        if (!Number.isFinite(playerPosition) || playerPosition < 0) {
-          setSynchronizedRevision(null);
-          return;
-        }
         const drift = target - playerPosition;
 
         if (!snapshot.isPlaying && currentState === 1) player.pauseVideo();

@@ -39,6 +39,7 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
     <YouTubePlaybackSurface
       videoId={videoId}
       phase={player.phase}
+      showIdleAction={autoLoadedVideoIdRef.current === videoId}
       hostRef={player.hostRef}
       error={player.error}
       autoplayBlocked={player.autoplayBlocked}
