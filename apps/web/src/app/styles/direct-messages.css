@@ -1,4 +1,9 @@
 .direct-messages-panel { display: grid; grid-template-columns: minmax(155px, 0.72fr) minmax(0, 1.28fr); gap: 14px; min-width: 0; }
+.auth-shell.is-full-height .direct-messages-panel { min-height:0; flex:1; }
+.auth-shell.is-full-height .direct-message-conversations { display:flex; min-height:0; flex-direction:column; }
+.auth-shell.is-full-height .direct-message-list { min-height:0; max-height:none; flex:1; }
+.auth-shell.is-full-height .direct-message-thread { min-height:0; }
+.auth-shell.is-full-height .direct-message-history { min-height:0; max-height:none; }
 .direct-message-conversations, .direct-message-thread { display: grid; min-width: 0; align-content: start; gap: 12px; }
 .direct-message-heading, .direct-message-thread-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .direct-message-heading h2, .direct-message-thread-heading h2, .direct-message-empty h2 { margin: 0; color: var(--watch-color-text-primary); font-size: 14px; font-weight: 570; letter-spacing: -0.03em; }

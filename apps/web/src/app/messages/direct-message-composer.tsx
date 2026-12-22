@@ -4,8 +4,11 @@ import { PaperclipIcon, SentIcon, Cancel01Icon, Loading03Icon } from '@hugeicons
 
 import { useRef, type ChangeEventHandler, type FormEventHandler, type RefObject } from 'react';
 
-import type { DirectMessageSummary } from '../../../../../packages/contracts/direct-messages';
-import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
+import {
+  MAX_DIRECT_MESSAGE_LENGTH,
+  type DirectMessage,
+  type DirectMessageSummary,
+} from '../../../../../packages/contracts/direct-messages';
 import { DirectMessageReplyComposer } from './direct-message-reply';
 import type { DirectMessageDraftAttachment } from './use-direct-message-compose';
 import styles from './direct-message-attachments.module.css';
@@ -100,7 +103,7 @@ export function DirectMessageComposer({
           value={draft}
           onChange={onDraftChange}
           onBlur={onDraftBlur}
-          maxLength={4000}
+          maxLength={MAX_DIRECT_MESSAGE_LENGTH}
           placeholder={'Message @' + conversation.peer.username}
           disabled={queueing || disabled}
           onKeyDown={(event) => {
@@ -126,7 +129,11 @@ export function DirectMessageComposer({
           <HugeiconsIcon icon={queueing ? Loading03Icon : SentIcon} size={20} aria-hidden />
         </button>
       </div>
-      {length >= 1800 && <span className="field-hint">{length}/2,000</span>}
+      {length >= MAX_DIRECT_MESSAGE_LENGTH - 200 && (
+        <span className="field-hint">
+          {length}/{MAX_DIRECT_MESSAGE_LENGTH}
+        </span>
+      )}
     </form>
   );
 }

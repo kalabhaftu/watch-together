@@ -10,12 +10,22 @@ type AuthFrameProps = {
   footer?: ReactNode;
   presence?: boolean;
   roomId?: string;
+  fullHeight?: boolean;
 };
 
-export function AuthFrame({ compact, title, description, children, footer, presence = false, roomId }: AuthFrameProps) {
+export function AuthFrame({
+  compact,
+  title,
+  description,
+  children,
+  footer,
+  presence = false,
+  roomId,
+  fullHeight = false,
+}: AuthFrameProps) {
   return (
     <WebAppShell>
-      <main className={compact ? 'shell auth-shell is-compact' : 'shell auth-shell'}>
+      <main className={`shell auth-shell${compact ? ' is-compact' : ''}${fullHeight ? ' is-full-height' : ''}`}>
         {presence ? <PresenceHeartbeat roomId={roomId} /> : null}
         <section className="auth-layout" aria-labelledby="auth-title">
           <div className="auth-intro">

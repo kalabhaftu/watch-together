@@ -35,10 +35,10 @@
 }
 .chat-input-row:has(textarea:focus-visible) { outline:2px solid var(--watch-color-focus); outline-offset:1px; }
 .room-chat .chat-input-row textarea {
-  grid-column:2; grid-row:2; width:100%; min-height:40px; max-height:120px; padding:10px 4px; resize:none; field-sizing:content;
+  grid-column:2; grid-row:1; width:100%; min-height:40px; max-height:80px; padding:10px 4px; resize:none; field-sizing:content;
   color:var(--watch-color-text-primary); background:transparent; border:0; outline:none; font:inherit; font-size:14px; line-height:20px;
 }
-.chat-send { grid-column:3; grid-row:2; margin:2px; border-radius:50%; color:var(--watch-color-action-text); background:var(--watch-color-action); }
+.chat-send { grid-column:3; grid-row:1; margin:2px; border-radius:50%; color:var(--watch-color-action-text); background:var(--watch-color-action); }
 .chat-send:disabled { background:var(--watch-color-hover); color:var(--watch-color-text-muted); cursor:default; }
 .chat-limit,.chat-typing-indicator { margin:0; color:var(--watch-color-text-secondary); font-size:12px; }
 .chat-limit { justify-self:end; }

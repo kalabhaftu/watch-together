@@ -12,7 +12,7 @@ export default async function MessagesPage({
   const params = await searchParams;
   const initialUserId = typeof params.userId === 'string' ? params.userId : null;
   return (
-    <AuthFrame presence title="Messages">
+    <AuthFrame presence title="Messages" fullHeight>
       <MessagesPanel initialUserId={initialUserId} />
     </AuthFrame>
   );
