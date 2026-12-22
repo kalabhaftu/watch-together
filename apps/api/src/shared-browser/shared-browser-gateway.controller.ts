@@ -15,6 +15,11 @@ import {
   type SharedBrowserGrantIntrospectionBatchResponse,
   type SharedBrowserGrantIntrospectionResponse,
 } from '../../../../packages/contracts/shared-browser-gateway.js';
+import {
+  readSharedBrowserActivityLeaseRequest,
+  type SharedBrowserActivityLeaseResponse,
+} from '../../../../packages/contracts/shared-browser-activity.js';
+import { SharedBrowserActivityService } from './shared-browser-activity.service.js';
 import { SharedBrowserConfigService } from './shared-browser.config.service.js';
 import { SharedBrowserGrantInspectionService } from './shared-browser-grant-inspection.service.js';
 
@@ -23,7 +28,22 @@ export class SharedBrowserGatewayController {
   constructor(
     private readonly configuration: SharedBrowserConfigService,
     private readonly grants: SharedBrowserGrantInspectionService,
+    private readonly activity: SharedBrowserActivityService,
   ) {}
+
+  @Post('activity')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async recordActivity(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+  ): Promise<SharedBrowserActivityLeaseResponse> {
+    this.authorizeGateway(authorization);
+    const input = readSharedBrowserActivityLeaseRequest(body);
+    if (!input) throw new BadRequestException('A valid shared-browser activity batch is required.');
+    await this.activity.record(input);
+    return { recorded: true };
+  }
 
   @Post('grants/introspect')
   @HttpCode(HttpStatus.OK)

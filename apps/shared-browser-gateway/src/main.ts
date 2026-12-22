@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { SharedBrowserActivityReporter } from './activity-reporter.js';
 import { SharedBrowserGrantReconciler } from './grant-reconciler.js';
 import { createSharedBrowserHttpGateway } from './http-gateway.js';
 import { loadGatewayConfiguration } from './config.js';
@@ -41,16 +43,20 @@ async function startGateway(): Promise<void> {
     leases,
     maxConnections: configuration.maxConnections,
   });
+  const gatewayInstanceId = randomUUID();
+  const activity = new SharedBrowserActivityReporter(gatewayInstanceId, grants, sessions);
   const reconciler = new SharedBrowserGrantReconciler(grants, sessions);
   const server = createSharedBrowserHttpGateway({
     publicOrigin: configuration.publicOrigin,
     grants,
     sessions,
+    activity,
   });
   server.headersTimeout = 10_000;
   server.requestTimeout = 10_000;
   await listen(server, configuration.bindHost, configuration.port);
   reconciler.start();
+  activity.start();
 
   let stopping: Promise<void> | undefined;
   const shutdown = () => {
@@ -58,6 +64,7 @@ async function startGateway(): Promise<void> {
     stopping = (async () => {
       await reconciler.stop();
       await sessions.closeAll();
+      await activity.stop();
       await close(server);
     })();
     void stopping.catch(() => {

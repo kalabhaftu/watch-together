@@ -21,6 +21,7 @@ import { mediaAssetSubtitles } from './media-subtitles.schema.js';
 import { roomMediaShares } from './room-media.schema.js';
 import { messageAttachments } from './message-attachments.schema.js';
 import { sharedBrowserGatewayGrants, sharedBrowserSessions } from './shared-browser.schema.js';
+import { sharedBrowserGatewayActivity } from './shared-browser-activity.schema.js';
 
 export const schema = {
   users,
@@ -62,4 +63,5 @@ export const schema = {
   messageAttachments,
   sharedBrowserSessions,
   sharedBrowserGatewayGrants,
+  sharedBrowserGatewayActivity,
 };

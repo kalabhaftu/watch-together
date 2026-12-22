@@ -265,6 +265,25 @@ export class GatewaySessionRegistry {
     return snapshots;
   }
 
+  activeSessionIds(): string[] {
+    const sessionIds = new Set<string>();
+    for (const [token, connections] of this.connectionsByGrant) {
+      for (const connection of connections) {
+        if (connection.closed) connections.delete(connection);
+      }
+      if (connections.size === 0) {
+        this.connectionsByGrant.delete(token);
+        continue;
+      }
+      const key = this.identityKeyByGrant.get(token);
+      const identity = key ? this.identities.get(key) : undefined;
+      if (identity && identity.grantToken === token && !identity.revoking) {
+        sessionIds.add(identity.grant.sessionId);
+      }
+    }
+    return [...sessionIds].sort();
+  }
+
   async revokeGrant(token: string): Promise<void> {
     this.closeGrantConnections(token);
     const key = this.identityKeyByGrant.get(token);

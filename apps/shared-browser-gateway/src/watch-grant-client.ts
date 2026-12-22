@@ -7,8 +7,14 @@ import {
   readSharedBrowserGrantIntrospectionBatchResponse,
   type SharedBrowserGrantIntrospectionBatchResponse,
 } from '../../../packages/contracts/shared-browser-gateway.js';
+import {
+  readSharedBrowserActivityLeaseRequest,
+  readSharedBrowserActivityLeaseResponse,
+  type SharedBrowserActivityLeaseRequest,
+} from '../../../packages/contracts/shared-browser-activity.js';
 
 const INTROSPECTION_PATH = '/internal/shared-browser/grants/introspect-batch';
+const ACTIVITY_PATH = '/internal/shared-browser/activity';
 const MAX_RESPONSE_BYTES = 16 * 1024;
 const MIN_TIMEOUT_MS = 100;
 const MAX_TIMEOUT_MS = 30_000;
@@ -53,7 +59,7 @@ function isPrivateHostname(hostname: string): boolean {
     ['.internal', '.local', '.svc', '.private', '.home.arpa'].some((suffix) => normalized.endsWith(suffix));
 }
 
-function apiEndpoint(apiUrl: URL): URL {
+function apiEndpoint(apiUrl: URL, path: string): URL {
   if (
     apiUrl.protocol !== 'https:' ||
     !apiUrl.hostname ||
@@ -65,7 +71,7 @@ function apiEndpoint(apiUrl: URL): URL {
     !isPrivateHostname(apiUrl.hostname)
   ) throw unavailable();
 
-  return new URL(INTROSPECTION_PATH, apiUrl.origin);
+  return new URL(path, apiUrl.origin);
 }
 
 function isJsonContentType(value: string | undefined): boolean {
@@ -101,12 +107,14 @@ function readResponse(response: IncomingMessage): Promise<Buffer> {
 
 export class WatchGrantClient {
   private readonly endpoint: URL;
+  private readonly activityEndpoint: URL;
   private readonly bearerToken: string;
   private readonly ca: Buffer;
   private readonly timeoutMs: number;
 
   constructor(configuration: WatchGrantClientConfiguration) {
-    this.endpoint = apiEndpoint(configuration.apiUrl);
+    this.endpoint = apiEndpoint(configuration.apiUrl, INTROSPECTION_PATH);
+    this.activityEndpoint = apiEndpoint(configuration.apiUrl, ACTIVITY_PATH);
     if (!isCanonicalApiToken(configuration.bearerToken)) throw unavailable();
     if (configuration.ca.byteLength === 0) throw unavailable();
     if (
@@ -124,7 +132,7 @@ export class WatchGrantClient {
     const requestBody = readSharedBrowserGrantIntrospectionBatchRequest({ tokens: [...tokens] });
     if (!requestBody) throw unavailable();
     const body = Buffer.from(JSON.stringify(requestBody), 'utf8');
-    const responseBody = await this.post(body);
+    const responseBody = await this.post(this.endpoint, body);
 
     let decoded: unknown;
     try {
@@ -138,7 +146,22 @@ export class WatchGrantClient {
     return response;
   }
 
-  private post(body: Buffer): Promise<Buffer> {
+  async recordActivity(input: SharedBrowserActivityLeaseRequest): Promise<void> {
+    const requestBody = readSharedBrowserActivityLeaseRequest(input);
+    if (!requestBody) throw unavailable();
+    const body = Buffer.from(JSON.stringify(requestBody), 'utf8');
+    const responseBody = await this.post(this.activityEndpoint, body);
+
+    let decoded: unknown;
+    try {
+      decoded = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(responseBody)) as unknown;
+    } catch {
+      throw unavailable();
+    }
+    if (!readSharedBrowserActivityLeaseResponse(decoded)) throw unavailable();
+  }
+
+  private post(endpoint: URL, body: Buffer): Promise<Buffer> {
     return new Promise((resolve, reject) => {
       let settled = false;
       let request: ClientRequest | undefined;
@@ -155,7 +178,7 @@ export class WatchGrantClient {
         request?.destroy();
       }, this.timeoutMs);
 
-      request = httpsRequest(this.endpoint, {
+      request = httpsRequest(endpoint, {
         method: 'POST',
         ca: this.ca,
         rejectUnauthorized: true,

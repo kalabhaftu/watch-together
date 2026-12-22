@@ -3,6 +3,7 @@ import type { Duplex } from 'node:stream';
 import { isSharedBrowserGrantToken } from '../../../packages/contracts/shared-browser-gateway.js';
 import type { SharedBrowserGatewayGrant } from '../../../packages/contracts/shared-browser-gateway.js';
 import { WatchGrantClient } from './watch-grant-client.js';
+import type { SharedBrowserActivityReporter } from './activity-reporter.js';
 import { proxyNekoWebSocket, type NekoWebSocketProxyConnection } from './neko-websocket-proxy.js';
 import { sharedBrowserWebSocketPath } from './route-paths.js';
 import type { GatewayNekoIdentity, GatewaySessionRegistry } from './session-registry.js';
@@ -15,6 +16,7 @@ export type SharedBrowserHttpGatewayOptions = {
   publicOrigin: string;
   grants: WatchGrantClient;
   sessions: GatewaySessionRegistry;
+  activity: SharedBrowserActivityReporter;
 };
 
 type GatewayRoute = { roomId: string; sessionId: string; operation: 'whoami' | 'ws' };
@@ -175,6 +177,13 @@ async function handleUpgrade(
     return;
   }
 
+  try {
+    await options.activity.activateSession(grant.sessionId);
+  } catch {
+    replySocket(socket, 503);
+    return;
+  }
+
   let connection: NekoWebSocketProxyConnection | null;
   try {
     connection = proxyNekoWebSocket(
@@ -187,15 +196,19 @@ async function handleUpgrade(
       identity.cookie,
     );
   } catch {
+    await options.activity.deactivateSession(grant.sessionId).catch(() => undefined);
     replySocket(socket, 503);
     return;
   }
-  if (connection) {
-    try {
-      options.sessions.attachConnection(token, connection);
-    } catch {
-      connection.close(1008);
-    }
+  if (!connection) {
+    await options.activity.deactivateSession(grant.sessionId).catch(() => undefined);
+    return;
+  }
+  try {
+    options.sessions.attachConnection(token, connection);
+  } catch {
+    connection.close(1008);
+    await options.activity.deactivateSession(grant.sessionId).catch(() => undefined);
   }
 }
 
