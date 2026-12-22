@@ -8,4 +8,5 @@ export type NetworkQualitySnapshot =
       downlinkMbps: number | null;
       rttMs: number | null;
       saveData: boolean;
+      estimateSource?: 'browser' | 'app-round-trip';
     };

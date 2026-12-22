@@ -5,16 +5,17 @@ import {
   Room,
   RoomEvent,
   Track,
+  VideoPresets,
+  VideoQuality,
   type RemoteAudioTrack,
   type RemoteTrack,
+  type RemoteTrackPublication,
   type RemoteVideoTrack,
 } from 'livekit-client';
-import { roomScreenShareQualityProfile } from './communication/room-screen-share-quality-policy';
+import type { RoomScreenShareQualityProfile } from './communication/room-screen-share-quality-policy';
 import { requestPlaybackStreamSession, stopPlaybackStream, type PlaybackStreamRole } from './playback-stream-client';
 
 export type RoomPlaybackStreamPhase = 'off' | 'connecting' | 'publishing' | 'streaming' | 'connected' | 'error';
-
-const hostStreamProfile = roomScreenShareQualityProfile('data-saver', { state: 'unsupported', online: true });
 
 type ActivePlaybackStream = {
   room: Room;
@@ -39,6 +40,7 @@ type RoomPlaybackStreamOptions = {
   streamSessionId: string | null;
   isOwner: boolean;
   localSourceLoaded: boolean;
+  streamProfile: RoomScreenShareQualityProfile;
   videoRef: RefObject<HTMLVideoElement | null>;
   setUsingHostPlayback(enabled: boolean): void;
 };
@@ -73,6 +75,19 @@ function readRemoteVideoTrack(room: Room): RemoteVideoTrack | null {
   return null;
 }
 
+function readRemoteVideoPublication(room: Room): RemoteTrackPublication | null {
+  for (const participant of room.remoteParticipants.values()) {
+    const publication = participant.getTrackPublication(Track.Source.ScreenShare);
+    if (publication?.isSubscribed && publication.kind === Track.Kind.Video) return publication;
+  }
+  return null;
+}
+
+function maxHeightFromTrackName(name: string | undefined): number | null {
+  const match = /^watch-playback-(360|720|1080)p$/.exec(name ?? '');
+  return match ? Number(match[1]) : null;
+}
+
 function readRemoteAudioTrack(room: Room): RemoteAudioTrack | null {
   for (const participant of room.remoteParticipants.values()) {
     const publication = participant.getTrackPublication(Track.Source.ScreenShareAudio);
@@ -88,6 +103,7 @@ export function useRoomPlaybackStream({
   streamSessionId,
   isOwner,
   localSourceLoaded,
+  streamProfile,
   videoRef,
   setUsingHostPlayback,
 }: RoomPlaybackStreamOptions) {
@@ -101,6 +117,8 @@ export function useRoomPlaybackStream({
   const [phase, setPhase] = useState<RoomPlaybackStreamPhase>('off');
   const [remoteVideoTrack, setRemoteVideoTrack] = useState<RemoteVideoTrack | null>(null);
   const [remoteAudioTrack, setRemoteAudioTrack] = useState<RemoteAudioTrack | null>(null);
+  const [remoteMaxHeight, setRemoteMaxHeight] = useState<number | null>(null);
+  const [remoteQuality, setRemoteQualityState] = useState<'auto' | 180 | 360 | 540 | 720 | 1080>('auto');
   const [error, setError] = useState('');
   const [usingHostPlayback, setUsingHostPlaybackState] = useState(false);
   const canCapture = typeof HTMLVideoElement !== 'undefined' &&
@@ -152,11 +170,29 @@ export function useRoomPlaybackStream({
     if (mountedRef.current) {
       setRemoteVideoTrack(null);
       setRemoteAudioTrack(null);
+      setRemoteMaxHeight(null);
+      setRemoteQualityState('auto');
       setHostPlaybackSelection(false);
       setError(visibleError || (cleanupFailed ? 'The playback stream stopped, but some cleanup could not be confirmed.' : ''));
       setPhase(visibleError || cleanupFailed ? 'error' : 'off');
     }
   }, [setHostPlaybackSelection]);
+
+  const setRemoteQuality = useCallback((height: 'auto' | 180 | 360 | 540 | 720 | 1080) => {
+    const active = activeRef.current;
+    if (!active || active.role !== 'subscriber') return;
+    const publication = readRemoteVideoPublication(active.room);
+    if (!publication) return;
+    const maxHeight = maxHeightFromTrackName(publication.trackName) ?? 360;
+    const boundedHeight = height === 'auto' ? maxHeight : Math.min(height, maxHeight);
+    const quality = maxHeight >= 1080
+      ? boundedHeight <= 360 ? VideoQuality.LOW : boundedHeight <= 720 ? VideoQuality.MEDIUM : VideoQuality.HIGH
+      : maxHeight >= 720
+        ? boundedHeight <= 180 ? VideoQuality.LOW : boundedHeight <= 360 ? VideoQuality.MEDIUM : VideoQuality.HIGH
+        : boundedHeight <= 180 ? VideoQuality.LOW : VideoQuality.HIGH;
+    publication.setVideoQuality(quality);
+    setRemoteQualityState(height === 'auto' ? 'auto' : boundedHeight as 180 | 360 | 540 | 720 | 1080);
+  }, []);
 
   const isCurrentOperation = useCallback((
     operation: number,
@@ -260,13 +296,20 @@ export function useRoomPlaybackStream({
       };
       playbackStream.onTrackSubscribed = (track: RemoteTrack) => {
         if (!mountedRef.current || activeRef.current !== playbackStream) return;
-        if (track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare) setRemoteVideoTrack(track as RemoteVideoTrack);
+        if (track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare) {
+          setRemoteVideoTrack(track as RemoteVideoTrack);
+          const publication = readRemoteVideoPublication(playbackStream.room);
+          setRemoteMaxHeight(maxHeightFromTrackName(publication?.trackName) ?? 360);
+          setRemoteQualityState('auto');
+        }
         if (track.kind === Track.Kind.Audio && track.source === Track.Source.ScreenShareAudio) setRemoteAudioTrack(track as RemoteAudioTrack);
       };
       playbackStream.onTrackUnsubscribed = (track: RemoteTrack) => {
         if (!mountedRef.current || activeRef.current !== playbackStream) return;
         if (track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare) {
           setRemoteVideoTrack((current) => current === track ? null : current);
+          setRemoteMaxHeight(null);
+          setRemoteQualityState('auto');
           setHostPlaybackSelection(false);
         }
         if (track.kind === Track.Kind.Audio && track.source === Track.Source.ScreenShareAudio) {
@@ -299,6 +342,10 @@ export function useRoomPlaybackStream({
 
       if (role === 'publisher') {
         setPhase('publishing');
+        const capturedHeight = capturedTracks.find((track) => track.kind === 'video')?.getSettings().height;
+        const streamMaxHeight = capturedHeight && capturedHeight < streamProfile.maxHeight
+          ? capturedHeight >= 720 ? 720 : capturedHeight >= 360 ? 360 : streamProfile.maxHeight
+          : streamProfile.maxHeight;
         for (const track of capturedTracks) {
           if (!isCurrentOperation(operation, roomIdForOperation, fingerprintForOperation, role, sessionIdAtStart, session.streamSessionId) || activeRef.current !== playbackStream) {
             await disposeActive(playbackStream, false);
@@ -306,7 +353,17 @@ export function useRoomPlaybackStream({
           }
           const source = track.kind === 'video' ? Track.Source.ScreenShare : Track.Source.ScreenShareAudio;
           const publishOptions = source === Track.Source.ScreenShare
-            ? { source, screenShareEncoding: hostStreamProfile.screenShareEncoding }
+            ? {
+                source,
+                name: `watch-playback-${streamMaxHeight}p`,
+                simulcast: true,
+                screenShareEncoding: streamProfile.screenShareEncoding,
+                screenShareSimulcastLayers: streamMaxHeight >= 1080
+                  ? [VideoPresets.h360, VideoPresets.h720]
+                  : streamMaxHeight >= 720
+                    ? [VideoPresets.h180, VideoPresets.h360]
+                    : [VideoPresets.h180],
+              }
             : { source };
           await liveKitRoom.localParticipant.publishTrack(track, publishOptions);
           if (operationRef.current !== operation || activeRef.current !== playbackStream) {
@@ -319,7 +376,12 @@ export function useRoomPlaybackStream({
         setPhase('streaming');
       } else {
         const currentTrack = readRemoteVideoTrack(liveKitRoom);
-        if (currentTrack) setRemoteVideoTrack(currentTrack);
+        if (currentTrack) {
+          setRemoteVideoTrack(currentTrack);
+          const publication = readRemoteVideoPublication(liveKitRoom);
+          setRemoteMaxHeight(maxHeightFromTrackName(publication?.trackName) ?? 360);
+          setRemoteQualityState('auto');
+        }
         const currentAudioTrack = readRemoteAudioTrack(liveKitRoom);
         if (currentAudioTrack) setRemoteAudioTrack(currentAudioTrack);
         setPhase('connected');
@@ -341,7 +403,7 @@ export function useRoomPlaybackStream({
     } finally {
       if (operationRef.current === operation) connectingRef.current = false;
     }
-  }, [canCapture, canPublish, disposeActive, isCurrentActiveGeneration, isCurrentOperation, isCurrentPendingPublisherGeneration, phase, roomId, setHostPlaybackSelection, sourceFingerprint, streamSessionId, videoRef]);
+  }, [canCapture, canPublish, disposeActive, isCurrentActiveGeneration, isCurrentOperation, isCurrentPendingPublisherGeneration, phase, roomId, setHostPlaybackSelection, sourceFingerprint, streamProfile, streamSessionId, videoRef]);
 
   const startHostStream = useCallback(() => connect('publisher'), [connect]);
   const connectAsSubscriber = useCallback(() => connect('subscriber'), [connect]);
@@ -354,6 +416,8 @@ export function useRoomPlaybackStream({
     else if (mountedRef.current) {
       setRemoteVideoTrack(null);
       setRemoteAudioTrack(null);
+      setRemoteMaxHeight(null);
+      setRemoteQualityState('auto');
       setHostPlaybackSelection(false);
       setError('');
       setPhase('off');
@@ -386,12 +450,15 @@ export function useRoomPlaybackStream({
     phase,
     remoteVideoTrack,
     remoteAudioTrack,
+    remoteMaxHeight,
+    remoteQuality,
+    setRemoteQuality,
     error,
     canCapture,
     canPublish,
     outgoingProfile: {
-      maxBitrate: hostStreamProfile.maxBitrate,
-      maxFrameRate: hostStreamProfile.maxFrameRate,
+      maxBitrate: streamProfile.maxBitrate,
+      maxFrameRate: streamProfile.maxFrameRate,
     },
     usingHostPlayback,
     startHostStream,

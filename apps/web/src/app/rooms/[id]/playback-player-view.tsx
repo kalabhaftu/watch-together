@@ -2,6 +2,7 @@
 
 import { PlayerVolume } from './player-volume';
 import {
+  Cancel01Icon,
   RepeatIcon,
   PlayIcon,
   PauseIcon,
@@ -65,6 +66,7 @@ type PlaybackPlayerViewProps = {
   onRateChange(value: string): void;
   onLoopChange(loop: boolean): void;
   usingHostPlayback: boolean;
+  streamPhase: 'off' | 'connecting' | 'publishing' | 'streaming' | 'connected' | 'error';
   hostVideoTrack: RemoteVideoTrack | null;
   hostAudioTrack: RemoteAudioTrack | null;
   workspaceRef?: RefObject<HTMLElement | null>;
@@ -112,6 +114,7 @@ export function PlaybackPlayerView({
   onRateChange,
   onLoopChange,
   usingHostPlayback,
+  streamPhase,
   hostVideoTrack,
   hostAudioTrack,
   workspaceRef,
@@ -228,19 +231,55 @@ export function PlaybackPlayerView({
         className="player-surface"
         data-overlay={localSourceLoaded && !isYouTubePlayback && !usingHostPlayback}
         data-playing={!!playback?.isPlaying}
+        data-youtube={isYouTubePlayback}
       >
-        {!isYouTubePlayback ? (
-          <div className="playback-heading-overlay">
-            <h3 id="playback-title">{title}</h3>
-            {connection !== 'connected' ? (
-              <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
-                <span className="badge-dot" aria-hidden="true" />
-                {connectionLabel}
-              </span>
+        <div className="playback-heading-overlay">
+          {!isYouTubePlayback ? <h3 id="playback-title">{title}</h3> : null}
+          <div className="playback-heading-actions">
+            <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
+              <span className="badge-dot" aria-hidden="true" />
+              {connectionLabel}
+            </span>
+            {youtubePlayerReady ? (
+              <button
+                className="playback-unload-button"
+                type="button"
+                aria-label="Unload YouTube player"
+                title="Unload YouTube player"
+                onClick={youtubePlayback.unload}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
+              </button>
+            ) : localSourceLoaded ? (
+              <button
+                className="playback-unload-button"
+                type="button"
+                aria-label="Unload on this device"
+                title="Unload on this device"
+                onClick={onUnloadOnThisDevice}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
+              </button>
             ) : null}
           </div>
-        ) : null}
+        </div>
         <div className="video-frame">
+          {playback?.source.kind === 'local-file' && (localSourceLoaded || usingHostPlayback) ? (
+            <span className="playback-source-status" role="status" aria-live="polite">
+              <span className="badge-dot" aria-hidden="true" />
+              {usingHostPlayback
+                ? 'Host stream'
+                : streamPhase === 'streaming'
+                  ? 'This device · sharing to room'
+                  : streamPhase === 'connecting' || streamPhase === 'publishing'
+                    ? 'This device · starting room stream'
+                    : isOwner
+                      ? streamPhase === 'error'
+                        ? 'This device · stream unavailable'
+                        : 'This device · not streaming'
+                      : 'This device'}
+            </span>
+          ) : null}
           {usingHostPlayback ? (
             <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
           ) : isYouTubePlayback && youtubeVideoId ? (
@@ -507,16 +546,6 @@ export function PlaybackPlayerView({
                 </details>
               </>
             )}
-            {youtubePlayerReady ? (
-              <button className="text-button player-unload-action" type="button" onClick={youtubePlayback.unload}>
-                Unload YouTube video
-              </button>
-            ) : null}
-            {localSourceLoaded ? (
-              <button className="text-button player-unload-action" type="button" onClick={onUnloadOnThisDevice}>
-                Unload this device
-              </button>
-            ) : null}
           </div>
         ) : null}
       </div>
@@ -534,6 +563,11 @@ export function PlaybackPlayerView({
                 <button className="text-button" type="button" onClick={onPlayOnThisDevice}>
                   Play on this device
                 </button>
+              ) : null}
+              {playback?.source.kind === 'url' && !isYouTubePlayback ? (
+                <a className="text-button" href={playback.source.url} target="_blank" rel="noopener noreferrer">
+                  Open source
+                </a>
               ) : null}
             </div>
           ) : null}

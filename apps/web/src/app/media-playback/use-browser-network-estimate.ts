@@ -30,7 +30,32 @@ function readSnapshot(connection: NetworkInformation | null): NetworkQualitySnap
     downlinkMbps: readPositiveNumber(connection.downlink),
     rttMs: readPositiveNumber(connection.rtt),
     saveData: connection.saveData === true,
+    estimateSource: 'browser',
   };
+}
+
+async function readAppRoundTripSnapshot(): Promise<NetworkQualitySnapshot> {
+  const startedAt = performance.now();
+  try {
+    const response = await fetch('/api/ping', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(2_000),
+    });
+    if (!response.ok) throw new Error('Status endpoint unavailable.');
+    const elapsedMs = Math.max(1, performance.now() - startedAt);
+    return {
+      state: 'available',
+      online: navigator.onLine,
+      effectiveType: null,
+      downlinkMbps: null,
+      rttMs: elapsedMs,
+      saveData: false,
+      estimateSource: 'app-round-trip',
+    };
+  } catch {
+    return { state: 'unsupported', online: navigator.onLine };
+  }
 }
 
 export function useBrowserNetworkEstimate(): NetworkQualitySnapshot {
@@ -38,15 +63,32 @@ export function useBrowserNetworkEstimate(): NetworkQualitySnapshot {
 
   useEffect(() => {
     const connection = browserConnection();
-    const refresh = () => setSnapshot(readSnapshot(connection));
+    let disposed = false;
+    const refresh = () => {
+      if (connection) {
+        setSnapshot(readSnapshot(connection));
+        return;
+      }
+      void readAppRoundTripSnapshot().then((next) => {
+        if (!disposed) setSnapshot(next);
+      });
+    };
     refresh();
+    const timer = connection ? null : window.setInterval(refresh, 30_000);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
     window.addEventListener('online', refresh);
     window.addEventListener('offline', refresh);
     connection?.addEventListener('change', refresh);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      disposed = true;
+      if (timer !== null) window.clearInterval(timer);
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', refresh);
       connection?.removeEventListener('change', refresh);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 

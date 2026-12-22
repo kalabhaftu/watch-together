@@ -29,6 +29,33 @@
   gap: 0.5rem;
 }
 
+.qualityControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--watch-color-text-secondary);
+  font-size: var(--watch-font-small);
+}
+
+.qualityControl select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-text-primary);
+  background: var(--watch-color-surface);
+  font: inherit;
+}
+
+.qualityControl select:focus-visible {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+
+@media (any-pointer: coarse) {
+  .qualityControl select { min-height: 44px; }
+}
+
 .video {
   display: block;
   width: 100%;

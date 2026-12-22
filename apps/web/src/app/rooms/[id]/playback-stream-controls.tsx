@@ -1,6 +1,11 @@
 'use client';
 
 import type { RoomPlaybackStreamPhase } from './use-room-playback-stream';
+import {
+  roomScreenShareQualityModes,
+  type RoomScreenShareQualityMode,
+  type RoomScreenShareQualityProfile,
+} from './communication/room-screen-share-quality-policy';
 import styles from './playback-stream.module.css';
 
 export function PlaybackStreamControls({
@@ -12,8 +17,12 @@ export function PlaybackStreamControls({
   phase,
   hasHostVideo,
   usingHostPlayback,
-  outgoingMaxBitrate,
-  outgoingMaxFrameRate,
+  streamQualityMode,
+  streamProfile,
+  remoteMaxHeight,
+  remoteQuality,
+  onStreamQualityModeChange,
+  onRemoteQualityChange,
   error,
   onStart,
   onConnect,
@@ -29,8 +38,12 @@ export function PlaybackStreamControls({
   phase: RoomPlaybackStreamPhase;
   hasHostVideo: boolean;
   usingHostPlayback: boolean;
-  outgoingMaxBitrate: number;
-  outgoingMaxFrameRate: number;
+  streamQualityMode: RoomScreenShareQualityMode;
+  streamProfile: RoomScreenShareQualityProfile;
+  remoteMaxHeight: number | null;
+  remoteQuality: 'auto' | 180 | 360 | 540 | 720 | 1080;
+  onStreamQualityModeChange(mode: RoomScreenShareQualityMode): void;
+  onRemoteQualityChange(height: 'auto' | 180 | 360 | 540 | 720 | 1080): void;
   error: string;
   onStart(): void;
   onConnect(): void;
@@ -60,15 +73,33 @@ export function PlaybackStreamControls({
       <p className={styles.status} role="status">{status}</p>
       <div className={styles.actions}>
         {isOwner ? (
-          phase === 'streaming' || phase === 'publishing' ? (
-            <button className="button-secondary" type="button" onClick={onStop}>{phase === 'publishing' ? 'Cancel host stream' : 'Stop host stream'}</button>
-          ) : phase === 'connecting' ? (
-            <button className="button-secondary" type="button" onClick={onStop}>Cancel host stream</button>
-          ) : (
-            <button className="button-secondary" type="button" onClick={onStart} disabled={!canPublish || !captureSupported || connecting}>
-              {connecting ? 'Starting host stream…' : 'Stream this video to the room'}
-            </button>
-          )
+          <>
+            <label className={styles.qualityControl}>
+              Stream quality
+              <select
+                value={streamQualityMode}
+                disabled={phase === 'streaming' || phase === 'publishing' || connecting}
+                onChange={(event) => onStreamQualityModeChange(event.currentTarget.value as RoomScreenShareQualityMode)}
+              >
+                {roomScreenShareQualityModes().map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.value === 'automatic' ? `${option.label} · ${streamProfile.maxHeight}p` : option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {phase === 'streaming' || phase === 'publishing' ? (
+              <button className="button-secondary" type="button" onClick={onStop}>
+                {phase === 'publishing' ? 'Cancel host stream' : 'Stop host stream'}
+              </button>
+            ) : phase === 'connecting' ? (
+              <button className="button-secondary" type="button" onClick={onStop}>Cancel host stream</button>
+            ) : (
+              <button className="button-secondary" type="button" onClick={onStart} disabled={!canPublish || !captureSupported || connecting}>
+                {connecting ? 'Starting host stream…' : 'Stream this video to the room'}
+              </button>
+            )}
+          </>
         ) : phase === 'connected' ? (
           <>
             {usingHostPlayback ? (
@@ -86,6 +117,23 @@ export function PlaybackStreamControls({
           </button>
         ) : null}
       </div>
+      {!isOwner && phase === 'connected' && hasHostVideo && remoteMaxHeight !== null ? (
+        <label className={styles.qualityControl}>
+          Stream quality
+          <select
+            value={remoteQuality === 'auto' ? 'auto' : String(remoteQuality)}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              onRemoteQualityChange(value === 'auto' ? 'auto' : Number(value) as 180 | 360 | 540 | 720 | 1080);
+            }}
+          >
+            <option value="auto">Auto · up to {remoteMaxHeight}p</option>
+            {(remoteMaxHeight >= 1080 ? [360, 720, 1080] : remoteMaxHeight >= 720 ? [180, 360, 720] : [180, 360])
+              .filter((height) => height <= remoteMaxHeight)
+              .map((height) => <option key={height} value={height}>{height}p</option>)}
+          </select>
+        </label>
+      ) : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {isOwner && !captureSupported ? (
         <p className={styles.note}>This browser cannot capture a local video element. Keep using synchronized matching files on each device.</p>
@@ -94,7 +142,11 @@ export function PlaybackStreamControls({
         Host streaming sends the current video and available audio to room members. Captions and subtitles stay local. No file upload or automatic format conversion occurs.
       </p>
       <p className={styles.note}>
-        Host video requests up to {outgoingMaxFrameRate} fps with an encoding cap near {Math.round(outgoingMaxBitrate / 1000)} Kbps. The source resolution may remain higher than the Data Saver target; actual network use varies, and this cap is not a bandwidth guarantee.
+        {isOwner
+          ? `Host stream is capped at ${streamProfile.maxHeight}p, ${streamProfile.maxFrameRate} fps, and ${Math.round(streamProfile.maxBitrate / 1000)} Kbps. Viewers can choose a published quality up to this cap.`
+          : remoteMaxHeight !== null
+            ? `The host stream tops out at ${remoteMaxHeight}p. Choose a lower published quality if it helps playback.`
+            : 'Connect to the host stream to see its available quality levels.'}
       </p>
     </section>
   );

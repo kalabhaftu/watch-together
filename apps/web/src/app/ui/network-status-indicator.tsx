@@ -97,7 +97,7 @@ function readEstimateSummary(estimate: NetworkQualitySnapshot) {
   const networkClass = effectiveTypeLabel(estimate.effectiveType);
   const summary = estimate.saveData
     ? 'Browser Data Saver preference is on'
-    : networkClass ?? 'Effective type unavailable';
+    : networkClass ?? (estimate.estimateSource === 'app-round-trip' ? 'App round-trip' : 'Effective type unavailable');
   return { summary, details };
 }
 
@@ -190,14 +190,15 @@ export function NetworkStatusIndicator() {
             </p>
           ) : (
             <p className={styles.estimate} role="status" aria-live="polite">
-              <strong>Browser estimate</strong>
+              <strong>Connection estimate</strong>
               <span>
                 {summary}
                 {details.length ? ` · ${details.join(' · ')}` : ''}
               </span>
               <small>
-                Approximate network hints only; the browser does not measure this room’s actual media
-                throughput.
+                {estimate.estimateSource === 'app-round-trip'
+                  ? 'Round-trip to the app only; this does not measure room media throughput.'
+                  : 'Approximate browser hints; this does not measure room media throughput.'}
               </small>
             </p>
           )}
