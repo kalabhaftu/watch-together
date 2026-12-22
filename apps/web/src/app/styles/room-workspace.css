@@ -6,7 +6,7 @@
 .room-header-title { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1 1 auto; overflow:hidden; }
 .room-header-title h2 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .room-header-meta { margin:0; color:var(--watch-color-text-secondary); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; }
-.room-header-chat { display:none; align-items:center; justify-content:center; width:36px; height:36px; flex:0 0 auto; border-radius:8px; color:var(--watch-color-text-secondary); }
+.room-header-chat { display:none; align-items:center; justify-content:center; gap:6px; min-width:44px; height:36px; padding-inline:10px; flex:0 0 auto; border-radius:8px; color:var(--watch-color-text-secondary); font-size:12px; font-weight:550; }
 .room-header-actions { display:flex; align-items:center; gap:2px; flex:0 0 auto; margin-inline-start:auto; }
 .room-header-actions .viewer-link { padding-inline:8px; }
 @media (hover:hover) {
@@ -19,7 +19,7 @@
   align-items:start;
 }
 .room-screen { display:grid; gap:12px; min-width:0; }
-.room-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.room-toolbar { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px; min-width:0; }
 .room-stage { display:grid; min-width:0; }
 .room-stage-view { display:block; min-width:0; }
 .room-stage-view[hidden] { display:none; }
@@ -38,7 +38,7 @@
 }
 .room-workspace .playback-panel { border:0; padding:0; grid-template-columns:minmax(0,1fr); }
 .room-workspace .video-frame { border-radius:12px; }
-.room-workspace .room-chat { min-width:0; gap:12px; padding:16px; }
+.room-workspace .room-chat { display:flex; flex-direction:column; min-width:0; gap:12px; padding:16px; }
 .room-workspace .room-people { padding:16px; border:1px solid var(--watch-color-border); border-radius:var(--watch-radius-large); background:var(--watch-color-surface); }
 .room-workspace .room-people .member-list { max-height:none; }
 .room-resize-handle { display:none; }
@@ -46,6 +46,7 @@
 .room-workspace .room-chat .room-section-heading { flex-wrap:wrap; }
 .room-workspace .room-chat .chat-composer { min-width:0; }
 .room-workspace .video-empty { padding:12px; }
+.room-workspace .video-frame:has(.video-empty) { min-height:clamp(280px, 52vh, 620px); aspect-ratio:auto; }
 .room-workspace .video-empty-mark { display:grid; place-items:center; }
 .room-workspace .media-actions { flex-wrap:wrap; }
 .room-workspace .playback-queue { min-width:0; }
@@ -70,6 +71,14 @@
     flex:1;
     flex-direction:column;
     overflow:hidden;
+  }
+  .room-side > .section-switcher > .section-content > [aria-label='Call details'] {
+    display:flex;
+    min-height:0;
+    flex:1 1 auto;
+    flex-direction:column;
+    overflow-y:auto;
+    overscroll-behavior:contain;
   }
   .room-workspace .room-chat { min-height:0; flex:1 1 auto; overflow:hidden; }
   .room-workspace .room-chat > :not(.chat-history) { flex:0 0 auto; }

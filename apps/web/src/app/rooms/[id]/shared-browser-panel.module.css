@@ -1,4 +1,8 @@
 .card {
+  display: flex;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  flex-direction: column;
   min-width: 0;
   border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-large);
@@ -30,14 +34,14 @@
 }
 .availability {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
+  text-align: center;
   color: var(--watch-color-text-secondary);
 }
 .refresh {
-  justify-self: start;
   min-height: 36px;
   color: var(--watch-color-text-secondary);
   text-decoration: underline;
@@ -49,6 +53,8 @@
   }
 }
 .panel {
+  flex: 1 1 auto;
+  align-content: center;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;

@@ -29,8 +29,9 @@ export function RoomHeader({ room }: { room: RoomHeaderRoom | null }) {
           </p>
         ) : null}
       </div>
-      <a className="room-header-chat" href="#room-conversation" aria-label="Jump to room chat" title="Jump to room chat">
+      <a className="room-header-chat" href="#room-conversation" aria-label="Jump to chat" title="Jump to chat">
         <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
+        <span>Chat</span>
       </a>
       <div className="room-header-actions">
         <CommandPalette variant="icon" />

@@ -29,7 +29,6 @@ export function RoomCallPictureInPicture({
   const call = useRoomCall();
   const connected = useConnectedCall();
   const [open, setOpen] = useState(false);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const previousKeysRef = useRef<string[]>([]);
   const localIdentity = call.audio.room?.localParticipant.identity ?? null;
   const tiles = useMemo(() => {
@@ -72,10 +71,9 @@ export function RoomCallPictureInPicture({
 
     return result.sort((left, right) => {
       const personRank = (tile: PictureInPictureTile) => tile.isHost ? 0 : tile.isLocal ? 1 : 2;
-      return personRank(left) - personRank(right) || Number(right.kind === 'camera') - Number(left.kind === 'camera');
+      return Number(left.kind === 'screen') - Number(right.kind === 'screen') || personRank(left) - personRank(right);
     });
   }, [connected, localIdentity, ownerId]);
-  const selectedTile = tiles.find((tile) => tile.key === selectedKey) ?? tiles[0] ?? null;
   const tileSignature = tiles.map((tile) => tile.key).join('|');
 
   useEffect(() => {
@@ -85,13 +83,7 @@ export function RoomCallPictureInPicture({
     previousKeysRef.current = tileKeys;
   }, [tileSignature]);
 
-  useEffect(() => {
-    if (selectedKey && !tiles.some((tile) => tile.key === selectedKey)) {
-      setSelectedKey(tiles[0]?.key ?? null);
-    }
-  }, [selectedKey, tiles]);
-
-  if (!active || !selectedTile) return null;
+  if (!active || tiles.length === 0) return null;
 
   if (!open) {
     return (
@@ -131,29 +123,23 @@ export function RoomCallPictureInPicture({
           </button>
         </div>
       </header>
-      <div className={styles.pictureInPictureVideo}>
-        <RoomVideoTrack
-          track={selectedTile.track}
-          label={selectedTile.label}
-          muted
-          fit={selectedTile.kind === 'screen' ? 'contain' : 'cover'}
-        />
-        <span>{selectedTile.label}</span>
+      <div className={styles.pictureInPictureGrid} data-count={Math.min(tiles.length, 4)}>
+        {tiles.slice(0, 4).map((tile) => (
+          <div className={styles.pictureInPictureTile} key={tile.key}>
+            <RoomVideoTrack
+              track={tile.track}
+              label={tile.label}
+              muted
+              fit={tile.kind === 'screen' ? 'contain' : 'cover'}
+            />
+            <span>{tile.label}</span>
+          </div>
+        ))}
       </div>
-      {tiles.length > 1 ? (
-        <div className={styles.pictureInPictureSources} role="group" aria-label="Choose call media">
-          {tiles.map((tile) => (
-            <button
-              type="button"
-              key={tile.key}
-              aria-pressed={tile.key === selectedTile.key}
-              title={tile.label}
-              onClick={() => setSelectedKey(tile.key)}
-            >
-              {tile.label}
-            </button>
-          ))}
-        </div>
+      {tiles.length > 4 ? (
+        <button className={styles.pictureInPictureMore} type="button" onClick={onOpenCallMedia}>
+          See all {tiles.length} in Call media
+        </button>
       ) : null}
     </section>
   );

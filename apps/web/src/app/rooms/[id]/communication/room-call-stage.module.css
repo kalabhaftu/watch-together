@@ -188,7 +188,10 @@
 
 .empty {
   display: grid;
-  min-height: 220px;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  box-sizing: border-box;
   place-content: center;
   justify-items: center;
   gap: 6px;
@@ -274,7 +277,20 @@
   cursor: pointer;
 }
 
-.pictureInPictureVideo {
+.pictureInPictureGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.pictureInPictureGrid[data-count='2'],
+.pictureInPictureGrid[data-count='3'],
+.pictureInPictureGrid[data-count='4'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pictureInPictureTile {
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
@@ -282,13 +298,13 @@
   background: #050505;
 }
 
-.pictureInPictureVideo > video {
+.pictureInPictureTile > video {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.pictureInPictureVideo > span {
+.pictureInPictureTile > span {
   position: absolute;
   inset: auto 7px 6px;
   width: fit-content;
@@ -303,38 +319,22 @@
   pointer-events: none;
 }
 
-.pictureInPictureSources {
-  display: flex;
-  gap: 5px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.pictureInPictureSources button {
+.pictureInPictureMore {
+  justify-self: stretch;
   min-height: 30px;
-  max-width: 150px;
-  flex: 0 0 auto;
-  overflow: hidden;
   padding: 0 8px;
   border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-pill);
+  border-radius: var(--watch-radius-medium);
   background: var(--watch-color-surface);
   color: var(--watch-color-text-secondary);
   font: inherit;
   font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   cursor: pointer;
-}
-
-.pictureInPictureSources button[aria-pressed='true'] {
-  border-color: var(--watch-color-text-secondary);
-  color: var(--watch-color-text-primary);
 }
 
 .pictureInPictureToggle:focus-visible,
 .pictureInPictureHeader button:focus-visible,
-.pictureInPictureSources button:focus-visible {
+.pictureInPictureMore:focus-visible {
   outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
   outline-offset: 2px;
 }
@@ -342,7 +342,7 @@
 @media (any-pointer: coarse) {
   .pictureInPictureToggle { min-height: 44px; }
   .pictureInPictureHeader button { width: 40px; height: 40px; }
-  .pictureInPictureSources button { min-height: 40px; }
+  .pictureInPictureMore { min-height: 40px; }
 }
 
 .empty strong {

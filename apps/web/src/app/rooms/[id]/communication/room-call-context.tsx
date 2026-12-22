@@ -12,7 +12,7 @@ import {
 } from 'react';
 import type { Room } from 'livekit-client';
 import { readRoomCallState } from '../../../../../../../packages/contracts/room-call';
-import { roomRequest } from '../../../room-request';
+import { roomRequest, RoomRequestError } from '../../../room-request';
 import { useAccountDataSaverPreference } from '../../../media-playback/use-account-data-saver-preference';
 import { useRoomAudio } from './use-room-audio';
 import { useRoomParticipantVolumes } from './use-room-participant-volumes';
@@ -86,7 +86,7 @@ export function RoomCallProvider({
   const joinRef = useRef(audio.join);
   const leaveRef = useRef(audio.leave);
   const hostWasPresentRef = useRef(false);
-  const autoJoinPendingRef = useRef(false);
+  const autoJoinSuppressedRef = useRef(false);
   const autoJoinAttemptsRef = useRef(0);
   const [hostPresent, setHostPresent] = useState(false);
   if (!storeRef.current) storeRef.current = new ConnectedCallStore();
@@ -104,13 +104,19 @@ export function RoomCallProvider({
     let disposed = false;
     let inFlight = false;
     let missingPolls = 0;
+    let membershipRetryAt = 0;
+    let membershipRetryDelayMs = 15_000;
+    let membershipUnavailableNotified = false;
     const poll = async () => {
-      if (disposed || inFlight || document.visibilityState !== 'visible') return;
+      if (disposed || inFlight || document.visibilityState !== 'visible' || Date.now() < membershipRetryAt) return;
       inFlight = true;
       try {
         const payload = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/call-state`, 'GET');
         const state = readRoomCallState(payload);
         if (disposed || !state) return;
+        membershipRetryAt = 0;
+        membershipRetryDelayMs = 15_000;
+        membershipUnavailableNotified = false;
         if (!state.available) return;
         if (state.hostPresent) {
           missingPolls = 0;
@@ -119,7 +125,15 @@ export function RoomCallProvider({
           missingPolls += 1;
           if (missingPolls >= 2) setHostPresent(false);
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof RoomRequestError && error.status === 404) {
+          membershipRetryAt = Date.now() + membershipRetryDelayMs;
+          membershipRetryDelayMs = Math.min(membershipRetryDelayMs * 2, 60_000);
+          if (!membershipUnavailableNotified) {
+            membershipUnavailableNotified = true;
+            window.dispatchEvent(new CustomEvent('watch:room-members-changed', { detail: roomId }));
+          }
+        }
         // Keep the last known call state when a background poll fails.
       } finally {
         inFlight = false;
@@ -143,7 +157,7 @@ export function RoomCallProvider({
     if (!hostPresent) {
       if (!hostWasPresentRef.current) return;
       hostWasPresentRef.current = false;
-      autoJoinPendingRef.current = false;
+      autoJoinSuppressedRef.current = false;
       autoJoinAttemptsRef.current = 0;
       if (audio.state === 'connected' || audio.state === 'reconnecting' || audio.state === 'joining') {
         leaveRef.current();
@@ -153,32 +167,23 @@ export function RoomCallProvider({
 
     if (!hostWasPresentRef.current) {
       hostWasPresentRef.current = true;
-      autoJoinPendingRef.current = true;
+      autoJoinSuppressedRef.current = false;
       autoJoinAttemptsRef.current = 0;
     }
 
-    if (!autoJoinPendingRef.current) return;
+    if (autoJoinSuppressedRef.current) return;
     if (audio.state === 'connected' || audio.state === 'reconnecting') {
-      autoJoinPendingRef.current = false;
       autoJoinAttemptsRef.current = 0;
       return;
     }
     if (audio.state === 'joining') return;
-    if (audio.state === 'idle' && autoJoinAttemptsRef.current > 0) {
-      // A member may cancel the initial attempt. Keep their choice until the host
-      // leaves and starts another call.
-      autoJoinPendingRef.current = false;
-      return;
-    }
     if (audio.state !== 'idle' && audio.state !== 'disconnected' && audio.state !== 'error') return;
-    if (autoJoinAttemptsRef.current >= 3) {
-      autoJoinPendingRef.current = false;
-      return;
-    }
 
-    const retryDelayMs = autoJoinAttemptsRef.current === 0 ? 0 : 3_000 * autoJoinAttemptsRef.current;
+    const retryDelayMs = autoJoinAttemptsRef.current === 0
+      ? 0
+      : Math.min(3_000 * 2 ** (autoJoinAttemptsRef.current - 1), 30_000);
     const retry = window.setTimeout(() => {
-      if (!hostWasPresentRef.current || !autoJoinPendingRef.current) return;
+      if (!hostWasPresentRef.current || autoJoinSuppressedRef.current) return;
       autoJoinAttemptsRef.current += 1;
       // Auto-join is listening-only; microphone access remains an explicit action.
       void joinRef.current({ withMicrophone: false });
@@ -186,8 +191,17 @@ export function RoomCallProvider({
     return () => window.clearTimeout(retry);
   }, [audio.state, hostPresent, isOwner]);
 
+  const leaveCall = () => {
+    if (!isOwner && hostPresent) {
+      autoJoinSuppressedRef.current = true;
+      autoJoinAttemptsRef.current = 0;
+    }
+    audio.leave();
+  };
+  const contextAudio = { ...audio, leave: leaveCall };
+
   return (
-    <RoomCallContext.Provider value={{ audio, participantVolumes, isActive, isJoining, isOwner }}>
+    <RoomCallContext.Provider value={{ audio: contextAudio, participantVolumes, isActive, isJoining, isOwner }}>
       <ConnectedCallStoreContext.Provider value={store}>
         {children}
         {room ? <ConnectedCallBridge key={roomId} room={room} audio={audio} store={store} /> : null}
