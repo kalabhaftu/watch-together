@@ -5,7 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import type { SharedBrowserSession } from '../../../../packages/contracts/shared-browser.js';
 import type { ApplicationDatabase } from '../database/database.service.js';
@@ -197,16 +197,101 @@ export class SharedBrowserPermissionsService {
         revision: result.row.revision,
       });
     } catch {
-      await this.failClosedAfterControllerSync(roomId, sessionId, supervisorConfiguration);
+      await this.failClosedAfterControllerSync(roomId, sessionId, supervisorConfiguration, result.row.revision);
       throw unavailable();
     }
     return { session: toPublicSession(result.row) };
+  }
+
+  async synchronizeAfterRoomMutation(roomId: string): Promise<void> {
+    if (!this.configuration.isEnabled()) return;
+
+    let supervisorConfiguration: SharedBrowserSupervisorConfiguration;
+    try {
+      supervisorConfiguration = this.configuration.supervisor();
+    } catch {
+      return;
+    }
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const [session] = await this.database.db
+        .select()
+        .from(sharedBrowserSessions)
+        .where(and(
+          eq(sharedBrowserSessions.roomId, roomId),
+          inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
+        ))
+        .limit(1);
+      if (!session || session.status === 'ended' || session.status === 'failed') return;
+
+      if (session.status === 'stopping') {
+        try {
+          await this.supervisor.stop(supervisorConfiguration, session.supervisorSessionId ?? session.id);
+          await this.markEnded(roomId, session.id);
+        } catch {
+          // Grants were revoked in the room transaction; a later room mutation can retry cleanup.
+        }
+        return;
+      }
+      if (session.status !== 'running') return;
+
+      try {
+        await this.supervisor.setController(supervisorConfiguration, {
+          sessionId: session.supervisorSessionId ?? session.id,
+          controllerUserId: session.controllerUserId,
+          revision: session.revision,
+        });
+      } catch {
+        const [latest] = await this.database.db
+          .select({ revision: sharedBrowserSessions.revision, status: sharedBrowserSessions.status })
+          .from(sharedBrowserSessions)
+          .where(eq(sharedBrowserSessions.id, session.id))
+          .limit(1);
+        if (latest?.status === 'running' && latest.revision !== session.revision) continue;
+        try {
+          await this.failClosedAfterControllerSync(roomId, session.id, supervisorConfiguration, session.revision);
+        } catch {
+          // The room mutation already revoked grants; keep the result fail-closed if cleanup is unavailable.
+        }
+        return;
+      }
+
+      const [latest] = await this.database.db
+        .select({ revision: sharedBrowserSessions.revision, status: sharedBrowserSessions.status })
+        .from(sharedBrowserSessions)
+        .where(eq(sharedBrowserSessions.id, session.id))
+        .limit(1);
+      if (latest?.status === 'stopping') continue;
+      if (latest?.status === 'running' && latest.revision !== session.revision) continue;
+      return;
+    }
+
+    const [session] = await this.database.db
+      .select({
+        id: sharedBrowserSessions.id,
+        revision: sharedBrowserSessions.revision,
+        status: sharedBrowserSessions.status,
+      })
+      .from(sharedBrowserSessions)
+      .where(and(
+        eq(sharedBrowserSessions.roomId, roomId),
+        inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
+      ))
+      .limit(1);
+    if (session && (session.status === 'running' || session.status === 'stopping')) {
+      try {
+        await this.failClosedAfterControllerSync(roomId, session.id, supervisorConfiguration, session.revision);
+      } catch {
+        // Current grants remain revoked if the supervisor is unreachable.
+      }
+    }
   }
 
   private async failClosedAfterControllerSync(
     roomId: string,
     sessionId: string,
     supervisorConfiguration: SharedBrowserSupervisorConfiguration,
+    expectedRevision?: number,
   ): Promise<void> {
     const stopping = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
@@ -223,6 +308,7 @@ export class SharedBrowserPermissionsService {
         .for('update')
         .limit(1);
       if (!session || session.status === 'ended' || session.status === 'failed') return null;
+      if (expectedRevision !== undefined && session.revision !== expectedRevision) return null;
       const now = new Date();
       const [updated] = await tx
         .update(sharedBrowserSessions)

@@ -20,13 +20,19 @@ export type RoomMemberRemovalTransaction = NotificationTransaction & Pick<Applic
 export async function removeRoomMemberInTransaction(
   tx: RoomMemberRemovalTransaction,
   input: { roomId: string; actorId: string; memberId: string; activityType: RoomActivityKind },
-): Promise<void> {
+): Promise<boolean> {
+  let sharedBrowserControllerChanged = false;
   await tx
     .delete(roomMembers)
     .where(and(eq(roomMembers.roomId, input.roomId), eq(roomMembers.userId, input.memberId)));
 
   const [browserSession] = await tx
-    .select({ id: sharedBrowserSessions.id, controllerUserId: sharedBrowserSessions.controllerUserId, revision: sharedBrowserSessions.revision })
+    .select({
+      id: sharedBrowserSessions.id,
+      controllerUserId: sharedBrowserSessions.controllerUserId,
+      revision: sharedBrowserSessions.revision,
+      status: sharedBrowserSessions.status,
+    })
     .from(sharedBrowserSessions)
     .where(and(
       eq(sharedBrowserSessions.roomId, input.roomId),
@@ -51,14 +57,17 @@ export async function removeRoomMemberInTransaction(
         .from(rooms)
         .where(eq(rooms.id, input.roomId))
         .limit(1);
+      const canContinue = browserSession.status === 'running' && browserSession.revision < 2_147_483_647;
       await tx
         .update(sharedBrowserSessions)
         .set({
           controllerUserId: room?.ownerId ?? null,
-          revision: Math.min(browserSession.revision + 1, 2_147_483_647),
+          revision: canContinue ? browserSession.revision + 1 : browserSession.revision,
+          status: canContinue ? 'running' : 'stopping',
           updatedAt: new Date(),
         })
         .where(eq(sharedBrowserSessions.id, browserSession.id));
+      sharedBrowserControllerChanged = true;
     }
   }
 
@@ -89,4 +98,5 @@ export async function removeRoomMemberInTransaction(
     actorId: input.actorId,
     subjectId: input.memberId,
   });
+  return sharedBrowserControllerChanged;
 }

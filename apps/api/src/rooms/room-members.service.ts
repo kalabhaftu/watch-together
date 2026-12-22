@@ -13,6 +13,7 @@ import {
 } from '../database/schema.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import { SharedBrowserLifecycleService } from '../shared-browser/shared-browser.lifecycle.service.js';
 import { removeRoomMemberInTransaction } from './room-member-removal.js';
 
 @Injectable()
@@ -21,6 +22,7 @@ export class RoomMembersService {
     private readonly database: DatabaseService,
     private readonly events: RoomEventHub,
     private readonly liveKitParticipants: RoomLiveKitParticipantService,
+    private readonly sharedBrowser: SharedBrowserLifecycleService,
   ) {}
 
   async remove(roomId: string, ownerId: string, memberId: string): Promise<void> {
@@ -31,7 +33,7 @@ export class RoomMembersService {
       });
     }
 
-    await this.database.db.transaction(async (tx) => {
+    const sharedBrowserControllerChanged = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
         .select({ ownerId: rooms.ownerId })
         .from(rooms)
@@ -71,13 +73,15 @@ export class RoomMembersService {
         .for('share')
         .limit(1);
       await this.liveKitParticipants.disconnectMember(roomId, memberId, playback?.streamSessionId ?? null);
-      await removeRoomMemberInTransaction(tx, {
+      return removeRoomMemberInTransaction(tx, {
         roomId,
         actorId: ownerId,
         memberId,
         activityType: 'member_removed',
       });
     });
+
+    if (sharedBrowserControllerChanged) await this.sharedBrowser.synchronizeAfterRoomMutation(roomId);
 
     this.events.publishMembers(roomId);
     this.events.revokeUser(roomId, memberId);

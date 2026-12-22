@@ -20,7 +20,7 @@ pnpm --filter @watch/shared-browser-supervisor start
 
 - Session state is atomically persisted in a private file. A process lock prevents two supervisor instances from sharing it. If the service crashes, the lock file remains; first verify its recorded PID has exited, then remove the stale lock file before restarting.
 - Each Neko worker gets a private, non-attachable Docker bridge containing only that worker and the named Watch gateway, DNS-pinned egress proxy, and TURN containers. The gateway container must listen on its container interface and publish its public-facing listener only on host loopback.
-- Chromium receives a per-session managed policy through a read-only named volume. The policy mandates `http://egress.shared-browser.internal:3128`; Chrome environment variables alone are not treated as egress enforcement.
+- Chromium receives a per-session managed policy through a read-only named volume. The policy mandates `http://egress.shared-browser.internal:3128`, disables site microphone and camera capture, blocks local file URLs and file selection dialogs, and blocks downloads. Chrome environment variables alone are not treated as egress enforcement.
 - The supervisor creates time-bounded Coturn REST credentials from the private static-auth secret. Worker lifetime is capped at 24 hours, the default capacity is one worker, and the supported hard maximum is three.
 - Cleanup remains retryable until Docker confirms container, network, and policy-volume removal. A failed cleanup keeps the session in a capacity-counted stopping state.
 

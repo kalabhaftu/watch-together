@@ -20,6 +20,7 @@ import { AccountDeletionIdentityService } from './account-deletion-identity.serv
 import { AccountDeletionNotificationDataService } from './account-deletion-notification-data.service.js';
 import { AccountDeletionPersonalDataService } from './account-deletion-personal-data.service.js';
 import { MessageAttachmentAccountDeletionService } from '../message-attachments/message-attachment-account-deletion.service.js';
+import { SharedBrowserLifecycleService } from '../shared-browser/shared-browser.lifecycle.service.js';
 
 const INVALID_CREDENTIALS = 'The current password is incorrect.';
 
@@ -27,6 +28,7 @@ class MembershipChangedDuringDeletion extends Error {}
 
 type AccountDeletionCommit = {
   roomIds: string[];
+  sharedBrowserRoomIds: string[];
   unattachedMessageAttachmentIds: string[];
 };
 
@@ -46,6 +48,7 @@ export class AccountDeletionService {
     private readonly roomEvents: RoomEventHub,
     private readonly liveKitParticipants: RoomLiveKitParticipantService,
     private readonly mediaStorage: LocalMediaStorageService,
+    private readonly sharedBrowser: SharedBrowserLifecycleService,
   ) {}
 
   async deleteAccount(
@@ -169,13 +172,17 @@ export class AccountDeletionService {
           }
 
           const retainedRooms = memberRoomIds.filter((roomId) => !deletedRooms.has(roomId));
-          await this.roomCleanup.removeAccountFromRooms(userId, retainedRooms, tx);
+          const roomCleanup = await this.roomCleanup.removeAccountFromRooms(userId, retainedRooms, tx);
           await this.socialCleanup.removeAccountData(userId, tx);
           await this.personalData.clear(tx, userId);
           await this.notificationData.clear(tx, userId);
           const unattachedMessageAttachmentIds = await this.messageAttachmentCleanup.removeUnattachedRecords(tx, userId);
           await this.identity.anonymize(tx, userId, new Date(), lockedAccount.isGuest);
-          return { roomIds: memberRoomIds, unattachedMessageAttachmentIds };
+          return {
+            roomIds: memberRoomIds,
+            sharedBrowserRoomIds: roomCleanup.sharedBrowserRoomIds,
+            unattachedMessageAttachmentIds,
+          };
         });
       } catch (error) {
         if (!(error instanceof MembershipChangedDuringDeletion) || attempt === 2) {
@@ -213,6 +220,13 @@ export class AccountDeletionService {
     );
     if (disconnectResults.some((result) => result.status === 'rejected')) {
       this.logger.warn('Live media cleanup failed after account deletion; remaining participant tokens expire within five minutes.');
+    }
+
+    const sharedBrowserResults = await Promise.allSettled(
+      deletion.sharedBrowserRoomIds.map((roomId) => this.sharedBrowser.synchronizeAfterRoomMutation(roomId)),
+    );
+    if (sharedBrowserResults.some((result) => result.status === 'rejected')) {
+      this.logger.warn('Shared browser cleanup failed after account deletion; room grants remain revoked.');
     }
   }
 }

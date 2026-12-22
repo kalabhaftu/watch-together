@@ -16,6 +16,7 @@ import { RoomLiveKitParticipantService } from './room-livekit-participant.servic
 import { RoomEventHub } from './room-event-hub.js';
 import { nextRevision } from './playback-validation.js';
 import { readPlayback } from './playback-query.js';
+import { SharedBrowserLifecycleService } from '../shared-browser/shared-browser.lifecycle.service.js';
 
 @Injectable()
 export class RoomOwnershipService {
@@ -23,6 +24,7 @@ export class RoomOwnershipService {
     private readonly database: DatabaseService,
     private readonly liveKitParticipants: RoomLiveKitParticipantService,
     private readonly events: RoomEventHub,
+    private readonly sharedBrowser: SharedBrowserLifecycleService,
   ) {}
 
   async transfer(roomId: string, actorId: string, targetId: string): Promise<RoomSummary> {
@@ -80,7 +82,11 @@ export class RoomOwnershipService {
       }
 
       const [browserSession] = await tx
-        .select({ id: sharedBrowserSessions.id, revision: sharedBrowserSessions.revision })
+        .select({
+          id: sharedBrowserSessions.id,
+          revision: sharedBrowserSessions.revision,
+          status: sharedBrowserSessions.status,
+        })
         .from(sharedBrowserSessions)
         .where(and(
           eq(sharedBrowserSessions.roomId, roomId),
@@ -101,7 +107,12 @@ export class RoomOwnershipService {
           .update(sharedBrowserSessions)
           .set({
             controllerUserId: targetId,
-            revision: Math.min(browserSession.revision + 1, 2_147_483_647),
+            revision: browserSession.status === 'running' && browserSession.revision < 2_147_483_647
+              ? browserSession.revision + 1
+              : browserSession.revision,
+            status: browserSession.status === 'running' && browserSession.revision < 2_147_483_647
+              ? 'running'
+              : 'stopping',
             updatedAt: now,
           })
           .where(eq(sharedBrowserSessions.id, browserSession.id));
@@ -149,8 +160,9 @@ export class RoomOwnershipService {
         // prevents a new publisher token from racing the ownership transfer.
         await this.liveKitParticipants.revokePlaybackPublisher(roomId, actorId, playback.streamSessionId);
       }
-      return { room: summary, playbackSnapshot };
+      return { room: summary, playbackSnapshot, sharedBrowserControllerChanged: Boolean(browserSession) };
     });
+    if (result.sharedBrowserControllerChanged) await this.sharedBrowser.synchronizeAfterRoomMutation(roomId);
     this.events.publishMembers(roomId);
     if (result.playbackSnapshot) this.events.publishSnapshot(roomId, result.playbackSnapshot, new Date());
     return result.room;

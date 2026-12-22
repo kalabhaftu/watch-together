@@ -11,6 +11,7 @@ import { DatabaseService, type ApplicationDatabase } from '../database/database.
 import { profiles, roomBans, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import { SharedBrowserLifecycleService } from '../shared-browser/shared-browser.lifecycle.service.js';
 import { removeRoomMemberInTransaction } from './room-member-removal.js';
 import type { RoomBanPageInput } from './room-ban-input.js';
 import { recordRoomActivity } from './room-activity-writer.js';
@@ -21,6 +22,7 @@ export class RoomBansService {
     private readonly database: DatabaseService,
     private readonly events: RoomEventHub,
     private readonly liveKitParticipants: RoomLiveKitParticipantService,
+    private readonly sharedBrowser: SharedBrowserLifecycleService,
   ) {}
 
   async list(roomId: string, ownerId: string, input: RoomBanPageInput): Promise<RoomBanPage> {
@@ -64,7 +66,7 @@ export class RoomBansService {
   }
 
   async ban(roomId: string, ownerId: string, targetId: string): Promise<void> {
-    const { changed, streamSessionId } = await this.database.db.transaction(async (tx) => {
+    const { changed, streamSessionId, sharedBrowserControllerChanged } = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
         .select({ id: rooms.id })
         .from(rooms)
@@ -107,16 +109,21 @@ export class RoomBansService {
         .onConflictDoNothing()
         .returning({ userId: roomBans.userId });
 
-      if (created || membership) {
-        await removeRoomMemberInTransaction(tx, {
+      const sharedBrowserControllerChanged = created || membership
+        ? await removeRoomMemberInTransaction(tx, {
           roomId,
           actorId: ownerId,
           memberId: targetId,
           activityType: 'member_banned',
-        });
-      }
-      return { changed: Boolean(created || membership), streamSessionId: playback?.streamSessionId ?? null };
+        })
+        : false;
+      return {
+        changed: Boolean(created || membership),
+        streamSessionId: playback?.streamSessionId ?? null,
+        sharedBrowserControllerChanged,
+      };
     });
+    if (sharedBrowserControllerChanged) await this.sharedBrowser.synchronizeAfterRoomMutation(roomId);
     if (changed) {
       this.events.publishMembers(roomId);
       this.events.revokeUser(roomId, targetId);

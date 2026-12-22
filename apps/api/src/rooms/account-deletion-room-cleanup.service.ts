@@ -142,14 +142,16 @@ export class RoomAccountDeletionService {
     userId: string,
     roomIds: readonly string[],
     tx: AccountDeletionTransaction,
-  ): Promise<string[]> {
+  ): Promise<{ roomIds: string[]; sharedBrowserRoomIds: string[] }> {
+    const sharedBrowserRoomIds: string[] = [];
     for (const roomId of roomIds) {
-      await removeRoomMemberInTransaction(tx, {
+      const sharedBrowserControllerChanged = await removeRoomMemberInTransaction(tx, {
         roomId,
         actorId: userId,
         memberId: userId,
         activityType: 'member_left',
       });
+      if (sharedBrowserControllerChanged) sharedBrowserRoomIds.push(roomId);
     }
 
     await tx.delete(roomMessageReactions).where(eq(roomMessageReactions.userId, userId));
@@ -168,6 +170,6 @@ export class RoomAccountDeletionService {
     await tx.delete(roomInvites).where(eq(roomInvites.createdBy, userId));
     await tx.delete(roomBans).where(eq(roomBans.userId, userId));
 
-    return [...roomIds];
+    return { roomIds: [...roomIds], sharedBrowserRoomIds };
   }
 }

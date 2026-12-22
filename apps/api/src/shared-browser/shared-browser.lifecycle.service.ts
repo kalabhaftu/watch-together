@@ -163,6 +163,10 @@ export class SharedBrowserLifecycleService {
     return this.permissions.setController(roomId, sessionId, ownerId, targetUserId, expectedRevision);
   }
 
+  async synchronizeAfterRoomMutation(roomId: string): Promise<void> {
+    await this.permissions.synchronizeAfterRoomMutation(roomId);
+  }
+
   async stop(roomId: string, sessionId: string, ownerId: string): Promise<SessionReply> {
     this.configuration.assertEnabled();
     const supervisorConfiguration = this.configuration.supervisor();
