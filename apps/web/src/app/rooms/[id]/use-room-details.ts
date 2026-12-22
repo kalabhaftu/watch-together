@@ -45,8 +45,12 @@ export function useRoomDetails(roomId: string) {
         setDetails(room);
         setState('ready');
       }
-    } catch {
-      // Keep the currently displayed room when a background refresh fails.
+    } catch (cause) {
+      if (cause instanceof RoomRequestError && cause.status === 404) {
+        setDetails(null);
+        setState('unavailable');
+        setError('This room is no longer available to you.');
+      }
     }
   }, [roomId]);
 

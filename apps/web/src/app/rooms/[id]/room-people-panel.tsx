@@ -12,6 +12,7 @@ export function RoomPeoplePanel({
   memberPresence,
   memberStatusText,
   hiddenPresenceMembers,
+  liveRoomMemberIds,
   presenceState,
   canRemoveMembers,
   onMemberRemoved,
@@ -22,11 +23,14 @@ export function RoomPeoplePanel({
   memberPresence: Record<string, 'online' | 'offline'>;
   memberStatusText: Record<string, string>;
   hiddenPresenceMembers: Set<string>;
+  liveRoomMemberIds: Set<string>;
   presenceState: PresenceState;
   canRemoveMembers: boolean;
   onMemberRemoved(memberId: string): void;
 }) {
-  const onlineCount = members.filter((member) => memberPresence[member.userId] === 'online').length;
+  const liveMembers = presenceState === 'ready'
+    ? members.filter((member) => liveRoomMemberIds.has(member.userId.toLowerCase()))
+    : [];
   return (
     <section className="room-members room-people" aria-labelledby="room-people-title">
       <div className="room-section-heading">
@@ -34,22 +38,22 @@ export function RoomPeoplePanel({
           <h3 id="room-people-title">People</h3>
           <p>
             {presenceState === 'ready'
-              ? onlineCount > 0
-                ? `${onlineCount} here now · Presence updates every 30 seconds.`
-                : 'Presence updates every 30 seconds.'
+              ? liveMembers.length > 0
+                ? `${liveMembers.length} here now · Updates every 30 seconds.`
+                : 'No one else is in the room right now.'
               : presenceState === 'unavailable'
                 ? 'Live presence is unavailable right now.'
                 : 'Checking who is here.'}
           </p>
         </div>
-        <span className="member-count" aria-label={`${members.length} members`}>
-          {members.length}
+        <span className="member-count" aria-label={`${liveMembers.length} people here now`}>
+          {presenceState === 'ready' ? liveMembers.length : '—'}
         </span>
       </div>
       <RoomMemberList
         roomId={roomId}
         ownerId={ownerId}
-        members={members}
+        members={liveMembers}
         canRemoveMembers={canRemoveMembers}
         canBanMembers={false}
         memberPresence={memberPresence}

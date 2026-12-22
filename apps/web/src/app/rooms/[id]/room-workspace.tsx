@@ -43,6 +43,7 @@ type RoomWorkspaceProps = {
   memberPresence: Record<string, 'online' | 'offline'>;
   memberStatusText: Record<string, string>;
   hiddenPresenceMembers: Set<string>;
+  liveRoomMemberIds: Set<string>;
   presenceState: PresenceState;
   onMemberRemoved(memberId: string): void;
   onOpenTools(): void;
@@ -74,6 +75,7 @@ function RoomWorkspaceLayout({
   memberPresence,
   memberStatusText,
   hiddenPresenceMembers,
+  liveRoomMemberIds,
   presenceState,
   onMemberRemoved,
   onOpenTools,
@@ -370,6 +372,7 @@ function RoomWorkspaceLayout({
                   memberPresence={memberPresence}
                   memberStatusText={memberStatusText}
                   hiddenPresenceMembers={hiddenPresenceMembers}
+                  liveRoomMemberIds={liveRoomMemberIds}
                   presenceState={presenceState}
                   canRemoveMembers={isOwner}
                   onMemberRemoved={onMemberRemoved}

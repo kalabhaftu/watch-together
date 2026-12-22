@@ -1,5 +1,5 @@
 import { NotFoundException, Injectable } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, rooms, userPresence, users } from '../database/schema.js';
@@ -87,6 +87,7 @@ export class PresenceService {
       .where(
         and(
           eq(roomMembers.roomId, roomId),
+          isNull(users.deletedAt),
           sql`NOT EXISTS (
             SELECT 1 FROM user_blocks hidden_pair
             WHERE (hidden_pair.blocker_id = ${requestingUserId} AND hidden_pair.blocked_id = ${users.id})
@@ -102,6 +103,8 @@ export class PresenceService {
         username: member.username,
         displayName: member.displayName,
         statusText: member.showPresenceToFriends ? member.customStatus : null,
+        inRoom: member.lastSeenAt !== null && member.lastSeenAt >= cutoff,
+        presenceHidden: !member.showPresenceToFriends,
         presence: {
           status: member.showPresenceToFriends && member.lastSeenAt && member.lastSeenAt >= cutoff ? 'online' : 'offline',
           lastSeenAt: member.showPresenceToFriends ? member.lastSeenAt?.toISOString() ?? null : null,

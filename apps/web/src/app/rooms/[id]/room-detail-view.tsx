@@ -38,7 +38,7 @@ import { useRoomLeave } from './use-room-leave';
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
   const { state, details, setDetails, error, loadRoom, refreshRoom } = useRoomDetails(roomId);
-  const { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState } = useRoomPresence(
+  const { memberPresence, memberStatusText, hiddenPresenceMembers, liveRoomMemberIds, presenceState } = useRoomPresence(
     roomId,
     state,
     details,
@@ -72,12 +72,17 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void refreshRoom();
     };
+    const onMembershipChanged = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === roomId) void refreshRoom();
+    };
     document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('watch:room-members-changed', onMembershipChanged);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('watch:room-members-changed', onMembershipChanged);
     };
-  }, [refreshRoom, state]);
+  }, [refreshRoom, roomId, state]);
 
   const header = <RoomHeader room={details?.room ?? null} />;
   if (state === 'loading')
@@ -143,6 +148,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         memberPresence={memberPresence}
         memberStatusText={memberStatusText}
         hiddenPresenceMembers={hiddenPresenceMembers}
+        liveRoomMemberIds={liveRoomMemberIds}
         presenceState={presenceState}
         onMemberRemoved={roomUpdates.memberRemoved}
         onOpenTools={() => toolsDialog.current?.showModal()}

@@ -10,6 +10,7 @@ type RoomPlaybackEventsOptions = {
   canOpen(): boolean;
   onSnapshot(payload: unknown): void;
   onQueue(payload: unknown): void;
+  onMembersChanged(): void;
   onHeartbeat(serverTime: number | null): void;
   onAccessRevoked(): void;
   onVisible(): void;
@@ -78,6 +79,9 @@ export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlay
     });
     current.addEventListener('queue', (event) => {
       if (eventSourceRef.current === current) handlersRef.current.onQueue(readEventData(event));
+    });
+    current.addEventListener('members', () => {
+      if (eventSourceRef.current === current) handlersRef.current.onMembersChanged();
     });
     current.addEventListener('heartbeat', (event) => {
       if (eventSourceRef.current === current) handlersRef.current.onHeartbeat(serverTimeFromEvent(readEventData(event)));

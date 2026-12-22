@@ -85,6 +85,9 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     },
     [acceptQueue, roomId],
   );
+  const onMembersChanged = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('watch:room-members-changed', { detail: roomId }));
+  }, [roomId]);
   const onHeartbeat = useCallback((serverTime: number | null) => {
     if (serverTime !== null) serverOffsetRef.current = serverTime - Date.now();
   }, []);
@@ -107,6 +110,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     canOpen: canOpenEvents,
     onSnapshot: onPlaybackEvent,
     onQueue: onQueueEvent,
+    onMembersChanged,
     onHeartbeat,
     onAccessRevoked,
     onVisible: onEventVisible,

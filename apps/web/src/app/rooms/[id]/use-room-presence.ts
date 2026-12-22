@@ -10,6 +10,7 @@ export function useRoomPresence(roomId: string, roomState: RoomDetailState, deta
   const [memberPresence, setMemberPresence] = useState<Record<string, 'online' | 'offline'>>({});
   const [memberStatusText, setMemberStatusText] = useState<Record<string, string>>({});
   const [hiddenPresenceMembers, setHiddenPresenceMembers] = useState<Set<string>>(new Set());
+  const [liveRoomMemberIds, setLiveRoomMemberIds] = useState<Set<string>>(new Set());
   const [presenceState, setPresenceState] = useState<PresenceState>('loading');
 
   useEffect(() => {
@@ -26,8 +27,8 @@ export function useRoomPresence(roomId: string, roomState: RoomDetailState, deta
         if (!disposed) {
           setMemberPresence(Object.fromEntries(members.map((member) => [member.id, member.presence.status])));
           setMemberStatusText(Object.fromEntries(members.filter((member) => member.statusText).map((member) => [member.id, member.statusText!] as const)));
-          const visibleIds = new Set(members.map((member) => member.id));
-          setHiddenPresenceMembers(new Set(details.members.filter((member) => !visibleIds.has(member.userId)).map((member) => member.userId)));
+          setLiveRoomMemberIds(new Set(members.filter((member) => member.inRoom).map((member) => member.id.toLowerCase())));
+          setHiddenPresenceMembers(new Set(members.filter((member) => member.presenceHidden).map((member) => member.id.toLowerCase())));
           setPresenceState('ready');
         }
       } catch {
@@ -47,5 +48,5 @@ export function useRoomPresence(roomId: string, roomState: RoomDetailState, deta
     };
   }, [details, roomId, roomState]);
 
-  return { memberPresence, memberStatusText, hiddenPresenceMembers, presenceState };
+  return { memberPresence, memberStatusText, hiddenPresenceMembers, liveRoomMemberIds, presenceState };
 }
