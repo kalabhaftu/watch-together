@@ -16,12 +16,13 @@ export class NotificationPushConfigService {
     const subject = process.env.VAPID_SUBJECT?.trim() ?? '';
     const publicKey = process.env.VAPID_PUBLIC_KEY?.trim() ?? '';
     const privateKey = process.env.VAPID_PRIVATE_KEY?.trim() ?? '';
-    const configuredValues = [subject, publicKey, privateKey].filter(Boolean).length;
-    if (configuredValues === 0) {
+    // A subject explicitly opts the optional push provider in. Keys alone must
+    // not prevent rooms and accounts from starting when push is not configured.
+    if (!subject) {
       this.vapidDetails = null;
       return;
     }
-    if (configuredValues !== 3 || !PUBLIC_KEY_PATTERN.test(publicKey) || !PRIVATE_KEY_PATTERN.test(privateKey)) {
+    if (!publicKey || !privateKey || !PUBLIC_KEY_PATTERN.test(publicKey) || !PRIVATE_KEY_PATTERN.test(privateKey)) {
       throw new Error('Web Push VAPID configuration is incomplete or invalid.');
     }
     if (!isValidVapidSubject(subject)) throw new Error('VAPID_SUBJECT must be an HTTPS URL or mailto URI.');

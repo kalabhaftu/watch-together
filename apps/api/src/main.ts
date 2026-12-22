@@ -4,8 +4,14 @@ import { loadEnvFile } from 'node:process';
 import { createApp } from './app.js';
 import { apiPort } from './config.js';
 
-const rootEnvFile = resolve(__dirname, '../../../.env');
-if (existsSync(rootEnvFile)) loadEnvFile(rootEnvFile);
+const envFileCandidates = [
+  resolve(process.cwd(), '.env'),
+  resolve(process.cwd(), '../../.env'),
+  resolve(__dirname, '../../../.env'),
+  resolve(__dirname, '../../../../../../.env'),
+];
+const rootEnvFile = envFileCandidates.find((candidate) => existsSync(candidate));
+if (rootEnvFile) loadEnvFile(rootEnvFile);
 
 async function bootstrap(): Promise<void> {
   const port = apiPort(process.env.API_PORT);
