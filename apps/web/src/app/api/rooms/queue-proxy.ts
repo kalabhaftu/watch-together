@@ -1,4 +1,4 @@
-import { readQueuePlaybackInput } from '../../../../../../packages/contracts/room-playback';
+import { readLocalFileQueueReference, readQueuePlaybackInput } from '../../../../../../packages/contracts/room-playback';
 import { dateField, ID_PATTERN, isRecord, safeMediaUrl, stringField, titleField, type ProxyValidationResult } from './room-proxy-utils';
 
 export type QueueItem = {
@@ -16,7 +16,8 @@ export function parseQueueMutationBody(
   value: Record<string, unknown>,
 ): ProxyValidationResult<Record<string, unknown>> {
   if (kind === 'queue-create') {
-    const sourceUrl = safeMediaUrl(value.sourceUrl);
+    const localFileReference = readLocalFileQueueReference(value.sourceUrl) ? value.sourceUrl as string : null;
+    const sourceUrl = localFileReference ?? safeMediaUrl(value.sourceUrl);
     const title = typeof value.title === 'string' ? value.title.trim() : '';
     if (!sourceUrl || (title && title.length > 120)) {
       return { ok: false, message: 'Use a supported media URL and a title under 120 characters.' };
@@ -44,7 +45,8 @@ export function queueItem(value: unknown, expectedRoomId: string): QueueItem | n
   if (!isRecord(value)) return null;
   const id = stringField(value, 'id', 36);
   const roomId = stringField(value, 'roomId', 36);
-  const sourceUrl = safeMediaUrl(value.sourceUrl);
+  const localFileReference = readLocalFileQueueReference(value.sourceUrl) ? value.sourceUrl as string : null;
+  const sourceUrl = localFileReference ?? safeMediaUrl(value.sourceUrl);
   const title = titleField(value.title);
   const position = value.position;
   const addedAt = dateField(value, 'addedAt');

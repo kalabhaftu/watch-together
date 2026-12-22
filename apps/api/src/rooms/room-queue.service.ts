@@ -2,12 +2,14 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
 import { roomMediaPlaybackPath } from '../../../../packages/contracts/room-media.js';
+import { readLocalFileQueueReference } from '../../../../packages/contracts/room-playback.js';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssets, roomMediaShares, roomPlayback, roomQueueItems } from '../database/schema.js';
 import type { PlaybackSnapshot, QueueState } from './playback-contracts.js';
 import { RoomEventHub } from './room-event-hub.js';
 import {
   assertExpectedQueueRevision,
+  cleanLocalMediaTitle,
   cleanTitle,
   MAX_QUEUE_LENGTH,
   nextRevision,
@@ -36,11 +38,15 @@ export class RoomQueueService {
   }
 
   async addQueueItem(roomId: string, userId: string, sourceUrlValue: string, titleValue?: string) {
-    const url = new URL(validatePlayableSourceUrl(sourceUrlValue));
-    if (isRoomMediaPlaybackUrl(url.toString())) {
+    const localFingerprint = readLocalFileQueueReference(sourceUrlValue);
+    const url = localFingerprint ? null : new URL(validatePlayableSourceUrl(sourceUrlValue));
+    if (url && isRoomMediaPlaybackUrl(url.toString())) {
       throw new BadRequestException('Private media must be shared through the room media endpoint.');
     }
-    const title = cleanTitle(titleValue, url);
+    const sourceUrl = url?.toString() ?? sourceUrlValue;
+    const title = localFingerprint
+      ? cleanLocalMediaTitle(titleValue ?? '')
+      : cleanTitle(titleValue, url!);
     const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
       assertPlaybackOwner(room, userId);
@@ -54,7 +60,7 @@ export class RoomQueueService {
 
       const [row] = await tx
         .insert(roomQueueItems)
-        .values({ roomId, sourceUrl: url.toString(), title, position: count?.value ?? 0, addedByUserId: userId })
+        .values({ roomId, sourceUrl, title, position: count?.value ?? 0, addedByUserId: userId })
         .returning();
       if (!row) throw new Error('Queue insertion did not return an item');
       const revision = await bumpQueueRevision(tx, room);

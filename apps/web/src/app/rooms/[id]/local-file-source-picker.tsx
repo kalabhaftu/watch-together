@@ -15,6 +15,7 @@ type LocalFileSourcePickerProps = {
   onFileSelected(file: File | null): void;
   onClear(): void;
   onShare(source: PlaybackSource, title: string): void;
+  onQueue(source: Extract<PlaybackSource, { kind: 'local-file' }>, title: string): Promise<void>;
 };
 
 export function LocalFileSourcePicker({
@@ -29,8 +30,10 @@ export function LocalFileSourcePicker({
   onFileSelected,
   onClear,
   onShare,
+  onQueue,
 }: LocalFileSourcePickerProps) {
   const [title, setTitle] = useState('Local video');
+  const [queueing, setQueueing] = useState(false);
   const isLocalFileRoomSource = currentSource?.kind === 'local-file';
   if (!isOwner && !isLocalFileRoomSource) return null;
 
@@ -70,16 +73,29 @@ export function LocalFileSourcePicker({
         </label>
         {fileName ? <button className="text-button" type="button" onClick={onClear} disabled={busy || fingerprinting}>Clear file</button> : null}
         {isOwner && selectedSource?.kind === 'local-file' ? (
-          <button
-            className="button-primary"
-            type="button"
-            disabled={busy || fingerprinting}
-            onClick={() => {
-              onShare(selectedSource, title.trim() || 'Local video');
-            }}
-          >
-            Share fingerprint with room
-          </button>
+          <>
+            <button
+              className="button-primary"
+              type="button"
+              disabled={busy || fingerprinting || queueing}
+              onClick={() => {
+                onShare(selectedSource, title.trim() || 'Local video');
+              }}
+            >
+              Play this file in room
+            </button>
+            <button
+              className="button-secondary"
+              type="button"
+              disabled={busy || fingerprinting || queueing}
+              onClick={() => {
+                setQueueing(true);
+                void onQueue(selectedSource, title.trim() || 'Local video').finally(() => setQueueing(false));
+              }}
+            >
+              {queueing ? 'Adding…' : 'Add to queue'}
+            </button>
+          </>
         ) : null}
       </div>
       {isOwner ? (
@@ -88,7 +104,9 @@ export function LocalFileSourcePicker({
           <input id="local-playback-title" type="text" maxLength={120} value={title} onChange={(event) => setTitle(event.currentTarget.value)} disabled={busy} />
         </label>
       ) : null}
-      <p className="field-hint">The room receives a sampled fingerprint and playback controls. Video bytes are never uploaded; matching is a convenience check, not proof of identical content.</p>
+      <p className="field-hint">
+        Play this file to replace the current video, or add it to the queue for later. Only a sampled fingerprint is shared; video bytes and file path stay on this device.
+      </p>
     </div>
   );
 }

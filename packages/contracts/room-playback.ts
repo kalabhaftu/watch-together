@@ -45,7 +45,27 @@ export type PlaybackCommand =
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FINGERPRINT_PATTERN = /^[0-9a-f]{64}$/;
+const LOCAL_FILE_QUEUE_REFERENCE_PATTERN = /^watch-local-file:\/\/sha-256-sampled-v1\/([0-9a-f]{64})$/;
 const LOCAL_MEDIA_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+export function localFileQueueReference(
+  fingerprint: { algorithm: string; digestHex: string },
+): string | null {
+  if (
+    fingerprint.algorithm !== PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM ||
+    !FINGERPRINT_PATTERN.test(fingerprint.digestHex)
+  ) return null;
+  return `watch-local-file://${PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM}/${fingerprint.digestHex}`;
+}
+
+export function readLocalFileQueueReference(
+  value: unknown,
+): { algorithm: typeof PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM; digestHex: string } | null {
+  if (typeof value !== 'string') return null;
+  const match = LOCAL_FILE_QUEUE_REFERENCE_PATTERN.exec(value);
+  if (!match) return null;
+  return { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex: match[1]! };
+}
 
 export function isPlaybackStreamSessionId(value: unknown): value is string {
   return typeof value === 'string' && UUID_PATTERN.test(value);
@@ -153,10 +173,12 @@ export function readPlaybackResponse(
 function readQueueItem(value: unknown, expectedRoomId: string, allowInsecureLocalhost: boolean): QueueItem | null {
   if (!isRecord(value)) return null;
   const { id, roomId, sourceUrl, title, position, addedAt, addedByUserId } = value;
+  const isLocalFile = readLocalFileQueueReference(sourceUrl) !== null;
+  if (typeof sourceUrl !== 'string' || (!isLocalFile && !isAllowedMediaUrl(sourceUrl, allowInsecureLocalhost))) return null;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
     typeof roomId !== 'string' || roomId !== expectedRoomId || !UUID_PATTERN.test(roomId) ||
-    !isAllowedMediaUrl(sourceUrl, allowInsecureLocalhost) || !isTitle(title) ||
+    !isTitle(title) ||
     typeof position !== 'number' || !Number.isSafeInteger(position) || position < 0 ||
     !isDateString(addedAt) || typeof addedByUserId !== 'string' || !UUID_PATTERN.test(addedByUserId)
   ) return null;

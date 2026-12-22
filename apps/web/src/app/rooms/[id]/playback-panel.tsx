@@ -8,11 +8,12 @@ import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
 import { LocalFileSourcePicker } from './local-file-source-picker';
 import { useLocalFilePlayback } from './use-local-file-playback';
-import type { PlaybackSnapshot } from '../../playback-contracts';
+import type { PlaybackSnapshot, PlaybackSource } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { useWatchHistoryRecording } from '../../watch-history/use-watch-history-recording';
 import { useYouTubeWatchHistoryRecording } from '../../watch-history/use-youtube-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
+import { addLocalFileToRoomQueue } from '../room-queue-client';
 import { SharedMediaQueuePicker } from './shared-media-queue-picker';
 import { PlaybackStreamControls } from './playback-stream-controls';
 import { useRoomPlaybackStream } from './use-room-playback-stream';
@@ -21,6 +22,11 @@ import {
   youtubeWatchUrlFromVideoId,
 } from '../../../../../../packages/contracts/youtube-playback';
 import { useYouTubePlayback } from './use-youtube-playback';
+import { useBrowserNetworkEstimate } from '../../media-playback/use-browser-network-estimate';
+import {
+  roomScreenShareQualityProfile,
+  type RoomScreenShareQualityMode,
+} from './communication/room-screen-share-quality-policy';
 
 export function PlaybackPanel({
   roomId,
@@ -43,6 +49,9 @@ export function PlaybackPanel({
 }) {
   const autoLoadedYouTubeKeyRef = useRef<string | null>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
+  const [streamQualityMode, setStreamQualityMode] = useState<RoomScreenShareQualityMode>('automatic');
+  const streamNetworkEstimate = useBrowserNetworkEstimate();
+  const streamProfile = roomScreenShareQualityProfile(streamQualityMode, streamNetworkEstimate);
   const room = useRoomPlaybackController({ roomId, role });
   const localFile = useLocalFilePlayback(room.playback, roomId);
   useEffect(() => {
@@ -102,6 +111,7 @@ export function PlaybackPanel({
     streamSessionId,
     isOwner: room.isOwner,
     localSourceLoaded: device.localSourceLoaded && !usingHostPlayback,
+    streamProfile,
     videoRef: device.videoRef,
     setUsingHostPlayback,
   });
@@ -129,7 +139,19 @@ export function PlaybackPanel({
   });
 
   async function playChosenMedia(loaded: PlaybackSnapshot) {
-    if (loaded.source.kind !== 'url' || room.getPlaybackSnapshot()?.revision !== loaded.revision) return;
+    if (room.getPlaybackSnapshot()?.revision !== loaded.revision) return;
+    if (loaded.source.kind === 'local-file') {
+      const selection = localFile.selection;
+      const matches = selection?.source.kind === 'local-file' &&
+        selection.source.fingerprint.digestHex === loaded.source.fingerprint.digestHex;
+      if (!matches) {
+        setActive('file');
+        return;
+      }
+      setActive(null);
+      if (!loaded.isPlaying) await room.runCommand({ command: 'play' });
+      return;
+    }
     const videoId = youtubeVideoIdFromUrl(loaded.source.url);
     if (!videoId) device.loadSourceOnThisDevice(loaded.source.url);
     setActive(null);
@@ -146,6 +168,17 @@ export function PlaybackPanel({
   async function playLink() {
     const loaded = await room.loadLink();
     if (loaded) await playChosenMedia(loaded);
+  }
+
+  async function queueLocalFile(source: Extract<PlaybackSource, { kind: 'local-file' }>, title: string) {
+    try {
+      const item = await addLocalFileToRoomQueue(roomId, source, title);
+      await room.refresh();
+      room.setSelectedItemId(item.id);
+      setActive('queue');
+    } catch (error) {
+      room.setMessage(error instanceof Error ? error.message : 'Could not add this local file to the queue.');
+    }
   }
 
   async function seekTo(value: number) {
@@ -256,7 +289,13 @@ export function PlaybackPanel({
         onLoadOnThisDevice={device.loadOnThisDevice}
         onPlayOnThisDevice={() => void device.startLocalPlayback()}
         onUnloadOnThisDevice={device.unloadOnThisDevice}
-        onTogglePlayback={() => void room.runCommand({ command: room.playback?.isPlaying ? 'pause' : 'play' })}
+        onTogglePlayback={() => {
+          const shouldPlay = !room.playback?.isPlaying;
+          if (youtubeVideoId) youtubePlayback.togglePlayback();
+          else if (shouldPlay) void device.startLocalPlayback();
+          else device.videoRef.current?.pause();
+          void room.runCommand({ command: shouldPlay ? 'play' : 'pause' });
+        }}
         onSeekChange={youtubeVideoId ? youtubePlayback.previewSeek : device.setCurrentPosition}
         onSeekCommit={(time) => void seekTo(time)}
         onSeekKeyUp={(time, key) => {
@@ -269,6 +308,7 @@ export function PlaybackPanel({
         }}
         onLoopChange={(loop) => void room.runCommand({ command: 'loop', loop })}
         usingHostPlayback={usingHostPlayback}
+        streamPhase={playbackStream.phase}
         hostVideoTrack={playbackStream.remoteVideoTrack}
         hostAudioTrack={playbackStream.remoteAudioTrack}
         workspaceRef={workspaceRef}
@@ -295,8 +335,8 @@ export function PlaybackPanel({
             onSourceUrlChange={room.setSourceUrlInput}
             onTitleChange={room.setTitleInput}
             onPlayLink={() => void playLink()}
-            onAddQueueItem={async (event) => {
-              if (await room.addQueueItem(event)) setActive('queue');
+            onAddQueueItem={async () => {
+              if (await room.addQueueItem()) setActive('queue');
             }}
             onLoadItem={(id) => void loadQueueMedia(id)}
             onNextItem={() => void room.nextItem()}
@@ -338,6 +378,7 @@ export function PlaybackPanel({
                 setActive(null);
                 void room.runCommand({ command: 'load', source, title });
               }}
+              onQueue={queueLocalFile}
             />
             <PlaybackStreamControls
               isLocalFile={room.playback?.source.kind === 'local-file'}
@@ -348,8 +389,12 @@ export function PlaybackPanel({
               phase={playbackStream.phase}
               hasHostVideo={Boolean(playbackStream.remoteVideoTrack)}
               usingHostPlayback={usingHostPlayback}
-              outgoingMaxBitrate={playbackStream.outgoingProfile.maxBitrate}
-              outgoingMaxFrameRate={playbackStream.outgoingProfile.maxFrameRate}
+              streamQualityMode={streamQualityMode}
+              streamProfile={streamProfile}
+              remoteMaxHeight={playbackStream.remoteMaxHeight}
+              remoteQuality={playbackStream.remoteQuality}
+              onStreamQualityModeChange={setStreamQualityMode}
+              onRemoteQualityChange={playbackStream.setRemoteQuality}
               error={playbackStream.error}
               onStart={() => void playbackStream.startHostStream()}
               onConnect={() => void playbackStream.connectAsSubscriber()}

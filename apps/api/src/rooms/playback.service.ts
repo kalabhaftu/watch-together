@@ -7,7 +7,8 @@ import {
 import { and, asc, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMediaShares, roomPlayback, roomQueueItems } from '../database/schema.js';
-import type { PlaybackCommand } from './playback-contracts.js';
+import { readLocalFileQueueReference } from '../../../../packages/contracts/room-playback.js';
+import type { PlaybackCommand, PlaybackSnapshot } from './playback-contracts.js';
 import { RoomEventHub } from './room-event-hub.js';
 import {
   MAX_PLAYBACK_RATE,
@@ -35,6 +36,12 @@ type LoadedPlaybackSource = {
   sourceFingerprint: string | null;
   title: string;
 };
+
+function playbackPositionAt(snapshot: Pick<PlaybackSnapshot, 'positionMs' | 'isPlaying' | 'playbackRate' | 'updatedAt'>, now: Date): number {
+  if (!snapshot.isPlaying) return snapshot.positionMs;
+  const elapsedMs = Math.max(0, now.getTime() - snapshot.updatedAt.getTime());
+  return Math.min(MAX_POSITION_MS, snapshot.positionMs + Math.round(elapsedMs * snapshot.playbackRate));
+}
 
 @Injectable()
 export class PlaybackService {
@@ -110,6 +117,9 @@ export class PlaybackService {
       let row: typeof roomPlayback.$inferSelect | undefined;
       if (current) {
         const values: Partial<typeof roomPlayback.$inferInsert> = { revision, updatedAt };
+        if (command.command !== 'load' && command.command !== 'seek' && current.isPlaying) {
+          values.positionMs = playbackPositionAt(current, updatedAt);
+        }
         switch (command.command) {
           case 'load':
             values.sourceKind = loadedSource!.sourceKind;
@@ -194,14 +204,15 @@ export class PlaybackService {
       if (itemId && !nextItem) throw new NotFoundException('This video is no longer in the queue.');
       if (!nextItem) throw new ConflictException({ code: 'NO_NEXT_ITEM', message: 'There is no next queue item.' });
 
-      if (isTmdbCatalogPageUrl(nextItem.sourceUrl)) {
+      const localFileFingerprint = readLocalFileQueueReference(nextItem.sourceUrl);
+      if (!localFileFingerprint && isTmdbCatalogPageUrl(nextItem.sourceUrl)) {
         throw new ConflictException({
           code: 'QUEUE_ITEM_NOT_PLAYABLE',
           message: 'This queue item is a catalog link. Remove it before continuing playback.',
         });
       }
 
-      if (isRoomMediaPlaybackUrl(nextItem.sourceUrl)) {
+      if (!localFileFingerprint && isRoomMediaPlaybackUrl(nextItem.sourceUrl)) {
         const sharedAssetId = roomMediaAssetIdForQueueUrl(nextItem.sourceUrl, roomId);
         const [share] = sharedAssetId
           ? await tx
@@ -227,9 +238,9 @@ export class PlaybackService {
       const values = {
         roomId,
         revision,
-        sourceKind: 'url',
-        sourceUrl: nextItem.sourceUrl,
-        sourceFingerprint: null,
+        sourceKind: localFileFingerprint ? 'local-file' : 'url',
+        sourceUrl: localFileFingerprint ? null : nextItem.sourceUrl,
+        sourceFingerprint: localFileFingerprint?.digestHex ?? null,
         streamSessionId: null,
         title: nextItem.title,
         positionMs: 0,

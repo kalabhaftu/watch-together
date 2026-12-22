@@ -10,7 +10,7 @@ import {
   PlusSignIcon,
 } from '@hugeicons/core-free-icons';
 import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
-import type { FormEvent } from 'react';
+import { readLocalFileQueueReference } from '../../../../../../packages/contracts/room-playback';
 import type { RoomQueue } from '../../playback-contracts';
 import { roomMediaAssetIdFromPlaybackUrl } from '../../../../../../packages/contracts/room-media';
 
@@ -29,7 +29,7 @@ type PlaybackQueuePanelProps = {
   onSourceUrlChange(value: string): void;
   onTitleChange(value: string): void;
   onPlayLink(): void;
-  onAddQueueItem(event: FormEvent<HTMLFormElement>): void;
+  onAddQueueItem(): void;
   onLoadItem(id: string): void;
   onNextItem(): void;
   onChangeQueueItem(itemId: string, action: QueueItemAction, direction?: MoveDirection): void;
@@ -58,13 +58,6 @@ export function PlaybackQueuePanel({
         <form
           className="media-queue-add"
           onSubmit={(event) => {
-            if (
-              event.nativeEvent instanceof SubmitEvent &&
-              (event.nativeEvent.submitter as HTMLButtonElement | null)?.value === 'queue'
-            ) {
-              onAddQueueItem(event);
-              return;
-            }
             event.preventDefault();
             onPlayLink();
           }}
@@ -98,7 +91,7 @@ export function PlaybackQueuePanel({
               maxLength={120}
             />
           </details>
-          <button className="button-secondary queue-add-later" type="submit" value="queue" disabled={busy}>
+            <button className="button-secondary queue-add-later" type="button" onClick={onAddQueueItem} disabled={busy}>
             <HugeiconsIcon icon={PlusSignIcon} size={16} aria-hidden /> Add to queue
           </button>
         </form>
@@ -127,6 +120,7 @@ export function PlaybackQueuePanel({
             <ol className="playback-queue-list">
               {queue.items.map((item, index) => {
                 const catalog = readTmdbCatalogLink(item.sourceUrl);
+                const localFile = readLocalFileQueueReference(item.sourceUrl);
                 return (
                   <li key={item.id} className={item.id === currentQueueItemId ? 'queue-current' : undefined}>
                     <div className="queue-select">
@@ -134,7 +128,9 @@ export function PlaybackQueuePanel({
                       <span className="queue-item-copy">
                         <strong>{item.title}</strong>
                         <span>
-                          {catalog
+                          {localFile
+                            ? 'Local video · matching file required'
+                            : catalog
                             ? 'Catalog details'
                             : roomMediaAssetIdFromPlaybackUrl(item.sourceUrl, roomId)
                               ? 'Shared upload'

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useState } from 'react';
 import {
   readPlaybackResponse,
   readQueueItemResponse,
@@ -140,8 +140,7 @@ export function useRoomPlaybackOwnerActions({
   }, [getPlaybackSnapshot, runCommand, setMessage, sourceUrlInput, titleInput]);
 
   const addQueueItem = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
+    async () => {
       if (!isOwner || busy) return;
       const sourceUrl = mediaUrl(sourceUrlInput.trim());
       if (!sourceUrl) {
