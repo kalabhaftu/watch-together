@@ -40,7 +40,7 @@ export async function mountYouTubeIframePlayer(
   embedUrl.searchParams.set('enablejsapi', '1');
   embedUrl.searchParams.set('loop', loop ? '1' : '0');
   embedUrl.searchParams.set('origin', window.location.origin);
-  embedUrl.searchParams.set('fs', '0');
+  embedUrl.searchParams.set('fs', '1');
   embedUrl.searchParams.set('playlist', videoId);
   embedUrl.searchParams.set('playsinline', '1');
   iframe.src = embedUrl.toString();

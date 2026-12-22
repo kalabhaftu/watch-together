@@ -1,6 +1,6 @@
 'use client';
 
-import { PlayIcon } from '@hugeicons/core-free-icons';
+import { Film01Icon, PlayIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { RefObject } from 'react';
 import type { YouTubePlaybackPhase } from './use-youtube-playback';
@@ -48,6 +48,9 @@ export function YouTubePlaybackSurface({
           role={phase === 'blocked' || phase === 'error' ? 'alert' : 'group'}
           aria-label="YouTube playback notice"
         >
+          <span className="video-empty-mark youtube-player-notice-mark" aria-hidden="true">
+            <HugeiconsIcon icon={Film01Icon} size={22} />
+          </span>
           <strong>{phase === 'blocked' ? 'This video cannot play in the room' : 'YouTube video'}</strong>
           {error ? <p>{error}</p> : null}
           {loading ? (

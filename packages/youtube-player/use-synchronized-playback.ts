@@ -82,6 +82,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const lastEndedRevisionRef = useRef<number | null>(null);
     const programmaticRatesRef = useRef(new Set<number>());
     const programmaticSeekTargetRef = useRef<number | null>(null);
+    const pendingLocalPlaybackRef = useRef<{ isPlaying: boolean; expiresAt: number } | null>(null);
     const lastObservedPositionRef = useRef<number | null>(null);
     const pendingNativeSeekRef = useRef<{ position: number; expiresAt: number } | null>(null);
     const lastTimePaintRef = useRef(0);
@@ -114,6 +115,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       programmaticSeekTargetRef.current = null;
       lastObservedPositionRef.current = null;
       pendingNativeSeekRef.current = null;
+      pendingLocalPlaybackRef.current = null;
     }, []);
 
     const refreshPlayerReadouts = useCallback((player: YouTubePlayer) => {
@@ -167,6 +169,13 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       if (programmaticSeek) programmaticSeekTargetRef.current = null;
       const options = latestRef.current;
       const snapshot = options.getPlaybackSnapshot();
+      const pendingPlayback = pendingLocalPlaybackRef.current;
+      const reportsPlaybackState = state === 1 || state === 2;
+      const suppressOwnerPlaybackCommand = Boolean(
+        reportsPlaybackState && pendingPlayback && pendingPlayback.expiresAt >= Date.now() &&
+        pendingPlayback.isPlaying === (state === 1),
+      );
+      if (reportsPlaybackState && pendingPlayback) pendingLocalPlaybackRef.current = null;
       if (
         !programmaticSeek &&
         observedPosition !== null &&
@@ -197,8 +206,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         setAutoplayBlocked(false);
       }
       if (!options.isOwner || !snapshot || snapshot.source.kind !== 'url' || !videoId || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
-      if (state === 1 && !snapshot.isPlaying) options.onOwnerCommand({ command: 'play' });
-      if (state === 2 && snapshot.isPlaying) options.onOwnerCommand({ command: 'pause' });
+      if (!suppressOwnerPlaybackCommand && state === 1 && !snapshot.isPlaying) options.onOwnerCommand({ command: 'play' });
+      if (!suppressOwnerPlaybackCommand && state === 2 && snapshot.isPlaying) options.onOwnerCommand({ command: 'pause' });
       if (state === 0 && !snapshot.loop && snapshot.currentQueueItemId && lastEndedRevisionRef.current !== snapshot.revision) {
         lastEndedRevisionRef.current = snapshot.revision;
         options.onOwnerEnded();
@@ -212,6 +221,9 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         setSynchronizedRevision(null);
         return;
       }
+      const pendingLocalPlayback = pendingLocalPlaybackRef.current;
+      const holdLocalPlayback = Boolean(pendingLocalPlayback && pendingLocalPlayback.expiresAt >= Date.now());
+      if (pendingLocalPlayback && !holdLocalPlayback) pendingLocalPlaybackRef.current = null;
 
       const pendingNativeSeek = pendingNativeSeekRef.current;
       if (pendingNativeSeek) {
@@ -279,17 +291,17 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         if (Number.isFinite(playerDuration) && playerDuration > 0) target = Math.min(target, Math.max(0, playerDuration - 0.05));
         const drift = target - playerPosition;
 
-        if (!snapshot.isPlaying && currentState === 1) player.pauseVideo();
+        if (!holdLocalPlayback && !snapshot.isPlaying && currentState === 1) player.pauseVideo();
         if (Math.abs(drift) > 1.25) {
           setSynchronizedRevision(null);
-          if (!snapshot.isPlaying) player.pauseVideo();
+          if (!holdLocalPlayback && !snapshot.isPlaying) player.pauseVideo();
           programmaticSeekTargetRef.current = Math.max(0, target);
           player.seekTo(Math.max(0, target), true);
         } else {
           if (Number.isFinite(playerPosition) && playerPosition >= 0) setCurrentTime(playerPosition);
           setSynchronizedRevision(snapshot.revision);
         }
-        if (snapshot.isPlaying && currentState !== 1 && visibleRef.current && !autoplayBlockedRef.current) {
+        if (!holdLocalPlayback && snapshot.isPlaying && currentState !== 1 && visibleRef.current && !autoplayBlockedRef.current) {
           player.playVideo();
         }
       } catch {
@@ -378,6 +390,19 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       setAutoplayBlocked(false);
       try { player.playVideo(); } catch { setAutoplayBlocked(true); }
     }, []);
+
+    const togglePlayback = useCallback(() => {
+      const player = playerRef.current;
+      if (!player || phase !== 'ready') return;
+      const currentState = player.getPlayerState();
+      const shouldPlay = currentState !== 1 && currentState !== 3;
+      pendingLocalPlaybackRef.current = { isPlaying: shouldPlay, expiresAt: Date.now() + 2_500 };
+      if (shouldPlay) startPlayback();
+      else {
+        player.pauseVideo();
+        setIsPlaying(false);
+      }
+    }, [phase, startPlayback]);
 
     const changeVolume = useCallback((next: number) => {
       const normalized = Number.isFinite(next) ? Math.max(0, Math.min(1, next)) : 0;
@@ -527,6 +552,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       previewSeek: (seconds: number) => seek(seconds, false),
       seek: (seconds: number) => seek(seconds, true),
       startPlayback,
+      togglePlayback,
       changeVolume,
       toggleVolumeMute,
       retrySynchronization,
