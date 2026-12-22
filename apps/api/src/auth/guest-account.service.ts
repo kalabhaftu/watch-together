@@ -4,7 +4,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, sessions, users } from '../database/schema.js';
@@ -19,8 +19,18 @@ import { EmailDeliveryService } from './email-delivery.service.js';
 import { AuthRateLimiter } from './rate-limiter.js';
 import { emailRateLimitKey, normalizeEmail, validatePassword } from './auth-validation.js';
 
-const adjectives = ['Bright', 'Quiet', 'Silver', 'Swift', 'Warm', 'Wild'];
-const nouns = ['Badger', 'Finch', 'Fox', 'Heron', 'Lynx', 'Otter'];
+const guestAdjectives = [
+  'Sunny', 'Cozy', 'Kind', 'Sweet', 'Brave', 'Lucky', 'Rosy', 'Jolly', 'Fresh', 'Calm', 'Warm', 'Happy',
+  'Silly', 'Merry', 'Fuzzy', 'Soft', 'Vivid', 'Juicy', 'Spicy', 'Swift', 'Chill', 'Noble', 'Peppy', 'Glowy',
+];
+const guestFruits = [
+  'Peach', 'Apple', 'Mango', 'Kiwi', 'Berry', 'Lemon', 'Melon', 'Grape', 'Plum', 'Pear', 'Olive', 'Guava',
+  'Lime', 'Coco', 'Fig', 'Date', 'Lichi', 'Nashi', 'Mamey', 'Yuzu', 'Nance', 'Salak', 'Ugli', 'Mora',
+];
+const guestTreats = [
+  'Honey', 'Fudge', 'Cocoa', 'Mochi', 'Candy', 'Sugar', 'Maple', 'Donut', 'Jelly', 'Syrup', 'Latte', 'Chai',
+  'Crumb', 'Torte', 'Taffy', 'Babka', 'Prune', 'Pecan', 'Cream', 'Wafer', 'Scone', 'Bun', 'Crepe', 'Choco',
+];
 const GENERIC_UPGRADE_MESSAGE = 'Check your email to verify this address. Your rooms, history and watchlist stay on this account.';
 class GeneratedUsernameConflict extends Error {}
 
@@ -51,14 +61,13 @@ export class GuestAccountService {
     const sessionToken = createOpaqueToken();
     const tokenHash = hashOpaqueToken(sessionToken);
     const expiresAt = new Date(Date.now() + AUTH_SESSION_LIFETIME_MS);
-    for (let attempt = 0; attempt < 4; attempt += 1) {
+    for (let attempt = 0; attempt < 16; attempt += 1) {
       const userId = randomUUID();
-      // Keep the full random identifier in both names so username retries also protect generated display names.
-      const guestId = randomBytes(8);
-      const adjective = adjectives[randomInt(adjectives.length)];
-      const noun = nouns[randomInt(nouns.length)];
-      const displayName = `${adjective} ${noun} #${guestId.toString('base64url')}`;
-      const username = `guest_${guestId.toString('hex')}`;
+      const adjective = guestAdjectives[randomInt(guestAdjectives.length)]!;
+      const fruit = guestFruits[randomInt(guestFruits.length)]!;
+      const treat = guestTreats[randomInt(guestTreats.length)]!;
+      const displayName = `${adjective} ${fruit} ${treat}`;
+      const username = `guest_${adjective.toLowerCase()}_${fruit.toLowerCase()}_${treat.toLowerCase()}`;
       try {
         const user = await this.database.db.transaction(async (tx) => {
           await tx.insert(users).values({ id: userId, isGuest: true });
@@ -66,7 +75,7 @@ export class GuestAccountService {
             userId,
             username,
             displayName,
-            showPresenceToFriends: false,
+            showPresenceToFriends: true,
           }).onConflictDoNothing().returning({ userId: profiles.userId });
           if (!profile) throw new GeneratedUsernameConflict();
           await tx.insert(sessions).values({ userId, tokenHash, expiresAt });
