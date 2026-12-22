@@ -14,6 +14,15 @@ pnpm --filter @watch/shared-browser-gateway build
 pnpm --filter @watch/shared-browser-gateway start
 ```
 
+The package also has a runtime Dockerfile. Build it from the repository root after building the package:
+
+```powershell
+pnpm --filter @watch/shared-browser-gateway build
+docker build -f apps/shared-browser-gateway/Dockerfile -t watch-shared-browser-gateway:local apps/shared-browser-gateway
+```
+
+The image runs as the unprivileged `node` user, listens on port 3102 in container bind mode, and exposes `/health/live` for Docker health. Publish it only as `127.0.0.1:3102:3102` on the VPS. No image build or runtime check has been performed in this workspace.
+
 `start` requires all gateway settings documented in the root `.env.example` and readable private CA/client certificate and identity-secret files. Host mode binds to loopback by default and rejects a non-loopback bind address in production. A container deployment can set `SHARED_BROWSER_GATEWAY_BIND_MODE=container` to listen on `0.0.0.0` inside the container; publish that listener only on host loopback and keep it behind Nginx. Do not expose its listener directly to the Internet.
 
 ## Request paths

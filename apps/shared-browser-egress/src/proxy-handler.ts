@@ -1,6 +1,6 @@
-import { request as httpRequest, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
-import { createConnection, type Socket } from 'node:net';
-import { resolvePinnedDestination } from './destination-resolver.js';
+import { Agent, request as httpRequest, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createConnection, type LookupFunction, type Socket } from 'node:net';
+import { resolvePinnedDestination, type PinnedDestination } from './destination-resolver.js';
 import type { EgressConfiguration } from './config.js';
 import { isLoopbackAddress } from './ip-policy.js';
 
@@ -10,6 +10,7 @@ const SAFE_METHOD = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,32}$/u;
 export class ProxyHandler {
   private readonly configuration: EgressConfiguration;
   private activeConnections = 0;
+  private readonly activeByWorker = new Map<string, number>();
 
   constructor(configuration: EgressConfiguration) {
     this.configuration = configuration;
@@ -21,7 +22,7 @@ export class ProxyHandler {
       response.end('ok\n');
       return;
     }
-    const release = this.acquire();
+    const release = this.acquire(request.socket.remoteAddress);
     if (!release) {
       respond(response, 503, 'Proxy capacity is unavailable.');
       request.resume();
@@ -32,7 +33,7 @@ export class ProxyHandler {
 
   handleConnect(request: IncomingMessage, client: Socket, head: Buffer): void {
     client.pause();
-    const release = this.acquire();
+    const release = this.acquire(client.remoteAddress);
     if (!release) {
       rejectSocket(client, 503, 'Proxy capacity is unavailable.');
       return;
@@ -42,7 +43,7 @@ export class ProxyHandler {
 
   handleUpgrade(request: IncomingMessage, client: Socket, head: Buffer): void {
     client.pause();
-    const release = this.acquire();
+    const release = this.acquire(client.remoteAddress);
     if (!release) {
       rejectSocket(client, 503, 'Proxy capacity is unavailable.');
       return;
@@ -58,7 +59,8 @@ export class ProxyHandler {
         release();
         return;
       }
-      if (!SAFE_METHOD.test(request.method ?? '') || request.method === 'CONNECT' || request.method === 'TRACE') {
+      const method = request.method ?? '';
+      if (!SAFE_METHOD.test(method) || method.toUpperCase() === 'CONNECT' || method.toUpperCase() === 'TRACE') {
         request.resume();
         respond(response, 405, 'Proxy request is invalid.');
         release();
@@ -83,14 +85,21 @@ export class ProxyHandler {
       const headers = filteredHeaders(request.headers);
       headers.host = target.hostHeader;
       headers.connection = 'close';
+      const agent = new Agent({
+        keepAlive: false,
+        maxSockets: 1,
+        maxTotalSockets: 1,
+        autoSelectFamily: true,
+        autoSelectFamilyAttemptTimeout: 250,
+        lookup: createPinnedLookup(destination),
+      });
       const upstream = httpRequest({
-        hostname: destination.address,
-        family: destination.family,
+        hostname: destination.host,
         port: destination.port,
         method: request.method,
         path: target.path,
         headers,
-        agent: false,
+        agent,
       });
       let gotResponse = false;
       const connectTimer = setTimeout(() => upstream.destroy(new Error('Upstream connect timed out.')), this.configuration.connectTimeoutMs);
@@ -109,6 +118,7 @@ export class ProxyHandler {
       });
       upstream.once('error', () => {
         clearTimeout(connectTimer);
+        agent.destroy();
         if (!response.headersSent && !response.destroyed) respond(response, 502, 'Destination is unavailable.');
         else response.destroy();
         release();
@@ -119,6 +129,7 @@ export class ProxyHandler {
       });
       upstream.once('close', () => {
         clearTimeout(connectTimer);
+        agent.destroy();
         if (!gotResponse && !response.writableEnded && !response.destroyed) {
           respond(response, 502, 'Destination is unavailable.');
         }
@@ -144,7 +155,12 @@ export class ProxyHandler {
         release();
         return;
       }
-      upstream = await connectPinned(destination.address, destination.family, destination.port, this.configuration.connectTimeoutMs);
+      upstream = await connectPinned(destination, this.configuration.connectTimeoutMs);
+      if (client.destroyed) {
+        upstream.destroy();
+        release();
+        return;
+      }
       client.write('HTTP/1.1 200 Connection Established\r\nProxy-Agent: Watch-Egress\r\n\r\n');
       if (head.length) upstream.write(head);
       this.pipeTunnel(client, upstream, release);
@@ -160,6 +176,7 @@ export class ProxyHandler {
     try {
       if (
         hasHeader(request.headers, 'proxy-authorization') ||
+        request.method !== 'GET' ||
         !isWebSocketUpgrade(request.headers)
       ) throw new Error('Proxy request is invalid.');
       const target = parseWebSocketTarget(request.url);
@@ -169,7 +186,12 @@ export class ProxyHandler {
         release();
         return;
       }
-      upstream = await connectPinned(destination.address, destination.family, destination.port, this.configuration.connectTimeoutMs);
+      upstream = await connectPinned(destination, this.configuration.connectTimeoutMs);
+      if (client.destroyed) {
+        upstream.destroy();
+        release();
+        return;
+      }
       const headers = filteredHeaders(request.headers);
       headers.host = target.hostHeader;
       headers.connection = 'Upgrade';
@@ -201,6 +223,10 @@ export class ProxyHandler {
       upstream.destroy();
       release();
     };
+    if (client.destroyed || upstream.destroyed) {
+      close();
+      return;
+    }
     client.setTimeout(this.configuration.idleTimeoutMs, close);
     upstream.setTimeout(this.configuration.idleTimeoutMs, close);
     client.on('error', close);
@@ -211,14 +237,23 @@ export class ProxyHandler {
     upstream.pipe(client);
   }
 
-  private acquire(): (() => void) | null {
-    if (this.activeConnections >= this.configuration.maxConnections) return null;
+  private acquire(remoteAddress: string | undefined): (() => void) | null {
+    const workerAddress = workerAddressKey(remoteAddress);
+    const workerConnections = this.activeByWorker.get(workerAddress) ?? 0;
+    if (
+      this.activeConnections >= this.configuration.maxConnections ||
+      workerConnections >= this.configuration.maxConnectionsPerWorker
+    ) return null;
     this.activeConnections += 1;
+    this.activeByWorker.set(workerAddress, workerConnections + 1);
     let released = false;
     return () => {
       if (released) return;
       released = true;
       this.activeConnections = Math.max(0, this.activeConnections - 1);
+      const remaining = (this.activeByWorker.get(workerAddress) ?? 1) - 1;
+      if (remaining > 0) this.activeByWorker.set(workerAddress, remaining);
+      else this.activeByWorker.delete(workerAddress);
     };
   }
 
@@ -227,6 +262,11 @@ export class ProxyHandler {
       request.headers.host === `127.0.0.1:${this.configuration.port}` &&
       isLoopbackAddress(request.socket.remoteAddress);
   }
+}
+
+function workerAddressKey(rawAddress: string | undefined): string {
+  const normalized = rawAddress?.toLowerCase() || 'unknown';
+  return normalized.startsWith('::ffff:') ? normalized.slice(7) : normalized;
 }
 
 type HttpTarget = Readonly<{ host: string; hostHeader: string; path: string }>;
@@ -301,9 +341,31 @@ function stringHeader(value: string | string[] | undefined): string | undefined 
   return value;
 }
 
-function connectPinned(address: string, family: 4 | 6, port: number, timeoutMs: number): Promise<Socket> {
+function createPinnedLookup(destination: PinnedDestination): LookupFunction {
+  return (_hostname, options, callback) => {
+    if (options.all) {
+      callback(null, destination.addresses.map(({ address, family }) => ({ address, family })));
+      return;
+    }
+    const first = destination.addresses[0];
+    if (!first) {
+      callback(Object.assign(new Error('Destination is unavailable.'), { code: 'ENOTFOUND' }), '', 0);
+      return;
+    }
+    callback(null, first.address, first.family);
+  };
+}
+
+function connectPinned(destination: PinnedDestination, timeoutMs: number): Promise<Socket> {
   return new Promise((resolve, reject) => {
-    const socket = createConnection({ host: address, family, port });
+    const socket = createConnection({
+      host: destination.host,
+      port: destination.port,
+      family: 0,
+      autoSelectFamily: true,
+      autoSelectFamilyAttemptTimeout: 250,
+      lookup: createPinnedLookup(destination),
+    });
     const timer = setTimeout(() => socket.destroy(new Error('Upstream connect timed out.')), timeoutMs);
     timer.unref();
     const failed = (error: Error) => {

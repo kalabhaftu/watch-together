@@ -23,6 +23,7 @@ const IPV4_BLOCKED = [
 
 const IPV6_EXCLUDED = [
   { network: Uint8Array.of(0x20, 0x01, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), prefix: 23 },
+  { network: Uint8Array.of(0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), prefix: 32 },
   { network: Uint8Array.of(0x20, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), prefix: 16 },
   { network: Uint8Array.of(0x3f, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), prefix: 20 },
 ];
