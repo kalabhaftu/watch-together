@@ -5,7 +5,7 @@ import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
 import { isRoomBanMutationSuccess } from '../room-bans-proxy';
 import { matchRoomRoute } from '../room-route-shape';
-import { hasRoomJsonBody, hasRoomLeaveBody, parseRoomRequestBody } from '../room-request-body';
+import { hasRoomInviteRevocationBody, hasRoomJsonBody, hasRoomLeaveBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
 import {
@@ -179,6 +179,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const contentType = request.headers.get('content-type');
     const hasBody = route.kind === 'leave'
       ? await hasRoomLeaveBody(request)
+      : route.kind === 'invite-revoke'
+        ? await hasRoomInviteRevocationBody(request)
       : route.kind === 'member-remove'
         ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
         : contentType !== null || request.body !== null;

@@ -15,8 +15,7 @@ import { parseRoomFavoriteBody } from './room-favorites-proxy';
 import { parseRoomReactionMutationBody } from './room-reactions-proxy';
 import { parseRoomMessageEditBody } from './room-message-mutation-proxy';
 
-export async function hasRoomLeaveBody(request: Request): Promise<boolean> {
-  if (request.headers.has('content-type')) return true;
+async function hasNonEmptyBodyStream(request: Request): Promise<boolean> {
   if (!request.body) return false;
 
   // Next can wrap an empty POST in a stream. Reject the first byte without buffering a payload.
@@ -35,6 +34,15 @@ export async function hasRoomLeaveBody(request: Request): Promise<boolean> {
   } finally {
     reader.releaseLock();
   }
+}
+
+export async function hasRoomLeaveBody(request: Request): Promise<boolean> {
+  if (request.headers.has('content-type')) return true;
+  return hasNonEmptyBodyStream(request);
+}
+
+export async function hasRoomInviteRevocationBody(request: Request): Promise<boolean> {
+  return hasNonEmptyBodyStream(request);
 }
 
 export function hasRoomJsonBody(route: RoomRoute): boolean {
