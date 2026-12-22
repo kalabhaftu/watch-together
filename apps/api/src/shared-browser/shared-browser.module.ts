@@ -6,6 +6,7 @@ import { SharedBrowserGatewayController } from './shared-browser-gateway.control
 import { SharedBrowserGrantInspectionService } from './shared-browser-grant-inspection.service.js';
 import { SharedBrowserLifecycleService } from './shared-browser.lifecycle.service.js';
 import { SharedBrowserPermissionsService } from './shared-browser-permissions.service.js';
+import { SharedBrowserRecoveryService } from './shared-browser-recovery.service.js';
 import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
 
 @Module({
@@ -16,6 +17,7 @@ import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.clien
     SharedBrowserGrantInspectionService,
     SharedBrowserLifecycleService,
     SharedBrowserPermissionsService,
+    SharedBrowserRecoveryService,
     SharedBrowserSupervisorClient,
   ],
   exports: [SharedBrowserConfigService, SharedBrowserLifecycleService],

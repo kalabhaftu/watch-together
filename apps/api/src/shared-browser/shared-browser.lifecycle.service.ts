@@ -111,12 +111,7 @@ export class SharedBrowserLifecycleService {
     try {
       await this.supervisor.start(supervisorConfiguration, input);
     } catch {
-      try {
-        await this.markStartFailed(roomId, reservation.row.id);
-      } catch {
-        // Still attempt cleanup if the supervisor accepted the request before the connection failed.
-      }
-      await this.stopAfterStartRace(supervisorConfiguration, input.sessionId);
+      await this.stopFailedStart(roomId, reservation.row.id, supervisorConfiguration, input.sessionId);
       throw unavailable();
     }
 
@@ -124,12 +119,12 @@ export class SharedBrowserLifecycleService {
       const running = await this.markRunning(roomId, reservation.row.id);
       if (running) return { session: toPublicSession(running) };
     } catch {
-      await this.stopAfterStartRace(supervisorConfiguration, input.sessionId);
+      await this.stopFailedStart(roomId, reservation.row.id, supervisorConfiguration, input.sessionId);
       throw unavailable();
     }
 
     // A stop or room deletion may have won while the supervisor was starting.
-    await this.stopAfterStartRace(supervisorConfiguration, input.sessionId);
+    await this.stopFailedStart(roomId, reservation.row.id, supervisorConfiguration, input.sessionId);
     const latest = await this.sessionById(roomId, reservation.row.id);
     if (!latest) throw new NotFoundException('Shared browser session not found.');
     return { session: toPublicSession(latest) };
@@ -325,6 +320,33 @@ export class SharedBrowserLifecycleService {
     });
   }
 
+  private async markStartStopping(roomId: string, sessionId: string): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const [room] = await tx
+        .select({ id: rooms.id })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
+        .for('update')
+        .limit(1);
+      if (!room) return;
+      const now = new Date();
+      await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'stopping', updatedAt: now })
+        .where(and(
+          eq(sharedBrowserSessions.id, sessionId),
+          inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
+        ));
+      await tx
+        .update(sharedBrowserGatewayGrants)
+        .set({ revokedAt: now })
+        .where(and(
+          eq(sharedBrowserGatewayGrants.sessionId, sessionId),
+          isNull(sharedBrowserGatewayGrants.revokedAt),
+        ));
+    });
+  }
+
   private async markStartFailed(roomId: string, sessionId: string): Promise<void> {
     await this.database.db.transaction(async (tx) => {
       const [room] = await tx
@@ -338,15 +360,22 @@ export class SharedBrowserLifecycleService {
       await tx
         .update(sharedBrowserSessions)
         .set({ status: 'failed', endedAt: now, updatedAt: now })
-        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.status, 'starting')));
-      await tx
-        .update(sharedBrowserGatewayGrants)
-        .set({ revokedAt: now })
         .where(and(
-          eq(sharedBrowserGatewayGrants.sessionId, sessionId),
-          isNull(sharedBrowserGatewayGrants.revokedAt),
+          eq(sharedBrowserSessions.id, sessionId),
+          inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
         ));
     });
+  }
+
+  private async stopFailedStart(
+    roomId: string,
+    sessionId: string,
+    supervisorConfiguration: SharedBrowserSupervisorConfiguration,
+    supervisorSessionId: string,
+  ): Promise<void> {
+    await this.markStartStopping(roomId, sessionId).catch(() => undefined);
+    if (!await this.stopAfterStartRace(supervisorConfiguration, supervisorSessionId)) return;
+    await this.markStartFailed(roomId, sessionId).catch(() => undefined);
   }
 
   private async markEnded(roomId: string, sessionId: string): Promise<SessionRow | null> {
@@ -371,11 +400,13 @@ export class SharedBrowserLifecycleService {
   private async stopAfterStartRace(
     supervisorConfiguration: SharedBrowserSupervisorConfiguration,
     supervisorSessionId: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       await this.supervisor.stop(supervisorConfiguration, supervisorSessionId);
+      return true;
     } catch {
       // A failed compensating stop never changes the persisted fail-closed state.
+      return false;
     }
   }
 

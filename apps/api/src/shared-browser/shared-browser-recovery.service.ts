@@ -1,0 +1,147 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { DatabaseService } from '../database/database.service.js';
+import { rooms, sharedBrowserGatewayGrants, sharedBrowserSessions } from '../database/schema.js';
+import {
+  SharedBrowserConfigService,
+  type SharedBrowserSupervisorConfiguration,
+} from './shared-browser.config.service.js';
+import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+
+const RECOVERY_INTERVAL_MS = 15_000;
+const STALE_START_MS = 90_000;
+const PENDING_STATUSES = ['starting', 'stopping'] as const;
+
+@Injectable()
+export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(SharedBrowserRecoveryService.name);
+  private interval: ReturnType<typeof setInterval> | undefined;
+  private reconciling = false;
+  private configurationWarningLogged = false;
+
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly configuration: SharedBrowserConfigService,
+    private readonly supervisor: SharedBrowserSupervisorClient,
+  ) {}
+
+  onModuleInit(): void {
+    this.interval = setInterval(() => {
+      void this.reconcile();
+    }, RECOVERY_INTERVAL_MS);
+    this.interval.unref();
+    void this.reconcile();
+  }
+
+  onModuleDestroy(): void {
+    if (this.interval) clearInterval(this.interval);
+  }
+
+  private async reconcile(): Promise<void> {
+    if (this.reconciling || !this.configuration.isEnabled()) return;
+    this.reconciling = true;
+    let cleanupPending = false;
+
+    try {
+      let supervisorConfiguration: SharedBrowserSupervisorConfiguration;
+      try {
+        supervisorConfiguration = this.configuration.supervisor();
+        this.configurationWarningLogged = false;
+      } catch {
+        if (!this.configurationWarningLogged) {
+          this.logger.warn('Shared-browser recovery is waiting for valid supervisor configuration.');
+          this.configurationWarningLogged = true;
+        }
+        return;
+      }
+
+      const sessions = await this.database.db
+        .select({
+          id: sharedBrowserSessions.id,
+          roomId: sharedBrowserSessions.roomId,
+        })
+        .from(sharedBrowserSessions)
+        .where(inArray(sharedBrowserSessions.status, [...PENDING_STATUSES]))
+        .orderBy(asc(sharedBrowserSessions.updatedAt));
+
+      for (const snapshot of sessions) {
+        const stopping = await this.reserveStop(snapshot.id, snapshot.roomId);
+        if (!stopping) continue;
+        try {
+          await this.supervisor.stop(
+            supervisorConfiguration,
+            stopping.supervisorSessionId ?? stopping.id,
+          );
+          await this.markEnded(stopping.roomId, stopping.id);
+        } catch {
+          cleanupPending = true;
+        }
+      }
+    } catch {
+      cleanupPending = true;
+    } finally {
+      this.reconciling = false;
+      if (cleanupPending) this.logger.warn('Shared-browser session recovery remains pending and will retry.');
+    }
+  }
+
+  private async reserveStop(sessionId: string, roomId: string) {
+    return this.database.db.transaction(async (tx) => {
+      const [room] = await tx
+        .select({ id: rooms.id })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
+        .for('update')
+        .limit(1);
+      if (!room) return null;
+
+      const [session] = await tx
+        .select()
+        .from(sharedBrowserSessions)
+        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.roomId, roomId)))
+        .for('update')
+        .limit(1);
+      if (!session) return null;
+      if (
+        session.status === 'starting' &&
+        Date.now() - session.updatedAt.getTime() < STALE_START_MS
+      ) return null;
+      if (session.status !== 'starting' && session.status !== 'stopping') return null;
+
+      const now = new Date();
+      const [stopping] = await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'stopping', updatedAt: now })
+        .where(eq(sharedBrowserSessions.id, sessionId))
+        .returning();
+      await tx
+        .update(sharedBrowserGatewayGrants)
+        .set({ revokedAt: now })
+        .where(and(
+          eq(sharedBrowserGatewayGrants.sessionId, sessionId),
+          isNull(sharedBrowserGatewayGrants.revokedAt),
+        ));
+      return stopping ?? null;
+    });
+  }
+
+  private async markEnded(roomId: string, sessionId: string): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const [room] = await tx
+        .select({ id: rooms.id })
+        .from(rooms)
+        .where(eq(rooms.id, roomId))
+        .for('update')
+        .limit(1);
+      if (!room) return;
+      const now = new Date();
+      await tx
+        .update(sharedBrowserSessions)
+        .set({ status: 'ended', endedAt: now, updatedAt: now })
+        .where(and(
+          eq(sharedBrowserSessions.id, sessionId),
+          eq(sharedBrowserSessions.status, 'stopping'),
+        ));
+    });
+  }
+}
