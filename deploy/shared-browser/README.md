@@ -35,7 +35,7 @@ The gateway's Nginx-facing listener is the only shared-browser application port 
 
 The browser connects through the normal HTTPS origin on port 443. The gateway container also joins each active session bridge with alias `gateway.shared-browser.internal`, so Neko can reach its fixed gateway route. The Nginx host publication must not be attached to a session network or published on `0.0.0.0`.
 
-The egress proxy joins each internal session bridge under `egress.shared-browser.internal` and a separate outbound bridge. It must not be connected to the API/control network and must not publish port 3128. Neko's managed Chromium policy points to `http://egress.shared-browser.internal:3128` and the per-session bridge is configured with `Internal=true`; Neko must have no alternate route to the Internet.
+The egress proxy joins each internal session bridge under `egress.shared-browser.internal` and a separate outbound bridge. It must not be connected to the API/control network and must not publish port 3128. Neko's managed Chromium policy points to `http://egress.shared-browser.internal:3128` and removes Chromium's implicit loopback, link-local, and unspecified-address proxy bypasses. The per-session bridge is configured with `Internal=true`; Neko must have no alternate route to the Internet.
 
 Coturn joins each session bridge under `turn.shared-browser.internal` and a separate stable public-side bridge with a pinned container IP. Its public TURN port and bounded relay range are published from that public-side address. The public and private TURN URLs and the `external-ip`/`relay-ip` mapping must be validated together on the actual host before use.
 

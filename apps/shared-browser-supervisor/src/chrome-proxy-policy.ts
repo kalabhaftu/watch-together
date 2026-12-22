@@ -93,6 +93,7 @@ export function buildChromeProxyPolicy(proxyUrl: string): Buffer {
     ProxySettings: {
       ProxyMode: 'fixed_servers',
       ProxyServer: validatedProxyUrl,
+      ProxyBypassList: '<-loopback>',
     },
   };
   return Buffer.from(JSON.stringify(policy), 'utf8');
