@@ -2,6 +2,7 @@ import {
   readAccountSettings,
   type AccountSettings,
   type DataSaverMode,
+  type YouTubeControlsMode,
 } from '../../../../packages/contracts/account-settings';
 
 export { readPublicUser, type PublicUser } from '../../../../packages/contracts/account-viewer';
@@ -74,7 +75,7 @@ export async function authRequest(
 }
 
 export { readAccountSettings };
-export type { AccountSettings, DataSaverMode };
+export type { AccountSettings, DataSaverMode, YouTubeControlsMode };
 
 export function readVerificationUrl(value: unknown): string | null {
   if (typeof value !== 'object' || value === null || !('verificationUrl' in value)) return null;

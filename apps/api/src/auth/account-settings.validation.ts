@@ -3,6 +3,7 @@ import { isAccountCustomStatus } from '../../../../packages/contracts/account-se
 import { asObject, requiredString } from './request-validation.js';
 import {
   isDataSaverMode,
+  isYouTubeControlsMode,
   type UpdateProfileInput,
   type UpdateSettingsInput,
 } from './account-settings.contracts.js';
@@ -24,12 +25,13 @@ export function profileInput(value: unknown): UpdateProfileInput {
 
 export function settingsInput(value: unknown): UpdateSettingsInput {
   const body = asObject(value);
-  const allowed = new Set(['showPresenceToFriends', 'customStatus', 'dataSaverMode']);
+  const allowed = new Set(['showPresenceToFriends', 'customStatus', 'dataSaverMode', 'youtubeControlsMode']);
   if (
     Object.keys(body).length === 0 ||
     Object.keys(body).some((key) => !allowed.has(key)) ||
     (Object.hasOwn(body, 'showPresenceToFriends') && typeof body.showPresenceToFriends !== 'boolean') ||
-    (Object.hasOwn(body, 'dataSaverMode') && !isDataSaverMode(body.dataSaverMode))
+    (Object.hasOwn(body, 'dataSaverMode') && !isDataSaverMode(body.dataSaverMode)) ||
+    (Object.hasOwn(body, 'youtubeControlsMode') && !isYouTubeControlsMode(body.youtubeControlsMode))
   ) {
     throw new BadRequestException('Provide a valid account setting.');
   }
@@ -54,5 +56,6 @@ export function settingsInput(value: unknown): UpdateSettingsInput {
     ...(Object.hasOwn(body, 'showPresenceToFriends') ? { showPresenceToFriends: body.showPresenceToFriends as boolean } : {}),
     ...(Object.hasOwn(body, 'customStatus') ? { customStatus } : {}),
     ...(Object.hasOwn(body, 'dataSaverMode') ? { dataSaverMode: body.dataSaverMode as UpdateSettingsInput['dataSaverMode'] } : {}),
+    ...(Object.hasOwn(body, 'youtubeControlsMode') ? { youtubeControlsMode: body.youtubeControlsMode as UpdateSettingsInput['youtubeControlsMode'] } : {}),
   };
 }

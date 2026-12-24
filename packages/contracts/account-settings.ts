@@ -1,10 +1,14 @@
 export const dataSaverModes = ['auto', 'high', 'balanced', 'data-saver', 'extreme'] as const;
 export type DataSaverMode = (typeof dataSaverModes)[number];
 
+export const youtubeControlsModes = ['watch', 'native'] as const;
+export type YouTubeControlsMode = (typeof youtubeControlsModes)[number];
+
 export type AccountSettings = {
   showPresenceToFriends: boolean;
   customStatus: string | null;
   dataSaverMode: DataSaverMode;
+  youtubeControlsMode: YouTubeControlsMode;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -17,6 +21,10 @@ function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
 
 export function isDataSaverMode(value: unknown): value is DataSaverMode {
   return typeof value === 'string' && dataSaverModes.includes(value as DataSaverMode);
+}
+
+export function isYouTubeControlsMode(value: unknown): value is YouTubeControlsMode {
+  return typeof value === 'string' && youtubeControlsModes.includes(value as YouTubeControlsMode);
 }
 
 export function isAccountCustomStatus(value: unknown): value is string | null {
@@ -35,15 +43,17 @@ export function readAccountSettings(value: unknown): AccountSettings | null {
 
   const settings = value.settings;
   if (
-    !hasExactKeys(settings, ['showPresenceToFriends', 'customStatus', 'dataSaverMode']) ||
+    !hasExactKeys(settings, ['showPresenceToFriends', 'customStatus', 'dataSaverMode', 'youtubeControlsMode']) ||
     typeof settings.showPresenceToFriends !== 'boolean' ||
     !isAccountCustomStatus(settings.customStatus) ||
-    !isDataSaverMode(settings.dataSaverMode)
+    !isDataSaverMode(settings.dataSaverMode) ||
+    !isYouTubeControlsMode(settings.youtubeControlsMode)
   ) return null;
 
   return {
     showPresenceToFriends: settings.showPresenceToFriends,
     customStatus: settings.customStatus,
     dataSaverMode: settings.dataSaverMode,
+    youtubeControlsMode: settings.youtubeControlsMode,
   };
 }

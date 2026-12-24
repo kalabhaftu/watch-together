@@ -191,6 +191,10 @@ function validDataSaverMode(value: unknown): value is DataSaverMode {
   return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
 }
 
+function validYouTubeControlsMode(value: unknown): value is 'watch' | 'native' {
+  return value === 'watch' || value === 'native';
+}
+
 function validateSettingsBody(body: string): void {
   let submitted: unknown;
   try {
@@ -206,14 +210,21 @@ function validateSettingsBody(body: string): void {
   const hasPresence = Object.hasOwn(submitted, 'showPresenceToFriends');
   const hasStatus = Object.hasOwn(submitted, 'customStatus');
   const hasDataSaverMode = Object.hasOwn(submitted, 'dataSaverMode');
+  const hasYouTubeControlsMode = Object.hasOwn(submitted, 'youtubeControlsMode');
   const settings = submitted as Record<string, unknown>;
   if (
-    fields.length === 0 || fields.length > 3 ||
-    fields.some((field) => field !== 'showPresenceToFriends' && field !== 'customStatus' && field !== 'dataSaverMode') ||
-    (!hasPresence && !hasStatus && !hasDataSaverMode) ||
+    fields.length === 0 || fields.length > 4 ||
+    fields.some((field) =>
+      field !== 'showPresenceToFriends' &&
+      field !== 'customStatus' &&
+      field !== 'dataSaverMode' &&
+      field !== 'youtubeControlsMode',
+    ) ||
+    (!hasPresence && !hasStatus && !hasDataSaverMode && !hasYouTubeControlsMode) ||
     (hasPresence && typeof settings.showPresenceToFriends !== 'boolean') ||
     (hasStatus && !validCustomStatus(settings.customStatus)) ||
-    (hasDataSaverMode && !validDataSaverMode(settings.dataSaverMode))
+    (hasDataSaverMode && !validDataSaverMode(settings.dataSaverMode)) ||
+    (hasYouTubeControlsMode && !validYouTubeControlsMode(settings.youtubeControlsMode))
   ) {
     throw new AuthProxyRequestError('Check your account settings and try again.', 400);
   }

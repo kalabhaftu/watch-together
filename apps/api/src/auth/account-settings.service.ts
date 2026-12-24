@@ -62,6 +62,7 @@ export class AccountSettingsService {
         showPresenceToFriends: profiles.showPresenceToFriends,
         customStatus: profiles.customStatus,
         dataSaverMode: profiles.dataSaverMode,
+        youtubeControlsMode: profiles.youtubeControlsMode,
       })
       .from(profiles)
       .where(eq(profiles.userId, currentUser.id))
@@ -70,6 +71,7 @@ export class AccountSettingsService {
       showPresenceToFriends: profile?.showPresenceToFriends ?? true,
       customStatus: profile?.customStatus ?? null,
       dataSaverMode: profile?.dataSaverMode ?? 'auto',
+      youtubeControlsMode: profile?.youtubeControlsMode ?? 'watch',
     };
   }
 
@@ -96,6 +98,7 @@ export class AccountSettingsService {
           showPresenceToFriends: profiles.showPresenceToFriends,
           customStatus: profiles.customStatus,
           dataSaverMode: profiles.dataSaverMode,
+          youtubeControlsMode: profiles.youtubeControlsMode,
         });
       return updatedProfile;
     });
@@ -103,6 +106,7 @@ export class AccountSettingsService {
       showPresenceToFriends: profile?.showPresenceToFriends ?? true,
       customStatus: profile?.customStatus ?? null,
       dataSaverMode: profile?.dataSaverMode ?? 'auto',
+      youtubeControlsMode: profile?.youtubeControlsMode ?? 'watch',
     };
   }
 }

@@ -20,6 +20,11 @@ export const dataSaverModeEnum = pgEnum('data_saver_mode', [
   'extreme',
 ]);
 
+export const youtubeControlsModeEnum = pgEnum('youtube_controls_mode', [
+  'watch',
+  'native',
+]);
+
 export const users = pgTable(
   'users',
   {
@@ -52,6 +57,7 @@ export const profiles = pgTable(
     showPresenceToFriends: boolean('show_presence_to_friends').notNull().default(true),
     customStatus: varchar('custom_status', { length: 80 }),
     dataSaverMode: dataSaverModeEnum('data_saver_mode').notNull().default('auto'),
+    youtubeControlsMode: youtubeControlsModeEnum('youtube_controls_mode').notNull().default('watch'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },

@@ -1,0 +1,2 @@
+CREATE TYPE "public"."youtube_controls_mode" AS ENUM('watch', 'native');--> statement-breakpoint
+ALTER TABLE "profiles" ADD COLUMN "youtube_controls_mode" "youtube_controls_mode" DEFAULT 'watch' NOT NULL;

@@ -7,6 +7,7 @@ import { requestPublicOrigin } from '../../app/api/proxy-http';
 import { readPublicUser } from '../../../../../packages/contracts/account-viewer';
 
 type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
+type YouTubeControlsMode = 'watch' | 'native';
 
 export function authProxyJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -163,10 +164,15 @@ function validDataSaverMode(value: unknown): value is DataSaverMode {
   return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
 }
 
+function validYouTubeControlsMode(value: unknown): value is YouTubeControlsMode {
+  return value === 'watch' || value === 'native';
+}
+
 function accountSettings(value: unknown): {
   showPresenceToFriends: boolean;
   customStatus: string | null;
   dataSaverMode: DataSaverMode;
+  youtubeControlsMode: YouTubeControlsMode;
 } | null {
   if (
     typeof value !== 'object' || value === null || Array.isArray(value) ||
@@ -175,18 +181,21 @@ function accountSettings(value: unknown): {
   const settings = value.settings;
   if (
     typeof settings !== 'object' || settings === null || Array.isArray(settings) ||
-    Object.keys(settings).length !== 3 ||
-    !('showPresenceToFriends' in settings) || !('customStatus' in settings) || !('dataSaverMode' in settings)
+    Object.keys(settings).length !== 4 ||
+    !('showPresenceToFriends' in settings) || !('customStatus' in settings) ||
+    !('dataSaverMode' in settings) || !('youtubeControlsMode' in settings)
   ) return null;
   if (
     typeof settings.showPresenceToFriends !== 'boolean' ||
     !validCustomStatus(settings.customStatus) ||
-    !validDataSaverMode(settings.dataSaverMode)
+    !validDataSaverMode(settings.dataSaverMode) ||
+    !validYouTubeControlsMode(settings.youtubeControlsMode)
   ) return null;
   return {
     showPresenceToFriends: settings.showPresenceToFriends,
     customStatus: settings.customStatus,
     dataSaverMode: settings.dataSaverMode,
+    youtubeControlsMode: settings.youtubeControlsMode,
   };
 }
 
