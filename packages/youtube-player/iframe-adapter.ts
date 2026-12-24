@@ -20,6 +20,7 @@ export async function mountYouTubeIframePlayer(
   host: HTMLElement,
   videoId: string,
   loop: boolean,
+  nativeControls: boolean,
   signal: AbortSignal,
   callbacks: YouTubePlayerCallbacks,
 ): Promise<YouTubePlayerHandle> {
@@ -29,18 +30,19 @@ export async function mountYouTubeIframePlayer(
   const iframe = document.createElement('iframe');
   iframe.title = 'YouTube video player';
   iframe.allow = 'autoplay; encrypted-media; picture-in-picture; web-share';
-  iframe.allowFullscreen = true;
+  iframe.allowFullscreen = false;
   iframe.referrerPolicy = 'strict-origin-when-cross-origin';
   iframe.className = 'youtube-player-iframe';
   const embedUrl = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
   embedUrl.searchParams.set('autoplay', '0');
-  // Keep YouTube's native captions and quality controls; Watch's fullscreen
-  // control expands the room workspace so the chat stays beside the video.
-  embedUrl.searchParams.set('controls', '1');
+  // Watch's synchronized transport is always available. The account's controls
+  // preference decides whether YouTube's own control bar is also shown for
+  // native quality and caption selection; fullscreen stays on Watch's stage.
+  embedUrl.searchParams.set('controls', nativeControls ? '1' : '0');
   embedUrl.searchParams.set('enablejsapi', '1');
   embedUrl.searchParams.set('loop', loop ? '1' : '0');
   embedUrl.searchParams.set('origin', window.location.origin);
-  embedUrl.searchParams.set('fs', '1');
+  embedUrl.searchParams.set('fs', '0');
   embedUrl.searchParams.set('playlist', videoId);
   embedUrl.searchParams.set('playsinline', '1');
   iframe.src = embedUrl.toString();

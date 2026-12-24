@@ -14,8 +14,39 @@ import {
 } from 'livekit-client';
 import type { RoomScreenShareQualityProfile } from './communication/room-screen-share-quality-policy';
 import { requestPlaybackStreamSession, stopPlaybackStream, type PlaybackStreamRole } from './playback-stream-client';
+import { readHostStreamingIntent, rememberHostStreamingIntent } from './playback-stream-intent';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export type RoomPlaybackStreamPhase = 'off' | 'connecting' | 'publishing' | 'streaming' | 'connected' | 'error';
+
+// Leaving a room (SPA navigation) keeps the server stream session long enough
+// for a remount to resume it. A real page refresh never runs this timer.
+const PUBLISHER_STOP_GRACE_MS = 8_000;
+const pendingPublisherStops = new Map<string, number>();
+
+function streamIntentKey(roomId: string, sourceFingerprint: string): string {
+  return `${roomId}:${sourceFingerprint}`;
+}
+
+function cancelPendingPublisherStop(roomId: string, sourceFingerprint: string): void {
+  if (typeof window === 'undefined') return;
+  const key = streamIntentKey(roomId, sourceFingerprint);
+  const timer = pendingPublisherStops.get(key);
+  if (timer === undefined) return;
+  window.clearTimeout(timer);
+  pendingPublisherStops.delete(key);
+}
+
+function schedulePublisherStop(roomId: string, sourceFingerprint: string, streamSessionId: string): void {
+  if (typeof window === 'undefined') return;
+  cancelPendingPublisherStop(roomId, sourceFingerprint);
+  const key = streamIntentKey(roomId, sourceFingerprint);
+  const timer = window.setTimeout(() => {
+    pendingPublisherStops.delete(key);
+    void stopPlaybackStream(roomId, sourceFingerprint, streamSessionId).catch(() => {});
+  }, PUBLISHER_STOP_GRACE_MS);
+  pendingPublisherStops.set(key, timer);
+}
 
 type ActivePlaybackStream = {
   room: Room;
@@ -110,6 +141,8 @@ export function useRoomPlaybackStream({
   const activeRef = useRef<ActivePlaybackStream | null>(null);
   const operationRef = useRef(0);
   const connectingRef = useRef(false);
+  const autoConnectedSessionRef = useRef<string | null>(null);
+  const autoStartedPublisherKeyRef = useRef<string | null>(null);
   const mountedRef = useRef(false);
   const latestRef = useRef({ roomId, sourceFingerprint, streamSessionId, isOwner, localSourceLoaded });
   latestRef.current = { roomId, sourceFingerprint, streamSessionId, isOwner, localSourceLoaded };
@@ -121,6 +154,7 @@ export function useRoomPlaybackStream({
   const [remoteQuality, setRemoteQualityState] = useState<'auto' | 180 | 360 | 540 | 720 | 1080>('auto');
   const [error, setError] = useState('');
   const [usingHostPlayback, setUsingHostPlaybackState] = useState(false);
+  useAutoDismiss(error, () => setError(''), 10_000);
   const canCapture = typeof HTMLVideoElement !== 'undefined' &&
     ('captureStream' in HTMLVideoElement.prototype || 'mozCaptureStream' in HTMLVideoElement.prototype);
   const canPublish = Boolean(isOwner && sourceFingerprint && localSourceLoaded);
@@ -160,6 +194,7 @@ export function useRoomPlaybackStream({
     try { await active.room.disconnect(); } catch { cleanupFailed = true; }
 
     if (requestStop && active.role === 'publisher') {
+      rememberHostStreamingIntent(active.roomId, active.sourceFingerprint, false);
       try {
       await stopPlaybackStream(active.roomId, active.sourceFingerprint, active.streamSessionId);
       } catch {
@@ -167,7 +202,7 @@ export function useRoomPlaybackStream({
       }
     }
 
-    if (mountedRef.current) {
+    if (mountedRef.current && activeRef.current === null) {
       setRemoteVideoTrack(null);
       setRemoteAudioTrack(null);
       setRemoteMaxHeight(null);
@@ -255,6 +290,7 @@ export function useRoomPlaybackStream({
     let active: ActivePlaybackStream | null = null;
     let sessionIssued = false;
     let issuedStreamSessionId: string | null = null;
+    if (role === 'publisher') cancelPendingPublisherStop(roomIdForOperation, fingerprintForOperation);
     try {
       const session = await requestPlaybackStreamSession(roomIdForOperation, role, fingerprintForOperation, sessionIdAtStart);
       sessionIssued = true;
@@ -301,6 +337,7 @@ export function useRoomPlaybackStream({
           const publication = readRemoteVideoPublication(playbackStream.room);
           setRemoteMaxHeight(maxHeightFromTrackName(publication?.trackName) ?? 360);
           setRemoteQualityState('auto');
+          if (!latestRef.current.isOwner && !latestRef.current.localSourceLoaded) setHostPlaybackSelection(true);
         }
         if (track.kind === Track.Kind.Audio && track.source === Track.Source.ScreenShareAudio) setRemoteAudioTrack(track as RemoteAudioTrack);
       };
@@ -374,6 +411,7 @@ export function useRoomPlaybackStream({
           if (track.readyState !== 'live') throw new Error('The captured media ended while starting the host stream.');
         }
         setPhase('streaming');
+        rememberHostStreamingIntent(roomIdForOperation, fingerprintForOperation, true);
       } else {
         const currentTrack = readRemoteVideoTrack(liveKitRoom);
         if (currentTrack) {
@@ -381,6 +419,7 @@ export function useRoomPlaybackStream({
           const publication = readRemoteVideoPublication(liveKitRoom);
           setRemoteMaxHeight(maxHeightFromTrackName(publication?.trackName) ?? 360);
           setRemoteQualityState('auto');
+          if (!latestRef.current.isOwner && !latestRef.current.localSourceLoaded) setHostPlaybackSelection(true);
         }
         const currentAudioTrack = readRemoteAudioTrack(liveKitRoom);
         if (currentAudioTrack) setRemoteAudioTrack(currentAudioTrack);
@@ -405,15 +444,23 @@ export function useRoomPlaybackStream({
     }
   }, [canCapture, canPublish, disposeActive, isCurrentActiveGeneration, isCurrentOperation, isCurrentPendingPublisherGeneration, phase, roomId, setHostPlaybackSelection, sourceFingerprint, streamProfile, streamSessionId, videoRef]);
 
-  const startHostStream = useCallback(() => connect('publisher'), [connect]);
+  const startHostStream = useCallback(() => {
+    if (sourceFingerprint) autoStartedPublisherKeyRef.current = streamIntentKey(roomId, sourceFingerprint);
+    return connect('publisher');
+  }, [connect, roomId, sourceFingerprint]);
   const connectAsSubscriber = useCallback(() => connect('subscriber'), [connect]);
 
   const stop = useCallback(async () => {
     operationRef.current += 1;
     connectingRef.current = false;
     const active = activeRef.current;
-    if (active) await disposeActive(active, active.role === 'publisher' && isCurrentActiveGeneration(active));
-    else if (mountedRef.current) {
+    if (active) {
+      if (active.role === 'publisher') {
+        rememberHostStreamingIntent(active.roomId, active.sourceFingerprint, false);
+        cancelPendingPublisherStop(active.roomId, active.sourceFingerprint);
+      }
+      await disposeActive(active, active.role === 'publisher' && isCurrentActiveGeneration(active));
+    } else if (mountedRef.current) {
       setRemoteVideoTrack(null);
       setRemoteAudioTrack(null);
       setRemoteMaxHeight(null);
@@ -430,7 +477,12 @@ export function useRoomPlaybackStream({
       mountedRef.current = false;
       operationRef.current += 1;
       const active = activeRef.current;
-      if (active) void disposeActive(active, active.role === 'publisher' && isCurrentActiveGeneration(active));
+      if (!active) return;
+      const resumeAfterRemount = active.role === 'publisher' && isCurrentActiveGeneration(active);
+      if (resumeAfterRemount) {
+        schedulePublisherStop(active.roomId, active.sourceFingerprint, active.streamSessionId);
+      }
+      void disposeActive(active, false);
     };
   }, [disposeActive, isCurrentActiveGeneration]);
 
@@ -441,10 +493,38 @@ export function useRoomPlaybackStream({
     const sourceChanged = active.roomId !== roomId || active.sourceFingerprint !== sourceFingerprint || active.streamSessionId !== streamSessionId;
     const roleChanged = active.role === 'publisher' ? !isOwner || !localSourceLoaded : isOwner;
     if (sourceChanged || roleChanged || !sourceFingerprint) {
+      const stopLocalPublisher = active.role === 'publisher' && isOwner && !localSourceLoaded &&
+        roomId === active.roomId && sourceFingerprint === active.sourceFingerprint;
+      if (active.role === 'publisher' && (sourceChanged || roleChanged)) {
+        rememberHostStreamingIntent(active.roomId, active.sourceFingerprint, false);
+      }
       operationRef.current += 1;
-      void disposeActive(active, false);
+      void disposeActive(active, stopLocalPublisher);
     }
   }, [disposeActive, isOwner, localSourceLoaded, roomId, sourceFingerprint, streamSessionId]);
+
+  useEffect(() => {
+    if (isOwner || !streamSessionId || !sourceFingerprint) {
+      if (!streamSessionId) autoConnectedSessionRef.current = null;
+      return;
+    }
+    if (autoConnectedSessionRef.current === streamSessionId) return;
+    if (activeRef.current || connectingRef.current) return;
+    if (phase === 'connecting' || phase === 'publishing') return;
+    autoConnectedSessionRef.current = streamSessionId;
+    void connect('subscriber');
+  }, [connect, isOwner, phase, sourceFingerprint, streamSessionId]);
+
+  useEffect(() => {
+    if (!isOwner || !sourceFingerprint || !localSourceLoaded || !canPublish || !canCapture) return;
+    const key = streamIntentKey(roomId, sourceFingerprint);
+    if (autoStartedPublisherKeyRef.current === key) return;
+    if (!readHostStreamingIntent(roomId, sourceFingerprint)) return;
+    if (activeRef.current || connectingRef.current) return;
+    if (phase === 'connecting' || phase === 'publishing' || phase === 'streaming') return;
+    autoStartedPublisherKeyRef.current = key;
+    void connect('publisher');
+  }, [canCapture, canPublish, connect, isOwner, localSourceLoaded, phase, roomId, sourceFingerprint]);
 
   return {
     phase,

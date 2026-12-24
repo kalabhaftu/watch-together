@@ -23,6 +23,7 @@ type PlaybackQueuePanelProps = {
   busy: boolean;
   queue: RoomQueue;
   view: 'link' | 'queue';
+  queueMode?: boolean;
   currentQueueItemId: string | null;
   sourceUrlInput: string;
   titleInput: string;
@@ -41,6 +42,7 @@ export function PlaybackQueuePanel({
   busy,
   queue,
   view,
+  queueMode = false,
   currentQueueItemId,
   sourceUrlInput,
   titleInput,
@@ -59,7 +61,8 @@ export function PlaybackQueuePanel({
           className="media-queue-add"
           onSubmit={(event) => {
             event.preventDefault();
-            onPlayLink();
+            if (queueMode) onAddQueueItem();
+            else onPlayLink();
           }}
         >
           <label htmlFor={`source-${roomId}`}>Video link</label>
@@ -74,8 +77,9 @@ export function PlaybackQueuePanel({
               maxLength={2048}
               required
             />
-            <button className="button-primary" type="submit" value="play" disabled={busy}>
-              <HugeiconsIcon icon={PlayIcon} size={18} aria-hidden /> Play now
+            <button className="button-primary" type="submit" disabled={busy}>
+              <HugeiconsIcon icon={queueMode ? PlusSignIcon : PlayIcon} size={18} aria-hidden />
+              {queueMode ? 'Add to queue' : 'Play now'}
             </button>
           </div>
           <details>
@@ -91,9 +95,11 @@ export function PlaybackQueuePanel({
               maxLength={120}
             />
           </details>
+          {!queueMode ? (
             <button className="button-secondary queue-add-later" type="button" onClick={onAddQueueItem} disabled={busy}>
-            <HugeiconsIcon icon={PlusSignIcon} size={16} aria-hidden /> Add to queue
-          </button>
+              <HugeiconsIcon icon={PlusSignIcon} size={16} aria-hidden /> Add to queue
+            </button>
+          ) : null}
         </form>
       ) : null}
 

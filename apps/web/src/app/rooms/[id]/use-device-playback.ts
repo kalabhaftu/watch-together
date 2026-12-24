@@ -3,13 +3,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playbackSourceKey, type PlaybackSnapshot } from '../../playback-contracts';
 import { expectedPlaybackPositionSeconds } from './playback-sync-clock';
+import { useAutoDismiss } from './use-auto-dismiss';
+
+const REMEMBERED_SOURCE_PREFIX = 'watch:room-media:';
+
+function readRememberedSource(roomId: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = window.sessionStorage.getItem(`${REMEMBERED_SOURCE_PREFIX}${roomId}`);
+    return value && value.length <= 2_100 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberSource(roomId: string, sourceKey: string): void {
+  try {
+    window.sessionStorage.setItem(`${REMEMBERED_SOURCE_PREFIX}${roomId}`, sourceKey);
+  } catch {
+    // Storage may be unavailable in private or restricted browsing contexts.
+  }
+}
+
+function forgetSource(roomId: string): void {
+  try {
+    window.sessionStorage.removeItem(`${REMEMBERED_SOURCE_PREFIX}${roomId}`);
+  } catch {
+    // Storage may be unavailable in private or restricted browsing contexts.
+  }
+}
 
 export function useDevicePlayback({
+  roomId,
   playback,
   mediaUrl,
   getPlaybackSnapshot,
   getServerOffsetMs,
 }: {
+  roomId: string;
   playback: PlaybackSnapshot | null;
   mediaUrl: string | null;
   getPlaybackSnapshot(): PlaybackSnapshot | null;
@@ -27,11 +58,14 @@ export function useDevicePlayback({
   const [localSourceUrl, setLocalSourceUrl] = useState<string | null>(null);
   const [localSourceKey, setLocalSourceKey] = useState<string | null>(null);
   const [localMessage, setLocalMessage] = useState('');
+  useAutoDismiss(localMessage, () => setLocalMessage(''));
 
   useEffect(() => {
-    const changed = sourceKey !== sharedSourceRef.current;
+    const previousSourceKey = sharedSourceRef.current;
+    const changed = sourceKey !== previousSourceKey;
     sharedSourceRef.current = sourceKey;
     if (!sourceKey) {
+      if (previousSourceKey !== null) forgetSource(roomId);
       localMediaPermissionRef.current = null;
       setLocalSourceLoaded(false);
       setLocalSourceUrl(null);
@@ -40,14 +74,18 @@ export function useDevicePlayback({
       return;
     }
     if (changed && localMediaPermissionRef.current !== sourceKey) localMediaPermissionRef.current = null;
+    const remembered = isLocalFileSource ? null : readRememberedSource(roomId);
     const accepted = isLocalFileSource
       ? Boolean(mediaUrl)
-      : localMediaPermissionRef.current === sourceKey;
+      : localMediaPermissionRef.current === sourceKey || remembered === sourceKey;
+    if (accepted && !isLocalFileSource && localMediaPermissionRef.current !== sourceKey) {
+      localMediaPermissionRef.current = sourceKey;
+    }
     setLocalSourceLoaded(accepted);
     setLocalSourceUrl(accepted ? mediaUrl : null);
     setLocalSourceKey(accepted ? sourceKey : null);
     if (changed) setLocalMessage('');
-  }, [isLocalFileSource, mediaUrl, sourceKey]);
+  }, [isLocalFileSource, mediaUrl, roomId, sourceKey]);
 
   const synchronizeLocalPlayer = useCallback(() => {
     const video = videoRef.current;
@@ -114,6 +152,7 @@ export function useDevicePlayback({
   function loadSourceOnThisDevice(url: string) {
     const key = playbackSourceKey({ kind: 'url', url });
     localMediaPermissionRef.current = key;
+    rememberSource(roomId, key);
     setLocalSourceLoaded(true);
     setLocalSourceUrl(url);
     setLocalSourceKey(key);
@@ -126,6 +165,7 @@ export function useDevicePlayback({
 
   function unloadOnThisDevice() {
     localMediaPermissionRef.current = null;
+    forgetSource(roomId);
     setLocalSourceLoaded(false);
     setLocalSourceUrl(null);
     setLocalSourceKey(null);

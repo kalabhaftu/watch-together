@@ -18,6 +18,9 @@ export function MediaShelf({
   count,
   active,
   onChange,
+  onAddMedia,
+  onAddToQueue,
+  queueMode,
   queue,
   library,
   file,
@@ -27,6 +30,9 @@ export function MediaShelf({
   count: number;
   active: SourceTab | null;
   onChange(tab: SourceTab | null): void;
+  onAddMedia(): void;
+  onAddToQueue(): void;
+  queueMode: boolean;
   queue: ReactNode;
   library: ReactNode;
   file: ReactNode;
@@ -57,7 +63,7 @@ export function MediaShelf({
   return (
     <div className="media-shelf">
       <div className="source-tabs" role="group" aria-label="Media">
-        <button type="button" aria-haspopup="dialog" onClick={() => onChange(owner ? 'link' : 'file')}>
+        <button type="button" aria-haspopup="dialog" onClick={() => (owner ? onAddMedia() : onChange('file'))}>
           <HugeiconsIcon icon={owner ? PlusSignIcon : ComputerVideoIcon} size={18} aria-hidden />
           {owner ? 'Add media' : 'Local file'}
         </button>
@@ -68,7 +74,9 @@ export function MediaShelf({
       </div>
       <dialog className="media-dialog" ref={dialogRef} aria-labelledby={headingId} onClose={() => onChange(null)}>
         <header>
-          <h2 id={headingId}>{sourceOpen ? (owner ? 'Add media' : 'Local file') : 'Queue'}</h2>
+          <h2 id={headingId}>
+            {sourceOpen ? (owner ? (queueMode ? 'Add to queue' : 'Add media') : 'Local file') : 'Queue'}
+          </h2>
           <button type="button" ref={closeRef} aria-label="Close media" onClick={() => onChange(null)}>
             <HugeiconsIcon icon={Cancel01Icon} size={22} aria-hidden />
           </button>
@@ -92,7 +100,7 @@ export function MediaShelf({
           </p>
         )}
         {owner && active === 'queue' && (
-          <button className="button-secondary media-dialog-add" type="button" onClick={() => onChange('link')}>
+          <button className="button-secondary media-dialog-add" type="button" onClick={onAddToQueue}>
             <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden /> Add media
           </button>
         )}

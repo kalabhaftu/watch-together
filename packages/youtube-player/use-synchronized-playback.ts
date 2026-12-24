@@ -18,6 +18,7 @@ type UseYouTubePlaybackOptions = {
   getExpectedPositionSeconds(): number | null;
   checkEligibility(): Promise<unknown>;
   isOwner: boolean;
+  nativeControls: boolean;
   onOwnerCommand(command: YouTubePlaybackCommand): void;
   onOwnerEnded(): void;
 };
@@ -68,6 +69,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     getExpectedPositionSeconds,
     checkEligibility,
     isOwner,
+    nativeControls,
     onOwnerCommand,
     onOwnerEnded,
     }: UseYouTubePlaybackOptions) {
@@ -79,6 +81,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const visibleRef = useRef(false);
     const autoplayBlockedRef = useRef(false);
     const lastLoopRef = useRef(false);
+    const waitingForPlaybackSinceRef = useRef<number | null>(null);
     const lastEndedRevisionRef = useRef<number | null>(null);
     const programmaticRatesRef = useRef(new Set<number>());
     const programmaticSeekTargetRef = useRef<number | null>(null);
@@ -87,8 +90,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const pendingNativeSeekRef = useRef<{ position: number; expiresAt: number } | null>(null);
     const lastTimePaintRef = useRef(0);
     const lastVolumeRef = useRef(1);
-    const latestRef = useRef({ getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, onOwnerCommand, onOwnerEnded });
-    latestRef.current = { getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, onOwnerCommand, onOwnerEnded };
+    const latestRef = useRef({ getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, onOwnerCommand, onOwnerEnded });
+    latestRef.current = { getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, onOwnerCommand, onOwnerEnded };
 
     const [phase, setPhase] = useState<YouTubePlaybackPhase>(videoId ? 'idle' : 'off');
     const [loadedVideoId, setLoadedVideoId] = useState<string | null>(null);
@@ -116,6 +119,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       lastObservedPositionRef.current = null;
       pendingNativeSeekRef.current = null;
       pendingLocalPlaybackRef.current = null;
+      waitingForPlaybackSinceRef.current = null;
     }, []);
 
     const refreshPlayerReadouts = useCallback((player: YouTubePlayer) => {
@@ -175,7 +179,6 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         reportsPlaybackState && pendingPlayback && pendingPlayback.expiresAt >= Date.now() &&
         pendingPlayback.isPlaying === (state === 1),
       );
-      if (reportsPlaybackState && pendingPlayback) pendingLocalPlaybackRef.current = null;
       if (
         !programmaticSeek &&
         observedPosition !== null &&
@@ -192,6 +195,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       }
       refreshPlayerReadouts(player);
       setIsPlaying(state === 1);
+      if (state === 1 || state === 3) waitingForPlaybackSinceRef.current = null;
       if (state === 0 || state === 2) {
         const position = player.getCurrentTime();
         if (Number.isFinite(position) && position >= 0) {
@@ -222,8 +226,11 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         return;
       }
       const pendingLocalPlayback = pendingLocalPlaybackRef.current;
-      const holdLocalPlayback = Boolean(pendingLocalPlayback && pendingLocalPlayback.expiresAt >= Date.now());
-      if (pendingLocalPlayback && !holdLocalPlayback) pendingLocalPlaybackRef.current = null;
+      const snapshotMatchesPending = Boolean(pendingLocalPlayback && snapshot.isPlaying === pendingLocalPlayback.isPlaying);
+      if (pendingLocalPlayback && (snapshotMatchesPending || pendingLocalPlayback.expiresAt < Date.now())) {
+        pendingLocalPlaybackRef.current = null;
+      }
+      const holdLocalPlayback = Boolean(pendingLocalPlaybackRef.current && pendingLocalPlaybackRef.current.expiresAt >= Date.now());
 
       const pendingNativeSeek = pendingNativeSeekRef.current;
       if (pendingNativeSeek) {
@@ -291,18 +298,40 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         if (Number.isFinite(playerDuration) && playerDuration > 0) target = Math.min(target, Math.max(0, playerDuration - 0.05));
         const drift = target - playerPosition;
 
-        if (!holdLocalPlayback && !snapshot.isPlaying && currentState === 1) player.pauseVideo();
+        if (holdLocalPlayback) {
+          // Wait for the room snapshot to confirm the local play/pause request
+          // instead of enforcing the previous room state against the player.
+          if (Number.isFinite(playerPosition) && playerPosition >= 0) setCurrentTime(playerPosition);
+          setSynchronizedRevision(null);
+          return;
+        }
+        if (!snapshot.isPlaying && currentState === 1) player.pauseVideo();
         if (Math.abs(drift) > 1.25) {
           setSynchronizedRevision(null);
-          if (!holdLocalPlayback && !snapshot.isPlaying) player.pauseVideo();
+          if (!snapshot.isPlaying) player.pauseVideo();
           programmaticSeekTargetRef.current = Math.max(0, target);
           player.seekTo(Math.max(0, target), true);
         } else {
           if (Number.isFinite(playerPosition) && playerPosition >= 0) setCurrentTime(playerPosition);
           setSynchronizedRevision(snapshot.revision);
         }
-        if (!holdLocalPlayback && snapshot.isPlaying && currentState !== 1 && visibleRef.current && !autoplayBlockedRef.current) {
+        if (!snapshot.isPlaying) {
+          waitingForPlaybackSinceRef.current = null;
+        } else if (visibleRef.current && !autoplayBlockedRef.current && currentState !== 1 && currentState !== 3) {
           player.playVideo();
+          const now = Date.now();
+          if (waitingForPlaybackSinceRef.current === null) {
+            waitingForPlaybackSinceRef.current = now;
+          } else if (now - waitingForPlaybackSinceRef.current >= 3_500) {
+            // Some browsers reject programmatic starts without firing the IFrame
+            // API's autoplay callback. Offer an explicit start action after the
+            // player has stayed not playing instead of leaving a silent frame.
+            waitingForPlaybackSinceRef.current = null;
+            autoplayBlockedRef.current = true;
+            setAutoplayBlocked(true);
+          }
+        } else {
+          waitingForPlaybackSinceRef.current = null;
         }
       } catch {
         setSynchronizedRevision(null);
@@ -339,7 +368,13 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         lastLoopRef.current = initialSnapshot?.loop ?? false;
         const host = hostRef.current;
         if (!host) throw new Error('The YouTube player area is unavailable.');
-        const handle = await mountYouTubeIframePlayer(host, videoId, lastLoopRef.current, abortController.signal, {
+        const handle = await mountYouTubeIframePlayer(
+          host,
+          videoId,
+          lastLoopRef.current,
+          latestRef.current.nativeControls,
+          abortController.signal,
+          {
           onReady: (player) => {
             if (generationRef.current !== generation || abortController.signal.aborted) return;
             playerRef.current = player;
@@ -364,7 +399,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           onError: (code) => {
             if (generationRef.current === generation) failPlayer(playerErrorMessage(code));
           },
-        });
+          },
+        );
         if (generationRef.current !== generation || abortController.signal.aborted) {
           handle.destroy();
           return;
@@ -391,9 +427,9 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       try { player.playVideo(); } catch { setAutoplayBlocked(true); }
     }, []);
 
-    const togglePlayback = useCallback(() => {
+    const togglePlayback = useCallback((): boolean | null => {
       const player = playerRef.current;
-      if (!player || phase !== 'ready') return;
+      if (!player || phase !== 'ready') return null;
       const currentState = player.getPlayerState();
       const shouldPlay = currentState !== 1 && currentState !== 3;
       pendingLocalPlaybackRef.current = { isPlaying: shouldPlay, expiresAt: Date.now() + 2_500 };
@@ -402,6 +438,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         player.pauseVideo();
         setIsPlaying(false);
       }
+      return shouldPlay;
     }, [phase, startPlayback]);
 
     const changeVolume = useCallback((next: number) => {
@@ -442,6 +479,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       lastEndedRevisionRef.current = null;
       programmaticRatesRef.current.clear();
       autoplayBlockedRef.current = false;
+      waitingForPlaybackSinceRef.current = null;
       setPhase(videoId ? 'idle' : 'off');
       setLoadedVideoId(null);
       setSynchronizedRevision(null);
@@ -456,6 +494,23 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       lastVolumeRef.current = 1;
       setPlaybackRates(null);
       setRateWarning('');
+    }, [dispose, videoId]);
+
+    const reload = useCallback(() => {
+      const expectedPosition = latestRef.current.getExpectedPositionSeconds();
+      generationRef.current += 1;
+      dispose();
+      lastEndedRevisionRef.current = null;
+      programmaticRatesRef.current.clear();
+      autoplayBlockedRef.current = false;
+      setPhase(videoId ? 'idle' : 'off');
+      setLoadedVideoId(null);
+      setSynchronizedRevision(null);
+      setError('');
+      setAutoplayBlocked(false);
+      setIsPlaying(false);
+      if (expectedPosition !== null && Number.isFinite(expectedPosition)) setCurrentTime(Math.max(0, expectedPosition));
+      setProgressFlushSequence(0);
     }, [dispose, videoId]);
 
     const seek = useCallback((seconds: number, allowSeekAhead: boolean) => {
@@ -479,6 +534,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       dispose();
       lastEndedRevisionRef.current = null;
       programmaticRatesRef.current.clear();
+      waitingForPlaybackSinceRef.current = null;
       setPhase(videoId ? 'idle' : 'off');
       setLoadedVideoId(null);
       setSynchronizedRevision(null);
@@ -497,7 +553,19 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         generationRef.current += 1;
         dispose();
       };
-    }, [dispose, videoId]);
+    }, [dispose, nativeControls, videoId]);
+
+    useEffect(() => {
+      if (!error) return;
+      const timer = window.setTimeout(() => setError(''), 8_000);
+      return () => window.clearTimeout(timer);
+    }, [error]);
+
+    useEffect(() => {
+      if (!rateWarning) return;
+      const timer = window.setTimeout(() => setRateWarning(''), 8_000);
+      return () => window.clearTimeout(timer);
+    }, [rateWarning]);
 
     useEffect(() => {
       if (phase !== 'ready' || !hostRef.current || typeof IntersectionObserver === 'undefined') {
@@ -556,6 +624,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       changeVolume,
       toggleVolumeMute,
       retrySynchronization,
+      reload,
       unload,
     };
   };

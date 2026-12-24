@@ -6,10 +6,6 @@
   overflow:hidden;
   border-radius:12px;
 }
-.player-surface[data-youtube=true] {
-  display:grid;
-  grid-template-rows:auto auto auto;
-}
 .playback-heading-overlay {
   position:absolute;
   inset:0 0 auto;
@@ -37,15 +33,6 @@
 }
 .playback-heading-actions { display:flex; flex:0 0 auto; align-items:center; gap:8px; margin-inline-start:auto; pointer-events:auto; }
 .playback-heading-overlay .sync-state { flex:0 0 auto; }
-.player-surface[data-youtube=true] .playback-heading-overlay {
-  position:relative;
-  inset:auto;
-  z-index:4;
-  min-height:36px;
-  padding:4px 12px;
-  background:#121212;
-}
-.player-surface[data-youtube=true] .playback-heading-actions { width:100%; justify-content:space-between; }
 .playback-unload-button { display:grid; width:32px; height:32px; flex:0 0 auto; place-items:center; border:1px solid rgb(255 255 255 / 20%); border-radius:9px; background:rgb(8 8 8 / 72%); color:white; cursor:pointer; }
 .playback-unload-button:focus-visible { outline:2px solid white; outline-offset:2px; }
 @media (hover:hover) { .playback-unload-button:hover { background:rgb(255 255 255 / 20%); } }
@@ -70,6 +57,12 @@
 }
 .player-settings-panel .media-source-options > summary { padding:10px 12px; }
 .player-settings-panel .youtube-player-feature-note { margin:0; }
+.youtube-controls-setting { display:grid; gap:8px; }
+.youtube-controls-setting .form-field { gap:6px; }
+.youtube-controls-setting label { font-size:12px; }
+.youtube-controls-setting select { width:100%; min-height:36px; padding:0 8px; border:1px solid var(--watch-color-border); border-radius:var(--watch-radius-medium); background:var(--watch-color-elevated); color:var(--watch-color-text-primary); font:inherit; font-size:12px; }
+.youtube-controls-setting .field-hint { line-height:1.45; }
+.youtube-controls-setting .form-message { font-size:12px; }
 .player-transport button[aria-expanded='true'] { background:#ffffff30; }
 .player-transport {
   display:flex;
@@ -87,11 +80,20 @@
   background:linear-gradient(transparent,#000b 44%,#000e);
   transition:opacity 160ms ease-out;
 }
+.player-surface[data-playing=true] .playback-heading-overlay { opacity:0; }
+.player-surface[data-playing=true]:hover .playback-heading-overlay,
+.player-surface[data-playing=true]:focus-within .playback-heading-overlay { opacity:1; }
+.player-surface[data-playing=true] .playback-heading-actions { pointer-events:none; }
+.player-surface[data-playing=true]:hover .playback-heading-actions,
+.player-surface[data-playing=true]:focus-within .playback-heading-actions { pointer-events:auto; }
 @media (hover:hover) and (pointer:fine) {
   .player-surface[data-overlay=true][data-playing=true]:not(:hover):not(:focus-within) .player-transport {opacity:0;}
-  .player-surface[data-playing=true]:not(:hover):not(:focus-within) .playback-heading-overlay { opacity:0; }
-  .player-surface[data-playing=true]:not(:hover):not(:focus-within) .playback-heading-actions { pointer-events:none; }
 }
+.player-transport-embed { gap:4px; }
+.playback-embed-note { min-width:0; margin-inline-end:auto; color:rgb(255 255 255 / 74%); font-size:12px; line-height:1.4; }
+.playback-embed-open { display:inline-flex; align-items:center; min-height:36px; padding:0 10px; border-radius:8px; color:white; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.playback-embed-open:focus-visible { outline:2px solid white; outline-offset:2px; }
+@media (hover:hover) { .playback-embed-open:hover { background:rgb(255 255 255 / 16%); } }
 .player-transport button,.player-transport select {
   display:grid;
   place-items:center;
@@ -114,11 +116,6 @@
 .player-volume input { width:72px; }
 .playback-cinema-stage:fullscreen { padding:0; gap:0; background:black; }
 .playback-cinema-stage:fullscreen .player-surface { display:grid; grid-template-rows:minmax(0,1fr) auto; }
-.playback-cinema-stage:fullscreen .player-surface[data-youtube=true],
-.playback-cinema-stage:-webkit-full-screen .player-surface[data-youtube=true],
-.room-workspace:fullscreen .player-surface[data-youtube=true],
-.room-workspace:-webkit-full-screen .player-surface[data-youtube=true],
-.room-workspace.is-theater .player-surface[data-youtube=true] { grid-template-rows:auto minmax(0,1fr) auto; }
 .playback-cinema-stage:fullscreen .player-surface[data-overlay=true] { grid-template-rows:minmax(0,1fr); }
 .playback-cinema-stage:fullscreen .player-surface .video-frame { height:100%; border-radius:0; }
 .playback-cinema-stage:fullscreen .player-surface:has(.youtube-playback-surface) .youtube-player-viewport,

@@ -21,6 +21,10 @@ import { PlaybackAudioTrackControl } from './playback-audio-track-control';
 import { HlsQualityControl } from '../../media-playback/hls-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from '../../media-playback/use-hls-media-source';
+import {
+  canFallbackFromVideoToEmbedFrame,
+  shouldRenderUrlAsEmbedFrame,
+} from '../../media-playback/media-source-kind';
 import { usePlaybackSubtitleSelection } from './use-playback-subtitle-selection';
 import { usePlaybackKeyboardShortcuts } from './use-playback-keyboard-shortcuts';
 import { useAccountDataSaverPreference } from '../../media-playback/use-account-data-saver-preference';
@@ -28,6 +32,7 @@ import type { RemoteAudioTrack, RemoteVideoTrack } from 'livekit-client';
 import { PlaybackStreamVideo } from './playback-stream-video';
 import { usePlaybackFullscreen } from './use-playback-fullscreen';
 import { YouTubePlaybackSurface } from './youtube-playback-surface';
+import { YouTubeControlsSetting } from './youtube-controls-setting';
 import type { YouTubePlaybackController } from './use-youtube-playback';
 import { RoomCallPictureInPicture } from './communication/room-call-picture-in-picture';
 
@@ -47,6 +52,8 @@ type PlaybackPlayerViewProps = {
   youtubeVideoId: string | null;
   showYouTubeLoadAction: boolean;
   youtubePlayback: YouTubePlaybackController;
+  onLoadYouTube(): void;
+  onUnloadYouTube(): void;
   localMessage: string;
   videoRef: RefObject<HTMLVideoElement | null>;
   currentTime: number;
@@ -95,6 +102,8 @@ export function PlaybackPlayerView({
   youtubeVideoId,
   showYouTubeLoadAction,
   youtubePlayback,
+  onLoadYouTube,
+  onUnloadYouTube,
   localMessage,
   videoRef,
   currentTime,
@@ -122,7 +131,20 @@ export function PlaybackPlayerView({
   onFullscreenModeChange,
 }: PlaybackPlayerViewProps) {
   const hostVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [iframeFallbackUrl, setIframeFallbackUrl] = useState<string | null>(null);
   const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
+  const urlPlaybackUrl = !isYouTubePlayback && playback?.source.kind === 'url' ? playback.source.url : null;
+  const embedCandidateUrl =
+    urlPlaybackUrl && localSourceLoaded && mediaUrl === urlPlaybackUrl ? mediaUrl : null;
+  const embedFrameUrl = embedCandidateUrl
+    ? shouldRenderUrlAsEmbedFrame(embedCandidateUrl) || iframeFallbackUrl === embedCandidateUrl
+      ? embedCandidateUrl
+      : null
+    : null;
+  const isEmbedFrame = Boolean(embedFrameUrl);
+  useEffect(() => {
+    setIframeFallbackUrl(null);
+  }, [embedCandidateUrl]);
   const youtubePlayerReady =
     isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
   const youtubePhase = youtubePlayback.phase === 'ready' && !youtubePlayerReady ? 'idle' : youtubePlayback.phase;
@@ -181,7 +203,7 @@ export function PlaybackPlayerView({
   const durationClock = hasKnownDuration ? formatPlaybackClock(duration) : null;
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
-    ...(!isYouTubePlayback && isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
+    ...(!isYouTubePlayback && !isEmbedFrame && isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
     ...(canToggleFullscreen ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(
@@ -206,9 +228,9 @@ export function PlaybackPlayerView({
   });
 
   const handlePlayerKeyDown = usePlaybackKeyboardShortcuts({
-    isOwner,
+    isOwner: isOwner && !isEmbedFrame,
     busy,
-    hasPlayback: playbackActive,
+    hasPlayback: playbackActive && !isEmbedFrame,
     canToggleFullscreen,
     currentTime,
     duration,
@@ -229,38 +251,17 @@ export function PlaybackPlayerView({
     >
       <div
         className="player-surface"
-        data-overlay={localSourceLoaded && !isYouTubePlayback && !usingHostPlayback}
+        data-overlay={localSourceLoaded && !isYouTubePlayback && !isEmbedFrame && !usingHostPlayback}
         data-playing={!!playback?.isPlaying}
         data-youtube={isYouTubePlayback}
       >
         <div className="playback-heading-overlay">
-          {!isYouTubePlayback ? <h3 id="playback-title">{title}</h3> : null}
+          <h3 id="playback-title">{title}</h3>
           <div className="playback-heading-actions">
             <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
               <span className="badge-dot" aria-hidden="true" />
               {connectionLabel}
             </span>
-            {youtubePlayerReady ? (
-              <button
-                className="playback-unload-button"
-                type="button"
-                aria-label="Unload YouTube player"
-                title="Unload YouTube player"
-                onClick={youtubePlayback.unload}
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
-              </button>
-            ) : localSourceLoaded ? (
-              <button
-                className="playback-unload-button"
-                type="button"
-                aria-label="Unload on this device"
-                title="Unload on this device"
-                onClick={onUnloadOnThisDevice}
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
-              </button>
-            ) : null}
           </div>
         </div>
         <div className="video-frame">
@@ -290,9 +291,20 @@ export function PlaybackPlayerView({
               error={youtubePlayback.error}
               autoplayBlocked={youtubePlayback.autoplayBlocked}
               hostRef={youtubePlayback.hostRef}
-              onLoad={() => void youtubePlayback.load()}
+              onLoad={onLoadYouTube}
               onStartPlayback={youtubePlayback.startPlayback}
               onRetrySynchronization={youtubePlayback.retrySynchronization}
+              onReloadPlayer={youtubePlayback.reload}
+            />
+          ) : isEmbedFrame && embedFrameUrl ? (
+            <iframe
+              className="playback-embed-frame"
+              src={embedFrameUrl}
+              title={playback?.title || 'Embedded video'}
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-forms allow-popups"
             />
           ) : playback?.source && localSourceLoaded && mediaUrl ? (
             <video
@@ -306,7 +318,13 @@ export function PlaybackPlayerView({
               onLoadedMetadata={onLoadedMetadata}
               onDurationChange={onLoadedMetadata}
               onTimeUpdate={onTimeUpdate}
-              onError={onVideoError}
+              onError={() => {
+                if (embedCandidateUrl && canFallbackFromVideoToEmbedFrame(embedCandidateUrl)) {
+                  setIframeFallbackUrl(embedCandidateUrl);
+                  return;
+                }
+                onVideoError();
+              }}
               aria-label={playback.title || 'Room media'}
             >
               {subtitleSelection.activeTrackUrl ? (
@@ -356,7 +374,33 @@ export function PlaybackPlayerView({
           />
         </div>
 
-        {(localSourceLoaded || youtubePlayerReady || usingHostPlayback) && (
+        {isEmbedFrame ? (
+          <div className="player-transport player-transport-embed" role="group" aria-label="Embedded player controls">
+            <span className="playback-embed-note">Third-party embed · use the player’s own controls</span>
+            {embedFrameUrl ? (
+              <a className="playback-embed-open" href={embedFrameUrl} target="_blank" rel="noopener noreferrer">
+                Open source
+              </a>
+            ) : null}
+            <button
+              aria-label={fullscreen.cinemaMode ? 'Exit fullscreen' : 'Fullscreen'}
+              type="button"
+              aria-pressed={fullscreen.cinemaMode}
+              onClick={() => void fullscreen.toggleCinemaMode()}
+            >
+              <HugeiconsIcon icon={fullscreen.cinemaMode ? Minimize01Icon : Maximize01Icon} size={18} aria-hidden />
+            </button>
+            <button
+              className="playback-unload-button"
+              type="button"
+              aria-label="Unload on this device"
+              title="Unload on this device"
+              onClick={onUnloadOnThisDevice}
+            >
+              <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
+            </button>
+          </div>
+        ) : (localSourceLoaded || youtubePlayerReady || usingHostPlayback) ? (
           <div className="player-transport" role="group" aria-label="Playback controls">
             <button
               aria-label={playback?.isPlaying ? 'Pause' : 'Play'}
@@ -476,8 +520,29 @@ export function PlaybackPlayerView({
                 enabled={usingHostPlayback ? Boolean(hostVideoTrack) : localSourceLoaded}
               />
             )}
+            {youtubePlayerReady ? (
+              <button
+                className="playback-unload-button"
+                type="button"
+                aria-label="Unload YouTube player"
+                title="Unload YouTube player"
+                onClick={onUnloadYouTube}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
+              </button>
+            ) : localSourceLoaded ? (
+              <button
+                className="playback-unload-button"
+                type="button"
+                aria-label="Unload on this device"
+                title="Unload on this device"
+                onClick={onUnloadOnThisDevice}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden />
+              </button>
+            ) : null}
           </div>
-        )}
+        ) : null}
 
         {settingsOpen ? (
           <div
@@ -488,14 +553,17 @@ export function PlaybackPlayerView({
             aria-label="Player settings"
           >
             {isYouTubePlayback ? (
-              <a
-                className="youtube-player-feature-note"
-                href={`https://www.youtube.com/watch?v=${encodeURIComponent(youtubeVideoId ?? '')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Captions and quality on YouTube
-              </a>
+              <>
+                <YouTubeControlsSetting mode={youtubePlayback.controlsMode} />
+                <a
+                  className="youtube-player-feature-note"
+                  href={`https://www.youtube.com/watch?v=${encodeURIComponent(youtubeVideoId ?? '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open this video on YouTube
+                </a>
+              </>
             ) : (
               <>
                 <HlsQualityControl

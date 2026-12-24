@@ -14,6 +14,7 @@ import {
   useBrowserNetworkEstimate,
   type NetworkQualitySnapshot,
 } from '../media-playback/use-browser-network-estimate';
+import { useNetworkSpeedTest } from '../media-playback/use-network-speed-test';
 import styles from './network-status-indicator.module.css';
 
 type SignalLevel = 'strong' | 'medium' | 'low' | 'offline' | 'unsupported' | 'checking';
@@ -101,8 +102,15 @@ function readEstimateSummary(estimate: NetworkQualitySnapshot) {
   return { summary, details };
 }
 
+function formatMeasuredDownload(mbps: number): string {
+  if (mbps >= 100) return `${Math.round(mbps)} Mbps`;
+  if (mbps >= 10) return `${mbps.toFixed(1)} Mbps`;
+  return `${mbps.toFixed(2)} Mbps`;
+}
+
 export function NetworkStatusIndicator() {
   const estimate = useBrowserNetworkEstimate();
+  const speedTest = useNetworkSpeedTest();
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -113,6 +121,10 @@ export function NetworkStatusIndicator() {
     setOpen(false);
     setPinned(false);
   }, []);
+
+  useEffect(() => {
+    if (!open) speedTest.cancel();
+  }, [open, speedTest.cancel]);
 
   useEffect(() => {
     if (!open) return;
@@ -202,6 +214,41 @@ export function NetworkStatusIndicator() {
               </small>
             </p>
           )}
+          <div className={styles.speedTest}>
+            <button
+              className={styles.speedButton}
+              type="button"
+              disabled={speedTest.state.state === 'testing'}
+              onClick={() => void speedTest.measure()}
+            >
+              {speedTest.state.state === 'testing'
+                ? 'Measuring download\u2026'
+                : speedTest.state.state === 'done'
+                  ? 'Test download speed again'
+                  : 'Test download speed'}
+            </button>
+            {speedTest.state.state === 'testing' ? (
+              <p className={styles.line} role="status">
+                Downloading a 512 KiB sample from this app.
+              </p>
+            ) : null}
+            {speedTest.state.state === 'done' ? (
+              <p className={styles.speedResult} role="status">
+                Measured download: <strong>{formatMeasuredDownload(speedTest.state.mbps)}</strong>
+                <small>
+                  512 KiB from this app in {Math.round(speedTest.state.durationMs)} ms. One request per test.
+                </small>
+              </p>
+            ) : null}
+            {speedTest.state.state === 'error' ? (
+              <p className={styles.speedError} role="alert">
+                {speedTest.state.message}
+              </p>
+            ) : null}
+            <small className={styles.speedNote}>
+              Only runs when you press the button. It measures this app's download speed, not room media quality.
+            </small>
+          </div>
         </div>
       ) : null}
     </div>

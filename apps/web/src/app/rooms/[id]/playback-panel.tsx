@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { MediaShelf, type SourceTab } from './media-shelf';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
@@ -28,6 +28,32 @@ import {
   type RoomScreenShareQualityMode,
 } from './communication/room-screen-share-quality-policy';
 
+const YOUTUBE_UNLOADED_PREFIX = 'watch:room-youtube-unloaded:';
+
+function youtubeUnloadedStorageKey(roomId: string, sourceKey: string): string {
+  return `${YOUTUBE_UNLOADED_PREFIX}${roomId}:${sourceKey}`;
+}
+
+function isYouTubeSourceUnloaded(roomId: string, sourceKey: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(youtubeUnloadedStorageKey(roomId, sourceKey)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberYouTubeSourceUnloaded(roomId: string, sourceKey: string, unloaded: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const storageKey = youtubeUnloadedStorageKey(roomId, sourceKey);
+    if (unloaded) window.sessionStorage.setItem(storageKey, '1');
+    else window.sessionStorage.removeItem(storageKey);
+  } catch {
+    // Storage may be unavailable in private or restricted browsing contexts.
+  }
+}
+
 export function PlaybackPanel({
   roomId,
   role,
@@ -47,8 +73,13 @@ export function PlaybackPanel({
   fullscreenToggleRef?: RefObject<(() => void) | null>;
   onFullscreenModeChange?(active: boolean): void;
 }) {
-  const autoLoadedYouTubeKeyRef = useRef<string | null>(null);
+  const [youtubeUnloadedKey, setYoutubeUnloadedKey] = useState<string | null>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
+  const [queueAddMode, setQueueAddMode] = useState(false);
+  function changeMediaTab(tab: SourceTab | null) {
+    if (tab === null || tab === 'queue') setQueueAddMode(false);
+    setActive(tab);
+  }
   const [streamQualityMode, setStreamQualityMode] = useState<RoomScreenShareQualityMode>('automatic');
   const streamNetworkEstimate = useBrowserNetworkEstimate();
   const streamProfile = roomScreenShareQualityProfile(streamQualityMode, streamNetworkEstimate);
@@ -62,6 +93,7 @@ export function PlaybackPanel({
   const localMediaUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : localFile.objectUrl;
   const mediaUrl = usingHostPlayback ? null : localMediaUrl;
   const device = useDevicePlayback({
+    roomId,
     playback: room.playback,
     mediaUrl,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
@@ -87,18 +119,44 @@ export function PlaybackPanel({
     ? `${currentSourceKey}:${room.playback?.currentQueueItemId ?? ''}`
     : null;
   useEffect(() => {
-    if (!youtubeAutoLoadKey) {
-      autoLoadedYouTubeKeyRef.current = null;
+    if (!youtubeAutoLoadKey || !youtubeVideoId) {
+      setYoutubeUnloadedKey(null);
       return;
     }
-    if (
-      youtubePlayback.phase !== 'idle' ||
-      youtubePlayback.loadedVideoId === youtubeVideoId ||
-      autoLoadedYouTubeKeyRef.current === youtubeAutoLoadKey
-    ) return;
-    autoLoadedYouTubeKeyRef.current = youtubeAutoLoadKey;
+    if (isYouTubeSourceUnloaded(roomId, youtubeAutoLoadKey)) {
+      setYoutubeUnloadedKey(youtubeAutoLoadKey);
+      return;
+    }
+    if (youtubeUnloadedKey === youtubeAutoLoadKey) return;
+    if (!youtubePlayback.controlsReady) return;
+    if (youtubePlayback.phase !== 'idle' || youtubePlayback.loadedVideoId === youtubeVideoId) return;
     void loadYouTube();
-  }, [loadYouTube, youtubeAutoLoadKey, youtubePlayback.loadedVideoId, youtubePlayback.phase, youtubeVideoId]);
+  }, [
+    loadYouTube,
+    roomId,
+    youtubeAutoLoadKey,
+    youtubeUnloadedKey,
+    youtubePlayback.controlsReady,
+    youtubePlayback.loadedVideoId,
+    youtubePlayback.phase,
+    youtubeVideoId,
+  ]);
+
+  function loadYouTubeFromPrompt() {
+    if (youtubeAutoLoadKey) {
+      rememberYouTubeSourceUnloaded(roomId, youtubeAutoLoadKey, false);
+      setYoutubeUnloadedKey(null);
+    }
+    void loadYouTube();
+  }
+
+  function unloadYouTube() {
+    if (youtubeAutoLoadKey) {
+      rememberYouTubeSourceUnloaded(roomId, youtubeAutoLoadKey, true);
+      setYoutubeUnloadedKey(youtubeAutoLoadKey);
+    }
+    youtubePlayback.unload();
+  }
 
   const sourceFingerprint =
     room.loadState === 'ready' && room.playback?.source.kind === 'local-file'
@@ -276,8 +334,15 @@ export function PlaybackPanel({
           device.localSourceLoaded && device.localSourceKey === currentSourceKey && device.localSourceUrl === mediaUrl
         }
         youtubeVideoId={youtubeVideoId}
-        showYouTubeLoadAction={youtubeAutoLoadKey !== null && autoLoadedYouTubeKeyRef.current === youtubeAutoLoadKey}
+        showYouTubeLoadAction={Boolean(
+          youtubeVideoId &&
+          youtubeAutoLoadKey &&
+          youtubeUnloadedKey === youtubeAutoLoadKey &&
+          youtubePlayback.phase === 'idle',
+        )}
         youtubePlayback={youtubePlayback}
+        onLoadYouTube={loadYouTubeFromPrompt}
+        onUnloadYouTube={unloadYouTube}
         localMessage={device.localMessage}
         videoRef={device.videoRef}
         currentTime={youtubeVideoId ? youtubePlayback.currentTime : device.currentTime}
@@ -290,9 +355,15 @@ export function PlaybackPanel({
         onPlayOnThisDevice={() => void device.startLocalPlayback()}
         onUnloadOnThisDevice={device.unloadOnThisDevice}
         onTogglePlayback={() => {
+          if (youtubeVideoId) {
+            const nextPlaying = youtubePlayback.togglePlayback();
+            if (nextPlaying !== null) {
+              void room.runCommand({ command: nextPlaying ? 'play' : 'pause' });
+            }
+            return;
+          }
           const shouldPlay = !room.playback?.isPlaying;
-          if (youtubeVideoId) youtubePlayback.togglePlayback();
-          else if (shouldPlay) void device.startLocalPlayback();
+          if (shouldPlay) void device.startLocalPlayback();
           else device.videoRef.current?.pause();
           void room.runCommand({ command: shouldPlay ? 'play' : 'pause' });
         }}
@@ -321,7 +392,16 @@ export function PlaybackPanel({
         count={room.queue.items.length}
         message={room.message}
         active={active}
-        onChange={setActive}
+        onChange={changeMediaTab}
+        onAddMedia={() => {
+          setQueueAddMode(false);
+          setActive('link');
+        }}
+        onAddToQueue={() => {
+          setQueueAddMode(true);
+          setActive('link');
+        }}
+        queueMode={queueAddMode}
         queue={
           <PlaybackQueuePanel
             roomId={roomId}
@@ -329,6 +409,7 @@ export function PlaybackPanel({
             busy={room.busy}
             queue={room.queue}
             view={active === 'link' ? 'link' : 'queue'}
+            queueMode={queueAddMode}
             currentQueueItemId={room.playback?.currentQueueItemId ?? null}
             sourceUrlInput={room.sourceUrlInput}
             titleInput={room.titleInput}
@@ -336,7 +417,10 @@ export function PlaybackPanel({
             onTitleChange={room.setTitleInput}
             onPlayLink={() => void playLink()}
             onAddQueueItem={async () => {
-              if (await room.addQueueItem()) setActive('queue');
+              if (await room.addQueueItem()) {
+                setQueueAddMode(false);
+                setActive('queue');
+              }
             }}
             onLoadItem={(id) => void loadQueueMedia(id)}
             onNextItem={() => void room.nextItem()}
@@ -349,6 +433,7 @@ export function PlaybackPanel({
             active={active === 'library'}
             isOwner={room.isOwner}
             busy={room.busy}
+            queueMode={queueAddMode}
             onAdded={(item, action) => {
               if (action === 'play') {
                 setActive(null);
@@ -372,6 +457,7 @@ export function PlaybackPanel({
               fingerprinting={localFile.fingerprinting}
               error={localFile.error}
               isMatchingFile={localFile.isMatchingFile}
+              queueMode={queueAddMode}
               onFileSelected={(file) => void localFile.selectFile(file)}
               onClear={localFile.clear}
               onShare={(source, title) => {

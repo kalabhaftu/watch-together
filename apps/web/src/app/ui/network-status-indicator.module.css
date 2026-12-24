@@ -95,3 +95,69 @@
   color: var(--watch-color-text-muted);
   font-size: 12px;
 }
+
+.speedTest {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--watch-color-border);
+}
+
+.speedButton {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: transparent;
+  color: var(--watch-color-text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.speedButton:hover:not(:disabled) {
+  background: var(--watch-color-hover);
+}
+
+.speedButton:focus-visible {
+  outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
+  outline-offset: var(--watch-state-focus-offset);
+}
+
+.speedButton:disabled {
+  cursor: default;
+  color: var(--watch-color-text-muted);
+}
+
+.speedResult {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--watch-color-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedResult strong {
+  color: var(--watch-color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.speedResult small,
+.speedNote {
+  color: var(--watch-color-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.speedError {
+  margin: 0;
+  color: var(--watch-color-error);
+  font-size: 12px;
+  line-height: 1.45;
+}

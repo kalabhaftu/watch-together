@@ -30,10 +30,10 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
   });
 
   useEffect(() => {
-    if (player.phase !== 'idle' || autoLoadedVideoIdRef.current === videoId) return;
+    if (!player.controlsReady || player.phase !== 'idle' || autoLoadedVideoIdRef.current === videoId) return;
     autoLoadedVideoIdRef.current = videoId;
     void player.load();
-  }, [player.load, player.phase, videoId]);
+  }, [player.controlsReady, player.load, player.phase, videoId]);
 
   return (
     <YouTubePlaybackSurface
@@ -46,6 +46,10 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
       onLoad={() => void player.load()}
       onStartPlayback={player.startPlayback}
       onRetrySynchronization={player.retrySynchronization}
+      onReloadPlayer={() => {
+        autoLoadedVideoIdRef.current = null;
+        player.reload();
+      }}
     />
   );
 }

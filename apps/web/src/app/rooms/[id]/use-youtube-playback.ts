@@ -6,6 +6,7 @@ import { expectedPlaybackPositionSeconds } from './playback-sync-clock';
 import { roomRequest } from '../../room-request';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import type { YouTubePlaybackCommand } from '../../../../../../packages/youtube-player/use-synchronized-playback';
+import { useYouTubeControlsPreference } from '../../media-playback/youtube-controls-preference';
 
 const useSynchronizedYouTubePlayback = createYouTubePlaybackHook({ useCallback, useEffect, useRef, useState });
 
@@ -34,7 +35,8 @@ export function useYouTubePlayback({
   onOwnerEnded,
   checkEligibility,
 }: UseYouTubePlaybackOptions) {
-  return useSynchronizedYouTubePlayback({
+  const controlsPreference = useYouTubeControlsPreference();
+  const playbackState = useSynchronizedYouTubePlayback({
     videoId,
     playback,
     getPlaybackSnapshot,
@@ -47,9 +49,15 @@ export function useYouTubePlayback({
       'GET',
     )),
     isOwner,
+    nativeControls: controlsPreference.mode === 'native',
     onOwnerCommand,
     onOwnerEnded,
   });
+  return {
+    ...playbackState,
+    controlsMode: controlsPreference.mode,
+    controlsReady: controlsPreference.ready,
+  };
 }
 
 export type YouTubePlaybackController = ReturnType<typeof useYouTubePlayback>;

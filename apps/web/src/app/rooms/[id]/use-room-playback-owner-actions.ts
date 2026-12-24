@@ -127,7 +127,7 @@ export function useRoomPlaybackOwnerActions({
   const loadLink = useCallback(async () => {
     const url = mediaUrl(sourceUrlInput.trim());
     if (!url) {
-      setMessage('Use a direct HTTPS video or YouTube link.');
+      setMessage('Use an HTTPS video, embed, or YouTube link.');
       return null;
     }
     const source = { kind: 'url' as const, url };
@@ -144,7 +144,7 @@ export function useRoomPlaybackOwnerActions({
       if (!isOwner || busy) return;
       const sourceUrl = mediaUrl(sourceUrlInput.trim());
       if (!sourceUrl) {
-        setMessage('Use a direct HTTPS media URL. HTTP is allowed only for localhost during development.');
+        setMessage('Use an HTTPS video, embed, or YouTube link. HTTP is allowed only for localhost during development.');
         return;
       }
       const title = titleInput.trim() || inferTitle(sourceUrl);

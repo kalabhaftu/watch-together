@@ -8,7 +8,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   return (
     <AuthFrame presence roomId={id} title="Watch room">
-      <RoomDetailView roomId={id} />
+      <RoomDetailView key={id} roomId={id} />
     </AuthFrame>
   );
 }

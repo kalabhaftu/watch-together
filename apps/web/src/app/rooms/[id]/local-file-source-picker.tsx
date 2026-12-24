@@ -12,6 +12,7 @@ type LocalFileSourcePickerProps = {
   fingerprinting: boolean;
   error: string;
   isMatchingFile: boolean;
+  queueMode?: boolean;
   onFileSelected(file: File | null): void;
   onClear(): void;
   onShare(source: PlaybackSource, title: string): void;
@@ -27,6 +28,7 @@ export function LocalFileSourcePicker({
   fingerprinting,
   error,
   isMatchingFile,
+  queueMode = false,
   onFileSelected,
   onClear,
   onShare,
@@ -75,7 +77,7 @@ export function LocalFileSourcePicker({
         {isOwner && selectedSource?.kind === 'local-file' ? (
           <>
             <button
-              className="button-primary"
+              className={queueMode ? 'button-secondary' : 'button-primary'}
               type="button"
               disabled={busy || fingerprinting || queueing}
               onClick={() => {
@@ -85,7 +87,7 @@ export function LocalFileSourcePicker({
               Play this file in room
             </button>
             <button
-              className="button-secondary"
+              className={queueMode ? 'button-primary' : 'button-secondary'}
               type="button"
               disabled={busy || fingerprinting || queueing}
               onClick={() => {

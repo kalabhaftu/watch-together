@@ -10,6 +10,7 @@ import { MediaLibraryError, loadMediaLibrary } from '../../media-library/media-l
 import type { MediaAsset } from '../../media-library/media-library-contract';
 import { RoomRequestError } from '../../room-request';
 import { queueRoomMediaAsset } from './room-media-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 import styles from './shared-media-queue-picker.module.css';
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
@@ -21,6 +22,7 @@ type Props = {
   active: boolean;
   isOwner: boolean;
   busy: boolean;
+  queueMode?: boolean;
   onAdded(item: QueueItem, action: QueueAction): void;
 };
 
@@ -35,10 +37,11 @@ function formatFileSize(bytes: number): string {
   return `${FILE_SIZE_FORMATTER.format(bytes / 1_000_000)}\u00a0MB`;
 }
 
-export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, onAdded }: Props) {
+export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMode = false, onAdded }: Props) {
   const [items, setItems] = useState<MediaAsset[]>([]);
   const [state, setState] = useState<LoadState>('idle');
   const [message, setMessage] = useState('');
+  useAutoDismiss(state === 'error' ? null : message, () => setMessage(''), 8_000);
   const [adding, setAdding] = useState<{ id: string; action: QueueAction } | null>(null);
   const requestInFlightRef = useRef(false);
 
@@ -128,7 +131,7 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, onAdded 
                 </div>
                 <div className={styles.actions}>
                   <button
-                    className="button-secondary"
+                    className={queueMode ? 'button-primary' : 'button-secondary'}
                     type="button"
                     disabled={busy || adding !== null}
                     aria-busy={itemAction === 'queue'}
@@ -138,7 +141,7 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, onAdded 
                     {itemAction === 'queue' ? 'Adding…' : 'Add to queue'}
                   </button>
                   <button
-                    className="button-primary"
+                    className={queueMode ? 'button-secondary' : 'button-primary'}
                     type="button"
                     disabled={busy || adding !== null}
                     aria-busy={itemAction !== null}

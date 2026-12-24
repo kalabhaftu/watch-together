@@ -15,6 +15,7 @@ type YouTubePlaybackSurfaceProps = {
   onLoad(): void;
   onStartPlayback(): void;
   onRetrySynchronization(): void;
+  onReloadPlayer(): void;
 };
 
 const YOUTUBE_TERMS_URL = 'https://www.youtube.com/t/terms';
@@ -34,14 +35,18 @@ export function YouTubePlaybackSurface({
   onLoad,
   onStartPlayback,
   onRetrySynchronization,
+  onReloadPlayer,
 }: YouTubePlaybackSurfaceProps) {
   const loading = phase === 'checking' || phase === 'loading';
   const playerReady = phase === 'ready';
+  // Keep the iframe's container laid out while the provider initializes it;
+  // mounting into a hidden (display:none) host can leave YouTube's player blank.
+  const mountVisible = phase === 'loading' || playerReady;
   const showNotice = !playerReady && (phase !== 'idle' || showIdleAction);
 
   return (
     <div className="youtube-playback-surface" aria-busy={loading}>
-      <div className="youtube-player-viewport" hidden={!playerReady} ref={hostRef} />
+      <div className="youtube-player-viewport" hidden={!mountVisible} ref={hostRef} />
       {showNotice ? (
         <div
           className="youtube-player-notice"
@@ -85,17 +90,23 @@ export function YouTubePlaybackSurface({
       ) : null}
       {playerReady && autoplayBlocked ? (
         <p className="youtube-player-recovery" role="status">
-          Your browser blocked synchronized playback.{' '}
+          <span>Your browser has not started synchronized playback.</span>
           <button className="text-button" type="button" onClick={onStartPlayback}>
             Start playback
+          </button>
+          <button className="text-button" type="button" onClick={onReloadPlayer}>
+            Reload player
           </button>
         </p>
       ) : null}
       {playerReady && error ? (
         <p className="youtube-player-recovery" role="alert">
-          {error}{' '}
+          <span>{error}</span>
           <button className="text-button" type="button" onClick={onRetrySynchronization}>
             Retry room sync
+          </button>
+          <button className="text-button" type="button" onClick={onReloadPlayer}>
+            Reload player
           </button>
         </p>
       ) : null}

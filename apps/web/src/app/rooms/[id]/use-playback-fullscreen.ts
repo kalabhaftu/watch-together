@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 type WebkitFullscreenDocument = Document & {
   webkitFullscreenElement?: Element | null;
@@ -35,6 +36,7 @@ export function usePlaybackFullscreen(
   const [cinemaMode, setCinemaMode] = useState(false);
   const [theaterFallback, setTheaterFallback] = useState(false);
   const [cinemaError, setCinemaError] = useState('');
+  useAutoDismiss(cinemaError, () => setCinemaError(''), 8_000);
 
   const fullscreenTarget = useCallback(
     () => containerRef?.current ?? stageRef.current,

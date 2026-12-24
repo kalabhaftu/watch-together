@@ -11,6 +11,7 @@ import {
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { useRoomPlaybackEvents } from './use-room-playback-events';
 import { useRoomPlaybackOwnerActions } from './use-room-playback-owner-actions';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -34,6 +35,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   const [selectedItemId, setSelectedItemId] = useState('');
   const [rateInput, setRateInput] = useState('1');
   const [message, setMessage] = useState('');
+  useAutoDismiss(message, () => setMessage(''), 10_000);
 
   const isOwner = role === 'owner';
 

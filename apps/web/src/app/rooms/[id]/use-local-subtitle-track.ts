@@ -7,6 +7,7 @@ import {
   type SubtitleAppearance,
   type SubtitleFontSize,
 } from '../../../../../../packages/contracts/subtitles';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export type { SubtitleAppearance, SubtitleFontSize } from '../../../../../../packages/contracts/subtitles';
 
@@ -15,6 +16,7 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
   const [fileName, setFileName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  useAutoDismiss(error, () => setError(''), 8_000);
   const [enabled, setEnabledState] = useState(true);
   const [fontSize, setFontSize] = useState<SubtitleFontSize>('medium');
   const [appearance, setAppearance] = useState<SubtitleAppearance>('standard');
