@@ -13,6 +13,7 @@ import { MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import { playbackPositionAt } from './playback-position.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { nextRevision } from './playback-validation.js';
 import { readPlayback } from './playback-query.js';
@@ -120,17 +121,26 @@ export class RoomOwnershipService {
 
       let playbackSnapshot: Awaited<ReturnType<typeof readPlayback>> = null;
       const [playback] = await tx
-        .select({ revision: roomPlayback.revision, streamSessionId: roomPlayback.streamSessionId })
+        .select({
+          revision: roomPlayback.revision,
+          streamSessionId: roomPlayback.streamSessionId,
+          positionMs: roomPlayback.positionMs,
+          isPlaying: roomPlayback.isPlaying,
+          playbackRate: roomPlayback.playbackRate,
+          updatedAt: roomPlayback.updatedAt,
+        })
         .from(roomPlayback)
         .where(eq(roomPlayback.roomId, roomId))
         .for('share')
         .limit(1);
       if (playback?.streamSessionId) {
+        const playbackUpdatedAt = new Date();
         await tx.update(roomPlayback)
           .set({
             streamSessionId: null,
             revision: nextRevision(playback.revision),
-            updatedAt: new Date(),
+            positionMs: playbackPositionAt(playback, playbackUpdatedAt),
+            updatedAt: playbackUpdatedAt,
           })
           .where(eq(roomPlayback.roomId, roomId));
         playbackSnapshot = await readPlayback(tx, roomId);

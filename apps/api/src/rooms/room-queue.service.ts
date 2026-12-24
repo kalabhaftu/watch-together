@@ -21,6 +21,7 @@ import { isRoomMediaPlaybackUrl } from './room-media-url.js';
 import { playbackView, readPlayback } from './playback-query.js';
 import { bumpQueueRevision, queueItemView, readQueueState, reorderQueue } from './room-queue-data.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import { playbackPositionAt } from './playback-position.js';
 
 @Injectable()
 export class RoomQueueService {
@@ -133,9 +134,16 @@ export class RoomQueueService {
       let playback: PlaybackSnapshot | null = await readPlayback(tx, roomId);
       if (playback?.currentQueueItemId === itemId) {
         const revision = nextRevision(playback.revision);
+        const queueItemRemovedAt = new Date();
         const [row] = await tx
           .update(roomPlayback)
-          .set({ currentQueueItemId: null, streamSessionId: null, revision, updatedAt: new Date() })
+          .set({
+            currentQueueItemId: null,
+            streamSessionId: null,
+            revision,
+            positionMs: playbackPositionAt(playback, queueItemRemovedAt),
+            updatedAt: queueItemRemovedAt,
+          })
           .where(eq(roomPlayback.roomId, roomId))
           .returning();
         if (!row) throw new Error('Playback update did not return a snapshot');

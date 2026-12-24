@@ -27,6 +27,7 @@ import { readPlayback } from './playback-query.js';
 import { readQueueState } from './room-queue-data.js';
 import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import { playbackPositionAt } from './playback-position.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -36,12 +37,6 @@ type LoadedPlaybackSource = {
   sourceFingerprint: string | null;
   title: string;
 };
-
-function playbackPositionAt(snapshot: Pick<PlaybackSnapshot, 'positionMs' | 'isPlaying' | 'playbackRate' | 'updatedAt'>, now: Date): number {
-  if (!snapshot.isPlaying) return snapshot.positionMs;
-  const elapsedMs = Math.max(0, now.getTime() - snapshot.updatedAt.getTime());
-  return Math.min(MAX_POSITION_MS, snapshot.positionMs + Math.round(elapsedMs * snapshot.playbackRate));
-}
 
 @Injectable()
 export class PlaybackService {
