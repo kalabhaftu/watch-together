@@ -5,9 +5,15 @@ export const PROFILE_PHOTO_CONTENT_TYPE = 'image/png' as const;
 
 export type SaveProfilePhotoResponse = { saved: true };
 export type RemoveProfilePhotoResponse = { removed: true };
+export type ProfilePhotoAvailabilityResponse = { available: boolean };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function readProfilePhotoAvailabilityResponse(value: unknown): ProfilePhotoAvailabilityResponse | null {
+  if (!isRecord(value) || Object.keys(value).length !== 1 || typeof value.available !== 'boolean') return null;
+  return { available: value.available };
 }
 
 export function readProfilePhotoActionResponse(

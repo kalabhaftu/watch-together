@@ -117,6 +117,17 @@ export class ProfilePhotosController {
     return this.photos.remove(user.id);
   }
 
+  @Get(':userId/availability')
+  async availability(
+    @Param('userId') rawUserId: string,
+    @Query() query: unknown,
+    @Req() request: ProfilePhotoRequest,
+  ): Promise<{ available: boolean }> {
+    rejectQuery(query);
+    const viewer = await this.currentUser(request);
+    return this.photos.availabilityForViewer(viewer.id, readUserId(rawUserId));
+  }
+
   @Get(':userId')
   async get(
     @Param('userId') rawUserId: string,

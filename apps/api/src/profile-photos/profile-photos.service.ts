@@ -109,6 +109,27 @@ export class ProfilePhotosService {
     return { removed: true };
   }
 
+  async availabilityForViewer(viewerId: string, targetId: string): Promise<{ available: boolean }> {
+    const [photo] = await this.database.db
+      .select({ storageKey: profilePhotos.storageKey })
+      .from(profilePhotos)
+      .where(eq(profilePhotos.userId, targetId))
+      .limit(1);
+    if (!photo?.storageKey) return { available: false };
+    if (viewerId !== targetId) {
+      const [block] = await this.database.db
+        .select({ blockerId: userBlocks.blockerId })
+        .from(userBlocks)
+        .where(or(
+          and(eq(userBlocks.blockerId, viewerId), eq(userBlocks.blockedId, targetId)),
+          and(eq(userBlocks.blockerId, targetId), eq(userBlocks.blockedId, viewerId)),
+        ))
+        .limit(1);
+      if (block) return { available: false };
+    }
+    return { available: true };
+  }
+
   async openForViewer(viewerId: string, targetId: string) {
     const [photo] = await this.database.db
       .select({
