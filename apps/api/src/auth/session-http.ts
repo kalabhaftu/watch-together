@@ -34,11 +34,16 @@ export function assertAllowedBrowserOrigin(request: SessionRequest): void {
   }
 
   const allowedOrigins = new Set<string>();
-  const configured = process.env.WEB_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000');
-  if (configured) {
+  const production = process.env.NODE_ENV === 'production';
+  const configuredOrigins = [
+    process.env.WEB_ORIGIN || (production ? '' : 'http://localhost:3000'),
+    process.env.WEB_URL ?? '',
+  ];
+  for (const configured of configuredOrigins) {
+    if (!configured) continue;
     try {
       const parsed = new URL(configured);
-      const secureInProduction = process.env.NODE_ENV !== 'production' || parsed.protocol === 'https:';
+      const secureInProduction = !production || parsed.protocol === 'https:';
       if (
         ['http:', 'https:'].includes(parsed.protocol) &&
         secureInProduction &&

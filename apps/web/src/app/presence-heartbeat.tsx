@@ -9,7 +9,6 @@ export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
   useEffect(() => {
     let stopped = false;
     let unauthenticated = false;
-    let roomForbidden = false;
     const targetRoomId = roomId && UUID_PATTERN.test(roomId) ? roomId : null;
     let timer: number | undefined;
     let wakeWaiter: (() => void) | undefined;
@@ -43,7 +42,8 @@ export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
       if (response.status === 401) {
         unauthenticated = true;
       }
-      if (response.status === 403) roomForbidden = true;
+      // A 403 can be a transient origin/configuration mismatch or a stale room
+      // membership; keep retrying so presence recovers without a reload.
       if (response.status === 404 && selectedRoomId !== null) await send(null);
     }
 
@@ -57,7 +57,7 @@ export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
 
     async function runWithLock() {
       const locks = navigator.locks;
-      while (!stopped && !unauthenticated && !roomForbidden) {
+      while (!stopped && !unauthenticated) {
         if (!visible()) {
           await wait(HEARTBEAT_INTERVAL_MS);
           continue;
@@ -67,21 +67,21 @@ export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
           await locks.request('watch-presence-heartbeat', { ifAvailable: true, mode: 'exclusive' }, async (lock) => {
             if (!lock) return;
             acquired = true;
-            while (!stopped && !unauthenticated && !roomForbidden && visible()) {
+            while (!stopped && !unauthenticated && visible()) {
               await pulse();
-              if (!stopped && !unauthenticated && !roomForbidden && visible()) await wait(HEARTBEAT_INTERVAL_MS);
+              if (!stopped && !unauthenticated && visible()) await wait(HEARTBEAT_INTERVAL_MS);
             }
           });
         } catch {
           await runFallback();
           return;
         }
-        if (!acquired && !stopped && !unauthenticated && !roomForbidden) await wait(5_000);
+        if (!acquired && !stopped && !unauthenticated) await wait(5_000);
       }
     }
 
     async function runFallback() {
-      while (!stopped && !unauthenticated && !roomForbidden) {
+      while (!stopped && !unauthenticated) {
         if (visible()) await pulse();
         await wait(HEARTBEAT_INTERVAL_MS);
       }

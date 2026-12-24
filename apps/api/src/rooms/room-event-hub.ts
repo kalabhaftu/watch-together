@@ -116,6 +116,15 @@ export class RoomEventHub {
     for (const revoke of [...callbacks]) revoke();
   }
 
+  /** Ends every active SSE stream for a room that no longer exists. */
+  revokeRoom(roomId: string): void {
+    const roomRevocations = this.revocationCallbacks.get(roomId);
+    if (!roomRevocations) return;
+    for (const callbacks of roomRevocations.values()) {
+      for (const revoke of [...callbacks]) revoke();
+    }
+  }
+
   publishSnapshot(roomId: string, playback: PlaybackSnapshot, serverTime: Date): void {
     const stream = this.streams.get(roomId);
     if (!stream || playback.revision <= stream.latestPlaybackRevision) return;

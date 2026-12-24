@@ -35,7 +35,9 @@ function inviteUrl(value: unknown, origin: string): string | null {
   if (!raw) return null;
   try {
     const link = new URL(raw, origin);
-    if (link.origin !== origin || link.pathname !== '/join' || link.search) return null;
+    if (link.protocol !== 'http:' && link.protocol !== 'https:') return null;
+    if (!link.host || link.username || link.password) return null;
+    if (link.pathname !== '/join' || link.search) return null;
     if (!/^#invite=[A-Za-z0-9_-]{43}$/.test(link.hash)) return null;
     return `${link.pathname}${link.hash}`;
   } catch {

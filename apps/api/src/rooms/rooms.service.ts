@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
 import { deleteRoomMentionNotification } from '../notifications/notification-writer.js';
@@ -133,8 +133,19 @@ export class RoomsService {
           joinedAt: roomMembers.joinedAt,
         })
         .from(roomMembers)
+        .innerJoin(users, eq(users.id, roomMembers.userId))
         .innerJoin(profiles, eq(profiles.userId, roomMembers.userId))
-        .where(eq(roomMembers.roomId, roomId))
+        .where(
+          and(
+            eq(roomMembers.roomId, roomId),
+            isNull(users.deletedAt),
+            sql`NOT EXISTS (
+              SELECT 1 FROM user_blocks hidden_pair
+              WHERE (hidden_pair.blocker_id = ${userId} AND hidden_pair.blocked_id = ${users.id})
+                 OR (hidden_pair.blocker_id = ${users.id} AND hidden_pair.blocked_id = ${userId})
+            )`,
+          ),
+        )
         .orderBy(roomMembers.joinedAt, roomMembers.userId);
 
       return { ...summary, description: metadata?.description ?? '', locked: room.locked, members };

@@ -12,6 +12,7 @@ import { RoomLiveKitParticipantService } from './room-livekit-participant.servic
 import { nextRevision } from './playback-validation.js';
 import { readPlayback } from './playback-query.js';
 import { RoomEventHub } from './room-event-hub.js';
+import { playbackPositionAt } from './playback-position.js';
 
 const LIVEKIT_TOKEN_TTL_SECONDS = 5 * 60;
 const LIVEKIT_TOKEN_TTL = '5m';
@@ -162,6 +163,10 @@ export class RoomLiveKitService {
           sourceKind: roomPlayback.sourceKind,
           sourceFingerprint: roomPlayback.sourceFingerprint,
           streamSessionId: roomPlayback.streamSessionId,
+          positionMs: roomPlayback.positionMs,
+          isPlaying: roomPlayback.isPlaying,
+          playbackRate: roomPlayback.playbackRate,
+          updatedAt: roomPlayback.updatedAt,
         })
         .from(roomPlayback)
         .where(eq(roomPlayback.roomId, roomId))
@@ -226,8 +231,14 @@ export class RoomLiveKitService {
       if (role === 'publisher') {
         // Sign the new session before mutating the current one. A later database
         // failure must not revoke the only currently advertised publisher.
+        const streamStartedAt = new Date();
         await tx.update(roomPlayback)
-          .set({ streamSessionId, revision: nextRevision(playback.revision), updatedAt: new Date() })
+          .set({
+            streamSessionId,
+            revision: nextRevision(playback.revision),
+            positionMs: playbackPositionAt(playback, streamStartedAt),
+            updatedAt: streamStartedAt,
+          })
           .where(eq(roomPlayback.roomId, roomId));
         playbackSnapshot = await readPlayback(tx, roomId);
         if (!playbackSnapshot) throw new Error('Playback stream session update did not return a snapshot.');
@@ -272,6 +283,10 @@ export class RoomLiveKitService {
           sourceKind: roomPlayback.sourceKind,
           sourceFingerprint: roomPlayback.sourceFingerprint,
           streamSessionId: roomPlayback.streamSessionId,
+          positionMs: roomPlayback.positionMs,
+          isPlaying: roomPlayback.isPlaying,
+          playbackRate: roomPlayback.playbackRate,
+          updatedAt: roomPlayback.updatedAt,
         })
         .from(roomPlayback)
         .where(eq(roomPlayback.roomId, roomId))
@@ -288,8 +303,14 @@ export class RoomLiveKitService {
         return null;
       }
 
+      const streamStoppedAt = new Date();
       await tx.update(roomPlayback)
-        .set({ streamSessionId: null, revision: nextRevision(playback.revision), updatedAt: new Date() })
+        .set({
+          streamSessionId: null,
+          revision: nextRevision(playback.revision),
+          positionMs: playbackPositionAt(playback, streamStoppedAt),
+          updatedAt: streamStoppedAt,
+        })
         .where(eq(roomPlayback.roomId, roomId));
       const updated = await readPlayback(tx, roomId);
       if (!updated) throw new Error('Stopped playback stream did not return a snapshot.');

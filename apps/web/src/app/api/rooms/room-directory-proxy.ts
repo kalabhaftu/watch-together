@@ -77,6 +77,9 @@ export function roomPresence(value: unknown): { members: Array<{
   id: string;
   username: string;
   displayName: string;
+  statusText: string | null;
+  inRoom: boolean;
+  presenceHidden: boolean;
   presence: { status: 'online' | 'offline'; lastSeenAt: string | null };
 }> } | null {
   if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > 50) return null;
@@ -85,10 +88,19 @@ export function roomPresence(value: unknown): { members: Array<{
     const id = stringField(memberValue, 'id', 36);
     const username = stringField(memberValue, 'username', 24);
     const displayName = stringField(memberValue, 'displayName', 50);
+    const statusText = memberValue.statusText;
+    const inRoom = memberValue.inRoom;
+    const presenceHidden = memberValue.presenceHidden;
     const status = memberValue.presence.status;
     const lastSeenAt = memberValue.presence.lastSeenAt;
     if (
       !id || !ID_PATTERN.test(id) || !username || !/^[a-z0-9_]{3,24}$/.test(username) || !displayName ||
+      typeof inRoom !== 'boolean' ||
+      typeof presenceHidden !== 'boolean' ||
+      (statusText !== null && (
+        typeof statusText !== 'string' || statusText.length === 0 || statusText !== statusText.trim() ||
+        Array.from(statusText).length > 80 || /[\u0000-\u001f\u007f]/u.test(statusText)
+      )) ||
       (status !== 'online' && status !== 'offline') ||
       (lastSeenAt !== null && (typeof lastSeenAt !== 'string' || lastSeenAt.length > 40 || !Number.isFinite(Date.parse(lastSeenAt))))
     ) return null;
@@ -96,6 +108,9 @@ export function roomPresence(value: unknown): { members: Array<{
       id,
       username,
       displayName,
+      statusText: statusText as string | null,
+      inRoom,
+      presenceHidden,
       presence: { status: status as 'online' | 'offline', lastSeenAt },
     };
   });
