@@ -1,24 +1,31 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, exists, inArray, ne, notExists, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { AccountDeletionTransaction } from '../account-deletion/account-deletion.types.js';
 import {
-  messageAttachments,
-  roomActivity,
   roomBans,
   roomInvites,
-  roomMediaShares,
   roomMembers,
   roomMessageReactions,
-  roomMessages,
   roomPlayback,
-  roomQueueItems,
   rooms,
   roomTargetedInvitations,
-  roomWatchlistItems,
   sharedBrowserSessions,
+  users,
 } from '../database/schema.js';
 import { deleteRoomInvitationNotification } from '../notifications/notification-writer.js';
+import { readPlayback } from './playback-query.js';
+import type { PlaybackSnapshot } from './playback-contracts.js';
+import { nextRevision } from './playback-validation.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 import { removeRoomMemberInTransaction } from './room-member-removal.js';
+import { playbackPositionAt } from './playback-position.js';
+
+export type OwnedRoomDeletionPlan = {
+  deletedRoomIds: string[];
+  deletedRoomSharedBrowserSessions: Array<{ id: string; supervisorSessionId: string | null }>;
+  playbackRevocations: Array<{ roomId: string; sessionId: string }>;
+  playbackSnapshots: Array<{ roomId: string; snapshot: PlaybackSnapshot }>;
+};
 
 @Injectable()
 export class RoomAccountDeletionService {
@@ -80,61 +87,137 @@ export class RoomAccountDeletionService {
     return rows.map((row) => row.roomId);
   }
 
-  /** Called after the account row is locked to reject deletion while it still owns rooms. */
-  async ownedRoomIds(userId: string, tx: AccountDeletionTransaction): Promise<string[]> {
-    const rows = await tx
+  /**
+   * Called after the account row is locked. Each owned room is handed to its longest-standing
+   * eligible member; rooms with no other member are deleted. The caller removes the deleted
+   * account's remaining memberships afterward.
+   */
+  async prepareOwnedRoomsForDeletion(
+    userId: string,
+    tx: AccountDeletionTransaction,
+  ): Promise<OwnedRoomDeletionPlan> {
+    const ownedRooms = await tx
       .select({ roomId: rooms.id })
       .from(rooms)
       .where(eq(rooms.ownerId, userId))
       .orderBy(asc(rooms.id));
+    const plan: OwnedRoomDeletionPlan = {
+      deletedRoomIds: [],
+      deletedRoomSharedBrowserSessions: [],
+      playbackRevocations: [],
+      playbackSnapshots: [],
+    };
 
-    return rows.map((row) => row.roomId);
-  }
+    for (const room of ownedRooms) {
+      const candidates = await tx
+        .select({ userId: roomMembers.userId })
+        .from(roomMembers)
+        .innerJoin(users, eq(users.id, roomMembers.userId))
+        .where(and(
+          eq(roomMembers.roomId, room.roomId),
+          ne(roomMembers.userId, userId),
+          isNull(users.deletedAt),
+        ))
+        .orderBy(asc(roomMembers.joinedAt), asc(roomMembers.userId));
 
-  /** Only for an authenticated guest clear, after locking rooms, account and session. */
-  async deleteUnusedOwnedRooms(
-    userId: string,
-    lockedRoomIds: readonly string[],
-    tx: AccountDeletionTransaction,
-  ): Promise<Set<string>> {
-    if (!lockedRoomIds.length) return new Set();
-    // Activity rows are capped. The monotonic sequence also rules out older
-    // joins, transfers and invitations which have fallen out of that history.
-    const deleted = await tx.delete(rooms).where(and(
-      inArray(rooms.id, [...lockedRoomIds]),
-      eq(rooms.ownerId, userId),
-      eq(rooms.activitySequence, 1),
-      eq(rooms.messageSequence, 0),
-      eq(rooms.queueRevision, 0),
-      eq(rooms.description, ''),
-      exists(tx.select({ id: roomActivity.id }).from(roomActivity).where(and(
-        eq(roomActivity.roomId, rooms.id),
-        eq(roomActivity.type, 'room_created'),
-        eq(roomActivity.actorId, userId),
-        eq(roomActivity.sequence, 1),
-      ))),
-      exists(tx.select({ id: roomMembers.userId }).from(roomMembers).where(and(
-        eq(roomMembers.roomId, rooms.id),
-        eq(roomMembers.userId, userId),
-        eq(roomMembers.role, 'owner'),
-      ))),
-      notExists(tx.select({ id: roomMembers.userId }).from(roomMembers).where(and(
-        eq(roomMembers.roomId, rooms.id),
-        ne(roomMembers.userId, userId),
-      ))),
-      // Guest sessions require an invite. Refuse even unused or expired links.
-      notExists(tx.select().from(roomInvites).where(eq(roomInvites.roomId, rooms.id))),
-      notExists(tx.select().from(roomTargetedInvitations).where(eq(roomTargetedInvitations.roomId, rooms.id))),
-      notExists(tx.select().from(roomBans).where(eq(roomBans.roomId, rooms.id))),
-      notExists(tx.select().from(roomMessages).where(eq(roomMessages.roomId, rooms.id))),
-      notExists(tx.select().from(messageAttachments).where(eq(messageAttachments.roomId, rooms.id))),
-      notExists(tx.select().from(roomWatchlistItems).where(eq(roomWatchlistItems.roomId, rooms.id))),
-      notExists(tx.select().from(roomMediaShares).where(eq(roomMediaShares.roomId, rooms.id))),
-      notExists(tx.select().from(roomPlayback).where(eq(roomPlayback.roomId, rooms.id))),
-      notExists(tx.select().from(roomQueueItems).where(eq(roomQueueItems.roomId, rooms.id))),
-      notExists(tx.select().from(sharedBrowserSessions).where(eq(sharedBrowserSessions.roomId, rooms.id))),
-    )).returning({ id: rooms.id });
-    return new Set(deleted.map(({ id }) => id));
+      // Hand shared rooms to the longest-standing remaining member. This may place
+      // that member above the normal ownership cap, but preserves a room other people
+      // still use instead of deleting it during account deletion.
+      const successorId = candidates[0]?.userId ?? null;
+
+      const [playback] = await tx
+        .select({
+          revision: roomPlayback.revision,
+          streamSessionId: roomPlayback.streamSessionId,
+          positionMs: roomPlayback.positionMs,
+          isPlaying: roomPlayback.isPlaying,
+          playbackRate: roomPlayback.playbackRate,
+          updatedAt: roomPlayback.updatedAt,
+        })
+        .from(roomPlayback)
+        .where(eq(roomPlayback.roomId, room.roomId))
+        .for('share')
+        .limit(1);
+
+      if (!successorId) {
+        // The room, its invitations, and any shared-browser session rows cascade
+        // away, so capture notifications and supervisor sessions before deleting.
+        const invitations = await tx
+          .select({ id: roomTargetedInvitations.id, inviteeId: roomTargetedInvitations.inviteeId })
+          .from(roomTargetedInvitations)
+          .where(eq(roomTargetedInvitations.roomId, room.roomId));
+        for (const invitation of invitations) {
+          await deleteRoomInvitationNotification(tx, invitation.inviteeId, invitation.id);
+        }
+        const [browserSession] = await tx
+          .select({ id: sharedBrowserSessions.id, supervisorSessionId: sharedBrowserSessions.supervisorSessionId })
+          .from(sharedBrowserSessions)
+          .where(and(
+            eq(sharedBrowserSessions.roomId, room.roomId),
+            inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
+          ))
+          .for('update')
+          .limit(1);
+        if (browserSession) plan.deletedRoomSharedBrowserSessions.push(browserSession);
+
+        await tx.delete(rooms).where(eq(rooms.id, room.roomId));
+        plan.deletedRoomIds.push(room.roomId);
+        if (playback?.streamSessionId) {
+          plan.playbackRevocations.push({ roomId: room.roomId, sessionId: playback.streamSessionId });
+        }
+        continue;
+      }
+
+      if (playback?.streamSessionId) {
+        const playbackUpdatedAt = new Date();
+        await tx
+          .update(roomPlayback)
+          .set({
+            streamSessionId: null,
+            revision: nextRevision(playback.revision),
+            positionMs: playbackPositionAt(playback, playbackUpdatedAt),
+            updatedAt: playbackUpdatedAt,
+          })
+          .where(eq(roomPlayback.roomId, room.roomId));
+        const snapshot = await readPlayback(tx, room.roomId);
+        if (snapshot) plan.playbackSnapshots.push({ roomId: room.roomId, snapshot });
+        plan.playbackRevocations.push({ roomId: room.roomId, sessionId: playback.streamSessionId });
+      }
+
+      // Demote first to satisfy the partial unique index on the owner role.
+      const [demoted] = await tx
+        .update(roomMembers)
+        .set({ role: 'member' })
+        .where(and(
+          eq(roomMembers.roomId, room.roomId),
+          eq(roomMembers.userId, userId),
+          eq(roomMembers.role, 'owner'),
+        ))
+        .returning({ userId: roomMembers.userId });
+      if (!demoted) throw new Error('Owned room membership changed during account deletion.');
+      const [promoted] = await tx
+        .update(roomMembers)
+        .set({ role: 'owner' })
+        .where(and(
+          eq(roomMembers.roomId, room.roomId),
+          eq(roomMembers.userId, successorId),
+          eq(roomMembers.role, 'member'),
+        ))
+        .returning({ userId: roomMembers.userId });
+      if (!promoted) throw new Error('Owned room successor changed during account deletion.');
+      await tx
+        .update(rooms)
+        .set({ ownerId: successorId, updatedAt: new Date() })
+        .where(eq(rooms.id, room.roomId));
+      await recordRoomActivity(tx, {
+        roomId: room.roomId,
+        type: 'ownership_transferred',
+        actorId: userId,
+        subjectId: successorId,
+      });
+    }
+
+    return plan;
   }
 
   /** Removes private account associations while retaining authored room history and shared content. */

@@ -162,6 +162,24 @@ export class SharedBrowserLifecycleService {
     await this.permissions.synchronizeAfterRoomMutation(roomId);
   }
 
+  /** Best-effort supervisor cleanup for sessions whose room rows were cascaded away. */
+  async stopSessionsForDeletedRooms(
+    sessions: ReadonlyArray<{ id: string; supervisorSessionId: string | null }>,
+  ): Promise<void> {
+    if (sessions.length === 0 || !this.configuration.isEnabled()) return;
+    let supervisorConfiguration: SharedBrowserSupervisorConfiguration;
+    try {
+      supervisorConfiguration = this.configuration.supervisor();
+    } catch {
+      return;
+    }
+
+    const results = await Promise.allSettled(
+      sessions.map((session) => this.supervisor.stop(supervisorConfiguration, session.supervisorSessionId ?? session.id)),
+    );
+    if (results.some((result) => result.status === 'rejected')) throw unavailable();
+  }
+
   async stop(roomId: string, sessionId: string, ownerId: string): Promise<SessionReply> {
     this.configuration.assertEnabled();
     const supervisorConfiguration = this.configuration.supervisor();

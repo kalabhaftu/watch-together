@@ -28,6 +28,7 @@ export class AccountDeletionIdentityService {
       showPresenceToFriends: false,
       customStatus: null,
       dataSaverMode: 'auto',
+      youtubeControlsMode: 'watch',
       updatedAt: now,
     }).where(eq(profiles.userId, userId));
 

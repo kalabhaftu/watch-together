@@ -13,6 +13,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { sessions, users } from '../database/schema.js';
 import { RoomEventHub } from '../rooms/room-event-hub.js';
 import { RoomAccountDeletionService } from '../rooms/account-deletion-room-cleanup.service.js';
+import type { PlaybackSnapshot } from '../rooms/playback-contracts.js';
 import { RoomLiveKitParticipantService } from '../rooms/room-livekit-participant.service.js';
 import { LocalMediaStorageService } from '../media-library/local-media-storage.service.js';
 import { SocialAccountDeletionService } from '../social/account-deletion-social-cleanup.service.js';
@@ -28,8 +29,12 @@ class MembershipChangedDuringDeletion extends Error {}
 
 type AccountDeletionCommit = {
   roomIds: string[];
+  deletedRoomIds: string[];
+  deletedRoomSharedBrowserSessions: Array<{ id: string; supervisorSessionId: string | null }>;
   sharedBrowserRoomIds: string[];
   unattachedMessageAttachmentIds: string[];
+  playbackRevocations: Array<{ roomId: string; sessionId: string }>;
+  playbackSnapshots: Array<{ roomId: string; snapshot: PlaybackSnapshot }>;
 };
 
 @Injectable()
@@ -156,21 +161,8 @@ export class AccountDeletionService {
             .limit(1);
           if (!activeSession) throw new UnauthorizedException('Authentication required.');
 
-          const deletedRooms = lockedAccount.isGuest
-            ? await this.roomCleanup.deleteUnusedOwnedRooms(userId, memberRoomIds, tx)
-            : new Set<string>();
-          const ownedRoomIds = await this.roomCleanup.ownedRoomIds(userId, tx);
-          if (ownedRoomIds.length > 0) {
-            const conflict: AccountDeletionConflict = {
-              code: 'ROOMS_REQUIRE_TRANSFER',
-              message: lockedAccount.isGuest
-                ? 'Only empty, unused rooms can be cleared. Transfer your other rooms to another member first.'
-                : 'Transfer ownership of every room before deleting this account.',
-              roomCount: ownedRoomIds.length,
-            };
-            throw new ConflictException(conflict);
-          }
-
+          const ownedRoomPlan = await this.roomCleanup.prepareOwnedRoomsForDeletion(userId, tx);
+          const deletedRooms = new Set(ownedRoomPlan.deletedRoomIds);
           const retainedRooms = memberRoomIds.filter((roomId) => !deletedRooms.has(roomId));
           const roomCleanup = await this.roomCleanup.removeAccountFromRooms(userId, retainedRooms, tx);
           await this.socialCleanup.removeAccountData(userId, tx);
@@ -180,8 +172,12 @@ export class AccountDeletionService {
           await this.identity.anonymize(tx, userId, new Date(), lockedAccount.isGuest);
           return {
             roomIds: memberRoomIds,
+            deletedRoomIds: ownedRoomPlan.deletedRoomIds,
+            deletedRoomSharedBrowserSessions: ownedRoomPlan.deletedRoomSharedBrowserSessions,
             sharedBrowserRoomIds: roomCleanup.sharedBrowserRoomIds,
             unattachedMessageAttachmentIds,
+            playbackRevocations: ownedRoomPlan.playbackRevocations,
+            playbackSnapshots: ownedRoomPlan.playbackSnapshots,
           };
         });
       } catch (error) {
@@ -211,20 +207,36 @@ export class AccountDeletionService {
 
     // The DB commit revokes API authorization. These external provider updates are
     // best effort; LiveKit access tokens expire within five minutes if unreachable.
+    const deletedRooms = new Set(deletion.deletedRoomIds);
     for (const roomId of deletion.roomIds) {
-      this.roomEvents.publishMembers(roomId);
+      if (!deletedRooms.has(roomId)) this.roomEvents.publishMembers(roomId);
       this.roomEvents.revokeUser(roomId, userId);
     }
-    const disconnectResults = await Promise.allSettled(
-      deletion.roomIds.map((roomId) => this.liveKitParticipants.disconnectMember(roomId, userId)),
-    );
+    for (const roomId of deletion.deletedRoomIds) this.roomEvents.revokeRoom(roomId);
+    for (const { roomId, snapshot } of deletion.playbackSnapshots) {
+      this.roomEvents.publishSnapshot(roomId, snapshot, new Date());
+    }
+    for (const { roomId, sessionId } of deletion.playbackRevocations) {
+      try {
+        await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, sessionId);
+      } catch {
+        this.logger.warn('Playback publisher revocation failed after account deletion.');
+      }
+    }
+    const disconnectResults = await Promise.allSettled([
+      ...deletion.roomIds
+        .filter((roomId) => !deletedRooms.has(roomId))
+        .map((roomId) => this.liveKitParticipants.disconnectMember(roomId, userId)),
+      ...deletion.deletedRoomIds.map((roomId) => this.liveKitParticipants.deleteRoom(roomId)),
+    ]);
     if (disconnectResults.some((result) => result.status === 'rejected')) {
       this.logger.warn('Live media cleanup failed after account deletion; remaining participant tokens expire within five minutes.');
     }
 
-    const sharedBrowserResults = await Promise.allSettled(
-      deletion.sharedBrowserRoomIds.map((roomId) => this.sharedBrowser.synchronizeAfterRoomMutation(roomId)),
-    );
+    const sharedBrowserResults = await Promise.allSettled([
+      ...deletion.sharedBrowserRoomIds.map((roomId) => this.sharedBrowser.synchronizeAfterRoomMutation(roomId)),
+      this.sharedBrowser.stopSessionsForDeletedRooms(deletion.deletedRoomSharedBrowserSessions),
+    ]);
     if (sharedBrowserResults.some((result) => result.status === 'rejected')) {
       this.logger.warn('Shared browser cleanup failed after account deletion; room grants remain revoked.');
     }
