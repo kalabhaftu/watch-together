@@ -15,6 +15,7 @@ export async function requestRoomLiveKitSession(roomId: string): Promise<RoomLiv
   const session = readRoomLiveKitSession(response, {
     allowInsecureLocalhost: isLocalDevelopmentPage(),
     expectedRoomName: `watch:${roomId.toLowerCase()}`,
+    skipLocalExpiryClockCheck: true,
   });
   if (!session) throw new RoomRequestError('The voice service returned invalid connection information.', 502);
   return session;

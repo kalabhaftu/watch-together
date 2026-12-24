@@ -51,6 +51,7 @@ export async function requestPlaybackStreamSession(
     allowInsecureLocalhost: isLocalDevelopmentPage(),
     expectedRole: role,
     expectedSourceFingerprint: sourceFingerprint,
+    skipLocalExpiryClockCheck: true,
     ...(role === 'subscriber' ? { expectedStreamSessionId: streamSessionId! } : {}),
   });
   if (!session || session.roomName !== `watch-playback:${roomId.toLowerCase()}:${session.streamSessionId}`) {

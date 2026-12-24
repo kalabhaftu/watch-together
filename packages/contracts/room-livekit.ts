@@ -30,6 +30,12 @@ const SOURCE_FINGERPRINT_PATTERN = /^[0-9a-f]{64}$/;
 export type RoomLiveKitSessionOptions = {
   allowInsecureLocalhost?: boolean;
   expectedRoomName?: string;
+  /**
+   * Skip comparing the server-issued expiry to this device's clock. Browser
+   * clients receive responses already checked by the same-origin server proxy;
+   * a phone with a skewed clock must not reject a valid short-lived token.
+   */
+  skipLocalExpiryClockCheck?: boolean;
 };
 
 export type RoomPlaybackStreamSessionOptions = RoomLiveKitSessionOptions & {
@@ -77,7 +83,7 @@ export function readRoomLiveKitSession(value: unknown, options: RoomLiveKitSessi
     (options.expectedRoomName !== undefined && roomName !== options.expectedRoomName) ||
     typeof token !== 'string' || token.length > TOKEN_MAX_LENGTH || !LIVEKIT_TOKEN_PATTERN.test(token) ||
     typeof expiresAt !== 'string' || expiresAt.length > 40 || !Number.isFinite(expiry) ||
-    expiry <= now || expiry - now > MAX_ROOM_LIVEKIT_TOKEN_TTL_MS
+    (options.skipLocalExpiryClockCheck !== true && (expiry <= now || expiry - now > MAX_ROOM_LIVEKIT_TOKEN_TTL_MS))
   ) return null;
 
   return { serverUrl, roomName, token, expiresAt };
