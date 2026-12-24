@@ -19,8 +19,10 @@ import { AccountExportPanel } from './account-export-panel';
 import { AccountDeletionPanel } from './account-deletion-panel';
 import { AccountSessionsPanel } from './account-sessions-panel';
 import { AccountMediaQualitySettings } from './account-media-quality-settings';
+import { AccountYouTubeControlsSettings } from './account-youtube-controls-settings';
 import { AccountPresenceSettings } from './account-presence-settings';
 import { AccountProfileEditor } from './account-profile-editor';
+import { clearLocalPlaybackSessionDataOnThisDevice } from '../rooms/local-file-playback-storage';
 import { GuestAccountPanel } from './guest-account-panel';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
@@ -75,6 +77,7 @@ export function AccountPanel() {
     setMessage('');
     try {
       await authRequest('logout', 'POST');
+      await clearLocalPlaybackSessionDataOnThisDevice();
       setUser(null);
       window.dispatchEvent(new Event('watch:viewer-change'));
       setSettings(null);
@@ -95,12 +98,8 @@ export function AccountPanel() {
   }
 
   function handleAccountDeleted(localDataCleared: boolean) {
-    setUser(null);
-    window.dispatchEvent(new Event('watch:viewer-change'));
-    setSettings(null);
-    setState('signed-out');
-    router.replace(`/account/deleted?localCleanup=${localDataCleared ? 'complete' : 'incomplete'}`);
-    router.refresh();
+    // Hard navigation clears the signed-in app shell and avoids a replace/refresh race.
+    window.location.replace(`/account/deleted?localCleanup=${localDataCleared ? 'complete' : 'incomplete'}`);
   }
 
   if (state === 'loading')
@@ -184,10 +183,16 @@ export function AccountPanel() {
                   label: 'Playback',
                   icon: Video01Icon,
                   content: (
-                    <AccountMediaQualitySettings
-                      initialMode={settings.dataSaverMode}
-                      onSessionExpired={handleSessionExpired}
-                    />
+                    <>
+                      <AccountMediaQualitySettings
+                        initialMode={settings.dataSaverMode}
+                        onSessionExpired={handleSessionExpired}
+                      />
+                      <AccountYouTubeControlsSettings
+                        initialMode={settings.youtubeControlsMode}
+                        onSessionExpired={handleSessionExpired}
+                      />
+                    </>
                   ),
                 },
               ]

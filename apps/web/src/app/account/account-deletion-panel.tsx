@@ -41,8 +41,8 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
       </div>
       <div className="account-deletion-room-guidance">
         <p className="account-deletion-room-note">
-          Before deleting your account, transfer each room you own to another member. If you’re the only member, invite
-          someone first.
+          Transferring each room you own first is recommended. If you don’t, each room you own is handed automatically
+          to its longest-standing member. A room with no other members is deleted.
         </p>
         <Link className="button-secondary" href="/rooms">
           Manage rooms and transfer ownership

@@ -19,7 +19,6 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
   const [verificationUrl, setVerificationUrl] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState('');
-  const [mustTransfer, setMustTransfer] = useState(false);
 
   if (!user.isGuest) {
     return (
@@ -68,13 +67,12 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
     if (
       clearing ||
       !window.confirm(
-        "Permanently clear this guest account? You'll lose your profile, library, watchlist and history. Empty rooms you own may be deleted. Shared messages remain. This can't be undone.",
+        "Permanently clear this guest account? You'll lose your profile, library, watchlist and history. Rooms you own pass to their longest-standing member; an owned room with no other members is deleted. Shared messages remain. This can't be undone.",
       )
     )
       return;
     setClearing(true);
     setClearError('');
-    setMustTransfer(false);
     try {
       await authRequest('guest', 'DELETE', { accountId: user.id });
     } catch (cause) {
@@ -83,9 +81,6 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
         onSessionExpired();
         return;
       }
-      setMustTransfer(
-        cause instanceof AuthRequestError && cause.status === 409 && cause.message.includes('Transfer ownership'),
-      );
       setClearError(cause instanceof AuthRequestError ? cause.message : 'Could not clear the account. Try again.');
       return;
     }
@@ -143,7 +138,9 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
         <h2 id="guest-account-title">Clear guest account</h2>
         <p>
           Guest accounts expire 30 days after creation, or sooner if you clear browser cookies. They can&apos;t be
-          recovered. Clearing removes this account, its private data and empty unused rooms you own.
+          recovered. Clearing removes this account and its private data. Transferring rooms you own first is
+          recommended; otherwise each owned room passes to its longest-standing member, or is deleted when no other
+          member remains.
         </p>
         <button className="button-secondary" type="button" disabled={clearing} onClick={() => void clear()}>
           {clearing ? 'Clearing account.' : 'Clear account and switch to sign-in'}
@@ -152,11 +149,6 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
           <p className="form-message form-message-error" role="alert">
             {clearError}
           </p>
-        )}
-        {mustTransfer && (
-          <a className="text-action" href="/rooms">
-            Manage room ownership
-          </a>
         )}
       </section>
     </>
