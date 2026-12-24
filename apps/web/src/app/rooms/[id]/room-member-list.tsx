@@ -1,5 +1,7 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Call02Icon } from '@hugeicons/core-free-icons';
 import type { RoomMember } from '../../room-contracts';
 import styles from './room-ban-management.module.css';
 import { ProfileAvatar } from '../../profile-photos/profile-avatar';
@@ -16,6 +18,7 @@ type RoomMemberListProps = {
   memberPresence: Record<string, 'online' | 'offline'>;
   memberStatusText: Record<string, string>;
   hiddenPresenceMembers: Set<string>;
+  callParticipantIds?: Set<string>;
   presenceState: PresenceState;
   onMemberRemoved: (memberId: string) => void;
   onMemberBanned: (memberId: string) => void;
@@ -30,6 +33,7 @@ export function RoomMemberList({
   memberPresence,
   memberStatusText,
   hiddenPresenceMembers,
+  callParticipantIds,
   presenceState,
   onMemberRemoved,
   onMemberBanned,
@@ -49,6 +53,7 @@ export function RoomMemberList({
           const canRemove = canRemoveMembers && !isOwner;
           const canBan = canBanMembers && !isOwner;
           const pending = pendingMemberId === member.userId;
+          const inCall = callParticipantIds?.has(member.userId.toLowerCase()) === true;
           return (
             <li key={member.userId}>
               <ProfileAvatar userId={member.userId} initials={Array.from(member.displayName)[0]?.toUpperCase() ?? 'W'} className="member-avatar" />
@@ -57,6 +62,11 @@ export function RoomMemberList({
                 <span>@{member.username}</span>
                 {memberStatusText[member.userId] ? <span className="custom-status-text">{memberStatusText[member.userId]}</span> : null}
               </span>
+              {inCall ? (
+                <span className="room-member-call" title="In call" aria-label="In call">
+                  <HugeiconsIcon icon={Call02Icon} size={14} aria-hidden />
+                </span>
+              ) : null}
               <span className="member-role">{member.role}</span>
               <span className={`room-member-presence ${memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
                 <span className="badge-dot" aria-hidden="true" />

@@ -32,6 +32,9 @@ export type RoomCallState = {
   isActive: boolean;
   isJoining: boolean;
   isOwner: boolean;
+  pictureInPictureKey: string | null;
+  togglePictureInPicture(key: string): void;
+  closePictureInPicture(): void;
 };
 
 export type ConnectedCallState = {
@@ -68,6 +71,48 @@ const ConnectedCallStoreContext = createContext<ConnectedCallStore | null>(null)
 const fallbackSubscribe = () => () => {};
 const fallbackSnapshot = () => null;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const RESTORED_CALL_PREFIX = 'watch:room-call:';
+const activeRoomCallMounts = new Map<string, number>();
+
+type RestoredCallSession = {
+  role: 'owner' | 'member';
+  withMicrophone: boolean;
+};
+
+function restoredCallKey(roomId: string): string {
+  return `${RESTORED_CALL_PREFIX}${roomId}`;
+}
+
+function readRestoredCall(roomId: string, role: RestoredCallSession['role']): RestoredCallSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(restoredCallKey(roomId));
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const value = parsed as Record<string, unknown>;
+    if (value.role !== role || typeof value.withMicrophone !== 'boolean') return null;
+    return { role, withMicrophone: value.withMicrophone };
+  } catch {
+    return null;
+  }
+}
+
+function storeRestoredCall(roomId: string, session: RestoredCallSession): void {
+  try {
+    window.sessionStorage.setItem(restoredCallKey(roomId), JSON.stringify(session));
+  } catch {
+    // Storage may be unavailable in private or restricted browsing contexts.
+  }
+}
+
+function clearRestoredCall(roomId: string): void {
+  try {
+    window.sessionStorage.removeItem(restoredCallKey(roomId));
+  } catch {
+    // Storage may be unavailable in private or restricted browsing contexts.
+  }
+}
 
 export function RoomCallProvider({
   roomId,
@@ -88,12 +133,71 @@ export function RoomCallProvider({
   const hostWasPresentRef = useRef(false);
   const autoJoinSuppressedRef = useRef(false);
   const autoJoinAttemptsRef = useRef(0);
+  const ownerAutoJoinAttemptsRef = useRef(0);
   const [hostPresent, setHostPresent] = useState(false);
+  const [pictureInPictureKey, setPictureInPictureKey] = useState<string | null>(null);
+  const callRole: RestoredCallSession['role'] = isOwner ? 'owner' : 'member';
+  const [restoredCall, setRestoredCall] = useState<RestoredCallSession | null>(
+    () => readRestoredCall(roomId, callRole),
+  );
+  const restoredCallRef = useRef(restoredCall);
   if (!storeRef.current) storeRef.current = new ConnectedCallStore();
   const store = storeRef.current;
   const room = isActive ? audio.room ?? null : null;
   joinRef.current = audio.join;
   leaveRef.current = audio.leave;
+
+  useEffect(() => {
+    const key = restoredCallKey(roomId);
+    activeRoomCallMounts.set(key, (activeRoomCallMounts.get(key) ?? 0) + 1);
+    let pageUnloading = false;
+    const onPageHide = () => {
+      pageUnloading = true;
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      const remaining = (activeRoomCallMounts.get(key) ?? 1) - 1;
+      if (remaining > 0) {
+        activeRoomCallMounts.set(key, remaining);
+        return;
+      }
+      activeRoomCallMounts.delete(key);
+      if (pageUnloading) return;
+      // Let a Strict Mode remount claim the key before clearing it.
+      window.setTimeout(() => {
+        if (!activeRoomCallMounts.has(key)) clearRestoredCall(roomId);
+      }, 0);
+    };
+  }, [roomId]);
+
+  useEffect(() => {
+    if (audio.state !== 'connected' && audio.state !== 'reconnecting') return;
+    const next: RestoredCallSession = { role: callRole, withMicrophone: !audio.muted };
+    restoredCallRef.current = next;
+    storeRestoredCall(roomId, next);
+    setRestoredCall((current) => (
+      current && current.role === next.role && current.withMicrophone === next.withMicrophone ? current : next
+    ));
+  }, [audio.muted, audio.state, callRole, roomId]);
+
+  useEffect(() => {
+    if (!isOwner) return;
+    if (audio.state === 'connected' || audio.state === 'reconnecting') {
+      ownerAutoJoinAttemptsRef.current = 0;
+      return;
+    }
+    if (!restoredCall || audio.state === 'joining') return;
+    if (audio.state !== 'idle' && audio.state !== 'disconnected' && audio.state !== 'error') return;
+    const attempt = ownerAutoJoinAttemptsRef.current;
+    const retryDelayMs = attempt === 0 ? 0 : Math.min(3_000 * 2 ** (attempt - 1), 30_000);
+    const retry = window.setTimeout(() => {
+      if (restoredCallRef.current?.role !== 'owner') return;
+      ownerAutoJoinAttemptsRef.current += 1;
+      void joinRef.current({ withMicrophone: restoredCallRef.current.withMicrophone });
+    }, retryDelayMs);
+    return () => window.clearTimeout(retry);
+  }, [audio.state, isOwner, restoredCall]);
 
   useEffect(() => {
     if (isOwner) {
@@ -159,6 +263,9 @@ export function RoomCallProvider({
       hostWasPresentRef.current = false;
       autoJoinSuppressedRef.current = false;
       autoJoinAttemptsRef.current = 0;
+      clearRestoredCall(roomId);
+      restoredCallRef.current = null;
+      setRestoredCall(null);
       if (audio.state === 'connected' || audio.state === 'reconnecting' || audio.state === 'joining') {
         leaveRef.current();
       }
@@ -185,23 +292,42 @@ export function RoomCallProvider({
     const retry = window.setTimeout(() => {
       if (!hostWasPresentRef.current || autoJoinSuppressedRef.current) return;
       autoJoinAttemptsRef.current += 1;
-      // Auto-join is listening-only; microphone access remains an explicit action.
-      void joinRef.current({ withMicrophone: false });
+      // Listen-only unless this tab was already using its microphone before reload.
+      void joinRef.current({ withMicrophone: restoredCallRef.current?.withMicrophone === true });
     }, retryDelayMs);
     return () => window.clearTimeout(retry);
-  }, [audio.state, hostPresent, isOwner]);
+  }, [audio.state, hostPresent, isOwner, roomId]);
 
   const leaveCall = () => {
+    clearRestoredCall(roomId);
+    restoredCallRef.current = null;
+    setRestoredCall(null);
+    ownerAutoJoinAttemptsRef.current = 0;
+    autoJoinAttemptsRef.current = 0;
     if (!isOwner && hostPresent) {
       autoJoinSuppressedRef.current = true;
-      autoJoinAttemptsRef.current = 0;
     }
     audio.leave();
   };
   const contextAudio = { ...audio, leave: leaveCall };
+  const togglePictureInPicture = (key: string) => {
+    setPictureInPictureKey((current) => (current === key ? null : key));
+  };
+  const closePictureInPicture = () => setPictureInPictureKey(null);
 
   return (
-    <RoomCallContext.Provider value={{ audio: contextAudio, participantVolumes, isActive, isJoining, isOwner }}>
+    <RoomCallContext.Provider
+      value={{
+        audio: contextAudio,
+        participantVolumes,
+        isActive,
+        isJoining,
+        isOwner,
+        pictureInPictureKey,
+        togglePictureInPicture,
+        closePictureInPicture,
+      }}
+    >
       <ConnectedCallStoreContext.Provider value={store}>
         {children}
         {room ? <ConnectedCallBridge key={roomId} room={room} audio={audio} store={store} /> : null}

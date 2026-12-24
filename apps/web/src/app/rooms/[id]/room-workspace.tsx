@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -95,6 +96,13 @@ function RoomWorkspaceLayout({
   const callLabel = call.audio.participants.length > 0 ? `Call · ${call.audio.participants.length + 1}` : 'Call';
   const activeSideTool = sideTool === 'call' && !callStarted ? 'chat' : sideTool;
   const screenRequesting = connected?.screen.screenShare.phase === 'requesting';
+  const localCallIdentity = call.audio.room?.localParticipant.identity;
+  const callParticipantIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const participant of call.audio.participants) ids.add(participant.identity.toLowerCase());
+    if (call.isActive && localCallIdentity) ids.add(localCallIdentity.toLowerCase());
+    return ids;
+  }, [call.audio.participants, call.isActive, localCallIdentity]);
   const callMediaCount =
     (connected ? connected.screen.screenShare.remoteScreenTracks.length : 0) +
     (connected?.screen.screenShare.previewTrack && connected.screen.screenShare.phase !== 'off' ? 1 : 0) +
@@ -303,7 +311,9 @@ function RoomWorkspaceLayout({
             />
           </div>
           <div className="room-stage-view" hidden={stageView !== 'call'}>
-            {stageView === 'call' ? <RoomCallStage ownerId={ownerId} /> : null}
+            {stageView === 'call' ? (
+              <RoomCallStage ownerId={ownerId} onShowPlayer={() => selectStage('player')} />
+            ) : null}
           </div>
           <div className="room-stage-view" hidden={stageView !== 'browser'}>
             <SharedBrowserPanel
@@ -373,6 +383,7 @@ function RoomWorkspaceLayout({
                   memberStatusText={memberStatusText}
                   hiddenPresenceMembers={hiddenPresenceMembers}
                   liveRoomMemberIds={liveRoomMemberIds}
+                  callParticipantIds={callParticipantIds}
                   presenceState={presenceState}
                   canRemoveMembers={isOwner}
                   onMemberRemoved={onMemberRemoved}

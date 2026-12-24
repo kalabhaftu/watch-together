@@ -232,6 +232,10 @@
 .pictureInPicture {
   display: grid;
   width: min(350px, calc(100% - 24px));
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
   gap: 6px;
   overflow: hidden;
   padding: 7px;
@@ -240,6 +244,12 @@
   background: rgb(10 10 10 / 94%);
   box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
   color: #fff;
+}
+
+.pictureInPicture[data-positioned='true'] {
+  right: auto;
+  bottom: auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .pictureInPictureHeader {
@@ -251,6 +261,34 @@
   padding-inline: 3px;
 }
 
+.pictureInPictureDragHandle {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--watch-radius-medium);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.pictureInPictureDragHandle:active {
+  cursor: grabbing;
+}
+
+.pictureInPictureDragHandle > svg {
+  flex: 0 0 auto;
+  opacity: 0.75;
+}
+
 .pictureInPictureHeader strong {
   overflow: hidden;
   font-size: 11px;
@@ -259,13 +297,13 @@
   white-space: nowrap;
 }
 
-.pictureInPictureHeader > div {
+.pictureInPictureHeaderActions {
   display: flex;
   flex: 0 0 auto;
   gap: 2px;
 }
 
-.pictureInPictureHeader button {
+.pictureInPictureHeaderActions button {
   display: grid;
   width: 30px;
   height: 30px;
@@ -282,6 +320,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   min-width: 0;
+  min-height: 0;
 }
 
 .pictureInPictureGrid[data-count='2'],
@@ -290,12 +329,22 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.pictureInPicture[data-positioned='true'] .pictureInPictureGrid {
+  grid-auto-rows: minmax(0, 1fr);
+}
+
 .pictureInPictureTile {
   position: relative;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   border-radius: var(--watch-radius-medium);
   background: #050505;
+}
+
+.pictureInPicture[data-positioned='true'] .pictureInPictureTile {
+  aspect-ratio: auto;
 }
 
 .pictureInPictureTile > video {
@@ -322,6 +371,7 @@
 .pictureInPictureMore {
   justify-self: stretch;
   min-height: 30px;
+  margin-inline-end: 22px;
   padding: 0 8px;
   border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-medium);
@@ -332,16 +382,51 @@
   cursor: pointer;
 }
 
+.pictureInPictureResizeHandle {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 2;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--watch-radius-medium);
+  background: transparent;
+  color: rgb(255 255 255 / 72%);
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.pictureInPictureResizeHandle:hover,
+.pictureInPictureResizeHandle:focus-visible {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+}
+
 .pictureInPictureToggle:focus-visible,
-.pictureInPictureHeader button:focus-visible,
+.pictureInPictureDragHandle:focus-visible,
+.pictureInPictureResizeHandle:focus-visible,
+.pictureInPictureHeaderActions button:focus-visible,
 .pictureInPictureMore:focus-visible {
   outline: var(--watch-state-focus-width) solid var(--watch-color-focus);
   outline-offset: 2px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .pictureInPictureHeaderActions button:hover {
+    background: rgb(255 255 255 / 12%);
+  }
+}
+
 @media (any-pointer: coarse) {
   .pictureInPictureToggle { min-height: 44px; }
-  .pictureInPictureHeader button { width: 40px; height: 40px; }
+  .pictureInPictureDragHandle { min-height: 40px; }
+  .pictureInPictureHeaderActions button { width: 40px; height: 40px; }
+  .pictureInPictureResizeHandle { width: 32px; height: 32px; }
   .pictureInPictureMore { min-height: 40px; }
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent } from 'livekit-client';
 import { requestRoomLiveKitSession } from './room-livekit-client';
 import { roomAudioErrorMessage } from './room-audio-errors';
+import { useAutoDismiss } from '../use-auto-dismiss';
 import {
   bindRoomAudioParticipantEvents,
   readActiveSpeakerIdentities,
@@ -32,6 +33,8 @@ export function useRoomAudio(roomId: string) {
   const teardownRef = useRef<(() => void) | null>(null);
   const attemptRef = useRef(0);
   const trackKeyRef = useRef(0);
+  useAutoDismiss(error, () => setError(''), 10_000);
+  useAutoDismiss(microphoneError, () => setMicrophoneError(''), 10_000);
 
   const stopRoom = useCallback((room: Room) => {
     if (roomRef.current === room) {

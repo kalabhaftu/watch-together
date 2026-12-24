@@ -79,6 +79,20 @@
     overflow-y:auto;
     overscroll-behavior:contain;
   }
+  .room-workspace .room-people {
+    display:flex;
+    min-height:0;
+    flex:1 1 auto;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .room-workspace .room-people > .room-section-heading { flex:0 0 auto; }
+  .room-workspace .room-people .member-list {
+    min-height:0;
+    flex:1 1 auto;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
   .room-workspace .room-chat { min-height:0; flex:1 1 auto; overflow:hidden; }
   .room-workspace .room-chat > :not(.chat-history) { flex:0 0 auto; }
   .room-workspace .chat-history { height:auto; min-height:0; max-height:none; flex:1 1 0; }
@@ -344,6 +358,22 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
   padding:0;
   border:0;
   background:transparent;
+}
+.room-workspace:fullscreen .room-side .room-people,
+.room-workspace:-webkit-full-screen .room-side .room-people,
+.room-workspace.is-theater .room-side .room-people {
+  display:flex;
+  min-height:0;
+  flex:1;
+  flex-direction:column;
+}
+.room-workspace:fullscreen .room-side .room-people .member-list,
+.room-workspace:-webkit-full-screen .room-side .room-people .member-list,
+.room-workspace.is-theater .room-side .room-people .member-list {
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
 }
 .room-workspace:fullscreen .room-side .room-chat > *,
 .room-workspace:-webkit-full-screen .room-side .room-chat > *,

@@ -68,6 +68,7 @@
 .room-watchlist-message.is-error { color: var(--watch-color-error); }
 .member-avatar { width: 32px; height: 32px; font-size: 14px; }
 .member-role { flex: 0 0 auto; color: var(--watch-color-text-muted); font-size: 12px; }
+.room-member-call { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: color-mix(in srgb, var(--watch-color-success) 16%, transparent); color: var(--watch-color-success); }
 .room-member-presence { display: inline-flex; min-width: 66px; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--watch-color-text-muted); font-size: 12px; }
 .room-member-presence .badge-dot { width: 6px; height: 6px; }
 .room-member-presence.friend-presence-online { color: var(--watch-color-success); }

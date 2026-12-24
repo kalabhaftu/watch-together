@@ -7,6 +7,7 @@ import {
   MaximizeScreenIcon,
   Minimize01Icon,
   MinimizeScreenIcon,
+  PictureInPictureIcon,
   VolumeHighIcon,
   VolumeMuteIcon,
 } from '@hugeicons/core-free-icons';
@@ -35,7 +36,7 @@ function tileRank(tile: CallMediaTile, ownerId: string): number {
   return (tile.kind === 'screen' ? 0 : 10) + person;
 }
 
-export function RoomCallStage({ ownerId }: { ownerId: string }) {
+export function RoomCallStage({ ownerId, onShowPlayer }: { ownerId: string; onShowPlayer?: () => void }) {
   const call = useRoomCall();
   const connected = useConnectedCall();
   const { participantVolumes } = call;
@@ -193,6 +194,12 @@ export function RoomCallStage({ ownerId }: { ownerId: string }) {
                 tile={tile}
                 focused={focusedTile?.key === tile.key}
                 audioMuted={audioMuted}
+                pictureInPicture={call.pictureInPictureKey === tile.key}
+                onTogglePictureInPicture={() => {
+                  const opening = call.pictureInPictureKey !== tile.key;
+                  call.togglePictureInPicture(tile.key);
+                  if (opening) onShowPlayer?.();
+                }}
                 onToggleFocus={() => toggleFocus(tile.key)}
                 onToggleMute={
                   remoteId
@@ -212,12 +219,16 @@ function CallMediaTileCard({
   tile,
   focused,
   audioMuted,
+  pictureInPicture,
+  onTogglePictureInPicture,
   onToggleFocus,
   onToggleMute,
 }: {
   tile: CallMediaTile;
   focused: boolean;
   audioMuted: boolean;
+  pictureInPicture: boolean;
+  onTogglePictureInPicture(): void;
   onToggleFocus(): void;
   onToggleMute?: () => void;
 }) {
@@ -282,6 +293,16 @@ function CallMediaTileCard({
             <HugeiconsIcon icon={audioMuted ? VolumeMuteIcon : VolumeHighIcon} size={16} aria-hidden />
           </button>
         ) : null}
+        <button
+          type="button"
+          className={styles.control}
+          aria-label={pictureInPicture ? `Close picture in picture for ${tile.label}` : `Picture in picture for ${tile.label}`}
+          title={pictureInPicture ? 'Close picture in picture' : 'Picture in picture'}
+          aria-pressed={pictureInPicture}
+          onClick={onTogglePictureInPicture}
+        >
+          <HugeiconsIcon icon={PictureInPictureIcon} size={16} aria-hidden />
+        </button>
         <button
           type="button"
           className={styles.control}

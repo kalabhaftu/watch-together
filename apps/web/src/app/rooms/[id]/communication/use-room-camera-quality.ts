@@ -6,6 +6,7 @@ import { roomCameraQualityModeForAccount, roomCameraQualityProfile, type RoomCam
 import { useBrowserNetworkEstimate } from '../../../media-playback/use-browser-network-estimate';
 import type { DataSaverMode } from '../../../auth-client';
 import type { RoomCameraOperationRunner } from './use-room-camera-operations';
+import { useAutoDismiss } from '../use-auto-dismiss';
 
 const AUTOMATIC_PROFILE_SETTLE_MS = 4_000;
 
@@ -31,6 +32,7 @@ export function useRoomCameraQuality(
   const profileRef = useRef(profile);
   const activeDeviceIdRef = useRef(activeDeviceId);
   const turnCameraOffRef = useRef(turnCameraOff);
+  useAutoDismiss(error, () => setError(''), 8_000);
   const restartGenerationRef = useRef(0);
   trackRef.current = track;
   profileRef.current = profile;

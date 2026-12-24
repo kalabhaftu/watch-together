@@ -6,6 +6,7 @@ import {
   isVeryPoorCameraConnection,
   ROOM_CAMERA_AUTO_DISABLE_DELAY_MS,
 } from './room-camera-auto-disable-policy';
+import { useAutoDismiss } from '../use-auto-dismiss';
 
 type UseRoomCameraAutoDisableOptions = {
   enabled: boolean;
@@ -25,6 +26,7 @@ export function useRoomCameraAutoDisable({
   const [message, setMessage] = useState('');
   const mountedRef = useRef(false);
   const attemptedRef = useRef(false);
+  useAutoDismiss(message, () => setMessage(''), 10_000);
 
   useEffect(() => {
     mountedRef.current = true;

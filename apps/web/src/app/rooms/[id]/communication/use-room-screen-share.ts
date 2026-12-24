@@ -9,6 +9,7 @@ import {
   type Room,
 } from 'livekit-client';
 import { roomScreenShareErrorMessage, roomScreenShareStopErrorMessage } from './room-screen-share-errors';
+import { useAutoDismiss } from '../use-auto-dismiss';
 import { useRoomRemoteScreenShareTracks } from './use-room-remote-screen-share-tracks';
 import { roomScreenShareCaptureOptions, type RoomScreenShareQualityProfile } from './room-screen-share-quality-policy';
 export type { RoomRemoteScreenShareTrack } from './use-room-remote-screen-share-tracks';
@@ -41,6 +42,7 @@ export function useRoomScreenShare(room: Room) {
   const localTracksRef = useRef<LocalTrack[]>([]);
   const publishedTracksRef = useRef<LocalTrack[]>([]);
   const endedListenersRef = useRef(new Map<LocalTrack, () => void>());
+  useAutoDismiss(error, () => setError(''), 8_000);
 
   const changePhase = useCallback((next: RoomScreenSharePhase) => {
     phaseRef.current = next;

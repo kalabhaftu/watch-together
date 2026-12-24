@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, Track, type LocalVideoTrack } from 'livekit-client';
 import type { RoomCameraOperationRunner } from './use-room-camera-operations';
+import { useAutoDismiss } from '../use-auto-dismiss';
 
 type CameraDeviceState = {
   devices: MediaDeviceInfo[];
@@ -62,6 +63,9 @@ export function useRoomCameraDevices(
   const turnCameraOffRef = useRef(turnCameraOff);
   trackRef.current = track;
   turnCameraOffRef.current = turnCameraOff;
+  useAutoDismiss(state.error, () => {
+    setState((current) => current.error ? { ...current, error: '' } : current);
+  }, 8_000);
 
   const refreshDevices = useCallback(async () => {
     const sequence = ++refreshSequenceRef.current;

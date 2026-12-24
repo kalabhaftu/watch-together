@@ -13,6 +13,7 @@ export function RoomPeoplePanel({
   memberStatusText,
   hiddenPresenceMembers,
   liveRoomMemberIds,
+  callParticipantIds,
   presenceState,
   canRemoveMembers,
   onMemberRemoved,
@@ -24,6 +25,7 @@ export function RoomPeoplePanel({
   memberStatusText: Record<string, string>;
   hiddenPresenceMembers: Set<string>;
   liveRoomMemberIds: Set<string>;
+  callParticipantIds: Set<string>;
   presenceState: PresenceState;
   canRemoveMembers: boolean;
   onMemberRemoved(memberId: string): void;
@@ -59,6 +61,7 @@ export function RoomPeoplePanel({
         memberPresence={memberPresence}
         memberStatusText={memberStatusText}
         hiddenPresenceMembers={hiddenPresenceMembers}
+        callParticipantIds={callParticipantIds}
         presenceState={presenceState}
         onMemberRemoved={onMemberRemoved}
         onMemberBanned={() => {}}
