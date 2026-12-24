@@ -5,6 +5,7 @@ import { RoomRequestError } from '../../room-request';
 import type { RoomActivityEvent } from '../../room-activity-contract';
 import { loadRoomActivityPage } from './room-activity-client';
 import { roomActivityLabel } from './room-activity-labels';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 function activityError(error: unknown): string {
   if (error instanceof RoomRequestError && error.status === 401) return 'Your sign-in expired. Sign in again to view room activity.';
@@ -22,6 +23,7 @@ export function RoomActivityPanel({ roomId }: { roomId: string }) {
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [error, setError] = useState('');
+  useAutoDismiss(error, () => setError(''), 8_000);
   const busyRef = useRef(false);
   const activeRef = useRef(true);
 

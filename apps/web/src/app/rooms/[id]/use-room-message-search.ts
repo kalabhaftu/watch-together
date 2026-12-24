@@ -9,6 +9,7 @@ import {
 } from '../../../../../../packages/contracts/room-message-search';
 import { RoomRequestError, roomRequest } from '../../room-request';
 import type { ChatMessage } from './room-chat-contracts';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export function useRoomMessageSearch(roomId: string, disabled = false) {
   const [draft, setDraft] = useState('');
@@ -18,6 +19,7 @@ export function useRoomMessageSearch(roomId: string, disabled = false) {
   const [searching, setSearching] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [error, setError] = useState('');
+  useAutoDismiss(error, () => setError(''), 8_000);
   const requestSequence = useRef(0);
 
   const clear = useCallback(() => {

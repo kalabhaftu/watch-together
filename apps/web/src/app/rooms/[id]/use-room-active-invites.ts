@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ActiveRoomInvite } from '../../room-invite-management-contract';
 import { RoomRequestError } from '../../room-request';
 import { loadActiveRoomInvites, revokeRoomInvite } from './room-invite-management-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export function useRoomActiveInvites(roomId: string, enabled: boolean, latestCreatedInviteId: string | null) {
   const [invites, setInvites] = useState<ActiveRoomInvite[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  useAutoDismiss(error, () => setError(''), 10_000);
 
   const refresh = useCallback(async () => {
     if (!enabled) return;

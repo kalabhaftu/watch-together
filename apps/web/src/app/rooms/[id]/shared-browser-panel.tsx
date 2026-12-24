@@ -18,6 +18,7 @@ import {
   type SharedBrowserNekoStatus,
 } from './shared-browser-neko-adapter';
 import { SharedBrowserInputSurface } from './shared-browser-input-surface';
+import { useAutoDismiss } from './use-auto-dismiss';
 import styles from './shared-browser-panel.module.css';
 import type {
   SharedBrowserJoinResponse,
@@ -56,6 +57,8 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const [busy, setBusy] = useState<BusyAction>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  useAutoDismiss(error, () => setError(''), 8_000);
+  useAutoDismiss(notice, () => setNotice(''), 8_000);
   const [joinCredential, setJoinCredential] = useState<SharedBrowserJoinResponse | null>(null);
   const [nekoHandle, setNekoHandle] = useState<SharedBrowserNekoHandle | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<SharedBrowserNekoStatus>('disconnected');

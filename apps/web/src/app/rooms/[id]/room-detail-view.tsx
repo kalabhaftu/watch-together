@@ -34,6 +34,7 @@ import { useRoomPresence } from './use-room-presence';
 import { useRoomInviteLinks } from './use-room-invite-links';
 import { useRoomActiveInvites } from './use-room-active-invites';
 import { useRoomLeave } from './use-room-leave';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
@@ -47,6 +48,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [roomBanRevision, setRoomBanRevision] = useState(0);
+  useAutoDismiss(message, () => setMessage(''), 10_000);
   const roomUpdates = createRoomDetailUpdates(setDetails, setMessage);
   const inviteLinks = useRoomInviteLinks({ roomId, onBusyChange: setBusy, onMessage: setMessage });
   const activeInvites = useRoomActiveInvites(
@@ -274,14 +276,34 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
               icon: Settings01Icon,
               content: (
                 <>
-                  <RoomMetadataPanel room={details.room} canEdit={isOwner} onUpdated={roomUpdates.updateMetadata} />
-                  <RoomAccessPanel room={details.room} onUpdated={roomUpdates.updateLock} />
-                  {isOwner ? <RoomCapacityPanel room={details.room} onUpdated={roomUpdates.updateCapacity} /> : null}
+                  <RoomMetadataPanel
+                    key={`metadata:${details.room.id}`}
+                    room={details.room}
+                    canEdit={isOwner}
+                    onUpdated={roomUpdates.updateMetadata}
+                  />
+                  <RoomAccessPanel
+                    key={`access:${details.room.id}`}
+                    room={details.room}
+                    onUpdated={roomUpdates.updateLock}
+                  />
                   {isOwner ? (
-                    <RoomPasswordPanel room={details.room} onUpdated={roomUpdates.updatePasswordProtection} />
+                    <RoomCapacityPanel
+                      key={`capacity:${details.room.id}`}
+                      room={details.room}
+                      onUpdated={roomUpdates.updateCapacity}
+                    />
+                  ) : null}
+                  {isOwner ? (
+                    <RoomPasswordPanel
+                      key={`password:${details.room.id}`}
+                      room={details.room}
+                      onUpdated={roomUpdates.updatePasswordProtection}
+                    />
                   ) : null}
                   {isOwner ? (
                     <RoomOwnershipTransferPanel
+                      key={`transfer:${details.room.id}`}
                       roomId={details.room.id}
                       ownerId={details.room.ownerId}
                       members={details.members}

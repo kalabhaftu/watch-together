@@ -5,6 +5,7 @@ import type { RoomMember } from '../../room-contracts';
 import { RoomRequestError } from '../../room-request';
 import { banRoomMember } from './room-bans-client';
 import { removeRoomMember } from './room-members-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 type Feedback = { kind: 'success' | 'error'; message: string } | null;
 type MemberAction = 'remove' | 'ban';
@@ -30,6 +31,7 @@ export function useRoomMemberModeration({
   const generationRef = useRef(0);
   const onMemberRemovedRef = useRef(onMemberRemoved);
   const onMemberBannedRef = useRef(onMemberBanned);
+  useAutoDismiss(feedback, () => setFeedback(null), 8_000);
   onMemberRemovedRef.current = onMemberRemoved;
   onMemberBannedRef.current = onMemberBanned;
 

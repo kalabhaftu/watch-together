@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { RoomMember, RoomSummary } from '../../room-contracts';
 import { transferRoomOwnership } from './room-ownership-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export function RoomOwnershipTransferPanel({
   roomId,
@@ -19,6 +20,7 @@ export function RoomOwnershipTransferPanel({
   const [confirmationTargetId, setConfirmationTargetId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useAutoDismiss(error, () => setError(''), 8_000);
   const availableMembers = members.filter((member) =>
     member.userId.toLowerCase() !== ownerId.toLowerCase() && member.role.toLowerCase() !== 'owner',
   );

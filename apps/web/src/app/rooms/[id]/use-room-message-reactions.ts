@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAutoDismiss } from './use-auto-dismiss';
 import {
   ROOM_REACTION_EMOJIS,
   readRoomMessageReactionResponse,
@@ -66,6 +67,7 @@ export function useRoomMessageReactions({
   const [error, setError] = useState('');
   const activeRef = useRef(true);
   const requestRevisionRef = useRef(0);
+  useAutoDismiss(error, () => setError(''), 8_000);
 
   const updateReactions = useCallback((update: (current: ReactionState) => ReactionState) => {
     const next = update(reactionsRef.current);

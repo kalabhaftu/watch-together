@@ -7,6 +7,7 @@ import {
   sendRoomInvitation,
 } from './room-targeted-invitations-client';
 import type { RoomMember } from '../room-contracts';
+import { useAutoDismiss } from './[id]/use-auto-dismiss';
 
 type FriendState = 'loading' | 'ready' | 'unavailable';
 
@@ -21,6 +22,8 @@ export function RoomTargetedInvitationPanel({ roomId, members }: {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  useAutoDismiss(friendState === 'ready' ? error : null, () => setError(''), 8_000);
+  useAutoDismiss(notice, () => setNotice(''), 8_000);
 
   const loadFriends = useCallback(async () => {
     setFriendState('loading');

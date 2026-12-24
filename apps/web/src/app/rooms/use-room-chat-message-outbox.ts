@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { authRequest, AuthRequestError, readPublicUser } from '../auth-client';
 import { RoomRequestError, roomRequest } from '../room-request';
 import { readCreatedMessage, type ChatMessage } from './[id]/room-chat-contracts';
+import { useAutoDismiss } from './[id]/use-auto-dismiss';
 import type { MessageAttachment } from '../../../../../packages/contracts/message-attachments';
 import { discardMessageAttachment } from '../message-attachments/message-attachment-client';
 import {
@@ -48,6 +49,7 @@ export function useRoomChatMessageOutbox({
   const [identityState, setIdentityState] = useState<IdentityState>('checking');
   const [accountId, setAccountId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  useAutoDismiss(message, () => setMessage(''), 10_000);
   const accountIdRef = useRef<string | null>(null);
   const activeRef = useRef(true);
   const flushingRef = useRef(false);

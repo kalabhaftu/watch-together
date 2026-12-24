@@ -7,6 +7,7 @@ import {
 } from '../../../../../../packages/contracts/room-messages';
 import { RoomRequestError, roomRequest } from '../../room-request';
 import type { ChatMessage } from './room-chat-contracts';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -28,6 +29,7 @@ export function useRoomMessageActions({
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [pendingMessageId, setPendingMessageId] = useState<string | null>(null);
   const [error, setError] = useState<{ messageId: string; message: string } | null>(null);
+  useAutoDismiss(error, () => setError(null), 8_000);
 
   useEffect(() => {
     setEditingMessageId(null);

@@ -12,6 +12,7 @@ import {
 import type { RoomInvitation } from './room-invitations-contract';
 import { RoomPasswordPrompt } from './room-password-prompt';
 import { ROOM_PASSWORD_INVALID_CODE, ROOM_PASSWORD_INVALID_MESSAGE } from './room-password-policy';
+import { useAutoDismiss } from './[id]/use-auto-dismiss';
 
 type InboxState = 'loading' | 'ready' | 'unavailable' | 'signed-out';
 
@@ -31,6 +32,8 @@ export function RoomInvitationInbox() {
   const [passwordFeedback, setPasswordFeedback] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  useAutoDismiss(state === 'ready' ? error : null, () => setError(''), 8_000);
+  useAutoDismiss(notice, () => setNotice(''), 8_000);
 
   const refresh = useCallback(async () => {
     setState('loading');

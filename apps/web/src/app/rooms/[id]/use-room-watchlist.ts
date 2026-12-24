@@ -11,6 +11,7 @@ import {
   type RoomWatchlistItem,
 } from './watchlist-client';
 import { RoomRequestError } from '../../room-request';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export type RoomWatchlistLoadState = 'loading' | 'ready' | 'unavailable';
 
@@ -25,6 +26,8 @@ export function useRoomWatchlist(roomId: string) {
   const [identityReady, setIdentityReady] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  useAutoDismiss(error, () => setError(''), 8_000);
+  useAutoDismiss(notice, () => setNotice(''), 8_000);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [itemAction, setItemAction] = useState<string | null>(null);

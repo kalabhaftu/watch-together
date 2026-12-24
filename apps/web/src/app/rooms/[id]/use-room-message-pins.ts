@@ -8,6 +8,7 @@ import {
   type RoomMessagePin,
 } from '../../../../../../packages/contracts/room-message-pins';
 import { RoomRequestError, roomRequest } from '../../room-request';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 function errorMessage(error: unknown, action: 'load' | 'pin' | 'unpin'): string {
   if (!(error instanceof RoomRequestError)) {
@@ -37,6 +38,7 @@ export function useRoomMessagePins({
   const [pendingMessageId, setPendingMessageId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const requestSequence = useRef(0);
+  useAutoDismiss(error, () => setError(''), 8_000);
   const mutationPending = useRef(false);
   const mutationSequence = useRef(0);
   const roomIdRef = useRef(roomId);

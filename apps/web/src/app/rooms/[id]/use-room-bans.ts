@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoomBanSummary } from '../../../../../../packages/contracts/room-bans';
 import { RoomRequestError } from '../../room-request';
 import { banRoomMember, getRoomBans, unbanRoomMember } from './room-bans-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 type Feedback = { kind: 'success' | 'error'; message: string } | null;
 
@@ -18,6 +19,8 @@ export function useRoomBans(roomId: string, enabled: boolean) {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  useAutoDismiss(error, () => setError(null), 10_000);
+  useAutoDismiss(feedback, () => setFeedback(null), 8_000);
   const [unbanningUserId, setUnbanningUserId] = useState<string | null>(null);
   const [disconnectingUserId, setDisconnectingUserId] = useState<string | null>(null);
   const generationRef = useRef(0);

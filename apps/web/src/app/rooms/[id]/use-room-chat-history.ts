@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { readPage, type ChatMessage } from './room-chat-contracts';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 const PAGE_SIZE = 30;
 
@@ -34,6 +35,7 @@ export function useRoomChatHistory(roomId: string) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [message, setMessage] = useState('');
   const [signedOut, setSignedOut] = useState(false);
+  useAutoDismiss(message, () => setMessage(''), 8_000);
   const [accessRevoked, setAccessRevoked] = useState(false);
   const [connected, setConnected] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);

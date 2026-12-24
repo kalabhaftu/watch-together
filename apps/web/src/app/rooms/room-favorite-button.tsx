@@ -6,6 +6,7 @@ import { StarIcon } from '@hugeicons/core-free-icons';
 import type { RoomSummary } from '../room-contracts';
 import { RoomRequestError } from '../room-request';
 import { setRoomFavorite } from './room-favorites-client';
+import { useAutoDismiss } from './[id]/use-auto-dismiss';
 
 function readableError(error: unknown): string {
   if (error instanceof RoomRequestError && error.status === 401) return 'Sign in again to update favorites.';
@@ -24,6 +25,7 @@ export function RoomFavoriteButton({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  useAutoDismiss(error, () => setError(''), 8_000);
 
   async function toggleFavorite() {
     if (pending) return;

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import type { RoomSummary } from '../../room-contracts';
 import { updateRoomCapacity } from './room-capacity-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export function RoomCapacityPanel({
   room,
@@ -16,6 +17,7 @@ export function RoomCapacityPanel({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [hasError, setHasError] = useState(false);
+  useAutoDismiss(feedback, () => setFeedback(''), 8_000);
   const isOwner = room.role.toLowerCase() === 'owner';
   const minimumCapacity = Math.max(2, room.memberCount);
 

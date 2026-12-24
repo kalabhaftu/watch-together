@@ -13,11 +13,13 @@ export function useRoomDetails(roomId: string) {
 
   const loadRoom = useCallback(async () => {
     if (!UUID_PATTERN.test(roomId)) {
+      setDetails(null);
       setState('unavailable');
       setError('This room link is invalid.');
       return;
     }
     setState('loading');
+    setDetails(null);
     setError('');
     try {
       const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}`, 'GET');

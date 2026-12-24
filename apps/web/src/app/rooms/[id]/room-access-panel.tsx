@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { updateRoomLock } from './room-lock-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 type RoomLockState = { id: string; role: string; locked: boolean };
 
@@ -15,6 +16,7 @@ export function RoomAccessPanel({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [hasError, setHasError] = useState(false);
+  useAutoDismiss(feedback, () => setFeedback(''), 8_000);
   const isOwner = room.role.toLowerCase() === 'owner';
 
   async function toggleLock() {

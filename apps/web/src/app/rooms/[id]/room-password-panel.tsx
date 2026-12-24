@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import type { RoomSummary } from '../../room-contracts';
 import { ROOM_PASSWORD_MAX_CODE_POINTS, ROOM_PASSWORD_MIN_CODE_POINTS, isValidRoomPassword } from '../room-password-policy';
 import { updateRoomPassword } from './room-password-client';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export function RoomPasswordPanel({
   room,
@@ -17,6 +18,7 @@ export function RoomPasswordPanel({
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [hasError, setHasError] = useState(false);
+  useAutoDismiss(feedback, () => setFeedback(''), 8_000);
   const isOwner = room.role.toLowerCase() === 'owner';
 
   function cancel() {

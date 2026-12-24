@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { isValidRoomName } from '../../room-name';
 import { saveRoomMetadata } from './room-metadata-client';
 import type { RoomMetadata } from './room-metadata-contract';
+import { useAutoDismiss } from './use-auto-dismiss';
 
 export function RoomMetadataPanel({
   room,
@@ -19,6 +20,7 @@ export function RoomMetadataPanel({
   const [description, setDescription] = useState(room.description);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
+  useAutoDismiss(feedback, () => setFeedback(''), 8_000);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
