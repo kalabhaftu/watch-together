@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { AccountDeletionTransaction } from '../account-deletion/account-deletion.types.js';
+import { GUEST_ACCOUNT_LIFETIME_MS } from '../auth/auth.constants.js';
 import {
   roomBans,
   roomInvites,
@@ -95,6 +96,7 @@ export class RoomAccountDeletionService {
   async prepareOwnedRoomsForDeletion(
     userId: string,
     tx: AccountDeletionTransaction,
+    now: Date = new Date(),
   ): Promise<OwnedRoomDeletionPlan> {
     const ownedRooms = await tx
       .select({ roomId: rooms.id })
@@ -107,6 +109,7 @@ export class RoomAccountDeletionService {
       playbackRevocations: [],
       playbackSnapshots: [],
     };
+    const guestCutoff = new Date(now.getTime() - GUEST_ACCOUNT_LIFETIME_MS);
 
     for (const room of ownedRooms) {
       const candidates = await tx
@@ -117,6 +120,7 @@ export class RoomAccountDeletionService {
           eq(roomMembers.roomId, room.roomId),
           ne(roomMembers.userId, userId),
           isNull(users.deletedAt),
+          or(eq(users.isGuest, false), gt(users.createdAt, guestCutoff)),
         ))
         .orderBy(asc(roomMembers.joinedAt), asc(roomMembers.userId));
 

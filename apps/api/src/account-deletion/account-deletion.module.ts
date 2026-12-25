@@ -12,6 +12,7 @@ import { AccountDeletionIdentityService } from './account-deletion-identity.serv
 import { AccountDeletionNotificationDataService } from './account-deletion-notification-data.service.js';
 import { AccountDeletionPersonalDataService } from './account-deletion-personal-data.service.js';
 import { AccountDeletionService } from './account-deletion.service.js';
+import { GuestAccountExpiryService } from './guest-account-expiry.service.js';
 
 @Module({
   imports: [AuthModule, RoomsModule, SocialModule, RoomLiveKitModule, MediaLibraryModule, MessageAttachmentsModule, SharedBrowserModule],
@@ -21,6 +22,7 @@ import { AccountDeletionService } from './account-deletion.service.js';
     AccountDeletionIdentityService,
     AccountDeletionPersonalDataService,
     AccountDeletionNotificationDataService,
+    GuestAccountExpiryService,
   ],
 })
 export class AccountDeletionModule {}

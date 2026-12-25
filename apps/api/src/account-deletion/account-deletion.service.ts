@@ -22,10 +22,24 @@ import { AccountDeletionNotificationDataService } from './account-deletion-notif
 import { AccountDeletionPersonalDataService } from './account-deletion-personal-data.service.js';
 import { MessageAttachmentAccountDeletionService } from '../message-attachments/message-attachment-account-deletion.service.js';
 import { SharedBrowserLifecycleService } from '../shared-browser/shared-browser.lifecycle.service.js';
+import type { AccountDeletionTransaction } from './account-deletion.types.js';
 
 const INVALID_CREDENTIALS = 'The current password is incorrect.';
 
 class MembershipChangedDuringDeletion extends Error {}
+
+type LockedAccount = {
+  passwordHash: string | null;
+  emailVerifiedAt: Date | null;
+  isGuest: boolean;
+  deletedAt: Date | null;
+  createdAt: Date;
+};
+
+type RemovalAuthorization = (
+  account: LockedAccount,
+  tx: AccountDeletionTransaction,
+) => Promise<boolean>;
 
 type AccountDeletionCommit = {
   roomIds: string[];
@@ -67,6 +81,17 @@ export class AccountDeletionService {
 
   async clearGuestAccount(userId: string, sessionToken: string, clientAddress: string): Promise<void> {
     return this.removeAccount(userId, sessionToken, clientAddress, null);
+  }
+
+  async expireGuestAccount(userId: string, expiredBefore: Date): Promise<boolean> {
+    const deletion = await this.executeRemoval(userId, async (account) => (
+      account.deletedAt === null &&
+      account.isGuest &&
+      account.createdAt.getTime() <= expiredBefore.getTime()
+    ));
+    if (!deletion) return false;
+    await this.completeRemoval(userId, deletion);
+    return true;
   }
 
   private async removeAccount(
@@ -114,83 +139,100 @@ export class AccountDeletionService {
       }
     }
 
-    let deletion: AccountDeletionCommit | null = null;
-    for (let attempt = 0; attempt < 3 && deletion === null; attempt += 1) {
+    const deletion = await this.executeRemoval(userId, async (lockedAccount, tx) => {
+      if (
+        lockedAccount.deletedAt ||
+        lockedAccount.isGuest !== (credentials === null) ||
+        (!lockedAccount.isGuest && !lockedAccount.emailVerifiedAt) ||
+        lockedAccount.passwordHash !== account.passwordHash
+      ) {
+        throw new UnauthorizedException('Authentication required.');
+      }
+
+      const [activeSession] = await tx
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(and(
+          eq(sessions.userId, userId),
+          eq(sessions.tokenHash, tokenHash),
+          isNull(sessions.revokedAt),
+          gt(sessions.expiresAt, new Date()),
+        ))
+        .for('update')
+        .limit(1);
+      if (!activeSession) throw new UnauthorizedException('Authentication required.');
+      return true;
+    });
+    if (!deletion) throw new UnauthorizedException('Authentication required.');
+    await this.completeRemoval(userId, deletion);
+  }
+
+  private async executeRemoval(
+    userId: string,
+    authorize: RemovalAuthorization,
+  ): Promise<AccountDeletionCommit | null> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        deletion = await this.database.db.transaction(async (tx) => {
-          // Room joins/transfers take room locks before account locks. Keep that order here
-          // and include non-member invitation/link rooms in the room service preflight.
-          const memberRoomIds = await this.roomCleanup.lockMemberRooms(userId, tx);
-          const [lockedAccount] = await tx
-            .select({
-              passwordHash: users.passwordHash,
-              emailVerifiedAt: users.emailVerifiedAt,
-              isGuest: users.isGuest,
-              deletedAt: users.deletedAt,
-            })
-            .from(users)
-            .where(eq(users.id, userId))
-            .for('update')
-            .limit(1);
-          if (
-            !lockedAccount ||
-            lockedAccount.deletedAt ||
-            lockedAccount.isGuest !== (credentials === null) ||
-            (!lockedAccount.isGuest && !lockedAccount.emailVerifiedAt) ||
-            lockedAccount.passwordHash !== account.passwordHash
-          ) {
-            throw new UnauthorizedException('Authentication required.');
-          }
-
-          // A join that began before our account lock may have committed after the
-          // room preflight. Roll back and retry so we never lock a new room after the
-          // account row (which would invert the room → account lock order).
-          const currentMemberRoomIds = await this.roomCleanup.currentMemberRoomIds(userId, tx);
-          if (!sameIds(memberRoomIds, currentMemberRoomIds)) throw new MembershipChangedDuringDeletion();
-
-          const [activeSession] = await tx
-            .select({ id: sessions.id })
-            .from(sessions)
-            .where(and(
-              eq(sessions.userId, userId),
-              eq(sessions.tokenHash, tokenHash),
-              isNull(sessions.revokedAt),
-              gt(sessions.expiresAt, new Date()),
-            ))
-            .for('update')
-            .limit(1);
-          if (!activeSession) throw new UnauthorizedException('Authentication required.');
-
-          const ownedRoomPlan = await this.roomCleanup.prepareOwnedRoomsForDeletion(userId, tx);
-          const deletedRooms = new Set(ownedRoomPlan.deletedRoomIds);
-          const retainedRooms = memberRoomIds.filter((roomId) => !deletedRooms.has(roomId));
-          const roomCleanup = await this.roomCleanup.removeAccountFromRooms(userId, retainedRooms, tx);
-          await this.socialCleanup.removeAccountData(userId, tx);
-          await this.personalData.clear(tx, userId);
-          await this.notificationData.clear(tx, userId);
-          const unattachedMessageAttachmentIds = await this.messageAttachmentCleanup.removeUnattachedRecords(tx, userId);
-          await this.identity.anonymize(tx, userId, new Date(), lockedAccount.isGuest);
-          return {
-            roomIds: memberRoomIds,
-            deletedRoomIds: ownedRoomPlan.deletedRoomIds,
-            deletedRoomSharedBrowserSessions: ownedRoomPlan.deletedRoomSharedBrowserSessions,
-            sharedBrowserRoomIds: roomCleanup.sharedBrowserRoomIds,
-            unattachedMessageAttachmentIds,
-            playbackRevocations: ownedRoomPlan.playbackRevocations,
-            playbackSnapshots: ownedRoomPlan.playbackSnapshots,
-          };
-        });
+        return await this.removeAccountInTransaction(userId, authorize);
       } catch (error) {
-        if (!(error instanceof MembershipChangedDuringDeletion) || attempt === 2) {
-          if (error instanceof MembershipChangedDuringDeletion) {
-            throw roomMembershipChangedConflict();
-          }
-          throw error;
-        }
+        if (!(error instanceof MembershipChangedDuringDeletion)) throw error;
+        if (attempt === 2) throw roomMembershipChangedConflict();
       }
     }
-    if (deletion === null) throw roomMembershipChangedConflict();
+    throw roomMembershipChangedConflict();
+  }
 
+  private async removeAccountInTransaction(
+    userId: string,
+    authorize: RemovalAuthorization,
+  ): Promise<AccountDeletionCommit | null> {
+    return this.database.db.transaction(async (tx) => {
+      // Room joins/transfers take room locks before account locks. Keep that order here
+      // and include non-member invitation/link rooms in the room service preflight.
+      const memberRoomIds = await this.roomCleanup.lockMemberRooms(userId, tx);
+      const [lockedAccount] = await tx
+        .select({
+          passwordHash: users.passwordHash,
+          emailVerifiedAt: users.emailVerifiedAt,
+          isGuest: users.isGuest,
+          deletedAt: users.deletedAt,
+          createdAt: users.createdAt,
+        })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+        .limit(1);
+      if (!lockedAccount || !await authorize(lockedAccount, tx)) return null;
+
+      // A join that began before our account lock may have committed after the
+      // room preflight. Roll back and retry so we never lock a new room after the
+      // account row (which would invert the room then account lock order).
+      const currentMemberRoomIds = await this.roomCleanup.currentMemberRoomIds(userId, tx);
+      if (!sameIds(memberRoomIds, currentMemberRoomIds)) throw new MembershipChangedDuringDeletion();
+
+      const now = new Date();
+      const ownedRoomPlan = await this.roomCleanup.prepareOwnedRoomsForDeletion(userId, tx, now);
+      const deletedRooms = new Set(ownedRoomPlan.deletedRoomIds);
+      const retainedRooms = memberRoomIds.filter((roomId) => !deletedRooms.has(roomId));
+      const roomCleanup = await this.roomCleanup.removeAccountFromRooms(userId, retainedRooms, tx);
+      await this.socialCleanup.removeAccountData(userId, tx);
+      await this.personalData.clear(tx, userId);
+      await this.notificationData.clear(tx, userId);
+      const unattachedMessageAttachmentIds = await this.messageAttachmentCleanup.removeUnattachedRecords(tx, userId);
+      await this.identity.anonymize(tx, userId, now, lockedAccount.isGuest);
+      return {
+        roomIds: memberRoomIds,
+        deletedRoomIds: ownedRoomPlan.deletedRoomIds,
+        deletedRoomSharedBrowserSessions: ownedRoomPlan.deletedRoomSharedBrowserSessions,
+        sharedBrowserRoomIds: roomCleanup.sharedBrowserRoomIds,
+        unattachedMessageAttachmentIds,
+        playbackRevocations: ownedRoomPlan.playbackRevocations,
+        playbackSnapshots: ownedRoomPlan.playbackSnapshots,
+      };
+    });
+  }
+
+  private async completeRemoval(userId: string, deletion: AccountDeletionCommit): Promise<void> {
     const failedMessageAttachmentRemovals = await this.messageAttachmentCleanup.removeUnattachedFiles(
       deletion.unattachedMessageAttachmentIds,
     );
