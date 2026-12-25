@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { UNAVAILABLE_PAGE_HTML } from './app/unavailable/unavailable-content';
 import { buildApiUrl, readSessionCookie } from './app/api/proxy-http';
 
 export async function proxy(request: NextRequest) {
@@ -7,7 +8,7 @@ export async function proxy(request: NextRequest) {
 
   // This gate controls page navigation. Every API endpoint still authorizes its own data.
   const endpoint = buildApiUrl('/auth/me');
-  if (!endpoint) return NextResponse.rewrite(new URL('/unavailable', request.url), { status: 503 });
+  if (!endpoint) return unavailable();
   try {
     const response = await fetch(endpoint, {
       headers: { cookie },
@@ -20,7 +21,20 @@ export async function proxy(request: NextRequest) {
   } catch {
     // Show an availability page during outages while retaining the visitor's session cookie.
   }
-  return NextResponse.rewrite(new URL('/unavailable', request.url), { status: 503 });
+  return unavailable();
+}
+
+// Respond directly instead of rewriting internally: Next's URL normalization turns
+// loopback bind hosts (for example 127.0.0.1) into localhost for middleware rewrites,
+// which makes them look external behind the TLS reverse proxy.
+function unavailable() {
+  return new NextResponse(UNAVAILABLE_PAGE_HTML, {
+    status: 503,
+    headers: {
+      'Cache-Control': 'private, no-store',
+      'Content-Type': 'text/html; charset=utf-8',
+    },
+  });
 }
 
 function loginRedirect(request: NextRequest) {
