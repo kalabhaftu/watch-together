@@ -1,3 +1,10 @@
+const CHROME_WEB_STORE_UPDATE_URL = 'https://clients2.google.com/service/update2/crx';
+// uBlock Origin Lite is the Manifest V3 build maintained by uBlock Origin;
+// classic uBlock Origin is Manifest V2 and is no longer available on current Chromium.
+const UBLOCK_ORIGIN_LITE_EXTENSION_ID = 'ddkjiahejlhfcafbddmgiahcphecmpfh';
+const SPONSORBLOCK_EXTENSION_ID = 'mnjggcdmjocbbbhaepdhchncahnbgone';
+const FORCE_INSTALLED_EXTENSION_IDS = [UBLOCK_ORIGIN_LITE_EXTENSION_ID, SPONSORBLOCK_EXTENSION_ID] as const;
+
 const PINNED_Neko_Chromium_DEFAULT_POLICY = {
   AutofillAddressEnabled: false,
   AutofillCreditCardEnabled: false,
@@ -22,12 +29,19 @@ const PINNED_Neko_Chromium_DEFAULT_POLICY = {
   BrowserLabsEnabled: false,
   CommandLineFlagSecurityWarningsEnabled: false,
   URLBlocklist: ['file://*', 'chrome://policy'],
-  ExtensionInstallForcelist: [
-    'ddkjiahejlhfcafbddmgiahcphecmpfh;https://clients2.google.com/service/update2/crx',
-    'mnjggcdmjocbbbhaepdhchncahnbgone;https://clients2.google.com/service/update2/crx',
-  ],
-  ExtensionInstallAllowlist: ['ddkjiahejlhfcafbddmgiahcphecmpfh', 'mnjggcdmjocbbbhaepdhchncahnbgone'],
+  ExtensionInstallForcelist: FORCE_INSTALLED_EXTENSION_IDS.map(
+    (extensionId) => `${extensionId};${CHROME_WEB_STORE_UPDATE_URL}`,
+  ),
+  ExtensionInstallAllowlist: [...FORCE_INSTALLED_EXTENSION_IDS],
   ExtensionInstallBlocklist: ['*'],
+  '3rdparty': {
+    extensions: {
+      [UBLOCK_ORIGIN_LITE_EXTENSION_ID]: {
+        defaultFiltering: 'optimal',
+        disableFirstRunPage: true,
+      },
+    },
+  },
 } as const;
 
 function writeOctal(header: Buffer, start: number, length: number, value: number): void {
