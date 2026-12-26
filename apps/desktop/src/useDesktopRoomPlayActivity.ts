@@ -22,7 +22,8 @@ export function useDesktopRoomPlayActivity(roomId: string) {
   const latest = useRef<RoomActivitySession | null>(null);
   const notes = useRef<number[]>([]);
   const pianoRunning = useRef(false);
-  latest.current = session;
+  if (!session) latest.current = null;
+  else if (!latest.current || latest.current.id !== session.id || session.revision >= latest.current.revision) latest.current = session;
 
   const refresh = useCallback(async () => {
     if (working.current || refreshing.current) return;

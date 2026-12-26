@@ -4,7 +4,7 @@
 
 Native controller controls send back, forward, refresh and validated HTTP(S) addresses through the Neko input channel. Address entry rejects credentials and control characters, and stops when control is lost. Stop and controller assignment responses are checked against the active session. Offline `assembleDebug` and `lintDebug` passed. `testDebugUnitTest` was `NO-SOURCE`. Remote navigation and device behavior remain unverified.
 
-**Desktop shared piano:** The activity now presents a keyboard with pointer, drag and keyboard interaction and layered tones. Desktop typecheck passed. Audio, keyboard interaction and multiplayer timing remain unverified in Tauri. The existing command flow serializes notes and can limit rapid input.
+**Desktop shared piano:** The activity now presents a keyboard with pointer, drag and keyboard interaction and layered tones. Desktop typecheck passed. Audio, keyboard interaction and multiplayer timing remain unverified in Tauri. Notes are queued for sending with a bounded buffer and a refresh before retry. Rapid multiplayer input remains unverified.
 
 **Shared-browser display presets:** The room owner can select a low-bandwidth display or the server default. The API persists the requested preset and the supervisor enforces its configured maximum. Migration 0080 and a coordinated supervisor/API/Web release are required. Typechecks, supervisor build and Drizzle consistency passed. The new preset has not been exercised on staging.
 
