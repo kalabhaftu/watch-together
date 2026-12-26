@@ -10,6 +10,7 @@ pub(super) async fn desktop_create_invite(
     room_id: String,
     expires_in_minutes: Option<u32>,
     max_uses: Option<u32>,
+    allow_guests: Option<bool>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&room_id)?;
@@ -31,6 +32,7 @@ pub(super) async fn desktop_create_invite(
     if let Some(value) = max_uses {
         body.insert("maxUses".into(), json!(value));
     }
+    body.insert("allowGuests".into(), json!(allow_guests.unwrap_or(false)));
     request_json(
         &current_config(&state)?,
         Method::POST,

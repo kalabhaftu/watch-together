@@ -1,6 +1,7 @@
 import { useState, type FormEventHandler } from 'react';
-import type { ApiStatus, AuthMode, DesktopAction } from './desktop-contracts';
+import type { ApiStatus, AuthMode, DesktopAction, DesktopUser, RoomSummary } from './desktop-contracts';
 import { DesktopPasswordResetRequest } from './DesktopPasswordResetRequest';
+import { DesktopGuestEntry } from './DesktopGuestEntry';
 
 type DesktopAuthScreenProps = {
   apiOriginDraft: string;
@@ -25,6 +26,7 @@ type DesktopAuthScreenProps = {
   onAuthDisplayNameChange: (value: string) => void;
   action: DesktopAction;
   onSubmitAuth: FormEventHandler<HTMLFormElement>;
+  onGuestAccountReady(user: DesktopUser, room?: RoomSummary): void;
   authMessage: string;
   verificationUrl: string;
   onCopyVerification: () => void;
@@ -53,6 +55,7 @@ export function DesktopAuthScreen({
   onAuthDisplayNameChange,
   action,
   onSubmitAuth,
+  onGuestAccountReady,
   authMessage,
   verificationUrl,
   onCopyVerification,
@@ -116,6 +119,7 @@ export function DesktopAuthScreen({
                   {action === 'login' ? 'Signing in…' : action === 'register' ? 'Creating account…' : authMode === 'login' ? 'Sign in' : 'Create account'}
                 </button>
               </form>
+              {authMode === 'login' && apiStatus === 'ready' && <DesktopGuestEntry onAccountReady={onGuestAccountReady} />}
               <p className="auth-switch">
                 {authMode === 'login' ? 'New to Watch?' : 'Already have an account?'}{' '}
                 <button className="text-button" type="button" onClick={() => { setRequestingPasswordReset(false); onToggleAuthMode(); }}>{authMode === 'login' ? 'Create an account' : 'Sign in instead'}</button>

@@ -30,7 +30,7 @@ export type DesktopRoomsProps = {
   onOpenRoom: (roomId: string) => void;
   onInviteJoined: (room: RoomSummary) => void | Promise<void>;
   onLeaveRoom: () => void;
-  onCreateInvite: () => void;
+  onCreateInvite: (allowGuests: boolean) => void;
   onCopyInvite: () => void;
   onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
   pendingFavoriteRoomIds: ReadonlySet<string>;

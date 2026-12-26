@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { DesktopAuthenticatedWorkspace, type DesktopMainView } from './DesktopAuthenticatedWorkspace';
 import { DesktopAuthScreen } from './DesktopAuthScreen';
-import type { DesktopAction } from './desktop-contracts';
+import type { DesktopAction, DesktopUser, RoomSummary } from './desktop-contracts';
 import { useDesktopRooms } from './useDesktopRooms';
 import { useDesktopAccountSettings } from './useDesktopAccountSettings';
 import { useDesktopSession } from './useDesktopSession';
@@ -90,6 +90,14 @@ export default function App() {
     readableError: readableDesktopError,
   });
 
+  function acceptGuestAccount(account: DesktopUser, room?: RoomSummary) {
+    setUser(account);
+    setError('');
+    setNotice('');
+    setView(room ? 'rooms' : 'home');
+    if (room) void openRoom(room.id);
+  }
+
   const {
     runtime,
     profileUsername,
@@ -155,6 +163,7 @@ export default function App() {
         onAuthDisplayNameChange={setAuthDisplayName}
         action={action}
         onSubmitAuth={(event) => void submitAuth(event)}
+        onGuestAccountReady={acceptGuestAccount}
         authMessage={authMessage}
         verificationUrl={verificationUrl}
         onCopyVerification={() => {
@@ -195,7 +204,7 @@ export default function App() {
           setNotice(`Joined ${room.name}.`);
         },
         onLeaveRoom: () => void leaveRoom(),
-        onCreateInvite: () => void createInvite(),
+        onCreateInvite: (allowGuests) => void createInvite(allowGuests),
         onCopyInvite: () => void copyInvite(),
         onRoomMetadataSaved,
         setRoomFavorite,
@@ -210,6 +219,14 @@ export default function App() {
       }}
       accountSettings={{
         user,
+        onUserChange: setUser,
+        onGuestCleared: (localDataCleared) => {
+          setUser(null);
+          setView('home');
+          setError('');
+          setNotice(localDataCleared ? 'Your guest account and this device’s pending queues were cleared.'
+            : 'Your guest account was cleared. Some local pending data could not be removed.');
+        },
         initials: getInitials(user.profile.displayName),
         runtime,
         profileUsername,

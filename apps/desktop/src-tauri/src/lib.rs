@@ -8,6 +8,7 @@ mod api_transport;
 mod direct_message_reactions;
 mod discovery;
 mod discovery_genres;
+mod guest_access;
 mod media_library;
 mod media_library_download;
 mod media_library_response;
@@ -153,6 +154,14 @@ pub fn run() {
             discovery::desktop_discovery_details,
             discovery_genres::desktop_discovery_genres,
             discovery_genres::desktop_browse_discovery_genre,
+            guest_access::desktop_start_guest,
+            guest_access::desktop_upgrade_guest,
+            guest_access::desktop_resend_guest_verification,
+            guest_access::desktop_clear_guest,
+            guest_access::desktop_join_guest_invite,
+            guest_access::desktop_get_guest_room,
+            guest_access::desktop_check_guest_youtube,
+            guest_access::desktop_promote_guest_room,
             notifications::desktop_list_notifications,
             notifications::desktop_mark_notification_read,
             notifications::desktop_mark_all_notifications_read,

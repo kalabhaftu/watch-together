@@ -127,7 +127,7 @@ export function DesktopAuthenticatedWorkspace({
           <DesktopCommandPalette onNavigate={navigate} />
           <button className="desktop-profile-link" type="button" onClick={() => navigate('account')} aria-label="Open account settings">
             <DesktopProfileAvatar viewerId={user.id} targetId={user.id} initials={getInitials(user.profile.displayName)} className="avatar" />
-            <span>{user.profile.displayName}</span>
+            <span>{user.profile.displayName}{user.isGuest ? ' · Guest' : ''}</span>
           </button>
         </header>
         <section className="content-column" data-view={view} aria-live="off">
@@ -242,9 +242,9 @@ export function DesktopAuthenticatedWorkspace({
                   </form>
                   {apiConnection.message && <p className={`api-message${apiConnection.status === 'unavailable' ? ' api-message-error' : ''}`} role="status">{apiConnection.message}</p>}
                 </section>
-                <button className="secondary-button account-signout" type="button" onClick={onSignOut} disabled={action === 'logout'}>
+                {!user.isGuest && <button className="secondary-button account-signout" type="button" onClick={onSignOut} disabled={action === 'logout'}>
                   {action === 'logout' ? 'Signing out…' : 'Sign out'}
-                </button>
+                </button>}
               </article>
             </section>
           ) : (

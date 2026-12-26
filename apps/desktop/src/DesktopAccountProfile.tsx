@@ -42,8 +42,11 @@ export function DesktopAccountProfile({
         onSessionExpired={onSessionExpired}
       />
       <dl className="account-details">
-        <div><dt>Email</dt><dd>{user.email}</dd></div>
-        <div><dt>Email status</dt><dd>{user.emailVerifiedAt ? 'Verified' : 'Not verified'}</dd></div>
+        <div><dt>Account type</dt><dd>{user.isGuest ? 'Guest' : 'Registered'}</dd></div>
+        {!user.isGuest && <>
+          <div><dt>Email</dt><dd>{user.email}</dd></div>
+          <div><dt>Email status</dt><dd>{user.emailVerifiedAt ? 'Verified' : 'Not verified'}</dd></div>
+        </>}
         <div><dt>Desktop runtime</dt><dd>{runtime || 'Runtime information unavailable in browser preview'}</dd></div>
         <div><dt>Session</dt><dd>Held in the app process memory; sign in again after restarting the app.</dd></div>
       </dl>

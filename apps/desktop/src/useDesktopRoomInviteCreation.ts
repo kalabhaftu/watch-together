@@ -15,7 +15,7 @@ export function useDesktopRoomInviteCreation({
   setNotice: Dispatch<SetStateAction<string>>;
   readableError(error: unknown): string;
 }) {
-  const [createdInvite, setCreatedInvite] = useState<Invite | null>(null);
+  const [createdInvite, setCreatedInvite] = useState<(Invite & { allowGuests: boolean }) | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const reset = useCallback(() => {
@@ -23,19 +23,21 @@ export function useDesktopRoomInviteCreation({
     setCopyState('idle');
   }, []);
 
-  const createInvite = useCallback(async () => {
+  const createInvite = useCallback(async (allowGuests = false) => {
     if (!selectedRoom) return;
     setAction('invite');
     setError('');
     setNotice('');
     setCopyState('idle');
+    setCreatedInvite(null);
     try {
       const result = await invoke<{ invite: Invite }>('desktop_create_invite', {
         roomId: selectedRoom.id,
         expiresInMinutes: 24 * 60,
         maxUses: 5,
+        allowGuests,
       });
-      setCreatedInvite(result.invite);
+      setCreatedInvite({ ...result.invite, allowGuests });
     } catch (cause) {
       setError(readableError(cause));
     } finally {

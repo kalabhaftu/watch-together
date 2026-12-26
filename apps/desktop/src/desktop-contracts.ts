@@ -8,6 +8,7 @@ export type DesktopUser = {
   id: string;
   email: string;
   emailVerifiedAt: string | null;
+  isGuest: boolean;
   profile: {
     username: string;
     displayName: string;

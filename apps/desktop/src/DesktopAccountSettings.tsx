@@ -12,6 +12,7 @@ import { DesktopPresencePrivacySettings } from './DesktopPresencePrivacySettings
 import { DesktopAccountDeletion } from './DesktopAccountDeletion';
 import { DesktopAccountEmailChange } from './DesktopAccountEmailChange';
 import { DesktopAccountExport } from './DesktopAccountExport';
+import { DesktopGuestAccountPanel } from './DesktopGuestAccountPanel';
 
 type DesktopAccountSettingsProps = {
   user: DesktopUser;
@@ -39,6 +40,8 @@ type DesktopAccountSettingsProps = {
   onSessionExpired(): void;
   onAccountExportStarted(): void;
   onAccountDeleted(localDataCleared: boolean): void;
+  onUserChange(user: DesktopUser): void;
+  onGuestCleared(localDataCleared: boolean): void;
 };
 
 const accountSections = [
@@ -54,10 +57,16 @@ const accountSections = [
 ] as const;
 
 export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
+  const visibleSections = accountSections.filter(([id]) => {
+    if (id === 'desktop-account-email-change-title' || id === 'desktop-account-deletion-title') {
+      return !props.user.isGuest && Boolean(props.user.emailVerifiedAt);
+    }
+    return id !== 'desktop-account-sessions-title' || !props.user.isGuest;
+  });
   return (
     <>
       <nav className="desktop-account-navigation" aria-label="Account sections">
-        {accountSections.map(([id, icon, label]) => (
+        {visibleSections.map(([id, icon, label]) => (
           <a key={id} href={`#${id}`}>
             <HugeiconsIcon icon={icon} size={17} aria-hidden /> {label}
           </a>
@@ -76,7 +85,9 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
         onSave={props.onSaveProfile}
         onSessionExpired={props.onSessionExpired}
       />
-      <DesktopAccountEmailChange key={props.user.id} currentEmail={props.user.email} verified={Boolean(props.user.emailVerifiedAt)} />
+      {!props.user.isGuest && props.user.emailVerifiedAt && <DesktopAccountEmailChange key={props.user.id} currentEmail={props.user.email} verified />}
+      {(props.user.isGuest || !props.user.emailVerifiedAt) && <DesktopGuestAccountPanel key={props.user.id}
+        user={props.user} onUserChange={props.onUserChange} onCleared={props.onGuestCleared} />}
       <DesktopCustomStatusSettings
         value={props.customStatus}
         savedValue={props.savedCustomStatus}
@@ -96,12 +107,12 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
         onVisibilityChange={props.onPresenceVisibilityChange}
         onReload={props.onReloadPresenceSettings}
       />
-      <DesktopAccountSessionsPanel onSessionExpired={props.onSessionExpired} />
+      {!props.user.isGuest && <DesktopAccountSessionsPanel onSessionExpired={props.onSessionExpired} />}
       <DesktopAccountExport
         onExportStarted={props.onAccountExportStarted}
         onSessionExpired={props.onSessionExpired}
       />
-      <DesktopAccountDeletion accountId={props.user.id} onDeleted={props.onAccountDeleted} />
+      {!props.user.isGuest && props.user.emailVerifiedAt && <DesktopAccountDeletion accountId={props.user.id} onDeleted={props.onAccountDeleted} />}
     </>
   );
 }
