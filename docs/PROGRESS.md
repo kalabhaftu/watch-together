@@ -1,5 +1,7 @@
 # Progress
 
+**Android foreground lifecycle:** Room presence leases now stop when the room leaves the foreground and are released best effort. Player playheads exclude live or unseekable Media3 sources. Room playback and call scopes are canceled on release. Offline assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Lifecycle and PiP behavior remain unverified on a device.
+
 **Android catalog artwork and activity entry:** The room catalog uses bundled artwork from the supplied Web catalog, with Hugeicons fallbacks. It links directly to call media and the shared browser. Selecting an activity opens or joins it when appropriate, with manual controls available after a failed request. Offline assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Device appearance and multiplayer entry remain unverified.
 
 **Android queue-list import and protected media changes:** Owners can preview pasted links or load a user-selected HTTPS text list before a revision-checked queue import. The isolated client omits Watch credentials, rejects redirects and bounds response size and time. Library subtitle changes now use the configured allowlisted Web origin. Protected media changes require that origin to be configured when the debug emulator default does not apply. Offline assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Network and device behavior remain unverified. See [ADR 0125](decisions/0125-remote-queue-url-lists.md).

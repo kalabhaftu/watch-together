@@ -62,7 +62,7 @@ fun RoomViewerPlayheadsPanel(roomId: String, player: PlayerUiState, http: WatchH
                         val snapshot = state.snapshot
                         val revision = snapshot?.revision?.takeIf { it > 0 && snapshot.streamSessionId == null }
                         val position = state.positionMs.takeIf {
-                            state.userLoadedCurrentSource && state.durationMs > 0 &&
+                            state.userLoadedCurrentSource && state.isSeekable && state.durationMs > 0 &&
                                 it in 0..minOf(state.durationMs, 604_800_000L)
                         }
                         try {

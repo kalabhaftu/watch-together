@@ -77,14 +77,12 @@ import com.watch.app.feature.player.RoomViewerPlayheadsPanel
 import com.watch.app.feature.player.SharedBrowserStage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 private enum class RoomStageMode(val label: String) {
     PLAYER("Player"),
@@ -128,7 +126,6 @@ fun RoomDetailScreen(
     val titleColorState = rememberRoomTitleColorState(roomId, httpClient)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val clientId = remember(roomId) { UUID.randomUUID().toString() }
 
     val playbackController = remember(roomId, currentUser.id) {
         RoomPlaybackController(
@@ -159,9 +156,6 @@ fun RoomDetailScreen(
             onPipEligibleChanged(false)
             playbackController.release()
             callManager.release()
-            CoroutineScope(Dispatchers.IO).launch(NonCancellable) {
-                runCatching { roomsRepository.sendPresenceHeartbeat(roomId, clientId, leave = true) }
-            }
         }
     }
 
@@ -237,13 +231,7 @@ fun RoomDetailScreen(
         playbackController.loadInitialPlayback()
     }
 
-    LaunchedEffect(roomId) {
-        while (isActive) {
-            runCatching { roomsRepository.sendPresenceHeartbeat(roomId, clientId, leave = false) }
-            presence = runCatching { roomsRepository.getRoomPresence(roomId).members }.getOrDefault(presence)
-            delay(15_000L)
-        }
-    }
+    RoomPresenceHeartbeat(roomId, roomsRepository) { presence = it }
 
     LaunchedEffect(roomId) {
         while (isActive) {

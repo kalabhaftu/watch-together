@@ -27,6 +27,7 @@ import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +55,7 @@ data class PlayerUiState(
     val userLoadedCurrentSource: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val isSeekable: Boolean = false,
     val isPlayingLocal: Boolean = false,
     val driftStatus: String = "Idle",
     val subtitleCues: List<SubtitleCue> = emptyList(),
@@ -155,6 +157,7 @@ class RoomPlaybackController(
             userLoadedCurrentSource = if (changed) false else _state.value.userLoadedCurrentSource,
             positionMs = if (changed) 0 else _state.value.positionMs,
             durationMs = if (changed) 0 else _state.value.durationMs,
+            isSeekable = if (changed) false else _state.value.isSeekable,
             subtitleCues = if (changed) emptyList() else _state.value.subtitleCues,
             subtitleFileName = if (changed) null else _state.value.subtitleFileName,
             sharedSubtitleId = if (changed) null else _state.value.sharedSubtitleId,
@@ -204,6 +207,7 @@ class RoomPlaybackController(
             _state.value = _state.value.copy(
                 positionMs = positionMs.coerceAtMost(durationMs),
                 durationMs = durationMs,
+                isSeekable = true,
                 userLoadedCurrentSource = true,
                 driftStatus = "YouTube",
             )
@@ -236,7 +240,7 @@ class RoomPlaybackController(
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         RoomMediaSessionBinding.stop(appContext, mediaBinding)
-        _state.value = _state.value.copy(userLoadedCurrentSource = false, isPlayingLocal = false)
+        _state.value = _state.value.copy(userLoadedCurrentSource = false, isPlayingLocal = false, isSeekable = false)
     }
 
     fun attachMatchedLocalFile(uri: Uri, name: String, digestHex: String) {
@@ -467,7 +471,11 @@ class RoomPlaybackController(
         }
         val position = exoPlayer.currentPosition.coerceAtLeast(0L)
         val duration = exoPlayer.duration.takeIf { it > 0 } ?: 0L
-        _state.value = state.copy(positionMs = position, durationMs = duration)
+        _state.value = state.copy(
+            positionMs = position,
+            durationMs = duration,
+            isSeekable = exoPlayer.isCurrentMediaItemSeekable && !exoPlayer.isCurrentMediaItemLive,
+        )
         syncExoToSnapshot(forceSeek = false)
         history.record(state.snapshot, position, duration)
     }
@@ -542,6 +550,7 @@ class RoomPlaybackController(
     }
 
     fun release() {
+        scope.cancel()
         hostStream.disconnect()
         hostPublisher.stop()
         syncJob?.cancel()
