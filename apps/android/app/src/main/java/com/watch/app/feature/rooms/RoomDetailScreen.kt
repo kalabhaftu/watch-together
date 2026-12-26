@@ -125,6 +125,7 @@ fun RoomDetailScreen(
     onOpenLibrary: () -> Unit,
     onOpenConnection: () -> Unit,
 ) {
+    val titleColorState = rememberRoomTitleColorState(roomId, httpClient)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val clientId = remember(roomId) { UUID.randomUUID().toString() }
@@ -575,6 +576,7 @@ fun RoomDetailScreen(
         topBar = {
             RoomHeader(
                 room = details?.room,
+                titleColor = readableRoomTitleColor(titleColorState.snapshot?.color),
                 currentUser = currentUser,
                 avatarUrl = photoBaseUrl?.let { "$it/${currentUser.id}" },
                 onBack = onBackToRooms,
@@ -615,6 +617,7 @@ fun RoomDetailScreen(
     if (showToolsSheet && details != null) {
         RoomToolsSheet(
             details = details!!,
+            titleColorState = titleColorState,
             currentUserId = currentUser.id,
             repository = roomsRepository,
             httpClient = httpClient,

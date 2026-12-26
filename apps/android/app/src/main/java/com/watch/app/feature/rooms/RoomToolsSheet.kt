@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RoomToolsSheet(
     details: RoomDetailsResponse,
+    titleColorState: RoomTitleColorState,
     currentUserId: String,
     repository: RoomsRepository,
     httpClient: WatchHttpClient,
@@ -173,6 +174,7 @@ fun RoomToolsSheet(
                 }
                 "Settings" -> RoomSettingsToolPanel(
                     details = details,
+                    titleColorState = titleColorState,
                     httpClient = httpClient,
                     currentUserId = currentUserId,
                     isOwner = isOwner,
@@ -582,6 +584,7 @@ private fun RoomReportsToolPanel(
 @Composable
 private fun RoomSettingsToolPanel(
     details: RoomDetailsResponse,
+    titleColorState: RoomTitleColorState,
     httpClient: WatchHttpClient,
     currentUserId: String,
     isOwner: Boolean,
@@ -610,6 +613,9 @@ private fun RoomSettingsToolPanel(
             RoomLifecyclePanel(roomId = details.room.id, httpClient = httpClient)
         }
         if (isOwner) {
+            item {
+                WatchSurfaceCard { RoomTitleColorPanel(titleColorState) }
+            }
             item {
                 WatchSurfaceCard {
                     RoomDeletionPanel(

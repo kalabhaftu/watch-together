@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +35,7 @@ import com.watch.app.feature.shell.readAndroidNetworkInfo
 @Composable
 fun RoomHeader(
     room: RoomDetailModel?,
+    titleColor: Color?,
     currentUser: PublicUser?,
     avatarUrl: String?,
     onBack: () -> Unit,
@@ -65,6 +67,7 @@ fun RoomHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = room?.name ?: "Room",
+                    color = titleColor ?: WatchTokens.colorTextPrimary,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,

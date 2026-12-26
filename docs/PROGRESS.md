@@ -1,5 +1,9 @@
 # Progress
 
+**Android room title colors:** Room headers display the owner-selected color with a contrast adjustment. Owners can edit RGB or hex values and restore the default. Foreground refresh picks up changes from other clients. Offline assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live updates and device appearance remain unverified. See [ADR 0123](decisions/0123-room-title-colors.md).
+
+**Activity entry:** Web and desktop create or join the selected activity automatically. Multiplayer starts after a short join window once at least two players are present. Activity management moves to the toolbar. The supplied Peacock, Tubi and Max artwork is used in both catalogs. Live multiplayer and visual verification remain open.
+
 **Android viewer playheads and playback selection:** The player supports opt-in, foreground-scoped playhead reporting and viewing with revision validation and best-effort cleanup. Queue selection now uses the playback revision and starts the selected source when available on the device. YouTube embeds require an allowed eligibility response, with retry for unavailable checks. Guest checks run on video changes or explicit retry. Offline debug assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live playback and multi-user behavior remain unverified. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
 
 **Remote queue lists:** Web can load a bounded HTTPS text list into the existing import preview. Import still requires confirmation and owner authorization. Web typecheck and production build passed. Cross-origin behavior remains unverified. See [ADR 0125](decisions/0125-remote-queue-url-lists.md).
