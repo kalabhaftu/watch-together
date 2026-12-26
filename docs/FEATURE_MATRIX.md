@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room chat timestamps:** Web supports opt-in server-captured playback times with authorized batch reads. Migration 0074 and live timing and authorization verification remain pending. See [ADR 0116](decisions/0116-room-chat-playback-times.md).
+
 **Web administration:** Username and room-prefix search, current sign-in session revocation, new-join suspension and two scoped feature flags are implemented in source. Existing room members and guest sessions remain. Live authorization and enforcement remain unverified. See [ADR 0115](decisions/0115-admin-users-rooms-and-flags.md).
 
 **Web administration health and storage:** Restricted service health shows database readiness, queue connectivity and tracked job counts. Administrators can change the audited global storage limit within the deployment cap. Worker liveness and live enforcement remain unverified. See [ADR 0114](decisions/0114-admin-health-and-storage-limits.md).

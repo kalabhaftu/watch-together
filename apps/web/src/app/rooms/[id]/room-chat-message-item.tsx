@@ -23,8 +23,17 @@ function messageTime(value: string) {
   return new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 }
 
+function playbackTimeLabel(positionMs: number): string {
+  const seconds = Math.floor(positionMs / 1_000);
+  const hours = Math.floor(seconds / 3_600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const remainder = String(seconds % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${remainder}` : `${minutes}:${remainder}`;
+}
+
 export function RoomChatMessageItem({
   message,
+  playbackTimeMs,
   currentAccountId,
   isOwner,
   canReply,
@@ -39,6 +48,7 @@ export function RoomChatMessageItem({
   onReply,
 }: {
   message: ChatMessage;
+  playbackTimeMs: number | null;
   currentAccountId: string | null;
   isOwner: boolean;
   canReply: boolean;
@@ -108,6 +118,9 @@ export function RoomChatMessageItem({
           <strong>{isMine ? 'You' : message.sender.displayName}</strong>
           {!isMine ? <span>@{message.sender.username}</span> : null}
           <time dateTime={message.createdAt}>{messageTime(message.createdAt)}</time>
+          {!message.deletedAt && playbackTimeMs !== null ? (
+            <span title="Room playback time when the server accepted this message">Playback {playbackTimeLabel(playbackTimeMs)}</span>
+          ) : null}
           {!message.deletedAt && (
             <button
               ref={moreRef}

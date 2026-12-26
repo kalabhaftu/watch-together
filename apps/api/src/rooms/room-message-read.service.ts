@@ -9,6 +9,8 @@ import type { RoomMessageSearchQuery } from '../../../../packages/contracts/room
 import type { RoomMessagePage, RoomMessagePageInput, RoomMessageSearchPage } from './room-message-types.js';
 import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
 import { roomMessageVisibleToUser } from './room-message-visibility.js';
+import { roomMessagePlaybackTimes } from '../database/room-message-playback-times.schema.js';
+import { readRoomMessagePlaybackTimeIds, type RoomMessagePlaybackTimeList } from '../../../../packages/contracts/room-message-playback-time.js';
 
 type MessageCursor = { roomId: string; sequence: number };
 
@@ -91,6 +93,26 @@ export class RoomMessageReadService {
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
   ) {}
+
+  async messagePlaybackTimes(roomId: string, userId: string, ids: string[]): Promise<RoomMessagePlaybackTimeList> {
+    // Revalidate at the service boundary as well as at the HTTP boundary.
+    const validIds = readRoomMessagePlaybackTimeIds(ids.join(','));
+    if (!validIds) throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+    this.rateLimiter.consume('room-message-playback-times', userId, 120, 60_000);
+    return this.database.db.transaction(async (tx) => {
+      const [room] = await tx.select({ id: rooms.id }).from(rooms).where(eq(rooms.id, roomId)).for('share').limit(1);
+      if (!room) throw new NotFoundException('Room not found.');
+      const [member] = await tx.select({ userId: roomMembers.userId }).from(roomMembers)
+        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId))).limit(1);
+      if (!member) throw new NotFoundException('Room not found.');
+      const items = await tx.select({ messageId: roomMessagePlaybackTimes.messageId, positionMs: roomMessagePlaybackTimes.positionMs })
+        .from(roomMessagePlaybackTimes).innerJoin(roomMessages, eq(roomMessages.id, roomMessagePlaybackTimes.messageId))
+        .where(and(eq(roomMessages.roomId, roomId), inArray(roomMessages.id, validIds),
+          isNull(roomMessages.deletedAt), roomMessageVisibleToUser(userId)))
+        .orderBy(asc(roomMessages.sequence));
+      return { items };
+    });
+  }
 
   async listMessages(roomId: string, userId: string, input: RoomMessagePageInput): Promise<RoomMessagePage> {
     if (input.ids === undefined && (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50)) {

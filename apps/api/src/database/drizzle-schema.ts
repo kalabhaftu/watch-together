@@ -35,6 +35,7 @@ import { adminMediaStorageLimitAudit, adminMediaStoragePolicy } from './admin-me
 import { adminUserSessionRevocations } from './admin-user-session-revocations.schema.js';
 import { adminFeatureFlagEvents, adminFeatureFlags } from './admin-feature-flags.schema.js';
 import { adminRoomSuspensionEvents, adminRoomSuspensions } from './admin-room-suspensions.schema.js';
+import { roomMessagePlaybackTimes } from './room-message-playback-times.schema.js';
 
 export const schema = {
   users,
@@ -94,4 +95,5 @@ export const schema = {
   adminFeatureFlagEvents,
   adminRoomSuspensions,
   adminRoomSuspensionEvents,
+  roomMessagePlaybackTimes,
 };

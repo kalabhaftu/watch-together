@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import { messageAttachments, profiles, roomMembers, roomMessagePins, roomMessages, rooms, roomMessageReactions } from '../database/schema.js';
+import { roomMessagePlaybackTimes } from '../database/room-message-playback-times.schema.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions, roomMentionRecipients } from './room-mentions.js';
 import type { RoomMessageView } from './room-message-types.js';
@@ -94,6 +95,7 @@ export class RoomMessageMutationsService {
         eq(roomMessagePins.messageId, messageId),
       ));
       await tx.delete(roomMessageReactions).where(eq(roomMessageReactions.messageId, messageId));
+      await tx.delete(roomMessagePlaybackTimes).where(eq(roomMessagePlaybackTimes.messageId, messageId));
     });
 
     this.publishMutation(roomId);

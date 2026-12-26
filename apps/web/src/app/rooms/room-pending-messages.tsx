@@ -29,6 +29,7 @@ export function RoomPendingMessages({
         {items.map((item) => (
           <li key={item.clientMessageId}>
             {item.replyToMessageId ? <p className="field-hint">Reply queued</p> : null}
+            {item.includePlaybackTime ? <p className="field-hint">Room playback time requested on delivery</p> : null}
             {item.content ? <p>{item.content}</p> : null}
             {item.attachments.length > 0 ? (
               <ul aria-label="Attached files">

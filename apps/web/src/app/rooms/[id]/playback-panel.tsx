@@ -64,6 +64,7 @@ export function PlaybackPanel({
   workspaceRef,
   fullscreenToggleRef,
   onFullscreenModeChange,
+  onPlaybackAvailable,
 }: {
   roomId: string;
   role: string;
@@ -74,6 +75,7 @@ export function PlaybackPanel({
   workspaceRef?: RefObject<HTMLElement | null>;
   fullscreenToggleRef?: RefObject<(() => void) | null>;
   onFullscreenModeChange?(active: boolean): void;
+  onPlaybackAvailable?(available: boolean): void;
 }) {
   const [youtubeUnloadedKey, setYoutubeUnloadedKey] = useState<string | null>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
@@ -86,6 +88,11 @@ export function PlaybackPanel({
   const streamNetworkEstimate = useBrowserNetworkEstimate();
   const streamProfile = roomScreenShareQualityProfile(streamQualityMode, streamNetworkEstimate);
   const room = useRoomPlaybackController({ roomId, role });
+  const hasPlayback = room.loadState === 'ready' && room.playback !== null;
+  useEffect(() => {
+    onPlaybackAvailable?.(hasPlayback);
+    return () => onPlaybackAvailable?.(false);
+  }, [hasPlayback, onPlaybackAvailable]);
   const localFile = useLocalFilePlayback(room.playback, roomId);
   useEffect(() => {
     if (room.loadState === 'no-access' || room.loadState === 'signed-out') localFile.clear();

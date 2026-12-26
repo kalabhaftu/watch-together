@@ -14,12 +14,14 @@ import { useRoomMessageActions } from './use-room-message-actions';
 import { useRoomMessageSearch } from './use-room-message-search';
 import { useRoomMessagePins } from './use-room-message-pins';
 import { useRoomChatPermissions } from './use-room-chat-permissions';
+import { useRoomMessagePlaybackTimes } from './use-room-message-playback-times';
 
-export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
+export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string; role: string; playbackAvailable: boolean }) {
   const { permissions, unavailable: permissionsUnavailable, refresh: refreshPermissions, onPermissionDenied } = useRoomChatPermissions(roomId, role);
   const canSend = permissions?.canSend === true;
   const history = useRoomChatHistory(roomId);
   const messageIds = useMemo(() => history.messages.map((item) => item.id), [history.messages]);
+  const playbackTimes = useRoomMessagePlaybackTimes(roomId, messageIds, !history.signedOut && !history.accessRevoked);
   const reactions = useRoomMessageReactions({
     roomId,
     messageIds,
@@ -80,6 +82,7 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
     roomId,
     disabled: history.signedOut || outbox.signedOut || history.accessRevoked || !canSend,
     hasAttachments: attachmentDrafts.items.length > 0,
+    playbackAvailable,
     enqueue: outbox.enqueue,
     uploadAttachments: attachmentDrafts.uploadPending,
     clearAttachments: attachmentDrafts.clear,
@@ -117,6 +120,10 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
       reactionError={reactions.error}
       reactionsDisabled={history.signedOut || outbox.signedOut || history.accessRevoked}
       draft={composer.draft}
+      playbackTimes={playbackTimes}
+      playbackAvailable={playbackAvailable}
+      includePlaybackTime={composer.includePlaybackTime}
+      onIncludePlaybackTimeChange={composer.setIncludePlaybackTime}
       replyTarget={composer.replyTarget}
       olderCursor={history.olderCursor}
       loading={history.loading}

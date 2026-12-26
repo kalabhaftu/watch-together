@@ -10,6 +10,7 @@ export type RoomMessageOutboxItem = {
   content: string;
   replyToMessageId: string | null;
   attachments: MessageAttachment[];
+  includePlaybackTime?: true;
   createdAt: string;
   attemptCount: number;
   nextAttemptAt: number;
@@ -44,6 +45,7 @@ function readStoredItem(value: unknown): StoredRoomMessageOutboxItem | null {
     new TextEncoder().encode(item.content).byteLength > MAX_ROOM_MESSAGE_LENGTH * 4 ||
     (replyToMessageId !== null && !validUuid(replyToMessageId)) ||
     !attachments ||
+    (item.includePlaybackTime !== undefined && item.includePlaybackTime !== true) ||
     typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isSafeInteger(item.attemptCount) || (item.attemptCount as number) < 0 ||
     !Number.isSafeInteger(item.nextAttemptAt) ||

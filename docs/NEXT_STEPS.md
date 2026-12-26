@@ -1,5 +1,7 @@
 # Next steps
 
+**Room chat timestamp verification:** Apply migration 0074 before starting the updated API. Verify opt-in, offline retries, visibility and deletion against the target environment.
+
 **Administration verification:** After applying migration 0073, verify restricted user and room actions, existing-member behavior, flag enforcement and audit records. No deployment was performed.
 
 **Administration health and storage verification:** Apply migration 0072 in the intended environment, configure matching API/worker hard caps, and verify live health, audit and quota behavior. No deployment was performed.

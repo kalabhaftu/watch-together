@@ -77,6 +77,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const earlyQuery = validateRoomProxyQueryBeforeWriteChecks(route, request.nextUrl.searchParams);
   if (!earlyQuery.ok) return json({ message: earlyQuery.message }, 400);
   if (route.kind === 'create' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'chat-send' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'member-remove' && !isSameOriginWrite(request)) return genericError(403);
   if ((route.kind === 'ban-create' || route.kind === 'ban-delete') && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'lock-update' && !isSameOriginWrite(request)) return genericError(403);

@@ -90,6 +90,7 @@ function RoomWorkspaceLayout({
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
   const [cinemaMode, setCinemaMode] = useState(false);
+  const [playbackAvailable, setPlaybackAvailable] = useState(false);
   useEffect(() => {
     const openChat = (event: Event) => {
       if (event instanceof CustomEvent && event.detail === roomId) setSideTool('chat');
@@ -318,6 +319,7 @@ function RoomWorkspaceLayout({
               workspaceRef={workspaceRef}
               fullscreenToggleRef={fullscreenToggleRef}
               onFullscreenModeChange={setCinemaMode}
+              onPlaybackAvailable={setPlaybackAvailable}
             />
           </div>
           <div className="room-stage-view" hidden={stageView !== 'call'}>
@@ -378,7 +380,7 @@ function RoomWorkspaceLayout({
               id: 'chat',
               label: 'Chat',
               icon: Message01Icon,
-              content: <ChatPanel key={`chat:${roomId}`} roomId={roomId} role={role} />,
+              content: <ChatPanel key={`chat:${roomId}`} roomId={roomId} role={role} playbackAvailable={playbackAvailable} />,
             },
             {
               id: 'people',

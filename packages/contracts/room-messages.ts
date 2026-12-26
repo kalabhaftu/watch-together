@@ -14,6 +14,7 @@ export type RoomMessageCreateRequest = {
   expectedAccountId?: string;
   replyToMessageId?: string;
   attachmentIds?: string[];
+  includePlaybackTime?: true;
 };
 
 export type RoomMessageEditRequest = {
@@ -209,7 +210,7 @@ export function isRoomMessageClientId(value: unknown): value is string {
 
 export function readRoomMessageCreateRequest(value: unknown): RoomMessageCreateRequest | null {
   if (!isRecord(value) || !Object.hasOwn(value, 'content')) return null;
-  if (Object.keys(value).some((key) => !['content', 'clientMessageId', 'expectedAccountId', 'replyToMessageId', 'attachmentIds'].includes(key))) return null;
+  if (Object.keys(value).some((key) => !['content', 'clientMessageId', 'expectedAccountId', 'replyToMessageId', 'attachmentIds', 'includePlaybackTime'].includes(key))) return null;
 
   const content = value.content;
   const attachmentIds = value.attachmentIds === undefined ? undefined : readMessageAttachmentIds(value.attachmentIds);
@@ -221,12 +222,14 @@ export function readRoomMessageCreateRequest(value: unknown): RoomMessageCreateR
   if (clientMessageId !== undefined && !isRoomMessageClientId(clientMessageId)) return null;
   if (expectedAccountId === null) return null;
   if (replyToMessageId !== undefined && !isRoomMessageClientId(replyToMessageId)) return null;
+  if (value.includePlaybackTime !== undefined && value.includePlaybackTime !== true) return null;
   return {
     content,
     ...(typeof clientMessageId === 'string' ? { clientMessageId: clientMessageId.toLowerCase() } : {}),
     ...(expectedAccountId !== undefined ? { expectedAccountId } : {}),
     ...(typeof replyToMessageId === 'string' ? { replyToMessageId: replyToMessageId.toLowerCase() } : {}),
     ...(attachmentIds !== undefined ? { attachmentIds } : {}),
+    ...(value.includePlaybackTime === true ? { includePlaybackTime: true as const } : {}),
   };
 }
 

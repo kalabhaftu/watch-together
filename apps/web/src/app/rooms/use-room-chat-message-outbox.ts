@@ -143,6 +143,7 @@ export function useRoomChatMessageOutbox({
               expectedAccountId: item.accountId,
               ...(item.replyToMessageId ? { replyToMessageId: item.replyToMessageId } : {}),
               ...(item.attachments.length > 0 ? { attachmentIds: item.attachments.map((attachment) => attachment.id) } : {}),
+              ...(item.includePlaybackTime ? { includePlaybackTime: true } : {}),
             },
           );
           const created = readCreatedMessage(response, roomId);
@@ -229,6 +230,7 @@ export function useRoomChatMessageOutbox({
     content: string,
     replyToMessageId?: string,
     attachments: readonly MessageAttachment[] = [],
+    includePlaybackTime = false,
   ) => {
     if (!sendingAllowedRef.current) throw new Error('Room chat is currently disabled.');
     let accountId = accountIdRef.current;
@@ -242,6 +244,7 @@ export function useRoomChatMessageOutbox({
       content,
       replyToMessageId: replyToMessageId?.toLowerCase() ?? null,
       attachments: [...attachments],
+      ...(includePlaybackTime ? { includePlaybackTime: true } : {}),
       createdAt: new Date().toISOString(),
     });
     if (activeRef.current) setItems((current) => [...current, item].sort((left, right) => left.createdAt.localeCompare(right.createdAt)));

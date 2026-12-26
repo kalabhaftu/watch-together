@@ -4,6 +4,8 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { isUniqueViolation } from '../auth/database-errors.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
+import { roomMessagePlaybackTimes } from '../database/room-message-playback-times.schema.js';
+import { captureRoomMessagePlaybackTime, hasRoomMessagePlaybackTime } from './room-message-playback-time.js';
 import type { RoomMessageView } from './room-message-types.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions } from './room-mentions.js';
@@ -35,6 +37,7 @@ export class RoomMessagesService {
     clientMessageId?: string,
     replyToMessageId?: string,
     attachmentIds: readonly string[] = [],
+    includePlaybackTime = false,
   ): Promise<RoomMessageView> {
     if (!(content === '' && attachmentIds.length > 0)) validateRoomMessageContent(content);
     this.rateLimiter.consume('room-message-post', userId, ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE, 60_000);
@@ -93,8 +96,9 @@ export class RoomMessagesService {
             .limit(1);
           if (existing) {
             const existingAttachmentIds = await readMessageAttachmentIds(tx, { roomId }, existing.id);
+            const existingHasPlaybackTime = await hasRoomMessagePlaybackTime(tx, existing.id);
             if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null) ||
-              !sameOrderedIds(existingAttachmentIds, attachmentIds)) {
+              !sameOrderedIds(existingAttachmentIds, attachmentIds) || existingHasPlaybackTime !== includePlaybackTime) {
               throw new ConflictException({
                 code: 'ROOM_MESSAGE_IDEMPOTENCY_CONFLICT',
                 message: 'This client message ID was already used for a different message payload.',
@@ -138,6 +142,7 @@ export class RoomMessagesService {
         }
 
         const createdAt = new Date();
+        const positionMs = includePlaybackTime ? await captureRoomMessagePlaybackTime(tx, roomId, createdAt) : null;
         const [row] = await tx
           .insert(roomMessages)
           .values({
@@ -161,6 +166,7 @@ export class RoomMessagesService {
             replyToMessageId: roomMessages.replyToMessageId,
           });
         if (!row) throw new Error('Message creation did not return a message');
+        if (positionMs !== null) await tx.insert(roomMessagePlaybackTimes).values({ messageId: row.id, positionMs });
 
         await attachPendingMessageAttachments(tx, {
           attachmentIds,
@@ -230,8 +236,9 @@ export class RoomMessagesService {
           .limit(1);
         if (!existing) throw error;
         const existingAttachmentIds = await readMessageAttachmentIds(tx, { roomId }, existing.id);
+        const existingHasPlaybackTime = await hasRoomMessagePlaybackTime(tx, existing.id);
         if (existing.content !== content || existing.replyToMessageId !== (replyToMessageId ?? null) ||
-          !sameOrderedIds(existingAttachmentIds, attachmentIds)) {
+          !sameOrderedIds(existingAttachmentIds, attachmentIds) || existingHasPlaybackTime !== includePlaybackTime) {
           throw new ConflictException({
             code: 'ROOM_MESSAGE_IDEMPOTENCY_CONFLICT',
             message: 'This client message ID was already used for a different message payload.',

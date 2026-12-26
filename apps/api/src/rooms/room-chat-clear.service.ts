@@ -3,6 +3,7 @@ import { and, asc, eq, exists, inArray, isNull } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { messageAttachments, profiles, roomMessagePins, roomMessageReactions, roomMessages } from '../database/schema.js';
+import { roomMessagePlaybackTimes } from '../database/room-message-playback-times.schema.js';
 import { lockRoomChatAccess } from './room-chat-permissions-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
@@ -33,6 +34,7 @@ export class RoomChatClearService {
           eq(messageAttachments.status, 'attached')));
         await tx.delete(roomMessagePins).where(and(eq(roomMessagePins.roomId, roomId), inArray(roomMessagePins.messageId, ids)));
         await tx.delete(roomMessageReactions).where(inArray(roomMessageReactions.messageId, ids));
+        await tx.delete(roomMessagePlaybackTimes).where(inArray(roomMessagePlaybackTimes.messageId, ids));
       }
       return { deletedCount: ids.length, hasMore: rows.length > BATCH_SIZE };
     });

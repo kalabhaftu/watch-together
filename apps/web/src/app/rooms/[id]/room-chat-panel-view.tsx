@@ -50,6 +50,10 @@ type ChatPanelViewProps = {
   reactionError: string;
   reactionsDisabled: boolean;
   draft: string;
+  playbackTimes: ReadonlyMap<string, number | null>;
+  playbackAvailable: boolean;
+  includePlaybackTime: boolean;
+  onIncludePlaybackTimeChange(value: boolean): void;
   replyTarget: ChatMessage | null;
   olderCursor: string | null;
   loading: boolean;
@@ -108,6 +112,10 @@ export function ChatPanelView({
   reactionError,
   reactionsDisabled,
   draft,
+  playbackTimes,
+  playbackAvailable,
+  includePlaybackTime,
+  onIncludePlaybackTimeChange,
   replyTarget,
   olderCursor,
   loading,
@@ -233,6 +241,7 @@ export function ChatPanelView({
           renderItem={(item) => (
             <RoomChatMessageItem
               message={item}
+              playbackTimeMs={playbackTimes.get(item.id.toLowerCase()) ?? null}
               currentAccountId={currentAccountId}
               isOwner={isOwner}
               canReply={canSend}
@@ -293,6 +302,9 @@ export function ChatPanelView({
 
       <RoomMessageComposer
         draft={draft}
+        playbackAvailable={playbackAvailable}
+        includePlaybackTime={includePlaybackTime}
+        onIncludePlaybackTimeChange={onIncludePlaybackTimeChange}
         replyTarget={replyTarget}
         attachments={attachmentDrafts}
         sending={sending}

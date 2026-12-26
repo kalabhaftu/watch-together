@@ -5,6 +5,7 @@ import {
   ConflictException,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -21,6 +22,7 @@ import {
   readRoomMessageEditRequest,
 } from '../../../../packages/contracts/room-messages.js';
 import { readRoomMessageSearchQuery } from '../../../../packages/contracts/room-message-search.js';
+import { readRoomMessagePlaybackTimeIds } from '../../../../packages/contracts/room-message-playback-time.js';
 import { RoomMessageMutationsService } from './room-message-mutations.service.js';
 import { RoomMessageReadService } from './room-message-read.service.js';
 import type { RoomMessagePageInput } from './room-message-types.js';
@@ -112,6 +114,20 @@ export class RoomMessagesController {
     return this.messageReads.searchMessages(roomId(id), user.id, input);
   }
 
+  @Get(':id/message-playback-times')
+  @Header('Cache-Control', 'private, no-store')
+  async messagePlaybackTimes(@Param('id') id: string, @Query() query: unknown, @Req() request: SessionRequest) {
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    if (typeof query !== 'object' || query === null || Array.isArray(query) || Object.keys(query).length !== 1) {
+      throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+    }
+    const ids = readRoomMessagePlaybackTimeIds((query as Record<string, unknown>).ids);
+    if (!ids) throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
+    return this.messageReads.messagePlaybackTimes(roomId(id), user.id, ids);
+  }
+
   @Post(':id/messages')
   @HttpCode(HttpStatus.CREATED)
   async postMessage(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
@@ -135,6 +151,7 @@ export class RoomMessagesController {
         input.clientMessageId,
         input.replyToMessageId,
         input.attachmentIds,
+        input.includePlaybackTime === true,
       ),
     };
   }

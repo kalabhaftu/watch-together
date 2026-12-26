@@ -13,6 +13,9 @@ import { MessageEmojiPicker } from '../../ui/message-emoji-picker';
 
 export function RoomMessageComposer({
   draft,
+  playbackAvailable,
+  includePlaybackTime,
+  onIncludePlaybackTimeChange,
   replyTarget,
   attachments,
   sending,
@@ -31,6 +34,9 @@ export function RoomMessageComposer({
   onRemoveAttachment,
 }: {
   draft: string;
+  playbackAvailable: boolean;
+  includePlaybackTime: boolean;
+  onIncludePlaybackTimeChange(value: boolean): void;
   replyTarget: ChatMessage | null;
   attachments: readonly RoomChatAttachmentDraft[];
   sending: boolean;
@@ -60,6 +66,13 @@ export function RoomMessageComposer({
         </p>
       ) : null}
       <RoomMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
+      <label className="field-label">
+        <input type="checkbox" checked={includePlaybackTime} disabled={unavailable || !playbackAvailable}
+          onChange={(event) => onIncludePlaybackTimeChange(event.currentTarget.checked)} />
+        Include room playback time
+      </label>
+      <p className="field-hint">The server records the room time when it accepts the message, including after an offline retry.
+        {!playbackAvailable ? ' Load room playback to use this option.' : ''}</p>
       <MessageEmojiPicker draft={draft} draftRef={draftRef} maxCodePoints={MAX_ROOM_MESSAGE_LENGTH}
         disabled={unavailable} onChange={onDraftChange} />
       <div className="chat-input-row">
