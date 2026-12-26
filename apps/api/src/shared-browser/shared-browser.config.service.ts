@@ -118,6 +118,11 @@ export class SharedBrowserConfigService {
 
   supervisor(): SharedBrowserSupervisorConfiguration {
     this.assertEnabled();
+    return this.supervisorForCleanup();
+  }
+
+  // Existing workers must remain stoppable when new browser sessions are disabled.
+  supervisorForCleanup(): SharedBrowserSupervisorConfiguration {
     const rawUrl = process.env.SHARED_BROWSER_SUPERVISOR_URL?.trim() ?? '';
     const caPath = process.env.SHARED_BROWSER_SUPERVISOR_CA_FILE?.trim() ?? '';
     const certPath = process.env.SHARED_BROWSER_SUPERVISOR_CLIENT_CERT_FILE?.trim() ?? '';

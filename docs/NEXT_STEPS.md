@@ -1,5 +1,7 @@
 # Next steps
 
+**Browser administration verification:** After applying migration 0071 in the intended environment, verify restricted access, audited termination, grant revocation and recovery. No deployment was performed for this change.
+
 **Web playback fallback staged:** The Web client now attempts playback on loaded metadata/data for live Neko streams that may not emit canplaythrough. The VPS Web release was built and activated with a rollback override. Public Web/API health and signaling smoke passed (WebSocket 101), with the disposable session cleaned up. Headless Chromium video and audio-track reception, local unmute, navigation input acknowledgement, and two-account controller revocation and member removal have since passed on the VPS. Audible output, resulting remote navigation and effective filtering remain open.
 
 **Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.

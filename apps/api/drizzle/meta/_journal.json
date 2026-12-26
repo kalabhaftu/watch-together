@@ -498,6 +498,13 @@
       "when": 1798285011765,
       "tag": "0070_youtube_control_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798292347448,
+      "tag": "0071_admin_browser_terminations",
+      "breakpoints": true
     }
   ]
 }

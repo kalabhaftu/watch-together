@@ -24,4 +24,5 @@ export * from './room-queue-subtitles.schema.js';
 export * from './message-attachments.schema.js';
 export * from './shared-browser.schema.js';
 export * from './shared-browser-activity.schema.js';
+export * from './admin-browser-terminations.schema.js';
 export { schema } from './drizzle-schema.js';

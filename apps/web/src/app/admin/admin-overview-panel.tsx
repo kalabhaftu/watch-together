@@ -38,6 +38,7 @@ export function AdminOverviewPanel() {
       </dl>
       <button className="button-secondary" type="button" onClick={state.refresh}>Refresh overview</button>
       <Link className="button-secondary" href="/admin/report-escalations">Review report escalations</Link>
+      <Link className="button-secondary" href="/admin/shared-browser-sessions">Manage browser sessions</Link>
     </section>
   );
 }

@@ -7,6 +7,7 @@ import {
   type SharedBrowserSupervisorConfiguration,
 } from './shared-browser.config.service.js';
 import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+import { completePendingBrowserTerminations } from './shared-browser-termination-audit.js';
 
 const RECOVERY_INTERVAL_MS = 15_000;
 const STALE_START_MS = 90_000;
@@ -38,23 +39,11 @@ export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestr
   }
 
   private async reconcile(): Promise<void> {
-    if (this.reconciling || !this.configuration.isEnabled()) return;
+    if (this.reconciling) return;
     this.reconciling = true;
     let cleanupPending = false;
 
     try {
-      let supervisorConfiguration: SharedBrowserSupervisorConfiguration;
-      try {
-        supervisorConfiguration = this.configuration.supervisor();
-        this.configurationWarningLogged = false;
-      } catch {
-        if (!this.configurationWarningLogged) {
-          this.logger.warn('Shared-browser recovery is waiting for valid supervisor configuration.');
-          this.configurationWarningLogged = true;
-        }
-        return;
-      }
-
       const sessions = await this.database.db
         .select({
           id: sharedBrowserSessions.id,
@@ -63,6 +52,19 @@ export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestr
         .from(sharedBrowserSessions)
         .where(inArray(sharedBrowserSessions.status, [...PENDING_STATUSES]))
         .orderBy(asc(sharedBrowserSessions.updatedAt));
+      if (sessions.length === 0) return;
+
+      let supervisorConfiguration: SharedBrowserSupervisorConfiguration;
+      try {
+        supervisorConfiguration = this.configuration.supervisorForCleanup();
+        this.configurationWarningLogged = false;
+      } catch {
+        if (!this.configurationWarningLogged) {
+          this.logger.warn('Shared-browser recovery is waiting for valid supervisor configuration.');
+          this.configurationWarningLogged = true;
+        }
+        return;
+      }
 
       for (const snapshot of sessions) {
         const stopping = await this.reserveStop(snapshot.id, snapshot.roomId);
@@ -135,13 +137,14 @@ export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestr
         .limit(1);
       if (!room) return;
       const now = new Date();
-      await tx
+      const [ended] = await tx
         .update(sharedBrowserSessions)
         .set({ status: 'ended', endedAt: now, updatedAt: now })
         .where(and(
           eq(sharedBrowserSessions.id, sessionId),
           eq(sharedBrowserSessions.status, 'stopping'),
-        ));
+        )).returning({ id: sharedBrowserSessions.id });
+      if (ended) await completePendingBrowserTerminations(tx, sessionId, now);
     });
   }
 }

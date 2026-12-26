@@ -30,6 +30,7 @@ import { roomQueueSubtitles } from './room-queue-subtitles.schema.js';
 import { messageAttachments } from './message-attachments.schema.js';
 import { sharedBrowserGatewayGrants, sharedBrowserSessions } from './shared-browser.schema.js';
 import { sharedBrowserGatewayActivity } from './shared-browser-activity.schema.js';
+import { adminBrowserTerminations } from './admin-browser-terminations.schema.js';
 
 export const schema = {
   users,
@@ -81,4 +82,5 @@ export const schema = {
   sharedBrowserSessions,
   sharedBrowserGatewayGrants,
   sharedBrowserGatewayActivity,
+  adminBrowserTerminations,
 };

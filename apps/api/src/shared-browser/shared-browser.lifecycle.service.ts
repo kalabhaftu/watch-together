@@ -22,6 +22,7 @@ import {
 } from './shared-browser.config.service.js';
 import { SharedBrowserPermissionsService, type SharedBrowserJoinCredential } from './shared-browser-permissions.service.js';
 import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+import { completePendingBrowserTerminations } from './shared-browser-termination-audit.js';
 
 type SharedBrowserTransaction = Pick<ApplicationDatabase, 'select' | 'insert' | 'update'>;
 type RoomLockQuery = Pick<ApplicationDatabase, 'select'>;
@@ -182,14 +183,25 @@ export class SharedBrowserLifecycleService {
 
   async stop(roomId: string, sessionId: string, ownerId: string): Promise<SessionReply> {
     this.configuration.assertEnabled();
-    const supervisorConfiguration = this.configuration.supervisor();
+    this.configuration.supervisor();
     const reservation = await this.reserveStop(roomId, sessionId, ownerId);
     if (!reservation.shouldStop) return { session: toPublicSession(reservation.row) };
+
+    return this.finishReservedStop(roomId, sessionId);
+  }
+
+  // Internal callers must first authorize and atomically reserve the stop and revoke grants.
+  async finishReservedStop(roomId: string, sessionId: string): Promise<SessionReply> {
+    const supervisorConfiguration = this.configuration.supervisorForCleanup();
+    const reservation = await this.sessionById(roomId, sessionId);
+    if (!reservation) throw new NotFoundException('Shared browser session not found.');
+    if (reservation.status === 'ended') return { session: toPublicSession(reservation) };
+    if (reservation.status !== 'stopping') throw new ConflictException('Shared browser stop was not reserved.');
 
     try {
       await this.supervisor.stop(
         supervisorConfiguration,
-        reservation.row.supervisorSessionId ?? reservation.row.id,
+        reservation.supervisorSessionId ?? reservation.id,
       );
     } catch {
       throw unavailable();
@@ -198,7 +210,8 @@ export class SharedBrowserLifecycleService {
     const ended = await this.markEnded(roomId, sessionId);
     if (ended) return { session: toPublicSession(ended) };
     const latest = await this.sessionById(roomId, sessionId);
-    return { session: toPublicSession(latest ?? reservation.row) };
+    if (!latest || latest.status !== 'ended') throw unavailable();
+    return { session: toPublicSession(latest) };
   }
 
   private async reserveStart(roomId: string, userId: string, requestId: string, expiresAt: Date): Promise<StartReservation> {
@@ -375,13 +388,14 @@ export class SharedBrowserLifecycleService {
         .limit(1);
       if (!room) return;
       const now = new Date();
-      await tx
+      const [failed] = await tx
         .update(sharedBrowserSessions)
         .set({ status: 'failed', endedAt: now, updatedAt: now })
         .where(and(
           eq(sharedBrowserSessions.id, sessionId),
           inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
-        ));
+        )).returning({ id: sharedBrowserSessions.id });
+      if (failed) await completePendingBrowserTerminations(tx, sessionId, now);
     });
   }
 
@@ -411,6 +425,7 @@ export class SharedBrowserLifecycleService {
         .set({ status: 'ended', endedAt: now, updatedAt: now })
         .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.status, 'stopping')))
         .returning();
+      if (ended) await completePendingBrowserTerminations(tx, sessionId, now);
       return ended ?? null;
     });
   }

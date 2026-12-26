@@ -1,5 +1,7 @@
 # Remaining work
 
+**Web shared-browser administration:** Apply migration 0071 to the intended database and verify administrator access, grant revocation, supervisor stop, audit persistence and interrupted recovery. See [ADR 0113](decisions/0113-admin-browser-termination.md).
+
 **Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.
 
 **Room chat clearing:** Web/API source is implemented. Desktop parity and runtime verification remain open. Shared-browser extension readiness needs staging verification.

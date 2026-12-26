@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function AdminPage() {
   return (
-    <AuthFrame title="Administration overview" description="Restricted, read-only service overview.">
+    <AuthFrame title="Administration overview" description="Restricted service overview and administration tools.">
       <AdminOverviewPanel />
     </AuthFrame>
   );

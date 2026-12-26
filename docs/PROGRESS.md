@@ -1,5 +1,7 @@
 # Progress
 
+**Web browser administration:** Web and API source now lists active shared-browser sessions and supports reasoned termination with grant revocation and durable audit records. API/Web typechecks and builds and Drizzle consistency passed. Migration 0071 and live authorization, termination and recovery verification remain pending. See [ADR 0113](decisions/0113-admin-browser-termination.md).
+
 **Room media and activities:** Web and desktop source now includes a searchable catalog, official-site sharing guides, original room games and activities, and skippable Home and room tours. Owners can allow members and invited guests to play, pause, seek and change speed. YouTube offers personal Watch-only, hybrid and YouTube-only controls. Web and desktop production builds, API build, TypeScript, offline Cargo and migration consistency checks passed. Live behavior remains unverified. See [ADR 0112](decisions/0112-room-media-activities.md) for scope and limits.
 
 **Shared-browser window sizing:** The VPS showed Chromium at 945×720 on a 1280×720 desktop. The supervisor now maximizes Chromium through the Openbox application rule. The staged worker reported 1280×720 and both maximized window states; cleanup passed.
