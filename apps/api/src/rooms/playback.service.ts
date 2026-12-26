@@ -95,6 +95,9 @@ export class PlaybackService {
     if (command.command === 'load') {
       if (command.source.kind === 'url') {
         const url = new URL(validatePlayableSourceUrl(command.source.url));
+        if (isRoomMediaPlaybackUrl(url.toString())) {
+          throw new BadRequestException('Private media must be shared through the room media queue.');
+        }
         loadedSource = {
           sourceKind: 'url',
           sourceUrl: url.toString(),

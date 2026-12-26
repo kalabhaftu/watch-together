@@ -17,7 +17,7 @@ import {
   validateRevision,
 } from './playback-validation.js';
 import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
-import { isRoomMediaPlaybackUrl } from './room-media-url.js';
+import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
 import { playbackView, readPlayback } from './playback-query.js';
 import { bumpQueueRevision, queueItemView, readQueueState, reorderQueue } from './room-queue-data.js';
 import { appendRoomQueueItem } from './room-queue-append.js';
@@ -113,13 +113,23 @@ export class RoomQueueService {
       assertPlaybackOwner(room, userId);
       assertExpectedQueueRevision(expectedQueueRevision, room.queueRevision);
       const [item] = await tx
-        .select({ id: roomQueueItems.id })
+        .select({ id: roomQueueItems.id, sourceUrl: roomQueueItems.sourceUrl })
         .from(roomQueueItems)
         .where(and(eq(roomQueueItems.id, itemId), eq(roomQueueItems.roomId, roomId)))
         .limit(1);
       if (!item) throw new NotFoundException('Queue item not found.');
 
       let playback: PlaybackSnapshot | null = await readPlayback(tx, roomId);
+      const itemAssetId = roomMediaAssetIdForQueueUrl(item.sourceUrl, roomId);
+      const unlinkedPlaybackAssetId = playback?.currentQueueItemId === null && playback.source.kind === 'url'
+        ? roomMediaAssetIdForQueueUrl(playback.source.url, roomId)
+        : null;
+      if (itemAssetId && (playback?.currentQueueItemId === itemId || unlinkedPlaybackAssetId === itemAssetId)) {
+        throw new ConflictException({
+          code: 'PRIVATE_MEDIA_CURRENTLY_LOADED',
+          message: 'Switch to another source before removing the currently loaded private media.',
+        });
+      }
       if (playback?.currentQueueItemId === itemId) {
         const revision = nextRevision(playback.revision);
         const queueItemRemovedAt = new Date();

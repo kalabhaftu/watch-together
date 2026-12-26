@@ -1,5 +1,7 @@
 # Progress
 
+**Private room media queue safety:** Removing the currently loaded private upload now returns a conflict until the room switches sources. Direct loading of private room-media URLs is rejected so shares remain tied to the queue. API typecheck passed. Live authorization and playback remain unverified.
+
 **Android browser display preset (2026-12-27)**
 
 Room owners can start the shared browser with the server default or the 540p low-bandwidth preset offered by Web. The optional preset is serialized using the API wire values. Offline `assembleDebug` and `lintDebug` passed. Unit tests were `NO-SOURCE`. Server enforcement and device behavior remain unverified.
