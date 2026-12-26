@@ -1,5 +1,7 @@
 # Next steps
 
+**YouTube browsing and subtitle URLs:** Verify restricted-key provider access, authorization, limits, playlist pagination, selection and local cross-origin subtitle loading. See [ADR 0102](decisions/0102-youtube-playlist-browsing.md), [ADR 0103](decisions/0103-youtube-keyword-search.md) and [ADR 0104](decisions/0104-local-subtitle-urls.md).
+
 **Pasted queue import:** Verify authorization, capacity, revision conflicts and uncertain responses in the target runtime. See [ADR 0101](decisions/0101-pasted-queue-import.md).
 
 **Help and diagnostics:** Add Help and connection links to the redesigned Web navigation when its owner integrates them. Verify public page rendering and native diagnostics. See [ADR 0100](decisions/0100-help-and-connection-diagnostics.md).

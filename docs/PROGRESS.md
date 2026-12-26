@@ -1,5 +1,7 @@
 # Progress
 
+**YouTube browsing and subtitle URLs:** Web/API and desktop source supports owner playlist browsing, keyword search and local HTTPS subtitle URLs. Provider credentials, browser CORS and interactive playback remain unverified. See [ADR 0102](decisions/0102-youtube-playlist-browsing.md), [ADR 0103](decisions/0103-youtube-keyword-search.md) and [ADR 0104](decisions/0104-local-subtitle-urls.md).
+
 **Pasted queue import:** API, Web and desktop source supports owner-reviewed batches of up to 20 external video links with revision and capacity checks. Runtime behavior remains unverified. See [ADR 0101](decisions/0101-pasted-queue-import.md).
 
 **Help and diagnostics:** Public Web help and connection pages and desktop account sections are in source. Web and desktop production builds passed. The redesigned Web navigation still needs a Help entry. Runtime rendering remains unverified. See [ADR 0100](decisions/0100-help-and-connection-diagnostics.md).
