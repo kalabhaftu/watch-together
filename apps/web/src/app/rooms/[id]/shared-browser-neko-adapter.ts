@@ -107,6 +107,12 @@ export async function mountSharedBrowserNeko(
     clipboard: false,
     transport: new WebRTCTransport({ iceTransportPolicy: 'relay' }),
   });
+  // Neko also reports its socket as connected when the media transport is
+  // unavailable. Do not enable control without an established WebRTC peer.
+  let transportStatus: 'disconnected' | 'connecting' | 'connected' | 'unavailable' = 'disconnected';
+  const stopTransportStatus = client.transport.on('state', (state) => {
+    transportStatus = state.status;
+  });
   const frame = document.createElement('div');
   frame.style.cssText = 'position:relative;width:100%;height:100%;min-height:18rem;overflow:hidden;background:#09090b';
   options.container.append(frame);
@@ -119,6 +125,7 @@ export async function mountSharedBrowserNeko(
     disposed = true;
     options.signal?.removeEventListener('abort', cleanUp);
     stopControlSync?.();
+    stopTransportStatus();
     client.disconnect();
     detachStream?.();
     frame.remove();
@@ -168,6 +175,7 @@ export async function mountSharedBrowserNeko(
     return !disposed &&
       options.isAuthorizedController?.() === true &&
       client.connected &&
+      transportStatus === 'connected' &&
       client.controlling &&
       client.session?.profile.can_host === true &&
       !client.state.control.locked;
@@ -182,12 +190,13 @@ export async function mountSharedBrowserNeko(
       const authorized = options.isAuthorizedController?.() === true;
       const canHost = client.session?.profile.can_host;
       if (!client.controlling) releasing = false;
-      if ((!authorized || canHost === false) && client.controlling && !releasing) {
+      if ((!authorized || canHost === false || transportStatus !== 'connected') && client.controlling && !releasing) {
         releasing = true;
         client.release();
       }
 
-      const eligible = authorized && canHost === true && client.connected && !client.state.control.locked;
+      const eligible = authorized && canHost === true && client.connected &&
+        transportStatus === 'connected' && !client.state.control.locked;
       // Wait for any previous host to clear before requesting control. A single
       // request per eligible period avoids repeatedly sending denied requests.
       if (!eligible || client.state.control.host_id !== null) {
@@ -229,11 +238,21 @@ export async function mountSharedBrowserNeko(
       };
     },
     subscribe(listener) {
-      listener(client.state.connection.status);
-      return client.store.subscribe(
+      const status = (): SharedBrowserNekoStatus => {
+        if (client.state.connection.status === 'disconnected' || transportStatus === 'unavailable') return 'disconnected';
+        return client.connected && transportStatus === 'connected' ? 'connected' : 'connecting';
+      };
+      const notify = () => listener(status());
+      notify();
+      const unsubscribeStore = client.store.subscribe(
         (state) => state.connection.status,
-        (status) => listener(status),
+        notify,
       );
+      const unsubscribeTransport = client.transport.on('state', notify);
+      return () => {
+        unsubscribeStore();
+        unsubscribeTransport();
+      };
     },
     dispose: cleanUp,
   };

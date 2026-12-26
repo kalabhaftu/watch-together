@@ -17,6 +17,8 @@ import {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_COOKIE_AGE_SECONDS = 900;
 const MAX_RESPONSE_BYTES = 8 * 1024;
+// Allow the API's 30-second supervisor timeout to complete before proxying failure.
+const MUTATION_TIMEOUT_MS = 40_000;
 
 type CookieGrant = {
   value: string;
@@ -86,7 +88,7 @@ async function callApi(request: NextRequest, path: string, method: string, body?
       ...(body === undefined ? {} : { body }),
       cache: 'no-store',
       redirect: 'manual',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(method === 'GET' ? 10_000 : MUTATION_TIMEOUT_MS),
     });
   } catch {
     return null;

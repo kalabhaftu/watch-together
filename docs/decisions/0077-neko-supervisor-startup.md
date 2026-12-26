@@ -1,5 +1,7 @@
 # ADR 0077 Neko supervisor startup
 
+The copied Neko command explicitly clears `webrtc.ip_retrieval_url`. The pinned image defaults to an external IP lookup, and Viper ignores empty environment values. The explicit flag avoids that startup request. The expected command is checked before and after rewriting. See the pinned [Neko configuration](https://github.com/m1k1o/neko/blob/v3.2.0/server/internal/config/webrtc.go) and [supervisord configuration](https://github.com/m1k1o/neko/blob/v3.2.0/runtime/supervisord.conf).
+
 Worker health checks retain the pinned image command and use a shorter startup interval within the supervisor budget. Docker inspection compares object keys without relying on serialization order. These changes require verification on the target daemon.
 
 The pinned Neko Chromium image starts supervisord as root and drops privileges to UID 1000 for the desktop processes. Running the image as UID 1000 prevents its supervisor from managing those processes. The worker now starts supervisord as container root with all capabilities dropped except CHOWN, SETUID, SETGID and KILL. The rootless Docker daemon, runsc runtime, read-only root filesystem, private namespaces and resource limits remain required. No host mounts or host capabilities are granted to the worker.

@@ -1,6 +1,6 @@
 # Feature matrix
 
-**Shared-browser worker readiness:** Supervisor source fixes Docker object comparison and adjusts worker health polling within the startup budget. Supervisor typecheck and build passed. Live VPS verification remains pending.
+**Shared-browser worker readiness:** Supervisor source fixes Docker object comparison, adjusts worker health polling and disables Neko's default external IP lookup. Web control now requires connected WebRTC transport and mutation timeouts accommodate worker startup. Web TypeScript checking passed. Supervisor typecheck and build passed. Live VPS verification remains pending.
 
 **Room screenings:** Web/API source includes room-owner scheduling and cancellation, current-member RSVPs, calendar downloads and durable reminder processing. The Web command palette opens the room selector. Migration 0059 and runtime verification remain pending. Desktop screening management is not implemented. See [ADR 0078](decisions/0078-room-screenings.md).
 

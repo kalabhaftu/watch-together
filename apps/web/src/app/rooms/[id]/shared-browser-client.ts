@@ -11,6 +11,8 @@ import {
 } from '../../../../../../packages/contracts/shared-browser';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// The API can wait up to 30 seconds for the worker supervisor.
+const MUTATION_TIMEOUT_MS = 45_000;
 
 export class SharedBrowserRequestError extends Error {
   constructor(message: string, readonly status: number) {
@@ -45,7 +47,7 @@ async function requestJson(
       cache: 'no-store',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(method === 'GET' ? 15_000 : MUTATION_TIMEOUT_MS),
     });
   } catch {
     throw new SharedBrowserRequestError('The shared browser service could not be reached. Try again shortly.', 0);

@@ -254,6 +254,5 @@ export function workerEnvironment(configuration: NekoDockerWorkerConfiguration, 
     'NEKO_WEBRTC_ICELITE=false',
     `NEKO_WEBRTC_ICESERVERS_FRONTEND=${makeIce(configuration.turnFrontendUrls)}`,
     `NEKO_WEBRTC_ICESERVERS_BACKEND=${makeIce(configuration.turnBackendUrls)}`,
-    'NEKO_WEBRTC_IP_RETRIEVAL_URL=',
   ];
 }
