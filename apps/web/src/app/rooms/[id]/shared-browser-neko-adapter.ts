@@ -9,13 +9,15 @@ export type SharedBrowserNekoInput = {
   move(x: number, y: number): void;
   button(button: 1 | 2 | 3, down: boolean): void;
   scroll(deltaX: number, deltaY: number, controlKey?: boolean): void;
-  key(keysym: number, down: boolean): void;
+  key(keysym: number, down: boolean): boolean;
 };
 
 export type SharedBrowserNekoHandle = {
   input: SharedBrowserNekoInput | null;
   mapPointer(clientX: number, clientY: number): { x: number; y: number } | null;
   subscribe(listener: (status: SharedBrowserNekoStatus) => void): () => void;
+  subscribeAudioMuted(listener: (muted: boolean) => void): () => void;
+  setAudioMuted(muted: boolean): Promise<void>;
   dispose(): void;
 };
 
@@ -119,9 +121,22 @@ export async function mountSharedBrowserNeko(
 
   let detachStream: (() => void) | undefined;
   let stopControlSync: (() => void) | undefined;
+  let mediaElement: HTMLVideoElement | null = null;
   let disposed = false;
+  const pressedKeys = new Set<number>();
+  const releaseKeys = () => {
+    for (const keysym of [...pressedKeys].reverse()) {
+      try {
+        if (client.connected && transportStatus === 'connected' && client.controlling) client.input.key(keysym, false);
+      } catch {
+        // A disconnected transport cannot deliver key releases.
+      }
+    }
+    pressedKeys.clear();
+  };
   const cleanUp = () => {
     if (disposed) return;
+    releaseKeys();
     disposed = true;
     options.signal?.removeEventListener('abort', cleanUp);
     stopControlSync?.();
@@ -135,8 +150,8 @@ export async function mountSharedBrowserNeko(
   try {
     client.setUrl(gatewayUrl);
     detachStream = client.transport.attach(frame);
-    const video = frame.querySelector('video');
-    if (video) video.style.objectFit = 'contain';
+    mediaElement = frame.querySelector('video');
+    if (mediaElement) mediaElement.style.objectFit = 'contain';
     await authenticateNekoClient((signal) => client.authenticate(undefined, { signal }), options.signal);
     if (disposed) throw new DOMException('Mount aborted.', 'AbortError');
     client.connect();
@@ -165,8 +180,29 @@ export async function mountSharedBrowserNeko(
           client.input.scroll(deltaX, deltaY, controlKey);
         },
         key(keysym, down) {
-          if (!canSendInput() || !Number.isSafeInteger(keysym) || keysym <= 0 || keysym > 0xffffffff) return;
-          client.input.key(keysym, down);
+          if (!Number.isSafeInteger(keysym) || keysym <= 0 || keysym > 0xffffffff) return false;
+          if (down) {
+            if (!canSendInput() || pressedKeys.has(keysym)) return false;
+            pressedKeys.add(keysym);
+            try {
+              client.input.key(keysym, true);
+              return true;
+            } catch {
+              releaseKeys();
+              return false;
+            }
+          }
+          if (!pressedKeys.has(keysym)) return false;
+          pressedKeys.delete(keysym);
+          try {
+            if (!disposed && client.connected && transportStatus === 'connected' && client.controlling) {
+              client.input.key(keysym, false);
+              return true;
+            }
+          } catch {
+            // The connection may have closed while releasing the key.
+          }
+          return false;
         },
       }
     : null;
@@ -192,6 +228,7 @@ export async function mountSharedBrowserNeko(
       if (!client.controlling) releasing = false;
       if ((!authorized || canHost === false || transportStatus !== 'connected') && client.controlling && !releasing) {
         releasing = true;
+        releaseKeys();
         client.release();
       }
 
@@ -213,6 +250,7 @@ export async function mountSharedBrowserNeko(
     return () => {
       window.clearInterval(timer);
       unsubscribe();
+      releaseKeys();
       if (client.controlling && !releasing) client.release();
     };
   }
@@ -253,6 +291,23 @@ export async function mountSharedBrowserNeko(
         unsubscribeStore();
         unsubscribeTransport();
       };
+    },
+    subscribeAudioMuted(listener) {
+      const video = mediaElement;
+      const notify = () => listener(!video || video.muted || video.volume === 0);
+      notify();
+      video?.addEventListener('volumechange', notify);
+      return () => video?.removeEventListener('volumechange', notify);
+    },
+    async setAudioMuted(muted) {
+      if (disposed || !mediaElement) throw new Error('Browser audio is unavailable.');
+      if (muted) client.mute();
+      else {
+        if (mediaElement.volume === 0) client.setVolume(1);
+        client.unmute();
+        if (mediaElement.paused) await client.play();
+        if (mediaElement.muted || mediaElement.volume === 0) throw new Error('Your browser blocked audio. Try enabling it again.');
+      }
     },
     dispose: cleanUp,
   };

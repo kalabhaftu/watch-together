@@ -103,11 +103,11 @@ export class SharedBrowserIdleShutdownService implements OnModuleInit, OnModuleD
               AND ${sharedBrowserGatewayActivity.active} = true
               AND ${sharedBrowserGatewayActivity.leaseExpiresAt} > ${now}
           )`,
-          lastActivityAt: sql<Date | null>`(
+          lastActivityAt: sql`(
             SELECT MAX(COALESCE(${sharedBrowserGatewayActivity.idleSince}, ${sharedBrowserGatewayActivity.leaseExpiresAt}))
             FROM ${sharedBrowserGatewayActivity}
             WHERE ${sharedBrowserGatewayActivity.sessionId} = ${sessionId}
-          )`,
+          )`.mapWith(sharedBrowserGatewayActivity.idleSince),
         })
         .from(sharedBrowserSessions)
         .where(eq(sharedBrowserSessions.id, sessionId))

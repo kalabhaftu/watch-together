@@ -1,5 +1,7 @@
 # Next steps
 
+**Shared-browser follow-up:** Verify navigation shortcuts and keyboard layout, local audio and autoplay, Openbox focus and disabled desktop bindings, Chromium policy and extension filtering on the VPS. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).
+
 **Create from a link:** Verify `/create?video=...` through sign-in, successful creation and invalid or private URL rejection. Confirm the initial queue entry is present and playback remains idle. See [ADR 0080](decisions/0080-room-creation-from-link.md).
 
 **Room queue suggestions:** Apply migration 0060 to the intended database before deploying the API. Verify member visibility, owner approval, concurrent queue changes and membership removal in the target environment. See [ADR 0079](decisions/0079-room-queue-suggestions.md).

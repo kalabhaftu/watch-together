@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser navigation and hardening:** The Web controller can send address, back, forward and refresh input, and viewers can mute local audio. The worker removes Openbox desktop bindings and restricts Chromium internal pages. Cleanup now accepts null-identity stopping tombstones and decodes aggregate activity timestamps. API and supervisor typechecks/builds and Web TypeScript/production build passed. Live worker, navigation, audio and isolation checks remain pending. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).
+
 **Production build follow-up:** The Web production build now passes after correcting shared-contract imports for Turbopack. Shared-browser supervisor and gateway builds now write explicit Node package scopes for their ESM applications and CommonJS contracts. Both builds passed. VPS deployment remains blocked by SSH authentication.
 
 **Create a room from a video link:** The Web `/create?video=...` flow asks for confirmation and creates the room and initial queue item in one API transaction. Playback remains idle until started. API build/typecheck and Web TypeScript checks passed. Live browser and database behavior remain unverified. See [ADR 0080](decisions/0080-room-creation-from-link.md).

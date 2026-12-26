@@ -1,0 +1,57 @@
+.navigation {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.actions,
+.addressInput {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.address {
+  display: grid;
+  gap: 6px;
+}
+
+.address label {
+  color: var(--watch-color-text-primary);
+  font-size: var(--watch-font-small);
+  font-weight: 560;
+}
+
+.addressInput input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-text-primary);
+  background: var(--watch-color-surface);
+  font: inherit;
+}
+
+.addressInput input:focus-visible {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}
+
+.navigation p {
+  margin: 0;
+  color: var(--watch-color-text-muted);
+  font-size: var(--watch-font-small);
+}
+
+.navigation p[role='alert'] {
+  color: var(--watch-color-error);
+}
+
+@media (any-pointer: coarse) {
+  .addressInput input {
+    min-height: 44px;
+  }
+}

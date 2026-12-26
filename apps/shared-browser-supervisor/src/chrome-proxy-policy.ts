@@ -104,6 +104,10 @@ export function buildChromeProxyPolicy(proxyUrl: string): Buffer {
   if (!validatedProxyUrl) throw new Error('Shared browser egress proxy configuration is invalid.');
   const policy = {
     ...PINNED_Neko_Chromium_DEFAULT_POLICY,
+    // Controllers can send arbitrary browser shortcuts. Restrict internal pages
+    // while retaining the new-tab page used for ordinary navigation.
+    URLBlocklist: ['file://*', 'chrome://*', 'chrome-extension://*'],
+    URLAllowlist: ['chrome://newtab', 'chrome://new-tab-page'],
     ProxySettings: {
       ProxyMode: 'fixed_servers',
       ProxyServer: validatedProxyUrl,

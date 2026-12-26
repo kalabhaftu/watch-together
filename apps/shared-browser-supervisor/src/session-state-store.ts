@@ -93,7 +93,13 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
       (roomId !== null && (expiresAt === null || revision < 1))
     )) ||
     (typedStatus === 'stopped' && (nekoAdminToken !== null || containerId !== null)) ||
-    (revision === 0 && typedStatus !== 'stopped' && typedStatus !== 'failed')
+    // An unknown-session stop persists a tombstone before cleaning Docker resources.
+    // Revision zero is reserved for that null-identity record, including while stopping.
+    (revision === 0 && (
+      (typedStatus !== 'stopping' && typedStatus !== 'stopped' && typedStatus !== 'failed') ||
+      roomId !== null || expiresAt !== null || controllerUserId !== null || nekoAdminToken !== null || containerId !== null
+    )) ||
+    (roomId === null && revision !== 0)
   ) return null;
 
   return {

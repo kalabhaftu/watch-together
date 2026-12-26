@@ -18,6 +18,8 @@ import {
   type SharedBrowserNekoStatus,
 } from './shared-browser-neko-adapter';
 import { SharedBrowserInputSurface } from './shared-browser-input-surface';
+import { SharedBrowserNavigation } from './shared-browser-navigation';
+import { SharedBrowserAudioControl } from './shared-browser-audio-control';
 import { useAutoDismiss } from './use-auto-dismiss';
 import styles from './shared-browser-panel.module.css';
 import type {
@@ -62,6 +64,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const [joinCredential, setJoinCredential] = useState<SharedBrowserJoinResponse | null>(null);
   const [nekoHandle, setNekoHandle] = useState<SharedBrowserNekoHandle | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<SharedBrowserNekoStatus>('disconnected');
+  const [navigationBusy, setNavigationBusy] = useState(false);
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const controllerAuthorizedRef = useRef(false);
   const requestInFlightRef = useRef(false);
@@ -383,8 +386,13 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
 
                 {joinCredential ? (
                   <div className={styles.stage}>
+                    {inputEnabled && nekoHandle?.input ? (
+                      <SharedBrowserNavigation input={nekoHandle.input} onBusyChange={setNavigationBusy} />
+                    ) : null}
                     <p id="shared-browser-input-help" className="fine-print">
-                      {inputEnabled
+                      {navigationBusy
+                        ? 'Sending navigation input…'
+                        : inputEnabled
                         ? 'Click the display to focus. Use pointer, wheel, and keyboard input to control the remote browser.'
                         : 'You can view the shared browser. Only the assigned controller can send input.'}
                       {identityUnavailable ? ' Controller identity could not be checked, so input is disabled.' : ''}
@@ -392,11 +400,12 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
                     <div ref={videoContainerRef} style={videoFrameStyle}>
                       <SharedBrowserInputSurface
                         handle={nekoHandle}
-                        controllerAuthorized={isAssignedController && !identityUnavailable}
+                        controllerAuthorized={isAssignedController && !identityUnavailable && !navigationBusy}
                         connectionStatus={connectionStatus}
                         describedBy="shared-browser-input-help"
                       />
                     </div>
+                    {nekoHandle && connectionStatus === 'connected' ? <SharedBrowserAudioControl handle={nekoHandle} /> : null}
                     <p className="fine-print" role="status" aria-live="polite">
                       {connectionStatus === 'connected'
                         ? 'Shared browser connected.'

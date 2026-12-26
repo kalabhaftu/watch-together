@@ -1,0 +1,90 @@
+import type { SharedBrowserNekoInput } from './shared-browser-neko-adapter';
+
+const CONTROL = 0xffe3;
+const ALT = 0xffe9;
+const SHIFT = 0xffe1;
+const ENTER = 0xff0d;
+const LEFT = 0xff51;
+const RIGHT = 0xff53;
+const SHIFTED_KEYS: Readonly<Record<string, string>> = {
+  '~': '`', '!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7',
+  '*': '8', '(': '9', ')': '0', '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\',
+  ':': ';', '"': "'", '<': ',', '>': '.', '?': '/',
+};
+const activeSequences = new WeakSet<SharedBrowserNekoInput>();
+
+export function normalizeSharedBrowserAddress(value: string): string | null {
+  const trimmed = value.trim();
+  if (!/^https?:\/\//i.test(trimmed) || trimmed.length > 2048 || /[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  const authority = trimmed.match(/^https?:\/\/([^/?#]*)/i)?.[1];
+  if (!authority || authority.includes('@')) return null;
+  try {
+    const url = new URL(trimmed);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) return null;
+    const normalized = url.href;
+    return normalized.length <= 2048 && /^[\x21-\x7e]+$/.test(normalized) ? normalized : null;
+  } catch {
+    return null;
+  }
+}
+
+function characterKeys(character: string): number[] {
+  if (/^[A-Z]$/.test(character)) return [SHIFT, character.toLowerCase().charCodeAt(0)];
+  const base = SHIFTED_KEYS[character];
+  if (base) return [SHIFT, base.charCodeAt(0)];
+  if (/^[\x21-\x7e]$/.test(character)) return [character.charCodeAt(0)];
+  throw new Error('The address contains an unsupported character.');
+}
+
+function sendChord(input: SharedBrowserNekoInput, keys: number[], isActive: () => boolean) {
+  const held: number[] = [];
+  let released = true;
+  try {
+    for (const key of keys) {
+      if (!isActive() || !input.key(key, true)) throw new Error('Browser control is no longer available.');
+      held.push(key);
+    }
+  } finally {
+    for (const key of held.reverse()) {
+      try {
+        if (!input.key(key, false)) released = false;
+      } catch {
+        released = false;
+      }
+    }
+  }
+  if (!released) throw new Error('Browser control was interrupted.');
+}
+
+function pause(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+export type SharedBrowserNavigation = 'back' | 'forward' | 'refresh' | { address: string };
+
+export async function sendSharedBrowserNavigation(
+  input: SharedBrowserNekoInput,
+  navigation: SharedBrowserNavigation,
+  isActive: () => boolean,
+): Promise<void> {
+  if (activeSequences.has(input) || !isActive()) throw new Error('Browser control is unavailable.');
+  const address = typeof navigation === 'object' ? normalizeSharedBrowserAddress(navigation.address) : null;
+  if (typeof navigation === 'object' && !address) throw new Error('Enter a valid HTTP or HTTPS address without credentials.');
+  activeSequences.add(input);
+  try {
+    if (navigation === 'back') sendChord(input, [ALT, LEFT], isActive);
+    else if (navigation === 'forward') sendChord(input, [ALT, RIGHT], isActive);
+    else if (navigation === 'refresh') sendChord(input, [CONTROL, 0x72], isActive);
+    else if (address) {
+      sendChord(input, [CONTROL, 0x6c], isActive);
+      await pause(100);
+      for (const character of address) {
+        sendChord(input, characterKeys(character), isActive);
+        await pause(10);
+      }
+      sendChord(input, [ENTER], isActive);
+    }
+  } finally {
+    activeSequences.delete(input);
+  }
+}
