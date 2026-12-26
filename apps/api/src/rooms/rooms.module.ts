@@ -1,4 +1,6 @@
+import { RoomQueueSubtitlesController } from './room-queue-subtitles.controller.js';
 import { RoomChatClearController } from './room-chat-clear.controller.js';
+import { RoomQueueSubtitlesService } from './room-queue-subtitles.service.js';
 import { RoomChatClearService } from './room-chat-clear.service.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { RoomGuestAccessController } from './room-guest-access.controller.js';
@@ -102,6 +104,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     PlaybackController,
     RoomPlaybackPermissionsController,
     RoomChatPermissionsController,
+    RoomQueueSubtitlesController,
     RoomChatClearController,
     RoomQueueController,
     RoomQueueSuggestionsController,
@@ -142,6 +145,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     PlaybackService,
     RoomPlaybackPermissionsService,
     RoomChatPermissionsService,
+    RoomQueueSubtitlesService,
     RoomChatClearService,
     RoomQueueService,
     RoomQueueImportService,

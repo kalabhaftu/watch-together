@@ -19,6 +19,7 @@ export * from './media-library.schema.js';
 export * from './media-processing.schema.js';
 export * from './media-subtitles.schema.js';
 export * from './room-media.schema.js';
+export * from './room-queue-subtitles.schema.js';
 export * from './message-attachments.schema.js';
 export * from './shared-browser.schema.js';
 export * from './shared-browser-activity.schema.js';

@@ -25,6 +25,7 @@ import { mediaAssets, mediaUploadParts, mediaUploadSessions } from './media-libr
 import { mediaAssetMetadata, mediaAssetRenditions, mediaProcessingJobs } from './media-processing.schema.js';
 import { mediaAssetSubtitles } from './media-subtitles.schema.js';
 import { roomMediaShares } from './room-media.schema.js';
+import { roomQueueSubtitles } from './room-queue-subtitles.schema.js';
 import { messageAttachments } from './message-attachments.schema.js';
 import { sharedBrowserGatewayGrants, sharedBrowserSessions } from './shared-browser.schema.js';
 import { sharedBrowserGatewayActivity } from './shared-browser-activity.schema.js';
@@ -73,6 +74,7 @@ export const schema = {
   mediaUploadSessions,
   mediaUploadParts,
   roomMediaShares,
+  roomQueueSubtitles,
   messageAttachments,
   sharedBrowserSessions,
   sharedBrowserGatewayGrants,
