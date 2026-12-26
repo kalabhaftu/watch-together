@@ -62,6 +62,7 @@ data class RoomMessageCreateRequest(
     val expectedAccountId: String? = null,
     val replyToMessageId: String? = null,
     val attachmentIds: List<String>? = null,
+    val includePlaybackTime: Boolean? = null,
 )
 
 @Serializable

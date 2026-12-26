@@ -93,6 +93,7 @@ fun RoomChatPanel(
     currentUserId: String,
     isOwner: Boolean,
     chatEnabled: Boolean,
+    playbackAvailable: Boolean,
     sseState: SseConnectionState,
     refreshSignal: Int,
     typingLabel: String?,
@@ -132,6 +133,13 @@ fun RoomChatPanel(
     var attachmentOrigin by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var sending by remember(roomId) { mutableStateOf(false) }
+    var includePlaybackTime by remember(roomId) { mutableStateOf(false) }
+    LaunchedEffect(playbackAvailable) {
+        if (!playbackAvailable) includePlaybackTime = false
+    }
+    val playbackTimes = rememberRoomChatPlaybackTimes(
+        roomId, messages.filter { it.deletedAt == null }.map { it.id }, repository,
+    )
 
     val saveAttachment = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val attachment = pendingDownload
@@ -216,6 +224,7 @@ fun RoomChatPanel(
         val clientId = UUID.randomUUID().toString()
         val replyId = replyTarget?.id
         val attachIds = pendingAttachments.map { it.id }
+        val captureTime = includePlaybackTime && playbackAvailable
         val entry = OutboxMessageEntry(
             clientMessageId = clientId,
             expectedAccountId = currentUserId.lowercase(),
@@ -224,6 +233,7 @@ fun RoomChatPanel(
             content = text,
             replyToMessageId = replyId,
             attachmentIds = attachIds,
+            includePlaybackTime = captureTime,
         )
         scope.launch {
             sending = true
@@ -232,7 +242,8 @@ fun RoomChatPanel(
                 if (draft.trim() == text) draft = ""
                 if (replyTarget?.id == replyId) replyTarget = null
                 pendingAttachments = pendingAttachments.filterNot { it.id in attachIds }
-                repository.sendMessage(roomId, text, clientId, currentUserId.lowercase(), replyId, attachIds)
+                includePlaybackTime = false
+                repository.sendMessage(roomId, text, clientId, currentUserId.lowercase(), replyId, attachIds, captureTime)
                 outboxStore.remove(clientId)
                 runCatching { repository.sendTyping(roomId, false) }
                 loadLatest()
@@ -347,6 +358,7 @@ fun RoomChatPanel(
                 val msgReactions = reactions[msg.id.lowercase()].orEmpty()
                 RoomChatMessageRow(
                     message = msg,
+                    playbackTimeMs = playbackTimes[msg.id.lowercase()],
                     isOwn = isOwn,
                     isOwner = isOwner,
                     reactions = msgReactions,
@@ -404,6 +416,7 @@ fun RoomChatPanel(
                                                 entry.expectedAccountId,
                                                 entry.replyToMessageId,
                                                 entry.attachmentIds,
+                                                entry.includePlaybackTime,
                                             )
                                         }.onSuccess {
                                             outboxStore.remove(entry.clientMessageId)
@@ -474,6 +487,13 @@ fun RoomChatPanel(
         if (!chatEnabled) {
             WatchBanner(message = "Room chat is disabled by the owner.")
         } else {
+            if (playbackAvailable) {
+                FilterChip(
+                    selected = includePlaybackTime,
+                    onClick = { includePlaybackTime = !includePlaybackTime },
+                    label = { Text("Include room playback time") },
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -574,6 +594,7 @@ fun RoomChatPanel(
 @Composable
 private fun RoomChatMessageRow(
     message: RoomMessage,
+    playbackTimeMs: Long?,
     isOwn: Boolean,
     isOwner: Boolean,
     reactions: List<ReactionCount>,
@@ -668,6 +689,13 @@ private fun RoomChatMessageRow(
                     if (message.deletedAt != null) {
                         Text("Message deleted", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                     } else {
+                        if (playbackTimeMs != null) {
+                            Text(
+                                "Playback ${roomChatPlaybackTimeLabel(playbackTimeMs)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = WatchColors.textMuted,
+                            )
+                        }
                         if (message.content.isNotBlank()) {
                             Text(message.content, style = MaterialTheme.typography.bodyMedium)
                         }

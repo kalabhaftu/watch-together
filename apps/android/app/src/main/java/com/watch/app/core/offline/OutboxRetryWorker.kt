@@ -37,6 +37,7 @@ class OutboxRetryWorker(context: Context, params: WorkerParameters) : CoroutineW
                 when (entry.scopeType) {
                     "room" -> graph.roomChatRepository.sendMessage(
                         entry.scopeId, entry.content, entry.clientMessageId, account, entry.replyToMessageId, entry.attachmentIds,
+                        entry.includePlaybackTime,
                     )
                     "dm" -> graph.directMessagesRepository.sendMessage(
                         entry.scopeId, entry.content, entry.clientMessageId, account, entry.replyToMessageId, entry.attachmentIds,

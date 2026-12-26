@@ -4,6 +4,10 @@
 
 **Web catalog and guide follow-up:** Added recognizable catalog artwork, contextual nonmodal tours and an in-room guide replay button. Streaming guidance now shows the supplied tab-sharing clip after opening the provider. Activity loading distinguishes unavailable services from an empty lobby. The local database was backed up and committed migrations through 0074 were applied. The existing API on 3401 still needs a restart to serve the new routes because Windows denied terminating its process. Web typecheck passed. Live interaction remains unverified.
 
+**Android chat playback timestamps:** Native chat can request a server-captured room playback time with a message and display authorized timestamp metadata. The account-scoped outbox preserves the request across retries. Timestamp metadata does not identify the media source, and delayed delivery can capture a later position. Live authorization and timing remain unverified. See [ADR 0116](decisions/0116-room-chat-playback-times.md).
+
+Offline debug assembly and lint passed with 0 errors and 64 warnings. The unit-test task was `NO-SOURCE`. ADB listed no attached device.
+
 **Room playback activity timeline:** API source records bounded, member-authorized playback and queue events. Web interleaves them with chat and preserves message sequence. API/Web typechecks and builds and Drizzle consistency passed. Migration 0075 and live verification remain pending. See [ADR 0117](decisions/0117-room-playback-activity-timeline.md).
 
 **Android queue suggestions and screenings:** Added standalone room selection and management screens, including scheduling during room creation. Corrected the suggestion author field to match the API and validate responses against the selected room. In-room and standalone controls share the suggestion repository. Live authorization and device interaction remain unverified.

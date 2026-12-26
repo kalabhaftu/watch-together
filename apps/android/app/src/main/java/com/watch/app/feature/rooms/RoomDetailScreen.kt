@@ -487,6 +487,7 @@ fun RoomDetailScreen(
                         currentUserId = currentUser.id,
                         isOwner = isOwner,
                         chatEnabled = isOwner || (chatPerms.chatEnabled && chatPerms.canSend),
+                        playbackAvailable = playerState.snapshot != null,
                         sseState = sseState,
                         refreshSignal = chatRefreshSignal,
                         typingLabel = typingLabel,

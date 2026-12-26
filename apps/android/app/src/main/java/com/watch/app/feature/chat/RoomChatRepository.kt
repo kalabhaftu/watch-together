@@ -21,6 +21,11 @@ import java.net.URLEncoder
 @Serializable private data class RoomReactionPatch(val emoji: String, val active: Boolean)
 
 class RoomChatRepository(private val http: WatchHttpClient) {
+    private val playbackTimes = RoomChatPlaybackTimes(http)
+
+    suspend fun loadPlaybackTimes(roomId: String, messageIds: List<String>): Map<String, Long> =
+        playbackTimes.load(roomId, messageIds)
+
     suspend fun loadMessages(roomId: String, cursor: String? = null): RoomMessagePageResponse {
         val qs = if (cursor != null) "?cursor=${URLEncoder.encode(cursor, "UTF-8")}" else ""
         return http.get("/rooms/$roomId/messages$qs")
@@ -39,6 +44,7 @@ class RoomChatRepository(private val http: WatchHttpClient) {
         expectedAccountId: String,
         replyToMessageId: String? = null,
         attachmentIds: List<String>? = null,
+        includePlaybackTime: Boolean = false,
     ): RoomMessage {
         return http.postJson<RoomMessageCreateRequest, RoomMessageResponse>(
             "/rooms/$roomId/messages",
@@ -48,6 +54,7 @@ class RoomChatRepository(private val http: WatchHttpClient) {
                 expectedAccountId = expectedAccountId,
                 replyToMessageId = replyToMessageId,
                 attachmentIds = attachmentIds?.takeIf { it.isNotEmpty() },
+                includePlaybackTime = true.takeIf { includePlaybackTime },
             ),
         ).message
     }

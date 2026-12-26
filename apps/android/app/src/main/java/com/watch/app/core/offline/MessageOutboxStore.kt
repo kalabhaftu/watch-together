@@ -22,6 +22,7 @@ data class OutboxMessageEntry(
     val content: String,
     val replyToMessageId: String? = null,
     val attachmentIds: List<String> = emptyList(),
+    val includePlaybackTime: Boolean = false,
     val attempts: Int = 0,
     val lastError: String? = null,
     val retryable: Boolean = true,
