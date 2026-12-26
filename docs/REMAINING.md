@@ -52,7 +52,7 @@ The [Stitch ideas](STITCH_WEB_GAPS.md) and [WatchParty port gaps](WATCHPARTY_WEB
 
 **Current delivery order:** finish Web/API, then complete the Desktop client, then begin Android. Android is intentionally deferred and is not a current blocker or a task in the active milestone; Android references in feature notes below record later parity only.
 
-**Shared cloud browser:** Web/API, supervisor and gateway source are in place. The VPS isolated Chromium/Neko smoke received TURN video and audio after worker host mappings were fixed. Basic proxy checks and worker cleanup passed. The uBlock Lite manifest and rulesets were present. Active filtering, comprehensive isolation, revocation and the public end-to-end flow remain unverified. Keep general access disabled. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md) and [ADR 0091](decisions/0091-worker-trusted-host-mappings.md).
+**Shared cloud browser:** Staging Web/API, supervisor and gateway are active for authorized room members. Headless Chromium received video and an audio track, accepted unmute and acknowledged navigation input using staged public static assets. Two-account controller revocation and member removal passed on the VPS. Audible output, resulting remote navigation, effective filtering and comprehensive isolation remain open. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
 
 **Desktop Home dashboard:** Source and the TypeScript/Vite production build are in place. The dashboard composes focused room, API-health, online-friend, and recent-history previews. Verify account-switch and failure/retry states, responsive layout, and screen-reader behavior in the actual Tauri window.
 
