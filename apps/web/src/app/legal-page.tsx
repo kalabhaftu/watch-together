@@ -9,7 +9,6 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
         <span>Last updated December 17, 2026</span>
       </header>
       <article>
-        <p className="eyebrow">Watch service information</p>
         <h1>{title}</h1>
         {children}
         <p className="legal-back-link"><Link href="/">Back to Watch</Link></p>

@@ -4,9 +4,9 @@ export function DiscoveryCredits() {
   return (
     <section className="discovery-credits" aria-labelledby="discovery-credits-title">
       <div>
-        <p className="eyebrow" id="discovery-credits-title">
+        <h2 id="discovery-credits-title">
           Credits
-        </p>
+        </h2>
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </div>
       <a

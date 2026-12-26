@@ -1,5 +1,14 @@
 # Next steps
 
+## Room and mobile review
+
+- Apply migration 0058 to the intended database before starting the updated API.
+- Open two rooms in separate tabs. Change settings in one, switch rooms during a refresh, and confirm each room keeps its own settings. Check the People tab after closing and reopening a room tab.
+- With LiveKit configured, start a host call from one account and join from another. Check auto-join, manual leave, camera/screen tiles and in-player picture-in-picture. Retry microphone permission after denying it.
+- Pause and resume a YouTube video, seek using native controls, refresh as host and viewer, and check that the room position is preserved. Verify the status and unload controls stay clear of the video.
+- On a phone, check the room stage selector, chat composer with the keyboard open, fullscreen with chat, safe-area spacing and navigation in portrait and landscape. Check 200% zoom and long room names.
+- In a disposable account, transfer one room and leave another owned. Clear the account and confirm the transferred room survives while the other room and its data are removed and its members lose access.
+
 **Shared-browser next gate:** Stage the committed supervisor using the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md), then verify worker startup, signaling, TURN media, egress, extensions and cleanup on the VPS. Keep general access disabled until the gates pass.
 
 Manually review the public landing, private-route redirects and [guest invite flow](development/GUEST_INVITES.md) on desktop and phone. Check near-capacity joins, expired links and live YouTube, direct-video and HLS playback. Local API verification already covered account creation, guest-scoped access and revocation.

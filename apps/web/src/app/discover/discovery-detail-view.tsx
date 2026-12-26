@@ -49,10 +49,10 @@ export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
             />
           ) : null}
           <div>
-            <p className="eyebrow">{media.mediaType === 'movie' ? 'Movie details' : 'TV details'}</p>
             <h2 id="discovery-detail-title">{media.title}</h2>
             <p className="discovery-detail-meta">
-              {media.mediaType === 'movie' ? 'Released' : 'First aired'} {dateLabel(media.releaseDate)}
+              {media.mediaType === 'movie' ? 'Movie' : 'TV series'}
+              {media.releaseDate ? ` · ${dateLabel(media.releaseDate)}` : ''}
               {media.rating !== null
                 ? ` · ★ ${media.rating.toFixed(1)} (${media.voteCount.toLocaleString()} votes)`
                 : ''}

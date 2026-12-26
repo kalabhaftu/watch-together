@@ -27,7 +27,6 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
     <section className="account-deletion-panel" aria-labelledby="account-deletion-title" aria-busy={deletion.deleting}>
       <header className="account-deletion-heading">
         <div>
-          <p className="eyebrow">Permanent action</p>
           <h2 id="account-deletion-title">Delete account</h2>
         </div>
       </header>

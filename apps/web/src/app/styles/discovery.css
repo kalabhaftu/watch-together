@@ -94,6 +94,7 @@ body:has(.catalog-dialog[open]) { overflow:hidden; }
 .discovery-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; padding-top: 8px; }
 .discovery-pagination .button-secondary { min-height: 33px; padding-inline: 10px; font-size: var(--watch-font-small); }
 .discovery-credits { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-surface); }
+.discovery-credits h2 { margin: 0; color: var(--watch-color-text-primary); font-size: 14px; font-weight: 600; }
 .discovery-credits p:last-child { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.6; }
 .discovery-credits a { display: block; flex: 0 0 auto; }
 .discovery-credits img { display: block; width: 72px; height: auto; }
