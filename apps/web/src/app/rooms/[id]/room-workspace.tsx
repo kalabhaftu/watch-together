@@ -14,6 +14,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   BrowserIcon,
   Call02Icon,
+  InformationCircleIcon,
   Message01Icon,
   MoreHorizontalIcon,
   Maximize01Icon,
@@ -296,6 +297,15 @@ function RoomWorkspaceLayout({
               <span className="stage-browser-short" aria-hidden>Browser</span>
             </button>
           </div>
+          <button
+            className="room-fullscreen-toggle"
+            type="button"
+            aria-label="Room guide"
+            title="Room guide"
+            onClick={() => window.dispatchEvent(new Event('watch:replay-room-tour'))}
+          >
+            <HugeiconsIcon icon={InformationCircleIcon} size={18} aria-hidden />
+          </button>
           <button
             className="room-fullscreen-toggle"
             type="button"

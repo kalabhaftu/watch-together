@@ -10,8 +10,8 @@ export const tourSteps: Record<TourSurface, readonly TourStep[]> = {
   ],
   room: [
     { target: '.room-stage-switch', title: 'Choose a stage', description: 'Switch between the player, call media and the virtual browser.' },
-    { target: '.playback-panel', title: 'Watch together', description: 'Add media and use the player controls to follow the room’s playback.' },
-    { target: '.room-side', title: 'Chat and see people', description: 'Switch between room chat and the people here. Call controls appear when a call is active.' },
+    { target: '.media-shelf .source-tabs', title: 'Watch together', description: 'Add media, browse streaming services and start shared activities from here.' },
+    { target: '.room-side .section-options', title: 'Chat and see people', description: 'Switch between room chat and the people here. Call controls appear when a call is active.' },
     { target: '.room-more', title: 'Room options', description: 'Open room options for invitations, permissions and other room settings available to you.' },
   ],
   'guest-room': [

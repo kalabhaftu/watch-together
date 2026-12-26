@@ -1,7 +1,7 @@
 export type TourKind = 'home' | 'room';
 export type TourSurface = TourKind | 'guest-room';
 
-const version = 'watch:tour:v1';
+const version = 'watch:tour:v2';
 const fallbackSeen = new Set<string>();
 
 function seenKey(accountId: string, kind: TourSurface) {

@@ -1,8 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { Search01Icon, Link01Icon, ComputerVideoIcon, FolderVideoIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
 import { RoomPlayActivityPanel } from './room-play-activity-panel';
+import { CatalogArt } from './room-catalog-art';
+import { RoomStreamingGuide } from './room-streaming-guide';
 import styles from './room-media-catalog.module.css';
 
 const services = [
@@ -66,30 +70,10 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
   const [service, setService] = useState<readonly [string, string] | null>(null);
   const [webQuery, setWebQuery] = useState('');
   const [activity, setActivity] = useState<RoomActivityKind | 'current' | null>(null);
-  const [popupBlocked, setPopupBlocked] = useState(false);
   const query = search.trim().toLowerCase();
   if (activity) return <RoomPlayActivityPanel roomId={roomId} initialKind={activity === 'current' ? undefined : activity} onClose={() => setActivity(null)} />;
-  if (service) return (
-    <section className={styles.guide} aria-label={`Share ${service[0]}`}>
-      <button type="button" onClick={() => { setService(null); setPopupBlocked(false); }}>← Back to media</button>
-      <h3>Share from {service[0]}</h3>
-      <ol>
-        <li>Open the official site and sign in if needed. Choose what to watch.</li>
-        <li>Return here, join the room call if needed, then choose Share screen.</li>
-        <li>Select the site’s tab or window. Enable tab audio if your browser offers it.</li>
-      </ol>
-      <p>Some services restrict screen capture or audio. Follow the service’s permissions and use the official playback options.</p>
-      <div className={styles.actions}>
-        <button type="button" onClick={() => {
-          const popup = window.open(service[1], '_blank', 'popup,width=1100,height=800');
-          if (popup) popup.opener = null;
-          setPopupBlocked(!popup);
-        }}>Open {service[0]}</button>
-        <button type="button" onClick={onClose}>Return to room</button>
-      </div>
-      {popupBlocked && <p role="status">The popup was blocked. <a href={service[1]} target="_blank" rel="noopener noreferrer">Open the official site</a>.</p>}
-    </section>
-  );
+  if (service) return <RoomStreamingGuide key={service[0]} service={service} onBack={() => setService(null)}
+    onShare={() => { onClose(); onOpenCallMedia(); }} />;
   const visibleServices = (category === 'Discover' || category === 'Streaming') && services.filter(([name]) => name.toLowerCase().includes(query));
   const visibleWebsites = category === 'Web search' ? websites.filter(([name]) => name.toLowerCase().includes(query)) : [];
   const visibleActivities = activities.filter(item =>
@@ -100,15 +84,18 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
   ].filter(item => (category === 'Discover' || category === 'Activities' || category === 'Streaming' && item.name.includes('screen')) && item.name.toLowerCase().includes(query));
   return (
     <section className={styles.catalog} aria-label="Media catalog">
+      <div className={styles.intro}><h3>Explore media</h3><p>Choose a source, service or shared activity.</p></div>
       <div className={styles.actions}>
         {owner && <>
-          <button type="button" onClick={() => onSource('link')}>Video link</button>
-          <button type="button" onClick={() => onSource('file')}>Local file</button>
-          <button type="button" onClick={() => onSource('library')}>My library</button>
+          <button type="button" onClick={() => onSource('link')}><HugeiconsIcon icon={Link01Icon} size={18} aria-hidden /> Video link</button>
+          <button type="button" onClick={() => onSource('file')}><HugeiconsIcon icon={ComputerVideoIcon} size={18} aria-hidden /> Local file</button>
+          <button type="button" onClick={() => onSource('library')}><HugeiconsIcon icon={FolderVideoIcon} size={18} aria-hidden /> My library</button>
         </>}
         <button type="button" onClick={() => setActivity('current')}>Join current activity</button>
       </div>
-      <input className={styles.search} type="search" placeholder="Search media and activities" aria-label="Search media and activities" value={search} onChange={event => setSearch(event.target.value)} />
+      <label className={styles.searchBox}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden />
+        <input className={styles.search} type="search" placeholder="Search media and activities" aria-label="Search media and activities" value={search} onChange={event => setSearch(event.target.value)} />
+      </label>
       <div className={styles.filters} role="group" aria-label="Catalog category">
         {['Discover', 'Streaming', 'Games', 'Activities', 'Web search'].map(name =>
           <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
@@ -118,16 +105,16 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
         <h3>Streaming services</h3>
         <div className={styles.grid}>
           {visibleServices && visibleServices.map(item => <button key={item[0]} type="button" onClick={() => setService(item)}>
-            <strong>{item[0]}</strong><small>Open site and share</small>
+            <CatalogArt name={item[0]} /><strong>{item[0]}</strong><small>Open site and share</small>
           </button>)}
-          {owner && 'youtube / video link'.includes(query) && <button type="button" onClick={() => onSource('link')}><strong>YouTube / video link</strong><small>Play a supported link</small></button>}
+          {owner && 'youtube / video link'.includes(query) && <button type="button" onClick={() => onSource('link')}><CatalogArt name="YouTube" /><strong>YouTube / video link</strong><small>Play a supported link</small></button>}
         </div>
       </>}
       {stageActions.length > 0 && <>
         <h3>Room tools</h3>
         <div className={styles.grid}>
           {stageActions.map(item => <button key={item.name} type="button" onClick={() => { onClose(); item.open(); }}>
-            <strong>{item.name}</strong><small>{item.description}</small>
+            <CatalogArt name={item.name} /><strong>{item.name}</strong><small>{item.description}</small>
           </button>)}
         </div>
       </>}
@@ -135,7 +122,7 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
         <h3>{category === 'Discover' ? 'Games and activities' : category}</h3>
         <div className={styles.grid}>
           {visibleActivities.map(item => <button key={item.kind} type="button" onClick={() => setActivity(item.kind)}>
-            <strong>{item.name}</strong><small>{item.category}</small>
+            <CatalogArt name={item.name} kind={item.kind} /><strong>{item.name}</strong><small>{item.category}</small>
           </button>)}
         </div>
       </>}
@@ -151,7 +138,7 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
         </form>
         {visibleWebsites.length > 0 && <div className={styles.grid}>
           {visibleWebsites.map(item => <button key={item[0]} type="button" onClick={() => setService(item)}>
-            <strong>{item[0]}</strong><small>Open website and share</small>
+            <CatalogArt name={item[0]} /><strong>{item[0]}</strong><small>Open website and share</small>
           </button>)}
         </div>}
       </>}

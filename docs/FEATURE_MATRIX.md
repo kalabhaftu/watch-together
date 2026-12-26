@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web media catalog and guides:** Catalog artwork, an illustrated sharing video after provider launch, contextual tours and activity loading recovery are implemented. The running API on 3401 requires restart and live multiplayer and screen capture remain unverified. See [ADR 0112](decisions/0112-room-media-activities.md).
+
 **Room playback activity:** Web/API source provides a bounded, member-authorized playback and queue timeline alongside chat. Migration 0075 and live pagination and scrolling verification remain pending. See [ADR 0117](decisions/0117-room-playback-activity-timeline.md).
 
 **Room chat timestamps:** Web supports opt-in server-captured playback times with authorized batch reads. Migration 0074 and live timing and authorization verification remain pending. See [ADR 0116](decisions/0116-room-chat-playback-times.md).

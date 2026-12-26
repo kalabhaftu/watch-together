@@ -1,5 +1,7 @@
 # Progress
 
+**Web catalog and guide follow-up:** Added recognizable catalog artwork, contextual nonmodal tours and an in-room guide replay button. Streaming guidance now shows the supplied tab-sharing clip after opening the provider. Activity loading distinguishes unavailable services from an empty lobby. The local database was backed up and committed migrations through 0074 were applied. The existing API on 3401 still needs a restart to serve the new routes because Windows denied terminating its process. Web typecheck passed. Live interaction remains unverified.
+
 **Room playback activity timeline:** API source records bounded, member-authorized playback and queue events. Web interleaves them with chat and preserves message sequence. API/Web typechecks and builds and Drizzle consistency passed. Migration 0075 and live verification remain pending. See [ADR 0117](decisions/0117-room-playback-activity-timeline.md).
 
 **Android queue suggestions and screenings:** Added standalone room selection and management screens, including scheduling during room creation. Corrected the suggestion author field to match the API and validate responses against the selected room. In-room and standalone controls share the suggestion repository. Live authorization and device interaction remain unverified.

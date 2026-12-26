@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ROOM_ACTIVITY_KINDS, type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type RoomActivityKind, type RoomActivityResponse, type RoomActivitySession } from '../../../../../../packages/contracts/room-activities';
+import { GameController01Icon, ArrowLeft01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type RoomActivityKind, type RoomActivityResponse, type RoomActivitySession } from '../../../../../../packages/contracts/room-activities';
 import { readRoomPlayActivityResponse } from '../../../../../../packages/contracts/room-play-activity-validation';
 import { ArcadeBoard } from '../../../../../../packages/room-arcade-ui/arcade-board';
 import styles from './room-play-activity-panel.module.css';
@@ -23,6 +25,9 @@ export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
   const [session, setSession] = useState<RoomActivitySession | null>(null);
   const [kind, setKind] = useState<RoomActivityKind>(initialKind ?? 'chess');
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [text, setText] = useState('');
@@ -38,19 +43,31 @@ export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
     old && data.session?.id === old.id && data.session.revision < old.revision ? old : data.session);
   useEffect(() => {
     let alive = true;
+    let pending = false;
+    let stopped = false;
     const refresh = async () => {
+      if (pending || stopped) return;
+      pending = true;
       try {
         const r = await fetch(base + '/current', { cache: 'no-store' });
-        if (!r.ok) throw new Error('Could not load the activity.');
+        if (!r.ok) {
+          if ([401, 403, 404].includes(r.status)) stopped = true;
+          throw new Error(r.status === 401 ? 'Sign in again to use room activities.' :
+            r.status === 403 ? 'You no longer have access to this room.' :
+            r.status === 404 ? 'Activities are unavailable. Check that the room service is up to date.' :
+            'Could not load the activity. Try again.');
+        }
         const data = readRoomPlayActivityResponse(await r.json());
         if (!data) throw new Error('Invalid activity response.');
-        if (alive) accept(data);
-      } catch { if (alive) setError('Could not load the activity.'); }
+        if (alive) { accept(data); setLoadError(''); setLoaded(true); }
+      } catch (e) {
+        if (alive) { setLoadError(e instanceof Error ? e.message : 'Could not load the activity.'); setLoaded(true); }
+      } finally { pending = false; }
     };
     void refresh();
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 1500);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [base]);
+  }, [base, loadAttempt]);
   async function post(path: string, body: unknown) {
     if (busy) return;
     setBusy(true); setError('');
@@ -96,10 +113,15 @@ export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
   };
   const polyline = (s: ActivityStroke) => <polyline key={s.id} points={s.points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />;
   return <section className={styles.panel}>
-    <header><strong>Room activity</strong><button onClick={onClose}>Close</button></header>
-    {!session && <><label>Activity <select value={kind} onChange={e => setKind(e.target.value as RoomActivityKind)}>
-      {ROOM_ACTIVITY_KINDS.map(k => <option key={k} value={k}>{k.replaceAll('-', ' ')}</option>)}
-    </select></label><button disabled={busy} onClick={() => void post('', { kind })}>Create activity</button></>}
+    <header><button type="button" onClick={onClose}><HugeiconsIcon icon={ArrowLeft01Icon} size={18} aria-hidden /> Media catalog</button></header>
+    {!loaded && <p role="status">Loading room activity…</p>}
+    {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={() => { setLoadError(''); setLoaded(false); setLoadAttempt(n => n + 1); }}>Retry</button></div>}
+    {loaded && !loadError && !session && (initialKind ? <div className={styles.lobby}>
+      <span className={styles.lobbyIcon}><HugeiconsIcon icon={GameController01Icon} size={26} aria-hidden /></span>
+      <h3>{kind.replaceAll('-', ' ')}</h3>
+      <p>Start a room activity. Other members can open the catalog and join it.</p>
+      <button type="button" disabled={busy} onClick={() => void post('', { kind })}>Create activity</button>
+    </div> : <div className={styles.lobby}><h3>No activity in progress</h3><p>Choose a game or activity from the catalog to start one.</p></div>)}
     {error && <p role="alert">{error}</p>}
     {session && <>
       <h3>{session.kind.replaceAll('-', ' ')}</h3>
@@ -114,7 +136,7 @@ export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
       ]).map(type =>
         <button key={type} disabled={busy} onClick={() => command({ type })}>{type}</button>)}</div>
       {state?.type === 'chess' && <div className={styles.chess}>{state.board.map((piece, i) =>
-        <button key={i} className={selected === i ? styles.selected : ''} aria-label={'Square ' + (i+1)} onClick={() => {
+        <button key={i} disabled={busy || state.turnId !== session.viewerId} className={selected === i ? styles.selected : ''} aria-label={'Square ' + (i+1)} onClick={() => {
           if (selected === null) setSelected(i); else if (selected === i) setSelected(null);
           else { command({ type: 'chess-move', from: selected, to: i }); setSelected(null); }
         }}>{({K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} as Record<string,string>)[piece] ?? ''}</button>)}</div>}
