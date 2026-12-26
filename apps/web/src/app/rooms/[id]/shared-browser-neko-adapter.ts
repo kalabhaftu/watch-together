@@ -32,6 +32,7 @@ export type MountSharedBrowserNekoOptions = {
 };
 
 const AUTHENTICATION_TIMEOUT_MS = 10_000;
+const CONNECTION_READINESS_TIMEOUT_MS = 30_000;
 const VIDEO_READINESS_TIMEOUT_MS = 12_000;
 
 function authenticateNekoClient(
@@ -322,25 +323,43 @@ export async function mountSharedBrowserNeko(
       let playing = Boolean(video && !video.paused && video.readyState >= 2 && video.videoWidth > 0);
       let timedOut = false;
       let timer: number | undefined;
+      let connectionTimer: number | undefined;
+      let connectionTimedOut = false;
       const clearTimer = () => {
         if (timer !== undefined) window.clearTimeout(timer);
         timer = undefined;
+      };
+      const clearConnectionTimer = () => {
+        if (connectionTimer !== undefined) window.clearTimeout(connectionTimer);
+        connectionTimer = undefined;
       };
       const notify = () => {
         if (disposed) return;
         if (transportFailed) {
           clearTimer();
+          clearConnectionTimer();
           listener('failed');
         } else if (transportStatus !== 'connected') {
           clearTimer();
           timedOut = false;
           playing = false;
-          listener('waiting');
+          if (!connectionTimedOut && connectionTimer === undefined) {
+            connectionTimer = window.setTimeout(() => {
+              connectionTimer = undefined;
+              connectionTimedOut = true;
+              notify();
+            }, CONNECTION_READINESS_TIMEOUT_MS);
+          }
+          listener(connectionTimedOut ? 'failed' : 'waiting');
         } else if (playing && video && !video.paused && video.readyState >= 2 && video.videoWidth > 0) {
+          clearConnectionTimer();
+          connectionTimedOut = false;
           clearTimer();
           timedOut = false;
           listener('playing');
         } else {
+          clearConnectionTimer();
+          connectionTimedOut = false;
           if (!timedOut && timer === undefined) {
             timer = window.setTimeout(() => {
               timer = undefined;
@@ -369,6 +388,7 @@ export async function mountSharedBrowserNeko(
       notify();
       return () => {
         clearTimer();
+        clearConnectionTimer();
         stopState();
         stopError();
         video?.removeEventListener('playing', onPlaying);

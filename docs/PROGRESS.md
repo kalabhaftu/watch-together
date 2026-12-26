@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser connection timeout:** The Web adapter reports a failed connection after 30 seconds without a WebRTC peer, and can recover if the peer subsequently connects. Web typecheck passed. A staging filtering check was inconclusive because a remote click did not produce a visible result; a retry did not reach video within 25 seconds. Both sessions stopped and guest cleanup returned 204.
+
 **Shared-browser supervisor operations:** Startup failures now log an allowlisted stage and optional numeric Docker status. Reconciliation skips terminal records and prunes token-free, worker-free terminal records after 24 hours. Supervisor typecheck and build passed. The new behavior is local and awaits staging verification.
 
 **Android public video directories (2026-12-27)**
