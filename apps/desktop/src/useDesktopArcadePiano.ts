@@ -19,15 +19,22 @@ export function useDesktopArcadePiano(state: PianoState | null, accountId: strin
   function play(pitch: number) {
     const audio = context.current;
     if (!audio || audio.state !== 'running') return;
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.frequency.value = 440 * Math.pow(2, (pitch - 69) / 12);
-    gain.gain.value = .12;
-    oscillator.connect(gain); gain.connect(audio.destination);
-    oscillator.start();
-    gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .4);
-    oscillator.stop(audio.currentTime + .4);
-    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    const start = audio.currentTime;
+    const fundamental = 440 * 2 ** ((pitch - 69) / 12);
+    const decay = 2.3 * 2 ** ((60 - pitch) / 36);
+    for (const [ratio, level, duration] of [
+      [1, .115, decay], [1.002, .036, decay * .86], [2.001, .056, decay * .54],
+      [3.005, .027, decay * .33], [4.014, .012, .19], [6.04, .008, .07],
+    ] as const) {
+      const voice = audio.createOscillator(), envelope = audio.createGain();
+      voice.frequency.value = fundamental * ratio;
+      envelope.gain.setValueAtTime(0, start);
+      envelope.gain.linearRampToValueAtTime(level, start + .005);
+      envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      voice.connect(envelope).connect(audio.destination);
+      voice.start(start); voice.stop(start + duration);
+      voice.onended = () => { voice.disconnect(); envelope.disconnect(); };
+    }
   }
   useEffect(() => {
     if (!state) { lastSequence.current = null; return; }

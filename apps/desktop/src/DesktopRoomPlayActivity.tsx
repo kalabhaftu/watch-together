@@ -1,3 +1,4 @@
+import { DesktopRoomPiano } from './DesktopRoomPiano';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type RoomActivityKind } from '../../../packages/contracts/room-activities';
 import { DesktopActivityControls } from './DesktopActivityControls';
@@ -134,9 +135,7 @@ export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialK
       </>}
       {state?.type === 'piano' && <>
         {!piano.enabled && <button type="button" onClick={() => void piano.enable()}>Enable piano audio</button>}
-        <div className="desktop-play-actions">{Array.from({length:25}, (_,i) => <button key={i} disabled={busy || !joined} onClick={() => {
-          const pitch = 60+i; piano.play(pitch); command({type:'note',pitch});
-        }}>{60+i}</button>)}</div>
+        <DesktopRoomPiano disabled={busy || !joined} onPlay={pitch => { piano.play(pitch); command({type:'note',pitch}); }} />
       </>}
       {state?.type === 'web-view' && <form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
         <input type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
