@@ -1,5 +1,10 @@
 # VPS staging handoff
 
+## Current shared-browser staging state
+
+The supervisor and gateway were deployed with rollback retained. Direct API session and WebSocket signaling passed. An isolated Web-only release based on 39622bd includes the shared-browser client and empty-request proxy fix. Chromium joined a session, but WebRTC failed to establish media within 45 seconds. The staging feature flag was disabled and the API restarted. TURN/ICE diagnosis and isolation, filtering, revocation and cleanup verification remain open. Other local changes and migrations are not deployed by this release.
+
+
 For the shared-browser VPS state reported after this handoff, follow the [worker recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md). Keep normal access disabled until the worker and media checks pass.
 
 ## Goal and limits

@@ -8,7 +8,8 @@ import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access
 import { prepareExternalQueueSource } from './room-external-queue-source.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { appendRoomQueueItem } from './room-queue-append.js';
-import { lockVisibleSuggestionPair, visibleQueueSuggestionTo } from './room-queue-suggestion-access.js';
+import { visibleQueueSuggestionTo } from './room-queue-suggestion-access.js';
+import { lockVisibleRoomUserPair } from './room-visible-user-pair.js';
 
 const MAX_ROOM_SUGGESTIONS = 100;
 const MAX_MEMBER_SUGGESTIONS = 10;
@@ -42,7 +43,7 @@ export class RoomQueueSuggestionsService {
     const { sourceUrl, title } = prepareExternalQueueSource(input);
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
-      await lockVisibleSuggestionPair(tx, userId, room.ownerId);
+      await lockVisibleRoomUserPair(tx, userId, room.ownerId);
       // Hidden suggestions remain available after an unblock and do not consume
       // the owner's visible quota. Membership and per-member limits bound storage.
       const [count] = await tx.select({
@@ -79,7 +80,7 @@ export class RoomQueueSuggestionsService {
       const [row] = await tx.select().from(roomQueueSuggestions)
         .where(and(eq(roomQueueSuggestions.roomId, roomId), eq(roomQueueSuggestions.id, suggestionId))).limit(1);
       if (!row) throw new NotFoundException('Queue suggestion not found.');
-      await lockVisibleSuggestionPair(tx, userId, row.addedByUserId);
+      await lockVisibleRoomUserPair(tx, userId, row.addedByUserId);
       const { sourceUrl, title } = prepareExternalQueueSource(row);
       const appended = await appendRoomQueueItem(tx, room, {
         sourceUrl, title, addedByUserId: userId,

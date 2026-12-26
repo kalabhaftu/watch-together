@@ -12,6 +12,7 @@ import type { useRoomMessagePins } from './use-room-message-pins';
 import { RoomMessageReactions } from './room-message-reactions';
 import { RoomMessageReplyContext } from './room-message-reply';
 import { RoomMessageContextMenu, type MessageMenuAnchor } from './room-message-context-menu';
+import { RoomMessageReportDialog } from './room-message-report-dialog';
 import { MessageAttachmentList } from '../../message-attachments/message-attachment-list';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
@@ -51,9 +52,11 @@ export function RoomChatMessageItem({
   onReply(message: ChatMessage): void;
 }) {
   const [menuAnchor, setMenuAnchor] = useState<MessageMenuAnchor | null>(null);
+  const [reporting, setReporting] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const managing = actions.editingMessageId === message.id || actions.confirmingDeleteId === message.id;
   const isMine = message.sender.userId.toLowerCase() === currentAccountId?.toLowerCase();
+  const canReport = !!currentAccountId && !isMine && !signedOut && !accessRevoked && !message.deletedAt;
 
   const closeMenu = useCallback(() => {
     const restore = menuAnchor?.restoreFocus;
@@ -157,9 +160,12 @@ export function RoomChatMessageItem({
             reactionsDisabled={reactionsDisabled}
             onToggleReaction={onToggleReaction}
             onReply={onReply}
+            onReport={canReport ? () => setReporting(true) : undefined}
             onClose={closeMenu}
           />
         ) : null}
+        {reporting && canReport ? <RoomMessageReportDialog roomId={message.roomId} messageId={message.id}
+          onClose={() => setReporting(false)} /> : null}
       </div>
     </>
   );

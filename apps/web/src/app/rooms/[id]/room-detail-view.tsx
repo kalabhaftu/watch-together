@@ -288,6 +288,9 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                     room={details.room}
                     onUpdated={roomUpdates.updateLock}
                   />
+                  {isOwner ? (
+                    <Link className="button-secondary" href={`/rooms/${encodeURIComponent(details.room.id)}/reports`}>Review message reports</Link>
+                  ) : null}
                   {isOwner ? <RoomPlaybackPermissionsPanel key={`playback-permissions:${details.room.id}`} roomId={details.room.id} /> : null}
                   {isOwner ? <RoomChatPermissionsPanel key={`chat-permissions:${details.room.id}`} roomId={details.room.id} /> : null}
                   {isOwner ? (

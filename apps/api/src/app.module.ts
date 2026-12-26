@@ -18,6 +18,7 @@ import { MediaLibraryModule } from './media-library/media-library.module.js';
 import { ProfilePhotosModule } from './profile-photos/profile-photos.module.js';
 import { MessageAttachmentsModule } from './message-attachments/message-attachments.module.js';
 import { ScreeningsModule } from './screenings/screenings.module.js';
+import { RoomMessageReportReviewModule } from './rooms/room-message-report-review.module.js';
 
 @Controller('health')
 class HealthController {
@@ -43,6 +44,7 @@ class HealthController {
     DatabaseModule,
     AuthModule,
     RoomsModule,
+    RoomMessageReportReviewModule,
     ScreeningsModule,
     SocialModule,
     PersonalWatchlistModule,

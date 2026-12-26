@@ -32,6 +32,8 @@ import { RoomLockService } from './room-lock.service.js';
 import { RoomMessagesController } from './room-messages.controller.js';
 import { RoomMessageReadService } from './room-message-read.service.js';
 import { RoomMessageMutationsService } from './room-message-mutations.service.js';
+import { RoomMessageReportsController } from './room-message-reports.controller.js';
+import { RoomMessageReportsService } from './room-message-reports.service.js';
 import { RoomMessagePinsController } from './room-message-pins.controller.js';
 import { RoomMessagePinsService } from './room-message-pins.service.js';
 import { RoomReactionsController } from './room-reactions.controller.js';
@@ -78,6 +80,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomLinksController,
     RoomInviteManagementController,
     RoomMessagesController,
+    RoomMessageReportsController,
     RoomMessagePinsController,
     RoomTypingController,
     RoomReactionsController,
@@ -119,6 +122,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomMessagesService,
     RoomMessageReadService,
     RoomMessageMutationsService,
+    RoomMessageReportsService,
     RoomMessagePinsService,
     RoomTypingService,
     RoomReactionsService,

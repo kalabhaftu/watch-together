@@ -1,5 +1,7 @@
 # Remaining work
 
+**Room message reports:** Web/API submission and room-owner review are in source. Apply migration 0066 and verify authorization, decisions, cleanup and export v5. Platform-wide administration and escalation remain open. See [ADR 0089](decisions/0089-room-message-reports.md).
+
 **Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migrations 0064-0065 and verify authorization, live updates, cleanup and export. Desktop controls are in source; native behavior remains unverified.
 
 **Account email changes:** Web/API source is in place under [ADR 0085](decisions/0085-account-email-change.md). Apply migration 0063 and verify delivery, confirmation, revocation and cleanup. Desktop can request a change; confirmation uses the emailed Web link. Native behavior remains unverified.

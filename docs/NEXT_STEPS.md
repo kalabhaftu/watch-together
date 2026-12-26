@@ -1,5 +1,9 @@
 # Next steps
 
+**Room message reports:** Apply migration 0066 to the intended database and verify member visibility, owner-only review, duplicate submissions, pagination and account export v5. See [ADR 0089](decisions/0089-room-message-reports.md).
+
+**Shared-browser staging:** Diagnose the failed Chromium ICE/TURN connection, then repeat media, isolation, extension filtering, revocation and cleanup gates. General access is disabled. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
+
 **Desktop parity:** Verify native permissions, reaction and queue refresh, screening creation/RSVP/calendar download, account email requests and subtitle display. Shared-browser embedding needs a dedicated native transport design and security review. See [ADR 0087](decisions/0087-desktop-feature-parity.md).
 
 **Direct-message reactions:** Apply migrations 0064-0065 to the intended database. Verify conversation authorization, concurrent toggles, deletion, reconnect and export v4. See [ADR 0086](decisions/0086-direct-message-reactions.md).

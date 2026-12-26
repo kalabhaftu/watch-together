@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room message reports:** Web/API source includes member submission and owner review. Migration 0066 and runtime verification remain pending. Platform-wide administration is still open. See [ADR 0089](decisions/0089-room-message-reports.md).
+
 **Subtitle display preferences:** Web remembers subtitle visibility, text size and contrast on the device. Subtitle files and URLs remain transient. Browser text-track behavior remains unverified.
 
 **Direct-message reactions:** Web/API source supports authorized emoji reactions and account export v4. Migrations 0064-0065 and live verification remain pending. Desktop reaction controls are in source; native runtime remains unverified. See [ADR 0086](decisions/0086-direct-message-reactions.md).

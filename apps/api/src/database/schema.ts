@@ -7,6 +7,7 @@ export * from './notification-push.schema.js';
 export * from './room-targeted-invitations.schema.js';
 export * from './room-bans.schema.js';
 export * from './room-reactions.schema.js';
+export * from './room-message-reports.schema.js';
 export * from './rooms.schema.js';
 export * from './room-presence.schema.js';
 export * from './room-screenings.schema.js';

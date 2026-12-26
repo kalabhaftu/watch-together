@@ -15,6 +15,7 @@ import {
   Copy01Icon,
   CopyCheckIcon,
   Delete02Icon,
+  Flag01Icon,
   PencilEdit01Icon,
   PinIcon,
   PinOffIcon,
@@ -61,6 +62,7 @@ type RoomMessageContextMenuProps = {
   reactionsDisabled: boolean;
   onToggleReaction(messageId: string, emoji: RoomReactionEmoji): void | Promise<void>;
   onReply(message: ChatMessage): void;
+  onReport?: () => void;
   onClose(): void;
 };
 
@@ -86,6 +88,7 @@ export function RoomMessageContextMenu({
   reactionsDisabled,
   onToggleReaction,
   onReply,
+  onReport,
   onClose,
 }: RoomMessageContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -316,6 +319,12 @@ export function RoomMessageContextMenu({
             <HugeiconsIcon className={styles.itemIcon} icon={Delete02Icon} size={18} aria-hidden />
             Delete message
           </button>
+      ) : null}
+      {onReport ? (
+        <button type="button" role="menuitem" className={styles.item} onClick={() => { onClose(); onReport(); }}>
+          <HugeiconsIcon className={styles.itemIcon} icon={Flag01Icon} size={18} aria-hidden />
+          Report message
+        </button>
       ) : null}
       {message.content ? (
         <button type="button" role="menuitem" className={styles.item} onClick={() => void copyMessage()}>

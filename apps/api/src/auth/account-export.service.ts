@@ -8,6 +8,7 @@ import {
 } from '../../../../packages/contracts/account-export.js';
 import type { AccountExportV3Response } from '../../../../packages/contracts/account-export-screenings.js';
 import type { AccountExportV4Response } from '../../../../packages/contracts/account-export-direct-reactions.js';
+import type { AccountExportV5Response } from '../../../../packages/contracts/account-export-room-reports.js';
 import { DatabaseService } from '../database/database.service.js';
 import { sessions } from '../database/schema.js';
 import { hashOpaqueToken } from './crypto.js';
@@ -20,6 +21,7 @@ import { AccountExportScreeningsCollectorService } from './account-export-screen
 import { AccountExportSocialCollectorService } from './account-export-social-collector.service.js';
 import { AccountExportRoomsCollectorService } from './account-export-rooms-collector.service.js';
 import { AccountExportDirectReactionsCollectorService } from './account-export-direct-reactions-collector.service.js';
+import { AccountExportRoomReportsCollectorService } from './account-export-room-reports-collector.service.js';
 
 @Injectable()
 export class AccountExportService {
@@ -33,15 +35,17 @@ export class AccountExportService {
     private readonly notificationsCollector: AccountExportNotificationsCollectorService,
     private readonly screeningsCollector: AccountExportScreeningsCollectorService,
     private readonly directReactions: AccountExportDirectReactionsCollectorService,
+    private readonly roomReports: AccountExportRoomReportsCollectorService,
   ) {}
 
   create(sessionToken: string | null): Promise<AccountExportResponse>;
   create(sessionToken: string | null, version: 3): Promise<AccountExportV3Response>;
   create(sessionToken: string | null, version: 4): Promise<AccountExportV4Response>;
-  async create(sessionToken: string | null, version: 2 | 3 | 4 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response> {
+  create(sessionToken: string | null, version: 5): Promise<AccountExportV5Response>;
+  async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response> {
     const response = await this.database.db.transaction(async (query) => {
       const userId = await this.requireCurrentUserId(sessionToken, query);
-      const [account, exportedSessions, social, rooms, personal, notifications, screenings, directMessageReactions] = await Promise.all([
+      const [account, exportedSessions, social, rooms, personal, notifications, screenings, directMessageReactions, messageReports] = await Promise.all([
         this.identity.collect(userId, query),
         this.sessionsCollector.collect(userId, query),
         this.socialCollector.collect(userId, query),
@@ -49,7 +53,8 @@ export class AccountExportService {
         this.personalCollector.collect(userId, query),
         this.notificationsCollector.collect(userId, query, version >= 3),
         version >= 3 ? this.screeningsCollector.collect(userId, query) : Promise.resolve([]),
-        version === 4 ? this.directReactions.collect(userId, query) : Promise.resolve([]),
+        version >= 4 ? this.directReactions.collect(userId, query) : Promise.resolve([]),
+        version >= 5 ? this.roomReports.collect(userId, query) : Promise.resolve([]),
       ]);
 
       const base = {
@@ -60,6 +65,10 @@ export class AccountExportService {
         rooms,
         personal,
       };
+      if (version === 5) {
+        return { ...base, formatVersion: 5 as const, screenings, notifications,
+          rooms: { ...rooms, messageReports }, social: { ...social, directMessageReactions } };
+      }
       if (version === 4) {
         return { ...base, formatVersion: 4 as const, screenings, notifications, social: { ...social, directMessageReactions } };
       }
@@ -82,7 +91,8 @@ export class AccountExportService {
       formatVersion: 2,
       notifications: { ...response.notifications, records: [] },
     }) + response.notifications.records.length + ('screenings' in response ? response.screenings.length : 0) +
-      (response.formatVersion === 4 ? response.social.directMessageReactions.length : 0);
+      (response.formatVersion >= 4 && 'directMessageReactions' in response.social ? response.social.directMessageReactions.length : 0) +
+      ('messageReports' in response.rooms ? response.rooms.messageReports.length : 0);
     if (recordCount > ACCOUNT_EXPORT_MAX_RECORDS) {
       throw new PayloadTooLargeException('The account export exceeds the total record limit. No export file was created.');
     }

@@ -1,5 +1,9 @@
 # Shared-browser VPS recovery
 
+## Current staging result
+
+The supervisor, gateway and shared-browser Web release were staged with rollback available. Direct API signaling passed, and Chromium joined a session. WebRTC did not establish media, so the staging flag was disabled and the API restarted. Diagnose ICE/TURN before repeating the gates below. Isolation and extension filtering remain unverified.
+
 The supervisor release includes explicit Node package scopes for ESM application code and CommonJS contracts. Rebuild the gateway image from the same reviewed source before recreating its container. The staging helper updates only the gateway client file in the running container.
 
 The current supervisor also adjusts worker health polling within the startup budget, disables the default Neko external IP lookup, and compares Docker inspection objects without relying on key order. Rebuild and stage the supervisor before retrying the smoke procedure.
