@@ -1,6 +1,6 @@
 # Remaining work
 
-**Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migration 0064 and verify authorization, live updates, cleanup and export. Desktop controls remain open.
+**Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migrations 0064-0065 and verify authorization, live updates, cleanup and export. Desktop controls remain open.
 
 **Account email changes:** Web/API source is in place under [ADR 0085](decisions/0085-account-email-change.md). Apply migration 0063 and verify delivery, confirmation, revocation and cleanup. Desktop account email changes remain open.
 

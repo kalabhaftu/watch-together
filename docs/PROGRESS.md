@@ -2,7 +2,7 @@
 
 **Subtitle display preferences:** Web remembers subtitle visibility, text size and contrast on the device. Subtitle files and URLs remain transient. Browser text-track behavior remains unverified.
 
-**Direct-message reactions:** Web/API source supports six emoji reactions with authorized, idempotent updates and live refresh. Account export v4 includes the requester’s reactions. Migration 0064 and runtime verification remain pending. See [ADR 0086](decisions/0086-direct-message-reactions.md).
+**Direct-message reactions:** Web/API source supports six emoji reactions with authorized, idempotent updates and live refresh. Account export v4 includes the requester’s reactions. Migrations 0064-0065 and runtime verification remain pending. See [ADR 0086](decisions/0086-direct-message-reactions.md).
 
 **Desktop status:** The standalone Tauri/React client has source for rooms, playback, chat, DMs, friends, discovery, account settings, notifications and media library. The current desktop TypeScript and Vite production build passed, with large-chunk warnings. Native packaging and runtime remain unverified. Recent Web/API features still need desktop parity.
 

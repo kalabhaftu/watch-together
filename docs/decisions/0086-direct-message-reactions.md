@@ -8,4 +8,4 @@ The Web client loads reactions for rendered messages in bounded batches, uses op
 
 ## Deployment and verification
 
-Apply migration 0064 before starting the updated API. Verify permission changes, simultaneous toggles, deletion, event delivery, reconnect and account export against PostgreSQL and a browser. Desktop reaction controls remain open.
+Apply migrations 0064 and 0065 before starting the updated API. Migration 0065 indexes user-scoped export and cleanup. Verify permission changes, simultaneous toggles, deletion, event delivery, reconnect and account export against PostgreSQL and a browser. Desktop reaction controls remain open.

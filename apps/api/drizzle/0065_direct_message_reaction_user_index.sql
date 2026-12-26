@@ -1,0 +1,1 @@
+CREATE INDEX "direct_message_reactions_user_created_idx" ON "direct_message_reactions" USING btree ("user_id","created_at","message_id");
