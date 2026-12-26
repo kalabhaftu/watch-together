@@ -12,6 +12,8 @@ Home and room tours can be skipped and replayed from settings. Completion is sto
 
 ## Verification and limits
 
+On Web, selecting an activity or streaming guide closes the catalog and opens the content in the room stage. The video stays mounted when switching views, and activity polling pauses while hidden.
+
 The Web follow-up uses nonmodal, target-anchored tours and displays the supplied browser tab-sharing clip after the provider opens. The catalog uses category and service artwork, and activity loading reports unavailable services separately from empty sessions. On the local development database, committed migrations through 0074 were applied after a backup. The existing API process on 3401 could not be stopped due to Windows permissions and must be restarted to load current routes. Live interaction remains unverified.
 
 The Web, API and desktop TypeScript checks, Web and desktop production builds, API build, Drizzle consistency check and offline locked desktop Cargo check passed. The desktop build reported a chunk-size warning. Migration 0069 adds room activity storage and 0070 adds the YouTube control preference. Apply migrations to the intended database before using these features.

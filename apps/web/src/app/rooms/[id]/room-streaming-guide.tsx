@@ -1,17 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrowserIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import styles from './room-media-catalog.module.css';
 
-export function RoomStreamingGuide({ service, onBack, onShare }: {
-  service: readonly [string, string]; onBack(): void; onShare(): void;
+export type RoomStreamingService = readonly [string, string];
+
+export function RoomStreamingGuide({ service, visible, onBack, onShare }: {
+  service: RoomStreamingService; visible: boolean; onBack(): void; onShare(): void;
 }) {
   const [launched, setLaunched] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  return <section className={styles.guide} aria-label={'Share from ' + service[0]}>
-    <button className={styles.back} type="button" onClick={onBack}>← Back to media</button>
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!visible) video.current?.pause();
+    else if (launched) void video.current?.play().catch(() => undefined);
+  }, [visible, launched]);
+  return <section className={styles.guide + ' ' + styles.guideStage} aria-label={'Share from ' + service[0]}>
+    <button className={styles.back} type="button" onClick={onBack}>← Back to player</button>
     <div className={styles.guideHeading}>
       <span className={styles.art}><HugeiconsIcon icon={BrowserIcon} size={30} aria-hidden /></span>
       <div><h3>Share from {service[0]}</h3><p>Watch together using your browser’s screen sharing.</p></div>
@@ -30,7 +37,7 @@ export function RoomStreamingGuide({ service, onBack, onShare }: {
       {blocked && <p role="status">Your browser blocked the popup. <a href={service[1]} target="_blank" rel="noopener noreferrer" onClick={() => setLaunched(true)}>Open the official site</a>.</p>}
     </> : <>
       <figure className={styles.guideVideo}>
-        <video controls autoPlay muted playsInline loop preload="metadata" aria-label="Example of selecting a browser tab and sharing tab audio">
+        <video ref={video} controls autoPlay muted playsInline loop preload="metadata" aria-label="Example of selecting a browser tab and sharing tab audio">
           <source src="/guides/share-tab-audio.mp4" type="video/mp4" />
         </video>
         <figcaption>Example in Chrome. Your browser’s sharing window may look different.</figcaption>

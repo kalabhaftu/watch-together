@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { Search01Icon, Link01Icon, ComputerVideoIcon, FolderVideoIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
-import { RoomPlayActivityPanel } from './room-play-activity-panel';
 import { CatalogArt } from './room-catalog-art';
-import { RoomStreamingGuide } from './room-streaming-guide';
+import type { RoomStreamingService } from './room-streaming-guide';
 import styles from './room-media-catalog.module.css';
 
 const services = [
@@ -57,23 +56,27 @@ const activities: { kind: RoomActivityKind; name: string; category: 'Games' | 'A
   { kind: 'web-view', name: 'Shared link', category: 'Activities' },
 ];
 
-export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallMedia, onOpenBrowser }: {
-  roomId: string;
+export function RoomMediaCatalog({ owner, onSource, onClose, onOpenCallMedia, onOpenBrowser, onOpenActivity, onOpenService }: {
   owner: boolean;
   onSource(source: 'link' | 'file' | 'library'): void;
   onClose(): void;
   onOpenCallMedia(): void;
   onOpenBrowser(): void;
+  onOpenActivity(kind?: RoomActivityKind): void;
+  onOpenService(service: RoomStreamingService): void;
 }) {
   const [category, setCategory] = useState(owner ? 'Discover' : 'Activities');
   const [search, setSearch] = useState('');
-  const [service, setService] = useState<readonly [string, string] | null>(null);
   const [webQuery, setWebQuery] = useState('');
-  const [activity, setActivity] = useState<RoomActivityKind | 'current' | null>(null);
   const query = search.trim().toLowerCase();
-  if (activity) return <RoomPlayActivityPanel roomId={roomId} initialKind={activity === 'current' ? undefined : activity} onClose={() => setActivity(null)} />;
-  if (service) return <RoomStreamingGuide key={service[0]} service={service} onBack={() => setService(null)}
-    onShare={() => { onClose(); onOpenCallMedia(); }} />;
+  function openActivity(kind?: RoomActivityKind) {
+    onClose();
+    onOpenActivity(kind);
+  }
+  function openService(service: RoomStreamingService) {
+    onClose();
+    onOpenService(service);
+  }
   const visibleServices = (category === 'Discover' || category === 'Streaming') && services.filter(([name]) => name.toLowerCase().includes(query));
   const visibleWebsites = category === 'Web search' ? websites.filter(([name]) => name.toLowerCase().includes(query)) : [];
   const visibleActivities = activities.filter(item =>
@@ -91,7 +94,7 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
           <button type="button" onClick={() => onSource('file')}><HugeiconsIcon icon={ComputerVideoIcon} size={18} aria-hidden /> Local file</button>
           <button type="button" onClick={() => onSource('library')}><HugeiconsIcon icon={FolderVideoIcon} size={18} aria-hidden /> My library</button>
         </>}
-        <button type="button" onClick={() => setActivity('current')}>Join current activity</button>
+        <button type="button" onClick={() => openActivity()}>Join current activity</button>
       </div>
       <label className={styles.searchBox}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden />
         <input className={styles.search} type="search" placeholder="Search media and activities" aria-label="Search media and activities" value={search} onChange={event => setSearch(event.target.value)} />
@@ -104,7 +107,7 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
         ((visibleServices && visibleServices.length > 0) || owner && 'youtube / video link'.includes(query)) && <>
         <h3>Streaming services</h3>
         <div className={styles.grid}>
-          {visibleServices && visibleServices.map(item => <button key={item[0]} type="button" onClick={() => setService(item)}>
+          {visibleServices && visibleServices.map(item => <button key={item[0]} type="button" onClick={() => openService(item)}>
             <CatalogArt name={item[0]} /><strong>{item[0]}</strong><small>Open site and share</small>
           </button>)}
           {owner && 'youtube / video link'.includes(query) && <button type="button" onClick={() => onSource('link')}><CatalogArt name="YouTube" /><strong>YouTube / video link</strong><small>Play a supported link</small></button>}
@@ -121,7 +124,7 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
       {visibleActivities.length > 0 && <>
         <h3>{category === 'Discover' ? 'Games and activities' : category}</h3>
         <div className={styles.grid}>
-          {visibleActivities.map(item => <button key={item.kind} type="button" onClick={() => setActivity(item.kind)}>
+          {visibleActivities.map(item => <button key={item.kind} type="button" onClick={() => openActivity(item.kind)}>
             <CatalogArt name={item.name} kind={item.kind} /><strong>{item.name}</strong><small>{item.category}</small>
           </button>)}
         </div>
@@ -129,7 +132,7 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
       {category === 'Web search' && <>
         <form onSubmit={event => {
           event.preventDefault();
-          if (webQuery.trim()) setService(['Web search', 'https://www.google.com/search?q=' + encodeURIComponent(webQuery.trim())]);
+          if (webQuery.trim()) openService(['Web search', 'https://www.google.com/search?q=' + encodeURIComponent(webQuery.trim())]);
         }}>
           <label htmlFor="catalog-web-query">Search the web</label>
           <input id="catalog-web-query" className={styles.search} value={webQuery} maxLength={200}
@@ -137,7 +140,7 @@ export function RoomMediaCatalog({ roomId, owner, onSource, onClose, onOpenCallM
           <button type="submit">Open search guide</button>
         </form>
         {visibleWebsites.length > 0 && <div className={styles.grid}>
-          {visibleWebsites.map(item => <button key={item[0]} type="button" onClick={() => setService(item)}>
+          {visibleWebsites.map(item => <button key={item[0]} type="button" onClick={() => openService(item)}>
             <CatalogArt name={item[0]} /><strong>{item[0]}</strong><small>Open website and share</small>
           </button>)}
         </div>}

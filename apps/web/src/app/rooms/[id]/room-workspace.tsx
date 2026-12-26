@@ -14,6 +14,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   BrowserIcon,
   Call02Icon,
+  GameController01Icon,
   InformationCircleIcon,
   Message01Icon,
   MoreHorizontalIcon,
@@ -33,6 +34,10 @@ import { RoomCallPanel } from './communication/room-call-panel';
 import { RoomCallStage } from './communication/room-call-stage';
 import { RoomCallProvider, useConnectedCall, useRoomCall } from './communication/room-call-context';
 import { RoomPeoplePanel } from './room-people-panel';
+import { RoomPlayActivityPanel } from './room-play-activity-panel';
+import { RoomStreamingGuide, type RoomStreamingService } from './room-streaming-guide';
+import { useRoomActivityAvailability } from './use-room-activity-availability';
+import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
 
 type PresenceState = 'loading' | 'ready' | 'unavailable';
 
@@ -87,7 +92,10 @@ function RoomWorkspaceLayout({
   const theaterOverflowRef = useRef<string | null>(null);
   const sideRef = useRef<HTMLElement>(null);
   const resizeRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
-  const [stageView, setStageView] = useState<'player' | 'call' | 'browser'>('player');
+  const [stageView, setStageView] = useState<'player' | 'activity' | 'guide' | 'call' | 'browser'>('player');
+  const [activitySelection, setActivitySelection] = useState<RoomActivityKind | 'current' | null>(null);
+  const [streamingService, setStreamingService] = useState<RoomStreamingService | null>(null);
+  const availableActivity = useRoomActivityAvailability(roomId, stageView === 'activity');
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
   const [cinemaMode, setCinemaMode] = useState(false);
@@ -128,8 +136,16 @@ function RoomWorkspaceLayout({
     setStageView('call');
   }, [screenRequesting]);
 
-  const selectStage = useCallback((next: 'player' | 'call' | 'browser') => {
+  const selectStage = useCallback((next: 'player' | 'activity' | 'guide' | 'call' | 'browser') => {
     setStageView(next);
+  }, []);
+  const openActivity = useCallback((kind?: RoomActivityKind) => {
+    setActivitySelection(kind ?? 'current');
+    setStageView('activity');
+  }, []);
+  const openService = useCallback((service: RoomStreamingService) => {
+    setStreamingService(service);
+    setStageView('guide');
   }, []);
 
   useEffect(() => {
@@ -278,6 +294,22 @@ function RoomWorkspaceLayout({
               <HugeiconsIcon icon={PlayIcon} size={16} aria-hidden />
               Player
             </button>
+            {(activitySelection || availableActivity) && (
+              <button type="button" aria-pressed={stageView === 'activity'}
+                onClick={() => {
+                  if (stageView !== 'activity' && availableActivity) openActivity();
+                  else selectStage('activity');
+                }}>
+                <HugeiconsIcon icon={GameController01Icon} size={16} aria-hidden />
+                {availableActivity ? availableActivity.replaceAll('-', ' ') : 'Activity'}
+              </button>
+            )}
+            {streamingService && (
+              <button type="button" aria-pressed={stageView === 'guide'} onClick={() => selectStage('guide')}>
+                <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
+                Sharing guide
+              </button>
+            )}
             <button
               type="button"
               aria-pressed={stageView === 'call'}
@@ -326,12 +358,32 @@ function RoomWorkspaceLayout({
               pictureInPictureActive={stageView === 'player'}
               onOpenCallMedia={() => selectStage('call')}
               onOpenBrowser={() => selectStage('browser')}
+              onOpenActivity={openActivity}
+              onOpenService={openService}
               workspaceRef={workspaceRef}
               fullscreenToggleRef={fullscreenToggleRef}
               onFullscreenModeChange={setCinemaMode}
               onPlaybackAvailable={setPlaybackAvailable}
             />
           </div>
+          {activitySelection && (
+            <div className="room-stage-view" hidden={stageView !== 'activity'}>
+              <RoomPlayActivityPanel
+                key={activitySelection}
+                roomId={roomId}
+                initialKind={activitySelection === 'current' ? undefined : activitySelection}
+                visible={stageView === 'activity'}
+                onClose={() => selectStage('player')}
+              />
+            </div>
+          )}
+          {streamingService && (
+            <div className="room-stage-view" hidden={stageView !== 'guide'}>
+              <RoomStreamingGuide key={streamingService[1]} service={streamingService}
+                visible={stageView === 'guide'}
+                onBack={() => selectStage('player')} onShare={() => selectStage('call')} />
+            </div>
+          )}
           <div className="room-stage-view" hidden={stageView !== 'call'}>
             {stageView === 'call' ? (
               <RoomCallStage ownerId={ownerId} onShowPlayer={() => selectStage('player')} />

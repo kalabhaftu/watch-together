@@ -19,11 +19,12 @@ function playPianoNote(pitch: number) {
   } catch {}
 }
 
-export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
-  roomId: string; initialKind?: RoomActivityKind; onClose: () => void;
+export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose }: {
+  roomId: string; initialKind?: RoomActivityKind; visible: boolean; onClose: () => void;
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<RoomActivitySession | null>(null);
-  const [kind, setKind] = useState<RoomActivityKind>(initialKind ?? 'chess');
+  const kind = initialKind ?? 'chess';
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -42,6 +43,7 @@ export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
   const accept = (data: RoomActivityResponse) => setSession((old) =>
     old && data.session?.id === old.id && data.session.revision < old.revision ? old : data.session);
   useEffect(() => {
+    if (!visible) return;
     let alive = true;
     let pending = false;
     let stopped = false;
@@ -67,7 +69,10 @@ export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
     void refresh();
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 1500);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [base, loadAttempt]);
+  }, [base, loadAttempt, visible]);
+  useEffect(() => {
+    if (visible) headingRef.current?.focus({ preventScroll: true });
+  }, [visible]);
   async function post(path: string, body: unknown) {
     if (busy) return;
     setBusy(true); setError('');
@@ -112,21 +117,29 @@ export function RoomPlayActivityPanel({ roomId, initialKind, onClose }: {
     drawing.current = []; setDraft([]);
   };
   const polyline = (s: ActivityStroke) => <polyline key={s.id} points={s.points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />;
-  return <section className={styles.panel}>
-    <header><button type="button" onClick={onClose}><HugeiconsIcon icon={ArrowLeft01Icon} size={18} aria-hidden /> Media catalog</button></header>
+  return <section className={styles.panel} aria-label="Room activity stage">
+    <header className={styles.stageHeader}>
+      <div className={styles.stageTitle}>
+        <span className={styles.lobbyIcon}><HugeiconsIcon icon={GameController01Icon} size={23} aria-hidden /></span>
+        <div><h2 ref={headingRef} tabIndex={-1}>{(session?.kind ?? initialKind)?.replaceAll('-', ' ') ?? 'Room activity'}</h2>
+          <p>Shared activity</p></div>
+      </div>
+      <button type="button" onClick={onClose}><HugeiconsIcon icon={ArrowLeft01Icon} size={18} aria-hidden /> Back to video</button>
+    </header>
     {!loaded && <p role="status">Loading room activity…</p>}
     {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={() => { setLoadError(''); setLoaded(false); setLoadAttempt(n => n + 1); }}>Retry</button></div>}
     {loaded && !loadError && !session && (initialKind ? <div className={styles.lobby}>
-      <span className={styles.lobbyIcon}><HugeiconsIcon icon={GameController01Icon} size={26} aria-hidden /></span>
       <h3>{kind.replaceAll('-', ' ')}</h3>
-      <p>Start a room activity. Other members can open the catalog and join it.</p>
+      <p>Start this activity in the room. Other members can join from the media selector.</p>
       <button type="button" disabled={busy} onClick={() => void post('', { kind })}>Create activity</button>
     </div> : <div className={styles.lobby}><h3>No activity in progress</h3><p>Choose a game or activity from the catalog to start one.</p></div>)}
     {error && <p role="alert">{error}</p>}
     {session && <>
-      <h3>{session.kind.replaceAll('-', ' ')}</h3>
+      <div className={styles.sessionInfo}>
+        <strong>{session.status === 'lobby' ? 'Lobby' : session.status === 'active' ? 'In progress' : 'Finished'}</strong>
+        <span>{session.players.map(p => p.name).join(' · ')}</span>
+      </div>
       {initialKind && initialKind !== session.kind && <p>Another activity is open. Join it or ask its host to end it before starting this one.</p>}
-      <p>{session.status} · {session.players.map(p => p.name).join(', ')}</p>
       <div className={styles.actions}>{([
         ...(!session.players.some(p => p.id === session.viewerId) && (session.status === 'lobby' || ['whiteboard','piano','web-view'].includes(session.kind)) ? ['join' as const] : []),
         ...(session.players.some(p => p.id === session.viewerId) && session.hostId !== session.viewerId ? ['leave' as const] : []),

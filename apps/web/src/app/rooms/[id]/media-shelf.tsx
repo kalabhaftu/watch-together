@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { RoomMediaCatalog } from './room-media-catalog';
+import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
+import type { RoomStreamingService } from './room-streaming-guide';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Cancel01Icon,
@@ -15,7 +17,6 @@ import {
 export type SourceTab = 'browse' | 'link' | 'queue' | 'file' | 'library';
 
 export function MediaShelf({
-  roomId,
   owner,
   count,
   active,
@@ -24,13 +25,14 @@ export function MediaShelf({
   onAddToQueue,
   onOpenCallMedia,
   onOpenBrowser,
+  onOpenActivity,
+  onOpenService,
   queueMode,
   queue,
   library,
   file,
   message,
 }: {
-  roomId: string;
   owner: boolean;
   count: number;
   active: SourceTab | null;
@@ -39,6 +41,8 @@ export function MediaShelf({
   onAddToQueue(): void;
   onOpenCallMedia(): void;
   onOpenBrowser(): void;
+  onOpenActivity(kind?: RoomActivityKind): void;
+  onOpenService(service: RoomStreamingService): void;
   queueMode: boolean;
   queue: ReactNode;
   library: ReactNode;
@@ -102,7 +106,7 @@ export function MediaShelf({
             ))}
           </div>
         )}
-        {active === 'browse' && <RoomMediaCatalog roomId={roomId} owner={owner} onSource={onChange} onClose={() => onChange(null)} onOpenCallMedia={onOpenCallMedia} onOpenBrowser={onOpenBrowser} />}
+        {active === 'browse' && <RoomMediaCatalog owner={owner} onSource={onChange} onClose={() => onChange(null)} onOpenCallMedia={onOpenCallMedia} onOpenBrowser={onOpenBrowser} onOpenActivity={onOpenActivity} onOpenService={onOpenService} />}
         <div hidden={active !== 'queue' && active !== 'link'}>{queue}</div>
         <div hidden={active !== 'file'}>{file}</div>
         {owner && <div hidden={active !== 'library'}>{library}</div>}

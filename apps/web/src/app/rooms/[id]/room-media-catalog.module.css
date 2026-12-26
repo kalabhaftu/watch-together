@@ -38,3 +38,13 @@
 .guideVideo { margin: 0; display: grid; gap: 8px; }
 .guideVideo video { display: block; width: min(100%, 420px); border: 1px solid var(--watch-color-border); border-radius: 12px; background: #191919; }
 .guideVideo figcaption { font-size: 12px; color: var(--watch-color-text-secondary); }
+.guideStage {
+  align-content: start;
+  min-height: min(55vw, 560px);
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-surface);
+}
+.guideStage .back, .guideStage > button { justify-self: start; }
+.guideStage .guideVideo video { width: min(100%, 640px); }

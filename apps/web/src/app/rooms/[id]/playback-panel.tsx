@@ -61,6 +61,8 @@ export function PlaybackPanel({
   pictureInPictureActive,
   onOpenCallMedia,
   onOpenBrowser,
+  onOpenActivity,
+  onOpenService,
   workspaceRef,
   fullscreenToggleRef,
   onFullscreenModeChange,
@@ -72,6 +74,8 @@ export function PlaybackPanel({
   pictureInPictureActive: boolean;
   onOpenCallMedia(): void;
   onOpenBrowser(): void;
+  onOpenActivity(kind?: import('../../../../../../packages/contracts/room-activities').RoomActivityKind): void;
+  onOpenService(service: import('./room-streaming-guide').RoomStreamingService): void;
   workspaceRef?: RefObject<HTMLElement | null>;
   fullscreenToggleRef?: RefObject<(() => void) | null>;
   onFullscreenModeChange?(active: boolean): void;
@@ -399,9 +403,10 @@ export function PlaybackPanel({
       />
 
       <MediaShelf
+        onOpenActivity={onOpenActivity}
+        onOpenService={onOpenService}
         onOpenCallMedia={onOpenCallMedia}
         onOpenBrowser={onOpenBrowser}
-        roomId={roomId}
         owner={room.isOwner}
         count={room.queue.items.length}
         message={room.message}
