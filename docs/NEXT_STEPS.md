@@ -1,10 +1,18 @@
 # Next steps
 
+**Desktop guest access:** Verify invite creation, viewing, password handling, promotion, upgrade, verification and local cleanup in the native app. Verify selected queue playback and revision conflicts. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
+
+**Catalog room creation:** Verify title prefill, sign-in redirects and playable-link validation in Web and desktop. See [ADR 0095](decisions/0095-create-room-from-catalog.md).
+
+**Genre browsing:** Verify movie and TV genre lists, pagination and unavailable states with a configured TMDB token on Web and desktop. See [ADR 0094](decisions/0094-discovery-genre-browsing.md).
+
+**Report escalation:** Apply migration 0067 and verify owner escalation, administrator access, decisions and export v6. See [ADR 0092](decisions/0092-platform-report-escalation.md).
+
 **Administration overview:** Configure authorized account UUIDs only on the API host and verify access denial, eligibility and aggregate values. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
 
 **Room message reports:** Apply migration 0066 to the intended database and verify member visibility, owner-only review, duplicate submissions, pagination and account export v5. See [ADR 0089](decisions/0089-room-message-reports.md).
 
-**Shared-browser staging:** Diagnose the failed Chromium ICE/TURN connection, then repeat media, isolation, extension filtering, revocation and cleanup gates. General access is disabled. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
+**Shared-browser staging:** Verify active extension filtering, comprehensive isolation, revocation and the public end-to-end flow. The uBlock manifest is present, and isolated TURN media and basic proxy/cleanup checks passed. General access remains disabled. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
 
 **Desktop parity:** Verify native permissions, reaction and queue refresh, screening creation/RSVP/calendar download, account email requests and subtitle display. Shared-browser embedding needs a dedicated native transport design and security review. See [ADR 0087](decisions/0087-desktop-feature-parity.md).
 

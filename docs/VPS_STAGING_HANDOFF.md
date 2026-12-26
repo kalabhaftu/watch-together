@@ -2,7 +2,7 @@
 
 ## Current shared-browser staging state
 
-The supervisor and gateway were deployed with rollback retained. Direct API session and WebSocket signaling passed. An isolated Web-only release based on 39622bd includes the shared-browser client and empty-request proxy fix. Chromium joined a session, but WebRTC failed to establish media within 45 seconds. The staging feature flag was disabled and the API restarted. TURN/ICE diagnosis and isolation, filtering, revocation and cleanup verification remain open. Other local changes and migrations are not deployed by this release.
+The supervisor and gateway were staged with rollback retained. An isolated Web release based on 39622bd includes the shared-browser client and empty-request proxy fix. Direct API signaling and WebSocket 101 passed. Worker DNS could not resolve Docker aliases under runsc. The final supervisor pins verified TURN and egress session IPs and revokes invalid sessions before cleanup. Its isolated Chromium/Neko smoke received video and audio via TURN, and verified one internal network, no published ports, proxy public access, private-destination denial and worker cleanup. The signaling socket was reached through a private SSH tunnel for this smoke. The managed uBlock Lite manifest and rulesets were present. Actual blocking remains unverified after the bounded DevTools diagnostic hung and was stopped. Disposable resources were removed. Public access remains disabled. Other local changes and migrations are not deployed.
 
 
 For the shared-browser VPS state reported after this handoff, follow the [worker recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md). Keep normal access disabled until the worker and media checks pass.

@@ -1,12 +1,24 @@
 # Progress
 
+**Desktop guest access and queue:** Source supports temporary guest accounts, invite-only viewing and promotion, guest-enabled links, upgrade and clear flows, and owner selection of queue items. Native behavior remains unverified. Platform administration stays Web-only. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
+
+**Catalog room creation:** Web and desktop source can prefill an editable room name from a discovery title. The user supplies a playable link separately. Interactive verification remains open. See [ADR 0095](decisions/0095-create-room-from-catalog.md).
+
+**Administration scope:** Platform administration is Web-only. Desktop room-owner actions remain separate from platform administration.
+
+**Genre browsing:** Web/API and desktop source includes separate movie and TV genre lists and paginated TMDB discovery. Live provider and interactive client behavior remain unverified. See [ADR 0094](decisions/0094-discovery-genre-browsing.md).
+
+**Voice ducking:** Web and desktop source supports opt-in, device-local attenuation during remote speech for native video and YouTube. Host streams and third-party frames remain excluded. Live audio is unverified. See [ADR 0093](decisions/0093-voice-playback-ducking.md).
+
+**Report escalation:** Web and desktop room owners can explicitly send a report reason and a required note to the restricted Web platform review queue. Admin decisions and owner notes are included in account export v6. Migration 0067 and runtime verification remain pending. See [ADR 0092](decisions/0092-platform-report-escalation.md).
+
 **Administration overview:** Web/API source includes a read-only, server-allowlisted overview of room counts, running browser-session records and tracked media-library bytes. Runtime authorization and totals remain unverified. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
 
 **Desktop interface refresh:** The independent Tauri/React client now uses grouped icon navigation, a collapsible sidebar, a compact top bar and locally hosted Instrument Sans. Home, account, library, social and room screens use the refreshed layouts. Room chat, people, details and settings share a persistent side panel on wider windows. Desktop TypeScript and the Vite production build passed. Native window, device and visual behavior remain unverified. Shared-browser embedding remains open. Android was deferred.
 
 **Room message reports:** Web/API source supports member reports and owner review with bounded details, idempotent submission and explicit decisions. Desktop mounts the report form in the message menu and owner review in room settings. Account export v5 includes the requester’s reports. Migration 0066 and runtime verification remain pending. See [ADR 0089](decisions/0089-room-message-reports.md).
 
-**VPS shared-browser staging:** The supervisor and gateway were deployed with rollback retained. Direct API session and WebSocket signaling succeeded, and the updated Web release fixed empty join/stop requests. Chromium joined the session, but WebRTC did not establish media. General access was disabled and the API restarted. TURN diagnosis, isolation and filtering verification remain open. The VPS is on an isolated Web release based on 39622bd, not the full current local branch. See the [handoff](VPS_STAGING_HANDOFF.md).
+**VPS shared-browser staging:** The supervisor, gateway and an isolated Web release based on 39622bd were staged with rollback retained. Direct API signaling and WebSocket 101 passed. Worker DNS failed initially. Fixed host mappings now pass an isolated Chromium/Neko TURN media smoke on the final supervisor release. runsc, one internal network, no published ports, proxy destination checks and worker cleanup were observed. The uBlock Lite manifest and rulesets were present. Actual blocking remains unverified, so public access stays disabled. The full current local branch is not deployed. See the [handoff](VPS_STAGING_HANDOFF.md).
 
 **Subtitle display preferences:** Web remembers subtitle visibility, text size and contrast on the device. Subtitle files and URLs remain transient. Browser text-track behavior remains unverified.
 

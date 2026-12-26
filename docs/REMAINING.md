@@ -1,8 +1,16 @@
 # Remaining work
 
-**Administration:** Read-only overview is in source. Verify authorization and totals, then implement scoped management and escalation workflows. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
+**Desktop guest and queue parity:** Source is in place. Native session handling, invite promotion, guest cleanup and selected queue playback remain unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
 
-**Room message reports:** Web/API submission and room-owner review are in source. Apply migration 0066 and verify authorization, decisions, cleanup and export v5. Platform-wide administration and escalation remain open. See [ADR 0089](decisions/0089-room-message-reports.md).
+**Discovery genres:** Verify Web and desktop movie/TV genre browsing and pagination with a configured TMDB token. See [ADR 0094](decisions/0094-discovery-genre-browsing.md).
+
+**Voice ducking:** Verify opt-in local volume attenuation and restoration during live voice calls on Web and desktop. See [ADR 0093](decisions/0093-voice-playback-ducking.md).
+
+**Platform report escalation:** Web/API source includes explicit owner escalation and restricted administrator review. Apply migration 0067 and verify authorization, decisions and export v6. See [ADR 0092](decisions/0092-platform-report-escalation.md).
+
+**Administration:** Web-only overview and restricted report escalation review are in source. Verify authorization, totals and review decisions. Further management workflows remain open. See [ADR 0090](decisions/0090-restricted-admin-overview.md) and [ADR 0092](decisions/0092-platform-report-escalation.md).
+
+**Room message reports:** Web/API and desktop room-owner workflows are in source. Apply migrations 0066–0067 and verify authorization, decisions, cleanup and export v6. Platform escalation review is Web-only. See [ADR 0089](decisions/0089-room-message-reports.md) and [ADR 0092](decisions/0092-platform-report-escalation.md).
 
 **Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migrations 0064-0065 and verify authorization, live updates, cleanup and export. Desktop controls are in source; native behavior remains unverified.
 
@@ -24,7 +32,7 @@ The [Stitch ideas](STITCH_WEB_GAPS.md) and [WatchParty port gaps](WATCHPARTY_WEB
 
 **Current delivery order:** finish Web/API, then complete the Desktop client, then begin Android. Android is intentionally deferred and is not a current blocker or a task in the active milestone; Android references in feature notes below record later parity only.
 
-**Shared cloud browser:** [ADR 0074](decisions/0074-isolated-shared-browser.md) and [ADR 0075](decisions/0075-shared-browser-supervisor-egress.md) record the Neko evaluation and security boundary. Web/API lifecycle, hashed grants, private grant introspection, the stateful gateway, and the mTLS supervisor/Docker worker source now exist. The supervisor enforces a preloaded pinned Neko image, rootless Docker plus `runsc`, per-session internal bridges, exact worker resources/mounts, a mandatory Chromium proxy policy, TURN credential generation, health gating, durable state, and cleanup reconciliation. API, gateway, and supervisor typechecks pass; no tests or Linux/Docker runtime checks ran. Migration 0052 is applied only to the fresh local database. The gateway, DNS-pinning egress proxy, and Coturn trusted-container deployment, host firewall/destination blocks, and end-to-end topology are still absent; the gateway’s explicit container bind mode is source-only. Keep the flag off until the trust labels correspond to verified deployments and the isolation, quota, membership-revocation, cleanup, and WebRTC gates pass.
+**Shared cloud browser:** Web/API, supervisor and gateway source are in place. The VPS isolated Chromium/Neko smoke received TURN video and audio after worker host mappings were fixed. Basic proxy checks and worker cleanup passed. The uBlock Lite manifest and rulesets were present. Active filtering, comprehensive isolation, revocation and the public end-to-end flow remain unverified. Keep general access disabled. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md) and [ADR 0091](decisions/0091-worker-trusted-host-mappings.md).
 
 **Desktop Home dashboard:** Source and the TypeScript/Vite production build are in place. The dashboard composes focused room, API-health, online-friend, and recent-history previews. Verify account-switch and failure/retry states, responsive layout, and screen-reader behavior in the actual Tauri window.
 

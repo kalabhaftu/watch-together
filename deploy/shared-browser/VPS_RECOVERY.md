@@ -2,7 +2,7 @@
 
 ## Current staging result
 
-The supervisor, gateway and shared-browser Web release were staged with rollback available. Direct API signaling passed, and Chromium joined a session. WebRTC did not establish media, so the staging flag was disabled and the API restarted. Diagnose ICE/TURN before repeating the gates below. Isolation and extension filtering remain unverified.
+The supervisor, gateway and shared-browser Web release were staged with rollback available. The final supervisor release includes verified worker host mappings and fail-closed cleanup. Isolated Chromium/Neko media reached TURN, and basic proxy destination and worker cleanup checks passed. The signaling socket used a private SSH tunnel. The uBlock Lite manifest and rulesets were present. A DevTools diagnostic hung and was stopped, and disposable resources were removed. Actual filtering, comprehensive isolation and the final public end-to-end gate remain unverified. Keep the staging flag disabled until the remaining gates pass.
 
 The supervisor release includes explicit Node package scopes for ESM application code and CommonJS contracts. Rebuild the gateway image from the same reviewed source before recreating its container. The staging helper updates only the gateway client file in the running container.
 
