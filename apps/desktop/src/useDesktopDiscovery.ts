@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   DiscoveryDetail,
   DiscoveryFilter,
+  DiscoveryGenre,
   DiscoveryItem,
+  DiscoveryMediaType,
 } from '../../../packages/contracts/discovery';
 import {
   desktopDiscoveryErrorMessage,
@@ -10,8 +12,9 @@ import {
   loadDesktopTrendingDiscovery,
   searchDesktopDiscovery,
 } from './desktop-discovery-client';
+import { browseDesktopDiscoveryGenre } from './desktop-discovery-genres-client';
 
-export type DesktopDiscoveryMode = 'trending' | 'search';
+export type DesktopDiscoveryMode = 'trending' | 'search' | 'browse';
 export type DesktopDiscoveryListState = 'loading' | 'ready' | 'disabled' | 'error';
 export type DesktopDiscoveryDetailState = 'idle' | 'loading' | 'ready' | 'disabled' | 'error';
 
@@ -26,6 +29,7 @@ export function useDesktopDiscovery() {
   const [query, setQuery] = useState('');
   const [filter, setFilterState] = useState<DiscoveryFilter>('all');
   const [mode, setMode] = useState<DesktopDiscoveryMode>('trending');
+  const [browseGenre, setBrowseGenre] = useState<{ mediaType: DiscoveryMediaType; genre: DiscoveryGenre } | null>(null);
   const [window, setWindow] = useState<'day' | 'week'>('week');
   const [page, setPageState] = useState(1);
   const [reloadVersion, setReloadVersion] = useState(0);
@@ -56,9 +60,11 @@ export function useDesktopDiscovery() {
     setItems([]);
     setTotalPages(0);
 
-    const request = mode === 'trending'
-      ? loadDesktopTrendingDiscovery(page, window)
-      : searchDesktopDiscovery(query, filter, page);
+    const request = mode === 'browse' && browseGenre
+      ? browseDesktopDiscoveryGenre(browseGenre.mediaType, browseGenre.genre.id, page)
+      : mode === 'trending'
+        ? loadDesktopTrendingDiscovery(page, window)
+        : searchDesktopDiscovery(query, filter, page);
 
     void request
       .then((result) => {
@@ -82,7 +88,7 @@ export function useDesktopDiscovery() {
     return () => {
       if (requestVersion === listRequestVersionRef.current) listRequestVersionRef.current += 1;
     };
-  }, [filter, mode, page, query, reloadVersion, window]);
+  }, [browseGenre, filter, mode, page, query, reloadVersion, window]);
 
   useEffect(() => {
     const requestVersion = ++detailRequestVersionRef.current;
@@ -142,6 +148,14 @@ export function useDesktopDiscovery() {
     setMode('trending');
   }, []);
 
+  const openGenre = useCallback((mediaType: DiscoveryMediaType, genre: DiscoveryGenre) => {
+    setSelected(null);
+    setPageState(1);
+    setQuery(genre.name);
+    setBrowseGenre({ mediaType, genre });
+    setMode('browse');
+  }, []);
+
   const setFilter = useCallback((nextFilter: DiscoveryFilter) => {
     setFilterState(nextFilter);
     setPageState(1);
@@ -183,6 +197,7 @@ export function useDesktopDiscovery() {
     page,
     setPage,
     openTrending,
+    openGenre,
     submitSearch,
     refresh,
     listState,

@@ -75,7 +75,7 @@ pub(super) async fn desktop_discovery_details(
     validate_detail_response(result, &media_type)
 }
 
-fn validate_page_response(
+pub(super) fn validate_page_response(
     value: Value,
     requested_page: u32,
     expected_media_type: Option<&str>,
@@ -377,7 +377,7 @@ fn validate_optional_bounded_integer(value: Option<&Value>, min: u32, max: u32) 
     }
 }
 
-fn validate_page(page: u32) -> Result<(), ApiError> {
+pub(super) fn validate_page(page: u32) -> Result<(), ApiError> {
     if !(1..=MAX_PAGE).contains(&page) {
         return Err(ApiError::validation("Page must be between 1 and 500."));
     }

@@ -2,6 +2,7 @@ import type { RoomDetail } from './desktop-contracts';
 import { DesktopDiscoveryControls } from './DesktopDiscoveryControls';
 import { DesktopDiscoveryDetail } from './DesktopDiscoveryDetail';
 import { DesktopDiscoveryResults } from './DesktopDiscoveryResults';
+import { DesktopDiscoveryGenreBrowser } from './DesktopDiscoveryGenreBrowser';
 import { useDesktopDiscovery } from './useDesktopDiscovery';
 
 type DesktopDiscoveryProps = {
@@ -26,6 +27,7 @@ export function DesktopDiscovery({ selectedRoom, onOpenRooms }: DesktopDiscovery
         onOpenTrending={discovery.openTrending}
         onRefresh={discovery.refresh}
       />
+      <DesktopDiscoveryGenreBrowser onBrowse={discovery.openGenre} />
       <div className="desktop-discovery-workspace">
         <DesktopDiscoveryResults
           mode={discovery.mode}

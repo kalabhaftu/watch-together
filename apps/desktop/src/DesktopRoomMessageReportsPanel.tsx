@@ -13,7 +13,7 @@ function ReportsReview({ roomId }: { roomId: string }) {
       {state.busy && !state.loaded && <p role="status">Loading reports…</p>}
       {state.loaded && !state.reports.length && <p role="status">No open reports on this page.</p>}
       {state.reports.length > 0 && <ul aria-label="Open message reports">
-        {state.reports.map((report) => <DesktopRoomMessageReportReviewItem key={report.id} report={report}
+        {state.reports.map((report) => <DesktopRoomMessageReportReviewItem key={report.id} roomId={roomId} report={report}
           busy={state.busy} onDecide={state.decide} />)}
       </ul>}
       {state.cursor && <button className="secondary-button" type="button" disabled={state.busy}

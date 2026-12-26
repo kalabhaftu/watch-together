@@ -7,6 +7,9 @@ import {
   readRoomMessageReportDecision, readRoomMessageReportReviewPage, readRoomMessageReportReviewResult,
   type RoomMessageReportDecision, type RoomMessageReportReviewPage, type RoomMessageReportReviewResult,
 } from '../../../packages/contracts/room-message-report-review';
+import {
+  readEscalationNote, readEscalationResult, type ReportEscalationResult,
+} from '../../../packages/contracts/room-report-escalations';
 
 function unexpected(): Error {
   return new Error('The room reporting service returned an unexpected response.');
@@ -40,5 +43,15 @@ export async function reviewDesktopRoomMessageReport(
     roomId, reportId, status,
   }));
   if (!response || response.id.toLowerCase() !== reportId.toLowerCase() || response.status !== status) throw unexpected();
+  return response;
+}
+
+export async function escalateDesktopRoomMessageReport(
+  roomId: string, reportId: string, rawNote: string,
+): Promise<ReportEscalationResult> {
+  const note = readEscalationNote({ note: rawNote });
+  if (!note) throw new Error('Enter an escalation note of at most 500 bytes.');
+  const response = readEscalationResult(await invoke<unknown>('desktop_escalate_room_message_report', { roomId, reportId, note }));
+  if (!response || response.reportId.toLowerCase() !== reportId.toLowerCase()) throw unexpected();
   return response;
 }

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { readAccountExportV5, type AccountExportV5Response } from '../../../packages/contracts/account-export-room-reports';
+import { readAccountExportV6, type AccountExportV6Response } from '../../../packages/contracts/account-export-report-escalations';
 
 export class DesktopAccountExportError extends Error {
   constructor(message: string, readonly status: number | null) {
@@ -19,12 +19,12 @@ function readHttpStatus(error: unknown): number | null {
   return null;
 }
 
-function downloadAccountExport(data: AccountExportV5Response): void {
+function downloadAccountExport(data: AccountExportV6Response): void {
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json;charset=utf-8' });
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
-  anchor.download = 'watch-account-export-v5.json';
+  anchor.download = 'watch-account-export-v6.json';
   anchor.hidden = true;
   document.body.append(anchor);
   anchor.click();
@@ -40,7 +40,7 @@ export async function downloadDesktopAccountExport(): Promise<void> {
     throw new DesktopAccountExportError('Account export request failed.', readHttpStatus(error));
   }
 
-  const exportData = readAccountExportV5(response);
+  const exportData = readAccountExportV6(response);
   if (!exportData) {
     throw new DesktopAccountExportError('The account service returned invalid export data.', null);
   }

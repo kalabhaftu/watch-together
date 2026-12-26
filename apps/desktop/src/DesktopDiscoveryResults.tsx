@@ -3,7 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Film01Icon, StarIcon } from '@hugeicons/core-free-icons';
 
 type DesktopDiscoveryResultsProps = {
-  mode: 'trending' | 'search';
+  mode: 'trending' | 'search' | 'browse';
   window: 'day' | 'week';
   query: string;
   listState: 'loading' | 'ready' | 'disabled' | 'error';
@@ -76,7 +76,8 @@ export function DesktopDiscoveryResults({
   onSetPage,
   onRetry,
 }: DesktopDiscoveryResultsProps) {
-  const heading = mode === 'trending' ? `Trending this ${window}` : `Search results for “${query}”`;
+  const heading = mode === 'trending' ? `Trending this ${window}`
+    : mode === 'browse' ? `Browse “${query}”` : `Search results for “${query}”`;
 
   return (
     <section className="desktop-discovery-results-panel" aria-labelledby="desktop-discovery-results-title" aria-busy={listState === 'loading'}>
@@ -102,7 +103,8 @@ export function DesktopDiscoveryResults({
         </div>
       ) : null}
       {listState === 'ready' && items.length === 0 ? (
-        <p className="desktop-discovery-state">{mode === 'search' ? 'No matching titles. Try a different search.' : 'No trending titles yet. Check back later.'}</p>
+        <p className="desktop-discovery-state">{mode === 'search' ? 'No matching titles. Try a different search.'
+          : mode === 'browse' ? 'No titles found for this genre.' : 'No trending titles yet. Check back later.'}</p>
       ) : null}
       {listState === 'ready' && items.length > 0 ? (
         <ul className="desktop-discovery-results-grid" aria-label="Catalog results">

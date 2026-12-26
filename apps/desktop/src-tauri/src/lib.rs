@@ -7,6 +7,7 @@ mod api_config;
 mod api_transport;
 mod direct_message_reactions;
 mod discovery;
+mod discovery_genres;
 mod media_library;
 mod media_library_download;
 mod media_library_response;
@@ -41,6 +42,7 @@ mod room_members;
 mod room_message_mutations;
 mod room_message_report_contract;
 mod room_message_reports;
+mod room_report_escalation;
 mod room_message_pins;
 mod room_message_search;
 mod room_metadata;
@@ -149,6 +151,8 @@ pub fn run() {
             discovery::desktop_discovery_trending,
             discovery::desktop_discovery_search,
             discovery::desktop_discovery_details,
+            discovery_genres::desktop_discovery_genres,
+            discovery_genres::desktop_browse_discovery_genre,
             notifications::desktop_list_notifications,
             notifications::desktop_mark_notification_read,
             notifications::desktop_mark_all_notifications_read,
@@ -211,6 +215,7 @@ pub fn run() {
             room_message_reports::desktop_submit_room_message_report,
             room_message_reports::desktop_list_room_message_reports,
             room_message_reports::desktop_review_room_message_report,
+            room_report_escalation::desktop_escalate_room_message_report,
             room_capacity::desktop_set_room_capacity,
             room_chat_permissions::desktop_get_room_chat_permissions,
             room_chat_permissions::desktop_set_room_chat_permissions,

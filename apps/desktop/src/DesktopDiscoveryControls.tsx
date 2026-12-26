@@ -4,7 +4,7 @@ import type { DiscoveryFilter } from '../../../packages/contracts/discovery';
 type DesktopDiscoveryControlsProps = {
   draft: string;
   filter: DiscoveryFilter;
-  mode: 'trending' | 'search';
+  mode: 'trending' | 'search' | 'browse';
   window: 'day' | 'week';
   listState: 'loading' | 'ready' | 'disabled' | 'error';
   onDraftChange(value: string): void;
