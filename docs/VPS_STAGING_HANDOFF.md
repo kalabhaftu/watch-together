@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Shared-browser status release, 2026-12-26:** API `/opt/watch/apps/api/dist-releases/shared-browser-status-hlt6ythF` and Web `/opt/watch-web-releases/shared-browser-status-T9q1zO17` are active. Readiness passed. The API release is based on deployed `9f243ea` with only the shared-browser controller and lifecycle changes. The Web release is based on the prior active release with the shared-browser status and HTTP UUID changes. Drop-ins `zz-shared-browser-status.conf` and `zzz-shared-browser-status.conf` select them. Removing those drop-ins and reloading/restarting their services restores the prior releases. Full browser verification is in progress.
+
 **Web request ordering and compression, 2026-12-26:** The active Web release is `/opt/watch-web-releases/shared-browser-sync-hW41gqHy`, with the previous release at `/opt/watch-web-releases/shared-browser-9XFDDkXw`. A systemd drop-in selects the new release. Web readiness and Nginx configuration validation passed. Nginx now compresses JavaScript and CSS. The API and database were unchanged. The request ordering fix addresses a source-level race; full external media and navigation verification remains in progress.
 
 **Browser recheck, 2026-12-26:** A headless attempt started and stopped a session, but did not observe Join within its timeout. SSH inspection found no managed Docker resources after cleanup. The local Web source guards a possible stale-status race. Media and navigation remain unverified.

@@ -35,6 +35,7 @@ type SharedBrowserReply = { header(name: string, value: string | number): Shared
 
 const COOKIE_NAME = 'watch_shared_browser';
 const START_REQUESTS_PER_USER_PER_MINUTE = 6;
+const STATUS_REQUESTS_PER_USER_PER_MINUTE = 120;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function parseSessionId(value: string): string {
@@ -72,6 +73,7 @@ export class SharedBrowserController {
   async get(@Param('roomId') rawRoomId: string, @Req() request: SharedBrowserRequest) {
     this.sharedBrowser.assertEnabled();
     const user = await this.currentUser(request);
+    this.rateLimiter.consume('shared-browser-status', user.id, STATUS_REQUESTS_PER_USER_PER_MINUTE, 60_000);
     return this.sharedBrowser.get(parseRoomId(rawRoomId), user.id);
   }
 

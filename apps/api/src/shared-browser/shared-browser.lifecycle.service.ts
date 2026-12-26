@@ -133,16 +133,21 @@ export class SharedBrowserLifecycleService {
 
   async get(roomId: string, userId: string): Promise<{ session: SharedBrowserSession | null }> {
     this.configuration.assertEnabled();
-    return this.database.db.transaction(async (tx) => {
-      await lockRoom(tx, roomId);
-      await requireMembership(tx, roomId, userId);
-      const [row] = await tx
-        .select()
-        .from(sharedBrowserSessions)
-        .where(and(eq(sharedBrowserSessions.roomId, roomId), inArray(sharedBrowserSessions.status, ACTIVE_STATUSES)))
-        .limit(1);
-      return { session: row && row.expiresAt.getTime() > Date.now() ? toPublicSession(row) : null };
-    });
+    // Read membership and session in one snapshot without locking the room on every poll.
+    // Mutations and credential issuance retain their separate locking and permission checks.
+    const [result] = await this.database.db
+      .select({ session: sharedBrowserSessions })
+      .from(roomMembers)
+      .innerJoin(rooms, eq(rooms.id, roomMembers.roomId))
+      .leftJoin(sharedBrowserSessions, and(
+        eq(sharedBrowserSessions.roomId, rooms.id),
+        inArray(sharedBrowserSessions.status, ACTIVE_STATUSES),
+      ))
+      .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+      .limit(1);
+    if (!result) throw new NotFoundException('Room not found.');
+    const row = result.session;
+    return { session: row && row.expiresAt.getTime() > Date.now() ? toPublicSession(row) : null };
   }
 
   async issueJoinCredential(roomId: string, sessionId: string, userId: string): Promise<SharedBrowserJoinCredential> {

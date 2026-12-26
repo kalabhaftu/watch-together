@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser status release:** Staging now uses a nonlocking membership-and-session status read, a per-account status limit and persistent Web availability errors. API readiness and Web readiness passed after activation. The isolated releases retain rollback configuration. Full browser verification is in progress.
+
 **Android YouTube synchronization and dependency locks:** The IFrame player periodically corrects drift, suppresses callbacks caused by synchronization, and releases its bridge on disposal. Navigation outside the embedded player is restricted. Gradle now records resolved debug and settings dependencies in lockfiles. Offline debug assembly and lint passed with 0 errors and 64 warnings. The unit-test task was `NO-SOURCE`. Provider behavior and device playback remain unverified.
 
 **Android DASH and media credentials:** Media3 now includes its pinned DASH extension. Media requests send Watch cookies only to the configured API origin's protected room-media routes and reject redirects. Offline debug assembly and lint passed with 0 errors and 66 warnings. The unit-test task was `NO-SOURCE`. DASH playback and protected media access remain unverified on a device.

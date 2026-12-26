@@ -41,6 +41,7 @@ async function requestJson(
   body?: unknown,
 ): Promise<{ status: number; payload: unknown }> {
   let response: Response;
+  const signal = AbortSignal.timeout(method === 'GET' ? 15_000 : MUTATION_TIMEOUT_MS);
   try {
     response = await fetch(path, {
       method,
@@ -48,10 +49,12 @@ async function requestJson(
       cache: 'no-store',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(method === 'GET' ? 15_000 : MUTATION_TIMEOUT_MS),
+      signal,
     });
   } catch {
-    throw new SharedBrowserRequestError('The shared browser service could not be reached. Try again shortly.', 0);
+    throw new SharedBrowserRequestError(signal.aborted
+      ? 'The shared browser request timed out. Try again shortly.'
+      : 'The shared browser service could not be reached. Try again shortly.', 0);
   }
 
   let payload: unknown = null;

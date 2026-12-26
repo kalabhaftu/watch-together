@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { authRequest, readPublicUser } from '../../auth-client';
 import type { RoomMember } from '../../room-contracts';
 import {
+  SharedBrowserRequestError,
   joinSharedBrowserSession,
   loadSharedBrowserSession,
   startSharedBrowserSession,
@@ -60,6 +61,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState<BusyAction>(null);
   const [error, setError] = useState('');
+  const [availabilityError, setAvailabilityError] = useState('');
   const [notice, setNotice] = useState('');
   useAutoDismiss(error, () => setError(''), 8_000);
   useAutoDismiss(notice, () => setNotice(''), 8_000);
@@ -91,6 +93,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
       try {
         const response = await loadSharedBrowserSession(roomId);
         if (!requests.isCurrent(requestVersion)) return;
+        setAvailabilityError('');
         if (response === null) {
           setAvailability('disabled');
           setSession(null);
@@ -107,8 +110,11 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
       } catch (cause) {
         if (!requests.isCurrent(requestVersion)) return;
         const message = errorMessage(cause, 'Could not load the shared browser.');
-        if (!sessionRef.current) setAvailability('unavailable');
-        setError(message);
+        if (!sessionRef.current) {
+          setAvailability('unavailable');
+          const status = cause instanceof SharedBrowserRequestError && cause.status > 0 ? ` (HTTP ${cause.status})` : '';
+          setAvailabilityError(`${message}${status}`);
+        } else setError(message);
       } finally {
         if (requests.isCurrent(requestVersion)) {
           requests.finishRefresh(requestVersion);
@@ -128,6 +134,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     setSession(null);
     setCurrentUserId(null);
     setIdentityUnavailable(false);
+    setAvailabilityError('');
     setJoinCredential(null);
   }, [roomId, requests]);
 
@@ -346,7 +353,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
               <p>Virtual browsing isn’t available in this room.</p>
             ) : (
               <p className={styles.error} role="alert">
-                {error || 'Could not reach the virtual browser.'}
+                {availabilityError || 'Could not reach the virtual browser.'}
               </p>
             )}
             <button className="button-secondary" type="button" disabled={checking} onClick={() => void refresh()}>
