@@ -11,7 +11,7 @@
   background: var(--watch-color-surface);
   color: var(--watch-color-text-secondary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--watch-font-caption);
   text-align: left;
 }
 .desktop-command-palette-trigger:hover { border-color: var(--watch-color-focus); color: var(--watch-color-text-primary); }
@@ -22,7 +22,7 @@
   border-radius: var(--watch-radius-small);
   color: var(--watch-color-text-muted);
   font-family: inherit;
-  font-size: 9px;
+  font-size: var(--watch-font-caption);
   white-space: nowrap;
 }
 .desktop-command-palette-backdrop {
@@ -48,9 +48,9 @@
 }
 .desktop-command-palette-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .desktop-command-palette-heading h2 { margin: 6px 0 0; color: var(--watch-color-text-primary); font-size: 20px; font-weight: 570; letter-spacing: -0.035em; }
-.desktop-command-palette-search-label { display: block; margin: 0 0 7px; color: var(--watch-color-text-secondary); font-size: 11px; }
+.desktop-command-palette-search-label { display: block; margin: 0 0 7px; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); }
 .desktop-command-palette input { background: var(--watch-color-background); }
-.desktop-command-palette-help { margin: 8px 0 12px; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
+.desktop-command-palette-help { margin: 8px 0 12px; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); line-height: 1.5; }
 .desktop-command-palette-results { display: grid; max-height: min(38vh, 360px); gap: 4px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
 .desktop-command-palette-option {
   display: flex;
@@ -65,12 +65,12 @@
   background: transparent;
   color: var(--watch-color-text-secondary);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   text-align: left;
 }
 .desktop-command-palette-option:hover,
 .desktop-command-palette-option.is-active { border-color: var(--watch-color-border); background: var(--watch-color-surface); color: var(--watch-color-text-primary); }
-.desktop-command-palette-empty { padding: 12px 10px; color: var(--watch-color-text-muted); font-size: 11px; }
+.desktop-command-palette-empty { padding: 12px 10px; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); }
 @media (max-width: 620px) {
   .desktop-command-palette-backdrop { padding: 28px 12px; }
   .desktop-command-palette { padding: 16px; }

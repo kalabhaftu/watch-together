@@ -7,6 +7,7 @@ const kebab = (value) => value.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const cssValue = (group, name, value) => {
   if (typeof value !== 'number') return value;
   if (group === 'motion') return `${value}ms`;
+  if (group === 'fontLine' || group === 'fontWeight') return String(value);
   if (group === 'state' && name === 'disabledOpacity') return String(value);
   return `${value}px`;
 };

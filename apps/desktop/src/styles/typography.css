@@ -1,0 +1,38 @@
+/* Shared typography for text that wraps and values that change in place. */
+body {
+  line-height: var(--watch-font-line-body);
+}
+
+h1, h2, h3, h4 {
+  line-height: var(--watch-font-line-heading);
+  text-wrap: balance;
+}
+
+h1 {
+  line-height: var(--watch-font-line-display);
+}
+
+.chat-message-content p {
+  font-size: var(--watch-font-body);
+  line-height: var(--watch-font-line-body);
+}
+
+p {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+time,
+[class*="counter"],
+[class*="pagination"],
+[class*="progress"],
+[class*="duration"],
+[class*="timestamp"] {
+  font-variant-numeric: tabular-nums;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select {
+  font-size: 1rem;
+}

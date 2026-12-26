@@ -49,10 +49,22 @@ export const tokens = {
   "font": {
     "family": "Inter",
     "fallback": "system-ui, sans-serif",
-    "body": 16,
+    "caption": 13,
     "small": 14,
+    "body": 16,
+    "subheading": 20,
     "heading": 24,
     "display": 40
+  },
+  "fontLine": {
+    "body": 1.5,
+    "heading": 1.25,
+    "display": 1.1
+  },
+  "fontWeight": {
+    "regular": 400,
+    "medium": 550,
+    "strong": 650
   },
   "shadow": {
     "none": "none",

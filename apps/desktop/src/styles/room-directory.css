@@ -4,14 +4,14 @@
 .action-card-symbol { position: absolute; top: 19px; right: 22px; display: grid; width: 33px; height: 33px; place-items: center; border: 1px solid #373737; border-radius: var(--watch-radius-medium); background: #101010; color: var(--watch-color-text-primary); font-size: 19px; }
 .join-symbol { font-size: 14px; }
 .action-card h2 { margin: 10px 0 7px; font-size: 19px; font-weight: 550; letter-spacing: -0.035em; }
-.action-card > p:not(.eyebrow) { max-width: 330px; min-height: 37px; margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.65; }
+.action-card > p:not(.eyebrow) { max-width: 330px; min-height: 37px; margin: 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); line-height: 1.65; }
 .room-form { margin-top: 12px; }
 .room-form .field-label { margin-top: 0; }
 .room-form .primary-button, .room-form .secondary-button { margin-top: 11px; }
 .join-room-card { background: linear-gradient(145deg, #101010, #090909 72%); }
 .rooms-list-header { display: flex; align-items: flex-end; justify-content: space-between; margin: 40px 0 13px; padding-bottom: 13px; border-bottom: 1px solid var(--watch-color-border); }
-.rooms-list-header h2 { margin: 7px 0 0; font-size: 17px; font-weight: 540; letter-spacing: -0.035em; }
-.rooms-list-header h2 span, .members-card h2 span { margin-left: 6px; color: var(--watch-color-text-muted); font-size: 11px; font-weight: 450; }
+.rooms-list-header h2 { margin: 7px 0 0; font-size: var(--watch-font-subheading); font-weight: 540; letter-spacing: -0.035em; }
+.rooms-list-header h2 span, .members-card h2 span { margin-left: 6px; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); font-weight: 450; }
 .room-card-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .room-card { display: flex; min-width: 0; min-height: 82px; align-items: center; gap: 7px; padding: 7px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-surface); color: var(--watch-color-text-primary); transition: border-color var(--watch-motion-fast) ease, background var(--watch-motion-fast) ease; }
 .room-card:hover { border-color: #414141; background: var(--watch-color-elevated); }
@@ -21,13 +21,13 @@
 .room-card-favorite:hover:not(:disabled) { border-color: #5a4c2c; color: var(--watch-color-accent); }
 .room-card-favorite-active { border-color: #5a4c2c; background: #1b180f; color: var(--watch-color-accent); }
 .room-card-favorite:disabled { cursor: wait; opacity: .72; }
-.room-card-art { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border: 1px solid #363636; border-radius: var(--watch-radius-medium); background: linear-gradient(135deg, #222, #101010); color: #d4d4d4; font-size: 12px; font-weight: 650; }
+.room-card-art { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border: 1px solid #363636; border-radius: var(--watch-radius-medium); background: linear-gradient(135deg, #222, #101010); color: #d4d4d4; font-size: var(--watch-font-caption); font-weight: 650; }
 .room-card-copy { display: grid; min-width: 0; flex: 1; gap: 6px; }
-.room-card-name { overflow: hidden; font-size: 12px; font-weight: 570; text-overflow: ellipsis; white-space: nowrap; }
-.room-card-meta { overflow: hidden; color: var(--watch-color-text-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.room-card-name { overflow: hidden; font-size: var(--watch-font-small); font-weight: 570; text-overflow: ellipsis; white-space: nowrap; }
+.room-card-meta { overflow: hidden; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); text-overflow: ellipsis; white-space: nowrap; }
 .room-card-arrow { color: var(--watch-color-text-muted); font-size: 16px; }
 .empty-rooms { display: grid; min-height: 170px; justify-items: center; align-content: center; padding: 23px; border: 1px dashed #292929; border-radius: var(--watch-radius-large); text-align: center; }
-.empty-rooms h3 { margin: 14px 0 5px; font-size: 14px; font-weight: 550; letter-spacing: -0.02em; }
-.empty-rooms p, .loading-inline { margin: 0; color: var(--watch-color-text-muted); font-size: 11px; line-height: 1.6; }
+.empty-rooms h3 { margin: 14px 0 5px; font-size: var(--watch-font-body); font-weight: 550; letter-spacing: -0.02em; }
+.empty-rooms p, .loading-inline { margin: 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); line-height: 1.6; }
 .loading-inline { padding: 20px 0; }
 .room-load-alert { margin-bottom: 18px; }

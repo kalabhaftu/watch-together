@@ -5,10 +5,10 @@
 .room-ban-item + .room-ban-item { border-top: 1px solid var(--watch-color-border); }
 .room-ban-identity { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .room-ban-identity strong, .room-ban-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.room-ban-identity strong { color: var(--watch-color-text-primary); font-size: 11px; font-weight: 560; }
-.room-ban-identity small { color: var(--watch-color-text-muted); font-size: 9px; }
+.room-ban-identity strong { color: var(--watch-color-text-primary); font-size: var(--watch-font-small); font-weight: 560; }
+.room-ban-identity small { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .room-ban-actions { display: flex; flex: 0 0 auto; gap: 6px; }
-.room-ban-actions button { min-height: 30px; padding: 0 8px; font-size: 9px; }
+.room-ban-actions button { min-height: 30px; padding: 0 8px; font-size: var(--watch-font-small); }
 
 @media (max-width: 540px) {
   .room-ban-item { flex-wrap: wrap; }

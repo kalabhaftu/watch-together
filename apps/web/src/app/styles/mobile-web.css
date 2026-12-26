@@ -141,6 +141,9 @@ a { touch-action: manipulation; }
 }
 
 @media (any-pointer: coarse) and (hover: none) {
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select) {
+    font-size: var(--watch-font-body) !important;
+  }
   :is(button:enabled, a):active { opacity: .78; }
   .chat-history, .direct-message-history, .section-content { overscroll-behavior-y: contain; }
   .room-header-actions :is(button, .viewer-link), .room-header-chat, .room-header .room-back {

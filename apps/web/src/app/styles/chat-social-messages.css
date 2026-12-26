@@ -11,9 +11,9 @@
 .chat-message-body { min-width: 0; flex: 1; }
 .chat-message-body[data-own-message='true'] { width: fit-content; max-width: min(88%, 34rem); flex: 0 1 auto; margin-inline-start: auto; padding: 9px 12px; border-radius: var(--watch-radius-large); background: var(--watch-color-elevated); }
 .chat-message-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; overflow-wrap:anywhere; }
-.chat-message-heading strong { color: var(--watch-color-text-primary); font-size: 14px; font-weight: 600; }
-.chat-message-heading > span, .chat-message-heading time { color: var(--watch-color-text-muted); font-size: 12px; }
-.chat-message-body p { overflow-wrap: anywhere; margin: 0; color: var(--watch-color-text-primary); font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.chat-message-heading strong { color: var(--watch-color-text-primary); font-size: var(--watch-font-small); font-weight: var(--watch-font-weight-strong); }
+.chat-message-heading > span, .chat-message-heading time { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
+.chat-message-body p { overflow-wrap: anywhere; margin: 0; color: var(--watch-color-text-primary); font-size: var(--watch-font-small); line-height: var(--watch-font-line-body); white-space: pre-wrap; }
 .chat-bar,.chat-buttons,.chat-message-options { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .chat-bar { border-bottom:1px solid var(--watch-color-border); padding-bottom:8px; }
 .chat-bar h3 { margin:0; font-size:16px; font-weight:600; }
@@ -36,7 +36,7 @@
 .chat-input-row:has(textarea:focus-visible) { outline:2px solid var(--watch-color-focus); outline-offset:1px; }
 .room-chat .chat-input-row textarea {
   grid-column:2; grid-row:1; width:100%; min-height:40px; max-height:80px; padding:10px 4px; resize:none; field-sizing:content;
-  color:var(--watch-color-text-primary); background:transparent; border:0; outline:none; font:inherit; font-size:14px; line-height:20px;
+  color:var(--watch-color-text-primary); background:transparent; border:0; outline:none; font:inherit; font-size:var(--watch-font-small); line-height:var(--watch-font-line-body);
 }
 .chat-send { grid-column:3; grid-row:1; margin:2px; border-radius:50%; color:var(--watch-color-action-text); background:var(--watch-color-action); }
 .chat-send:disabled { background:var(--watch-color-hover); color:var(--watch-color-text-muted); cursor:default; }

@@ -9,20 +9,20 @@
 .desktop-room-pending h3 {
   margin: 0;
   color: var(--watch-color-text-primary);
-  font-size: 10px;
+  font-size: var(--watch-font-body);
 }
 
 .desktop-room-pending-hint,
 .desktop-room-pending-status {
   margin: 6px 0;
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: var(--watch-font-caption);
 }
 
 .desktop-room-pending-error {
   margin: 6px 0;
   color: var(--watch-color-error);
-  font-size: 9px;
+  font-size: var(--watch-font-small);
 }
 
 .desktop-room-pending-list {
@@ -41,7 +41,7 @@
 .desktop-room-pending-content {
   margin: 0;
   color: var(--watch-color-text-secondary);
-  font-size: 10px;
+  font-size: var(--watch-font-caption);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -55,5 +55,5 @@
 .desktop-room-pending-actions .text-button {
   min-height: 24px;
   padding: 0;
-  font-size: 9px;
+  font-size: var(--watch-font-small);
 }

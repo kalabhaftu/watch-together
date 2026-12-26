@@ -18,14 +18,14 @@
   .sidebar > .brand { align-self: flex-start; }
   .sidebar > .nav-label { display: none; }
   .navigation { display: flex; gap: 6px; margin-top: 12px; }
-  .nav-item { min-height: 37px; padding-inline: 10px; font-size: 11px; }
+  .nav-item { min-height: 37px; padding-inline: 10px; font-size: var(--watch-font-caption); }
   .room-nav-section { max-height: 108px; margin-top: 5px; }
   .room-nav-heading .nav-label { margin: 10px 6px 6px; }
   .room-nav-list { display: flex; max-height: 58px; gap: 5px; overflow-x: auto; overflow-y: hidden; }
   .room-nav-item { min-width: 140px; min-height: 35px; }
   .sidebar-account { position: absolute; top: 10px; right: 12px; width: min(48%, 220px); margin: 0; padding: 0; border: 0; }
   .sidebar-account .avatar { width: 28px; height: 28px; }
-  .sidebar-account-copy strong { font-size: 10px; }
+  .sidebar-account-copy strong { font-size: var(--watch-font-caption); }
   .sidebar-account-copy small { display: none; }
   .signout-button { width: 30px; height: 30px; }
   .main-content { width: 100%; margin: 0; }

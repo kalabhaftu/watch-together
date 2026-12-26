@@ -1,18 +1,18 @@
 .room-invitation-inbox { margin-top: 24px; padding: 20px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
 .room-invitation-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.room-invitation-heading h2 { margin: 7px 0 0; font-size: 16px; font-weight: 550; letter-spacing: -0.03em; }
-.room-invitation-heading h2 span { margin-left: 6px; color: var(--watch-color-text-muted); font-size: 11px; font-weight: 450; }
+.room-invitation-heading h2 { margin: 7px 0 0; font-size: var(--watch-font-subheading); font-weight: 550; letter-spacing: -0.03em; }
+.room-invitation-heading h2 span { margin-left: 6px; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); font-weight: 450; }
 .room-invitation-list { display: grid; gap: 7px; margin: 15px 0 0; padding: 0; list-style: none; }
 .room-invitation-item { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 12px; border: 1px solid #242424; border-radius: var(--watch-radius-medium); background: #0b0b0b; }
-.room-invitation-art { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border: 1px solid #363636; border-radius: var(--watch-radius-medium); background: linear-gradient(135deg, #222, #101010); color: #d4d4d4; font-size: 12px; font-weight: 650; }
+.room-invitation-art { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; border: 1px solid #363636; border-radius: var(--watch-radius-medium); background: linear-gradient(135deg, #222, #101010); color: #d4d4d4; font-size: var(--watch-font-caption); font-weight: 650; }
 .room-invitation-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
-.room-invitation-copy strong { overflow: hidden; font-size: 11px; font-weight: 570; text-overflow: ellipsis; white-space: nowrap; }
-.room-invitation-copy small { overflow: hidden; color: var(--watch-color-text-muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.room-invitation-copy strong { overflow: hidden; font-size: var(--watch-font-small); font-weight: 570; text-overflow: ellipsis; white-space: nowrap; }
+.room-invitation-copy small { overflow: hidden; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); text-overflow: ellipsis; white-space: nowrap; }
 .room-invitation-copy .room-invitation-locked-note { color: var(--watch-color-warning); white-space: normal; }
 .room-invitation-actions { display: flex; align-items: center; gap: 9px; }
-.room-invitation-actions .primary-button { min-height: 32px; padding: 0 12px; font-size: 10px; }
+.room-invitation-actions .primary-button { min-height: 32px; padding: 0 12px; font-size: var(--watch-font-small); }
 .room-invitation-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.room-invitation-empty p { margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; }
+.room-invitation-empty p { margin: 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); }
 
 @media (max-width: 640px) {
   .room-invitation-item { align-items: flex-start; flex-wrap: wrap; }

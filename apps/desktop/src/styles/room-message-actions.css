@@ -1,13 +1,13 @@
-.desktop-room-message-edited { display: inline-block; margin-top: 3px; color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-room-message-edited { display: inline-block; margin-top: 3px; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .desktop-room-message-deleted { color: var(--watch-color-text-muted) !important; font-style: italic; }
 .desktop-room-message-actions { margin-top: 6px; }
 .desktop-room-message-action-buttons, .desktop-room-message-action-footer, .desktop-room-message-confirm { display: flex; align-items: center; gap: 10px; }
-.desktop-room-message-action-buttons .text-button, .desktop-room-message-action-footer .text-button, .desktop-room-message-confirm .text-button { min-height: 22px; padding: 0; font-size: 8px; }
+.desktop-room-message-action-buttons .text-button, .desktop-room-message-action-footer .text-button, .desktop-room-message-confirm .text-button { min-height: 22px; padding: 0; font-size: var(--watch-font-small); }
 .desktop-room-message-action-buttons .text-button:last-child, .desktop-room-message-confirm .text-button:last-child { color: var(--watch-color-error); }
 .desktop-room-message-editor { display: grid; gap: 6px; margin-top: 6px; }
-.desktop-room-message-editor textarea { width: min(100%, 460px); min-height: 56px; resize: vertical; padding: 7px 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #070707; color: var(--watch-color-text-primary); font-size: 10px; line-height: 1.45; }
+.desktop-room-message-editor textarea { width: min(100%, 460px); min-height: 56px; resize: vertical; padding: 7px 8px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #070707; color: var(--watch-color-text-primary); font-size: 1rem; line-height: 1.45; }
 .desktop-room-message-action-footer { justify-content: flex-end; }
-.desktop-room-message-action-footer span { margin-right: auto; color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-room-message-action-footer span { margin-right: auto; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .desktop-room-message-confirm { flex-wrap: wrap; margin-top: 5px; }
-.desktop-room-message-confirm span { margin-right: auto; color: var(--watch-color-text-secondary); font-size: 9px; }
-.desktop-room-message-action-error { margin: 4px 0 0; color: var(--watch-color-error); font-size: 8px; }
+.desktop-room-message-confirm span { margin-right: auto; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); }
+.desktop-room-message-action-error { margin: 4px 0 0; color: var(--watch-color-error); font-size: var(--watch-font-small); }

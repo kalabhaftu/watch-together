@@ -2,6 +2,8 @@
 
 **Shared-browser worker readiness:** Supervisor source fixes Docker object comparison, adjusts worker health polling and disables Neko's default external IP lookup. Web control now requires connected WebRTC transport and mutation timeouts accommodate worker startup. Web TypeScript checking passed. Supervisor typecheck and build passed. Live VPS verification remains pending.
 
+**Interface writing and typography:** Web and desktop copy and selected API messages use clearer actions and recovery guidance. Shared typography tokens now cover captions, subheadings, line heights and weights. Web touch inputs and desktop text inputs use 16px sizing. TypeScript and token generation checks passed; rendered layouts remain unverified.
+
 **Room screenings:** Web/API source includes room-owner scheduling and cancellation, current-member RSVPs, calendar downloads and durable reminder processing. The Web command palette opens the room selector. Migration 0059 and runtime verification remain pending. Desktop screening management is not implemented. See [ADR 0078](decisions/0078-room-screenings.md).
 
 **Room controls follow-up:** Room-access denial clears the Web call session. The compact chat shortcut selects Chat, and narrow player layouts retain volume adjustment. Web TypeScript checking passed. Touch and LiveKit runtime behavior still require manual review.

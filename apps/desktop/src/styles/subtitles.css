@@ -5,17 +5,17 @@
 .desktop-playback-video[data-subtitle-appearance="high-contrast"]::cue { color: #fff; background-color: #000; text-shadow: none; }
 .desktop-subtitles { display: grid; gap: 9px; padding: 11px 12px; border: 1px solid #262626; border-radius: var(--watch-radius-medium); background: #080808; }
 .desktop-subtitles-heading { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.desktop-subtitles-heading h3 { margin: 0; color: var(--watch-color-text-primary); font-size: 11px; font-weight: 570; }
-.desktop-subtitles-heading p { margin: 4px 0 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.5; }
-.desktop-subtitles-filename { max-width: 38%; overflow: hidden; color: var(--watch-color-text-muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-subtitles-heading h3 { margin: 0; color: var(--watch-color-text-primary); font-size: var(--watch-font-body); font-weight: 570; }
+.desktop-subtitles-heading p { margin: 4px 0 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); line-height: 1.5; }
+.desktop-subtitles-filename { max-width: 38%; overflow: hidden; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); text-overflow: ellipsis; white-space: nowrap; }
 .desktop-subtitles-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.desktop-subtitles-file, .desktop-subtitles-option { display: inline-flex; min-height: 32px; align-items: center; gap: 7px; color: var(--watch-color-text-secondary); font-size: 9px; }
+.desktop-subtitles-file, .desktop-subtitles-option { display: inline-flex; min-height: 32px; align-items: center; gap: 7px; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); }
 .desktop-subtitles-file { padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); cursor: pointer; }
-.desktop-subtitles-file input { width: min(180px, 40vw); color: var(--watch-color-text-muted); font: inherit; font-size: 8px; }
+.desktop-subtitles-file input { width: min(180px, 40vw); color: var(--watch-color-text-muted); font: inherit; font-size: 1rem; }
 .desktop-subtitles-option input { accent-color: var(--watch-color-action); }
-.desktop-subtitles-option select { min-height: 30px; padding: 0 7px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font: inherit; font-size: 9px; }
+.desktop-subtitles-option select { min-height: 30px; padding: 0 7px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); font: inherit; font-size: 1rem; }
 .desktop-subtitles-settings :disabled { cursor: not-allowed; opacity: var(--watch-state-disabled-opacity); }
-.desktop-subtitles-settings .text-button { font-size: 9px; }
-.desktop-subtitles-error { margin: 0; color: var(--watch-color-error); font-size: 9px; }
+.desktop-subtitles-settings .text-button { font-size: var(--watch-font-small); }
+.desktop-subtitles-error { margin: 0; color: var(--watch-color-error); font-size: var(--watch-font-small); }
 .desktop-cinema-stage:fullscreen, .desktop-cinema-stage:-webkit-full-screen { grid-template-rows: auto minmax(0, 1fr) auto auto; }
 .desktop-cinema-stage:fullscreen .desktop-subtitles, .desktop-cinema-stage:-webkit-full-screen .desktop-subtitles { max-width: 900px; width: 100%; justify-self: center; }

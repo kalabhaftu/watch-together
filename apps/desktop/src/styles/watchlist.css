@@ -1,30 +1,30 @@
 .desktop-watchlist-card { display: grid; min-width: 0; gap: 11px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
 .desktop-watchlist-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.desktop-watchlist-heading h2 { margin: 5px 0 0; font-size: 14px; font-weight: 560; letter-spacing: -0.025em; }
-.desktop-watchlist-heading h2 span { margin-left: 5px; color: var(--watch-color-text-muted); font-size: 9px; font-weight: 450; }
+.desktop-watchlist-heading h2 { margin: 5px 0 0; font-size: var(--watch-font-subheading); font-weight: 560; letter-spacing: -0.025em; }
+.desktop-watchlist-heading h2 span { margin-left: 5px; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); font-weight: 450; }
 .desktop-watchlist-heading .text-button { flex: 0 0 auto; }
-.desktop-watchlist-description, .desktop-watchlist-note { margin: 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.55; }
+.desktop-watchlist-description, .desktop-watchlist-note { margin: 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); line-height: 1.55; }
 .desktop-watchlist-form { display: grid; gap: 9px; padding: 11px; border: 1px solid #242424; border-radius: var(--watch-radius-medium); background: #090909; }
-.desktop-watchlist-form label { display: grid; gap: 5px; color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 550; }
+.desktop-watchlist-form label { display: grid; gap: 5px; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); font-weight: 550; }
 .desktop-watchlist-form label span { color: var(--watch-color-text-muted); font-weight: 400; }
-.desktop-watchlist-form input { min-height: 34px; font-size: 10px; }
+.desktop-watchlist-form input { min-height: 34px; font-size: 1rem; }
 .desktop-watchlist-form .primary-button { min-height: 34px; justify-self: start; }
 .desktop-watchlist-list { display: grid; max-height: 360px; overflow: auto; margin: 0; padding: 0; list-style: none; }
 .desktop-watchlist-list li { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 9px 2px; border-top: 1px solid #202020; }
 .desktop-watchlist-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 10px; }
-.desktop-watchlist-filter label { display: grid; min-width: 0; gap: 5px; color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 550; }
-.desktop-watchlist-filter input { min-height: 34px; font-size: 10px; }
-.desktop-watchlist-search-count { grid-column: 1 / -1; margin: 0; color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-watchlist-filter label { display: grid; min-width: 0; gap: 5px; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); font-weight: 550; }
+.desktop-watchlist-filter input { min-height: 34px; font-size: 1rem; }
+.desktop-watchlist-search-count { grid-column: 1 / -1; margin: 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .desktop-watchlist-no-results { display: grid; justify-items: start; gap: 6px; }
 .desktop-watchlist-no-results p { margin: 0; }
 .desktop-watchlist-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .desktop-watchlist-copy strong, .desktop-watchlist-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desktop-watchlist-copy strong { color: var(--watch-color-text-primary); font-size: 10px; font-weight: 540; }
-.desktop-watchlist-copy small { color: var(--watch-color-text-muted); font-size: 8px; }
+.desktop-watchlist-copy strong { color: var(--watch-color-text-primary); font-size: var(--watch-font-small); font-weight: 540; }
+.desktop-watchlist-copy small { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .desktop-watchlist-action { flex: 0 0 auto; }
-.desktop-watchlist-action.secondary-button { min-height: 30px; padding-inline: 9px; font-size: 9px; }
-.desktop-watchlist-action.text-button { font-size: 9px; }
-.desktop-watchlist-error, .desktop-watchlist-feedback { margin: 0; font-size: 9px; line-height: 1.5; }
+.desktop-watchlist-action.secondary-button { min-height: 30px; padding-inline: 9px; font-size: var(--watch-font-small); }
+.desktop-watchlist-action.text-button { font-size: var(--watch-font-small); }
+.desktop-watchlist-error, .desktop-watchlist-feedback { margin: 0; font-size: var(--watch-font-small); line-height: 1.5; }
 .desktop-watchlist-error { color: var(--watch-color-error); }
 .desktop-watchlist-feedback { color: var(--watch-color-success); }
-.desktop-watchlist-empty { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; }
+.desktop-watchlist-empty { margin: 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); }

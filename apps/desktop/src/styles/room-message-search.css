@@ -24,20 +24,20 @@
   border-radius: var(--watch-radius-small);
   background: #070707;
   color: var(--watch-color-text-primary);
-  font-size: 10px;
+  font-size: 1rem;
 }
 
 .desktop-room-search-hint,
 .desktop-room-search-status {
   margin: 7px 0;
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: var(--watch-font-caption);
 }
 
 .desktop-room-search-error {
   margin: 7px 0;
   color: var(--watch-color-error);
-  font-size: 9px;
+  font-size: var(--watch-font-small);
 }
 
 .desktop-room-search-results {
@@ -63,12 +63,12 @@
   flex-wrap: wrap;
   gap: 7px;
   color: var(--watch-color-text-muted);
-  font-size: 8px;
+  font-size: var(--watch-font-caption);
 }
 
 .desktop-room-search-result-meta strong {
   color: var(--watch-color-text-primary);
-  font-size: 9px;
+  font-size: var(--watch-font-caption);
 }
 
 .desktop-room-search-result-meta time { margin-left: auto; }
@@ -77,7 +77,7 @@
 .desktop-room-search-result p {
   margin: 6px 0 0;
   color: var(--watch-color-text-secondary);
-  font-size: 10px;
+  font-size: var(--watch-font-caption);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

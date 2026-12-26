@@ -1,5 +1,5 @@
 .session-screen { display: grid; min-height: 100vh; place-items: center; }
-.session-loading { display: flex; align-items: center; gap: 12px; color: var(--watch-color-text-secondary); font-size: 12px; }
+.session-loading { display: flex; align-items: center; gap: 12px; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); }
 .auth-screen { display: grid; min-height: 100vh; }
 .auth-brand { margin-left: -8px; }
 .auth-main { display: grid; align-content: center; justify-items: center; padding: 40px 25px; }
@@ -7,17 +7,17 @@
 .auth-panel h2 { margin: 12px 0 7px; font-size: 30px; font-weight: 540; letter-spacing: -0.055em; }
 .auth-form { display: grid; margin-top: 21px; }
 .auth-form .field-label { margin-top: 12px; }
-.auth-submit { min-height: 44px; margin-top: 21px; font-size: 12px; }
-.auth-reset-link { justify-self: end; margin-top: 11px; font-size: 10px; }
+.auth-submit { min-height: 44px; margin-top: 21px; font-size: var(--watch-font-caption); }
+.auth-reset-link { justify-self: end; margin-top: 11px; font-size: var(--watch-font-caption); }
 .password-reset-request { margin-top: 20px; }
 .password-reset-form { margin-top: 0; }
 .password-reset-form .auth-submit { margin-top: 19px; }
-.password-reset-back { display: block; margin: 17px auto 0; font-size: 11px; }
-.password-reset-success { display: grid; gap: 15px; margin-top: 20px; padding: 15px; border: 1px solid #274030; border-radius: var(--watch-radius-medium); background: #0d140f; color: var(--watch-color-success); font-size: 11px; line-height: 1.6; }
+.password-reset-back { display: block; margin: 17px auto 0; font-size: var(--watch-font-caption); }
+.password-reset-success { display: grid; gap: 15px; margin-top: 20px; padding: 15px; border: 1px solid #274030; border-radius: var(--watch-radius-medium); background: #0d140f; color: var(--watch-color-success); font-size: var(--watch-font-caption); line-height: 1.6; }
 .password-reset-success > p { margin: 0; }
 .password-reset-development-link { margin-top: 0; }
-.password-reset-development-link small { color: var(--watch-color-text-secondary); font-size: 9px; }
+.password-reset-development-link small { color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); }
 .password-reset-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.auth-switch { margin: 18px 0 0; color: var(--watch-color-text-secondary); font-size: 11px; text-align: center; }
+.auth-switch { margin: 18px 0 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); text-align: center; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); border: 0; }

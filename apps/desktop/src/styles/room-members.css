@@ -1,8 +1,8 @@
 .room-member-actions { display: flex; align-items: center; gap: 6px; }
-.room-member-remove, .room-member-ban { min-height: 29px; padding: 5px 8px; font-size: 10px; }
+.room-member-remove, .room-member-ban { min-height: 29px; padding: 5px 8px; font-size: var(--watch-font-caption); }
 .room-member-ban-confirmation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.room-member-ban-confirmation > span { flex-basis: 100%; color: var(--watch-color-text-muted); font-size: 9px; }
-.room-member-ban-confirm { min-height: 29px; padding: 5px 8px; font-size: 10px; }
+.room-member-ban-confirmation > span { flex-basis: 100%; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
+.room-member-ban-confirm { min-height: 29px; padding: 5px 8px; font-size: var(--watch-font-caption); }
 
 @media (max-width: 540px) {
   .member-row { flex-wrap: wrap; }

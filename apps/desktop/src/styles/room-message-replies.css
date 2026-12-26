@@ -2,7 +2,7 @@
   min-height: 22px;
   margin-top: 4px;
   padding: 0;
-  font-size: 8px;
+  font-size: var(--watch-font-caption);
 }
 
 .desktop-room-message-reply-preview {
@@ -18,7 +18,7 @@
 .desktop-room-message-reply-composer strong {
   display: block;
   color: var(--watch-color-text-primary);
-  font-size: 9px;
+  font-size: var(--watch-font-small);
   font-weight: 600;
 }
 
@@ -26,7 +26,7 @@
 .desktop-room-message-reply-composer p {
   margin: 3px 0 0;
   color: var(--watch-color-text-muted);
-  font-size: 9px;
+  font-size: var(--watch-font-caption);
   line-height: 1.4;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -52,5 +52,5 @@
   flex: 0 0 auto;
   min-height: 24px;
   padding: 0;
-  font-size: 9px;
+  font-size: var(--watch-font-small);
 }

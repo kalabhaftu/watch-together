@@ -1,14 +1,14 @@
 .desktop-dm-search { padding: 8px 0; border-bottom: 1px solid #242424; }
-.desktop-dm-search-toggle { min-height: 25px; padding: 0; color: var(--watch-color-text-secondary); font-size: 9px; }
+.desktop-dm-search-toggle { min-height: 25px; padding: 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); }
 .desktop-dm-search-form { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
-.desktop-dm-search-form input { min-width: 0; min-height: 34px; flex: 1; padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #070707; color: var(--watch-color-text-primary); font-size: 10px; }
-.desktop-dm-search-form .secondary-button, .desktop-dm-search > div > .secondary-button { min-height: 32px; padding: 0 9px; font-size: 9px; }
-.desktop-dm-search-hint, .desktop-dm-search-status, .desktop-dm-search-error { margin: 6px 0 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.45; }
+.desktop-dm-search-form input { min-width: 0; min-height: 34px; flex: 1; padding: 0 9px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-small); background: #070707; color: var(--watch-color-text-primary); font-size: 1rem; }
+.desktop-dm-search-form .secondary-button, .desktop-dm-search > div > .secondary-button { min-height: 32px; padding: 0 9px; font-size: var(--watch-font-small); }
+.desktop-dm-search-hint, .desktop-dm-search-status, .desktop-dm-search-error { margin: 6px 0 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); line-height: 1.45; }
 .desktop-dm-search-error { color: var(--watch-color-error); }
 .desktop-dm-search-results { display: grid; max-height: 180px; gap: 6px; overflow-y: auto; margin: 7px 0; padding: 0; list-style: none; }
 .desktop-dm-search-result { padding: 7px 9px; border: 1px solid #292929; border-radius: var(--watch-radius-small); background: #090909; }
-.desktop-dm-search-result-meta { display: flex; align-items: baseline; gap: 7px; color: var(--watch-color-text-muted); font-size: 8px; }
-.desktop-dm-search-result-meta strong { color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 600; }
+.desktop-dm-search-result-meta { display: flex; align-items: baseline; gap: 7px; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
+.desktop-dm-search-result-meta strong { color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); font-weight: 600; }
 .desktop-dm-search-result-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desktop-dm-search-result-meta time { margin-left: auto; white-space: nowrap; }
-.desktop-dm-search-result p { margin: 4px 0 0; color: var(--watch-color-text-primary); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.desktop-dm-search-result p { margin: 4px 0 0; color: var(--watch-color-text-primary); font-size: var(--watch-font-caption); line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }

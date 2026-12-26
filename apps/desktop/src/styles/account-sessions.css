@@ -1,15 +1,15 @@
 .desktop-account-sessions { max-width: 680px; margin-top: 24px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: var(--watch-color-surface); }
 .desktop-account-sessions-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
-.desktop-account-sessions-heading h3 { margin: 5px 0 0; font-size: 14px; font-weight: 550; }
-.desktop-account-sessions-description, .desktop-account-sessions-status, .desktop-account-sessions-empty, .desktop-account-sessions-error { margin: 10px 0 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.55; }
+.desktop-account-sessions-heading h3 { margin: 5px 0 0; font-size: var(--watch-font-body); font-weight: 550; }
+.desktop-account-sessions-description, .desktop-account-sessions-status, .desktop-account-sessions-empty, .desktop-account-sessions-error { margin: 10px 0 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); line-height: 1.55; }
 .desktop-account-sessions-status { color: var(--watch-color-text-secondary); }
 .desktop-account-sessions-error { color: var(--watch-color-error); }
 .desktop-account-sessions-list { display: grid; gap: 0; margin: 13px 0; padding: 0; list-style: none; }
 .desktop-account-session-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0; border-top: 1px solid var(--watch-color-border); }
 .desktop-account-session-copy { min-width: 0; }
-.desktop-account-session-title { display: flex; align-items: center; gap: 9px; color: var(--watch-color-text-primary); font-size: 11px; }
+.desktop-account-session-title { display: flex; align-items: center; gap: 9px; color: var(--watch-color-text-primary); font-size: var(--watch-font-caption); }
 .desktop-account-session-title strong { font-weight: 560; }
-.desktop-account-session-current { padding: 3px 6px; border: 1px solid var(--watch-color-success); border-radius: 999px; color: var(--watch-color-success); font-size: 9px; }
-.desktop-account-session-copy p { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: 10px; }
+.desktop-account-session-current { padding: 3px 6px; border: 1px solid var(--watch-color-success); border-radius: 999px; color: var(--watch-color-success); font-size: var(--watch-font-caption); }
+.desktop-account-session-copy p { margin: 5px 0 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .desktop-account-session-revoke { flex: 0 0 auto; }
 .desktop-account-sessions > .secondary-button { margin-top: 13px; }

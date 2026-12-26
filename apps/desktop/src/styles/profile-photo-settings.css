@@ -2,8 +2,8 @@
 .desktop-profile-photo-preview-row { display: flex; align-items: center; gap: 14px; }
 .desktop-profile-photo-avatar { width: 54px; height: 54px; flex: 0 0 54px; border-radius: 50%; object-fit: cover; }
 .desktop-profile-photo-copy { min-width: 0; }
-.desktop-profile-photo-copy h3 { margin: 0; font-size: 14px; font-weight: 550; }
-.desktop-profile-photo-copy p, .desktop-profile-photo-hint, .desktop-profile-photo-message { margin: 6px 0 0; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.55; }
+.desktop-profile-photo-copy h3 { margin: 0; font-size: var(--watch-font-body); font-weight: 550; }
+.desktop-profile-photo-copy p, .desktop-profile-photo-hint, .desktop-profile-photo-message { margin: 6px 0 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); line-height: 1.55; }
 .desktop-profile-photo-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .desktop-profile-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
 .desktop-profile-photo-actions .secondary-button, .desktop-profile-photo-actions .text-button { min-height: 34px; }
