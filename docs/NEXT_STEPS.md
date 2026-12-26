@@ -1,5 +1,7 @@
 # Next steps
 
+**Web playback fallback staged:** The Web client now attempts playback on loaded metadata/data for live Neko streams that may not emit canplaythrough. The VPS Web release was built and activated with a rollback override. Public Web/API health and signaling smoke passed (WebSocket 101), with the disposable session cleaned up. Actual external-browser video, audio and controller behavior remain unverified.
+
 **Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
 
 Verify the native Android debug build and lint, then install on a physical device for UI, playback, calls, screen sharing and account flows. Platform administration remains Web-only.

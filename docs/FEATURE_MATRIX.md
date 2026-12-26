@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web playback fallback staged:** The Web client now attempts playback on loaded metadata/data for live Neko streams that may not emit canplaythrough. The VPS Web release was built and activated with a rollback override. Public Web/API health and signaling smoke passed (WebSocket 101), with the disposable session cleaned up. Actual external-browser video, audio and controller behavior remain unverified.
+
 **Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.
 
 **Room chat clearing:** Web/API source supports owner-confirmed, bounded bulk deletion by username or for the whole room. Runtime verification remains open. Shared-browser extension manifest readiness is checked in source and awaits staging verification.

@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Web playback fallback staged:** The Web client now attempts playback on loaded metadata/data for live Neko streams that may not emit canplaythrough. The VPS Web release was built and activated with a rollback override. Public Web/API health and signaling smoke passed (WebSocket 101), with the disposable session cleaned up. Actual external-browser video, audio and controller behavior remain unverified.
+
 **Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
 
 **Shared browser enabled for staging test group (2026-12-26):** The VPS at `172.233.12.170` was deployed from commit `8a67dc0`. The API, Web release, private supervisor, and gateway client are on that source, migrations `0058`–`0068` are applied, and `SHARED_BROWSER_ENABLED=true` with one worker, two CPU cores, and `1280x720@30`. Intended only for a small Web-only friends test group; production/general access still requires the open gates below.
