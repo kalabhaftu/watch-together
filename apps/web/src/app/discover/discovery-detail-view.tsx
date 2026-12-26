@@ -2,6 +2,7 @@ import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { DiscoveryDetail } from '../../../../../packages/contracts/discovery';
 import { DiscoverySaveActions } from './discovery-save-actions';
+import { DiscoveryCreateRoom } from './discovery-create-room';
 
 function dateLabel(value: string | null): string {
   if (!value) return 'Unknown';
@@ -115,6 +116,7 @@ export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
           </a>
         ) : null}
 
+        <DiscoveryCreateRoom title={media.title} />
         <DiscoverySaveActions media={media} />
       </div>
     </section>

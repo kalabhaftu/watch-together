@@ -4,10 +4,10 @@ import { useCreateRoomFromVideo } from './use-create-room-from-video';
 import Link from 'next/link';
 import { CreateRoomScheduleFields } from './create-room-schedule-fields';
 
-export function CreateRoomFromVideo({ initialVideo, invalidQuery, scheduleInitially }: {
-  initialVideo: string; invalidQuery: boolean; scheduleInitially: boolean;
+export function CreateRoomFromVideo({ initialVideo, initialName, invalidQuery, scheduleInitially }: {
+  initialVideo: string; initialName: string; invalidQuery: boolean; scheduleInitially: boolean;
 }) {
-  const form = useCreateRoomFromVideo(initialVideo, invalidQuery, scheduleInitially);
+  const form = useCreateRoomFromVideo(initialVideo, invalidQuery, scheduleInitially, initialName);
 
   return (
     <form className="room-create-form" noValidate onSubmit={(event) => void form.submit(event)}>

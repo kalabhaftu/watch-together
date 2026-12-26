@@ -18,11 +18,11 @@ function uncertainRequest(error: unknown): boolean {
     error.status === 425 || error.status >= 500;
 }
 
-export function useCreateRoomFromVideo(initialVideo: string, invalidQuery: boolean, scheduleInitially = false) {
+export function useCreateRoomFromVideo(initialVideo: string, invalidQuery: boolean, scheduleInitially = false, initialName = '') {
   const router = useRouter();
   const submitting = useRef(false);
   const finished = useRef(false);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [video, setVideo] = useState(initialVideo);
   const [title, setTitle] = useState('');
   const [schedule, setSchedule] = useState(scheduleInitially);

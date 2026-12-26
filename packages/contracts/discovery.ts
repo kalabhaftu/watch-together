@@ -209,6 +209,11 @@ export function catalogWatchlistTitle(value: string): string {
   return Array.from(normalized).slice(0, 120).join('').trim() || 'TMDB catalog item';
 }
 
+export function catalogRoomName(value: string): string {
+  const normalized = value.replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ').replace(/\s+/gu, ' ').trim();
+  return Array.from(normalized).slice(0, 80).join('').trim() || 'Watch party';
+}
+
 export function readTmdbCatalogLink(value: string): TmdbCatalogLink | null {
   try {
     const url = new URL(value);
