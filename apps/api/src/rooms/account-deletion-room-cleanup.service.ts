@@ -30,13 +30,14 @@ export type OwnedRoomDeletionPlan = {
 
 @Injectable()
 export class RoomAccountDeletionService {
-  /** Locks member and invitation-related rooms in sorted ID order before the caller locks the account. */
+  /** Locks owned, member and invitation-related rooms before the caller locks the account. */
   async lockMemberRooms(userId: string, tx: AccountDeletionTransaction): Promise<string[]> {
-    const [memberRows, targetedInvitationRows, reusableInviteRows] = await Promise.all([
+    const [memberRows, ownedRows, targetedInvitationRows, reusableInviteRows] = await Promise.all([
       tx
         .select({ roomId: roomMembers.roomId })
         .from(roomMembers)
         .where(eq(roomMembers.userId, userId)),
+      tx.select({ roomId: rooms.id }).from(rooms).where(eq(rooms.ownerId, userId)),
       tx
         .select({ roomId: roomTargetedInvitations.roomId })
         .from(roomTargetedInvitations)
@@ -52,6 +53,7 @@ export class RoomAccountDeletionService {
 
     const roomsToLock = [...new Set([
       ...memberRows.map((row) => row.roomId),
+      ...ownedRows.map((row) => row.roomId),
       ...targetedInvitationRows.map((row) => row.roomId),
       ...reusableInviteRows.map((row) => row.roomId),
     ])].sort();
@@ -89,14 +91,15 @@ export class RoomAccountDeletionService {
   }
 
   /**
-   * Called after the account row is locked. Each owned room is handed to its longest-standing
-   * eligible member; rooms with no other member are deleted. The caller removes the deleted
-   * account's remaining memberships afterward.
+   * Called after the account row is locked. Explicit deletion removes all still-owned rooms.
+   * Expiry may hand rooms to their longest-standing eligible member. The caller removes the
+   * deleted account's remaining memberships afterward.
    */
   async prepareOwnedRoomsForDeletion(
     userId: string,
     tx: AccountDeletionTransaction,
     now: Date = new Date(),
+    ownership: 'delete' | 'handoff' = 'delete',
   ): Promise<OwnedRoomDeletionPlan> {
     const ownedRooms = await tx
       .select({ roomId: rooms.id })
@@ -112,7 +115,7 @@ export class RoomAccountDeletionService {
     const guestCutoff = new Date(now.getTime() - GUEST_ACCOUNT_LIFETIME_MS);
 
     for (const room of ownedRooms) {
-      const candidates = await tx
+      const candidates = ownership === 'handoff' ? await tx
         .select({ userId: roomMembers.userId })
         .from(roomMembers)
         .innerJoin(users, eq(users.id, roomMembers.userId))
@@ -122,9 +125,9 @@ export class RoomAccountDeletionService {
           isNull(users.deletedAt),
           or(eq(users.isGuest, false), gt(users.createdAt, guestCutoff)),
         ))
-        .orderBy(asc(roomMembers.joinedAt), asc(roomMembers.userId));
+        .orderBy(asc(roomMembers.joinedAt), asc(roomMembers.userId)) : [];
 
-      // Hand shared rooms to the longest-standing remaining member. This may place
+      // On automatic expiry, hand shared rooms to the longest-standing remaining member. This may place
       // that member above the normal ownership cap, but preserves a room other people
       // still use instead of deleting it during account deletion.
       const successorId = candidates[0]?.userId ?? null;

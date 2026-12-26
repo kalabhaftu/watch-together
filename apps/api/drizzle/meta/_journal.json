@@ -407,6 +407,13 @@
       "when": 1798035802294,
       "tag": "0057_youtube_controls_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798246244454,
+      "tag": "0058_magenta_puck",
+      "breakpoints": true
     }
   ]
 }

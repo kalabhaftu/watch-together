@@ -5,11 +5,21 @@ import { useEffect } from 'react';
 const HEARTBEAT_INTERVAL_MS = 30_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function createPresenceClientId(): string {
+  // getRandomValues is available on HTTP LAN previews where randomUUID may not be.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
   useEffect(() => {
     let stopped = false;
     let unauthenticated = false;
     const targetRoomId = roomId && UUID_PATTERN.test(roomId) ? roomId : null;
+    const clientId = targetRoomId ? createPresenceClientId() : null;
     let timer: number | undefined;
     let wakeWaiter: (() => void) | undefined;
 
@@ -36,7 +46,7 @@ export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomId: selectedRoomId }),
+        body: JSON.stringify({ roomId: selectedRoomId, ...(selectedRoomId && clientId ? { clientId } : {}) }),
         signal: AbortSignal.timeout(8_000),
       });
       if (response.status === 401) {
@@ -87,14 +97,43 @@ export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
       }
     }
 
+    // Room leases are per tab. A global browser lock would let a different
+    // room or a non-room tab suppress this room's heartbeats.
+    async function runRoom() {
+      while (!stopped && !unauthenticated) {
+        if (visible()) await pulse();
+        await wait(HEARTBEAT_INTERVAL_MS);
+      }
+    }
+
+    function leaveRoom() {
+      if (!targetRoomId || !clientId) return;
+      void fetch('/api/presence/heartbeat', {
+        method: 'POST', credentials: 'same-origin', keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId: targetRoomId, clientId, leave: true }),
+      }).catch(() => {});
+    }
+
     const onVisibility = () => wakeWaiter?.();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      if (wakeWaiter) wakeWaiter();
+      else if (targetRoomId && !stopped && !unauthenticated && visible()) void pulse();
+    };
     document.addEventListener('visibilitychange', onVisibility);
-    if ('locks' in navigator) void runWithLock();
+    window.addEventListener('pagehide', leaveRoom);
+    window.addEventListener('pageshow', onPageShow);
+    if (targetRoomId) void runRoom();
+    else if ('locks' in navigator) void runWithLock();
     else void runFallback();
 
     return () => {
       stopped = true;
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', leaveRoom);
+      window.removeEventListener('pageshow', onPageShow);
+      leaveRoom();
       wakeWaiter?.();
     };
   }, [roomId]);

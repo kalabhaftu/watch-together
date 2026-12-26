@@ -280,10 +280,12 @@ function RoomWorkspaceLayout({
             <button
               type="button"
               aria-pressed={stageView === 'browser'}
+              aria-label="Virtual browser"
               onClick={() => selectStage('browser')}
             >
               <HugeiconsIcon icon={BrowserIcon} size={16} aria-hidden />
-              Virtual browser
+              <span className="stage-browser-label">Virtual browser</span>
+              <span className="stage-browser-short" aria-hidden>Browser</span>
             </button>
           </div>
           <button

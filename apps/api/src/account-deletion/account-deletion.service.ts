@@ -88,7 +88,7 @@ export class AccountDeletionService {
       account.deletedAt === null &&
       account.isGuest &&
       account.createdAt.getTime() <= expiredBefore.getTime()
-    ));
+    ), 'handoff');
     if (!deletion) return false;
     await this.completeRemoval(userId, deletion);
     return true;
@@ -170,10 +170,11 @@ export class AccountDeletionService {
   private async executeRemoval(
     userId: string,
     authorize: RemovalAuthorization,
+    ownership: 'delete' | 'handoff' = 'delete',
   ): Promise<AccountDeletionCommit | null> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        return await this.removeAccountInTransaction(userId, authorize);
+        return await this.removeAccountInTransaction(userId, authorize, ownership);
       } catch (error) {
         if (!(error instanceof MembershipChangedDuringDeletion)) throw error;
         if (attempt === 2) throw roomMembershipChangedConflict();
@@ -185,6 +186,7 @@ export class AccountDeletionService {
   private async removeAccountInTransaction(
     userId: string,
     authorize: RemovalAuthorization,
+    ownership: 'delete' | 'handoff',
   ): Promise<AccountDeletionCommit | null> {
     return this.database.db.transaction(async (tx) => {
       // Room joins/transfers take room locks before account locks. Keep that order here
@@ -211,7 +213,7 @@ export class AccountDeletionService {
       if (!sameIds(memberRoomIds, currentMemberRoomIds)) throw new MembershipChangedDuringDeletion();
 
       const now = new Date();
-      const ownedRoomPlan = await this.roomCleanup.prepareOwnedRoomsForDeletion(userId, tx, now);
+      const ownedRoomPlan = await this.roomCleanup.prepareOwnedRoomsForDeletion(userId, tx, now, ownership);
       const deletedRooms = new Set(ownedRoomPlan.deletedRoomIds);
       const retainedRooms = memberRoomIds.filter((roomId) => !deletedRooms.has(roomId));
       const roomCleanup = await this.roomCleanup.removeAccountFromRooms(userId, retainedRooms, tx);

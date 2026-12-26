@@ -26,9 +26,6 @@ function readCode(value: unknown): string | null {
 
 function deletionErrorMessage(error: unknown): string {
   const code = readCode(error);
-  if (code === 'ROOMS_REQUIRE_TRANSFER') {
-    return 'Transfer ownership of every room you own before deleting your account. If you already transferred them, refresh your rooms and try again.';
-  }
   if (code === 'ROOM_MEMBERSHIP_CHANGED') {
     return 'Room membership changed while deletion was being prepared. Refresh your rooms and try again when activity has settled.';
   }

@@ -2,7 +2,7 @@ import { NotFoundException, Injectable } from '@nestjs/common';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { profiles, roomMembers, rooms, userPresence, users } from '../database/schema.js';
+import { profiles, roomMembers, roomPresenceSessions, rooms, userPresence, users } from '../database/schema.js';
 
 const PRESENCE_ONLINE_WINDOW_MS = 90_000;
 const HEARTBEATS_PER_USER_PER_MINUTE = 60;
@@ -14,7 +14,7 @@ export class PresenceService {
     private readonly rateLimiter: AuthRateLimiter,
   ) {}
 
-  async heartbeat(userId: string, roomId: string | null): Promise<void> {
+  async heartbeat(userId: string, roomId: string | null, clientId: string | null): Promise<void> {
     // Count every attempt, including invalid room IDs, before doing optional lookup work.
     this.rateLimiter.consume('presence-heartbeat', userId, HEARTBEATS_PER_USER_PER_MINUTE, 60_000);
     await this.database.db.transaction(async (tx) => {
@@ -50,12 +50,34 @@ export class PresenceService {
       const now = new Date();
       await tx
         .insert(userPresence)
-        .values({ userId, roomId, lastSeenAt: now })
+        .values({ userId, roomId: null, lastSeenAt: now })
         .onConflictDoUpdate({
           target: userPresence.userId,
-          set: { roomId, lastSeenAt: now },
+          set: { roomId: null, lastSeenAt: now },
         });
+      // Bound abandoned leases for this account even when a tab crashes.
+      await tx.delete(roomPresenceSessions).where(and(
+        eq(roomPresenceSessions.userId, userId),
+        sql`${roomPresenceSessions.lastSeenAt} < ${new Date(now.getTime() - 86_400_000)}`,
+      ));
+      if (roomId) {
+        // Older clients have no tab ID. Their lease uses the account ID.
+        await tx.insert(roomPresenceSessions)
+          .values({ roomId, userId, clientId: clientId ?? userId, lastSeenAt: now })
+          .onConflictDoUpdate({
+            target: [roomPresenceSessions.roomId, roomPresenceSessions.userId, roomPresenceSessions.clientId],
+            set: { lastSeenAt: now },
+          });
+      }
       });
+  }
+
+  async leaveRoom(userId: string, roomId: string, clientId: string): Promise<void> {
+    await this.database.db.delete(roomPresenceSessions).where(and(
+      eq(roomPresenceSessions.userId, userId),
+      eq(roomPresenceSessions.roomId, roomId),
+      eq(roomPresenceSessions.clientId, clientId),
+    ));
   }
 
   async roomMembers(roomId: string, requestingUserId: string) {
@@ -68,6 +90,13 @@ export class PresenceService {
     if (!membership) throw new NotFoundException('Room could not be found.');
 
     const cutoff = new Date(Date.now() - PRESENCE_ONLINE_WINDOW_MS);
+    const roomPresence = db.select({
+      userId: roomPresenceSessions.userId,
+      lastSeenAt: sql`max(${roomPresenceSessions.lastSeenAt})`.mapWith(roomPresenceSessions.lastSeenAt).as('last_seen_at'),
+    }).from(roomPresenceSessions)
+      .where(eq(roomPresenceSessions.roomId, roomId))
+      .groupBy(roomPresenceSessions.userId)
+      .as('active_room_presence');
     const members = await db
       .select({
         id: users.id,
@@ -75,15 +104,12 @@ export class PresenceService {
         displayName: profiles.displayName,
         showPresenceToFriends: profiles.showPresenceToFriends,
         customStatus: profiles.customStatus,
-        lastSeenAt: userPresence.lastSeenAt,
+        lastSeenAt: roomPresence.lastSeenAt,
       })
       .from(roomMembers)
       .innerJoin(users, eq(users.id, roomMembers.userId))
       .innerJoin(profiles, eq(profiles.userId, users.id))
-      .leftJoin(
-        userPresence,
-        and(eq(userPresence.userId, users.id), eq(userPresence.roomId, roomId)),
-      )
+      .leftJoin(roomPresence, eq(roomPresence.userId, users.id))
       .where(
         and(
           eq(roomMembers.roomId, roomId),

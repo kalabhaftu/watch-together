@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { profiles, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
+import { profiles, roomMembers, roomPlayback, roomPresenceSessions, rooms, users } from '../database/schema.js';
 import { deleteRoomMentionNotification } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { recordRoomActivity } from './room-activity-writer.js';
@@ -177,6 +177,8 @@ export class RoomsService {
         .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
         .returning({ userId: roomMembers.userId });
       if (!membership) throw new NotFoundException('Room not found.');
+      await tx.delete(roomPresenceSessions)
+        .where(and(eq(roomPresenceSessions.roomId, roomId), eq(roomPresenceSessions.userId, userId)));
       await this.liveKitParticipants.disconnectMember(roomId, userId, playback?.streamSessionId ?? null);
       await deleteRoomMentionNotification(tx, userId, roomId);
       await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));

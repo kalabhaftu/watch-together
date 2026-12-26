@@ -59,6 +59,21 @@ function sameRates(left: number[] | null, right: number[]): boolean {
   return left !== null && left.length === right.length && left.every((rate, index) => rate === right[index]);
 }
 
+function isNativePositionJump(
+  position: number,
+  previous: number | null,
+  observedAt: number,
+  wasPlaying: boolean,
+  rate: number,
+): boolean {
+  if (previous === null) return false;
+  const elapsed = (Date.now() - observedAt) / 1_000;
+  // A backgrounded or suspended tab cannot reliably report when a jump occurred.
+  if (elapsed < 0 || elapsed > 5) return false;
+  const expected = previous + (wasPlaying ? elapsed * rate : 0);
+  return Math.abs(position - expected) > 2.5;
+}
+
 export function createYouTubePlaybackHook(react: ReactHookRuntime) {
   const { useCallback, useEffect, useRef, useState } = react;
 
@@ -87,6 +102,9 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const programmaticSeekTargetRef = useRef<number | null>(null);
     const pendingLocalPlaybackRef = useRef<{ isPlaying: boolean; expiresAt: number } | null>(null);
     const lastObservedPositionRef = useRef<number | null>(null);
+    const lastObservedAtRef = useRef(0);
+    const lastObservedPlayingRef = useRef(false);
+    const hasSynchronizedRef = useRef(false);
     const pendingNativeSeekRef = useRef<{ position: number; expiresAt: number } | null>(null);
     const lastTimePaintRef = useRef(0);
     const lastVolumeRef = useRef(1);
@@ -117,6 +135,9 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       hostRef.current?.replaceChildren();
       programmaticSeekTargetRef.current = null;
       lastObservedPositionRef.current = null;
+      lastObservedAtRef.current = 0;
+      lastObservedPlayingRef.current = false;
+      hasSynchronizedRef.current = false;
       pendingNativeSeekRef.current = null;
       pendingLocalPlaybackRef.current = null;
       waitingForPlaybackSinceRef.current = null;
@@ -129,6 +150,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         const position = player.getCurrentTime();
         if (Number.isFinite(position) && position >= 0) {
           lastObservedPositionRef.current = position;
+          lastObservedAtRef.current = now;
+          lastObservedPlayingRef.current = player.getPlayerState() === 1;
           setCurrentTime(position);
         }
       }
@@ -180,10 +203,10 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         pendingPlayback.isPlaying === (state === 1),
       );
       if (
-        !programmaticSeek &&
+        (state === 1 || state === 2) && hasSynchronizedRef.current && !programmaticSeek && programmaticTarget === null &&
         observedPosition !== null &&
-        previousPosition !== null &&
-        Math.abs(observedPosition - previousPosition) > 2 &&
+        isNativePositionJump(observedPosition, previousPosition, lastObservedAtRef.current,
+          lastObservedPlayingRef.current, snapshot?.playbackRate ?? 1) &&
         options.isOwner &&
         snapshot?.source.kind === 'url' &&
         videoId &&
@@ -200,6 +223,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         const position = player.getCurrentTime();
         if (Number.isFinite(position) && position >= 0) {
           lastObservedPositionRef.current = position;
+          lastObservedAtRef.current = Date.now();
+          lastObservedPlayingRef.current = false;
           setCurrentTime(position);
         }
         setProgressFlushSequence((current) => current + 1);
@@ -210,8 +235,14 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         setAutoplayBlocked(false);
       }
       if (!options.isOwner || !snapshot || snapshot.source.kind !== 'url' || !videoId || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
-      if (!suppressOwnerPlaybackCommand && state === 1 && !snapshot.isPlaying) options.onOwnerCommand({ command: 'play' });
-      if (!suppressOwnerPlaybackCommand && state === 2 && snapshot.isPlaying) options.onOwnerCommand({ command: 'pause' });
+      if (
+        hasSynchronizedRef.current && programmaticTarget === null && !suppressOwnerPlaybackCommand &&
+        !(state === 2 && waitingForPlaybackSinceRef.current !== null) &&
+        (state === 1 || state === 2) && snapshot.isPlaying !== (state === 1)
+      ) {
+        pendingLocalPlaybackRef.current = { isPlaying: state === 1, expiresAt: Date.now() + 2_500 };
+        options.onOwnerCommand({ command: state === 1 ? 'play' : 'pause' });
+      }
       if (state === 0 && !snapshot.loop && snapshot.currentQueueItemId && lastEndedRevisionRef.current !== snapshot.revision) {
         lastEndedRevisionRef.current = snapshot.revision;
         options.onOwnerEnded();
@@ -256,9 +287,9 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         if (
           !pendingNativeSeekRef.current &&
           latestRef.current.isOwner &&
-          previousPosition !== null &&
-          Math.abs(playerPosition - previousPosition) > 2 &&
-          (programmaticTarget === null || Math.abs(playerPosition - programmaticTarget) > 2)
+          hasSynchronizedRef.current && programmaticTarget === null &&
+          isNativePositionJump(playerPosition, previousPosition, lastObservedAtRef.current,
+            lastObservedPlayingRef.current, snapshot.playbackRate)
         ) {
           // The IFrame API has no seek event while playback continues. Detect a native
           // YouTube seek from the sampled position before room drift correction snaps it back.
@@ -313,6 +344,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           player.seekTo(Math.max(0, target), true);
         } else {
           if (Number.isFinite(playerPosition) && playerPosition >= 0) setCurrentTime(playerPosition);
+          hasSynchronizedRef.current = true;
           setSynchronizedRevision(snapshot.revision);
         }
         if (!snapshot.isPlaying) {

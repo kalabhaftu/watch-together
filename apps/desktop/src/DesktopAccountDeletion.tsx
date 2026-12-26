@@ -32,8 +32,8 @@ export function DesktopAccountDeletion({ accountId, onDeleted }: DesktopAccountD
       </header>
       <div className="desktop-account-deletion-warning">
         <p>Deleting your account anonymizes your profile and removes your private uploaded media and other personal account data. You will leave all rooms.</p>
-        <p>Your authored direct and room messages, shared activity, pins, queues, watchlists, friendships, and blocks remain for other participants.</p>
-        <p>Transfer ownership of every room you own before you continue. If you have already transferred them and still see this warning, refresh your rooms and try again.</p>
+        <p>Direct messages, friendships, blocks, and shared history in rooms you do not own remain for other participants.</p>
+        <p>Rooms you still own and their room data will be deleted. Transfer ownership first if you want to preserve a room.</p>
         <p>Drafts on other devices cannot be erased remotely. This device will clear its pending message queues after deletion.</p>
       </div>
 

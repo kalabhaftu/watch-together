@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, inArray, or } from 'drizzle-orm';
 import type { AccountDeletionTransaction } from '../account-deletion/account-deletion.types.js';
-import { directMessageReadPositions, friendRequests, userNotifications, userPresence } from '../database/schema.js';
+import { directMessageReadPositions, friendRequests, roomPresenceSessions, userNotifications, userPresence } from '../database/schema.js';
 
 @Injectable()
 export class SocialAccountDeletionService {
@@ -25,6 +25,10 @@ export class SocialAccountDeletionService {
     await tx
       .delete(directMessageReadPositions)
       .where(eq(directMessageReadPositions.userId, userId));
+
+    await tx
+      .delete(roomPresenceSessions)
+      .where(eq(roomPresenceSessions.userId, userId));
 
     await tx
       .delete(userPresence)

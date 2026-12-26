@@ -1,0 +1,149 @@
+/* The browser can extend behind the system bars. Keep controls inside the safe area. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button, [role='button'] {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+a { touch-action: manipulation; }
+.stage-browser-short { display: none; }
+
+/* A collapsed room navigation rail leaves enough space for a side-by-side chat. */
+@media (min-width: 960px) and (max-width: 1099px) {
+  .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 340px);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .watch-app-shell.is-collapsed .room-header-chat { display: none; }
+  .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) .room-side {
+    position: sticky;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    height: clamp(360px, calc(100dvh - 190px), 1000px);
+    max-height: calc(100dvh - 190px);
+    overflow: hidden;
+  }
+  .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) .room-side > .section-switcher,
+  .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) .room-side .section-content:not([hidden]),
+  .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) .room-side .room-chat,
+  .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) .room-side .room-people,
+  .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) .room-side [aria-label='Call details'] {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .watch-app-shell.is-collapsed .room-side .section-options { flex: 0 0 auto; }
+  .watch-app-shell.is-collapsed .room-side :is(.chat-history, .member-list, [aria-label='Call details']) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .watch-app-shell.is-collapsed .room-side .chat-history {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+  }
+  .watch-app-shell.is-collapsed .room-side .room-chat > :not(.chat-history) { flex: 0 0 auto; }
+}
+
+@media (max-width: 860px) {
+  .watch-app-shell {
+    --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+  .watch-topbar {
+    height: auto;
+    min-height: calc(60px + env(safe-area-inset-top, 0px));
+    padding-block-start: env(safe-area-inset-top, 0px);
+  }
+  .watch-app-shell:has(.room-detail) .auth-shell {
+    padding-block-start: max(8px, env(safe-area-inset-top, 0px));
+  }
+  .watch-sidebar.is-mobile-open {
+    height: 100dvh;
+    padding-block: env(safe-area-inset-top, 0px) calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-dock {
+    padding-inline: max(4px, env(safe-area-inset-left, 0px)) max(4px, env(safe-area-inset-right, 0px));
+  }
+  body:has(.mobile-dock):has(:is(textarea, input:not([type='checkbox']):not([type='radio']):not([type='range'])):focus) .mobile-dock {
+    display: none;
+  }
+  body:has(.mobile-dock):has(:is(textarea, input:not([type='checkbox']):not([type='radio']):not([type='range'])):focus) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .room-header-chat { display: inline-flex; }
+  .room-workspace .room-side { scroll-margin-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .room-workspace .room-chat { min-height: clamp(320px, 65dvh, 640px); }
+  .room-workspace .room-chat .chat-history { height: auto; min-height: 120px; max-height: none; flex: 1 1 0; }
+  .room-workspace .room-chat > :not(.chat-history) { flex: 0 0 auto; }
+  .room-workspace.is-theater .room-chat,
+  .room-workspace:fullscreen .room-chat,
+  .room-workspace:-webkit-full-screen .room-chat { min-height: 0; }
+  .room-tools-dialog {
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  .room-workspace:fullscreen, .room-workspace:-webkit-full-screen, .room-workspace.is-theater {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+}
+
+@media (max-width: 600px) {
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select) {
+    font-size: 16px !important;
+  }
+  .auth-shell:has(.room-detail) {
+    width: calc(100% - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px)));
+  }
+  .room-header { gap: 4px; }
+  .room-header-title { flex: 1 1 0; }
+  .room-header-chat { padding: 0; width: 40px; min-width: 40px; height: 40px; }
+  .room-header-actions { gap: 0; }
+  .room-header-actions :is(button, .viewer-link) { min-width: 40px; min-height: 40px; }
+  .room-header-actions .viewer-link > span:last-child:not(.viewer-avatar) { display: none; }
+  .room-workspace .room-toolbar { align-items: center; gap: 8px 6px; }
+  .room-workspace .room-stage-switch { margin-inline-start: 0; flex: 1 1 auto; justify-content: space-around; }
+  .room-stage-switch button { padding-inline: 6px; gap: 4px; min-height: 40px; font-size: 12px; }
+  .stage-browser-label { display: none; }
+  .stage-browser-short { display: inline; }
+  .room-fullscreen-toggle { width: 40px; height: 40px; }
+  .room-workspace .room-stage-view { min-width: 0; }
+  .room-workspace .video-frame:has(.video-empty) { min-height: 180px; }
+  .room-workspace .room-side > .section-switcher > .section-options { padding-right: 44px; }
+  .room-workspace .room-more { width: 40px; height: 40px; }
+  .room-workspace .room-chat { padding: 12px; }
+  .room-workspace .room-chat .chat-input-row { min-width: 0; }
+  .room-workspace.is-theater .room-toolbar,
+  .room-workspace:fullscreen .room-toolbar,
+  .room-workspace:-webkit-full-screen .room-toolbar {
+    max-height: 32dvh;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .room-workspace.is-theater .room-chat,
+  .room-workspace:fullscreen .room-chat,
+  .room-workspace:-webkit-full-screen .room-chat { min-height: 0; }
+}
+
+@media (max-width: 380px) {
+  .room-header-chat span { display: none; }
+  .room-header .room-back { width: 36px; height: 40px; }
+  .room-header-actions :is(button, .viewer-link), .room-header-chat { min-width: 36px; }
+  .room-stage-switch button { padding-inline: 4px; }
+}
+
+@media (any-pointer: coarse) and (hover: none) {
+  :is(button:enabled, a):active { opacity: .78; }
+  .chat-history, .direct-message-history, .section-content { overscroll-behavior-y: contain; }
+  .room-header-actions :is(button, .viewer-link), .room-header-chat, .room-header .room-back {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -21,7 +21,7 @@ export function RoomHeader({ room }: { room: RoomHeaderRoom | null }) {
         <HugeiconsIcon icon={ArrowLeft01Icon} size={21} aria-hidden />
       </Link>
       <div className="room-header-title">
-        <h2>{room?.name ?? 'Room'}</h2>
+        <h2 title={room?.name}>{room?.name ?? 'Room'}</h2>
         {room ? (
           <p className="room-header-meta">
             {room.memberCount} / {room.maxMembers} {room.memberCount === 1 ? 'member' : 'members'} ·{' '}

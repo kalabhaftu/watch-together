@@ -36,13 +36,13 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
         removed. Your profile will be anonymized. You will leave every room and lose access to this account.
       </p>
       <div className="account-deletion-history-note">
-        <strong>Shared history stays.</strong> Your direct and room messages stay visible under “Deleted account.”
-        Shared room activity, pins, queues, watchlists, friendships, and blocks remain. Private account data is removed.
+        <strong>Shared history stays in surviving rooms.</strong> Direct messages and messages in rooms you no longer
+        own remain under “Deleted account.” Friendships and blocks remain. Private account data is removed.
       </div>
       <div className="account-deletion-room-guidance">
         <p className="account-deletion-room-note">
-          Transferring each room you own first is recommended. If you don’t, each room you own is handed automatically
-          to its longest-standing member. A room with no other members is deleted.
+          Transfer ownership first to keep a room available. Any rooms you still own will be deleted with their
+          room data, and their members will be disconnected.
         </p>
         <Link className="button-secondary" href="/rooms">
           Manage rooms and transfer ownership

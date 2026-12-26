@@ -1,11 +1,15 @@
 .page {
   --landing-width: min(1184px, 100% - clamp(32px, 10vw, 120px));
-  min-height: 100dvh;
+  min-height: 100svh;
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
   color: var(--watch-color-text-primary);
   background: var(--watch-color-background);
 }
 
-.header, .main, .footer { width: var(--landing-width); margin-inline: auto; }
+.header, .main, .footer {
+  width: min(var(--landing-width), calc(100% - max(16px, env(safe-area-inset-left, 0px)) - max(16px, env(safe-area-inset-right, 0px))));
+  margin-inline: auto;
+}
 
 .header {
   display: flex;

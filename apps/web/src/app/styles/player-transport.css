@@ -6,33 +6,25 @@
   overflow:hidden;
   border-radius:12px;
 }
-.playback-heading-overlay {
-  position:absolute;
-  inset:0 0 auto;
-  z-index:4;
+.playback-heading {
   display:flex;
+  min-width:0;
   align-items:center;
   justify-content:space-between;
   gap:12px;
-  padding:10px 14px;
-  background:linear-gradient(rgb(0 0 0 / 72%), transparent);
-  color:white;
-  pointer-events:none;
-  opacity:1;
-  transition:opacity 160ms ease-out;
+  padding:4px 2px;
 }
-.playback-heading-overlay h3 {
+.playback-heading h3 {
   min-width:0;
   margin:0;
   overflow:hidden;
-  color:white;
+  color:var(--watch-color-text-primary);
   font-size:14px;
   font-weight:600;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.playback-heading-actions { display:flex; flex:0 0 auto; align-items:center; gap:8px; margin-inline-start:auto; pointer-events:auto; }
-.playback-heading-overlay .sync-state { flex:0 0 auto; }
+.playback-heading .sync-state { flex:0 0 auto; }
 .playback-unload-button { display:grid; width:32px; height:32px; flex:0 0 auto; place-items:center; border:1px solid rgb(255 255 255 / 20%); border-radius:9px; background:rgb(8 8 8 / 72%); color:white; cursor:pointer; }
 .playback-unload-button:focus-visible { outline:2px solid white; outline-offset:2px; }
 @media (hover:hover) { .playback-unload-button:hover { background:rgb(255 255 255 / 20%); } }
@@ -80,12 +72,6 @@
   background:linear-gradient(transparent,#000b 44%,#000e);
   transition:opacity 160ms ease-out;
 }
-.player-surface[data-playing=true] .playback-heading-overlay { opacity:0; }
-.player-surface[data-playing=true]:hover .playback-heading-overlay,
-.player-surface[data-playing=true]:focus-within .playback-heading-overlay { opacity:1; }
-.player-surface[data-playing=true] .playback-heading-actions { pointer-events:none; }
-.player-surface[data-playing=true]:hover .playback-heading-actions,
-.player-surface[data-playing=true]:focus-within .playback-heading-actions { pointer-events:auto; }
 @media (hover:hover) and (pointer:fine) {
   .player-surface[data-overlay=true][data-playing=true]:not(:hover):not(:focus-within) .player-transport {opacity:0;}
 }

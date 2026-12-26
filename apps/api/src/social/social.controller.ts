@@ -57,19 +57,20 @@ function requestUsername(value: unknown): string {
   return username;
 }
 
-function heartbeatRoomId(value: unknown): string | null {
+function heartbeatInput(value: unknown): { roomId: string | null; clientId: string | null; leave: boolean } {
   const body = asObject(value);
-  if (Object.keys(body).some((key) => key !== 'roomId')) {
-    throw new BadRequestException('Only roomId can be provided.');
+  if (Object.keys(body).some((key) => !['roomId', 'clientId', 'leave'].includes(key))) {
+    throw new BadRequestException('Presence information is invalid.');
   }
-  if (body.roomId === undefined || body.roomId === null) return null;
-  if (
-    typeof body.roomId !== 'string' ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.roomId)
-  ) {
-    throw new BadRequestException('roomId must be a valid room identifier or null.');
+  const roomId = body.roomId == null ? null : uuidParam(String(body.roomId), 'roomId');
+  const clientId = body.clientId == null ? null : uuidParam(String(body.clientId), 'clientId');
+  if ((body.roomId != null && typeof body.roomId !== 'string') ||
+      (body.clientId != null && typeof body.clientId !== 'string') ||
+      (body.leave !== undefined && typeof body.leave !== 'boolean') ||
+      (clientId && !roomId) || (body.leave === true && (!roomId || !clientId))) {
+    throw new BadRequestException('Presence information is invalid.');
   }
-  return body.roomId.toLowerCase();
+  return { roomId, clientId, leave: body.leave === true };
 }
 
 function uuidParam(value: string, field: string): string {
@@ -197,7 +198,12 @@ export class PresenceController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    await this.presence.heartbeat(user.id, heartbeatRoomId(body));
+    const input = heartbeatInput(body);
+    if (input.leave && input.roomId && input.clientId) {
+      await this.presence.leaveRoom(user.id, input.roomId, input.clientId);
+      return;
+    }
+    await this.presence.heartbeat(user.id, input.roomId, input.clientId);
   }
 
   @Get('rooms/:id/presence')

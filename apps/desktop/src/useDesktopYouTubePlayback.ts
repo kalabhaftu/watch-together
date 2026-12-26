@@ -38,6 +38,7 @@ export function useDesktopYouTubePlayback({
       ? checkDesktopYouTubePlaybackEligibility(roomId, videoId)
       : Promise.resolve({ status: 'unavailable', reason: 'not-configured' }),
     isOwner,
+    nativeControls: true,
     onOwnerCommand,
     onOwnerEnded,
   });

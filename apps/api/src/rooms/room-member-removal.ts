@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
 import {
   roomMembers,
+  roomPresenceSessions,
   roomTargetedInvitations,
   rooms,
   sharedBrowserGatewayGrants,
@@ -71,6 +72,9 @@ export async function removeRoomMemberInTransaction(
     }
   }
 
+  await tx
+    .delete(roomPresenceSessions)
+    .where(and(eq(roomPresenceSessions.userId, input.memberId), eq(roomPresenceSessions.roomId, input.roomId)));
   await tx
     .update(userPresence)
     .set({ roomId: null })

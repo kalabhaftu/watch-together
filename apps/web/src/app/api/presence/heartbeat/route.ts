@@ -72,10 +72,13 @@ export async function POST(request: NextRequest) {
     return json({ message: 'Send valid presence information as JSON.' }, 400);
   const body = value as Record<string, unknown>;
   if (
-    Object.keys(body).some((key) => key !== 'roomId') ||
+    Object.keys(body).some((key) => !['roomId', 'clientId', 'leave'].includes(key)) ||
     (body.roomId !== undefined &&
       body.roomId !== null &&
-      (typeof body.roomId !== 'string' || !ID_PATTERN.test(body.roomId)))
+      (typeof body.roomId !== 'string' || !ID_PATTERN.test(body.roomId))) ||
+    (body.clientId != null && (typeof body.clientId !== 'string' || !ID_PATTERN.test(body.clientId))) ||
+    (body.leave !== undefined && typeof body.leave !== 'boolean') ||
+    (body.clientId != null && !body.roomId) || (body.leave === true && (!body.roomId || !body.clientId))
   ) {
     return json({ message: 'Choose a valid room.' }, 400);
   }
@@ -106,7 +109,7 @@ export async function POST(request: NextRequest) {
     upstream = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ roomId: body.roomId ?? null }),
+      body: JSON.stringify({ roomId: body.roomId ?? null, clientId: body.clientId ?? null, leave: body.leave === true }),
       cache: 'no-store',
       redirect: 'manual',
       signal: AbortSignal.timeout(8_000),

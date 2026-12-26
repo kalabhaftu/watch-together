@@ -255,15 +255,6 @@ export function PlaybackPlayerView({
         data-playing={!!playback?.isPlaying}
         data-youtube={isYouTubePlayback}
       >
-        <div className="playback-heading-overlay">
-          <h3 id="playback-title">{title}</h3>
-          <div className="playback-heading-actions">
-            <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
-              <span className="badge-dot" aria-hidden="true" />
-              {connectionLabel}
-            </span>
-          </div>
-        </div>
         <div className="video-frame">
           {playback?.source.kind === 'local-file' && (localSourceLoaded || usingHostPlayback) ? (
             <span className="playback-source-status" role="status" aria-live="polite">
@@ -616,6 +607,13 @@ export function PlaybackPlayerView({
             )}
           </div>
         ) : null}
+      </div>
+      <div className="playback-heading">
+        <h3 id="playback-title" title={title}>{title}</h3>
+        <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
+          <span className="badge-dot" aria-hidden="true" />
+          {connectionLabel}
+        </span>
       </div>
       {playbackActive || usingHostPlayback ? (
         <>

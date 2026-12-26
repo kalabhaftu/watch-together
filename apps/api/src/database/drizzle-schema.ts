@@ -11,6 +11,7 @@ import { roomTargetedInvitations } from './room-targeted-invitations.schema.js';
 import { roomMessageReactions } from './room-reactions.schema.js';
 import { profilePhotos, profiles, users } from './identity.schema.js';
 import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
+import { roomPresenceSessions } from './room-presence.schema.js';
 import { roomPlayback, roomQueueItems } from './playback.schema.js';
 import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watchlists.schema.js';
 import { notificationPushOutbox, notificationPushSubscriptions } from './notification-push.schema.js';
@@ -42,6 +43,7 @@ export const schema = {
   authEmailOutbox,
   rooms,
   userPresence,
+  roomPresenceSessions,
   roomMembers,
   roomMessages,
   roomMessageReactions,

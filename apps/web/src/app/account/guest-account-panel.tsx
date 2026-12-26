@@ -2,6 +2,7 @@
 
 import { UserCircleIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { AuthRequestError, authRequest, readPublicUser, readVerificationUrl, type PublicUser } from '../auth-client';
 import { ResendVerification } from '../verify/resend-verification';
@@ -67,7 +68,7 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
     if (
       clearing ||
       !window.confirm(
-        "Permanently clear this guest account? You'll lose your profile, library, watchlist and history. Rooms you own pass to their longest-standing member; an owned room with no other members is deleted. Shared messages remain. This can't be undone.",
+        "Permanently clear this guest account? You'll lose your profile, library, watchlist and history. All rooms you still own and their room data will be deleted, and members will be disconnected. Shared messages in other rooms remain. This can't be undone.",
       )
     )
       return;
@@ -138,10 +139,10 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
         <h2 id="guest-account-title">Clear guest account</h2>
         <p>
           Guest accounts expire 30 days after creation, or sooner if you clear browser cookies. They can&apos;t be
-          recovered. Clearing removes this account and its private data. Transferring rooms you own first is
-          recommended; otherwise each owned room passes to its longest-standing member, or is deleted when no other
-          member remains.
+          recovered. Clearing removes this account and its private data. Transfer ownership first to keep a room
+          available. Any rooms you still own will be deleted with their room data, and members will be disconnected.
         </p>
+        <Link className="button-secondary" href="/rooms">Manage rooms</Link>
         <button className="button-secondary" type="button" disabled={clearing} onClick={() => void clear()}>
           {clearing ? 'Clearing account.' : 'Clear account and switch to sign-in'}
         </button>

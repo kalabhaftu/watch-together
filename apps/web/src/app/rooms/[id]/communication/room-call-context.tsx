@@ -208,20 +208,23 @@ export function RoomCallProvider({
     let disposed = false;
     let inFlight = false;
     let missingPolls = 0;
-    let membershipRetryAt = 0;
-    let membershipRetryDelayMs = 15_000;
+    let retryAt = 0;
+    let retryDelayMs = 15_000;
     let membershipUnavailableNotified = false;
     const poll = async () => {
-      if (disposed || inFlight || document.visibilityState !== 'visible' || Date.now() < membershipRetryAt) return;
+      if (disposed || inFlight || document.visibilityState !== 'visible' || Date.now() < retryAt) return;
       inFlight = true;
       try {
         const payload = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/call-state`, 'GET');
         const state = readRoomCallState(payload);
         if (disposed || !state) return;
-        membershipRetryAt = 0;
-        membershipRetryDelayMs = 15_000;
+        retryAt = 0;
+        retryDelayMs = 15_000;
         membershipUnavailableNotified = false;
-        if (!state.available) return;
+        if (!state.available) {
+          setHostPresent(false);
+          return;
+        }
         if (state.hostPresent) {
           missingPolls = 0;
           setHostPresent(true);
@@ -230,9 +233,14 @@ export function RoomCallProvider({
           if (missingPolls >= 2) setHostPresent(false);
         }
       } catch (error) {
-        if (error instanceof RoomRequestError && error.status === 404) {
-          membershipRetryAt = Date.now() + membershipRetryDelayMs;
-          membershipRetryDelayMs = Math.min(membershipRetryDelayMs * 2, 60_000);
+        if (disposed) return;
+        // A disconnected provider or rate limit must not produce a request
+        // every three seconds indefinitely. Retain the last known state while
+        // recovering from transient failures.
+        retryAt = Date.now() + retryDelayMs;
+        retryDelayMs = Math.min(retryDelayMs * 2, 60_000);
+        if (error instanceof RoomRequestError && (error.status === 401 || error.status === 404)) {
+          setHostPresent(false);
           if (!membershipUnavailableNotified) {
             membershipUnavailableNotified = true;
             window.dispatchEvent(new CustomEvent('watch:room-members-changed', { detail: roomId }));
