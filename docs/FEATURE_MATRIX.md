@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Subtitle display preferences:** Web remembers subtitle visibility, text size and contrast on the device. Subtitle files and URLs remain transient. Browser text-track behavior remains unverified.
+
 **Direct-message reactions:** Web/API source supports authorized emoji reactions and account export v4. Migration 0064 and live verification remain pending. Desktop reaction controls remain open. See [ADR 0086](decisions/0086-direct-message-reactions.md).
 
 **Desktop build:** The standalone client TypeScript and Vite production build passed. Native packaging and runtime remain unverified. Shared browser, screening management and recent room moderation/permission features still need desktop parity.

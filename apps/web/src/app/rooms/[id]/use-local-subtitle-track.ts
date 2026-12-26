@@ -8,6 +8,7 @@ import {
   type SubtitleFontSize,
 } from '../../../../../../packages/contracts/subtitles';
 import { useAutoDismiss } from './use-auto-dismiss';
+import { useSubtitleDisplayPreferences } from './use-subtitle-display-preferences';
 
 export type { SubtitleAppearance, SubtitleFontSize } from '../../../../../../packages/contracts/subtitles';
 
@@ -17,12 +18,16 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   useAutoDismiss(error, () => setError(''), 8_000);
-  const [enabled, setEnabledState] = useState(true);
-  const [fontSize, setFontSize] = useState<SubtitleFontSize>('medium');
-  const [appearance, setAppearance] = useState<SubtitleAppearance>('standard');
+  const display = useSubtitleDisplayPreferences();
+  const { enabled, fontSize, appearance, setFontSize, setAppearance } = display;
   const textTrackRef = useRef<TextTrack | null>(null);
   const readVersionRef = useRef(0);
   const enabledRef = useRef(true);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
+    if (textTrackRef.current) textTrackRef.current.mode = enabled ? 'showing' : 'disabled';
+  }, [enabled]);
 
   useEffect(() => {
     if (!trackUrl) return;
@@ -39,8 +44,6 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
     setError('');
     setTrackUrl(null);
     setFileName('');
-    enabledRef.current = true;
-    setEnabledState(true);
     textTrackRef.current = null;
   }, []);
 
@@ -64,8 +67,6 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
       const blob = new Blob([webVtt], { type: 'text/vtt;charset=utf-8' });
       setTrackUrl(URL.createObjectURL(blob));
       setFileName(file.name);
-      enabledRef.current = true;
-      setEnabledState(true);
     } catch (selectionError) {
       if (readVersion !== readVersionRef.current) return;
       setError(selectionError instanceof Error ? selectionError.message : 'The subtitle file could not be read.');
@@ -76,9 +77,9 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
 
   const setEnabled = useCallback((value: boolean) => {
     enabledRef.current = value;
-    setEnabledState(value);
+    display.setEnabled(value);
     if (textTrackRef.current) textTrackRef.current.mode = value ? 'showing' : 'disabled';
-  }, []);
+  }, [display.setEnabled]);
 
   const setTextTrack = useCallback((track: TextTrack) => {
     textTrackRef.current = track;

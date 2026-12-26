@@ -328,6 +328,7 @@ export function PlaybackPlayerView({
                   srcLang={roomSubtitles.selectedTrack ? roomSubtitles.selectedTrack.language : 'und'}
                   label={subtitleSelection.activeTrackLabel || 'Subtitles'}
                   default={subtitles.enabled}
+                  ref={(element) => { if (element) subtitles.setTextTrack(element.track); }}
                   onLoad={(event) => subtitles.setTextTrack(event.currentTarget.track)}
                 />
               ) : null}
