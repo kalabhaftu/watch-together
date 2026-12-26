@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser window sizing:** The VPS showed Chromium at 945×720 on a 1280×720 desktop. The supervisor now maximizes Chromium through the Openbox application rule. The staged worker reported 1280×720 and both maximized window states; cleanup passed.
+
 **Room queue subtitles:** Web owners can upload and remove bounded plain-text SRT/VTT tracks for URL queue items. Room members can select saved tracks in the player. Media-library tracks retain their existing path. Web typecheck and production build passed. Live upload, authorization and playback remain unverified.
 
 **Native Android parity work:** Kotlin/Compose source covers account and guest flows, rooms and screenings, chat and social features, discovery, notifications, Media3 playback, YouTube, LiveKit calls, screen sharing, and the shared-browser viewer. Platform administration remains Web-only. The room player also supports saved subtitles and subscribing to an advertised host stream. Host-stream publishing and device-level verification remain open. See the [Android feature status](FEATURE_MATRIX.md#native-android-status) and [ADR 0111](decisions/0111-android-media-and-links.md).

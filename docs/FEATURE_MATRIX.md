@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser window sizing:** The staged Openbox rule maximizes Chromium. VPS inspection confirmed 1280×720 window geometry and maximized horizontal and vertical states.
+
 **Room queue subtitles:** Web source supports owner-managed SRT/VTT uploads and removal for URL queue items, with member selection in the player. Library subtitles retain their existing path. Web production build passed; live persistence and playback remain unverified.
 
 ## Native Android status
