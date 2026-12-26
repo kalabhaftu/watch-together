@@ -1,9 +1,12 @@
+import type { SharedBrowserScreenPreset } from '../../../packages/contracts/shared-browser.js';
+
 export type SupervisorSessionStatus = 'starting' | 'running' | 'stopping' | 'stopped' | 'failed';
 
 export type SupervisorSessionRecord = {
   sessionId: string;
   roomId: string | null;
   expiresAt: string | null;
+  screen: SharedBrowserScreenPreset | null;
   revision: number;
   controllerUserId: string | null;
   status: SupervisorSessionStatus;
@@ -17,6 +20,7 @@ export type SupervisorWorkerStart = {
   sessionId: string;
   roomId: string;
   expiresAt: string;
+  screen: SharedBrowserScreenPreset;
   nekoAdminToken: string;
 };
 

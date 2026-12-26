@@ -1,9 +1,12 @@
-import { isSharedBrowserIsoTimestamp, isSharedBrowserUuid } from './shared-browser.js';
+import {
+  isSharedBrowserIsoTimestamp, isSharedBrowserScreenPreset, isSharedBrowserUuid, type SharedBrowserScreenPreset,
+} from './shared-browser.js';
 
 export type SharedBrowserSupervisorStartRequest = {
   sessionId: string;
   roomId: string;
   expiresAt: string;
+  screen?: SharedBrowserScreenPreset;
 };
 
 export type SharedBrowserSupervisorControllerRequest = {
@@ -30,12 +33,16 @@ function isCanonicalIsoTimestamp(value: unknown): value is string {
 export function readSharedBrowserSupervisorStartRequest(
   value: unknown,
 ): SharedBrowserSupervisorStartRequest | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['sessionId', 'roomId', 'expiresAt'])) return null;
-  const { sessionId, roomId, expiresAt } = value;
+  if (!isRecord(value)) return null;
+  const hasScreen = hasExactKeys(value, ['sessionId', 'roomId', 'expiresAt', 'screen']);
+  if (!hasScreen && !hasExactKeys(value, ['sessionId', 'roomId', 'expiresAt'])) return null;
+  const { sessionId, roomId, expiresAt, screen } = value;
   if (!isSharedBrowserUuid(sessionId) || !isSharedBrowserUuid(roomId) || !isCanonicalIsoTimestamp(expiresAt)) {
     return null;
   }
-  return { sessionId: sessionId.toLowerCase(), roomId: roomId.toLowerCase(), expiresAt };
+  if (hasScreen && !isSharedBrowserScreenPreset(screen)) return null;
+  return { sessionId: sessionId.toLowerCase(), roomId: roomId.toLowerCase(), expiresAt,
+    ...(hasScreen && isSharedBrowserScreenPreset(screen) ? { screen } : {}) };
 }
 
 export function readSharedBrowserSupervisorControllerRequest(

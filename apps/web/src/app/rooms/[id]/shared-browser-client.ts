@@ -5,6 +5,7 @@ import {
   readSharedBrowserStartRequest,
   type SharedBrowserControllerRequest,
   type SharedBrowserJoinResponse,
+  type SharedBrowserScreenPreset,
   type SharedBrowserSession,
   type SharedBrowserSessionResponse,
   type SharedBrowserStartRequest,
@@ -100,9 +101,15 @@ export async function loadSharedBrowserSession(roomId: string): Promise<SharedBr
   }
 }
 
-export async function startSharedBrowserSession(roomId: string): Promise<SharedBrowserSession> {
+export async function startSharedBrowserSession(
+  roomId: string,
+  screen?: SharedBrowserScreenPreset,
+): Promise<SharedBrowserSession> {
   assertRoomId(roomId);
-  const request: SharedBrowserStartRequest | null = readSharedBrowserStartRequest({ requestId: createClientUuid() });
+  const request: SharedBrowserStartRequest | null = readSharedBrowserStartRequest({
+    requestId: createClientUuid(),
+    ...(screen ? { screen } : {}),
+  });
   if (!request) throw new SharedBrowserRequestError('Could not create a valid shared browser request.', 400);
   const result = await requestJson(sessionPath(roomId), 'PUT', request);
   const response = readSessionResponse(result.payload, roomId);

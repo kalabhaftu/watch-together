@@ -18,7 +18,7 @@ async function start(): Promise<void> {
     }
     const workers = new NekoDockerWorkerRuntime(workerConfiguration);
     await workers.preflight();
-    const sessions = new SupervisorSessionService(store, workers, serverConfiguration.maxSessions);
+    const sessions = new SupervisorSessionService(store, workers, serverConfiguration.maxSessions, workerConfiguration.workerScreen);
     await sessions.reconcile();
 
     const server = createSupervisorHttpsServer(serverConfiguration, sessions);

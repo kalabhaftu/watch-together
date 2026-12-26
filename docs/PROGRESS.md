@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser display presets:** The room owner can select a low-bandwidth display or the server default. The API persists the requested preset and the supervisor enforces its configured maximum. Migration 0080 and a coordinated supervisor/API/Web release are required. Typechecks, supervisor build and Drizzle consistency passed. The new preset has not been exercised on staging.
+
 **Android shared browser lifecycle:** Status reads cannot overwrite newer browser actions. Polling follows the foreground lifecycle and disconnects on background or access loss. The Neko viewer exposes local audio mute and unmute controls. Offline assembly and lint passed. The unit-test task was `NO-SOURCE`. Gateway, audio and lifecycle behavior remain unverified on a device.
 
 **Shared-browser Chromium smoke:** The staging Web timeout release reached 1280×720 video with one audio track, acknowledged navigation input, and stopped the session. Guest cleanup returned 204. Audible output, the resulting remote page and filtering remain unverified.

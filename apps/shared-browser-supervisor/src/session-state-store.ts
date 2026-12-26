@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { chmod, lstat, mkdir, open, readFile, rename, unlink, type FileHandle } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
-import { isSharedBrowserIsoTimestamp, isSharedBrowserUuid } from '../../../packages/contracts/shared-browser.js';
+import {
+  isSharedBrowserIsoTimestamp, isSharedBrowserScreenPreset, isSharedBrowserUuid,
+} from '../../../packages/contracts/shared-browser.js';
 import type { SupervisorSessionRecord, SupervisorSessionStore, SupervisorSessionStatus } from './model.js';
 
 const STATE_VERSION = 1;
@@ -53,7 +55,12 @@ function isCanonicalAdminToken(value: unknown): value is string {
 }
 
 function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
-  if (!isRecord(value) || !hasExactKeys(value, RECORD_KEYS)) return null;
+  if (!isRecord(value)) return null;
+  const hasScreen = hasExactKeys(value, [...RECORD_KEYS, 'screen']);
+  if (!hasScreen && !hasExactKeys(value, RECORD_KEYS)) return null;
+  // Older state files did not record the configured screen. Resolve it during reconciliation.
+  const screen = hasScreen ? value.screen : null;
+  if (screen !== null && !isSharedBrowserScreenPreset(screen)) return null;
 
   const {
     sessionId,
@@ -73,6 +80,7 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
     (roomId !== null && !isSharedBrowserUuid(roomId)) ||
     (expiresAt !== null && !isCanonicalTimestamp(expiresAt)) ||
     ((roomId === null) !== (expiresAt === null)) ||
+    (roomId === null && screen !== null) ||
     typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0 ||
     (controllerUserId !== null && !isSharedBrowserUuid(controllerUserId)) ||
     typeof status !== 'string' || !STATUS_SET.has(status) ||
@@ -106,6 +114,7 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
     sessionId: sessionId.toLowerCase(),
     roomId: typeof roomId === 'string' ? roomId.toLowerCase() : null,
     expiresAt,
+    screen,
     revision,
     controllerUserId: typeof controllerUserId === 'string' ? controllerUserId.toLowerCase() : null,
     status: typedStatus,

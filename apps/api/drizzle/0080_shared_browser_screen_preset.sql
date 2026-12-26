@@ -1,0 +1,2 @@
+ALTER TABLE "shared_browser_sessions" ADD COLUMN "screen_preset" varchar(16);--> statement-breakpoint
+ALTER TABLE "shared_browser_sessions" ADD CONSTRAINT "shared_browser_sessions_screen_preset_check" CHECK ("shared_browser_sessions"."screen_preset" IS NULL OR "shared_browser_sessions"."screen_preset" IN ('960x540@15', '1280x720@30', '1920x1080@30'));

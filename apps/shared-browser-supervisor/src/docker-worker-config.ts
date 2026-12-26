@@ -2,7 +2,10 @@ import { createHmac } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { isIP } from 'node:net';
-import { isSharedBrowserIsoTimestamp, isSharedBrowserUuid } from '../../../packages/contracts/shared-browser.js';
+import {
+  isSharedBrowserIsoTimestamp, isSharedBrowserScreenPreset, isSharedBrowserScreenWithinLimit, isSharedBrowserUuid,
+  type SharedBrowserScreenPreset,
+} from '../../../packages/contracts/shared-browser.js';
 import type { SupervisorWorkerStart } from './model.js';
 
 export const NEKO_IMAGE = 'ghcr.io/m1k1o/neko/chromium:3.2.0@sha256:270face8b8111e639744fb7bcdbbf0deed227900bb89d58b2f8adfc12af8c41e';
@@ -35,8 +38,6 @@ const TURN_GRACE_SECONDS = 3_600;
 const MAX_WORKERS = 3;
 const DEFAULT_WORKER_CPUS = 2;
 const MAX_WORKER_CPUS = 6;
-const WORKER_SCREENS = ['960x540@15', '1280x720@30', '1920x1080@30'] as const;
-type WorkerScreen = (typeof WORKER_SCREENS)[number];
 
 export type NekoDockerWorkerConfiguration = Readonly<{
   socketPath: string;
@@ -50,7 +51,7 @@ export type NekoDockerWorkerConfiguration = Readonly<{
   turnStaticAuthSecret: Buffer;
   maxWorkers: number;
   workerCpus: number;
-  workerScreen: WorkerScreen;
+  workerScreen: SharedBrowserScreenPreset;
 }>;
 
 export type DockerRecord = Record<string, unknown>;
@@ -86,13 +87,9 @@ function parseWorkerCpus(raw: string | undefined): number {
   return Number(value);
 }
 
-function isWorkerScreen(value: unknown): value is WorkerScreen {
-  return typeof value === 'string' && WORKER_SCREENS.some((screen) => screen === value);
-}
-
-function parseWorkerScreen(raw: string | undefined): WorkerScreen {
+function parseWorkerScreen(raw: string | undefined): SharedBrowserScreenPreset {
   const value = raw?.trim() || '1280x720@30';
-  if (!isWorkerScreen(value)) throw invalidConfiguration();
+  if (!isSharedBrowserScreenPreset(value)) throw invalidConfiguration();
   return value;
 }
 
@@ -206,7 +203,7 @@ export function validateNekoDockerWorkerConfiguration(configuration: NekoDockerW
     configuration.turnStaticAuthSecret.includes(13) ||
     !Number.isInteger(configuration.maxWorkers) || configuration.maxWorkers < 1 || configuration.maxWorkers > MAX_WORKERS ||
     !Number.isInteger(configuration.workerCpus) || configuration.workerCpus < 1 || configuration.workerCpus > MAX_WORKER_CPUS ||
-    !isWorkerScreen(configuration.workerScreen) ||
+    !isSharedBrowserScreenPreset(configuration.workerScreen) ||
     !Array.isArray(configuration.turnFrontendUrls) || !Array.isArray(configuration.turnBackendUrls) ||
     configuration.turnFrontendUrls.length < 1 || configuration.turnFrontendUrls.length > 4 ||
     configuration.turnBackendUrls.length < 1 || configuration.turnBackendUrls.length > 4 ||
@@ -242,7 +239,8 @@ export function isCanonicalAdminToken(value: unknown): value is string {
 export function workerEnvironment(configuration: NekoDockerWorkerConfiguration, input: SupervisorWorkerStart): string[] {
   if (
     !isSharedBrowserUuid(input.sessionId) || !isSharedBrowserUuid(input.roomId) ||
-    !isSharedBrowserIsoTimestamp(input.expiresAt) || !isCanonicalAdminToken(input.nekoAdminToken)
+    !isSharedBrowserIsoTimestamp(input.expiresAt) || !isCanonicalAdminToken(input.nekoAdminToken) ||
+    !isSharedBrowserScreenPreset(input.screen) || !isSharedBrowserScreenWithinLimit(input.screen, configuration.workerScreen)
   ) throw invalidConfiguration();
   const expiry = Date.parse(input.expiresAt);
   if (!Number.isFinite(expiry) || expiry <= Date.now() || expiry > Date.now() + 86_460_000) {
@@ -265,7 +263,7 @@ export function workerEnvironment(configuration: NekoDockerWorkerConfiguration, 
     'NEKO_SESSION_COOKIE_SECURE=true',
     'NEKO_SESSION_COOKIE_HTTP_ONLY=true',
     `NEKO_SESSION_COOKIE_EXPIRATION=${COOKIE_TTL_SECONDS}s`,
-    `NEKO_DESKTOP_SCREEN=${configuration.workerScreen}`,
+    `NEKO_DESKTOP_SCREEN=${input.screen}`,
     'NEKO_WEBRTC_ICELITE=false',
     `NEKO_WEBRTC_ICESERVERS_FRONTEND=${makeIce(configuration.turnFrontendUrls)}`,
     `NEKO_WEBRTC_ICESERVERS_BACKEND=${makeIce(configuration.turnBackendUrls)}`,

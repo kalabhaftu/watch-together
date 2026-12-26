@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import type { SharedBrowserSession, SharedBrowserStatus } from '../../../../packages/contracts/shared-browser.js';
+import type {
+  SharedBrowserScreenPreset,
+  SharedBrowserSession,
+  SharedBrowserStatus,
+} from '../../../../packages/contracts/shared-browser.js';
 import type { ApplicationDatabase } from '../database/database.service.js';
 import { DatabaseService } from '../database/database.service.js';
 import {
@@ -96,18 +100,19 @@ export class SharedBrowserLifecycleService {
     this.configuration.assertEnabled();
   }
 
-  async start(roomId: string, userId: string, requestId: string): Promise<SessionReply> {
+  async start(roomId: string, userId: string, requestId: string, screen?: SharedBrowserScreenPreset): Promise<SessionReply> {
     this.configuration.assertEnabled();
     const expiresAt = futureDate(this.configuration.sessionLifetimeMs());
     const supervisorConfiguration = this.configuration.supervisor();
     await this.stopExpiredSession(roomId, userId, supervisorConfiguration);
-    const reservation = await this.reserveStart(roomId, userId, requestId, expiresAt);
+    const reservation = await this.reserveStart(roomId, userId, requestId, expiresAt, screen);
     if (!reservation.created) return { session: toPublicSession(reservation.row) };
 
     const input = {
       sessionId: reservation.row.supervisorSessionId ?? reservation.row.id,
       roomId,
       expiresAt: reservation.row.expiresAt.toISOString(),
+      ...(reservation.row.screenPreset ? { screen: reservation.row.screenPreset } : {}),
     };
     try {
       await this.supervisor.start(supervisorConfiguration, input);
@@ -219,7 +224,9 @@ export class SharedBrowserLifecycleService {
     return { session: toPublicSession(latest) };
   }
 
-  private async reserveStart(roomId: string, userId: string, requestId: string, expiresAt: Date): Promise<StartReservation> {
+  private async reserveStart(
+    roomId: string, userId: string, requestId: string, expiresAt: Date, screen?: SharedBrowserScreenPreset,
+  ): Promise<StartReservation> {
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoom(tx, roomId);
       const membership = await requireMembership(tx, roomId, userId);
@@ -231,7 +238,12 @@ export class SharedBrowserLifecycleService {
         .where(and(eq(sharedBrowserSessions.roomId, roomId), eq(sharedBrowserSessions.requestId, requestId)))
         .for('update')
         .limit(1);
-      if (sameRequest) return { row: sameRequest, created: false };
+      if (sameRequest) {
+        if (sameRequest.screenPreset !== (screen ?? null)) {
+          throw new ConflictException('This request ID was already used with a different screen preset.');
+        }
+        return { row: sameRequest, created: false };
+      }
 
       const [active] = await tx
         .select({ id: sharedBrowserSessions.id })
@@ -255,6 +267,7 @@ export class SharedBrowserLifecycleService {
           initiatedByUserId: userId,
           controllerUserId: userId,
           requestId,
+          screenPreset: screen ?? null,
           supervisorSessionId: id,
           status: 'starting',
           revision: 1,

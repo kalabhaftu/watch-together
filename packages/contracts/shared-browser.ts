@@ -19,7 +19,9 @@ export type SharedBrowserSession = {
 };
 
 export type SharedBrowserSessionResponse = { session: SharedBrowserSession | null };
-export type SharedBrowserStartRequest = { requestId: string };
+export const SHARED_BROWSER_SCREEN_PRESETS = ['960x540@15', '1280x720@30', '1920x1080@30'] as const;
+export type SharedBrowserScreenPreset = typeof SHARED_BROWSER_SCREEN_PRESETS[number];
+export type SharedBrowserStartRequest = { requestId: string; screen?: SharedBrowserScreenPreset };
 export type SharedBrowserControllerRequest = {
   targetUserId: string | null;
   expectedRevision: number;
@@ -44,6 +46,16 @@ function isUuid(value: unknown): value is string {
 
 export function isSharedBrowserUuid(value: unknown): value is string {
   return isUuid(value);
+}
+
+export function isSharedBrowserScreenPreset(value: unknown): value is SharedBrowserScreenPreset {
+  return typeof value === 'string' && SHARED_BROWSER_SCREEN_PRESETS.some((preset) => preset === value);
+}
+
+export function isSharedBrowserScreenWithinLimit(screen: SharedBrowserScreenPreset, maximum: SharedBrowserScreenPreset): boolean {
+  const index = SHARED_BROWSER_SCREEN_PRESETS.indexOf(screen);
+  const maxIndex = SHARED_BROWSER_SCREEN_PRESETS.indexOf(maximum);
+  return index >= 0 && maxIndex >= 0 && index <= maxIndex;
 }
 
 function isIsoTimestamp(value: unknown): value is string {
@@ -108,8 +120,10 @@ export function readSharedBrowserSessionResponse(value: unknown): SharedBrowserS
 }
 
 export function readSharedBrowserStartRequest(value: unknown): SharedBrowserStartRequest | null {
-  if (!isRecord(value) || !hasExactKeys(value, ['requestId']) || !isUuid(value.requestId)) return null;
-  return { requestId: value.requestId.toLowerCase() };
+  if (!isRecord(value) || !isUuid(value.requestId)) return null;
+  if (hasExactKeys(value, ['requestId'])) return { requestId: value.requestId.toLowerCase() };
+  if (!hasExactKeys(value, ['requestId', 'screen']) || !isSharedBrowserScreenPreset(value.screen)) return null;
+  return { requestId: value.requestId.toLowerCase(), screen: value.screen };
 }
 
 export function readSharedBrowserControllerRequest(value: unknown): SharedBrowserControllerRequest | null {

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser display presets:** Server default and low-bandwidth selection are implemented in Web, API and supervisor. Migration 0080 is required. Typechecks and supervisor build passed. Staging behavior remains unverified.
+
 **Shared-browser staging:** Chromium reached 1280×720 video with an audio track and acknowledged navigation input. Session stop and guest cleanup passed. Audible output, the resulting page and filtering remain unverified.
 
 **Web DASH tracks:** Room and invited-guest playback now offers source-advertised video quality and audio selection. Web typecheck passed. Live switching remains unverified.

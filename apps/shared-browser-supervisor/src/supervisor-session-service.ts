@@ -1,5 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { isSharedBrowserUuid } from '../../../packages/contracts/shared-browser.js';
+import {
+  isSharedBrowserScreenPreset, isSharedBrowserScreenWithinLimit, isSharedBrowserUuid,
+  type SharedBrowserScreenPreset,
+} from '../../../packages/contracts/shared-browser.js';
 import {
   readSharedBrowserSupervisorControllerRequest,
   readSharedBrowserSupervisorStartRequest,
@@ -51,12 +54,13 @@ function copyRecord(record: SupervisorSessionRecord): SupervisorSessionRecord {
   return { ...record };
 }
 
-function makeRecord(input: SharedBrowserSupervisorStartRequest, adminToken: string): SupervisorSessionRecord {
+function makeRecord(input: SharedBrowserSupervisorStartRequest, adminToken: string, screen: SharedBrowserScreenPreset): SupervisorSessionRecord {
   const now = nowIso();
   return {
     sessionId: input.sessionId,
     roomId: input.roomId,
     expiresAt: input.expiresAt,
+    screen,
     revision: 1,
     controllerUserId: null,
     status: 'starting',
@@ -67,15 +71,17 @@ function makeRecord(input: SharedBrowserSupervisorStartRequest, adminToken: stri
   };
 }
 
-function workerStartFor(record: SupervisorSessionRecord): SupervisorWorkerStart {
+function workerStartFor(record: SupervisorSessionRecord, maximumScreen: SharedBrowserScreenPreset): SupervisorWorkerStart {
+  const screen = record.screen ?? maximumScreen;
   if (
     !record.roomId || !record.expiresAt || !isSessionAdminToken(record.nekoAdminToken) ||
-    record.status === 'stopped' || record.status === 'failed'
+    record.status === 'stopped' || record.status === 'failed' || !isSharedBrowserScreenWithinLimit(screen, maximumScreen)
   ) throw unavailable();
   return {
     sessionId: record.sessionId,
     roomId: record.roomId,
     expiresAt: record.expiresAt,
+    screen,
     nekoAdminToken: record.nekoAdminToken,
   };
 }
@@ -95,13 +101,18 @@ export class SupervisorSessionService {
     private readonly store: SupervisorSessionStore,
     private readonly workers: SupervisorWorkerRuntime,
     private readonly maxSessions = 1,
+    private readonly workerScreen: SharedBrowserScreenPreset = '1280x720@30',
   ) {
-    if (!Number.isSafeInteger(maxSessions) || maxSessions < 1 || maxSessions > 8) throw unavailable();
+    if (!Number.isSafeInteger(maxSessions) || maxSessions < 1 || maxSessions > 8 || !isSharedBrowserScreenPreset(workerScreen)) {
+      throw unavailable();
+    }
   }
 
   async start(inputValue: SharedBrowserSupervisorStartRequest): Promise<void> {
     const input = readSharedBrowserSupervisorStartRequest(inputValue);
     if (!input) throw conflict();
+    const screen = input.screen ?? this.workerScreen;
+    if (!isSharedBrowserScreenWithinLimit(screen, this.workerScreen)) throw conflict();
     const expiry = Date.parse(input.expiresAt);
     const now = Date.now();
     if (expiry <= now || expiry > now + MAX_SESSION_LIFETIME_MS) throw conflict();
@@ -110,20 +121,25 @@ export class SupervisorSessionService {
       let record = await this.store.get(input.sessionId);
       if (record) {
         if (record.roomId !== input.roomId || record.expiresAt !== input.expiresAt) throw conflict();
+        if ((record.screen ?? this.workerScreen) !== screen) throw conflict();
         if (record.status === 'stopped' || record.status === 'failed' || record.status === 'stopping') throw conflict();
         if (!isSessionAdminToken(record.nekoAdminToken)) throw unavailable();
+        if (record.screen === null) {
+          record = { ...record, screen };
+          await this.store.put(record);
+        }
       } else {
         const active = (await this.store.list()).filter((session) =>
           session.status === 'starting' || session.status === 'running' || session.status === 'stopping'
         );
         if (active.length >= this.maxSessions) throw unavailable();
-        record = makeRecord(input, randomBytes(32).toString('base64url'));
+        record = makeRecord(input, randomBytes(32).toString('base64url'), screen);
         await this.store.put(record);
       }
 
       let worker: SupervisorWorkerReference | undefined;
       try {
-        worker = await this.workers.ensureStarted(workerStartFor(record));
+        worker = await this.workers.ensureStarted(workerStartFor(record, this.workerScreen));
         const running = withStatus(record, 'running', { containerId: worker.containerId });
         await this.store.put(running);
       } catch {
@@ -189,7 +205,7 @@ export class SupervisorSessionService {
       }
 
       try {
-        if (!await this.workers.isRunning({ containerId: record.containerId }, workerStartFor(record))) {
+        if (!await this.workers.isRunning({ containerId: record.containerId }, workerStartFor(record, this.workerScreen))) {
           await this.cleanupWorker(record, { containerId: record.containerId });
           return null;
         }
@@ -213,7 +229,7 @@ export class SupervisorSessionService {
     for (const snapshot of records) {
       try {
         await this.store.withSessionLock(snapshot.sessionId, async () => {
-          const current = await this.store.get(snapshot.sessionId);
+          let current = await this.store.get(snapshot.sessionId);
           if (!current || current.status === 'stopped') return;
           if (current.status === 'failed') {
             if (current.containerId) await this.cleanupWorker(current, { containerId: current.containerId });
@@ -227,10 +243,14 @@ export class SupervisorSessionService {
             await this.stopLocked(current.sessionId);
             return;
           }
+          if (current.screen === null) {
+            current = { ...current, screen: this.workerScreen };
+            await this.store.put(current);
+          }
           let workerRunning = false;
           if (current.containerId) {
             try {
-              workerRunning = await this.workers.isRunning({ containerId: current.containerId }, workerStartFor(current));
+              workerRunning = await this.workers.isRunning({ containerId: current.containerId }, workerStartFor(current, this.workerScreen));
             } catch {
               // Validation can throw on network drift or an unavailable Docker daemon.
               // Revoke the lease before attempting the runtime's identity-checked stop.
@@ -261,6 +281,7 @@ export class SupervisorSessionService {
         sessionId,
         roomId: null,
         expiresAt: null,
+        screen: null,
         revision: 0,
         controllerUserId: null,
         status: 'stopping',

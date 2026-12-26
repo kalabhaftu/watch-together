@@ -88,6 +88,12 @@ Use the existing names in the root `.env.example`; do not pass the full root `.e
 
 The supervisor requires separate API and gateway client certificate fingerprints; they must not be equal. Private key and secret files must not be committed or placed in a public Compose `environment` value. Restrict host file permissions and verify the numeric UID/GID seen inside each service.
 
+## Display presets and rollout
+
+`SHARED_BROWSER_WORKER_SCREEN` sets the default and maximum worker display. The Web owner can request the 540p, 15 fps low-bandwidth preset or use the server default. The supervisor rejects requests above the configured maximum. API clients may request any supported preset within that maximum.
+
+Apply migration 0080 before starting the updated API. Release the supervisor, API and Web together because older supervisors reject the optional screen field. Drain active sessions and preserve a compatible supervisor state backup before rollback. New supervisor state records include the screen field and older binaries cannot read them. The new preset still needs a staging smoke check.
+
 ## Raw-IP HTTPS
 
 A raw public IP can serve the site. Browsers treat ordinary HTTP sites as insecure contexts, so camera/microphone and other secure-context APIs can be unavailable; use trusted HTTPS for real WebRTC testing. Let’s Encrypt now issues IP-address certificates, but they are short-lived (160 hours) and need automated renewal. Its current Certbot guidance notes that IP certificate issuance is supported, while the Nginx installer plugin does not yet install them; the certificate can be loaded by Nginx using a renewal deploy hook. See [Let’s Encrypt IP certificate availability](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability), [Certbot IP certificate guidance](https://letsencrypt.org/2026/03/11/shorter-certs-certbot), and [MDN secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).

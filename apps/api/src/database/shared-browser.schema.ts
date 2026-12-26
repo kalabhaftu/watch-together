@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { SharedBrowserScreenPreset } from '../../../../packages/contracts/shared-browser.js';
 import {
   check,
   index,
@@ -30,6 +31,7 @@ export const sharedBrowserSessions = pgTable(
     initiatedByUserId: uuid('initiated_by_user_id').references(() => users.id, { onDelete: 'set null' }),
     controllerUserId: uuid('controller_user_id').references(() => users.id, { onDelete: 'set null' }),
     requestId: uuid('request_id').notNull(),
+    screenPreset: varchar('screen_preset', { length: 16 }).$type<SharedBrowserScreenPreset>(),
     supervisorSessionId: varchar('supervisor_session_id', { length: 128 }),
     status: sharedBrowserSessionStatus('status').default('starting').notNull(),
     revision: integer('revision').default(1).notNull(),
@@ -50,6 +52,10 @@ export const sharedBrowserSessions = pgTable(
     roomCreated: index('shared_browser_sessions_room_created_idx').on(table.roomId, table.createdAt),
     expiry: index('shared_browser_sessions_status_expiry_idx').on(table.status, table.expiresAt),
     revisionPositive: check('shared_browser_sessions_revision_positive_check', sql`${table.revision} > 0`),
+    screenPresetAllowed: check(
+      'shared_browser_sessions_screen_preset_check',
+      sql`${table.screenPreset} IS NULL OR ${table.screenPreset} IN ('960x540@15', '1280x720@30', '1920x1080@30')`,
+    ),
     expiryAfterCreation: check(
       'shared_browser_sessions_expiry_after_creation_check',
       sql`${table.expiresAt} > ${table.createdAt}`,

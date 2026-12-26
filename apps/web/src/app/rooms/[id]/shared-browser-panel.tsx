@@ -22,6 +22,7 @@ import {
 import { SharedBrowserInputSurface } from './shared-browser-input-surface';
 import { SharedBrowserNavigation } from './shared-browser-navigation';
 import { SharedBrowserAudioControl } from './shared-browser-audio-control';
+import { SharedBrowserScreenPicker, screenPresetForChoice, type SharedBrowserScreenChoice } from './shared-browser-screen-picker';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useSharedBrowserRequestCoordinator } from './use-shared-browser-request-coordinator';
 import styles from './shared-browser-panel.module.css';
@@ -56,6 +57,7 @@ function errorMessage(error: unknown, fallback: string): string {
 export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: SharedBrowserPanelProps) {
   const [availability, setAvailability] = useState<PanelAvailability>('loading');
   const [session, setSession] = useState<SharedBrowserSession | null>(null);
+  const [screenChoice, setScreenChoice] = useState<SharedBrowserScreenChoice>('default');
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [identityUnavailable, setIdentityUnavailable] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -242,7 +244,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     const version = beginMutation('start');
     if (version === null) return;
     try {
-      const started = await startSharedBrowserSession(roomId);
+      const started = await startSharedBrowserSession(roomId, screenPresetForChoice(screenChoice));
       if (!requests.isCurrent(version)) return;
       setSession(started);
       setAvailability('ready');
@@ -475,6 +477,13 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
               </>
             ) : (
               <div className={styles.availability}>
+                {isOwner ? (
+                  <SharedBrowserScreenPicker
+                    value={screenChoice}
+                    onChange={setScreenChoice}
+                    disabled={checking || busy !== null}
+                  />
+                ) : null}
                 {isOwner ? (
                   <button
                     className="button-primary"
