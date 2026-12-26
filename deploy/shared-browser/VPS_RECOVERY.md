@@ -1,6 +1,6 @@
 # Shared-browser VPS recovery
 
-**Private browser diagnostics:** On the VPS, a disposable worker ran under runsc with a read-only root, no published ports and one network. Proxy public access returned 200, loopback returned 403, and direct public access failed. Gateway rejection checks returned the expected statuses. A 20-second profile lookup found no uBlock manifest or extension directory. Extension installation and filtering remain unverified. Public access stays disabled.
+**Private browser diagnostics:** On the VPS, a disposable worker ran under runsc with a read-only root, no published ports and one network. Proxy public access returned 200, loopback returned 403, and direct public access failed. Gateway rejection checks returned the expected statuses. A subsequent lookup as UID 1000 found both required extension manifests. The earlier root lookup could not access the private profile. Effective filtering remains unverified. Public access stays disabled.
 
 **Supervisor staging:** The reviewed supervisor release with mounted-policy verification was staged on the VPS using the rollback script. Public shared-browser access remains disabled. An authenticated private worker start and stop returned HTTP 200. Public end-to-end, media and filtering gates still require verification.
 
