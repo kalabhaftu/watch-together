@@ -133,11 +133,14 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
   };
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId) || !drawing.current.length) return;
+    const next = point(e);
+    const last = drawing.current[drawing.current.length - 1];
+    if (last.x === next.x && last.y === next.y) return;
     // Preserve both endpoints when a long gesture reaches the wire limit.
     if (drawing.current.length >= 128) {
       drawing.current = drawing.current.filter((_, i) => i % 2 === 0 || i === 127);
     }
-    drawing.current = [...drawing.current, point(e)]; setDraft(drawing.current);
+    drawing.current = [...drawing.current, next]; setDraft(drawing.current);
   };
   const onUp = (e: PointerEvent<SVGSVGElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
