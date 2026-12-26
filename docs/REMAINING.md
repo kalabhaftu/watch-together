@@ -1,5 +1,7 @@
 # Remaining work
 
+**Desktop room details:** Native verification remains for configurable invitations, queue reordering and the screening room picker. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
+
 **Desktop guest and queue parity:** Source is in place. Native session handling, invite promotion, guest cleanup and selected queue playback remain unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
 
 **Discovery genres:** Verify Web and desktop movie/TV genre browsing and pagination with a configured TMDB token. See [ADR 0094](decisions/0094-discovery-genre-browsing.md).

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Desktop room details:** Invitation limits, queue reordering and screening room selection are in source. Desktop build and Cargo check passed. Native interaction remains unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
+
 **Desktop guest and queue parity:** Source includes guest entry, invite viewing and promotion, owner opt-in guest links, upgrade/clear and selected queue playback. Native runtime remains unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
 
 **Catalog room creation:** Web and desktop source supports a title-based room-name prefill. Live creation remains unverified. See [ADR 0095](decisions/0095-create-room-from-catalog.md).

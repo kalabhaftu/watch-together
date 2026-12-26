@@ -1,5 +1,7 @@
 # Progress
 
+**Desktop room details:** Source adds configurable invitation expiry and use limits, owner-only queue reordering with revision conflict recovery, and a room picker for screenings. TypeScript, Vite production build and offline locked Cargo check passed. Native behavior remains unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
+
 **Desktop guest access and queue:** Source supports temporary guest accounts, invite-only viewing and promotion, guest-enabled links, upgrade and clear flows, and owner selection of queue items. Native behavior remains unverified. Platform administration stays Web-only. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
 
 **Catalog room creation:** Web and desktop source can prefill an editable room name from a discovery title. The user supplies a playable link separately. Interactive verification remains open. See [ADR 0095](decisions/0095-create-room-from-catalog.md).
