@@ -51,6 +51,7 @@ type RoomMessageContextMenuProps = {
   message: ChatMessage;
   anchor: MessageMenuAnchor;
   isOwner: boolean;
+  canReply: boolean;
   signedOut: boolean;
   accessRevoked: boolean;
   actions: MessageActions;
@@ -75,6 +76,7 @@ export function RoomMessageContextMenu({
   message,
   anchor,
   isOwner,
+  canReply: chatCanReply,
   signedOut,
   accessRevoked,
   actions,
@@ -208,8 +210,9 @@ export function RoomMessageContextMenu({
     }
   }, [message.content]);
 
-  const canReply = !signedOut && !accessRevoked;
-  const canManage = actions.canManage(message);
+  const canReply = chatCanReply && !signedOut && !accessRevoked;
+  const canEdit = actions.canEdit(message);
+  const canDelete = actions.canDelete(message);
   const isPinned = pins.pins.some((pin) => pin.message.id === message.id);
   const pinBusy = pins.pendingMessageId === message.id;
   const pinDisabled = pins.pendingMessageId !== null;
@@ -286,8 +289,7 @@ export function RoomMessageContextMenu({
           {pinBusy ? (isPinned ? 'Unpinning…' : 'Pinning…') : isPinned ? 'Unpin message' : 'Pin message'}
         </button>
       ) : null}
-      {canManage ? (
-        <>
+      {canEdit ? (
           <button
             type="button"
             role="menuitem"
@@ -300,6 +302,8 @@ export function RoomMessageContextMenu({
             <HugeiconsIcon className={styles.itemIcon} icon={PencilEdit01Icon} size={18} aria-hidden />
             Edit message
           </button>
+      ) : null}
+      {canDelete ? (
           <button
             type="button"
             role="menuitem"
@@ -312,7 +316,6 @@ export function RoomMessageContextMenu({
             <HugeiconsIcon className={styles.itemIcon} icon={Delete02Icon} size={18} aria-hidden />
             Delete message
           </button>
-        </>
       ) : null}
       {message.content ? (
         <button type="button" role="menuitem" className={styles.item} onClick={() => void copyMessage()}>

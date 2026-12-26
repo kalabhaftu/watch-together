@@ -37,10 +37,14 @@ function isRetryable(error: unknown): error is RoomRequestError {
 
 export function useRoomChatMessageOutbox({
   roomId,
+  sendingAllowed,
+  onPermissionDenied,
   onMessageCreated,
   refresh,
 }: {
   roomId: string;
+  sendingAllowed: boolean;
+  onPermissionDenied(): void;
   onMessageCreated(message: ChatMessage): void;
   refresh(): Promise<void>;
 }) {
@@ -56,8 +60,10 @@ export function useRoomChatMessageOutbox({
   const rerunFlushRef = useRef(false);
   const flushRef = useRef<() => Promise<void>>(async () => {});
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const callbacksRef = useRef({ onMessageCreated, refresh });
-  callbacksRef.current = { onMessageCreated, refresh };
+  const callbacksRef = useRef({ onMessageCreated, refresh, onPermissionDenied });
+  callbacksRef.current = { onMessageCreated, refresh, onPermissionDenied };
+  const sendingAllowedRef = useRef(sendingAllowed);
+  sendingAllowedRef.current = sendingAllowed;
 
   const loadItems = useCallback(async (accountId: string) => {
     const next = await listRoomOutboxItems(accountId, roomId);
@@ -118,7 +124,7 @@ export function useRoomChatMessageOutbox({
       if (!accountId || !activeRef.current) return;
       const pending = await loadItems(accountId);
       for (const item of pending) {
-        if (!activeRef.current || !navigator.onLine || pageIsHidden()) return;
+        if (!activeRef.current || !navigator.onLine || pageIsHidden() || !sendingAllowedRef.current) return;
         if (item.state === 'failed') continue;
         if (item.nextAttemptAt > Date.now()) {
           if (timerRef.current) clearTimeout(timerRef.current);
@@ -148,6 +154,7 @@ export function useRoomChatMessageOutbox({
             void callbacksRef.current.refresh();
           }
         } catch (error) {
+          if (error instanceof RoomRequestError && error.status === 403) callbacksRef.current.onPermissionDenied();
           if (error instanceof RoomRequestError && error.status === 401) {
             accountIdRef.current = null;
             if (activeRef.current) {
@@ -172,6 +179,7 @@ export function useRoomChatMessageOutbox({
           if (activeRef.current) {
             setItems((current) => current.map((candidate) => candidate.clientMessageId === item.clientMessageId ? updated : candidate));
           }
+          if (error instanceof RoomRequestError && error.status === 403) return;
           if (state === 'failed') continue;
           if (timerRef.current) clearTimeout(timerRef.current);
           timerRef.current = setTimeout(() => { void flushRef.current(); }, updated.nextAttemptAt - Date.now());
@@ -213,14 +221,20 @@ export function useRoomChatMessageOutbox({
     };
   }, [flush]);
 
+  useEffect(() => {
+    if (sendingAllowed) void flush();
+  }, [flush, sendingAllowed]);
+
   const enqueue = useCallback(async (
     content: string,
     replyToMessageId?: string,
     attachments: readonly MessageAttachment[] = [],
   ) => {
+    if (!sendingAllowedRef.current) throw new Error('Room chat is currently disabled.');
     let accountId = accountIdRef.current;
     if (navigator.onLine || !accountId) accountId = await verifyAccount();
     if (!accountId) throw new Error('Reconnect once to verify your account before queuing messages.');
+    if (!sendingAllowedRef.current) throw new Error('Room chat is currently disabled.');
     const item = await enqueueRoomMessage({
       accountId,
       roomId,
@@ -235,6 +249,7 @@ export function useRoomChatMessageOutbox({
   }, [flush, roomId, verifyAccount]);
 
   const retry = useCallback(async (clientMessageId: string) => {
+    if (!sendingAllowedRef.current) return;
     const item = items.find((candidate) => candidate.clientMessageId === clientMessageId);
     if (!item || item.state !== 'failed' || accountIdRef.current !== item.accountId) return;
     const updated = { ...item, attemptCount: 0, nextAttemptAt: 0, state: 'queued' as const, lastError: null };

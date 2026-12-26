@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ChatPanelView } from './room-chat-panel-view';
 import { useRoomMessageReactions } from './use-room-message-reactions';
 import { useRoomChatHistory } from './use-room-chat-history';
@@ -12,8 +12,11 @@ import { useRoomChatMessageOutbox } from '../use-room-chat-message-outbox';
 import { useRoomMessageActions } from './use-room-message-actions';
 import { useRoomMessageSearch } from './use-room-message-search';
 import { useRoomMessagePins } from './use-room-message-pins';
+import { useRoomChatPermissions } from './use-room-chat-permissions';
 
 export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
+  const { permissions, unavailable: permissionsUnavailable, refresh: refreshPermissions, onPermissionDenied } = useRoomChatPermissions(roomId, role);
+  const canSend = permissions?.canSend === true;
   const history = useRoomChatHistory(roomId);
   const messageIds = useMemo(() => history.messages.map((item) => item.id), [history.messages]);
   const reactions = useRoomMessageReactions({
@@ -23,6 +26,8 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
   });
   const outbox = useRoomChatMessageOutbox({
     roomId,
+    sendingAllowed: canSend,
+    onPermissionDenied,
     onMessageCreated: history.addSentMessage,
     refresh: history.refresh,
   });
@@ -33,18 +38,26 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
     enabled: !history.signedOut && !outbox.signedOut && !history.accessRevoked,
     isOwner,
   });
+  const onMessageUpdated = useCallback((message: Parameters<typeof history.replaceMessage>[0]) => {
+    history.replaceMessage(message);
+    void history.refreshKnownMessages();
+    void pins.refresh();
+  }, [history.replaceMessage, history.refreshKnownMessages, pins.refresh]);
   const search = useRoomMessageSearch(roomId, typingDisabled);
   const messageActions = useRoomMessageActions({
     roomId,
     currentAccountId: outbox.accountId,
     disabled: typingDisabled || !history.connected,
-    onMessageUpdated: history.replaceMessage,
+    canEditMessages: canSend,
+    canModerate: isOwner && permissions?.canManage === true,
+    onPermissionDenied,
+    onMessageUpdated,
     onRequestError: history.handleRequestError,
   });
-  const typing = useRoomChatTyping({ roomId, disabled: typingDisabled });
+  const typing = useRoomChatTyping({ roomId, disabled: typingDisabled || !canSend });
   const attachmentDrafts = useRoomChatAttachmentDrafts({
     roomId,
-    disabled: typingDisabled,
+    disabled: typingDisabled || !canSend,
     reportError: history.handleRequestError,
   });
   const streamState = useRoomChatLiveUpdates({
@@ -61,7 +74,7 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
   });
   const composer = useRoomChatSend({
     roomId,
-    disabled: history.signedOut || outbox.signedOut || history.accessRevoked,
+    disabled: history.signedOut || outbox.signedOut || history.accessRevoked || !canSend,
     hasAttachments: attachmentDrafts.items.length > 0,
     enqueue: outbox.enqueue,
     uploadAttachments: attachmentDrafts.uploadPending,
@@ -87,6 +100,10 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
       pinsState={pins}
       currentAccountId={outbox.accountId}
       isOwner={isOwner}
+      canSend={canSend}
+      permissionsLoaded={permissions !== null}
+      permissionsUnavailable={permissionsUnavailable}
+      onRetryPermissions={() => void refreshPermissions()}
       messages={history.messages}
       messageActions={messageActions}
       reactionsByMessage={reactions.reactionsByMessage}

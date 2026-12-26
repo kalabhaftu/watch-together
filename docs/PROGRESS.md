@@ -1,5 +1,7 @@
 # Progress
 
+**Room chat moderation:** Web/API source lets owners disable chat and delete room messages. The API blocks new posts and edits while disabled and preserves deletion cleanup. Migration 0062 and live verification remain pending. See [ADR 0083](decisions/0083-room-chat-moderation.md).
+
 **Shared-browser screen presets:** The supervisor accepts a bounded deployment-wide screen setting for 540p/15, 720p/30 or 1080p/30, defaulting to 720p/30. Supervisor typecheck and build passed. Actual capture size, performance and media delivery remain unverified.
 
 **Shared-browser navigation and hardening:** The Web controller can send address, back, forward and refresh input, and viewers can mute local audio. The worker removes Openbox desktop bindings and restricts Chromium internal pages. Cleanup now accepts null-identity stopping tombstones and decodes aggregate activity timestamps. API and supervisor typechecks/builds and Web TypeScript/production build passed. Live worker, navigation, audio and isolation checks remain pending. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).

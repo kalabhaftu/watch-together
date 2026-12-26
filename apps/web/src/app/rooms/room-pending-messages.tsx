@@ -10,11 +10,13 @@ function retryLabel(nextAttemptAt: number): string {
 export function RoomPendingMessages({
   items,
   sendingIds,
+  canRetry,
   onRetry,
   onRemove,
 }: {
   items: readonly RoomMessageOutboxItem[];
   sendingIds: ReadonlySet<string>;
+  canRetry: boolean;
   onRetry(clientMessageId: string): void | Promise<void>;
   onRemove(clientMessageId: string): void | Promise<void>;
 }) {
@@ -42,13 +44,14 @@ export function RoomPendingMessages({
                 ? `Needs attention${item.lastError ? ` · ${item.lastError}` : ''}`
                 : item.lastError
                   ? `Will retry automatically · ${item.lastError}`
+                  : !canRetry ? 'Sending paused until chat is available'
                   : item.nextAttemptAt > Date.now()
                     ? retryLabel(item.nextAttemptAt)
                     : 'Waiting to send'}
             </div>
             <div className="chat-pending-actions">
               {item.state === 'failed' && !sendingIds.has(item.clientMessageId) ? (
-                <button className="text-button" type="button" onClick={() => void onRetry(item.clientMessageId)}>Retry</button>
+                <button className="text-button" type="button" disabled={!canRetry} onClick={() => void onRetry(item.clientMessageId)}>Retry</button>
               ) : null}
               {!sendingIds.has(item.clientMessageId) ? (
                 <button className="text-button" type="button" onClick={() => void onRemove(item.clientMessageId)}>Remove</button>

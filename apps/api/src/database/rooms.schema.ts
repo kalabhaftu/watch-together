@@ -48,6 +48,7 @@ export const rooms = pgTable(
     description: varchar('description', { length: 500 }).notNull().default(''),
     locked: boolean('locked').notNull().default(false),
     memberPlaybackEnabled: boolean('member_playback_enabled').notNull().default(false),
+    chatEnabled: boolean('chat_enabled').notNull().default(true),
     maxMembers: integer('max_members').notNull().default(50),
     passwordHash: varchar('password_hash', { length: 160 }),
     queueRevision: integer('queue_revision').notNull().default(0),

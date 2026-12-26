@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room chat moderation:** Web/API source supports owner-managed chat availability and deletion of other members' messages. Migration 0062 and runtime verification remain pending. Desktop moderation controls are not implemented. See [ADR 0083](decisions/0083-room-chat-moderation.md).
+
 **Shared-browser screen presets:** Supervisor source supports an operator-selected screen preset for new workers. Per-session user quality selection and regional placement remain open. Live capture and bandwidth are unverified.
 
 **Shared-browser navigation and security:** Web source sends guarded navigation input and offers local audio mute. Supervisor source restricts Openbox bindings and internal Chromium pages, and accepts cleanup tombstones. API idle shutdown decodes activity timestamps. API and supervisor typechecks/builds and Web production build passed. Runtime verification remains pending. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).

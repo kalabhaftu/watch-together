@@ -25,6 +25,7 @@ export function RoomChatMessageItem({
   message,
   currentAccountId,
   isOwner,
+  canReply,
   signedOut,
   accessRevoked,
   actions,
@@ -38,6 +39,7 @@ export function RoomChatMessageItem({
   message: ChatMessage;
   currentAccountId: string | null;
   isOwner: boolean;
+  canReply: boolean;
   signedOut: boolean;
   accessRevoked: boolean;
   actions: MessageActions;
@@ -145,6 +147,7 @@ export function RoomChatMessageItem({
             message={message}
             anchor={menuAnchor}
             isOwner={isOwner}
+            canReply={canReply}
             signedOut={signedOut}
             accessRevoked={accessRevoked}
             actions={actions}

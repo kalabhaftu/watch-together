@@ -15,12 +15,18 @@ export function useRoomMessageActions({
   roomId,
   currentAccountId,
   disabled,
+  canEditMessages,
+  canModerate,
+  onPermissionDenied,
   onMessageUpdated,
   onRequestError,
 }: {
   roomId: string;
   currentAccountId: string | null;
   disabled: boolean;
+  canEditMessages: boolean;
+  canModerate: boolean;
+  onPermissionDenied(): void;
   onMessageUpdated(message: ChatMessage): void;
   onRequestError(error: unknown, fallback: string): void;
 }) {
@@ -39,7 +45,13 @@ export function useRoomMessageActions({
     setError(null);
   }, [currentAccountId, roomId]);
 
-  const canManage = useCallback((message: ChatMessage) => (
+  useEffect(() => {
+    if (canEditMessages && !disabled) return;
+    setEditingMessageId(null);
+    setEditDraft('');
+  }, [canEditMessages, disabled]);
+
+  const canManageOwn = useCallback((message: ChatMessage) => (
     !disabled &&
     currentAccountId !== null &&
     UUID_PATTERN.test(currentAccountId) &&
@@ -47,13 +59,19 @@ export function useRoomMessageActions({
     message.deletedAt === null
   ), [currentAccountId, disabled]);
 
+  const canEdit = useCallback((message: ChatMessage) => canEditMessages && canManageOwn(message), [canEditMessages, canManageOwn]);
+  const canDelete = useCallback((message: ChatMessage) => (
+    canManageOwn(message) || (!disabled && canModerate && currentAccountId !== null &&
+      UUID_PATTERN.test(currentAccountId) && message.deletedAt === null)
+  ), [canManageOwn, canModerate, currentAccountId, disabled]);
+
   const startEditing = useCallback((message: ChatMessage) => {
-    if (!canManage(message)) return;
+    if (!canEdit(message)) return;
     setEditingMessageId(message.id);
     setEditDraft(message.content);
     setConfirmingDeleteId(null);
     setError(null);
-  }, [canManage]);
+  }, [canEdit]);
 
   const changeEditDraft = useCallback((value: string) => {
     const characters = Array.from(value);
@@ -69,7 +87,7 @@ export function useRoomMessageActions({
   }, []);
 
   const saveEdit = useCallback(async (message: ChatMessage) => {
-    if (!canManage(message) || editingMessageId !== message.id || pendingMessageId) return;
+    if (!canEdit(message) || editingMessageId !== message.id || pendingMessageId) return;
     const content = editDraft.trim();
     if (!content) {
       setError({ messageId: message.id, message: 'A message cannot be empty.' });
@@ -91,6 +109,7 @@ export function useRoomMessageActions({
       setEditingMessageId(null);
       setEditDraft('');
     } catch (cause) {
+      if (cause instanceof RoomRequestError && cause.status === 403) onPermissionDenied();
       if (cause instanceof RoomRequestError && cause.status === 401) {
         onRequestError(cause, 'Your sign-in expired.');
       } else {
@@ -102,15 +121,15 @@ export function useRoomMessageActions({
     } finally {
       setPendingMessageId(null);
     }
-  }, [canManage, currentAccountId, editDraft, editingMessageId, onMessageUpdated, onRequestError, pendingMessageId, roomId]);
+  }, [canEdit, currentAccountId, editDraft, editingMessageId, onMessageUpdated, onPermissionDenied, onRequestError, pendingMessageId, roomId]);
 
   const requestDelete = useCallback((message: ChatMessage) => {
-    if (!canManage(message)) return;
+    if (!canDelete(message)) return;
     setEditingMessageId(null);
     setEditDraft('');
     setConfirmingDeleteId(message.id);
     setError(null);
-  }, [canManage]);
+  }, [canDelete]);
 
   const cancelDelete = useCallback(() => {
     setConfirmingDeleteId(null);
@@ -118,7 +137,7 @@ export function useRoomMessageActions({
   }, []);
 
   const deleteMessage = useCallback(async (message: ChatMessage) => {
-    if (!canManage(message) || confirmingDeleteId !== message.id || pendingMessageId) return;
+    if (!canDelete(message) || confirmingDeleteId !== message.id || pendingMessageId) return;
     if (!currentAccountId) return;
     setPendingMessageId(message.id);
     setError(null);
@@ -127,9 +146,10 @@ export function useRoomMessageActions({
         `/api/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(message.id)}`,
         'DELETE',
       );
-      onMessageUpdated({ ...message, content: '', deletedAt: new Date().toISOString() });
+      onMessageUpdated({ ...message, content: '', attachments: [], deletedAt: new Date().toISOString() });
       setConfirmingDeleteId(null);
     } catch (cause) {
+      if (cause instanceof RoomRequestError && cause.status === 403) onPermissionDenied();
       if (cause instanceof RoomRequestError && cause.status === 401) {
         onRequestError(cause, 'Your sign-in expired.');
       } else {
@@ -141,7 +161,7 @@ export function useRoomMessageActions({
     } finally {
       setPendingMessageId(null);
     }
-  }, [canManage, confirmingDeleteId, currentAccountId, onMessageUpdated, onRequestError, pendingMessageId, roomId]);
+  }, [canDelete, confirmingDeleteId, currentAccountId, onMessageUpdated, onPermissionDenied, onRequestError, pendingMessageId, roomId]);
 
   return {
     editingMessageId,
@@ -149,7 +169,8 @@ export function useRoomMessageActions({
     confirmingDeleteId,
     pendingMessageId,
     error,
-    canManage,
+    canEdit,
+    canDelete,
     startEditing,
     changeEditDraft,
     cancelEditing,

@@ -40,6 +40,10 @@ type ChatPanelViewProps = {
   pinsState: ReturnType<typeof useRoomMessagePins>;
   currentAccountId: string | null;
   isOwner: boolean;
+  canSend: boolean;
+  permissionsLoaded: boolean;
+  permissionsUnavailable: boolean;
+  onRetryPermissions(): void;
   messages: ChatMessage[];
   messageActions: ReturnType<typeof useRoomMessageActions>;
   reactionsByMessage: Readonly<Record<string, readonly RoomMessageReaction[]>>;
@@ -94,6 +98,10 @@ export function ChatPanelView({
   pinsState,
   currentAccountId,
   isOwner,
+  canSend,
+  permissionsLoaded,
+  permissionsUnavailable,
+  onRetryPermissions,
   messages,
   messageActions,
   reactionsByMessage,
@@ -228,6 +236,7 @@ export function ChatPanelView({
               message={item}
               currentAccountId={currentAccountId}
               isOwner={isOwner}
+              canReply={canSend}
               signedOut={signedOut}
               accessRevoked={accessRevoked}
               actions={messageActions}
@@ -276,6 +285,7 @@ export function ChatPanelView({
       <RoomPendingMessages
         items={pendingMessages}
         sendingIds={pendingMessageIds}
+        canRetry={canSend && !signedOut && !accessRevoked}
         onRetry={onRetryPending}
         onRemove={onRemovePending}
       />
@@ -289,6 +299,10 @@ export function ChatPanelView({
         sending={sending}
         signedOut={signedOut}
         accessRevoked={accessRevoked}
+        canSend={canSend}
+        permissionsLoaded={permissionsLoaded}
+        permissionsUnavailable={permissionsUnavailable}
+        onRetryPermissions={onRetryPermissions}
         draftRef={draftRef}
         onDraftChange={onDraftChange}
         onDraftBlur={onDraftBlur}

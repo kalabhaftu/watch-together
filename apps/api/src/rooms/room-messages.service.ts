@@ -10,6 +10,7 @@ import { notifyRoomMentions } from './room-mentions.js';
 import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
 import { roomMessageVisibleToUser } from './room-message-visibility.js';
 import { validateRoomMessageContent } from './room-message-validation.js';
+import { assertRoomChatEnabled } from './room-chat-permissions-access.js';
 import {
   attachPendingMessageAttachments,
   readMessageAttachmentIds,
@@ -51,7 +52,7 @@ export class RoomMessagesService {
       const result = await this.database.db.transaction(async (tx) => {
         // Locking the room first preserves the order used by join/leave and serializes message sequence allocation.
         const [room] = await tx
-          .select({ id: rooms.id })
+          .select({ id: rooms.id, chatEnabled: rooms.chatEnabled })
           .from(rooms)
           .where(eq(rooms.id, roomId))
           .for('update')
@@ -104,6 +105,10 @@ export class RoomMessagesService {
             return { message, created: false };
           }
         }
+
+        // Replays above do not create a message. New posts must respect the current
+        // room setting while the room lock is held, including posts by the owner.
+        assertRoomChatEnabled(room.chatEnabled);
 
         if (replyToMessageId) {
           const [replyTarget] = await tx

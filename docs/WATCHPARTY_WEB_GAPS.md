@@ -31,7 +31,7 @@ Reference paths below start at `watchparty/src/components/` unless they begin wi
 
 | Status | Difference | Reference source |
 | --- | --- | --- |
-| Partial | Watch has author edits and deletion, member removal and bans. Missing owner controls to disable chat, remove another member's message, clear one person's history or clear the entire chat. | `Settings/SettingsModal.tsx`, `UserMenu/UserMenu.tsx`, `server/room.ts` |
+| Partial | Watch supports author edits and deletion, member removal and bans. Owners can disable chat or delete messages under [ADR 0083](decisions/0083-room-chat-moderation.md). Clearing one person's history or the entire chat remains open. | `Settings/SettingsModal.tsx`, `UserMenu/UserMenu.tsx`, `server/room.ts` |
 | Partial | The reference shows the playback time alongside messages and interleaves playback and queue events with chat. Interactive media cards appear in the queue and search results. Watch has a separate activity feed. | `Chat/Chat.tsx`, `ChatVideoCard/ChatVideoCard.tsx` |
 | Partial | The reference includes a searchable emoji picker, arbitrary emoji reactions, automatic link and remote image rendering, and a background-tab chat sound toggle. Watch has six reaction options, private attachment previews and separate notification preferences. Remote previews would need privacy controls. | `Chat/Chat.tsx`, `Settings/SettingsModal.tsx`. Compare `packages/contracts/room-reactions.ts` |
 | Missing | Dedicated FAQ and diagnostics pages, service statistics and time-series views beyond Watch's basic service status. Keep operational data access restricted. | `src/index.tsx`, `Pages/Pages.tsx`, `Debug/Debug.tsx`, `server/server.ts` |

@@ -8,6 +8,7 @@ import { notifyRoomMentions, roomMentionRecipients } from './room-mentions.js';
 import type { RoomMessageView } from './room-message-types.js';
 import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
 import { validateRoomMessageContent } from './room-message-validation.js';
+import { assertRoomChatEnabled } from './room-chat-permissions-access.js';
 
 type RoomMessageTransaction = Parameters<Parameters<ApplicationDatabase['transaction']>[0]>[0];
 const MESSAGE_MUTATIONS_PER_USER_PER_MINUTE = 30;
@@ -68,7 +69,7 @@ export class RoomMessageMutationsService {
     this.rateLimiter.consume('room-message-delete', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
 
     await this.database.db.transaction(async (tx) => {
-      const current = await this.lockAuthoredMessage(tx, roomId, userId, messageId);
+      const current = await this.lockMessage(tx, roomId, userId, messageId, 'delete');
       if (current.deletedAt) throw new ConflictException('This message has already been deleted.');
 
       const deletedAt = new Date();
@@ -99,16 +100,17 @@ export class RoomMessageMutationsService {
     this.events.publishMessageReactions(roomId);
   }
 
-  private async lockAuthoredMessage(
+  private async lockMessage(
     tx: RoomMessageTransaction,
     roomId: string,
     userId: string,
     messageId: string,
-  ): Promise<RoomMessageView> {
+    action: 'edit' | 'delete',
+  ) {
     // Keep the same room → membership → message lock order used by joins, removals,
     // account deletion, and room message sends.
     const [room] = await tx
-      .select({ id: rooms.id })
+      .select({ id: rooms.id, ownerId: rooms.ownerId, chatEnabled: rooms.chatEnabled })
       .from(rooms)
       .where(eq(rooms.id, roomId))
       .for('update')
@@ -116,11 +118,12 @@ export class RoomMessageMutationsService {
     if (!room) throw new NotFoundException('Room not found.');
 
     const [membership] = await tx
-      .select({ userId: roomMembers.userId })
+      .select({ role: roomMembers.role })
       .from(roomMembers)
       .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
       .limit(1);
     if (!membership) throw new NotFoundException('Message not found.');
+    if (action === 'edit') assertRoomChatEnabled(room.chatEnabled);
 
     const [message] = await tx
       .select({
@@ -138,7 +141,20 @@ export class RoomMessageMutationsService {
       .where(and(eq(roomMessages.id, messageId), eq(roomMessages.roomId, roomId)))
       .for('update')
       .limit(1);
-    if (!message || message.userId !== userId) throw new NotFoundException('Message not found.');
+    if (!message || (message.userId !== userId &&
+      !(action === 'delete' && room.ownerId === userId && membership.role === 'owner'))) {
+      throw new NotFoundException('Message not found.');
+    }
+    return message;
+  }
+
+  private async lockAuthoredMessage(
+    tx: RoomMessageTransaction,
+    roomId: string,
+    userId: string,
+    messageId: string,
+  ): Promise<RoomMessageView> {
+    const message = await this.lockMessage(tx, roomId, userId, messageId, 'edit');
 
     const [sender] = await tx
       .select({ userId: profiles.userId, username: profiles.username, displayName: profiles.displayName })

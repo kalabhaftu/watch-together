@@ -17,6 +17,10 @@ export function RoomMessageComposer({
   sending,
   signedOut,
   accessRevoked,
+  canSend: permissionCanSend,
+  permissionsLoaded,
+  permissionsUnavailable,
+  onRetryPermissions,
   draftRef,
   onDraftChange,
   onDraftBlur,
@@ -31,6 +35,10 @@ export function RoomMessageComposer({
   sending: boolean;
   signedOut: boolean;
   accessRevoked: boolean;
+  canSend: boolean;
+  permissionsLoaded: boolean;
+  permissionsUnavailable: boolean;
+  onRetryPermissions(): void;
   draftRef: RefObject<HTMLTextAreaElement | null>;
   onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
   onDraftBlur(): void;
@@ -39,11 +47,17 @@ export function RoomMessageComposer({
   onAttachmentFilesSelected: ChangeEventHandler<HTMLInputElement>;
   onRemoveAttachment(key: string): void;
 }) {
-  const unavailable = sending || signedOut || accessRevoked;
+  const unavailable = sending || signedOut || accessRevoked || !permissionCanSend;
   const remaining = MAX_ROOM_MESSAGE_LENGTH - Array.from(draft).length;
   const canSend = !unavailable && (Boolean(draft.trim()) || attachments.length > 0);
   return (
     <form className="chat-compose" onSubmit={onSubmit}>
+      {!signedOut && !accessRevoked && !permissionCanSend ? (
+        <p className="field-hint" role="status">
+          {permissionsLoaded ? 'New messages are disabled in this room.' : permissionsUnavailable ? 'Chat permissions are unavailable. ' : 'Checking chat permissions…'}
+          {!permissionsLoaded && permissionsUnavailable ? <button className="text-button" type="button" onClick={onRetryPermissions}>Try again</button> : null}
+        </p>
+      ) : null}
       <RoomMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
       <div className="chat-input-row">
         <RoomChatAttachmentPicker
@@ -69,7 +83,7 @@ export function RoomMessageComposer({
           placeholder="Message or @mention"
           rows={1}
           maxLength={MAX_ROOM_MESSAGE_LENGTH * 2}
-          disabled={signedOut || accessRevoked}
+          disabled={signedOut || accessRevoked || !permissionCanSend}
           readOnly={sending}
         />
         <button

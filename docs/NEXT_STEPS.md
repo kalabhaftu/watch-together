@@ -1,5 +1,7 @@
 # Next steps
 
+**Room chat moderation:** Apply migration 0062 before starting the updated API. Verify owner permissions, disabled-chat posts and edits, message tombstones, attachment cleanup and Web refresh. See [ADR 0083](decisions/0083-room-chat-moderation.md).
+
 **Shared-browser follow-up:** Verify navigation shortcuts and keyboard layout, local audio and autoplay, Openbox focus and disabled desktop bindings, Chromium policy and extension filtering on the VPS. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).
 
 **Create from a link:** Verify `/create?video=...` through sign-in, successful creation and invalid or private URL rejection. Confirm the initial queue entry is present and playback remains idle. See [ADR 0080](decisions/0080-room-creation-from-link.md).

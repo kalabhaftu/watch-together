@@ -14,7 +14,7 @@ export function RoomMessageActions({
   message: ChatMessage;
   actions: RoomMessageActionsState;
 }) {
-  if (!actions.canManage(message)) return null;
+  if (!actions.canEdit(message) && !actions.canDelete(message)) return null;
 
   const editing = actions.editingMessageId === message.id;
   const confirmingDelete = actions.confirmingDeleteId === message.id;
