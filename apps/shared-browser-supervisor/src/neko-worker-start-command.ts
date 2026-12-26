@@ -35,6 +35,11 @@ cat > "$dir/openbox.xml" <<'WATCH_OPENBOX'
       <mousebind button="Left" action="Click"><action name="Raise" /></mousebind>
     </context>
   </mouse>
+  <applications>
+    <application class="Chromium">
+      <maximized>yes</maximized>
+    </application>
+  </applications>
 </openbox_config>
 WATCH_OPENBOX
 chmod 0644 "$dir/openbox.xml"
