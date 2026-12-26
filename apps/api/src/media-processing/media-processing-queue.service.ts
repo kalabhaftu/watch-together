@@ -7,6 +7,7 @@ import { mediaProcessingRedisConnection } from './media-processing-redis.js';
 export class MediaProcessingQueueService implements OnApplicationShutdown {
   private readonly logger = new Logger(MediaProcessingQueueService.name);
   private readonly queue: Queue<MediaProbeJobPayload> | undefined;
+  private healthProbe: Promise<boolean> | undefined;
 
   constructor() {
     if (process.env.MEDIA_PROCESSING_ENABLED !== 'true') return;
@@ -28,6 +29,30 @@ export class MediaProcessingQueueService implements OnApplicationShutdown {
 
   isConfigured(): boolean {
     return this.queue !== undefined;
+  }
+
+  async health(): Promise<'ready' | 'unavailable' | 'not-configured'> {
+    const queue = this.queue;
+    if (!queue) return 'not-configured';
+    if (!this.healthProbe) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), 2_000);
+        timer.unref?.();
+      });
+      // BullMQ's Redis adapter exposes GET but no PING. A read of an unused
+      // health key verifies a Redis round trip without changing queue state.
+      const roundTrip = queue.getBackend().client
+        .then(async (client) => { await client.get(`${queue.qualifiedName}:health-check`); return true; })
+        .catch(() => false);
+      this.healthProbe = Promise.race([roundTrip, timeout]).finally(() => {
+        if (timer) clearTimeout(timer);
+      });
+      // Retain the bounded result until the underlying command settles. A
+      // disconnected client can otherwise accumulate commands after timeouts.
+      void roundTrip.then(() => { this.healthProbe = undefined; });
+    }
+    return (await this.healthProbe) ? 'ready' : 'unavailable';
   }
 
   async enqueue(payload: MediaProbeJobPayload): Promise<boolean> {

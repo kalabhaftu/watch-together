@@ -505,6 +505,13 @@
       "when": 1798292347448,
       "tag": "0071_admin_browser_terminations",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798293051257,
+      "tag": "0072_admin_media_storage_limits",
+      "breakpoints": true
     }
   ]
 }

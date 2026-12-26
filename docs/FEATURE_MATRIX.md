@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web administration health and storage:** Restricted service health shows database readiness, queue connectivity and tracked job counts. Administrators can change the audited global storage limit within the deployment cap. Worker liveness and live enforcement remain unverified. See [ADR 0114](decisions/0114-admin-health-and-storage-limits.md).
+
 **Web shared-browser administration:** Restricted administrators can list active sessions and request audited termination. API/Web builds and migration consistency passed. Migration 0071 and live verification remain pending. Platform administration remains Web-only.
 
 **Shared-browser window sizing:** The staged Openbox rule maximizes Chromium. VPS inspection confirmed 1280×720 window geometry and maximized horizontal and vertical states.

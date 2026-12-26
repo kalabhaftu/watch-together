@@ -15,11 +15,11 @@ import { MediaUploadPartsService } from './media-upload-parts.service.js';
 import { MediaUploadSessionsService } from './media-upload-sessions.service.js';
 import { MediaProcessingController } from '../media-processing/media-processing.controller.js';
 import { MediaProcessingDispatcherService } from '../media-processing/media-processing-dispatcher.service.js';
-import { MediaProcessingQueueService } from '../media-processing/media-processing-queue.service.js';
+import { MediaProcessingQueueModule } from '../media-processing/media-processing-queue.module.js';
 import { MediaProcessingService } from '../media-processing/media-processing.service.js';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, MediaProcessingQueueModule],
   controllers: [MediaLibraryController, MediaContentController, MediaSubtitlesController, MediaProcessingController],
   providers: [
     LocalMediaStorageService,
@@ -33,7 +33,6 @@ import { MediaProcessingService } from '../media-processing/media-processing.ser
     MediaUploadPartsService,
     MediaUploadSessionsService,
     MediaProcessingDispatcherService,
-    MediaProcessingQueueService,
     MediaProcessingService,
   ],
   exports: [LocalMediaStorageService, LocalMediaRenditionStorageService],

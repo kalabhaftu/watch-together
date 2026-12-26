@@ -16,6 +16,7 @@ type UsageRow = {
   assets: string;
   uploads: string;
   photos: string;
+  attachments: string;
   processing: string;
 };
 
@@ -137,6 +138,8 @@ async function readUsage(
           AND ($1::uuid IS NULL OR owner_id = $1)) AS uploads,
        (SELECT coalesce(sum(size_bytes::numeric), 0)::text
         FROM profile_photos WHERE ($1::uuid IS NULL OR user_id = $1)) AS photos,
+       (SELECT coalesce(sum(size_bytes::numeric), 0)::text
+        FROM message_attachments WHERE $1::uuid IS NULL) AS attachments,
        (SELECT coalesce(sum(reserved_output_bytes), 0)::text FROM media_processing_jobs
         WHERE id <> $2 AND state IN ('probing', 'cancel_requested')
           AND ($1::uuid IS NULL OR owner_id = $1)) AS processing`,
@@ -148,18 +151,23 @@ async function readUsage(
 }
 
 function totalUsage(usage: UsageRow): number {
-  const total = [usage.assets, usage.uploads, usage.photos, usage.processing]
+  const total = [usage.assets, usage.uploads, usage.photos, usage.attachments, usage.processing]
     .reduce((sum, value) => sum + Number(value ?? 0), 0);
   if (!Number.isSafeInteger(total) || total < 0) throw new Error('MEDIA_STORAGE_USAGE_INVALID');
   return total;
 }
 
 export async function lockStorageAccounting(client: PoolClient): Promise<number | null> {
-  const serviceLimitBytes = configuredServiceLimitBytes();
-  if (serviceLimitBytes !== null) {
-    await client.query('SELECT pg_advisory_xact_lock($1, $2)', [QUOTA_LOCK_CLASS, QUOTA_LOCK_ID]);
-  }
-  return serviceLimitBytes;
+  const maximum = configuredServiceLimitBytes();
+  await client.query('SELECT pg_advisory_xact_lock($1, $2)', [QUOTA_LOCK_CLASS, QUOTA_LOCK_ID]);
+  const policy = await client.query<{ limit_bytes: string | null }>(
+    'SELECT limit_bytes::text FROM admin_media_storage_policy WHERE id = 1',
+  );
+  const stored = policy.rows[0]?.limit_bytes;
+  const limit = stored == null ? null : Number(stored);
+  if (limit !== null && (!Number.isSafeInteger(limit) || limit < 0)) throw new Error('MEDIA_STORAGE_LIMIT_INVALID');
+  if (limit === null) return maximum;
+  return maximum === null ? limit : Math.min(maximum, limit);
 }
 
 function configuredServiceLimitBytes(): number | null {

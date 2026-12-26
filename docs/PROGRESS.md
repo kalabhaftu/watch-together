@@ -1,5 +1,7 @@
 # Progress
 
+**Web administration health and storage:** Web/API source exposes restricted service health and audited storage-limit changes. API writers and the media worker enforce the same database policy under a shared lock. Shared-browser starts are rate limited per account. API, Web and worker typechecks/builds and Drizzle consistency passed. Migration 0072 and live verification remain pending. See [ADR 0114](decisions/0114-admin-health-and-storage-limits.md).
+
 **Web browser administration:** Web and API source now lists active shared-browser sessions and supports reasoned termination with grant revocation and durable audit records. API/Web typechecks and builds and Drizzle consistency passed. Migration 0071 and live authorization, termination and recovery verification remain pending. See [ADR 0113](decisions/0113-admin-browser-termination.md).
 
 **Shared-browser window sizing:** The VPS showed Chromium at 945×720 on a 1280×720 desktop. The supervisor now maximizes Chromium through the Openbox application rule. The staged worker reported 1280×720 and both maximized window states; cleanup passed.

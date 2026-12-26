@@ -1,5 +1,7 @@
 # Remaining work
 
+**Administration health and storage:** Apply migration 0072 before starting updated API or worker processes. Verify Redis connectivity, authorization, policy changes and concurrent quota enforcement with matching deployment caps. See [ADR 0114](decisions/0114-admin-health-and-storage-limits.md).
+
 **Web shared-browser administration:** Apply migration 0071 to the intended database and verify administrator access, grant revocation, supervisor stop, audit persistence and interrupted recovery. See [ADR 0113](decisions/0113-admin-browser-termination.md).
 
 **Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.

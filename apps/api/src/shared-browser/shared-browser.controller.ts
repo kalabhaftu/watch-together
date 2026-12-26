@@ -17,6 +17,7 @@ import {
   readSharedBrowserStartRequest,
 } from '../../../../packages/contracts/shared-browser.js';
 import { AuthService } from '../auth/auth.service.js';
+import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import {
   assertAllowedBrowserOrigin,
   sessionFromCookieHeader,
@@ -33,6 +34,7 @@ type SharedBrowserRequest = SessionRequest & {
 type SharedBrowserReply = { header(name: string, value: string | number): SharedBrowserReply };
 
 const COOKIE_NAME = 'watch_shared_browser';
+const START_REQUESTS_PER_USER_PER_MINUTE = 6;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function parseSessionId(value: string): string {
@@ -51,6 +53,7 @@ export class SharedBrowserController {
   constructor(
     private readonly auth: AuthService,
     private readonly sharedBrowser: SharedBrowserLifecycleService,
+    private readonly rateLimiter: AuthRateLimiter,
   ) {}
 
   @Put(':roomId/shared-browser/session')
@@ -61,6 +64,7 @@ export class SharedBrowserController {
     const user = await this.currentUser(request);
     const input = readSharedBrowserStartRequest(body);
     if (!input) throw new BadRequestException('A valid shared browser requestId is required.');
+    this.rateLimiter.consume('shared-browser-start', user.id, START_REQUESTS_PER_USER_PER_MINUTE, 60_000);
     return this.sharedBrowser.start(parseRoomId(rawRoomId), user.id, input.requestId);
   }
 

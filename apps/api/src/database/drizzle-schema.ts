@@ -31,6 +31,7 @@ import { messageAttachments } from './message-attachments.schema.js';
 import { sharedBrowserGatewayGrants, sharedBrowserSessions } from './shared-browser.schema.js';
 import { sharedBrowserGatewayActivity } from './shared-browser-activity.schema.js';
 import { adminBrowserTerminations } from './admin-browser-terminations.schema.js';
+import { adminMediaStorageLimitAudit, adminMediaStoragePolicy } from './admin-media-storage-limit.schema.js';
 
 export const schema = {
   users,
@@ -83,4 +84,6 @@ export const schema = {
   sharedBrowserGatewayGrants,
   sharedBrowserGatewayActivity,
   adminBrowserTerminations,
+  adminMediaStoragePolicy,
+  adminMediaStorageLimitAudit,
 };

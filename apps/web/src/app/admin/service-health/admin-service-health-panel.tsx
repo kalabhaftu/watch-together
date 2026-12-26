@@ -1,0 +1,46 @@
+'use client';
+
+import Link from 'next/link';
+import { useViewer } from '../../viewer';
+import { useAdminServiceHealth } from './use-admin-service-health';
+
+export function AdminServiceHealthPanel() {
+  const viewer = useViewer();
+  if (viewer === undefined) return <p role="status">Checking your session…</p>;
+  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fservice-health">Sign in</Link></p>;
+  return <ServiceHealthForViewer key={viewer.id} />;
+}
+
+function ServiceHealthForViewer() {
+  const { state, refresh } = useAdminServiceHealth();
+  return (
+    <section aria-label="Service health">
+      <Link className="button-secondary" href="/admin">Administration overview</Link>{' '}
+      <button className="button-secondary" type="button" disabled={state.kind === 'loading'} onClick={() => void refresh()}>
+        Refresh health
+      </button>
+      {state.kind === 'loading' ? <p role="status">Checking service health…</p> : null}
+      {state.kind === 'signed-out' ? (
+        <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fservice-health">Sign in</Link></p>
+      ) : null}
+      {state.kind === 'denied' ? <p role="status">Service health is restricted.</p> : null}
+      {state.kind === 'unavailable' ? <p role="alert">Service health could not be loaded. Try refreshing.</p> : null}
+      {state.kind === 'ready' ? (
+        <>
+          <p>Checked {new Date(state.health.checkedAt).toLocaleString()}</p>
+          <dl className="account-details">
+            <div><dt>Database</dt><dd>Ready</dd></div>
+            <div><dt>Media queue connection</dt><dd>{
+              state.health.mediaQueue === 'ready' ? 'Ready'
+                : state.health.mediaQueue === 'not-configured' ? 'Not configured' : 'Unavailable'
+            }</dd></div>
+            <div><dt>Waiting processing jobs</dt><dd>{state.health.processing.waiting.toLocaleString()}</dd></div>
+            <div><dt>Active processing jobs</dt><dd>{state.health.processing.active.toLocaleString()}</dd></div>
+            <div><dt>Failed processing jobs</dt><dd>{state.health.processing.failed.toLocaleString()}</dd></div>
+          </dl>
+          <p className="fine-print">Queue connectivity and tracked job counts do not establish that a media worker is running.</p>
+        </>
+      ) : null}
+    </section>
+  );
+}
