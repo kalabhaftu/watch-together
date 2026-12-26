@@ -67,7 +67,7 @@ export function DesktopRoomInviteManagement({
                 <div className="room-invite-management-confirmation" role="group" aria-label="Confirm invitation revocation">
                   <span>Anyone holding this link will no longer be able to join.</span>
                   <button className="quiet-danger-button" type="button" onClick={() => void confirmRevoke(invite.id)} disabled={disabled || refreshing || revokingId !== null}>
-                    {revokingId === invite.id ? 'Revoking…' : 'Confirm revoke'}
+                    {revokingId === invite.id ? 'Revoking…' : 'Revoke link'}
                   </button>
                   <button className="text-button" type="button" onClick={() => setConfirmingId(null)} disabled={disabled || refreshing || revokingId !== null}>Cancel</button>
                 </div>
