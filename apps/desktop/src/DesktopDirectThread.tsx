@@ -1,4 +1,4 @@
-import type { FormEvent, RefObject } from 'react';
+import { useRef, type FormEvent, type RefObject } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Message01Icon, SentIcon } from '@hugeicons/core-free-icons';
 import type { DirectMessage, DirectMessagePeer, DirectMessageSummary, DirectMessageTypingEvent } from '../../../packages/contracts/direct-messages';
@@ -14,6 +14,8 @@ import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker';
 import type { useDesktopMessageAttachments } from './useDesktopMessageAttachments';
 import type { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
+import { DesktopMessageEmojiPicker } from './DesktopMessageEmojiPicker';
+import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../packages/contracts/direct-messages';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -98,6 +100,7 @@ export function DesktopDirectThread({
   onRemovePending,
   onBlock,
 }: DesktopDirectThreadProps) {
+  const draftRef = useRef<HTMLTextAreaElement>(null);
   return (
     <section className="desktop-direct-thread" aria-label={conversation ? `Conversation with ${conversation.peer.displayName}` : 'Direct message thread'}>
       {conversation ? (
@@ -162,7 +165,10 @@ export function DesktopDirectThread({
               </div>
             ) : replyTarget ? <DesktopDirectMessageReplyContext message={replyTarget} onClear={onClearReply} /> : null}
             <label className="sr-only" htmlFor="desktop-direct-message-draft">Message</label>
-            <textarea id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} onBlur={onDraftBlur} maxLength={4_000} rows={3} placeholder={conversation.peer.isDeleted ? 'This conversation is read-only' : `Message @${conversation.peer.username}`} disabled={sending || conversation.peer.isDeleted} />
+            <textarea ref={draftRef} id="desktop-direct-message-draft" value={draft} onChange={(event) => onDraftChange(event.currentTarget.value)} onBlur={onDraftBlur} maxLength={4_000} rows={3} placeholder={conversation.peer.isDeleted ? 'This conversation is read-only' : `Message @${conversation.peer.username}`} disabled={sending || conversation.peer.isDeleted} />
+            <DesktopMessageEmojiPicker draft={draft} draftRef={draftRef}
+              maxCodePoints={MAX_DIRECT_MESSAGE_LENGTH}
+              disabled={sending || loadingMessages || conversation.peer.isDeleted} onDraftChange={onDraftChange} />
             <DesktopMessageAttachmentPicker
               inputId={`desktop-dm-attachments-${conversation.id}`}
               items={attachments.items}

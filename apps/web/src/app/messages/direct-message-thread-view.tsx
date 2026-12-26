@@ -85,7 +85,7 @@ export function DirectMessageThreadView({
   loadError: string;
   onBlock(): void;
   onLoadOlder(): void;
-  onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onDraftChange(value: string): void;
   onFilesSelected: ChangeEventHandler<HTMLInputElement>;
   onRemoveAttachment(key: string): void;
   onDraftBlur(): void;

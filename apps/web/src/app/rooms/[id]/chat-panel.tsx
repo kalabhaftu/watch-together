@@ -86,9 +86,8 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
     onRequestError: history.handleRequestError,
     onClearMessage: () => history.setMessage(''),
   });
-  function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
-    const value = event.currentTarget.value;
-    composer.onDraftChange(event);
+  function onDraftChange(value: string) {
+    composer.onDraftChange(value);
     typing.handleDraftChange(value);
   }
 

@@ -101,9 +101,8 @@ export function useDirectMessageCompose({
   );
 
   const onDraftChange = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>) => {
+    (value: string) => {
       if (!conversationId) return;
-      const value = event.currentTarget.value;
       if (value.includes('\u0000')) {
         setFeedback('Messages cannot contain NUL characters.');
         return;

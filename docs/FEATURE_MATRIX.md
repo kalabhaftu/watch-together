@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Chat emoji and low-memory mode:** Web and desktop provide searchable emoji insertion in room and direct messages. Web provides device-local low-memory mode for chat overscan and discovery artwork. Interactive verification remains open. Shared-browser policy-file verification is implemented in the supervisor and awaits staging verification.
+
 **Chat links:** Web and desktop source supports explicit HTTPS navigation in room and direct messages. No remote previews are loaded. See [ADR 0105](decisions/0105-chat-https-links.md).
 
 **YouTube browsing and subtitle URLs:** Playlist selection and keyword search use atomic queue import on Web and desktop. Subtitle URLs load locally. Provider and interactive verification remain open. See [ADR 0102](decisions/0102-youtube-playlist-browsing.md), [ADR 0103](decisions/0103-youtube-keyword-search.md) and [ADR 0104](decisions/0104-local-subtitle-urls.md).

@@ -13,17 +13,19 @@ function releaseLabel(value: string | null): string {
 export function DiscoveryResultCard({
   item,
   selected,
+  showArtwork,
   onSelect,
 }: {
   item: DiscoveryItem;
   selected: boolean;
+  showArtwork: boolean;
   onSelect: () => void;
 }) {
   return (
     <article className={`discovery-card${selected ? ' is-selected' : ''}`}>
       <button className="discovery-card-select" type="button" onClick={onSelect} aria-haspopup="dialog">
         <span className="discovery-poster-wrap">
-          {item.posterUrl ? (
+          {item.posterUrl && showArtwork ? (
             <img
               className="discovery-poster"
               src={item.posterUrl}
@@ -32,9 +34,10 @@ export function DiscoveryResultCard({
                 event.currentTarget.hidden = true;
               }}
               loading="lazy"
+              decoding="async"
             />
           ) : (
-            <span className="discovery-poster-fallback" aria-label="Poster unavailable">
+            <span className="discovery-poster-fallback" aria-label={showArtwork ? 'Poster unavailable' : 'Artwork hidden'}>
               <HugeiconsIcon icon={Film01Icon} size={32} aria-hidden />
             </span>
           )}

@@ -1,5 +1,7 @@
 # Progress
 
+**Chat emoji and device performance:** Web and desktop room and direct-message composers include searchable emoji insertion. Web offers a device-local low-memory mode that reduces chat overscan and defers discovery artwork. Interactive behavior remains unverified. Shared-browser workers now verify mounted policy contents in source; VPS runtime verification remains open. Platform administration remains Web-only. See ADR 0106 and 0107.
+
 **Chat links:** Web and desktop source renders explicit HTTPS links in room and direct messages without remote previews. Interactive opening remains unverified. See [ADR 0105](decisions/0105-chat-https-links.md).
 
 **YouTube browsing and subtitle URLs:** Web/API and desktop source supports owner playlist browsing, keyword search and local HTTPS subtitle URLs. Provider credentials, browser CORS and interactive playback remain unverified. See [ADR 0102](decisions/0102-youtube-playlist-browsing.md), [ADR 0103](decisions/0103-youtube-keyword-search.md) and [ADR 0104](decisions/0104-local-subtitle-urls.md).

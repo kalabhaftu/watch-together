@@ -7,7 +7,6 @@ import {
   useCallback,
   useRef,
   useState,
-  type ChangeEvent,
   type ChangeEventHandler,
   type FormEvent,
   type RefObject,
@@ -70,7 +69,7 @@ type ChatPanelViewProps = {
   onLoadOlder(): void | Promise<void>;
   onScroll(): void;
   onJumpToLatest(): void;
-  onDraftChange(event: ChangeEvent<HTMLTextAreaElement>): void;
+  onDraftChange(value: string): void;
   onStartReply(message: ChatMessage): void;
   onCancelReply(): void;
   onDraftBlur(): void;

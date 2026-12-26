@@ -1,0 +1,38 @@
+.desktop-message-emoji-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.desktop-message-emoji-panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-surface);
+}
+
+.desktop-message-emoji-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.desktop-message-emoji-list button {
+  min-height: 36px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-elevated);
+  font-size: 1.15rem;
+}
+
+.desktop-dm-compose .desktop-message-emoji-picker {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.desktop-dm-compose .desktop-dm-compose-footer > span {
+  grid-row: 4;
+}

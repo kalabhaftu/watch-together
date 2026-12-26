@@ -1,0 +1,51 @@
+.picker {
+  position: relative;
+  flex: none;
+}
+
+.trigger {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--watch-color-border, #555);
+  border-radius: 0.5rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel {
+  width: min(17rem, 100%);
+  margin-top: 0.4rem;
+  padding: 0.6rem;
+  border: 1px solid var(--watch-color-border, #555);
+  border-radius: 0.65rem;
+  background: var(--watch-color-surface, #222);
+  color: var(--watch-color-text-primary, #fff);
+  box-shadow: 0 0.5rem 1.5rem #0005;
+}
+
+.panel input {
+  width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.2rem;
+  max-height: 11rem;
+  overflow-y: auto;
+  margin-top: 0.4rem;
+}
+
+.grid button {
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.grid button:hover, .grid button:focus-visible {
+  background: #8883;
+}

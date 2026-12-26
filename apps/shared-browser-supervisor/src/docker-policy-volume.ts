@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { archiveChromeProxyPolicy } from './chrome-proxy-policy.js';
+import { archiveChromeProxyPolicy, buildChromeProxyPolicy } from './chrome-proxy-policy.js';
+import { matchesPolicyArchive } from './docker-policy-content.js';
 import { DockerEngineClient } from './docker-engine-client.js';
 import {
   NEKO_IMAGE,
@@ -114,6 +115,20 @@ export class DockerPolicyVolumeManager {
     const mount = inspect.Mounts[0];
     return isRecord(mount) && mount.Type === 'volume' && mount.Name === policyVolumeName(sessionId) &&
       mount.Destination === POLICY_DIRECTORY && mount.RW === false;
+  }
+
+  /** A volume label describes the intended policy, but does not prove its contents. */
+  async verifyMountedPolicy(containerId: string): Promise<void> {
+    if (!isContainerId(containerId)) throw workerUnavailable();
+    const path = encodeURIComponent(`${POLICY_DIRECTORY}/policies.json`);
+    const reply = await this.docker.request(
+      'GET', `${API}/containers/${containerId}/archive?path=${path}`,
+      undefined, 'application/json', undefined, 'bytes',
+    );
+    if (reply.status !== 200 ||
+      !matchesPolicyArchive(reply.body, buildChromeProxyPolicy(this.configuration.egressProxyUrl))) {
+      throw workerUnavailable();
+    }
   }
 
   async remove(sessionId: string): Promise<void> {

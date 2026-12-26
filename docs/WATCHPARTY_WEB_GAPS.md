@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Recent port work:** Searchable emoji insertion is in Web and desktop chat composers. Web low-memory mode reduces chat overscan and defers optional discovery artwork. Runtime verification remains open. Platform administration is Web-only.
+
 Source comparison on 2026-12-20 against the sibling `watchparty` checkout at `24f23f1a`. This inventory records differences in user-visible behavior. It does not schedule work or establish runtime support. See [Progress](PROGRESS.md) for current status, [Feature matrix](FEATURE_MATRIX.md) for existing coverage and [ADR 0002](decisions/0002-watchparty-port-and-free-features.md) for the selective port decision.
 
 Reference paths below start at `watchparty/src/components/` unless they begin with `server/` or `src/`. Watch's room UI lives in `apps/web/src/app/rooms/[id]/`. “Missing” means no corresponding web flow was found. “Partial” means Watch already covers part of the workflow or uses different permissions.

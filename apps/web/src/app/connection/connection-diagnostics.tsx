@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ConnectionNetworkEstimate } from './connection-network-estimate';
 import { useConnectionStatus } from './use-connection-status';
+import { DevicePerformanceSettings } from '../performance/device-performance-settings';
 
 export function ConnectionDiagnostics() {
   const [check, setCheck] = useState(0);
@@ -17,6 +18,7 @@ export function ConnectionDiagnostics() {
             : 'Could not reach the Watch service. Try again shortly.'}</p>
       </section>
       <ConnectionNetworkEstimate key={check} />
+      <DevicePerformanceSettings />
       <button className="button-secondary" type="button" onClick={() => setCheck((value) => value + 1)} disabled={status === 'checking'}>
         Refresh connection check
       </button>

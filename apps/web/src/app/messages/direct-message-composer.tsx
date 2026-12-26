@@ -12,6 +12,7 @@ import {
 import { DirectMessageReplyComposer } from './direct-message-reply';
 import type { DirectMessageDraftAttachment } from './use-direct-message-compose';
 import styles from './direct-message-attachments.module.css';
+import { MessageEmojiPicker } from '../ui/message-emoji-picker';
 
 function formatFileSize(sizeBytes: number): string {
   return sizeBytes < 1_048_576
@@ -40,7 +41,7 @@ export function DirectMessageComposer({
   disabled: boolean;
   replyTarget: DirectMessage | null;
   selectedAttachments: readonly DirectMessageDraftAttachment[];
-  onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onDraftChange(value: string): void;
   onFilesSelected: ChangeEventHandler<HTMLInputElement>;
   onRemoveAttachment(key: string): void;
   onDraftBlur(): void;
@@ -79,6 +80,8 @@ export function DirectMessageComposer({
         </ul>
       ) : null}
 
+      <MessageEmojiPicker draft={draft} draftRef={draftRef} maxCodePoints={MAX_DIRECT_MESSAGE_LENGTH}
+        disabled={queueing || disabled} onChange={onDraftChange} />
       <div className="dm-input-bar">
         <input ref={fileInput} type="file" hidden multiple onChange={onFilesSelected} disabled={!canAttach} />
         <button
@@ -101,7 +104,7 @@ export function DirectMessageComposer({
           rows={1}
           aria-label="Message"
           value={draft}
-          onChange={onDraftChange}
+          onChange={(event) => onDraftChange(event.currentTarget.value)}
           onBlur={onDraftBlur}
           maxLength={MAX_DIRECT_MESSAGE_LENGTH}
           placeholder={'Message @' + conversation.peer.username}

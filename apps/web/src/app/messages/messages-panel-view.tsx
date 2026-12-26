@@ -88,7 +88,7 @@ export function MessagesPanelView({
   onSelectConversation(id: string | null): void;
   onBlockSelected(): void;
   onLoadOlder(): void;
-  onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onDraftChange(value: string): void;
   onFilesSelected: ChangeEventHandler<HTMLInputElement>;
   onRemoveAttachment(key: string): void;
   onDraftBlur(): void;

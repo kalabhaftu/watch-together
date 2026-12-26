@@ -8,6 +8,8 @@ The supervisor release includes explicit Node package scopes for ESM application
 
 The current supervisor also adjusts worker health polling within the startup budget, disables the default Neko external IP lookup, and compares Docker inspection objects without relying on key order. Rebuild and stage the supervisor before retrying the smoke procedure.
 
+Worker startup and reconciliation also compare the mounted `policies.json` bytes with the generated policy through a bounded Docker archive read. A matching volume label alone is insufficient. This checks the mounted file, not Chromium's effective policy or extension filtering.
+
 The VPS handoff reported a worker creation failure on a four-CPU host. The supervisor requested six CPUs, and Docker rejected the request. Cleanup also tried to remove a bridge while trusted containers were attached. The source now defaults to two CPUs and disconnects verified trusted endpoints before removing the bridge. It can also remove an older managed policy volume after a policy change.
 
 The VPS changes and media path still need verification. Keep the feature disabled for normal users until the checks below pass.

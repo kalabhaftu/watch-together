@@ -9,6 +9,7 @@ import type { RoomChatAttachmentDraft } from './room-chat-attachment-types';
 import type { ChatMessage } from './room-chat-contracts';
 import { RoomChatAttachmentPicker } from './room-chat-attachment-picker';
 import { RoomMessageReplyComposer } from './room-message-reply';
+import { MessageEmojiPicker } from '../../ui/message-emoji-picker';
 
 export function RoomMessageComposer({
   draft,
@@ -40,7 +41,7 @@ export function RoomMessageComposer({
   permissionsUnavailable: boolean;
   onRetryPermissions(): void;
   draftRef: RefObject<HTMLTextAreaElement | null>;
-  onDraftChange: ChangeEventHandler<HTMLTextAreaElement>;
+  onDraftChange(value: string): void;
   onDraftBlur(): void;
   onSubmit: FormEventHandler<HTMLFormElement>;
   onCancelReply(): void;
@@ -59,6 +60,8 @@ export function RoomMessageComposer({
         </p>
       ) : null}
       <RoomMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
+      <MessageEmojiPicker draft={draft} draftRef={draftRef} maxCodePoints={MAX_ROOM_MESSAGE_LENGTH}
+        disabled={unavailable} onChange={onDraftChange} />
       <div className="chat-input-row">
         <RoomChatAttachmentPicker
           items={attachments}
@@ -71,7 +74,7 @@ export function RoomMessageComposer({
           id="roomChatDraft"
           aria-label="Write a message"
           value={draft}
-          onChange={onDraftChange}
+          onChange={(event) => onDraftChange(event.currentTarget.value)}
           onBlur={onDraftBlur}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229)

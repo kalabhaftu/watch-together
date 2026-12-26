@@ -124,9 +124,8 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     onMessageChanged: refreshChangedMessage,
     onConnected: refreshReactions,
   });
-  function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
-    const value = event.currentTarget.value;
-    composer.onDraftChange(event);
+  function onDraftChange(value: string) {
+    composer.onDraftChange(value);
     typing.handleDraftChange(value);
   }
   function onSendMessage(event: Parameters<typeof composer.sendMessage>[0]) {

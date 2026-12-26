@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
 import type { MessageAttachment } from '../../../../../../packages/contracts/message-attachments';
 import type { ChatMessage } from './room-chat-contracts';
@@ -29,9 +29,9 @@ export function useRoomChatSend({
   const [replySelection, setReplySelection] = useState<{ roomId: string; message: ChatMessage } | null>(null);
   const replyTarget = replySelection?.roomId === roomId ? replySelection.message : null;
 
-  const onDraftChange = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => {
-    const chars = Array.from(event.currentTarget.value);
-    setDraft(chars.length > MAX_ROOM_MESSAGE_LENGTH ? chars.slice(0, MAX_ROOM_MESSAGE_LENGTH).join('') : event.currentTarget.value);
+  const onDraftChange = useCallback((value: string) => {
+    const chars = Array.from(value);
+    setDraft(chars.length > MAX_ROOM_MESSAGE_LENGTH ? chars.slice(0, MAX_ROOM_MESSAGE_LENGTH).join('') : value);
   }, []);
 
   const sendMessage = useCallback(async (event: FormEvent<HTMLFormElement>) => {

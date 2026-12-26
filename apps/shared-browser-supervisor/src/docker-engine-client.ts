@@ -28,6 +28,7 @@ export class DockerEngineClient {
     payload?: unknown,
     contentType = 'application/json',
     timeoutMs?: number,
+    responseFormat: 'json' | 'bytes' = 'json',
   ): Promise<DockerEngineReply> {
     if (!path.startsWith('/v1.45/') || path.includes('..')) return Promise.reject(unavailable());
     let body: Buffer | undefined;
@@ -57,7 +58,7 @@ export class DockerEngineClient {
         agent: false,
         timeout: Math.max(1, Math.min(DOCKER_REQUEST_TIMEOUT_MS, boundedTimeout)),
         headers: {
-          accept: 'application/json',
+          accept: responseFormat === 'bytes' ? 'application/x-tar' : 'application/json',
           ...(body ? { 'content-type': contentType, 'content-length': String(body.byteLength) } : {}),
         },
       }, (response) => {
@@ -78,8 +79,9 @@ export class DockerEngineClient {
         response.on('end', () => {
           if (settled) return;
           try {
-            const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
-            const parsed: unknown = text.length === 0 ? null : JSON.parse(text);
+            const bytes = Buffer.concat(chunks);
+            const parsed: unknown = responseFormat === 'bytes' ? bytes :
+              bytes.length === 0 ? null : JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
             settled = true;
             resolve({ status: response.statusCode ?? 0, headers: response.headers, body: parsed });
           } catch {

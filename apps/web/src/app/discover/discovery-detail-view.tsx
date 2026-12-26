@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { DiscoveryDetail } from '../../../../../packages/contracts/discovery';
@@ -19,13 +20,21 @@ function durationLabel(minutes: number | null): string | null {
   return hours ? `${hours} hr ${remainder} min` : `${remainder} min`;
 }
 
-export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
+export function DiscoveryDetailView({ media, lowMemoryMode }: { media: DiscoveryDetail; lowMemoryMode: boolean }) {
+  const [artworkKey, setArtworkKey] = useState<string | null>(null);
+  const mediaKey = `${media.mediaType}:${media.id}`;
+  const showArtwork = !lowMemoryMode || artworkKey === mediaKey;
   const runtime = durationLabel(media.runtimeMinutes);
   const episodeRuntime = durationLabel(media.episodeRuntimeMinutes);
 
   return (
     <section className="discovery-detail" aria-labelledby="discovery-detail-title">
-      {media.backdropUrl ? (
+      {lowMemoryMode ? (
+        <button className="button-secondary" type="button" onClick={() => setArtworkKey(showArtwork ? null : mediaKey)}>
+          {showArtwork ? 'Hide title artwork' : 'Show title artwork'}
+        </button>
+      ) : null}
+      {media.backdropUrl && showArtwork ? (
         <img
           onError={(event) => {
             event.currentTarget.hidden = true;
@@ -38,7 +47,7 @@ export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
       ) : null}
       <div className="discovery-detail-content">
         <div className="discovery-detail-heading">
-          {media.posterUrl ? (
+          {media.posterUrl && showArtwork ? (
             <img
               onError={(event) => {
                 event.currentTarget.hidden = true;
@@ -88,7 +97,7 @@ export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
             <ul className="discovery-cast-list" tabIndex={0} aria-labelledby="discovery-cast-title">
               {media.cast.map((member) => (
                 <li key={member.id}>
-                  {member.profileUrl ? (
+                  {member.profileUrl && showArtwork ? (
                     <img src={member.profileUrl} alt="" loading="lazy" />
                   ) : (
                     <span className="discovery-cast-fallback" aria-hidden="true">

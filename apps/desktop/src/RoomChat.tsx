@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { useRef, type FormEvent } from 'react';
 import { useDesktopRoomChatPermissions } from './useDesktopRoomChatPermissions';
 import { useDesktopRoomChat } from './useDesktopRoomChat';
 import { useDesktopRoomReactions } from './useDesktopRoomReactions';
@@ -18,8 +18,11 @@ import { DesktopRoomMessagePinButton, DesktopRoomMessagePinsPanel } from './Desk
 import { useDesktopRoomMessagePins } from './useDesktopRoomMessagePins';
 import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker';
 import { useDesktopRoomChatSound } from './useDesktopRoomChatSound';
+import { DesktopMessageEmojiPicker } from './DesktopMessageEmojiPicker';
+import { MAX_ROOM_MESSAGE_LENGTH } from '../../../packages/contracts/room-messages';
 
 export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accountId: string; ownerId: string }) {
+  const draftRef = useRef<HTMLTextAreaElement>(null);
   const permission = useDesktopRoomChatPermissions(roomId);
   const canSend = permission.permissions?.canSend === true;
   const chat = useDesktopRoomChat(roomId, accountId, canSend);
@@ -181,6 +184,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         ) : null}
         <label className="sr-only" htmlFor={`desktop-chat-${roomId}`}>Message</label>
         <textarea
+          ref={draftRef}
           id={`desktop-chat-${roomId}`}
           value={draft}
           onChange={(event) => updateDraft(event.currentTarget.value)}
@@ -190,6 +194,9 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
           rows={3}
           disabled={syncState === 'unavailable' || !canSend}
         />
+        <DesktopMessageEmojiPicker draft={draft} draftRef={draftRef}
+          maxCodePoints={MAX_ROOM_MESSAGE_LENGTH}
+          disabled={syncState === 'unavailable' || !canSend || queueing} onDraftChange={updateDraft} />
         <DesktopMessageAttachmentPicker
           inputId={`desktop-room-attachments-${roomId}`}
           items={chat.attachments.items}

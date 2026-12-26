@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FocusEvent as ReactFocusEvent, type ReactNode, type RefObject } from 'react';
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
+import { useDeviceLowMemoryMode } from './performance/device-performance-preferences';
 
 type VirtualizedMessageListProps<T> = {
   items: readonly T[];
@@ -45,6 +46,7 @@ export function VirtualizedMessageList<T>({
   ariaBusy = false,
 }: VirtualizedMessageListProps<T>) {
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const lowMemoryMode = useDeviceLowMemoryMode();
   const indexByKey = useMemo(
     () => new Map(items.map((item, index) => [getItemKey(item), index])),
     [getItemKey, items],
@@ -56,7 +58,7 @@ export function VirtualizedMessageList<T>({
     scrollMargin,
     getItemKey: (index) => getItemKey(items[index]),
     measureElement: measureMessageRow,
-    overscan: 8,
+    overscan: lowMemoryMode ? 2 : 8,
     anchorTo: 'end',
     followOnAppend: true,
     rangeExtractor: (range) => {

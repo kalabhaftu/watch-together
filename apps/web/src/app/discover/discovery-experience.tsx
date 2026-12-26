@@ -16,11 +16,14 @@ import type { DiscoveryDetail, DiscoveryFilter, DiscoveryItem } from '../../../.
 import { DiscoveryDetailView } from './discovery-detail-view';
 import { DiscoveryResultCard } from './discovery-result-card';
 import { DiscoveryGenreBrowser, type DiscoveryGenreSelection } from './discovery-genre-browser';
+import { useDeviceLowMemoryMode } from '../performance/device-performance-preferences';
 
 type ListState = 'loading' | 'ready' | 'disabled' | 'error';
 type DetailState = 'loading' | 'ready' | 'disabled' | 'error';
 
 export function DiscoveryExperience() {
+  const lowMemoryMode = useDeviceLowMemoryMode();
+  const [artworkView, setArtworkView] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<DiscoveryFilter>('all');
@@ -39,6 +42,8 @@ export function DiscoveryExperience() {
   const [detail, setDetail] = useState<DiscoveryDetail | null>(null);
   const [detailState, setDetailState] = useState<DetailState>('loading');
   const [detailError, setDetailError] = useState('');
+  const viewKey = JSON.stringify([mode, query, filter, genreSelection?.mediaType, genreSelection?.genre.id, window, page]);
+  const showArtwork = !lowMemoryMode || artworkView === viewKey;
 
   useEffect(() => {
     let current = true;
@@ -231,11 +236,17 @@ export function DiscoveryExperience() {
         ) : null}
         {listState === 'ready' && items.length > 0 ? (
           <div className="discovery-layout">
+            {lowMemoryMode ? (
+              <button className="button-secondary" type="button" onClick={() => setArtworkView(showArtwork ? null : viewKey)}>
+                {showArtwork ? 'Hide catalog artwork' : 'Show artwork for this page'}
+              </button>
+            ) : null}
             <div className="discovery-card-grid">
               {items.map((item) => (
                 <DiscoveryResultCard
                   key={`${item.mediaType}:${item.id}`}
                   item={item}
+                  showArtwork={showArtwork}
                   selected={selected?.mediaType === item.mediaType && selected.id === item.id}
                   onSelect={() => {
                     setSelected(item);
@@ -276,7 +287,7 @@ export function DiscoveryExperience() {
                   </button>
                 </div>
               ) : null}
-              {selected && detailState === 'ready' && detail ? <DiscoveryDetailView media={detail} /> : null}
+              {selected && detailState === 'ready' && detail ? <DiscoveryDetailView media={detail} lowMemoryMode={lowMemoryMode} /> : null}
             </dialog>
           </div>
         ) : null}

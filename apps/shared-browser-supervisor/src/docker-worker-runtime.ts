@@ -110,7 +110,9 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       const services = await this.networks.resolveTrustedServices();
       const network = await this.networks.ensureSessionNetwork(session.sessionId, services, reference.containerId);
       await this.policyVolumes.ensure(session.sessionId);
-      return this.validateWorker(inspect, session, network) !== null && isHealthy(inspect);
+      if (!this.validateWorker(inspect, session, network) || !isHealthy(inspect)) return false;
+      await this.policyVolumes.verifyMountedPolicy(reference.containerId);
+      return true;
     });
   }
 
@@ -305,7 +307,10 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       if (!inspect || !this.validateWorker(inspect, input, network)) throw workerUnavailable();
       const state = inspect.State;
       if (!isRecord(state) || state.Running !== true) throw workerUnavailable();
-      if (isHealthy(inspect)) return;
+      if (isHealthy(inspect)) {
+        await this.policyVolumes.verifyMountedPolicy(id);
+        return;
+      }
       const health = state.Health;
       if (!isRecord(health) || health.Status === 'unhealthy') throw workerUnavailable();
       await new Promise((resolve) => setTimeout(resolve, Math.min(HEALTH_POLL_MS, this.remainingBudget())));
