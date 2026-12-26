@@ -1,6 +1,7 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, Invite, RoomDetail } from './desktop-contracts';
+import type { DesktopRoomInviteOptions } from './desktop-room-invite-options';
 
 export function useDesktopRoomInviteCreation({
   selectedRoom,
@@ -23,7 +24,7 @@ export function useDesktopRoomInviteCreation({
     setCopyState('idle');
   }, []);
 
-  const createInvite = useCallback(async (allowGuests = false) => {
+  const createInvite = useCallback(async ({ expiresInMinutes, maxUses, allowGuests }: DesktopRoomInviteOptions) => {
     if (!selectedRoom) return;
     setAction('invite');
     setError('');
@@ -33,8 +34,8 @@ export function useDesktopRoomInviteCreation({
     try {
       const result = await invoke<{ invite: Invite }>('desktop_create_invite', {
         roomId: selectedRoom.id,
-        expiresInMinutes: 24 * 60,
-        maxUses: 5,
+        expiresInMinutes,
+        maxUses,
         allowGuests,
       });
       setCreatedInvite({ ...result.invite, allowGuests });

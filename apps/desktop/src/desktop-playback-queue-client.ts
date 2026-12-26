@@ -7,6 +7,7 @@ import {
 import type { PlaybackResponse, QueueState } from './desktop-playback-contracts';
 
 const ALLOW_INSECURE_LOCAL_MEDIA = import.meta.env.DEV;
+export type DesktopQueueMoveDirection = 'up' | 'down';
 
 export async function loadDesktopPlaybackQueue(roomId: string): Promise<QueueState> {
   const result = await invoke<unknown>('desktop_get_queue', { roomId });
@@ -26,6 +27,17 @@ export async function removeDesktopPlaybackQueueItem(roomId: string, itemId: str
   const result = await invoke<unknown>('desktop_remove_queue_item', { roomId, itemId, expectedRevision });
   const queue = readRoomQueue(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
   if (!queue) throw new Error('The queue service returned an unexpected response.');
+  return queue;
+}
+
+export async function moveDesktopPlaybackQueueItem(
+  roomId: string, itemId: string, expectedRevision: number, direction: DesktopQueueMoveDirection,
+): Promise<QueueState> {
+  const result = await invoke<unknown>('desktop_move_queue_item', { roomId, itemId, expectedRevision, direction });
+  const queue = readRoomQueue(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
+  if (!queue || queue.revision < expectedRevision || !queue.items.some((item) => item.id === itemId)) {
+    throw new Error('The queue service returned an unexpected response.');
+  }
   return queue;
 }
 

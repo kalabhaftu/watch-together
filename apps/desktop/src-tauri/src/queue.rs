@@ -72,6 +72,30 @@ pub(super) async fn desktop_remove_queue_item(
 }
 
 #[tauri::command(rename_all = "camelCase")]
+pub(super) async fn desktop_move_queue_item(
+    room_id: String,
+    item_id: String,
+    expected_revision: u64,
+    direction: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&room_id)?;
+    validate_room_id(&item_id)?;
+    validate_api_revision(expected_revision)?;
+    if direction != "up" && direction != "down" {
+        return Err(ApiError::validation("Queue direction must be up or down."));
+    }
+    let result = request_json(
+        &current_config(&state)?,
+        Method::POST,
+        &format!("rooms/{room_id}/queue/{item_id}/move"),
+        Some(json!({ "expectedRevision": expected_revision, "direction": direction })),
+    )
+    .await?;
+    validate_room_queue(result, &room_id)
+}
+
+#[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_next_queue_item(
     room_id: String,
     expected_revision: u64,

@@ -308,6 +308,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
           canPlayNext={canPlayNext}
           onPlayNext={() => void actions.playNext()}
           onPlayItem={(itemId) => void playSelectedQueueItem(itemId)}
+          onMoveItem={(itemId, direction) => void room.moveQueueItem(itemId, direction)}
           onRemoveItem={(itemId) => void room.removeQueueItem(itemId)}
         />
       ) : null}

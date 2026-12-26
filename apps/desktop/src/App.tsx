@@ -204,7 +204,7 @@ export default function App() {
           setNotice(`Joined ${room.name}.`);
         },
         onLeaveRoom: () => void leaveRoom(),
-        onCreateInvite: (allowGuests) => void createInvite(allowGuests),
+        onCreateInvite: (options) => void createInvite(options),
         onCopyInvite: () => void copyInvite(),
         onRoomMetadataSaved,
         setRoomFavorite,

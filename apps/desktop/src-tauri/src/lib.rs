@@ -188,6 +188,7 @@ pub fn run() {
             queue::desktop_get_queue,
             queue::desktop_add_queue_item,
             queue::desktop_remove_queue_item,
+            queue::desktop_move_queue_item,
             queue::desktop_next_queue_item,
             room_chat::desktop_room_messages,
             room_chat::desktop_post_room_message,

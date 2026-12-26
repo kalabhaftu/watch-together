@@ -12,7 +12,9 @@ import {
   addDesktopPlaybackQueueItem,
   advanceDesktopPlaybackQueue,
   loadDesktopPlaybackQueue,
+  moveDesktopPlaybackQueueItem,
   removeDesktopPlaybackQueueItem,
+  type DesktopQueueMoveDirection,
 } from './desktop-playback-queue-client';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -83,9 +85,13 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     acceptPlayback(result, sentAt, receivedAt);
   }, [acceptPlayback, roomId]);
 
+  const acceptQueue = useCallback((next: QueueState) => {
+    setQueue((current) => !current || next.revision >= current.revision ? next : current);
+  }, []);
+
   const loadQueue = useCallback(async () => {
-    setQueue(await loadDesktopPlaybackQueue(roomId));
-  }, [roomId]);
+    acceptQueue(await loadDesktopPlaybackQueue(roomId));
+  }, [acceptQueue, roomId]);
 
   const refresh = useCallback(async (includeQueue = true, quiet = false) => {
     if (refreshInFlightRef.current) return;
@@ -190,11 +196,38 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     setActionError('');
     try {
       const next = await removeDesktopPlaybackQueueItem(roomId, itemId, queue.revision);
-      setQueue(next);
+      acceptQueue(next);
       await loadPlayback();
     } catch (error) {
       setActionError(readableError(error));
       void refresh(true, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function moveQueueItem(itemId: string, direction: DesktopQueueMoveDirection) {
+    if (!isOwner || !queue || busy || !UUID_PATTERN.test(itemId)) return;
+    const index = queue.items.findIndex((item) => item.id === itemId);
+    if (index < 0 || (direction === 'up' && index === 0) ||
+      (direction === 'down' && index === queue.items.length - 1)) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      acceptQueue(await moveDesktopPlaybackQueueItem(roomId, itemId, queue.revision, direction));
+    } catch (error) {
+      const conflict = typeof error === 'object' && error !== null && 'status' in error && error.status === 409;
+      if (conflict) {
+        try {
+          await loadQueue();
+          setActionError('The queue changed in the room. The latest order is shown; try again.');
+        } catch {
+          setActionError('The queue changed, and the latest order could not be loaded. Refresh before trying again.');
+        }
+      } else {
+        setActionError(readableError(error));
+        void refresh(true, true);
+      }
     } finally {
       setBusy(false);
     }
@@ -244,6 +277,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     sendCommand,
     loadSource,
     removeQueueItem,
+    moveQueueItem,
     addQueueItem,
     playNext,
   };

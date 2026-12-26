@@ -7,7 +7,9 @@ import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
 import { DesktopRoomFavoriteButton } from './DesktopRoomFavoriteButton';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
+import type { DesktopRoomInviteOptions } from './desktop-room-invite-options';
 import { DesktopRoomWorkspace } from './DesktopRoomWorkspace';
+import { DesktopScreeningRoomPicker } from './DesktopScreeningRoomPicker';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -30,7 +32,7 @@ export type DesktopRoomsProps = {
   onOpenRoom: (roomId: string) => void;
   onInviteJoined: (room: RoomSummary) => void | Promise<void>;
   onLeaveRoom: () => void;
-  onCreateInvite: (allowGuests: boolean) => void;
+  onCreateInvite: (options: DesktopRoomInviteOptions) => void;
   onCopyInvite: () => void;
   onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
   pendingFavoriteRoomIds: ReadonlySet<string>;
@@ -122,6 +124,7 @@ export function DesktopRooms(props: DesktopRoomsProps) {
         </div>
       ) : <p className="empty-rooms">No rooms yet. Create one or join with an invitation link.</p>}
       <DesktopRoomInvitations onOpenRoom={onOpenRoom} />
+      {!roomsLoading && !roomsError && <DesktopScreeningRoomPicker rooms={rooms} />}
     </section>
   );
 }
