@@ -10,7 +10,7 @@ Native controller controls send back, forward, refresh and validated HTTP(S) add
 
 **Android shared browser lifecycle:** Status reads cannot overwrite newer browser actions. Polling follows the foreground lifecycle and disconnects on background or access loss. The Neko viewer exposes local audio mute and unmute controls. Offline assembly and lint passed. The unit-test task was `NO-SOURCE`. Gateway, audio and lifecycle behavior remain unverified on a device.
 
-**Shared-browser Chromium smoke:** The staging Web timeout release reached 1280×720 video with one audio track, acknowledged navigation input, and stopped the session. Guest cleanup returned 204. Audible output, the resulting remote page and filtering remain unverified.
+**Shared-browser Chromium smoke:** The staging Web timeout release reached 1280×720 video with one audio track. A repeat smoke captured the requested Example Domain page in the remote video. The audio control was already unmuted. Session stop returned 200 and guest cleanup returned 204. Audible output and filtering remain unverified. One earlier interrupted attempt returned 503 during guest cleanup; inspection found no remaining smoke room or managed worker.
 
 **Web catalog and drawing work in progress:** Searchable Internet Archive and IPTV directories feed the existing media link form. Archive metadata returned results locally. IPTV requests timed out in this environment. Browser access, individual streams, and CORS remain unverified. Drawing handles single-point marks and compresses long gestures. Web typecheck passed.
 

@@ -2,7 +2,7 @@
 
 **Remote queue lists:** Verify browser cross-origin loading and cancellation. Desktop and Android controls remain open.
 
-**Shared-browser verification:** Staging Chromium reached video with an audio track and acknowledged navigation. Audible output, the resulting remote page and effective filtering remain unverified.
+**Shared-browser verification:** Staging Chromium displayed the requested remote page with an audio track. Audible output and effective filtering remain unverified. Display presets require migration 0080 and a coordinated release.
 
 **Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Native controls remain open.
 
@@ -78,7 +78,7 @@ The [Stitch ideas](STITCH_WEB_GAPS.md) and [WatchParty port gaps](WATCHPARTY_WEB
 
 **Current Android work:** Native Kotlin/Compose source is under `apps/android`. Verify playback, video-only host publishing, calls, screen sharing, shared-browser media and permissions on a physical device. Screen-share audio and immediate push remain open. See the [Android feature status](FEATURE_MATRIX.md#native-android-status). Older dated feature notes below retain their historical status.
 
-**Shared cloud browser:** Staging Web/API, supervisor and gateway are active for authorized room members. Headless Chromium received video and an audio track, accepted unmute and acknowledged navigation input using staged public static assets. Two-account controller revocation and member removal passed on the VPS. Audible output, resulting remote navigation, effective filtering and comprehensive isolation remain open. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
+**Shared cloud browser:** Staging Web/API, supervisor and gateway are active for authorized room members. Headless Chromium received video and an audio track, accepted unmute and acknowledged navigation input using staged public static assets. Two-account controller revocation and member removal passed on the VPS. The requested remote page was subsequently captured in the video. Audible output, effective filtering and comprehensive isolation remain open. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
 
 **Desktop Home dashboard:** Source and the TypeScript/Vite production build are in place. The dashboard composes focused room, API-health, online-friend, and recent-history previews. Verify account-switch and failure/retry states, responsive layout, and screen-reader behavior in the actual Tauri window.
 

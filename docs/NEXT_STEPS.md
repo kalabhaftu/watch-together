@@ -4,7 +4,7 @@
 
 **Remote queue list verification:** Verify CORS, timeout, redirect rejection, size limits and preview confirmation with a controlled HTTPS text endpoint.
 
-**Shared-browser follow-up:** Staging Chromium reached video and acknowledged navigation. Verify audible output, the resulting remote page and effective filtering.
+**Shared-browser follow-up:** Staging Chromium displayed the requested remote page and stopped cleanly. Verify audible output and effective filtering. Apply migration 0080 and release the supervisor, API and Web together before verifying display presets.
 
 **Room title color verification:** Apply migration 0079 before starting the updated API. Verify owner permissions, reset, contrast and cross-member updates.
 
