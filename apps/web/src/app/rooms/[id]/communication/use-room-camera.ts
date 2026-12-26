@@ -1,5 +1,5 @@
-import { useAutoDismiss } from '../use-auto-dismiss';
 'use client';
+import { useAutoDismiss } from '../use-auto-dismiss';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {

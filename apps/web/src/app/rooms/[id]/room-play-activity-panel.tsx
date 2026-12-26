@@ -127,19 +127,25 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
   };
   const stroke = (points: ActivityPoint[]): ActivityStroke => ({ id: crypto.randomUUID(), color, width: inkWidth, points });
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
-    if (busy || state?.type === 'drawing' && state.turnId !== session?.viewerId || !session?.players.some(p => p.id === session.viewerId)) return;
+    if (!e.isPrimary || e.button !== 0 || busy || state?.type === 'drawing' && state.turnId !== session?.viewerId || !session?.players.some(p => p.id === session.viewerId)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drawing.current = [point(e)]; setDraft(drawing.current);
   };
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
-    if (!drawing.current.length || drawing.current.length >= 128) return;
+    if (!e.currentTarget.hasPointerCapture(e.pointerId) || !drawing.current.length) return;
+    // Preserve both endpoints when a long gesture reaches the wire limit.
+    if (drawing.current.length >= 128) {
+      drawing.current = drawing.current.filter((_, i) => i % 2 === 0 || i === 127);
+    }
     drawing.current = [...drawing.current, point(e)]; setDraft(drawing.current);
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent<SVGSVGElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    onMove(e);
     if (drawing.current.length) command({ type: 'stroke', stroke: stroke(drawing.current) });
     drawing.current = []; setDraft([]);
   };
-  const polyline = (s: ActivityStroke) => <polyline key={s.id} points={s.points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />;
+  const polyline = (s: ActivityStroke) => s.points.length === 1 ? <circle key={s.id} cx={s.points[0].x} cy={s.points[0].y} r={s.width / 2} fill={s.color} /> : <polyline key={s.id} points={s.points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />;
   return <section className={styles.panel} aria-label="Room activity stage">
     {session && visible && <RoomActivityControls target={controlsTarget} session={session} busy={busy}
       roomOwner={roomOwner} onCommand={command} />}
@@ -171,8 +177,8 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
           <label>Custom ink <input type="color" value={color} onChange={e => setColor(e.target.value)} /></label>
           <label>Brush size <input type="range" min="1" max="24" value={inkWidth} onChange={e => setInkWidth(+e.target.value)} /></label>
         </div>
-        <svg className={styles.canvas} viewBox="0 0 1000 600" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drawing.current = []; setDraft([]); }}>
-          {state.strokes.map(polyline)}{draft.length > 0 && polyline(stroke(draft))}
+        <svg className={styles.canvas} viewBox="0 0 1000 600" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={e => { if (!e.isPrimary) return; drawing.current = []; setDraft([]); }}>
+          {state.strokes.map(polyline)}{draft.length > 0 && polyline({ id: 'preview', color, width: inkWidth, points: draft })}
         </svg><div className={styles.actions}><button disabled={busy || !session.players.some(p => p.id === session.viewerId)} onClick={() => command({type:'undo'})}>Undo my stroke</button>
           {(session.hostId === session.viewerId || state.type === 'drawing' && state.turnId === session.viewerId) &&
             <button disabled={busy} onClick={() => command({type:'clear'})}>Clear board</button>}</div>
