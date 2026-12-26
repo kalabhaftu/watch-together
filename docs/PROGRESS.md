@@ -1,5 +1,7 @@
 # Progress
 
+**Create a room with a screening:** Web can create a room and then schedule a screening in local time, with recovery for partial or uncertain responses. The screenings page links to the flow. Interactive verification remains pending. See [ADR 0084](decisions/0084-create-room-with-screening.md).
+
 **Room chat moderation:** Web/API source lets owners disable chat and delete room messages. The API blocks new posts and edits while disabled and preserves deletion cleanup. Migration 0062 and live verification remain pending. See [ADR 0083](decisions/0083-room-chat-moderation.md).
 
 **Shared-browser screen presets:** The supervisor accepts a bounded deployment-wide screen setting for 540p/15, 720p/30 or 1080p/30, defaulting to 720p/30. Supervisor typecheck and build passed. Actual capture size, performance and media delivery remain unverified.

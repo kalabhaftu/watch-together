@@ -28,7 +28,7 @@ The mobile inbox and active thread are separate views. Preserve back navigation 
 
 | Design screen | Unbuilt behavior | Current source / boundary |
 | --- | --- | --- |
-| `create_schedule_room` and `create_schedule_room_mobile` | Schedule a room for later, collect RSVPs and send reminders. | [Room screenings](decisions/0078-room-screenings.md) schedule events in existing rooms. Creating a new room as part of scheduling remains a separate flow. |
+| `create_schedule_room` and `create_schedule_room_mobile` | Schedule a room for later, collect RSVPs and send reminders. | [Room screenings](decisions/0078-room-screenings.md) schedule events in existing rooms. [Creating a room and scheduling](decisions/0084-create-room-with-screening.md) is available in Web source and awaits interactive verification. |
 | `messages_active_thread_mobile` | Start a one-to-one voice or video call from a direct-message thread and show missed calls. | `apps/web/src/app/messages/direct-message-thread-view.tsx` has message actions only. Room calls are separate; no direct-call contract or API exists. |
 | `discover_detail_modal` | Start a Watch room preloaded with the selected catalog title. | `apps/web/src/app/discover/discovery-experience.tsx` shows metadata and a trailer link. Catalog pages are not playable media sources. Room creation from a selected playable link overlaps the existing WatchParty gap above; do not imply a full movie is available from catalog metadata alone. |
 | `authentication` (Onboarding panel) | First-run audio-input and default room-privacy setup. | Not implemented. This appears to be optional onboarding; current room, call, media and permission flows stay available without it. |

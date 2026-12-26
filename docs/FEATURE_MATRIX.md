@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Create a room with a screening:** Web source supports optional scheduling during room creation using existing APIs. Separate requests require partial-failure recovery. Interactive verification remains pending. See [ADR 0084](decisions/0084-create-room-with-screening.md).
+
 **Room chat moderation:** Web/API source supports owner-managed chat availability and deletion of other members' messages. Migration 0062 and runtime verification remain pending. Desktop moderation controls are not implemented. See [ADR 0083](decisions/0083-room-chat-moderation.md).
 
 **Shared-browser screen presets:** Supervisor source supports an operator-selected screen preset for new workers. Per-session user quality selection and regional placement remain open. Live capture and bandwidth are unverified.

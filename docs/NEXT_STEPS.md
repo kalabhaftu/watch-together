@@ -1,5 +1,7 @@
 # Next steps
 
+**Create a room with a screening:** Verify local time conversion, partial failures and uncertain responses in the Web flow. See [ADR 0084](decisions/0084-create-room-with-screening.md).
+
 **Room chat moderation:** Apply migration 0062 before starting the updated API. Verify owner permissions, disabled-chat posts and edits, message tombstones, attachment cleanup and Web refresh. See [ADR 0083](decisions/0083-room-chat-moderation.md).
 
 **Shared-browser follow-up:** Verify navigation shortcuts and keyboard layout, local audio and autoplay, Openbox focus and disabled desktop bindings, Chromium policy and extension filtering on the VPS. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).

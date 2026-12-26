@@ -50,6 +50,7 @@ export function ScreeningRoomPicker() {
     return (
       <div>
         <p>No rooms yet.</p>
+        <Link className="button-primary" href="/create?schedule=1">Create room and schedule</Link>
         <Link className="button-secondary" href="/rooms">Browse rooms</Link>
       </div>
     );
@@ -57,6 +58,7 @@ export function ScreeningRoomPicker() {
   return (
     <section className="room-list-section" aria-labelledby="screening-room-title">
       <h2 id="screening-room-title">Choose a room</h2>
+      <Link className="button-secondary" href="/create?schedule=1">Create room and schedule</Link>
       <ul className="room-list">
         {rooms.map((room) => (
           <li className="room-list-row" key={room.id}>
