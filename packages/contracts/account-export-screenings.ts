@@ -4,8 +4,8 @@ import {
   countAccountExportRecords,
   readAccountExport,
   type AccountExportResponse,
-} from './account-export.js';
-import { readScreening, type Screening } from './scheduled-screenings.js';
+} from './account-export';
+import { readScreening, type Screening } from './scheduled-screenings';
 
 type Notification = AccountExportResponse['notifications']['records'][number];
 export type AccountExportScreening = Pick<Screening, 'id' | 'roomId' | 'title' | 'startsAt' | 'status' | 'rsvp'> & {
