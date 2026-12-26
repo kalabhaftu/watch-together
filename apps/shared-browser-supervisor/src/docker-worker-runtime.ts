@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { DockerEngineClient } from './docker-engine-client.js';
 import { DockerPolicyVolumeManager } from './docker-policy-volume.js';
+import { NEKO_IMAGE_COMMAND, NEKO_WORKER_COMMAND } from './neko-worker-start-command.js';
 import {
   DockerSessionNetworkManager,
   networkHasAlias,
@@ -39,10 +40,14 @@ const HEALTH_TIMEOUT_MS = 18_000;
 const HEALTH_POLL_MS = 1_000;
 const GIB = 1024 ** 3;
 const NANO_CPUS_PER_CPU = 1_000_000_000;
+// Supervisord starts as root and drops privileges for Neko's desktop processes.
+const WORKER_CAPABILITIES = Object.freeze(['CHOWN', 'SETUID', 'SETGID', 'KILL']);
 const WORKER_TMPFS = Object.freeze({
-  '/home/neko': 'rw,nosuid,nodev,size=1g,mode=0700',
+  '/home/neko': 'rw,nosuid,nodev,size=1g,mode=0700,uid=1000,gid=1000',
+  '/tmp/runtime-neko': 'rw,nosuid,nodev,size=32m,mode=0700,uid=1000,gid=1000',
   '/tmp': 'rw,nosuid,nodev,size=512m,mode=1777',
   '/var/tmp': 'rw,nosuid,nodev,size=128m,mode=1777',
+  '/var/log/neko': 'rw,nosuid,nodev,size=256m,mode=0755',
   '/run': 'rw,nosuid,nodev,size=64m,mode=0755',
 });
 
@@ -203,7 +208,8 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     return {
       Image: NEKO_IMAGE,
       Hostname: `neko-${sessionId}`,
-      User: '1000:1000',
+      User: '0:0',
+      Cmd: [...NEKO_WORKER_COMMAND],
       Env: env,
       Labels: {
         [WORKER_LABEL.managed]: 'v1', [WORKER_LABEL.kind]: 'neko-worker',
@@ -216,6 +222,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
         PortBindings: {},
         Privileged: false,
         CapDrop: ['ALL'],
+        CapAdd: [...WORKER_CAPABILITIES],
         SecurityOpt: ['no-new-privileges:true'],
         ReadonlyRootfs: true,
         PidsLimit: 512,
@@ -261,9 +268,9 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     const imageConfig = this.pinnedImageConfig;
     if (
       !id || !config || !host || !labels || inspect.Name !== `/${workerName(input.sessionId)}` ||
-      config.Image !== NEKO_IMAGE || config.User !== '1000:1000' ||
+      config.Image !== NEKO_IMAGE || config.User !== '0:0' ||
       config.Hostname !== `neko-${input.sessionId.toLowerCase()}` || !imageConfig ||
-      !sameJson(config.Entrypoint, imageConfig.Entrypoint) || !sameJson(config.Cmd, imageConfig.Cmd) ||
+      !sameJson(config.Entrypoint, imageConfig.Entrypoint) || !sameJson(config.Cmd, NEKO_WORKER_COMMAND) ||
       !sameJson(config.Healthcheck, imageConfig.Healthcheck) || !environmentMatches(config.Env, imageConfig.Env, workerEnvironment(this.configuration, input)) ||
       labels[WORKER_LABEL.managed] !== 'v1' || labels[WORKER_LABEL.kind] !== 'neko-worker' ||
       labels[WORKER_LABEL.session] !== input.sessionId.toLowerCase() || labels[WORKER_LABEL.room] !== input.roomId.toLowerCase() ||
@@ -275,7 +282,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       !isRecord(host.RestartPolicy) || host.RestartPolicy.Name !== 'no' ||
       !sameJson(host.Tmpfs, WORKER_TMPFS) ||
       !Array.isArray(host.CapDrop) || host.CapDrop.length !== 1 || host.CapDrop[0] !== 'ALL' ||
-      !emptyOrNull(host.CapAdd) || !Array.isArray(host.SecurityOpt) || host.SecurityOpt.length !== 1 ||
+      !sameCapabilities(host.CapAdd) || !Array.isArray(host.SecurityOpt) || host.SecurityOpt.length !== 1 ||
       host.SecurityOpt[0] !== 'no-new-privileges:true' || !emptyOrNull(host.PortBindings) ||
       !emptyOrNull(host.Binds) || !emptyOrNull(host.VolumesFrom) || !emptyOrNull(host.Devices) ||
       !emptyOrNull(host.DeviceRequests) || !emptyOrNull(host.Links) || !emptyOrNull(host.ExtraHosts) ||
@@ -328,7 +335,8 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     if (!reply.body.RepoDigests.includes(`${repository}@${NEKO_IMAGE.slice(at + 1)}`)) throw workerUnavailable();
     const config = isRecord(reply.body.Config) ? reply.body.Config : null;
     const healthcheck = config && isRecord(config.Healthcheck) ? config.Healthcheck : null;
-    if (!config || !healthcheck || !Array.isArray(healthcheck.Test) || healthcheck.Test.length < 2) {
+    if (!config || !emptyOrNull(config.Entrypoint) || !sameJson(config.Cmd, NEKO_IMAGE_COMMAND) ||
+      !healthcheck || !Array.isArray(healthcheck.Test) || healthcheck.Test.length < 2) {
       throw workerUnavailable();
     }
     this.pinnedImageConfig = config;
@@ -435,6 +443,13 @@ function emptyOrNull(value: unknown): boolean {
   return value === null || value === undefined ||
     (Array.isArray(value) && value.length === 0) ||
     (isRecord(value) && Object.keys(value).length === 0);
+}
+
+function sameCapabilities(value: unknown): boolean {
+  if (!Array.isArray(value) || value.length !== WORKER_CAPABILITIES.length) return false;
+  // Docker may normalize capability names with the CAP_ prefix or reorder them.
+  const actual = new Set(value.map((entry) => typeof entry === 'string' ? entry.replace(/^CAP_/u, '') : ''));
+  return WORKER_CAPABILITIES.every((capability) => actual.has(capability));
 }
 
 function hasPublishedHostPorts(value: unknown): boolean {

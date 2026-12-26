@@ -6,6 +6,16 @@ The VPS changes and media path still need verification. Keep the feature disable
 
 ## Prepare the supervisor release
 
+From Windows, the deployment command builds the committed supervisor, uploads it over SSH, stages a versioned release, and restarts the existing service. It checks the expected service path and rolls back if the service fails to listen on the reported loopback port. It requires an authorized SSH key and a previously trusted host key. Use `-UseSudo` for a non-root SSH user with passwordless sudo.
+
+```powershell
+.\deploy\shared-browser\deploy-supervisor.ps1 -Target root@<public-ip>
+```
+
+Pass `-IdentityFile` to select an authorized key. The command stops before building or uploading if SSH authentication or root access fails. It does not change the API flag or verify WebRTC media.
+
+The Linux host can also build the release directly.
+
 In the updated checkout on the Linux host, use the existing locked workspace dependencies.
 
 ```bash
