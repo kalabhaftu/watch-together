@@ -37,7 +37,7 @@ android {
         versionName = "0.1.0"
         buildConfigField("String", "DEFAULT_API_ORIGIN", "\"$defaultApiOrigin\"")
         buildConfigField("String", "WEB_ORIGIN", "\"$configuredWebOrigin\"")
-        manifestPlaceholders["watchLinkHost"] = linkHost(defaultApiOrigin)
+        manifestPlaceholders["watchLinkHost"] = linkHost(configuredWebOrigin.ifBlank { defaultApiOrigin })
     }
 
     buildTypes {
@@ -47,7 +47,7 @@ android {
         }
         release {
             buildConfigField("String", "DEFAULT_API_ORIGIN", "\"$releaseApiOrigin\"")
-            manifestPlaceholders["watchLinkHost"] = linkHost(releaseApiOrigin)
+            manifestPlaceholders["watchLinkHost"] = linkHost(configuredWebOrigin.ifBlank { releaseApiOrigin })
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

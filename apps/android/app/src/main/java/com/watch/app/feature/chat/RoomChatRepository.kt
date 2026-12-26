@@ -22,6 +22,10 @@ import java.net.URLEncoder
 
 class RoomChatRepository(private val http: WatchHttpClient) {
     private val playbackTimes = RoomChatPlaybackTimes(http)
+    private val playbackActivity = RoomPlaybackActivityClient(http)
+
+    suspend fun loadPlaybackActivity(roomId: String, before: String?): RoomPlaybackActivityPage =
+        playbackActivity.load(roomId, before)
 
     suspend fun loadPlaybackTimes(roomId: String, messageIds: List<String>): Map<String, Long> =
         playbackTimes.load(roomId, messageIds)

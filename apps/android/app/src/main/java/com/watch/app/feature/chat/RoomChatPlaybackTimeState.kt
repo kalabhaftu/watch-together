@@ -53,7 +53,7 @@ fun rememberRoomChatPlaybackTimes(
                 throw e
             } catch (e: IOException) {
                 val status = (e as? ApiException)?.status
-                if (status == 401 || status == 403) {
+                if (status == 401 || status == 403 || status == 404) {
                     cache.clear()
                     times = emptyMap()
                     break
@@ -62,6 +62,8 @@ fun rememberRoomChatPlaybackTimes(
                 if (!retryable || attempt == 3) break
                 delay(if (status == 429) 15_000L * (attempt + 1) else 1_000L shl attempt)
             } catch (_: IllegalStateException) {
+                break
+            } catch (_: IllegalArgumentException) {
                 break
             }
         }

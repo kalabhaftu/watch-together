@@ -116,6 +116,7 @@ fun RoomChatPanel(
 
     var messages by remember(roomId) { mutableStateOf<List<RoomMessage>>(emptyList()) }
     var nextCursor by remember(roomId) { mutableStateOf<String?>(null) }
+    var historyLoaded by remember(roomId) { mutableStateOf(false) }
     var reactions by remember(roomId) { mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap()) }
     var pins by remember(roomId) { mutableStateOf<List<RoomMessagePin>>(emptyList()) }
     var draft by remember(roomId) { mutableStateOf("") }
@@ -140,6 +141,11 @@ fun RoomChatPanel(
     val playbackTimes = rememberRoomChatPlaybackTimes(
         roomId, messages.filter { it.deletedAt == null }.map { it.id }, repository,
     )
+    val historyExhausted = historyLoaded && nextCursor == null
+    val activity = rememberRoomPlaybackActivity(
+        roomId, messages, historyExhausted, refreshSignal, repository::loadPlaybackActivity,
+    )
+    val timeline = mergeRoomChatTimeline(messages, activity.events, historyExhausted)
 
     val saveAttachment = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val attachment = pendingDownload
@@ -163,6 +169,7 @@ fun RoomChatPanel(
             runCatching { repository.loadMessages(roomId) }.onSuccess { page ->
                 messages = page.messages.sortedBy { it.sequence }
                 nextCursor = page.nextCursor
+                historyLoaded = true
                 val ids = page.messages.filter { it.deletedAt == null }.map { it.id }
                 if (ids.isNotEmpty()) {
                     runCatching { repository.listReactions(roomId, ids) }.onSuccess { reactions = it }
@@ -353,7 +360,22 @@ fun RoomChatPanel(
                     )
                 }
             }
-            items(messages, key = { it.id }) { msg ->
+            if (historyExhausted && activity.hasOlder) {
+                item {
+                    WatchSecondaryButton(
+                        text = "Load older playback activity",
+                        enabled = !activity.loadingOlder,
+                        onClick = activity::loadOlder,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            items(timeline, key = { it.key }) { item ->
+                if (item is RoomChatTimelineItem.Activity) {
+                    RoomPlaybackActivityItem(item.event)
+                    return@items
+                }
+                val msg = (item as RoomChatTimelineItem.Message).message
                 val isOwn = msg.sender.userId.equals(currentUserId, ignoreCase = true)
                 val msgReactions = reactions[msg.id.lowercase()].orEmpty()
                 RoomChatMessageRow(

@@ -2,6 +2,10 @@
 
 **Curated room media picks:** Web owners can select and reorder up to 30 room watchlist items. Members can suggest supported links and owners can queue them. API/Web checks and builds and Drizzle consistency passed. Migration 0077 and live verification remain pending. See [ADR 0119](decisions/0119-room-media-picks.md).
 
+**Android playback activity and private room links:** Native chat interleaves authorized playback and queue events with message history and supports older activity pages. Owners can manage private member links, and incoming links resolve through the configured Watch server after sign-in. Link ownership, timeline refresh and device navigation remain unverified at runtime. See [ADR 0117](decisions/0117-room-playback-activity-timeline.md).
+
+Offline debug assembly and lint passed with 0 errors and 64 warnings. The unit-test task was `NO-SOURCE`. No Android device was attached.
+
 **Private room links:** Web owners can set, rename or clear short links. The API resolves them only for current members and preserves UUID links. API/Web typechecks and builds and Drizzle consistency passed. Migration 0076 and live verification remain pending. See [ADR 0118](decisions/0118-private-room-slugs.md).
 
 **Web catalog and guide follow-up:** Added recognizable catalog artwork, contextual nonmodal tours and an in-room guide replay button. Streaming guidance now shows the supplied tab-sharing clip after opening the provider. Activity loading distinguishes unavailable services from an empty lobby. The local database was backed up and committed migrations through 0074 were applied. The existing API on 3401 still needs a restart to serve the new routes because Windows denied terminating its process. Web typecheck passed. Live interaction remains unverified.

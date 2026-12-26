@@ -77,6 +77,7 @@ fun RoomToolsSheet(
             if (isOwner) {
                 add("Bans")
                 add("Reports")
+                add("Private link")
             }
             add("Settings")
         }
@@ -156,6 +157,10 @@ fun RoomToolsSheet(
                     repository = repository,
                     onFeedback = { m, err -> statusMsg = m; isError = err },
                 )
+                "Private link" -> if (isOwner) {
+                    val slugRepository = remember(httpClient) { RoomSlugRepository(httpClient) }
+                    RoomSlugPanel(roomId = details.room.id, repository = slugRepository)
+                }
                 "Settings" -> RoomSettingsToolPanel(
                     details = details,
                     currentUserId = currentUserId,

@@ -70,6 +70,8 @@ import com.watch.app.feature.rooms.RoomDetailScreen
 import com.watch.app.feature.rooms.RoomsListScreen
 import com.watch.app.feature.rooms.QueueSuggestionsScreen
 import com.watch.app.feature.rooms.RoomScreeningsScreen
+import com.watch.app.feature.rooms.RoomSlugRepository
+import com.watch.app.feature.rooms.RoomSlugResolverScreen
 import com.watch.app.feature.shell.CommandSearchSheet
 import com.watch.app.feature.shell.ConnectionDiagnosticsScreen
 import com.watch.app.feature.shell.HelpScreen
@@ -194,7 +196,12 @@ private fun WatchRootApp(
 
     fun finishSignIn() {
         val invite = backStack.filterIsInstance<WatchRoute.JoinInvite>().lastOrNull()
-        if (invite != null) replaceAll(WatchRoute.Home, invite) else replaceAll(WatchRoute.Home)
+        val slug = backStack.filterIsInstance<WatchRoute.RoomSlug>().lastOrNull()
+        when {
+            invite != null -> replaceAll(WatchRoute.Home, invite)
+            slug != null -> replaceAll(WatchRoute.Home, slug)
+            else -> replaceAll(WatchRoute.Home)
+        }
     }
 
     LaunchedEffect(viewerState) {
@@ -220,6 +227,7 @@ private fun WatchRootApp(
                     top is WatchRoute.VerifyEmail ||
                     top is WatchRoute.ResetPassword ||
                     top is WatchRoute.JoinInvite ||
+                    top is WatchRoute.RoomSlug ||
                     top is WatchRoute.ConfirmEmailChange ||
                     top is WatchRoute.GuestRoom ||
                     top is WatchRoute.Help ||
@@ -443,6 +451,29 @@ private fun WatchRootApp(
                                 onOpenRoom = { roomId -> navigateTo(WatchRoute.RoomDetail(roomId)) },
                                 onOpenJoinInvite = { navigateTo(WatchRoute.JoinInvite()) },
                             )
+                        }
+                    }
+                    entry<WatchRoute.RoomSlug> { key ->
+                        if (signedInUser != null) {
+                            val repository = remember(graph.httpClient) { RoomSlugRepository(graph.httpClient) }
+                            RoomSlugResolverScreen(
+                                slug = key.slug,
+                                linkOrigin = key.linkOrigin,
+                                repository = repository,
+                                onOpenRoom = { id -> replaceAll(WatchRoute.Home, WatchRoute.RoomDetail(id)) },
+                                onBack = { popBack() },
+                            )
+                        } else {
+                            Column(
+                                Modifier.fillMaxSize().padding(20.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text("Sign in to open this private room link.")
+                                Spacer(Modifier.height(12.dp))
+                                WatchPrimaryButton(text = "Sign in", onClick = { navigateTo(WatchRoute.Login) })
+                                WatchSecondaryButton(text = "Back", onClick = { popBack() })
+                            }
                         }
                     }
                     entry<WatchRoute.RoomDetail> { key ->

@@ -2,6 +2,7 @@ package com.watch.app.feature.auth
 
 import android.content.Intent
 import com.watch.app.feature.shell.WatchRoute
+import com.watch.app.feature.rooms.parseRoomSlugPath
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Accepts Watch links shared by the user or delivered to the activity. */
@@ -15,6 +16,12 @@ object WatchLinkParser {
             sharedUrl.find(shared)?.value?.trimEnd(')', ']', '.', ',')
         } else null
         val url = raw?.toHttpUrlOrNull() ?: return null
+        if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
+        val slug = parseRoomSlugPath(url.encodedPath)
+        if (slug != null) {
+            val origin = url.newBuilder().encodedPath("/").query(null).fragment(null).build().toString().trimEnd('/')
+            return WatchRoute.RoomSlug(slug, origin)
+        }
         val token = AuthViewModel.extractTokenFromUrl(raw)
         return when (url.encodedPath.trimEnd('/')) {
             "/verify", "/verify-email" -> WatchRoute.VerifyEmail(token)

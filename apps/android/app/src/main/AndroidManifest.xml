@@ -53,6 +53,7 @@
                 <data android:pathPrefix="/change-email" />
                 <data android:pathPrefix="/join" />
                 <data android:pathPrefix="/rooms/" />
+                <data android:pathPrefix="/r/" />
                 <data android:pathPrefix="/guest-room/" />
             </intent-filter>
         </activity>
