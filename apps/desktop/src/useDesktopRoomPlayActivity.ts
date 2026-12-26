@@ -19,6 +19,10 @@ export function useDesktopRoomPlayActivity(roomId: string) {
   const generation = useRef(0);
   const working = useRef(false);
   const refreshing = useRef(false);
+  const latest = useRef<RoomActivitySession | null>(null);
+  const notes = useRef<number[]>([]);
+  const pianoRunning = useRef(false);
+  latest.current = session;
 
   const refresh = useCallback(async () => {
     if (working.current || refreshing.current) return;
@@ -50,6 +54,9 @@ export function useDesktopRoomPlayActivity(roomId: string) {
       mounted.current = false;
       generation.current += 1;
       working.current = false;
+      notes.current = [];
+      pianoRunning.current = false;
+      latest.current = null;
       refreshing.current = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
@@ -81,5 +88,41 @@ export function useDesktopRoomPlayActivity(roomId: string) {
     if (!session) return Promise.resolve(false);
     return mutate(() => commandDesktopRoomPlayActivity(roomId, session.id, session.revision, command));
   }
-  return { session, loading, busy, error, refresh, create, command };
+  async function sendPianoNote(pitch: number) {
+    if (!session || session.state?.type !== 'piano' || notes.current.length >= 32 || (working.current && !pianoRunning.current)) return;
+    notes.current.push(pitch);
+    if (working.current) return;
+    working.current = true;
+    pianoRunning.current = true;
+    const version = ++generation.current;
+    const sessionId = session.id;
+    setBusy(true);
+    setError('');
+    try {
+      while (notes.current.length && mounted.current && version === generation.current) {
+        const note = notes.current.shift()!;
+        let current = latest.current;
+        if (!current || current.id !== sessionId || current.state?.type !== 'piano') break;
+        let next: RoomActivitySession | null;
+        try {
+          next = await commandDesktopRoomPlayActivity(roomId, current.id, current.revision, { type: 'note', pitch: note });
+        } catch {
+          current = await loadDesktopRoomPlayActivity(roomId);
+          if (!mounted.current || version !== generation.current) return;
+          if (!current || current.id !== sessionId || current.state?.type !== 'piano') throw new Error('The piano session ended.');
+          next = await commandDesktopRoomPlayActivity(roomId, current.id, current.revision, { type: 'note', pitch: note });
+        }
+        if (!mounted.current || version !== generation.current) return;
+        if (!next || next.id !== sessionId) throw new Error('The piano session ended.');
+        latest.current = next;
+        setSession(next);
+      }
+    } catch (cause) {
+      notes.current = [];
+      if (mounted.current && version === generation.current) setError(message(cause));
+    } finally {
+      if (mounted.current && version === generation.current) { working.current = false; pianoRunning.current = false; setBusy(false); }
+    }
+  }
+  return { session, loading, busy, error, refresh, create, command, sendPianoNote };
 }

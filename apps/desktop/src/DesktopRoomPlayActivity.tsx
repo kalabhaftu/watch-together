@@ -135,7 +135,7 @@ export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialK
       </>}
       {state?.type === 'piano' && <>
         {!piano.enabled && <button type="button" onClick={() => void piano.enable()}>Enable piano audio</button>}
-        <DesktopRoomPiano disabled={busy || !joined} onPlay={pitch => { piano.play(pitch); command({type:'note',pitch}); }} />
+        <DesktopRoomPiano disabled={!joined || !piano.enabled} onPlay={pitch => { piano.play(pitch); void activity.sendPianoNote(pitch); }} />
       </>}
       {state?.type === 'web-view' && <form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
         <input type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
