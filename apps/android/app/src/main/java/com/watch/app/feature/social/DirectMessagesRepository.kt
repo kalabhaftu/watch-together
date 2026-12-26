@@ -60,9 +60,8 @@ private data class WireMessageAttachment(
         return MessageAttachment(
             id = id,
             fileName = fileName,
-            mimeType = resolvedMime,
+            mediaType = if (resolvedIsImage) resolvedMime else "application/octet-stream",
             sizeBytes = sizeBytes,
-            isImage = resolvedIsImage,
         )
     }
 }

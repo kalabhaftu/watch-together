@@ -1,5 +1,7 @@
 package com.watch.app.feature.notifications
 
+import com.watch.app.core.design.WatchColors
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -123,7 +125,7 @@ fun NotificationsScreen(
                     Text(
                         "$unreadCount unread",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                     )
                 }
             }
@@ -171,7 +173,7 @@ fun NotificationsScreen(
                         Text(
                             "Allow notifications so Watch can alert you in the background.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = WatchTokens.colorTextSecondary,
+                            color = WatchColors.textSecondary,
                         )
                     }
                     WatchPrimaryButton(
@@ -260,7 +262,7 @@ fun NotificationsScreen(
                                 icon = icon,
                                 contentDescription = null,
                                 size = 20.dp,
-                                tint = if (unread) WatchTokens.colorTextPrimary else WatchTokens.colorTextMuted,
+                                tint = if (unread) WatchTokens.colorTextPrimary else WatchColors.textMuted,
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Row(
@@ -278,11 +280,11 @@ fun NotificationsScreen(
                                         }
                                     }
                                 }
-                                Text(body, style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
+                                Text(body, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
                                 Text(
                                     item.updatedAt.take(16).replace('T', ' '),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = WatchTokens.colorTextMuted,
+                                    color = WatchColors.textMuted,
                                 )
                             }
                             if (unread) {

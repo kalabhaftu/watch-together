@@ -1,5 +1,10 @@
 package com.watch.app.feature.rooms
 
+import com.watch.app.feature.tours.TourTarget
+import com.watch.app.feature.tours.tourTarget
+
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,13 +75,13 @@ fun RoomHeader(
                     Text(
                         text = "${room.memberCount} / ${room.maxMembers} $label · ${room.role}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            IconButton(onClick = onOpenTools) {
+            IconButton(onClick = onOpenTools, modifier = Modifier.tourTarget(TourTarget.ROOM_OPTIONS)) {
                 WatchIcon(WatchIcons.MoreHorizontal, "Room tools", size = 20.dp)
             }
             IconButton(onClick = onOpenSearch) {

@@ -1,5 +1,7 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,11 +102,11 @@ fun FriendsScreen(
             searching = true
             hasSearched = true
             setStatus(null)
-            try {
-                searchResults = repository.searchByUsername(searchQuery).users
+            searchResults = try {
+                repository.searchByUsername(searchQuery).users
             } catch (e: ApiException) {
-                searchResults = emptyList()
                 setStatus(e.message, isError = true)
+                emptyList()
             } finally {
                 searching = false
             }
@@ -193,7 +195,7 @@ fun FriendsScreen(
                     selectedContainerColor = WatchTokens.colorAction,
                     selectedLabelColor = WatchTokens.colorActionText,
                     containerColor = WatchTokens.colorSurface,
-                    labelColor = WatchTokens.colorTextSecondary,
+                    labelColor = WatchColors.textSecondary,
                 )
                 FilterChip(
                     selected = activeTab == FriendsTab.FRIENDS,
@@ -280,7 +282,7 @@ fun FriendsScreen(
                     } else {
                         if (incoming.isNotEmpty()) {
                             item {
-                                Text("Incoming", style = MaterialTheme.typography.titleMedium, color = WatchTokens.colorTextSecondary)
+                                Text("Incoming", style = MaterialTheme.typography.titleMedium, color = WatchColors.textSecondary)
                             }
                             items(incoming, key = { "in:${it.id}" }) { req ->
                                 RequestRowCard(
@@ -307,7 +309,7 @@ fun FriendsScreen(
                         }
                         if (outgoing.isNotEmpty()) {
                             item {
-                                Text("Outgoing", style = MaterialTheme.typography.titleMedium, color = WatchTokens.colorTextSecondary)
+                                Text("Outgoing", style = MaterialTheme.typography.titleMedium, color = WatchColors.textSecondary)
                             }
                             items(outgoing, key = { "out:${it.id}" }) { req ->
                                 RequestRowCard(

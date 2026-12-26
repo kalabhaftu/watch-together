@@ -24,6 +24,7 @@ data class OutboxMessageEntry(
     val attachmentIds: List<String> = emptyList(),
     val attempts: Int = 0,
     val lastError: String? = null,
+    val retryable: Boolean = true,
     val createdAtMs: Long = System.currentTimeMillis(),
 )
 
@@ -50,24 +51,25 @@ class MessageOutboxStore(private val context: Context) {
     suspend fun enqueue(entry: OutboxMessageEntry) {
         context.outboxDataStore.edit { prefs ->
             val current = decode(prefs[key]).toMutableList()
+            current.removeAll { it.clientMessageId == entry.clientMessageId }
             val perScope = current.count {
                 it.expectedAccountId.equals(entry.expectedAccountId, true) &&
                     it.scopeType == entry.scopeType &&
                     it.scopeId.equals(entry.scopeId, true)
             }
             val perAccount = current.count { it.expectedAccountId.equals(entry.expectedAccountId, true) }
-            if (perScope >= 20 || perAccount >= 100) return@edit
-            current.removeAll { it.clientMessageId == entry.clientMessageId }
+            check(perScope < 20 && perAccount < 100) { "The pending message limit has been reached. Retry or remove a pending message first." }
             current.add(entry)
             prefs[key] = json.encodeToString(current)
         }
+        OutboxRetryWorker.schedule(context, entry.expectedAccountId)
     }
 
-    suspend fun markFailed(clientMessageId: String, error: String) {
+    suspend fun markFailed(clientMessageId: String, error: String, retryable: Boolean = true) {
         context.outboxDataStore.edit { prefs ->
             val current = decode(prefs[key]).map {
                 if (it.clientMessageId == clientMessageId) {
-                    it.copy(attempts = it.attempts + 1, lastError = error)
+                    it.copy(attempts = it.attempts + 1, lastError = error, retryable = retryable)
                 } else it
             }
             prefs[key] = json.encodeToString(current)

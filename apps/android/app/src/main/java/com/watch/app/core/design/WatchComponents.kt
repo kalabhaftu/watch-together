@@ -128,7 +128,7 @@ fun WatchPrimaryButton(
             containerColor = WatchTokens.colorAction,
             contentColor = WatchTokens.colorActionText,
             disabledContainerColor = WatchTokens.colorHover,
-            disabledContentColor = WatchTokens.colorTextMuted,
+            disabledContentColor = WatchColors.textMuted,
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
@@ -165,7 +165,7 @@ fun WatchSecondaryButton(
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = WatchTokens.colorSurface,
             contentColor = WatchTokens.colorTextPrimary,
-            disabledContentColor = WatchTokens.colorTextMuted,
+            disabledContentColor = WatchColors.textMuted,
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
@@ -202,7 +202,7 @@ fun WatchDangerButton(
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.Transparent,
             contentColor = WatchTokens.colorError,
-            disabledContentColor = WatchTokens.colorTextMuted,
+            disabledContentColor = WatchColors.textMuted,
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
@@ -245,7 +245,7 @@ fun WatchTextField(
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
         label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it, color = WatchTokens.colorTextMuted) } },
+        placeholder = placeholder?.let { { Text(it, color = WatchColors.textMuted) } },
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
@@ -265,8 +265,8 @@ fun WatchTextField(
             unfocusedContainerColor = WatchTokens.colorBackground,
             focusedTextColor = WatchTokens.colorTextPrimary,
             unfocusedTextColor = WatchTokens.colorTextPrimary,
-            focusedLabelColor = WatchTokens.colorTextSecondary,
-            unfocusedLabelColor = WatchTokens.colorTextMuted,
+            focusedLabelColor = WatchColors.textSecondary,
+            unfocusedLabelColor = WatchColors.textMuted,
             cursorColor = WatchTokens.colorTextPrimary,
         ),
     )
@@ -314,7 +314,7 @@ fun WatchAvatar(
     ) {
         Text(
             text = initials,
-            color = WatchTokens.colorTextSecondary,
+            color = WatchColors.textSecondary,
             fontSize = (size.value * 0.36f).sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -336,7 +336,7 @@ fun WatchBanner(
     isError: Boolean = false,
 ) {
     val border = if (isError) WatchTokens.colorError else WatchTokens.colorBorder
-    val textColor = if (isError) WatchTokens.colorError else WatchTokens.colorTextSecondary
+    val textColor = if (isError) WatchTokens.colorError else WatchColors.textSecondary
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(WatchTokens.radiusMedium),
@@ -375,10 +375,10 @@ fun WatchEmptyState(
                     .border(1.dp, WatchTokens.colorBorder, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                WatchIcon(icon = icon, contentDescription = null, size = 20.dp, tint = WatchTokens.colorTextSecondary)
+                WatchIcon(icon = icon, contentDescription = null, size = 20.dp, tint = WatchColors.textSecondary)
             }
             Text(text = title, style = MaterialTheme.typography.titleMedium, color = WatchTokens.colorTextPrimary)
-            Text(text = description, style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
+            Text(text = description, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(4.dp))
                 WatchPrimaryButton(text = actionLabel, onClick = onAction)

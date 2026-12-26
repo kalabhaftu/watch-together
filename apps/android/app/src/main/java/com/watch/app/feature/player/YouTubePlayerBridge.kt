@@ -1,5 +1,7 @@
 package com.watch.app.feature.player
 
+import com.watch.app.core.design.WatchColors
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -22,6 +24,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,19 +50,27 @@ fun YouTubePlayerStage(
     serverOffsetMs: Long,
     canControlPlayback: Boolean,
     nativeControls: Boolean,
+    outputVolume: Float,
     onPlay: () -> Unit,
     onPause: () -> Unit,
     onSeek: (Long) -> Unit,
+    onProgress: (Long, Long) -> Unit,
 ) {
     val context = LocalContext.current
     var userLoaded by remember(videoId) { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var playerReady by remember(videoId) { mutableStateOf(false) }
+    val latestSnapshot by rememberUpdatedState(snapshot)
+    val latestOffset by rememberUpdatedState(serverOffsetMs)
+    val latestPlay by rememberUpdatedState(onPlay)
+    val latestPause by rememberUpdatedState(onPause)
+    val latestSeek by rememberUpdatedState(onSeek)
+    val latestProgress by rememberUpdatedState(onProgress)
 
     when {
         eligibility == null -> {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Checking YouTube availability…", color = WatchTokens.colorTextSecondary)
+                Text("Checking YouTube availability…", color = WatchColors.textSecondary)
             }
         }
         eligibility.status == "blocked" -> {
@@ -88,7 +100,7 @@ fun YouTubePlayerStage(
                 Text(
                     "Provided via YouTube's official privacy-enhanced player.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = WatchTokens.colorTextMuted,
+                    color = WatchColors.textMuted,
                 )
                 WatchPrimaryButton(
                     text = "Load YouTube player",
@@ -103,14 +115,15 @@ fun YouTubePlayerStage(
                     onStateChangeCallback = { stateCode, currentSec ->
                         if (!canControlPlayback) return@YouTubeJsBridge
                         when (stateCode) {
-                            1 -> if (!snapshot.isPlaying) onPlay()
-                            2 -> if (snapshot.isPlaying) onPause()
+                            1 -> if (!latestSnapshot.isPlaying) latestPlay()
+                            2 -> if (latestSnapshot.isPlaying) latestPause()
                         }
-                        val expectedSec = PlaybackSyncClock.expectedPositionMs(snapshot, serverOffsetMs) / 1000.0
+                        val expectedSec = PlaybackSyncClock.expectedPositionMs(latestSnapshot, latestOffset) / 1000.0
                         if (abs(currentSec - expectedSec) > 2.0 && stateCode in listOf(1, 2, 3)) {
-                            onSeek((currentSec * 1000.0).toLong())
+                            latestSeek((currentSec * 1000.0).toLong())
                         }
                     },
+                    onProgressCallback = { position, duration -> latestProgress(position, duration) },
                 )
             }
 
@@ -129,6 +142,14 @@ fun YouTubePlayerStage(
                 wv.post { wv.evaluateJavascript(js, null) }
             }
 
+            LaunchedEffect(playerReady, outputVolume) {
+                val wv = webViewRef ?: return@LaunchedEffect
+                if (playerReady) {
+                    val volume = (outputVolume.coerceIn(0f, 1f) * 100).toInt()
+                    wv.post { wv.evaluateJavascript("window.watchPlayer?.setVolume($volume);", null) }
+                }
+            }
+
             DisposableEffect(videoId) {
                 onDispose {
                     webViewRef?.destroy()
@@ -136,7 +157,7 @@ fun YouTubePlayerStage(
                 }
             }
 
-            AndroidView(
+            key(videoId, nativeControls) { AndroidView(
                 factory = { ctx ->
                     WebView(ctx).apply {
                         settings.javaScriptEnabled = true
@@ -154,14 +175,14 @@ fun YouTubePlayerStage(
                                 return false
                             }
                         }
-                        addJavascriptInterface(bridge, "WatchBridge")
-                        val html = buildYouTubeEmbedHtml(videoId)
+                        installYouTubeBridge(bridge)
+                        val html = buildYouTubeEmbedHtml(videoId, nativeControls)
                         loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "utf-8", null)
                         webViewRef = this
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
-            )
+            ) }
         }
     }
 }
@@ -169,6 +190,7 @@ fun YouTubePlayerStage(
 internal class YouTubeJsBridge(
     private val onReadyCallback: () -> Unit,
     private val onStateChangeCallback: (Int, Double) -> Unit,
+    private val onProgressCallback: (Long, Long) -> Unit,
 ) {
     @JavascriptInterface
     fun onReady() {
@@ -179,9 +201,20 @@ internal class YouTubeJsBridge(
     fun onStateChange(stateCode: Int, currentSec: Double) {
         onStateChangeCallback(stateCode, currentSec)
     }
+
+    @JavascriptInterface
+    fun onProgress(positionSec: Double, durationSec: Double) {
+        if (positionSec.isFinite() && durationSec.isFinite() && positionSec >= 0 && durationSec > 0) {
+            onProgressCallback((positionSec * 1000).toLong(), (durationSec * 1000).toLong())
+        }
+    }
 }
 
-private fun buildYouTubeEmbedHtml(videoId: String): String {
+private fun WebView.installYouTubeBridge(bridge: YouTubeJsBridge) {
+    addJavascriptInterface(bridge, "WatchBridge")
+}
+
+private fun buildYouTubeEmbedHtml(videoId: String, nativeControls: Boolean): String {
     return """
         <!DOCTYPE html>
         <html>
@@ -197,9 +230,14 @@ private fun buildYouTubeEmbedHtml(videoId: String): String {
               window.watchPlayer = new YT.Player('player', {
                 videoId: '$videoId',
                 host: 'https://www.youtube-nocookie.com',
-                playerVars: { playsinline: 1, rel: 0, controls: 1, origin: 'https://www.youtube-nocookie.com' },
+                playerVars: { playsinline: 1, rel: 0, controls: ${if (nativeControls) 1 else 0}, origin: 'https://www.youtube-nocookie.com' },
                 events: {
-                  onReady: function() { WatchBridge.onReady(); },
+                  onReady: function() {
+                    WatchBridge.onReady();
+                    setInterval(function() {
+                      if (window.watchPlayer?.getDuration) WatchBridge.onProgress(window.watchPlayer.getCurrentTime(), window.watchPlayer.getDuration());
+                    }, 1000);
+                  },
                   onStateChange: function(e) {
                     var t = window.watchPlayer && window.watchPlayer.getCurrentTime ? window.watchPlayer.getCurrentTime() : 0;
                     WatchBridge.onStateChange(e.data, t);

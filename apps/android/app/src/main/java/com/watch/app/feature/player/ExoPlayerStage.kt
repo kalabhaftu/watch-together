@@ -1,5 +1,7 @@
 package com.watch.app.feature.player
 
+import com.watch.app.core.design.WatchColors
+
 import android.net.Uri
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -57,6 +59,7 @@ fun ExoPlayerStage(
     isOwner: Boolean,
     canControlPlayback: Boolean,
     youTubeControlsMode: String,
+    onYouTubeControlsChanged: () -> Unit,
     isPipMode: Boolean,
     onEnterPip: () -> Unit,
     onToggleFullscreen: () -> Unit,
@@ -66,22 +69,27 @@ fun ExoPlayerStage(
     val scope = rememberCoroutineScope()
     val state by controller.state.collectAsState()
     var showSettings by remember { mutableStateOf(false) }
+    var replacingLocalFile by remember { mutableStateOf(false) }
 
     val localVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null) {
+            replacingLocalFile = false
+            return@rememberLauncherForActivityResult
+        }
         scope.launch {
             try {
                 val fp = withContext(Dispatchers.IO) {
                     LocalFileFingerprinter.compute(context.contentResolver, uri)
                 }
-                if (state.snapshot?.source?.kind == "local-file") {
+                if (isOwner && (replacingLocalFile || state.snapshot?.source?.kind != "local-file")) {
+                    controller.loadLocalFileAsOwner(fp.uri, fp.displayName, fp.digestHex)
+                } else if (state.snapshot?.source?.kind == "local-file") {
                     controller.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
-                } else if (isOwner) {
-                    controller.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
-                    controller.sendLocalFingerprintCommand(fp.digestHex, fp.displayName)
                 }
             } catch (e: Exception) {
-                // Handled gracefully
+                controller.reportFileSelectionError(e.message ?: "Could not open this video.")
+            } finally {
+                replacingLocalFile = false
             }
         }
     }
@@ -104,14 +112,17 @@ fun ExoPlayerStage(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(16.dp),
                     ) {
-                        WatchIcon(WatchIcons.WatchMark, null, size = 32.dp, tint = WatchTokens.colorTextSecondary)
+                        WatchIcon(WatchIcons.WatchMark, null, size = 32.dp, tint = WatchColors.textSecondary)
                         Text("No video loaded", fontWeight = FontWeight.Medium)
                         Text(
                             if (isOwner) "Load a video link, YouTube video, or local file below."
                             else "Waiting for the host to start playback.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = WatchTokens.colorTextMuted,
+                            color = WatchColors.textMuted,
                         )
+                        if (isOwner) {
+                            WatchSecondaryButton(text = "Choose local video", onClick = { localVideoPicker.launch(arrayOf("video/*")) })
+                        }
                     }
                 }
                 state.youTubeVideoId != null -> {
@@ -121,11 +132,19 @@ fun ExoPlayerStage(
                         snapshot = snap,
                         serverOffsetMs = state.serverOffsetMs,
                         canControlPlayback = canControlPlayback,
-                        nativeControls = youTubeControlsMode == "native",
+                        nativeControls = youTubeControlsMode != "watch",
+                        outputVolume = if (state.muted) 0f else state.localVolume *
+                            (if (state.voiceDuckingEnabled && state.remoteSpeakingActive) 0.35f else 1f),
                         onPlay = { scope.launch { controller.sendPlayPause(true) } },
                         onPause = { scope.launch { controller.sendPlayPause(false) } },
                         onSeek = { pos -> scope.launch { controller.sendSeek(pos) } },
+                        onProgress = { position, duration -> controller.updateYouTubeProgress(snap.source.url?.let { RoomPlaybackController.extractYouTubeVideoId(it) }.orEmpty(), position, duration) },
                     )
+                }
+                !state.userLoadedCurrentSource && snap.source.kind == "local-file" && snap.streamSessionId != null -> {
+                    HostPlaybackStreamStage(controller.hostStream, snap) {
+                        localVideoPicker.launch(arrayOf("video/*"))
+                    }
                 }
                 !state.userLoadedCurrentSource -> {
                     Column(
@@ -224,6 +243,11 @@ fun ExoPlayerStage(
                         IconButton(onClick = { controller.unloadSourceOnDevice() }) {
                             WatchIcon(WatchIcons.Cancel01, "Unload player", size = 18.dp)
                         }
+                        if (state.youTubeVideoId != null) {
+                            IconButton(onClick = { showSettings = true }) {
+                                WatchIcon(WatchIcons.Settings01, "Player settings", size = 18.dp)
+                            }
+                        }
                     }
                 }
             }
@@ -243,6 +267,11 @@ fun ExoPlayerStage(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (state.youTubeVideoId != null) {
+                    IconButton(onClick = { showSettings = true }) {
+                        WatchIcon(WatchIcons.Settings01, "Player settings", size = 18.dp)
+                    }
+                }
                 WatchSecondaryButton(
                     text = "Catch up",
                     onClick = { controller.catchUpOnThisDevice() },
@@ -254,7 +283,16 @@ fun ExoPlayerStage(
             WatchBanner(message = state.error!!, isError = true)
         }
 
-        if (!isPipMode && snap != null && state.youTubeVideoId == null && state.userLoadedCurrentSource) {
+        if (!isPipMode && isOwner && snap?.source?.kind == "local-file" && state.userLoadedCurrentSource &&
+            state.matchedLocalFileDigest == snap.source.fingerprint?.digestHex) {
+            LocalFileStreamControls(controller) {
+                replacingLocalFile = true
+                localVideoPicker.launch(arrayOf("video/*"))
+            }
+        }
+
+        if (!isPipMode && snap != null && state.userLoadedCurrentSource &&
+            (state.youTubeVideoId == null || youTubeControlsMode != "youtube")) {
             PlayerControlsBar(
                 state = state,
                 canControl = canControlPlayback,
@@ -272,6 +310,9 @@ fun ExoPlayerStage(
         PlayerSettingsSheet(
             controller = controller,
             canControl = canControlPlayback,
+            isOwner = isOwner,
+            youTubeControlsMode = youTubeControlsMode,
+            onYouTubeControlsChanged = onYouTubeControlsChanged,
             onDismiss = { showSettings = false },
         )
     }

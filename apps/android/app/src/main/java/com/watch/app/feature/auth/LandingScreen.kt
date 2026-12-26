@@ -1,5 +1,7 @@
 package com.watch.app.feature.auth
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,7 +78,7 @@ fun LandingScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (BuildConfig.DEBUG) {
                         TextButton(onClick = { showServerDialog = true }) {
-                            Text("Server", color = WatchTokens.colorTextSecondary)
+                            Text("Server", color = WatchColors.textSecondary)
                         }
                     }
                     WatchSecondaryButton(
@@ -95,7 +97,7 @@ fun LandingScreen(
                 Text(
                     text = "Start a private room for synced video, live chat, and calls with the people you invite.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = WatchTokens.colorTextSecondary,
+                    color = WatchColors.textSecondary,
                 )
 
                 if (ui.message != null) {
@@ -169,12 +171,12 @@ fun LandingScreen(
                 Text(
                     text = "Watch",
                     style = MaterialTheme.typography.bodySmall,
-                    color = WatchTokens.colorTextMuted,
+                    color = WatchColors.textMuted,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onOpenHelp) { Text("Help", color = WatchTokens.colorTextSecondary) }
-                    TextButton(onClick = onOpenTerms) { Text("Terms", color = WatchTokens.colorTextSecondary) }
-                    TextButton(onClick = onOpenPrivacy) { Text("Privacy", color = WatchTokens.colorTextSecondary) }
+                    TextButton(onClick = onOpenHelp) { Text("Help", color = WatchColors.textSecondary) }
+                    TextButton(onClick = onOpenTerms) { Text("Terms", color = WatchColors.textSecondary) }
+                    TextButton(onClick = onOpenPrivacy) { Text("Privacy", color = WatchColors.textSecondary) }
                 }
             }
         }
@@ -221,7 +223,7 @@ private fun LandingFeatureCard(
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(copy, style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
+                Text(copy, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
             }
         }
     }
@@ -239,7 +241,7 @@ fun ServerConfigDialog(
         onDismissRequest = onDismiss,
         containerColor = WatchTokens.colorSurface,
         titleContentColor = WatchTokens.colorTextPrimary,
-        textContentColor = WatchTokens.colorTextSecondary,
+        textContentColor = WatchColors.textSecondary,
         title = { Text("API Server URL") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -260,8 +262,8 @@ fun ServerConfigDialog(
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onReset) { Text("Reset", color = WatchTokens.colorTextSecondary) }
-                TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
+                TextButton(onClick = onReset) { Text("Reset", color = WatchColors.textSecondary) }
+                TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
             }
         },
     )

@@ -6,10 +6,12 @@ import kotlinx.serialization.Serializable
 data class MessageAttachment(
     val id: String,
     val fileName: String,
-    val mimeType: String,
+    val mediaType: String,
     val sizeBytes: Long,
-    val isImage: Boolean = false,
-)
+) {
+    val isImage: Boolean
+        get() = mediaType in setOf("image/png", "image/jpeg", "image/gif", "image/webp")
+}
 
 @Serializable
 data class MessageSender(

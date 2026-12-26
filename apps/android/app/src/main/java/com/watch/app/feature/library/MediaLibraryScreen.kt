@@ -1,5 +1,7 @@
 package com.watch.app.feature.library
 
+import com.watch.app.core.design.WatchColors
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -196,7 +198,7 @@ fun MediaLibraryScreen(
                         if (uploadTotalParts > 0) "Part $uploadCompletedParts of $uploadTotalParts"
                         else "Scanning file checksums…",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                     )
                 }
             }
@@ -209,7 +211,7 @@ fun MediaLibraryScreen(
                     Text(
                         "${formatBytes(usedBytes)} / ${formatBytes(MAX_MEDIA_LIBRARY_BYTES)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                     )
                 }
                 LinearProgressIndicator(
@@ -257,7 +259,7 @@ fun MediaLibraryScreen(
             ) {
                 if (uploads.isNotEmpty()) {
                     item {
-                        Text("Active uploads", style = MaterialTheme.typography.titleMedium, color = WatchTokens.colorTextSecondary)
+                        Text("Active uploads", style = MaterialTheme.typography.titleMedium, color = WatchColors.textSecondary)
                     }
                     items(uploads, key = { it.id }) { session ->
                         ActiveUploadCard(
@@ -305,7 +307,7 @@ fun MediaLibraryScreen(
 
                 if (filteredAssets.isNotEmpty()) {
                     item {
-                        Text("Stored videos", style = MaterialTheme.typography.titleMedium, color = WatchTokens.colorTextSecondary)
+                        Text("Stored videos", style = MaterialTheme.typography.titleMedium, color = WatchColors.textSecondary)
                     }
                     items(filteredAssets, key = { it.id }) { asset ->
                         MediaAssetCard(
@@ -402,7 +404,7 @@ fun MediaLibraryScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteAsset = null }) {
-                    Text("Cancel", color = WatchTokens.colorTextSecondary)
+                    Text("Cancel", color = WatchColors.textSecondary)
                 }
             },
         )

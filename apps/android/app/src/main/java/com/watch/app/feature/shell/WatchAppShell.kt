@@ -1,5 +1,7 @@
 package com.watch.app.feature.shell
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -152,7 +154,7 @@ fun WatchAppShell(
                         Text(
                             text = sectionTitle,
                             style = MaterialTheme.typography.labelMedium,
-                            color = WatchTokens.colorTextMuted,
+                            color = WatchColors.textMuted,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         )
                         items.forEach { item ->
@@ -174,11 +176,11 @@ fun WatchAppShell(
                                     icon = item.icon,
                                     contentDescription = null,
                                     size = 20.dp,
-                                    tint = if (selected) WatchTokens.colorTextPrimary else WatchTokens.colorTextSecondary,
+                                    tint = if (selected) WatchTokens.colorTextPrimary else WatchColors.textSecondary,
                                 )
                                 Text(
                                     text = item.label,
-                                    color = if (selected) WatchTokens.colorTextPrimary else WatchTokens.colorTextSecondary,
+                                    color = if (selected) WatchTokens.colorTextPrimary else WatchColors.textSecondary,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -341,13 +343,13 @@ private fun WatchBottomBar(
                         icon = item.icon,
                         contentDescription = item.label,
                         size = 21.dp,
-                        tint = if (selected) WatchTokens.colorTextPrimary else WatchTokens.colorTextSecondary,
+                        tint = if (selected) WatchTokens.colorTextPrimary else WatchColors.textSecondary,
                     )
                     Text(
                         text = item.label,
                         fontSize = 11.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) WatchTokens.colorTextPrimary else WatchTokens.colorTextSecondary,
+                        color = if (selected) WatchTokens.colorTextPrimary else WatchColors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -366,12 +368,12 @@ private fun WatchBottomBar(
                     icon = WatchIcons.Menu01,
                     contentDescription = "Menu",
                     size = 21.dp,
-                    tint = WatchTokens.colorTextSecondary,
+                    tint = WatchColors.textSecondary,
                 )
                 Text(
                     text = "Menu",
                     fontSize = 11.sp,
-                    color = WatchTokens.colorTextSecondary,
+                    color = WatchColors.textSecondary,
                     maxLines = 1,
                 )
             }
@@ -417,8 +419,8 @@ private fun WatchNavRail(
                         selectedIconColor = WatchTokens.colorTextPrimary,
                         selectedTextColor = WatchTokens.colorTextPrimary,
                         indicatorColor = Color(0xFF222222),
-                        unselectedIconColor = WatchTokens.colorTextSecondary,
-                        unselectedTextColor = WatchTokens.colorTextSecondary,
+                        unselectedIconColor = WatchColors.textSecondary,
+                        unselectedTextColor = WatchColors.textSecondary,
                     ),
                 )
             }

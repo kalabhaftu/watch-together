@@ -61,6 +61,10 @@ import com.watch.app.core.offline.MessageOutboxStore
 import com.watch.app.feature.call.CallMediaStage
 import com.watch.app.feature.call.CallPanel
 import com.watch.app.feature.call.LiveKitCallManager
+import com.watch.app.feature.catalog.CatalogSource
+import com.watch.app.feature.catalog.RoomMediaCatalogScreen
+import com.watch.app.feature.tours.TourTarget
+import com.watch.app.feature.tours.tourTarget
 import com.watch.app.feature.chat.RoomChatPanel
 import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.player.ExoPlayerStage
@@ -80,6 +84,7 @@ import java.util.UUID
 
 private enum class RoomStageMode(val label: String) {
     PLAYER("Player"),
+    CATALOG("Media"),
     CALL_MEDIA("Call media"),
     SHARED_BROWSER("Virtual browser"),
 }
@@ -96,6 +101,8 @@ fun RoomDetailScreen(
     roomId: String,
     currentUser: PublicUser,
     youTubeControlsMode: String,
+    onYouTubeControlsChanged: () -> Unit,
+    dataSaverMode: String,
     isPipMode: Boolean,
     httpClient: WatchHttpClient,
     sseClient: WatchSseClient,
@@ -109,6 +116,7 @@ fun RoomDetailScreen(
     onBackToRooms: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenLibrary: () -> Unit,
     onOpenConnection: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -132,6 +140,10 @@ fun RoomDetailScreen(
             http = httpClient,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         )
+    }
+
+    LaunchedEffect(playbackController, dataSaverMode) {
+        playbackController.setAccountQualityMode(dataSaverMode)
     }
 
     DisposableEffect(roomId) {
@@ -170,21 +182,25 @@ fun RoomDetailScreen(
     val isOwner = details?.room?.role.equals("owner", ignoreCase = true)
     val canControlPlayback = isOwner || playbackPerms.canControl || playbackPerms.memberPlaybackEnabled
 
+    var chooseNewLocalFile by remember(roomId) { mutableStateOf(false) }
     val localFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null) {
+            chooseNewLocalFile = false
+            return@rememberLauncherForActivityResult
+        }
         scope.launch {
             runCatching {
                 val fp = withContext(Dispatchers.IO) {
                     LocalFileFingerprinter.compute(context.contentResolver, uri)
                 }
-                if (playerState.snapshot?.source?.kind == "local-file") {
+                if (isOwner && (chooseNewLocalFile || playerState.snapshot?.source?.kind != "local-file")) {
+                    playbackController.loadLocalFileAsOwner(fp.uri, fp.displayName, fp.digestHex)
+                } else if (playerState.snapshot?.source?.kind == "local-file") {
                     playbackController.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
-                } else if (isOwner) {
-                    playbackController.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
-                    playbackController.sendLocalFingerprintCommand(fp.digestHex, fp.displayName)
                 }
                 stageMode = RoomStageMode.PLAYER
-            }
+            }.onFailure { playbackController.reportFileSelectionError(it.message ?: "Could not open this video.") }
+            chooseNewLocalFile = false
         }
     }
 
@@ -207,7 +223,7 @@ fun RoomDetailScreen(
 
     LaunchedEffect(roomId) {
         val origin = serverConfig.apiOriginFlow.first()
-        photoBaseUrl = "${origin.trimEnd('/')}/api/v1/profile-photos"
+        photoBaseUrl = "${origin.trimEnd('/')}/profile-photos"
         refreshRoomData()
         playbackController.loadInitialPlayback()
     }
@@ -305,6 +321,7 @@ fun RoomDetailScreen(
                 isOwner = isOwner,
                 canControlPlayback = canControlPlayback,
                 youTubeControlsMode = youTubeControlsMode,
+                onYouTubeControlsChanged = onYouTubeControlsChanged,
                 isPipMode = true,
                 onEnterPip = onEnterPip,
                 onToggleFullscreen = { },
@@ -328,6 +345,7 @@ fun RoomDetailScreen(
                 isOwner = isOwner,
                 canControlPlayback = canControlPlayback,
                 youTubeControlsMode = youTubeControlsMode,
+                onYouTubeControlsChanged = onYouTubeControlsChanged,
                 isPipMode = false,
                 onEnterPip = onEnterPip,
                 onToggleFullscreen = { isFullscreen = false },
@@ -365,7 +383,7 @@ fun RoomDetailScreen(
     val stageContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RoomStageMode.entries.forEach { mode ->
@@ -392,10 +410,28 @@ fun RoomDetailScreen(
                     isOwner = isOwner,
                     canControlPlayback = canControlPlayback,
                     youTubeControlsMode = youTubeControlsMode,
+                    onYouTubeControlsChanged = onYouTubeControlsChanged,
                     isPipMode = false,
                     onEnterPip = onEnterPip,
                     onToggleFullscreen = { isFullscreen = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
+                )
+                RoomStageMode.CATALOG -> RoomMediaCatalogScreen(
+                    roomId = roomId,
+                    owner = isOwner,
+                    http = httpClient,
+                    onSource = { source ->
+                        when (source) {
+                            CatalogSource.LINK -> { activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
+                            CatalogSource.FILE -> {
+                                chooseNewLocalFile = true
+                                localFileLauncher.launch(arrayOf("video/*"))
+                            }
+                            CatalogSource.LIBRARY -> onOpenLibrary()
+                        }
+                    },
+                    onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
+                    onClose = { stageMode = RoomStageMode.PLAYER },
                 )
                 RoomStageMode.CALL_MEDIA -> CallMediaStage(
                     callManager = callManager,
@@ -407,6 +443,7 @@ fun RoomDetailScreen(
                     isOwner = isOwner,
                     currentUserId = currentUser.id,
                     http = httpClient,
+                    members = details?.members.orEmpty().map { it.userId to it.displayName },
                 )
             }
         }
@@ -415,7 +452,7 @@ fun RoomDetailScreen(
     val panelContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_SIDE).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RoomSideTab.entries.forEach { tab ->

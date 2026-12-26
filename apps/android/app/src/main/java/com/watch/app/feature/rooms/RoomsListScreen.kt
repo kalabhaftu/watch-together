@@ -1,5 +1,7 @@
 package com.watch.app.feature.rooms
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +45,7 @@ import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 @Composable
 fun RoomsListScreen(
@@ -64,6 +67,9 @@ fun RoomsListScreen(
         mutableStateOf(openCreateInitially || prefillTitle != null || prefillUrl != null)
     }
     var passwordPromptInvite by remember { mutableStateOf<TargetedInvitation?>(null) }
+    var createdRoomId by remember { mutableStateOf<String?>(null) }
+    var createBusy by remember { mutableStateOf(false) }
+    var createError by remember { mutableStateOf<String?>(null) }
 
     fun refresh() {
         scope.launch {
@@ -124,7 +130,7 @@ fun RoomsListScreen(
             ) {
                 if (invitations.isNotEmpty()) {
                     item {
-                        Text("Room invitations", style = MaterialTheme.typography.titleMedium, color = WatchTokens.colorTextSecondary)
+                        Text("Room invitations", style = MaterialTheme.typography.titleMedium, color = WatchColors.textSecondary)
                     }
                     items(invitations, key = { it.id }) { invite ->
                         WatchSurfaceCard {
@@ -138,7 +144,7 @@ fun RoomsListScreen(
                                         if (invite.passwordProtected) append(" · Password required")
                                     },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = WatchTokens.colorTextMuted,
+                                    color = WatchColors.textMuted,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     WatchPrimaryButton(
@@ -174,7 +180,7 @@ fun RoomsListScreen(
 
                 if (rooms.isNotEmpty()) {
                     item {
-                        Text("Your rooms", style = MaterialTheme.typography.titleMedium, color = WatchTokens.colorTextSecondary)
+                        Text("Your rooms", style = MaterialTheme.typography.titleMedium, color = WatchColors.textSecondary)
                     }
                     items(rooms, key = { it.id }) { room ->
                         WatchSurfaceCard(
@@ -199,7 +205,7 @@ fun RoomsListScreen(
                                         icon = WatchIcons.Star,
                                         contentDescription = if (room.isFavorite) "Remove favorite" else "Favorite room",
                                         size = 20.dp,
-                                        tint = if (room.isFavorite) WatchTokens.colorAccent else WatchTokens.colorTextMuted,
+                                        tint = if (room.isFavorite) WatchTokens.colorAccent else WatchColors.textMuted,
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
@@ -214,10 +220,10 @@ fun RoomsListScreen(
                                         "${room.memberCount}/${room.maxMembers} members · ${room.role}" +
                                             if (room.passwordProtected) " · Password" else "",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = WatchTokens.colorTextMuted,
+                                        color = WatchColors.textMuted,
                                     )
                                 }
-                                WatchIcon(WatchIcons.ArrowRight01, null, size = 18.dp, tint = WatchTokens.colorTextMuted)
+                                WatchIcon(WatchIcons.ArrowRight01, null, size = 18.dp, tint = WatchColors.textMuted)
                             }
                         }
                     }
@@ -230,16 +236,42 @@ fun RoomsListScreen(
         CreateRoomDialog(
             initialTitle = prefillTitle.orEmpty(),
             initialUrl = prefillUrl.orEmpty(),
-            onDismiss = { showCreateDialog = false },
-            onCreate = { name, url, title ->
+            created = createdRoomId != null,
+            busy = createBusy,
+            error = createError,
+            onDismiss = {
+                if (!createBusy) {
+                    val roomId = createdRoomId
+                    showCreateDialog = false
+                    createdRoomId = null
+                    createError = null
+                    if (roomId != null) onOpenRoom(roomId)
+                }
+            },
+            onCreate = { input ->
+                if (createBusy) return@CreateRoomDialog
+                createBusy = true
+                createError = null
                 scope.launch {
                     try {
-                        val created = repository.createRoom(name, url, title)
+                        val roomId = createdRoomId ?: repository.createRoom(
+                            input.name, input.sourceUrl, input.sourceTitle,
+                        ).id.also { createdRoomId = it }
+                        if (input.screeningStartsAt != null && input.screeningTitle != null) {
+                            val instant = input.screeningStartsAt.atZone(ZoneId.systemDefault()).toInstant()
+                            repository.createScreening(roomId, input.screeningTitle, instant.toString())
+                        }
                         showCreateDialog = false
-                        onOpenRoom(created.id)
-                    } catch (e: ApiException) {
-                        message = e.message
-                        isError = true
+                        createdRoomId = null
+                        onOpenRoom(roomId)
+                    } catch (e: Exception) {
+                        createError = if (createdRoomId != null) {
+                            "Room created. Screening could not be scheduled. ${e.message.orEmpty()}"
+                        } else {
+                            e.message ?: "Could not create room."
+                        }
+                    } finally {
+                        createBusy = false
                     }
                 }
             },
@@ -281,50 +313,4 @@ fun RoomsListScreen(
             },
         )
     }
-}
-
-@Composable
-private fun CreateRoomDialog(
-    initialTitle: String,
-    initialUrl: String,
-    onDismiss: () -> Unit,
-    onCreate: (name: String, initialUrl: String?, initialTitle: String?) -> Unit,
-) {
-    var name by remember(initialTitle) { mutableStateOf(initialTitle) }
-    var sourceUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
-    var sourceTitle by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = WatchTokens.colorSurface,
-        title = { Text("Create room") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                WatchTextField(value = name, onValueChange = { name = it }, label = "Room name (1–80 chars)")
-                WatchTextField(
-                    value = sourceUrl,
-                    onValueChange = { sourceUrl = it },
-                    label = "Optional initial video URL",
-                    placeholder = "https://…",
-                )
-                if (sourceUrl.isNotBlank()) {
-                    WatchTextField(
-                        value = sourceTitle,
-                        onValueChange = { sourceTitle = it },
-                        label = "Optional video title",
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            WatchPrimaryButton(
-                text = "Create room",
-                enabled = name.trim().isNotEmpty(),
-                onClick = { onCreate(name, sourceUrl.takeIf { it.isNotBlank() }, sourceTitle.takeIf { it.isNotBlank() }) },
-            )
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
-        },
-    )
 }

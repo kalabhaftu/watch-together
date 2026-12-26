@@ -1,5 +1,7 @@
 package com.watch.app.feature.library
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,7 +78,7 @@ fun ShareToRoomDialog(
                 if (loading) {
                     CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
                 } else if (rooms.isEmpty()) {
-                    Text("No rooms available. Create or join a room first.", color = WatchTokens.colorTextSecondary)
+                    Text("No rooms available. Create or join a room first.", color = WatchColors.textSecondary)
                 } else {
                     rooms.forEach { room ->
                         WatchSurfaceCard(
@@ -105,13 +107,13 @@ fun ShareToRoomDialog(
                                     Text(
                                         "${room.role} · ${room.memberCount}/${room.maxMembers}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = WatchTokens.colorTextMuted,
+                                        color = WatchColors.textMuted,
                                     )
                                 }
                                 if (sharingRoomId == room.id) {
                                     CircularProgressIndicator(modifier = Modifier.padding(4.dp), strokeWidth = 2.dp)
                                 } else {
-                                    WatchIcon(WatchIcons.ArrowRight01, null, size = 18.dp, tint = WatchTokens.colorTextMuted)
+                                    WatchIcon(WatchIcons.ArrowRight01, null, size = 18.dp, tint = WatchColors.textMuted)
                                 }
                             }
                         }
@@ -121,7 +123,7 @@ fun ShareToRoomDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
         },
     )
 }

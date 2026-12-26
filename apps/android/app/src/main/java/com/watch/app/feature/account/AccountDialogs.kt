@@ -1,5 +1,7 @@
 package com.watch.app.feature.account
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +46,7 @@ fun GuestUpgradeDialog(
                 Text(
                     "Keep your profile, rooms, and media by adding an email and password (12+ characters).",
                     style = MaterialTheme.typography.bodySmall,
-                    color = WatchTokens.colorTextSecondary,
+                    color = WatchColors.textSecondary,
                 )
                 WatchTextField(
                     value = email,
@@ -76,7 +78,7 @@ fun GuestUpgradeDialog(
             )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
         },
     )
 }
@@ -134,7 +136,7 @@ fun EmailChangeDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Close", color = WatchColors.textSecondary) }
         },
     )
 }
@@ -182,7 +184,7 @@ fun DeleteAccountDialog(
             )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
         },
     )
 }
@@ -218,7 +220,7 @@ fun DebugServerUrlDialog(
             WatchPrimaryButton(text = "Save", onClick = { onSave(originText) })
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
         },
     )
 }

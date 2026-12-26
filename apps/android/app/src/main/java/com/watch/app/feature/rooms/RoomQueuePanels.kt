@@ -1,5 +1,7 @@
 package com.watch.app.feature.rooms
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,7 +51,7 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
     suspend fun getQueue(roomId: String): RoomQueueResponse = http.get("/rooms/$roomId/queue")
 
     suspend fun addQueueItem(roomId: String, sourceUrl: String, title: String) {
-        http.postJson<AddQueueItemRequest, Any?>(
+        http.postJson<AddQueueItemRequest, Unit>(
             "/rooms/$roomId/queue",
             AddQueueItemRequest(sourceUrl = sourceUrl, title = title),
         )
@@ -59,7 +61,7 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
         http.postJson("/rooms/$roomId/queue/import", QueueImportRequest(expectedRevision, items))
 
     suspend fun playQueueItem(roomId: String, expectedRevision: Int, itemId: String? = null) {
-        http.postJson<QueueNextRequest, Any?>(
+        http.postJson<QueueNextRequest, Unit>(
             "/rooms/$roomId/queue/next",
             QueueNextRequest(expectedRevision = expectedRevision, itemId = itemId),
         )
@@ -75,7 +77,7 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
         http.get<QueueSuggestionsResponse>("/rooms/$roomId/queue-suggestions").suggestions
 
     suspend fun addSuggestion(roomId: String, sourceUrl: String, title: String) {
-        http.postJson<ExternalQueueSource, Any?>(
+        http.postJson<ExternalQueueSource, Unit>(
             "/rooms/$roomId/queue-suggestions",
             ExternalQueueSource(sourceUrl = sourceUrl, title = title.takeIf { it.isNotBlank() }),
         )
@@ -331,7 +333,7 @@ fun RoomQueueSection(
                 WatchSurfaceCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(s.title, fontWeight = FontWeight.Medium)
-                        Text(s.sourceUrl, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.sourceUrl, style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (isOwner) {
                                 WatchPrimaryButton(text = "Approve", onClick = {
@@ -358,7 +360,7 @@ fun RoomQueueSection(
 
         Text("Up next (${queue.items.size})", style = MaterialTheme.typography.titleMedium)
         if (queue.items.isEmpty()) {
-            Text("The queue is empty.", color = WatchTokens.colorTextMuted)
+            Text("The queue is empty.", color = WatchColors.textMuted)
         } else {
             queue.items.forEachIndexed { index, item ->
                 QueueRowCard(
@@ -415,7 +417,7 @@ private fun QueueRowCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("$index.", color = WatchTokens.colorTextMuted, fontWeight = FontWeight.SemiBold)
+            Text("$index.", color = WatchColors.textMuted, fontWeight = FontWeight.SemiBold)
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                 Text(
@@ -423,7 +425,7 @@ private fun QueueRowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall,
-                    color = WatchTokens.colorTextMuted,
+                    color = WatchColors.textMuted,
                 )
             }
             if (isOwner) {

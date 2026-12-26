@@ -1,5 +1,7 @@
 package com.watch.app.feature.rooms
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,7 +88,7 @@ fun RoomPeoplePanel(
                                         when {
                                             inRoom -> WatchTokens.colorSuccess
                                             online -> WatchTokens.colorAccent
-                                            else -> WatchTokens.colorTextMuted
+                                            else -> WatchColors.textMuted
                                         },
                                     )
                                     .align(Alignment.BottomEnd),
@@ -99,9 +101,9 @@ fun RoomPeoplePanel(
                                 if (inRoom) append(" · In room")
                                 else if (online) append(" · Online")
                             }
-                            Text(meta, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                            Text(meta, style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                             if (!statusText.isNullOrBlank()) {
-                                Text(statusText, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
+                                Text(statusText, style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                             }
                         }
                         if (isOwner && !isSelf && !targetIsOwner) {

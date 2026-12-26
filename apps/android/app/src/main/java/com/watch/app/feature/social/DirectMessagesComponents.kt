@@ -1,5 +1,7 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -179,7 +181,7 @@ private fun ConversationSummaryCard(
                             Text(
                                 text = "Deleted · Read-only",
                                 fontSize = 11.sp,
-                                color = WatchTokens.colorTextMuted,
+                                color = WatchColors.textMuted,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
@@ -188,7 +190,7 @@ private fun ConversationSummaryCard(
                 Text(
                     text = previewText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (conversation.unreadCount > 0) WatchTokens.colorTextPrimary else WatchTokens.colorTextSecondary,
+                    color = if (conversation.unreadCount > 0) WatchTokens.colorTextPrimary else WatchColors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -201,7 +203,7 @@ private fun ConversationSummaryCard(
                     Text(
                         text = preview.createdAt.take(16).replace('T', ' '),
                         fontSize = 11.sp,
-                        color = WatchTokens.colorTextMuted,
+                        color = WatchColors.textMuted,
                     )
                 }
                 if (conversation.unreadCount > 0) {
@@ -268,7 +270,7 @@ internal fun StartDmSheet(
             } else if (filtered.isEmpty()) {
                 Text(
                     text = if (friends.isEmpty()) "Add friends first to start a direct message." else "No matching friends.",
-                    color = WatchTokens.colorTextSecondary,
+                    color = WatchColors.textSecondary,
                     modifier = Modifier.padding(vertical = 12.dp),
                 )
             } else {
@@ -291,12 +293,12 @@ internal fun StartDmSheet(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(friend.displayName, fontWeight = FontWeight.Medium)
-                                    Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                                    Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                                 }
                                 if (openingFriendId == friend.id) {
                                     CircularProgressIndicator(modifier = Modifier.padding(4.dp), strokeWidth = 2.dp)
                                 } else {
-                                    WatchIcon(WatchIcons.ArrowRight01, contentDescription = null, size = 18.dp, tint = WatchTokens.colorTextMuted)
+                                    WatchIcon(WatchIcons.ArrowRight01, contentDescription = null, size = 18.dp, tint = WatchColors.textMuted)
                                 }
                             }
                         }

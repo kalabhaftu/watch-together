@@ -1,5 +1,7 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +73,7 @@ internal fun DmThreadHeader(
                     Text(
                         text = if (peer.isDeleted) "@${peer.username} · Deleted · Read-only" else "@${peer.username}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextMuted,
+                        color = WatchColors.textMuted,
                     )
                 }
                 IconButton(onClick = onToggleSearch) {
@@ -134,7 +136,7 @@ internal fun DmDeleteMessageDialog(
         confirmButton = { WatchDangerButton(text = "Delete", onClick = onConfirm) },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = WatchTokens.colorTextSecondary)
+                Text("Cancel", color = WatchColors.textSecondary)
             }
         },
     )
@@ -154,7 +156,7 @@ internal fun DmBlockPeerDialog(
         confirmButton = { WatchDangerButton(text = "Block", onClick = onConfirm) },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = WatchTokens.colorTextSecondary)
+                Text("Cancel", color = WatchColors.textSecondary)
             }
         },
     )
@@ -184,7 +186,7 @@ internal fun DmImagePreviewDialog(
         confirmButton = { WatchPrimaryButton(text = "Download", onClick = onDownload) },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = WatchTokens.colorTextSecondary)
+                Text("Close", color = WatchColors.textSecondary)
             }
         },
     )

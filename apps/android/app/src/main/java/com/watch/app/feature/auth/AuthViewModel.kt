@@ -50,6 +50,11 @@ class AuthViewModel(
         }
     }
 
+    fun markSignedOutLocal() {
+        authRepository.markSignedOutLocal()
+        clearMessage()
+    }
+
     fun updateServerOrigin(raw: String, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             val result = serverConfig.setOrigin(raw)
@@ -254,18 +259,14 @@ class AuthViewModel(
         fun extractTokenFromUrl(raw: String?): String? {
             if (raw.isNullOrBlank()) return null
             val trimmed = raw.trim()
-            if (Regex("^[A-Za-z0-9_-]{20,128}$").matches(trimmed)) return trimmed
-            val hashIdx = trimmed.indexOf('#')
-            if (hashIdx >= 0) {
-                val frag = trimmed.substring(hashIdx + 1)
-                for (prefix in listOf("token=", "invite=")) {
-                    if (frag.startsWith(prefix)) {
-                        return frag.removePrefix(prefix).takeIf { it.isNotBlank() }
-                    }
-                }
-            }
+            val tokenPattern = Regex("^[A-Za-z0-9_-]{20,128}$")
+            if (tokenPattern.matches(trimmed)) return trimmed
             val parsed = trimmed.toHttpUrlOrNull() ?: return null
-            return parsed.queryParameter("token")
+            val fragment = parsed.fragment?.let { android.net.Uri.parse("https://watch.invalid/?$it") }
+            return sequenceOf(
+                fragment?.getQueryParameter("token"), fragment?.getQueryParameter("invite"),
+                parsed.queryParameter("token"), parsed.queryParameter("invite"),
+            ).filterNotNull().firstOrNull { tokenPattern.matches(it) }
         }
     }
 }

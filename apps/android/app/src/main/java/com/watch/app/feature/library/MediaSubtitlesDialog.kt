@@ -1,5 +1,7 @@
 package com.watch.app.feature.library
 
+import com.watch.app.core.design.WatchColors
+
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -125,13 +127,13 @@ fun MediaSubtitlesDialog(
                     Text(
                         "Shared subtitles are supported on MP4 and WebM library assets.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                     )
                 } else if (loading) {
                     CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
                 } else {
                     if (tracks.isEmpty()) {
-                        Text("No shared subtitles yet.", color = WatchTokens.colorTextSecondary)
+                        Text("No shared subtitles yet.", color = WatchColors.textSecondary)
                     } else {
                         tracks.forEach { track ->
                             WatchSurfaceCard {
@@ -145,7 +147,7 @@ fun MediaSubtitlesDialog(
                                         Text(
                                             formatBytes(track.sizeBytes),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = WatchTokens.colorTextMuted,
+                                            color = WatchColors.textMuted,
                                         )
                                     }
                                     IconButton(
@@ -226,7 +228,7 @@ fun MediaSubtitlesDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Close", color = WatchColors.textSecondary) }
         },
     )
 }

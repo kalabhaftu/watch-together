@@ -8,8 +8,9 @@ sealed interface WatchRoute : NavKey {
     @Serializable data object Login : WatchRoute
     @Serializable data object Register : WatchRoute
     @Serializable data class VerifyEmail(val token: String? = null) : WatchRoute
-    @Serializable data object ResetPassword : WatchRoute
-    @Serializable data object JoinInvite : WatchRoute
+    @Serializable data class ResetPassword(val token: String? = null) : WatchRoute
+    @Serializable data class JoinInvite(val token: String? = null) : WatchRoute
+    @Serializable data class ConfirmEmailChange(val token: String? = null) : WatchRoute
 
     @Serializable data object Home : WatchRoute
     @Serializable data object Discover : WatchRoute

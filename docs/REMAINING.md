@@ -52,7 +52,7 @@ Guest sessions are expiring, revocable and room-scoped. Local API verification c
 
 The [Stitch ideas](STITCH_WEB_GAPS.md) and [WatchParty port gaps](WATCHPARTY_WEB_GAPS.md) record feature candidates from the reference review. Manual browser review of the final web redesign remains open.
 
-**Current delivery order:** finish Web/API, then complete the Desktop client, then begin Android. Android is intentionally deferred and is not a current blocker or a task in the active milestone; Android references in feature notes below record later parity only.
+**Current Android work:** Native Kotlin/Compose source is under `apps/android`. Verify playback, video-only host publishing, calls, screen sharing, shared-browser media and permissions on a physical device. Screen-share audio and immediate push remain open. See the [Android feature status](FEATURE_MATRIX.md#native-android-status). Older dated feature notes below retain their historical status.
 
 **Shared cloud browser:** Staging Web/API, supervisor and gateway are active for authorized room members. Headless Chromium received video and an audio track, accepted unmute and acknowledged navigation input using staged public static assets. Two-account controller revocation and member removal passed on the VPS. Audible output, resulting remote navigation, effective filtering and comprehensive isolation remain open. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
 

@@ -39,7 +39,9 @@ Watch remains a working name. The [master mark](../assets/branding/mark.svg) pai
 | [Web public assets](../apps/web/public/) | White `mark.svg` and `wordmark.svg` for dark surfaces. `favicon.svg` adapts to the browser’s color scheme. `favicon.ico` provides a raster fallback. [Page metadata](../apps/web/src/app/layout.tsx) also references the 180 px Apple touch icon. |
 | [Web manifest](../apps/web/src/app/manifest.ts) | `icon-192.png`, `icon-512.png` and `pwa-icon.svg` for general use. `icon-maskable-512.png` has a full background and inset mark for launcher masks. |
 | [Tauri icons](../apps/desktop/src-tauri/icons/) | `icon.png` and multiresolution `icon.ico`. |
-| [Android foreground](../assets/branding/android-adaptive-foreground.svg) | Transparent 108-unit source for future adaptive icon integration. Pair it with a dark background. |
+| [Android foreground](../assets/branding/android-adaptive-foreground.svg) | Transparent 108-unit source for the native adaptive launcher icon. Pair it with a dark background. |
+
+Android uses the generated shared tokens with the Web foundation's effective secondary and muted text colors. `WatchColors.kt` keeps those two overrides separate from generated tokens. Instrument Sans is bundled for Compose typography.
 
 ## Maintaining shared tokens
 

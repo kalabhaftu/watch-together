@@ -16,11 +16,12 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.watch.app.core.contracts.LocalFileFingerprint
+import com.watch.app.core.contracts.AccountSettingsPatch
+import com.watch.app.core.contracts.AccountSettingsResponse
 import com.watch.app.core.contracts.PlaybackCommandRequest
 import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.contracts.PlaybackSource
-import com.watch.app.core.contracts.RecordWatchHistoryRequest
 import com.watch.app.core.contracts.YouTubeEligibilityResponse
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +50,7 @@ data class PlayerUiState(
     val isLocalFileSource: Boolean = false,
     val matchedLocalFileUri: Uri? = null,
     val matchedLocalFileName: String? = null,
+    val matchedLocalFileDigest: String? = null,
     val userLoadedCurrentSource: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
@@ -56,10 +58,12 @@ data class PlayerUiState(
     val driftStatus: String = "Idle",
     val subtitleCues: List<SubtitleCue> = emptyList(),
     val subtitleFileName: String? = null,
+    val sharedSubtitleId: String? = null,
     val subtitlesVisible: Boolean = true,
     val subtitleSize: SubtitleTextSize = SubtitleTextSize.MEDIUM,
     val subtitleAppearance: SubtitleAppearance = SubtitleAppearance.STANDARD,
     val audioTracks: List<AudioTrackOption> = emptyList(),
+    val videoQuality: String = "account",
     val voiceDuckingEnabled: Boolean = true,
     val remoteSpeakingActive: Boolean = false,
     val localVolume: Float = 1f,
@@ -75,6 +79,12 @@ class RoomPlaybackController(
     private val scope: CoroutineScope,
     private val accountIdProvider: () -> String?,
 ) {
+    private val appContext = context.applicationContext
+    internal val subtitles = RoomSubtitleRepository(http, roomId)
+    internal val queueSubtitles = QueueSubtitleManagerRepository(http, roomId) { http.serverConfig.browserOrigin() }
+    internal val hostStream = RoomPlaybackStreamSubscriber(appContext, roomId, http, scope)
+    internal val hostPublisher = LocalFileStreamPublisher(appContext, roomId, http)
+    private val history = PlaybackHistoryRecorder(http, scope, accountIdProvider)
     private val httpFactory = OkHttpDataSource.Factory(http.okHttp)
     private val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext, httpFactory)
 
@@ -93,9 +103,15 @@ class RoomPlaybackController(
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
+    private val mediaBinding = RoomMediaSessionBinding.attach(
+        exoPlayer,
+        onPlay = { scope.launch { runCatching { sendPlayPause(true) } } },
+        onPause = { scope.launch { runCatching { sendPlayPause(false) } } },
+        onSeek = { position -> scope.launch { runCatching { sendSeek(position) } } },
+    )
+
     private var loadedSourceKey: String? = null
     private var syncJob: Job? = null
-    private var historyLastSavedMs: Long = 0L
 
     private val listener = object : Player.Listener {
         override fun onTracksChanged(tracks: Tracks) {
@@ -120,6 +136,8 @@ class RoomPlaybackController(
     fun applySnapshotResponse(response: PlaybackResponse) {
         val offset = PlaybackSyncClock.parseServerOffsetMs(response.serverTime)
         val snap = response.playback
+        hostStream.updateSnapshot(snap)
+        hostPublisher.update(snap, offset)
         val prevKey = loadedSourceKey
         val nextKey = snap?.let { sourceKey(it.source) }
         val changed = prevKey != nextKey
@@ -133,8 +151,11 @@ class RoomPlaybackController(
             youTubeVideoId = ytId,
             isLocalFileSource = isLocal,
             userLoadedCurrentSource = if (changed) false else _state.value.userLoadedCurrentSource,
+            positionMs = if (changed) 0 else _state.value.positionMs,
+            durationMs = if (changed) 0 else _state.value.durationMs,
             subtitleCues = if (changed) emptyList() else _state.value.subtitleCues,
             subtitleFileName = if (changed) null else _state.value.subtitleFileName,
+            sharedSubtitleId = if (changed) null else _state.value.sharedSubtitleId,
             youTubeEligibility = if (changed) null else _state.value.youTubeEligibility,
             error = null,
         )
@@ -143,6 +164,7 @@ class RoomPlaybackController(
             loadedSourceKey = nextKey
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
+            RoomMediaSessionBinding.stop(appContext, mediaBinding)
             if (ytId != null) {
                 scope.launch {
                     val elig = runCatching {
@@ -157,6 +179,19 @@ class RoomPlaybackController(
         }
     }
 
+    fun updateYouTubeProgress(videoId: String, positionMs: Long, durationMs: Long) {
+        scope.launch(Dispatchers.Main.immediate) {
+            if (_state.value.youTubeVideoId != videoId || durationMs <= 0 || positionMs < 0) return@launch
+            _state.value = _state.value.copy(
+                positionMs = positionMs.coerceAtMost(durationMs),
+                durationMs = durationMs,
+                userLoadedCurrentSource = true,
+                driftStatus = "YouTube",
+            )
+            history.record(_state.value.snapshot, positionMs.coerceAtMost(durationMs), durationMs)
+        }
+    }
+
     fun loadCurrentSourceOnDevice() {
         val snap = _state.value.snapshot ?: return
         scope.launch {
@@ -167,6 +202,7 @@ class RoomPlaybackController(
                 error = if (resolved == null && snap.source.kind == "url") "Unsupported source URL." else null,
             )
             if (resolved != null && _state.value.youTubeVideoId == null) {
+                RoomMediaSessionBinding.start(appContext, mediaBinding)
                 val item = MediaItem.fromUri(resolved)
                 exoPlayer.setMediaItem(item)
                 exoPlayer.prepare()
@@ -176,56 +212,81 @@ class RoomPlaybackController(
     }
 
     fun unloadSourceOnDevice() {
+        hostPublisher.stop()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
+        RoomMediaSessionBinding.stop(appContext, mediaBinding)
         _state.value = _state.value.copy(userLoadedCurrentSource = false, isPlayingLocal = false)
     }
 
     fun attachMatchedLocalFile(uri: Uri, name: String, digestHex: String) {
         val snap = _state.value.snapshot
-        if (snap?.source?.kind == "local-file" && snap.source.fingerprint?.digestHex != digestHex) {
+        if (snap?.source?.kind != "local-file" || snap.source.fingerprint?.digestHex != digestHex) {
             _state.value = _state.value.copy(error = "Selected file does not match the room's video fingerprint.")
             return
         }
         _state.value = _state.value.copy(
             matchedLocalFileUri = uri,
             matchedLocalFileName = name,
+            matchedLocalFileDigest = digestHex,
             userLoadedCurrentSource = true,
             error = null,
         )
-        if (snap != null) {
-            exoPlayer.setMediaItem(MediaItem.fromUri(uri))
-            exoPlayer.prepare()
-            syncExoToSnapshot(forceSeek = true)
-        }
+        RoomMediaSessionBinding.start(appContext, mediaBinding)
+        exoPlayer.setMediaItem(MediaItem.fromUri(uri))
+        exoPlayer.prepare()
+        syncExoToSnapshot(forceSeek = true)
     }
 
     suspend fun sendLoadUrlCommand(url: String, title: String) {
         val rev = _state.value.snapshot?.revision ?: 0
-        val res: PlaybackResponse = http.postJson(
-            "/rooms/$roomId/playback/command",
-            PlaybackCommandRequest(
-                expectedRevision = rev,
-                command = "load",
-                source = PlaybackSource(kind = "url", url = url),
-                title = title.ifBlank { url },
-            ),
+        val request = PlaybackCommandRequest(
+            expectedRevision = rev,
+            command = "load",
+            source = PlaybackSource(kind = "url", url = url),
+            title = title.ifBlank { url },
         )
+        val res: PlaybackResponse = http.postJson("/rooms/$roomId/playback/command", request)
         applySnapshotResponse(res)
     }
 
     suspend fun sendLocalFingerprintCommand(digestHex: String, title: String) {
         val rev = _state.value.snapshot?.revision ?: 0
-        val res: PlaybackResponse = http.postJson(
-            "/rooms/$roomId/playback/command",
-            PlaybackCommandRequest(
-                expectedRevision = rev,
-                command = "load",
-                source = PlaybackSource(kind = "local-file", fingerprint = LocalFileFingerprint(digestHex = digestHex)),
-                title = title,
-            ),
+        val request = PlaybackCommandRequest(
+            expectedRevision = rev,
+            command = "load",
+            source = PlaybackSource(kind = "local-file", fingerprint = LocalFileFingerprint(digestHex = digestHex)),
+            title = title,
         )
+        val res: PlaybackResponse = http.postJson("/rooms/$roomId/playback/command", request)
         applySnapshotResponse(res)
+    }
+
+    fun reportFileSelectionError(message: String) {
+        _state.value = _state.value.copy(error = message)
+    }
+
+    suspend fun loadLocalFileAsOwner(uri: Uri, name: String, digestHex: String) {
+        sendLocalFingerprintCommand(digestHex, name)
+        attachMatchedLocalFile(uri, name, digestHex)
+    }
+
+    fun startHostStream() {
+        val current = _state.value
+        val snapshot = current.snapshot ?: return
+        val uri = current.matchedLocalFileUri ?: return
+        val digest = current.matchedLocalFileDigest ?: return
+        if (!current.userLoadedCurrentSource || snapshot.source.kind != "local-file" ||
+            snapshot.source.fingerprint?.digestHex != digest) return
+        hostStream.disconnect()
+        hostPublisher.start(uri, digest, snapshot, current.serverOffsetMs)
+    }
+
+    suspend fun saveYouTubeControlsMode(mode: String) {
+        require(mode in setOf("watch", "native", "youtube"))
+        http.patchJson<AccountSettingsPatch, AccountSettingsResponse>(
+            "/auth/settings", AccountSettingsPatch(youtubeControlsMode = mode),
+        )
     }
 
     suspend fun sendPlayPause(play: Boolean) {
@@ -286,7 +347,16 @@ class RoomPlaybackController(
     }
 
     fun setLocalSubtitles(fileName: String, cues: List<SubtitleCue>) {
-        _state.value = _state.value.copy(subtitleFileName = fileName, subtitleCues = cues, subtitlesVisible = true, error = null)
+        _state.value = _state.value.copy(subtitleFileName = fileName, subtitleCues = cues, sharedSubtitleId = null, subtitlesVisible = true, error = null)
+    }
+
+    fun setSharedSubtitles(id: String, fileName: String, cues: List<SubtitleCue>) {
+        _state.value = _state.value.copy(subtitleFileName = fileName, subtitleCues = cues, sharedSubtitleId = id, subtitlesVisible = true, error = null)
+    }
+
+    fun clearMissingSharedSubtitles(ids: Set<String>) {
+        val selected = _state.value.sharedSubtitleId ?: return
+        if (selected !in ids) _state.value = _state.value.copy(subtitleFileName = null, subtitleCues = emptyList(), sharedSubtitleId = null)
     }
 
     fun updateSubtitlePreferences(visible: Boolean, size: SubtitleTextSize, appearance: SubtitleAppearance) {
@@ -295,7 +365,9 @@ class RoomPlaybackController(
 
     fun selectAudioTrack(groupIndex: Int) {
         val groups = exoPlayer.currentTracks.groups
-        if (groupIndex !in groups.indices) return
+        if (groupIndex !in groups.indices) {
+            return
+        }
         val group = groups[groupIndex]
         val params = exoPlayer.trackSelectionParameters.buildUpon()
             .setOverrideForType(androidx.media3.common.TrackSelectionOverride(group.mediaTrackGroup, 0))
@@ -303,7 +375,27 @@ class RoomPlaybackController(
         exoPlayer.trackSelectionParameters = params
     }
 
-    fun selectMaxVideoHeight(maxHeightPx: Int?) {
+    private var accountQualityMode: String = "auto"
+
+    fun setAccountQualityMode(mode: String) {
+        accountQualityMode = mode
+        if (_state.value.videoQuality == "account") applyVideoQuality("account")
+    }
+
+    fun selectVideoQuality(mode: String) {
+        if (mode !in setOf("account", "auto", "1080", "720", "480", "240")) return
+        _state.value = _state.value.copy(videoQuality = mode)
+        applyVideoQuality(mode)
+    }
+
+    private fun applyVideoQuality(mode: String) {
+        val maxHeightPx = when (if (mode == "account") accountQualityMode else mode) {
+            "high", "1080" -> 1080
+            "balanced", "720" -> 720
+            "data-saver", "480" -> 480
+            "extreme", "240" -> 240
+            else -> null
+        }
         val builder = exoPlayer.trackSelectionParameters.buildUpon()
         if (maxHeightPx == null) {
             builder.clearVideoSizeConstraints()
@@ -323,16 +415,25 @@ class RoomPlaybackController(
     private fun startSyncLoop() {
         syncJob = scope.launch(Dispatchers.Main.immediate) {
             while (isActive) {
-                if (_state.value.userLoadedCurrentSource && _state.value.youTubeVideoId == null) {
-                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                    val dur = exoPlayer.duration.takeIf { it > 0 } ?: 0L
-                    _state.value = _state.value.copy(positionMs = pos, durationMs = dur)
-                    syncExoToSnapshot(forceSeek = false)
-                    maybeRecordHistory(pos, dur)
+                if (hostPublisher.state.value.publishing) {
+                    hostPublisher.update(_state.value.snapshot, _state.value.serverOffsetMs)
                 }
+                updateLocalPlayback()
                 delay(500L)
             }
         }
+    }
+
+    private fun updateLocalPlayback() {
+        val state = _state.value
+        if (!state.userLoadedCurrentSource || state.youTubeVideoId != null) {
+            return
+        }
+        val position = exoPlayer.currentPosition.coerceAtLeast(0L)
+        val duration = exoPlayer.duration.takeIf { it > 0 } ?: 0L
+        _state.value = state.copy(positionMs = position, durationMs = duration)
+        syncExoToSnapshot(forceSeek = false)
+        history.record(state.snapshot, position, duration)
     }
 
     private fun syncExoToSnapshot(forceSeek: Boolean) {
@@ -374,29 +475,6 @@ class RoomPlaybackController(
         }
     }
 
-    private fun maybeRecordHistory(posMs: Long, durMs: Long) {
-        val snap = _state.value.snapshot ?: return
-        if (snap.source.kind != "url" || durMs <= 0L) return
-        val now = System.currentTimeMillis()
-        if (now - historyLastSavedMs < 30_000L) return
-        val accountId = accountIdProvider()?.lowercase() ?: return
-        val url = snap.source.url ?: return
-        historyLastSavedMs = now
-        scope.launch {
-            runCatching {
-                http.postJson<RecordWatchHistoryRequest, Any?>(
-                    "/watch-history",
-                    RecordWatchHistoryRequest(
-                        expectedAccountId = accountId,
-                        sourceUrl = url,
-                        title = snap.title,
-                        positionMs = posMs,
-                        durationMs = durMs,
-                    ),
-                )
-            }
-        }
-    }
 
     private fun updateAudioTracks(tracks: Tracks) {
         val opts = tracks.groups.mapIndexedNotNull { idx, group ->
@@ -428,8 +506,11 @@ class RoomPlaybackController(
     }
 
     fun release() {
+        hostStream.disconnect()
+        hostPublisher.stop()
         syncJob?.cancel()
         exoPlayer.removeListener(listener)
+        RoomMediaSessionBinding.detach(appContext, mediaBinding)
         exoPlayer.release()
     }
 

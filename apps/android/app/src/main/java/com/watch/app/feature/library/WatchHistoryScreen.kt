@@ -1,5 +1,7 @@
 package com.watch.app.feature.library
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -149,7 +151,7 @@ fun WatchHistoryScreen(
                             Text(
                                 item.sourceUrl,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = WatchTokens.colorTextMuted,
+                                color = WatchColors.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -165,13 +167,13 @@ fun WatchHistoryScreen(
                                 Text(
                                     "${formatDurationMs(item.positionMs)} / ${formatDurationMs(duration)} · ${item.lastWatchedAt.take(10)}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = WatchTokens.colorTextSecondary,
+                                    color = WatchColors.textSecondary,
                                 )
                             } else {
                                 Text(
                                     "${formatDurationMs(item.positionMs)} · ${item.lastWatchedAt.take(10)}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = WatchTokens.colorTextSecondary,
+                                    color = WatchColors.textSecondary,
                                 )
                             }
                             Row(
@@ -236,7 +238,7 @@ fun WatchHistoryScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) {
-                    Text("Cancel", color = WatchTokens.colorTextSecondary)
+                    Text("Cancel", color = WatchColors.textSecondary)
                 }
             },
         )

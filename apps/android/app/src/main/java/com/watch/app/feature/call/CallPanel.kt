@@ -1,5 +1,7 @@
 package com.watch.app.feature.call
 
+import com.watch.app.core.design.WatchColors
+
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -145,7 +147,7 @@ fun CallPanel(
                                     }
                                 }
                             }
-                            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
+                            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                         }
                         if (state.status == CallConnectionStatus.CONNECTED) {
                             WatchDangerButton(
@@ -331,7 +333,7 @@ fun CallPanel(
                                     if (p.screenShareEnabled) add("Screen")
                                     if (p.connectionQuality == ConnectionQuality.POOR) add("Poor network")
                                 }.joinToString(" · ")
-                                Text(flags, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
+                                Text(flags, style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                             }
                             if (p.cameraEnabled || p.screenShareEnabled) {
                                 TextButton(onClick = onSwitchToCallMediaStage) {
@@ -350,7 +352,7 @@ fun CallPanel(
                                     if (p.localVolume <= 0.01f) WatchIcons.VolumeMute01 else WatchIcons.VolumeHigh,
                                     contentDescription = "Participant volume",
                                     size = 16.dp,
-                                    tint = WatchTokens.colorTextSecondary,
+                                    tint = WatchColors.textSecondary,
                                 )
                                 Slider(
                                     value = p.localVolume,
@@ -370,7 +372,7 @@ fun CallPanel(
             onDismissRequest = { showScreenSharePreview = false },
             containerColor = WatchTokens.colorSurface,
             titleContentColor = WatchTokens.colorTextPrimary,
-            textContentColor = WatchTokens.colorTextSecondary,
+            textContentColor = WatchColors.textSecondary,
             title = { Text("Share your screen?") },
             text = {
                 Text("Everything shown on your screen, including notifications, will be visible to people in this Watch room while sharing is active.")

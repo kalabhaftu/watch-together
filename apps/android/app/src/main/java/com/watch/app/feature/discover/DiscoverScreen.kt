@@ -1,5 +1,7 @@
 package com.watch.app.feature.discover
 
+import com.watch.app.core.design.WatchColors
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -52,16 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.watch.app.core.contracts.AddWatchlistItemRequest
 import com.watch.app.core.contracts.DiscoveryDetail
-import com.watch.app.core.contracts.DiscoveryDetailResponse
 import com.watch.app.core.contracts.DiscoveryGenre
-import com.watch.app.core.contracts.DiscoveryGenresResponse
 import com.watch.app.core.contracts.DiscoveryItem
-import com.watch.app.core.contracts.DiscoveryPageResponse
-import com.watch.app.core.contracts.PersonalWatchlistResponse
-import com.watch.app.core.contracts.RoomListResponse
-import com.watch.app.core.contracts.RoomSummary
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchEmptyState
 import com.watch.app.core.design.WatchIcon
@@ -72,44 +67,7 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
-import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.launch
-import java.net.URLEncoder
-
-class DiscoverRepository(private val http: WatchHttpClient) {
-    suspend fun trending(page: Int, window: String): DiscoveryPageResponse =
-        http.get("/discovery/trending?page=$page&window=$window")
-
-    suspend fun search(query: String, mediaType: String, page: Int): DiscoveryPageResponse {
-        val encoded = URLEncoder.encode(query, "UTF-8")
-        return http.get("/discovery/search?q=$encoded&mediaType=$mediaType&page=$page")
-    }
-
-    suspend fun genres(mediaType: String): DiscoveryGenresResponse =
-        http.get("/discovery/genres?mediaType=$mediaType")
-
-    suspend fun browseByGenre(mediaType: String, genreId: Int, page: Int): DiscoveryPageResponse =
-        http.get("/discovery/browse?mediaType=$mediaType&genreId=$genreId&page=$page")
-
-    suspend fun detail(mediaType: String, id: Int): DiscoveryDetailResponse =
-        http.get("/discovery/$mediaType/$id")
-
-    suspend fun saveToPersonalWatchlist(title: String, catalogUrl: String) {
-        http.postJson<AddWatchlistItemRequest, PersonalWatchlistResponse>(
-            "/watchlist",
-            AddWatchlistItemRequest(sourceUrl = catalogUrl, title = title),
-        )
-    }
-
-    suspend fun listMyRooms(): List<RoomSummary> = http.get<RoomListResponse>("/rooms").rooms
-
-    suspend fun saveToRoomWatchlist(roomId: String, title: String, catalogUrl: String) {
-        http.postJson<AddWatchlistItemRequest, Any?>(
-            "/rooms/$roomId/watchlist",
-            AddWatchlistItemRequest(sourceUrl = catalogUrl, title = title),
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,7 +95,6 @@ fun DiscoverScreen(
     var selectedItem by remember { mutableStateOf<DiscoveryItem?>(null) }
     var detail by remember { mutableStateOf<DiscoveryDetail?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
-    var detailNotice by remember { mutableStateOf<String?>(null) }
 
     fun loadPage() {
         scope.launch {
@@ -217,7 +174,7 @@ fun DiscoverScreen(
                 selectedContainerColor = WatchTokens.colorAction,
                 selectedLabelColor = WatchTokens.colorActionText,
                 containerColor = WatchTokens.colorSurface,
-                labelColor = WatchTokens.colorTextSecondary,
+                labelColor = WatchColors.textSecondary,
             )
             FilterChip(
                 selected = mode == "trending" && window == "week",
@@ -291,7 +248,6 @@ fun DiscoverScreen(
                             modifier = Modifier.clickable {
                                 selectedItem = item
                                 detail = null
-                                detailNotice = null
                                 scope.launch {
                                     detailLoading = true
                                     runCatching { repository.detail(item.mediaType, item.id) }
@@ -316,7 +272,7 @@ fun DiscoverScreen(
                                             contentScale = ContentScale.Crop,
                                         )
                                     } else {
-                                        WatchIcon(WatchIcons.Film01, null, size = 28.dp, tint = WatchTokens.colorTextMuted)
+                                        WatchIcon(WatchIcons.Film01, null, size = 28.dp, tint = WatchColors.textMuted)
                                     }
                                 }
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -326,7 +282,7 @@ fun DiscoverScreen(
                                     Text(
                                         listOf(item.mediaType.uppercase(), year, rating).filter { it.isNotEmpty() }.joinToString(" · "),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = WatchTokens.colorTextMuted,
+                                        color = WatchColors.textMuted,
                                     )
                                 }
                             }
@@ -341,7 +297,7 @@ fun DiscoverScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         WatchSecondaryButton(text = "Previous", enabled = page > 1, onClick = { page -= 1 })
-                        Text("Page $page / $totalPages", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
+                        Text("Page $page / $totalPages", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                         WatchSecondaryButton(text = "Next", enabled = page < totalPages, onClick = { page += 1 })
                     }
                 }
@@ -349,127 +305,14 @@ fun DiscoverScreen(
         }
     }
 
-    if (selectedItem != null) {
-        val item = selectedItem!!
-        val context = LocalContext.current
-        var rooms by remember { mutableStateOf<List<RoomSummary>>(emptyList()) }
-        var showRoomPicker by remember { mutableStateOf(false) }
-
-        ModalBottomSheet(
-            onDismissRequest = { selectedItem = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = WatchTokens.colorSurface,
-            contentColor = WatchTokens.colorTextPrimary,
-        ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    Text(item.title, style = MaterialTheme.typography.headlineMedium)
-                    val catalogUrl = "https://www.themoviedb.org/${item.mediaType}/${item.id}"
-                    if (detailLoading) {
-                        CircularProgressIndicator(modifier = Modifier.padding(top = 8.dp))
-                    } else {
-                        val d = detail
-                        if (d != null) {
-                            val meta = buildList {
-                                add(d.mediaType.uppercase())
-                                d.releaseDate?.take(4)?.let(::add)
-                                d.runtimeMinutes?.let { add("${it}m") }
-                                d.seasons?.let { add("$it seasons") }
-                                d.rating?.let { add(String.format("%.1f ★", it)) }
-                            }.joinToString(" · ")
-                            Text(meta, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
-                            if (d.overview.isNotBlank()) {
-                                Text(d.overview, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (d.cast.isNotEmpty()) {
-                                Text("Cast", style = MaterialTheme.typography.titleMedium)
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    items(d.cast.take(10), key = { it.id }) { member ->
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = WatchTokens.colorElevated,
-                                        ) {
-                                            Column(Modifier.width(120.dp).padding(10.dp)) {
-                                                Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                                member.character?.let {
-                                                    Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (d.trailer != null) {
-                                WatchSecondaryButton(
-                                    text = "Watch trailer on YouTube",
-                                    leadingIcon = WatchIcons.PlayCircle,
-                                    onClick = {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=${d.trailer.key}")),
-                                        )
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                        if (detailNotice != null) {
-                            WatchBanner(message = detailNotice!!)
-                        }
-                        WatchPrimaryButton(
-                            text = "Create room from title",
-                            leadingIcon = WatchIcons.PlusSign,
-                            onClick = {
-                                selectedItem = null
-                                onCreateRoomFromTitle(item.title)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        WatchSecondaryButton(
-                            text = "Save to personal watchlist",
-                            leadingIcon = WatchIcons.Bookmark01,
-                            onClick = {
-                                scope.launch {
-                                    runCatching { repository.saveToPersonalWatchlist(item.title, catalogUrl) }
-                                        .onSuccess { detailNotice = "Saved to your watchlist (metadata only)." }
-                                        .onFailure { detailNotice = it.message ?: "Could not save item." }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        WatchSecondaryButton(
-                            text = "Save to a room watchlist",
-                            leadingIcon = WatchIcons.MeetingRoom,
-                            onClick = {
-                                scope.launch {
-                                    rooms = runCatching { repository.listMyRooms() }.getOrDefault(emptyList())
-                                    showRoomPicker = !showRoomPicker
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (showRoomPicker) {
-                            rooms.forEach { room ->
-                                TextButton(onClick = {
-                                    scope.launch {
-                                        runCatching { repository.saveToRoomWatchlist(room.id, item.title, catalogUrl) }
-                                            .onSuccess {
-                                                detailNotice = "Saved to ${room.name} watchlist."
-                                                showRoomPicker = false
-                                            }
-                                            .onFailure { detailNotice = it.message ?: "Failed to save." }
-                                    }
-                                }) {
-                                    Text("Save to ${room.name}", color = WatchTokens.colorTextPrimary)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    selectedItem?.let { item ->
+        DiscoveryDetailSheet(
+            item = item,
+            detail = detail,
+            loading = detailLoading,
+            repository = repository,
+            onDismiss = { selectedItem = null },
+            onCreateRoom = onCreateRoomFromTitle,
+        )
     }
 }

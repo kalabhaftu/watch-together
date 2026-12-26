@@ -1,5 +1,7 @@
 # Blockers
 
+**Android verification:** The native client requires a connected Android device and configured Watch/LiveKit services for runtime verification. Host streams currently publish video only. Screen-share audio and immediate push delivery remain open. See the [Android feature status](FEATURE_MATRIX.md#native-android-status).
+
 **Private browser diagnostics:** On the VPS, a disposable worker ran under runsc with a read-only root, no published ports and one network. Proxy public access returned 200, loopback returned 403, and direct public access failed. Gateway rejection checks returned the expected statuses. A subsequent lookup as UID 1000 found both required extension manifests. The earlier root lookup could not access the private profile. Effective filtering remains unverified. The staging VPS enables the feature for all authenticated room members and owners, subject to room permissions and the single-worker limit. No account allowlist is configured.
 
 This file separates build/code blockers from runtime verification tasks. Missing provider credentials or a stopped Docker service delay their respective runtime checks; they do not block source implementation. The desktop TypeScript no-emit check and Vite production build pass, and the Rust crate passes offline locked `cargo build`; Tauri packaging and runtime remain unverified.

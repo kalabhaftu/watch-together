@@ -1,5 +1,7 @@
 package com.watch.app.feature.library
 
+import com.watch.app.core.design.WatchColors
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -155,14 +157,14 @@ fun WatchlistScreen(
                             Text(
                                 item.sourceUrl,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = WatchTokens.colorTextMuted,
+                                color = WatchColors.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 "Added ${item.addedAt.take(10)}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = WatchTokens.colorTextSecondary,
+                                color = WatchColors.textSecondary,
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -270,7 +272,7 @@ private fun AddWatchlistItemDialog(
             )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
         },
     )
 }

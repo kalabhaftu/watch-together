@@ -6,7 +6,7 @@
 
 **Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
 
-Finish the native Android integration build and inspect lint findings. Install on a physical device for UI comparison, account flows, playback, PiP, calls, screen sharing, shared-browser media and notifications. Platform administration remains Web-only. See the Android section of the feature matrix for remaining gaps.
+Install the native Android debug APK on a physical device for UI comparison, account flows, playback, PiP, calls, screen sharing, shared-browser media and notifications. Verify room activities and subtitle uploads against the configured API. Platform administration remains Web-only. See the Android section of the feature matrix for remaining gaps.
 
 **Room chat clearing and browser readiness:** Verify owner-only bulk clearing, attachment cleanup and concurrent writes. Verify the supervisor extension manifest check on the VPS and confirm actual filtering before public enablement.
 

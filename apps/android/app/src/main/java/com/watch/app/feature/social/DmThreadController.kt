@@ -179,6 +179,7 @@ internal class DmThreadController(
     }
 
     fun sendDraft() {
+        if (sending) return
         val entry = OutboxMessageEntry(
             clientMessageId = UUID.randomUUID().toString().lowercase(),
             expectedAccountId = currentUserId.lowercase(),
@@ -188,19 +189,36 @@ internal class DmThreadController(
             replyToMessageId = replyTarget?.id,
             attachmentIds = pendingAttachments.map { it.id },
         )
-        draft = ""
-        pendingAttachments = emptyList()
-        replyTarget = null
         scope.launch {
-            runCatching { repository.setTyping(conversationId, false) }
-            outboxStore.enqueue(entry)
-            sendOutboxEntry(entry)
+            sending = true
+            try {
+                outboxStore.enqueue(entry)
+                if (draft.trim() == entry.content) draft = ""
+                pendingAttachments = pendingAttachments.filterNot { it.id in entry.attachmentIds }
+                if (replyTarget?.id == entry.replyToMessageId) replyTarget = null
+                runCatching { repository.setTyping(conversationId, false) }
+                sendEntry(entry)
+            } catch (e: Exception) {
+                setStatus(e.message ?: "Could not save the pending message.", isError = true)
+            } finally {
+                sending = false
+            }
         }
     }
 
     fun sendOutboxEntry(entry: OutboxMessageEntry) {
+        if (sending) return
         scope.launch {
             sending = true
+            try {
+                sendEntry(entry)
+            } finally {
+                sending = false
+            }
+        }
+    }
+
+    private suspend fun sendEntry(entry: OutboxMessageEntry) {
             try {
                 val sent = repository.sendMessage(
                     conversationId = conversationId,
@@ -214,12 +232,9 @@ internal class DmThreadController(
                 messages = (listOf(sent) + messages).associateBy { it.id }.values
                     .sortedByDescending { it.sequence }
             } catch (e: ApiException) {
-                outboxStore.markFailed(entry.clientMessageId, e.message)
+                outboxStore.markFailed(entry.clientMessageId, e.message, e.status == null || e.status == 401 || e.status == 429 || e.status >= 500)
                 setStatus(e.message, isError = true)
-            } finally {
-                sending = false
             }
-        }
     }
 
     fun removeOutboxEntry(clientMessageId: String) {

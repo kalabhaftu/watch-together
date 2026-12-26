@@ -1,5 +1,7 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.design.WatchColors
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -281,7 +283,7 @@ fun DmThreadView(
             Text(
                 text = "${peer.displayName} is typing…",
                 style = MaterialTheme.typography.bodySmall,
-                color = WatchTokens.colorTextSecondary,
+                color = WatchColors.textSecondary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
@@ -292,7 +294,7 @@ fun DmThreadView(
             Text(
                 text = "This account was deleted. Message history is read-only.",
                 style = MaterialTheme.typography.bodySmall,
-                color = WatchTokens.colorTextMuted,
+                color = WatchColors.textMuted,
                 modifier = Modifier.fillMaxWidth().background(WatchTokens.colorSurface).padding(14.dp),
             )
         } else {

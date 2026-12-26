@@ -21,6 +21,13 @@ class ServerConfigStore(private val context: Context) {
 
     suspend fun currentOrigin(): String = apiOriginFlow.first()
 
+    suspend fun browserOrigin(): String {
+        val configured = normalizeApiOrigin(BuildConfig.WEB_ORIGIN)
+        if (configured != null && (BuildConfig.DEBUG || configured.startsWith("https://"))) return configured
+        val api = currentOrigin()
+        return if (BuildConfig.DEBUG && api.startsWith("http://10.0.2.2:")) "http://localhost:3000" else api
+    }
+
     suspend fun setOrigin(raw: String): Result<String> {
         val normalized = normalizeApiOrigin(raw)
             ?: return Result.failure(IllegalArgumentException("Enter a valid HTTP or HTTPS server URL without a path or query."))

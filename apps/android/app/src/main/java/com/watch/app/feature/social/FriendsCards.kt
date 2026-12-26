@@ -1,5 +1,7 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -77,13 +79,13 @@ internal fun FriendSearchCard(
             Text(
                 text = "Enter an exact 3–24 character username to send a friend request.",
                 style = MaterialTheme.typography.bodySmall,
-                color = WatchTokens.colorTextMuted,
+                color = WatchColors.textMuted,
             )
             if (hasSearched && !searching && results.isEmpty() && !hasError) {
                 Text(
                     text = "No matching account found (or already connected or blocked).",
                     style = MaterialTheme.typography.bodySmall,
-                    color = WatchTokens.colorTextSecondary,
+                    color = WatchColors.textSecondary,
                 )
             }
             results.forEach { user ->
@@ -99,7 +101,7 @@ internal fun FriendSearchCard(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(user.displayName, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("@${user.username}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                        Text("@${user.username}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                     }
                     WatchPrimaryButton(
                         text = "Add",
@@ -141,7 +143,7 @@ internal fun FriendRowCard(
                             .align(Alignment.BottomEnd)
                             .size(12.dp)
                             .clip(CircleShape)
-                            .background(if (isOnline) WatchTokens.colorSuccess else WatchTokens.colorTextMuted)
+                            .background(if (isOnline) WatchTokens.colorSuccess else WatchColors.textMuted)
                             .border(2.dp, WatchTokens.colorElevated, CircleShape),
                     )
                 }
@@ -155,14 +157,14 @@ internal fun FriendRowCard(
                     Text(
                         text = "@${friend.username} · ${if (isOnline) "Online" else "Offline"}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isOnline) WatchTokens.colorSuccess else WatchTokens.colorTextMuted,
+                        color = if (isOnline) WatchTokens.colorSuccess else WatchColors.textMuted,
                     )
                     val customStatus = friend.statusText?.trim().orEmpty()
                     if (customStatus.isNotEmpty()) {
                         Text(
                             text = customStatus,
                             style = MaterialTheme.typography.bodySmall,
-                            color = WatchTokens.colorTextSecondary,
+                            color = WatchColors.textSecondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -209,7 +211,7 @@ internal fun RequestRowCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(request.user.displayName, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("@${request.user.username}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                Text("@${request.user.username}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
             }
             if (incoming) {
                 WatchPrimaryButton(text = "Accept", busy = busy, onClick = onAccept)
@@ -241,7 +243,7 @@ internal fun BlockedRowCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(blocked.displayName, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("@${blocked.username}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                Text("@${blocked.username}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
             }
             WatchSecondaryButton(text = "Unblock", busy = busy, onClick = onUnblock)
         }
@@ -264,7 +266,7 @@ internal fun ConfirmFriendActionDialog(
         confirmButton = { WatchDangerButton(text = confirmLabel, onClick = onConfirm) },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = WatchTokens.colorTextSecondary)
+                Text("Cancel", color = WatchColors.textSecondary)
             }
         },
     )

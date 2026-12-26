@@ -1,5 +1,7 @@
 package com.watch.app.feature.account
 
+import com.watch.app.core.design.WatchColors
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +36,7 @@ import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.ServerConfigStore
+import com.watch.app.feature.tours.TourReplaySettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,6 +52,8 @@ fun AccountSettingsScreen(
     onSignedOut: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onReplayHome: () -> Unit,
+    onReplayRoom: (String?) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -211,6 +216,8 @@ fun AccountSettingsScreen(
             )
         }
 
+        item { TourReplaySettings(user.id, onReplayHome, onReplayRoom) }
+
         item {
             PlaybackSettingsCard(
                 settings = settings,
@@ -306,7 +313,7 @@ fun AccountSettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmClearGuest = false }) {
-                    Text("Cancel", color = WatchTokens.colorTextSecondary)
+                    Text("Cancel", color = WatchColors.textSecondary)
                 }
             },
         )
@@ -327,7 +334,7 @@ fun AccountSettingsScreen(
                 runAction("Email address updated.") {
                     repository.confirmEmailChange(token)
                     showEmailChange = false
-                    onViewerUpdated()
+                    onSignedOut()
                 }
             },
         )

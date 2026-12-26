@@ -1,5 +1,7 @@
 package com.watch.app.feature.account
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,7 +34,7 @@ import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 
 private val DATA_SAVER_MODES = listOf("auto", "high", "balanced", "data-saver", "extreme")
-private val YOUTUBE_MODES = listOf("watch", "native")
+private val YOUTUBE_MODES = listOf("watch", "native", "youtube")
 
 @Composable
 internal fun GuestAccountBanner(
@@ -45,7 +47,7 @@ internal fun GuestAccountBanner(
             Text(
                 "Upgrade with an email and password to keep your account, or clear this guest session.",
                 style = MaterialTheme.typography.bodySmall,
-                color = WatchTokens.colorTextSecondary,
+                color = WatchColors.textSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WatchPrimaryButton(text = "Upgrade account", onClick = onUpgrade, modifier = Modifier.weight(1f))
@@ -127,7 +129,7 @@ internal fun PresenceSettingsCard(
                     Text(
                         "Share when you are online or in a room.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextMuted,
+                        color = WatchColors.textMuted,
                     )
                 }
                 Switch(
@@ -165,7 +167,7 @@ internal fun PlaybackSettingsCard(
     WatchSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Playback & data", style = MaterialTheme.typography.titleLarge)
-            Text("Data saver mode", style = MaterialTheme.typography.titleSmall, color = WatchTokens.colorTextSecondary)
+            Text("Data saver mode", style = MaterialTheme.typography.titleSmall, color = WatchColors.textSecondary)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -184,14 +186,18 @@ internal fun PlaybackSettingsCard(
                 }
             }
 
-            Text("YouTube controls mode", style = MaterialTheme.typography.titleSmall, color = WatchTokens.colorTextSecondary)
+            Text("YouTube controls mode", style = MaterialTheme.typography.titleSmall, color = WatchColors.textSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 YOUTUBE_MODES.forEach { mode ->
                     FilterChip(
                         selected = settings.youtubeControlsMode == mode,
                         enabled = !busy,
                         onClick = { onSelectYouTubeMode(mode) },
-                        label = { Text(mode) },
+                        label = { Text(when (mode) {
+                            "watch" -> "Watch controls"
+                            "native" -> "Both"
+                            else -> "YouTube only"
+                        }) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = WatchTokens.colorAction,
                             selectedLabelColor = WatchTokens.colorActionText,
@@ -214,7 +220,7 @@ internal fun SecuritySessionsCard(
     WatchSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Security & sessions", style = MaterialTheme.typography.titleLarge)
-            Text("Email: $email", style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
+            Text("Email: $email", style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
             WatchSecondaryButton(
                 text = "Change email address",
                 onClick = onChangeEmail,
@@ -236,7 +242,7 @@ internal fun SecuritySessionsCard(
                             Text(
                                 "Created ${session.createdAt.take(10)} · Expires ${session.expiresAt.take(10)}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = WatchTokens.colorTextMuted,
+                                color = WatchColors.textMuted,
                             )
                         }
                         if (!session.isCurrent) {

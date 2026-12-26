@@ -1,5 +1,7 @@
 package com.watch.app.feature.auth
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,7 +77,7 @@ fun VerifyEmailScreen(
             Text(
                 "Paste the verification token or link from your email.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = WatchTokens.colorTextSecondary,
+                color = WatchColors.textSecondary,
             )
 
             if (ui.message != null) {
@@ -122,12 +124,13 @@ fun VerifyEmailScreen(
 @Composable
 fun ResetPasswordScreen(
     viewModel: AuthViewModel,
+    initialToken: String? = null,
     onBack: () -> Unit,
     onPasswordReset: () -> Unit,
 ) {
     val ui by viewModel.ui.collectAsState()
     var email by remember { mutableStateOf("") }
-    var token by remember(ui.devResetToken) { mutableStateOf(ui.devResetToken.orEmpty()) }
+    var token by remember(initialToken, ui.devResetToken) { mutableStateOf(initialToken ?: ui.devResetToken.orEmpty()) }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
@@ -211,6 +214,7 @@ fun ResetPasswordScreen(
 fun JoinInviteScreen(
     authRepository: AuthRepository,
     authViewModel: AuthViewModel,
+    initialToken: String? = null,
     onBack: () -> Unit,
     onJoinedRoom: (String) -> Unit,
     onJoinedGuestRoom: (String) -> Unit,
@@ -218,7 +222,7 @@ fun JoinInviteScreen(
 ) {
     val viewer by authRepository.viewer.collectAsState()
     val scope = rememberCoroutineScope()
-    var inviteInput by remember { mutableStateOf("") }
+    var inviteInput by remember(initialToken) { mutableStateOf(initialToken.orEmpty()) }
     var password by remember { mutableStateOf("") }
     var needsPassword by remember { mutableStateOf(false) }
     var needsAuthChoice by remember { mutableStateOf(false) }
@@ -295,7 +299,7 @@ fun JoinInviteScreen(
             Text(
                 "Paste a room invitation link or token.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = WatchTokens.colorTextSecondary,
+                color = WatchColors.textSecondary,
             )
 
             if (message != null) {
@@ -335,7 +339,7 @@ fun JoinInviteScreen(
                         Text(
                             "Watch with this invitation link, or use an account to chat, call, and keep your rooms.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = WatchTokens.colorTextSecondary,
+                            color = WatchColors.textSecondary,
                         )
                         WatchPrimaryButton(
                             text = "Watch with this link",

@@ -29,7 +29,7 @@ class RoomChatRepository(private val http: WatchHttpClient) {
     suspend fun searchMessages(roomId: String, query: String, cursor: String? = null): RoomMessagePageResponse {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val c = if (cursor != null) "&cursor=${URLEncoder.encode(cursor, "UTF-8")}" else ""
-        return http.get("/rooms/$roomId/messages/search?q=$q$c")
+        return http.get("/rooms/$roomId/messages/search?query=$q$c")
     }
 
     suspend fun sendMessage(
@@ -76,7 +76,7 @@ class RoomChatRepository(private val http: WatchHttpClient) {
     }
 
     suspend fun setReaction(roomId: String, messageId: String, emoji: String, active: Boolean) {
-        http.patchJson<RoomReactionPatch, Any?>(
+        http.patchJson<RoomReactionPatch, Unit>(
             "/rooms/$roomId/messages/$messageId/reaction",
             RoomReactionPatch(emoji = emoji, active = active),
         )
@@ -86,14 +86,14 @@ class RoomChatRepository(private val http: WatchHttpClient) {
         http.get<RoomMessagePinsResponse>("/rooms/$roomId/message-pins").pins
 
     suspend fun pinMessage(roomId: String, messageId: String) {
-        http.postJson<Map<String, String>, Any?>("/rooms/$roomId/message-pins/$messageId", emptyMap())
+        http.postJson<Map<String, String>, Unit>("/rooms/$roomId/message-pins/$messageId", emptyMap())
     }
 
     suspend fun unpinMessage(roomId: String, messageId: String) =
         http.deleteNoContent("/rooms/$roomId/message-pins/$messageId")
 
     suspend fun reportMessage(roomId: String, messageId: String, reason: String, details: String?) {
-        http.postJson<RoomMessageReportRequest, Any?>(
+        http.postJson<RoomMessageReportRequest, Unit>(
             "/rooms/$roomId/messages/$messageId/reports",
             RoomMessageReportRequest(reason = reason, details = details?.takeIf { it.isNotBlank() }),
         )

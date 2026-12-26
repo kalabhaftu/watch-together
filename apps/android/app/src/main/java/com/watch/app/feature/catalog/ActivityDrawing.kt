@@ -1,0 +1,99 @@
+package com.watch.app.feature.catalog
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
+import com.watch.app.core.design.WatchSecondaryButton
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.util.UUID
+
+private fun normalizedPoint(point: Offset, size: IntSize): Offset = Offset(
+    (point.x / size.width.coerceAtLeast(1) * 1000f).coerceIn(0f, 1000f),
+    (point.y / size.height.coerceAtLeast(1) * 600f).coerceIn(0f, 600f),
+)
+
+@Composable
+internal fun ActivityDrawing(state: JsonObject, disabled: Boolean, command: (JsonObject) -> Unit) {
+    val colors = listOf("#e44747", "#397ce8", "#24985b", "#171717", "#aa51dc")
+    var ink by remember { mutableStateOf(colors.first()) }
+    var draft by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    val latestCommand by rememberUpdatedState(command)
+    val latestInk by rememberUpdatedState(ink)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        colors.forEach { color -> FilterChip(selected = ink == color, onClick = { ink = color }, label = { Text(color) }) }
+    }
+    Canvas(
+        Modifier.fillMaxWidth().aspectRatio(5f / 3f).pointerInput(disabled) {
+            if (disabled) return@pointerInput
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                val strokeColor = latestInk
+                draft = listOf(normalizedPoint(down.position, size))
+                do {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (draft.size < 128) draft = draft + normalizedPoint(change.position, size)
+                    change.consume()
+                } while (event.changes.any { it.pressed })
+                val points = draft
+                if (points.isNotEmpty()) latestCommand(activityCommand("stroke") {
+                    put("stroke", buildJsonObject {
+                        put("id", UUID.randomUUID().toString()); put("color", strokeColor); put("width", 5)
+                        put("points", buildJsonArray { points.forEach { p -> add(buildJsonObject { put("x", p.x); put("y", p.y) }) } })
+                    })
+                })
+                draft = emptyList()
+            }
+        },
+    ) {
+        drawRect(Color(0xFFF4F4F4))
+        fun drawStroke(points: List<Offset>, color: Color, width: Float) {
+            if (points.isEmpty()) return
+            fun scaled(p: Offset) = Offset(p.x / 1000f * size.width, p.y / 600f * size.height)
+            if (points.size == 1) { drawCircle(color, width / 2, scaled(points.first())); return }
+            val path = Path().apply {
+                val first = scaled(points.first()); moveTo(first.x, first.y)
+                points.drop(1).forEach { val p = scaled(it); lineTo(p.x, p.y) }
+            }
+            drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        state.objects("strokes").forEach { stroke ->
+            val color = runCatching { Color(android.graphics.Color.parseColor(stroke.text("color"))) }.getOrDefault(Color.Black)
+            drawStroke(stroke.objects("points").map { it.point() }, color, (stroke.number("width") ?: 5f) * size.width / 1000f)
+        }
+        val color = runCatching { Color(android.graphics.Color.parseColor(ink)) }.getOrDefault(Color.Black)
+        drawStroke(draft, color, 5f * size.width / 1000f)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        WatchSecondaryButton("Undo", { command(activityCommand("undo")) }, enabled = !disabled)
+        WatchSecondaryButton("Clear", { command(activityCommand("clear")) }, enabled = !disabled)
+    }
+}

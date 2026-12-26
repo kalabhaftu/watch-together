@@ -1,5 +1,7 @@
 package com.watch.app.feature.shell
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +44,7 @@ private val commandDestinations = listOf(
     CommandDestination("discover", "Discover movies and shows", "search trending catalog tmdb", WatchIcons.Compass, WatchRoute.Discover),
     CommandDestination("rooms", "Browse watch rooms", "watch party create join", WatchIcons.MeetingRoom, WatchRoute.Rooms()),
     CommandDestination("create", "Create a room", "new room video url watch party", WatchIcons.PlusSign, WatchRoute.Rooms(openCreate = true)),
-    CommandDestination("join", "Join a room", "paste invite invitation link", WatchIcons.Link01, WatchRoute.JoinInvite),
+    CommandDestination("join", "Join a room", "paste invite invitation link", WatchIcons.Link01, WatchRoute.JoinInvite()),
     CommandDestination("friends", "Open friends", "people requests presence social", WatchIcons.UserGroup, WatchRoute.Friends),
     CommandDestination("messages", "Open messages", "direct chat inbox conversations", WatchIcons.Message01, WatchRoute.Messages()),
     CommandDestination("notifications", "Open notifications", "alerts invitations activity unread", WatchIcons.Notification02, WatchRoute.Notifications),
@@ -111,7 +113,7 @@ fun CommandSearchSheet(
                         ) {
                             WatchIcon(item.icon, contentDescription = null, size = 20.dp)
                             Text(item.label, modifier = Modifier.weight(1f))
-                            WatchIcon(WatchIcons.ArrowRight01, contentDescription = null, size = 16.dp, tint = WatchTokens.colorTextMuted)
+                            WatchIcon(WatchIcons.ArrowRight01, contentDescription = null, size = 16.dp, tint = WatchColors.textMuted)
                         }
                     }
                 }

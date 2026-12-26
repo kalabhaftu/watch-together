@@ -1,5 +1,6 @@
 package com.watch.app.feature.rooms
 
+import android.net.Uri
 import com.watch.app.core.contracts.AcceptTargetedInviteRequest
 import com.watch.app.core.contracts.AddWatchlistItemRequest
 import com.watch.app.core.contracts.ChatClearRequest
@@ -123,7 +124,7 @@ class RoomsRepository(private val http: WatchHttpClient) {
         http.deleteNoContent("/rooms/$roomId/members/$memberId")
 
     suspend fun listBans(roomId: String, cursor: String? = null): RoomBanListResponse {
-        val qs = if (cursor != null) "?cursor=$cursor" else ""
+        val qs = if (cursor != null) "?cursor=${Uri.encode(cursor)}" else ""
         return http.get("/rooms/$roomId/bans$qs")
     }
 
@@ -132,7 +133,7 @@ class RoomsRepository(private val http: WatchHttpClient) {
     suspend fun unbanMember(roomId: String, userId: String) = http.deleteNoContent("/rooms/$roomId/bans/$userId")
 
     suspend fun listActivity(roomId: String, cursor: String? = null): RoomActivityResponse {
-        val qs = if (cursor != null) "?cursor=$cursor" else ""
+        val qs = if (cursor != null) "?cursor=${Uri.encode(cursor)}" else ""
         return http.get("/rooms/$roomId/activity$qs")
     }
 
@@ -158,7 +159,7 @@ class RoomsRepository(private val http: WatchHttpClient) {
         http.postJson("/rooms/$roomId/chat-clear", ChatClearRequest(username = username))
 
     suspend fun listReports(roomId: String, cursor: String? = null): RoomMessageReportsResponse {
-        val qs = if (cursor != null) "?cursor=$cursor" else ""
+        val qs = if (cursor != null) "?cursor=${Uri.encode(cursor)}" else ""
         return http.get("/rooms/$roomId/message-reports$qs")
     }
 
@@ -176,7 +177,7 @@ class RoomsRepository(private val http: WatchHttpClient) {
     suspend fun listRoomWatchlist(roomId: String): RoomWatchlistResponse = http.get("/rooms/$roomId/watchlist")
 
     suspend fun addRoomWatchlistItem(roomId: String, sourceUrl: String, title: String) {
-        http.postJson<AddWatchlistItemRequest, Any?>(
+        http.postJson<AddWatchlistItemRequest, Unit>(
             "/rooms/$roomId/watchlist",
             AddWatchlistItemRequest(sourceUrl, title),
         )
@@ -189,14 +190,14 @@ class RoomsRepository(private val http: WatchHttpClient) {
         http.get<RoomScreeningsResponse>("/rooms/$roomId/screenings").screenings
 
     suspend fun createScreening(roomId: String, title: String, startsAtIso: String) {
-        http.postJson<CreateScreeningRequest, Any?>(
+        http.postJson<CreateScreeningRequest, Unit>(
             "/rooms/$roomId/screenings",
             CreateScreeningRequest(title = title, startsAt = startsAtIso),
         )
     }
 
     suspend fun rsvpScreening(roomId: String, screeningId: String, response: String) {
-        http.putJson<ScreeningRsvpRequest, Any?>(
+        http.putJson<ScreeningRsvpRequest, Unit>(
             "/rooms/$roomId/screenings/$screeningId/rsvp",
             ScreeningRsvpRequest(response),
         )

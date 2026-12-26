@@ -1,5 +1,7 @@
 package com.watch.app.feature.rooms
 
+import com.watch.app.core.design.WatchColors
+
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
@@ -175,7 +177,7 @@ fun GuestRoomScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 when {
-                    view == null -> Text("Connecting to room…", color = WatchTokens.colorTextSecondary)
+                    view == null -> Text("Connecting to room…", color = WatchColors.textSecondary)
                     snap != null && view.youTubeVideoId != null -> {
                         val ytId = view.youTubeVideoId
                         YouTubePlayerStage(
@@ -185,9 +187,11 @@ fun GuestRoomScreen(
                             serverOffsetMs = serverOffsetMs,
                             canControlPlayback = false,
                             nativeControls = true,
+                            outputVolume = 1f,
                             onPlay = {},
                             onPause = {},
                             onSeek = {},
+                            onProgress = { _, _ -> },
                         )
                     }
                     snap != null && url != null && approvedUrl == url -> {
@@ -227,7 +231,7 @@ fun GuestRoomScreen(
                             } else {
                                 "Waiting for the host to choose a video."
                             },
-                            color = WatchTokens.colorTextSecondary,
+                            color = WatchColors.textSecondary,
                             modifier = Modifier.padding(16.dp),
                         )
                     }
@@ -240,7 +244,7 @@ fun GuestRoomScreen(
                     Text(
                         "Continue with a temporary guest account or sign in to use full room features.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                     )
                     WatchSecondaryButton(
                         text = "Use room features",

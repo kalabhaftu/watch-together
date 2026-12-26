@@ -1,5 +1,7 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,7 +94,7 @@ internal fun DmMessageBubble(
                     Text(
                         text = if (isOwn) "You" else message.sender.displayName,
                         style = MaterialTheme.typography.labelMedium,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
@@ -101,7 +103,7 @@ internal fun DmMessageBubble(
                             if (message.editedAt != null && !isDeleted) append(" · Edited")
                         },
                         fontSize = 11.sp,
-                        color = WatchTokens.colorTextMuted,
+                        color = WatchColors.textMuted,
                     )
                 }
 
@@ -110,7 +112,7 @@ internal fun DmMessageBubble(
                         text = "Message deleted",
                         style = MaterialTheme.typography.bodyMedium,
                         fontStyle = FontStyle.Italic,
-                        color = WatchTokens.colorTextMuted,
+                        color = WatchColors.textMuted,
                     )
                 } else {
                     message.replyTo?.let { reply ->
@@ -127,14 +129,14 @@ internal fun DmMessageBubble(
                                 text = "Reply to ${reply.senderDisplayName}",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = WatchTokens.colorTextSecondary,
+                                color = WatchColors.textSecondary,
                             )
                             val excerpt = reply.excerpt?.takeIf { it.isNotBlank() }
                                 ?: if (reply.attachmentCount > 0) "${reply.attachmentCount} attachment(s)" else "Message deleted"
                             Text(
                                 text = excerpt,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = WatchTokens.colorTextMuted,
+                                color = WatchColors.textMuted,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -253,7 +255,7 @@ internal fun DmMessageBubble(
                                         WatchIcons.Reply,
                                         contentDescription = "Reply",
                                         size = 15.dp,
-                                        tint = WatchTokens.colorTextSecondary,
+                                        tint = WatchColors.textSecondary,
                                     )
                                 }
                                 IconButton(
@@ -264,7 +266,7 @@ internal fun DmMessageBubble(
                                         WatchIcons.PlusSign,
                                         contentDescription = "Add reaction",
                                         size = 15.dp,
-                                        tint = WatchTokens.colorTextSecondary,
+                                        tint = WatchColors.textSecondary,
                                     )
                                 }
                                 if (isOwn && !editing) {
@@ -279,7 +281,7 @@ internal fun DmMessageBubble(
                                             WatchIcons.PencilEdit01,
                                             contentDescription = "Edit message",
                                             size = 15.dp,
-                                            tint = WatchTokens.colorTextSecondary,
+                                            tint = WatchColors.textSecondary,
                                         )
                                     }
                                     IconButton(
@@ -304,7 +306,7 @@ internal fun DmMessageBubble(
                                 text = if (isRead) "Read" else "Sent",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (isRead) WatchTokens.colorSuccess else WatchTokens.colorTextMuted,
+                                color = if (isRead) WatchTokens.colorSuccess else WatchColors.textMuted,
                             )
                         }
                     }
@@ -347,7 +349,7 @@ private fun AttachmentRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WatchIcon(WatchIcons.Paperclip, contentDescription = null, size = 15.dp, tint = WatchTokens.colorTextSecondary)
+            WatchIcon(WatchIcons.Paperclip, contentDescription = null, size = 15.dp, tint = WatchColors.textSecondary)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = attachment.fileName,
@@ -359,7 +361,7 @@ private fun AttachmentRow(
                 Text(
                     text = formatAttachmentSize(attachment.sizeBytes),
                     fontSize = 11.sp,
-                    color = WatchTokens.colorTextMuted,
+                    color = WatchColors.textMuted,
                 )
             }
             IconButton(onClick = onDownload, modifier = Modifier.size(30.dp)) {

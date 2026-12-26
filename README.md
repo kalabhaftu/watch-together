@@ -1,6 +1,6 @@
 # Watch (working name)
 
-A cross-platform private watch-party and social entertainment app in early development. The working name and identity can change. Account registration, verification, password recovery, profile, private-room, friend, presence, chat, watchlist, and playback flows are implemented in web/API source. Room chat uses authenticated SSE wake-ups with a 60-second delta recovery poll. The independent Tauri client has account, profile, room, and shared playback-preference flows in source. Database-backed behavior and browser/native runtime behavior still need verification; Android has not started.
+A cross-platform private watch-party and social entertainment app in development. Account, room, social, library and playback flows have Web/API, desktop and native Android source. Android uses Kotlin and Jetpack Compose. Database-backed behavior, native runtime behavior and visual parity still need verification. See [progress](docs/PROGRESS.md) and the [feature matrix](docs/FEATURE_MATRIX.md).
 
 The intended clients are a Next.js web application, a locally packaged Tauri desktop application, and a native Kotlin/Jetpack Compose Android application, all sharing a NestJS backend. See [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE.md), [roadmap](docs/ROADMAP.md), and [feature matrix](docs/FEATURE_MATRIX.md). The original product brief is in [MASTER DEVELOPMENT PROMPT.md](MASTER%20DEVELOPMENT%20PROMPT.md).
 

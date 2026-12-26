@@ -1,5 +1,7 @@
 package com.watch.app.feature.auth
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,7 +77,7 @@ fun LoginScreen(
                 WatchBrandLockup(iconSize = 24.dp)
                 if (BuildConfig.DEBUG) {
                     TextButton(onClick = { showServerDialog = true }) {
-                        Text("Server", color = WatchTokens.colorTextSecondary)
+                        Text("Server", color = WatchColors.textSecondary)
                     }
                 } else {
                     Spacer(Modifier.height(1.dp))
@@ -86,7 +88,7 @@ fun LoginScreen(
             Text(
                 "Sign in to your Watch account or start as a guest.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = WatchTokens.colorTextSecondary,
+                color = WatchColors.textSecondary,
             )
 
             if (ui.message != null) {
@@ -148,13 +150,13 @@ fun LoginScreen(
                     Text("Create account", color = WatchTokens.colorTextPrimary)
                 }
                 TextButton(onClick = onOpenResetPassword) {
-                    Text("Forgot password?", color = WatchTokens.colorTextSecondary)
+                    Text("Forgot password?", color = WatchColors.textSecondary)
                 }
             }
 
             TextButton(onClick = onOpenJoin) {
                 WatchIcon(WatchIcons.Link01, contentDescription = null, size = 16.dp)
-                Text("  Join with an invite", color = WatchTokens.colorTextSecondary)
+                Text("  Join with an invite", color = WatchColors.textSecondary)
             }
         }
     }
@@ -219,7 +221,7 @@ fun RegisterScreen(
                         Text(
                             text = ui.message ?: "We sent a verification link to your email.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = WatchTokens.colorTextSecondary,
+                            color = WatchColors.textSecondary,
                         )
                         WatchPrimaryButton(
                             text = "Enter verification token",
@@ -238,7 +240,7 @@ fun RegisterScreen(
                 Text(
                     "Choose a username and email. Passwords require at least 12 characters.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = WatchTokens.colorTextSecondary,
+                    color = WatchColors.textSecondary,
                 )
 
                 if (ui.message != null) {
@@ -297,7 +299,7 @@ fun RegisterScreen(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Already have an account?", color = WatchTokens.colorTextSecondary)
+                    Text("Already have an account?", color = WatchColors.textSecondary)
                     TextButton(onClick = onOpenLogin) {
                         Text("Sign in", color = WatchTokens.colorTextPrimary)
                     }

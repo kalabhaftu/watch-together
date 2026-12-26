@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -17,6 +18,12 @@ val localProps = Properties().apply {
 val defaultApiOrigin = (localProps.getProperty("API_ORIGIN")
     ?: System.getenv("WATCH_API_ORIGIN")
     ?: "http://10.0.2.2:3001").trimEnd('/')
+val releaseApiOrigin = (localProps.getProperty("RELEASE_API_ORIGIN")
+    ?: System.getenv("WATCH_RELEASE_API_ORIGIN")
+    ?: defaultApiOrigin.takeIf { it.startsWith("https://") }.orEmpty()).trimEnd('/')
+val configuredLinkHost = localProps.getProperty("WEB_LINK_HOST") ?: System.getenv("WATCH_WEB_LINK_HOST")
+val configuredWebOrigin = (localProps.getProperty("WEB_ORIGIN") ?: System.getenv("WATCH_WEB_ORIGIN")).orEmpty().trimEnd('/')
+fun linkHost(origin: String): String = configuredLinkHost ?: runCatching { URI(origin).host }.getOrNull() ?: "localhost"
 
 android {
     namespace = "com.watch.app"
@@ -29,6 +36,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "DEFAULT_API_ORIGIN", "\"$defaultApiOrigin\"")
+        buildConfigField("String", "WEB_ORIGIN", "\"$configuredWebOrigin\"")
+        manifestPlaceholders["watchLinkHost"] = linkHost(defaultApiOrigin)
     }
 
     buildTypes {
@@ -37,6 +46,8 @@ android {
             isDebuggable = true
         }
         release {
+            buildConfigField("String", "DEFAULT_API_ORIGIN", "\"$releaseApiOrigin\"")
+            manifestPlaceholders["watchLinkHost"] = linkHost(releaseApiOrigin)
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -59,7 +70,7 @@ android {
     }
 
     lint {
-        abortOnError = false
+        abortOnError = true
         checkReleaseBuilds = false
     }
 
@@ -67,6 +78,17 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        val origin = runCatching { URI(releaseApiOrigin) }.getOrNull()
+        require(origin?.scheme == "https" && origin.host != null && origin.userInfo == null &&
+            origin.rawQuery == null && origin.rawFragment == null && origin.path.isNullOrEmpty()) {
+            "Set RELEASE_API_ORIGIN to the HTTPS Watch origin before building a release."
+        }
+        require(linkHost(releaseApiOrigin).matches(Regex("[A-Za-z0-9.-]+"))) { "Invalid WEB_LINK_HOST." }
     }
 }
 

@@ -1,5 +1,7 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.design.WatchColors
+
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -85,7 +87,7 @@ internal fun DmComposerBar(
                         Text(
                             text = target.content.ifBlank { "${target.attachments.size} attachment(s)" },
                             style = MaterialTheme.typography.bodySmall,
-                            color = WatchTokens.colorTextMuted,
+                            color = WatchColors.textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -195,7 +197,7 @@ internal fun OutboxPendingCard(
                 Text(
                     text = "${entry.attachmentIds.size} attachment(s)",
                     style = MaterialTheme.typography.bodySmall,
-                    color = WatchTokens.colorTextMuted,
+                    color = WatchColors.textMuted,
                 )
             }
             entry.lastError?.let {

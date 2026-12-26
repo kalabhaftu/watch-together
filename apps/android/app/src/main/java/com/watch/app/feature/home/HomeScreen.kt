@@ -1,5 +1,7 @@
 package com.watch.app.feature.home
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.watch.app.feature.tours.TourScrollEffect
+import com.watch.app.feature.tours.TourTarget
+import com.watch.app.feature.tours.tourTarget
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,6 +105,19 @@ fun HomeScreen(
     var state by remember { mutableStateOf(HomeDashboardState()) }
     var baseOrigin by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    TourScrollEffect { target ->
+        val roomsIndex = (if (state.healthOk == false) 1 else 0) + 1 + (if (state.error != null) 1 else 0)
+        val shortcutsIndex = roomsIndex + 1 + (if (state.recentHistory.isNotEmpty()) 1 else 0) +
+            (if (state.onlineFriends.isNotEmpty()) 1 else 0)
+        val index = when (target) {
+            TourTarget.HOME_ACTIONS -> if (state.healthOk == false) 1 else 0
+            TourTarget.HOME_ROOMS -> roomsIndex
+            TourTarget.HOME_SHORTCUTS -> shortcutsIndex
+            else -> null
+        }
+        if (index != null) listState.animateScrollToItem(index)
+    }
 
     fun refresh() {
         scope.launch {
@@ -111,6 +130,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) { refresh() }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -128,7 +148,7 @@ fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Home", style = MaterialTheme.typography.displayLarge)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.HOME_ACTIONS),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     WatchPrimaryButton(
@@ -156,20 +176,20 @@ fun HomeScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.HOME_ROOMS),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Your rooms", style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = onOpenRooms) {
-                        Text("View all", color = WatchTokens.colorTextSecondary)
+                        Text("View all", color = WatchColors.textSecondary)
                     }
                 }
                 if (state.rooms.isEmpty() && !state.loading) {
                     WatchSurfaceCard {
                         Text(
                             "No rooms yet. Create one or join with an invite link.",
-                            color = WatchTokens.colorTextSecondary,
+                            color = WatchColors.textSecondary,
                         )
                     }
                 } else {
@@ -196,7 +216,7 @@ fun HomeScreen(
                                             WatchIcons.MeetingRoom,
                                             contentDescription = null,
                                             size = 18.dp,
-                                            tint = WatchTokens.colorTextSecondary,
+                                            tint = WatchColors.textSecondary,
                                         )
                                     }
                                     Text(
@@ -209,7 +229,7 @@ fun HomeScreen(
                                     Text(
                                         text = "${room.memberCount}/${room.maxMembers}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = WatchTokens.colorTextSecondary,
+                                        color = WatchColors.textSecondary,
                                     )
                                 }
                             }
@@ -229,7 +249,7 @@ fun HomeScreen(
                     ) {
                         Text("Recent watch history", style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = onOpenHistory) {
-                            Text("View all", color = WatchTokens.colorTextSecondary)
+                            Text("View all", color = WatchColors.textSecondary)
                         }
                     }
                     state.recentHistory.forEach { item ->
@@ -238,10 +258,10 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                WatchIcon(WatchIcons.TimeQuarter, null, size = 18.dp, tint = WatchTokens.colorTextSecondary)
+                                WatchIcon(WatchIcons.TimeQuarter, null, size = 18.dp, tint = WatchColors.textSecondary)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                    Text(item.sourceUrl, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                                    Text(item.sourceUrl, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                                 }
                             }
                         }
@@ -260,7 +280,7 @@ fun HomeScreen(
                     ) {
                         Text("Online friends", style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = onOpenFriends) {
-                            Text("View friends", color = WatchTokens.colorTextSecondary)
+                            Text("View friends", color = WatchColors.textSecondary)
                         }
                     }
                     state.onlineFriends.forEach { friend ->
@@ -276,7 +296,7 @@ fun HomeScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(friend.displayName, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                                    Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                                 }
                                 WatchSecondaryButton(
                                     text = "Message",
@@ -291,7 +311,7 @@ fun HomeScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Quick access", style = MaterialTheme.typography.titleLarge)
+                Text("Quick access", style = MaterialTheme.typography.titleLarge, modifier = Modifier.tourTarget(TourTarget.HOME_SHORTCUTS))
                 QuickAccessRow(
                     icon = WatchIcons.Compass,
                     title = "Discover",
@@ -331,10 +351,10 @@ private fun QuickAccessRow(
             WatchIcon(icon = icon, contentDescription = null, size = 22.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
             }
             Spacer(Modifier.width(4.dp))
-            WatchIcon(WatchIcons.ArrowRight01, contentDescription = null, size = 18.dp, tint = WatchTokens.colorTextMuted)
+            WatchIcon(WatchIcons.ArrowRight01, contentDescription = null, size = 18.dp, tint = WatchColors.textMuted)
         }
     }
 }

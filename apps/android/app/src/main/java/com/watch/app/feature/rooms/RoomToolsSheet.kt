@@ -1,9 +1,10 @@
 package com.watch.app.feature.rooms
 
+import com.watch.app.core.design.WatchColors
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +44,6 @@ import com.watch.app.core.contracts.RoomBanEntry
 import com.watch.app.core.contracts.RoomDetailsResponse
 import com.watch.app.core.contracts.RoomInvite
 import com.watch.app.core.contracts.RoomMessageReport
-import com.watch.app.core.contracts.RoomScreening
 import com.watch.app.core.contracts.RoomWatchlistItem
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchDangerButton
@@ -55,7 +54,6 @@ import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,7 +142,10 @@ fun RoomToolsSheet(
                     repository = repository,
                     onFeedback = { m, err -> statusMsg = m; isError = err },
                 )
-                "Activity" -> RoomActivityToolPanel(details.room.id, repository)
+                "Activity" -> RoomActivityToolPanel(details.room.id, repository) { message, error ->
+                    statusMsg = message
+                    isError = error
+                }
                 "Bans" -> RoomBansToolPanel(
                     roomId = details.room.id,
                     repository = repository,
@@ -205,7 +206,7 @@ private fun InvitesToolPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (!isOwner) {
-            item { Text("Only the room owner can create and manage invitations.", color = WatchTokens.colorTextSecondary) }
+            item { Text("Only the room owner can create and manage invitations.", color = WatchColors.textSecondary) }
         } else {
             item {
                 WatchSurfaceCard {
@@ -262,7 +263,7 @@ private fun InvitesToolPanel(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text(friend.displayName, fontWeight = FontWeight.Medium)
-                                Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                                Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                             }
                             WatchSecondaryButton(
                                 text = "Invite",
@@ -286,7 +287,7 @@ private fun InvitesToolPanel(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text("Uses ${inv.uses}/${inv.maxUses ?: "?"}" + if (inv.allowGuests) " · Guests OK" else "")
-                                Text("Expires ${inv.expiresAt.take(16)}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                                Text("Expires ${inv.expiresAt.take(16)}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                             }
                             WatchDangerButton(
                                 text = "Revoke",
@@ -355,7 +356,7 @@ private fun RoomWatchlistToolPanel(
                     Text(
                         if (isCatalog) "TMDB catalog link (metadata only)" else item.sourceUrl,
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextMuted,
+                        color = WatchColors.textMuted,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (isOwner && !isCatalog) {
@@ -384,111 +385,42 @@ private fun RoomWatchlistToolPanel(
 }
 
 @Composable
-private fun RoomScreeningsToolPanel(
+private fun RoomActivityToolPanel(
     roomId: String,
-    roomName: String,
-    isOwner: Boolean,
     repository: RoomsRepository,
     onFeedback: (String, Boolean) -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var screenings by remember { mutableStateOf<List<RoomScreening>>(emptyList()) }
-    var title by remember { mutableStateOf("") }
-    var hoursFromNow by remember { mutableStateOf("24") }
-
-    fun load() {
-        scope.launch { screenings = runCatching { repository.listScreenings(roomId) }.getOrDefault(emptyList()) }
+    var events by remember(roomId) { mutableStateOf<List<RoomActivityEvent>>(emptyList()) }
+    var cursor by remember(roomId) { mutableStateOf<String?>(null) }
+    var loading by remember(roomId) { mutableStateOf(false) }
+    fun load(append: Boolean = false) {
+        if (loading) return
+        loading = true
+        scope.launch {
+            try {
+                val page = repository.listActivity(roomId, if (append) cursor else null)
+                events = if (append) (events + page.events).distinctBy { it.id } else page.events
+                cursor = page.nextCursor
+            } catch (error: Exception) {
+                onFeedback(error.message ?: "Could not load room activity.", true)
+            } finally {
+                loading = false
+            }
+        }
     }
     LaunchedEffect(roomId) { load() }
-
-    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (isOwner) {
-            item {
-                WatchSurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Schedule screening", style = MaterialTheme.typography.titleMedium)
-                        WatchTextField(value = title, onValueChange = { title = it }, label = "Screening title")
-                        WatchTextField(value = hoursFromNow, onValueChange = { hoursFromNow = it }, label = "Hours from now")
-                        WatchPrimaryButton(
-                            text = "Schedule",
-                            onClick = {
-                                val hrs = (hoursFromNow.toLongOrNull() ?: 24L).coerceIn(1L, 24L * 365L)
-                                val iso = Instant.now().plusSeconds(hrs * 3600).toString()
-                                scope.launch {
-                                    runCatching { repository.createScreening(roomId, title.trim(), iso) }
-                                        .onSuccess { title = ""; load(); onFeedback("Screening scheduled.", false) }
-                                        .onFailure { onFeedback(it.message ?: "Could not schedule.", true) }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        }
-        items(screenings, key = { it.id }) { s ->
-            WatchSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(s.title, fontWeight = FontWeight.SemiBold)
-                    Text("${s.startsAt.take(16).replace('T', ' ')} UTC · ${s.status}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
-                    Text("Going: ${s.counts["going"] ?: 0} · Maybe: ${s.counts["maybe"] ?: 0}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
-                    if (s.status == "scheduled") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("going" to "Going", "maybe" to "Maybe", "declined" to "Decline").forEach { (value, label) ->
-                                FilterChip(
-                                    selected = s.rsvp == value,
-                                    onClick = {
-                                        scope.launch {
-                                            runCatching { repository.rsvpScreening(roomId, s.id, value) }
-                                                .onSuccess { load() }
-                                        }
-                                    },
-                                    label = { Text(label) },
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = {
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "Watch Screening: ${s.title}")
-                                    putExtra(Intent.EXTRA_TEXT, "$roomName — ${s.title} at ${s.startsAt}")
-                                }
-                                context.startActivity(Intent.createChooser(share, "Share screening"))
-                            }) {
-                                Text("Share", color = WatchTokens.colorTextPrimary)
-                            }
-                            if (isOwner) {
-                                WatchDangerButton(text = "Cancel", onClick = {
-                                    scope.launch {
-                                        runCatching { repository.cancelScreening(roomId, s.id) }.onSuccess { load() }
-                                    }
-                                })
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoomActivityToolPanel(roomId: String, repository: RoomsRepository) {
-    val scope = rememberCoroutineScope()
-    var events by remember { mutableStateOf<List<RoomActivityEvent>>(emptyList()) }
-    LaunchedEffect(roomId) {
-        scope.launch { events = runCatching { repository.listActivity(roomId).events }.getOrDefault(emptyList()) }
-    }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(events, key = { it.id }) { ev ->
             WatchSurfaceCard {
                 val actor = ev.actor?.displayName ?: "System"
                 val subject = ev.subject?.displayName?.let { " → $it" } ?: ""
                 Text("${ev.type.replace('_', ' ')}: $actor$subject", fontWeight = FontWeight.Medium)
-                Text(ev.createdAt.take(19).replace('T', ' '), style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                Text(ev.createdAt.take(19).replace('T', ' '), style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
             }
+        }
+        if (cursor != null) {
+            item { WatchSecondaryButton(text = "Load older activity", enabled = !loading, onClick = { load(true) }) }
         }
     }
 }
@@ -500,21 +432,35 @@ private fun RoomBansToolPanel(
     onFeedback: (String, Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var bans by remember { mutableStateOf<List<RoomBanEntry>>(emptyList()) }
-    fun load() {
-        scope.launch { bans = runCatching { repository.listBans(roomId).bans }.getOrDefault(emptyList()) }
+    var bans by remember(roomId) { mutableStateOf<List<RoomBanEntry>>(emptyList()) }
+    var cursor by remember(roomId) { mutableStateOf<String?>(null) }
+    var loading by remember(roomId) { mutableStateOf(false) }
+    fun load(append: Boolean = false) {
+        if (loading) return
+        loading = true
+        scope.launch {
+            try {
+                val page = repository.listBans(roomId, if (append) cursor else null)
+                bans = if (append) (bans + page.bans).distinctBy { it.userId } else page.bans
+                cursor = page.nextCursor
+            } catch (error: Exception) {
+                onFeedback(error.message ?: "Could not load room bans.", true)
+            } finally {
+                loading = false
+            }
+        }
     }
     LaunchedEffect(roomId) { load() }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (bans.isEmpty()) {
-            item { Text("No banned users in this room.", color = WatchTokens.colorTextSecondary) }
+            item { Text("No banned users in this room.", color = WatchColors.textSecondary) }
         }
         items(bans, key = { it.userId }) { ban ->
             WatchSurfaceCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
                         Text(ban.displayName, fontWeight = FontWeight.Medium)
-                        Text("@${ban.username}", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                        Text("@${ban.username}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                     }
                     WatchSecondaryButton(
                         text = "Unban",
@@ -529,6 +475,9 @@ private fun RoomBansToolPanel(
                 }
             }
         }
+        if (cursor != null) {
+            item { WatchSecondaryButton(text = "Load more bans", enabled = !loading, onClick = { load(true) }) }
+        }
     }
 }
 
@@ -539,14 +488,28 @@ private fun RoomReportsToolPanel(
     onFeedback: (String, Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var reports by remember { mutableStateOf<List<RoomMessageReport>>(emptyList()) }
-    fun load() {
-        scope.launch { reports = runCatching { repository.listReports(roomId).reports }.getOrDefault(emptyList()) }
+    var reports by remember(roomId) { mutableStateOf<List<RoomMessageReport>>(emptyList()) }
+    var cursor by remember(roomId) { mutableStateOf<String?>(null) }
+    var loading by remember(roomId) { mutableStateOf(false) }
+    fun load(append: Boolean = false) {
+        if (loading) return
+        loading = true
+        scope.launch {
+            try {
+                val page = repository.listReports(roomId, if (append) cursor else null)
+                reports = if (append) (reports + page.reports).distinctBy { it.id } else page.reports
+                cursor = page.nextCursor
+            } catch (error: Exception) {
+                onFeedback(error.message ?: "Could not load room reports.", true)
+            } finally {
+                loading = false
+            }
+        }
     }
     LaunchedEffect(roomId) { load() }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (reports.isEmpty()) {
-            item { Text("No open message reports.", color = WatchTokens.colorTextSecondary) }
+            item { Text("No open message reports.", color = WatchColors.textSecondary) }
         }
         items(reports, key = { it.id }) { report ->
             var escalateNote by remember { mutableStateOf("") }
@@ -554,18 +517,20 @@ private fun RoomReportsToolPanel(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Reason: ${report.reason}", fontWeight = FontWeight.SemiBold)
                     report.messagePreview?.let { Text("“$it”", style = MaterialTheme.typography.bodySmall) }
-                    report.details?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary) }
+                    report.details?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WatchPrimaryButton(text = "Resolve", onClick = {
                             scope.launch {
                                 runCatching { repository.reviewReport(roomId, report.id, "resolved") }
                                     .onSuccess { load(); onFeedback("Report resolved.", false) }
+                                    .onFailure { onFeedback(it.message ?: "Could not resolve report.", true) }
                             }
                         })
                         WatchSecondaryButton(text = "Dismiss", onClick = {
                             scope.launch {
                                 runCatching { repository.reviewReport(roomId, report.id, "dismissed") }
                                     .onSuccess { load(); onFeedback("Report dismissed.", false) }
+                                    .onFailure { onFeedback(it.message ?: "Could not dismiss report.", true) }
                             }
                         })
                     }
@@ -583,6 +548,9 @@ private fun RoomReportsToolPanel(
                     )
                 }
             }
+        }
+        if (cursor != null) {
+            item { WatchSecondaryButton(text = "Load more reports", enabled = !loading, onClick = { load(true) }) }
         }
     }
 }

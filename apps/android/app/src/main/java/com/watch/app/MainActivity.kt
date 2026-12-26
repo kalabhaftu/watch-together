@@ -43,8 +43,13 @@ import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTheme
 import com.watch.app.core.design.WatchTokens
+import com.watch.app.core.offline.OutboxRetryWorker
 import com.watch.app.feature.account.AccountSettingsScreen
+import com.watch.app.feature.account.ConfirmEmailChangeScreen
 import com.watch.app.feature.auth.AuthViewModel
+import com.watch.app.feature.tours.ProductTourHost
+import com.watch.app.feature.tours.TourKind
+import com.watch.app.feature.auth.WatchLinkParser
 import com.watch.app.feature.auth.JoinInviteScreen
 import com.watch.app.feature.auth.LandingScreen
 import com.watch.app.feature.auth.LoginScreen
@@ -82,7 +87,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        pendingDeepLinkRoute.value = parseDeepLink(intent)
+        pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
 
         setContent {
             val app = application as WatchApplication
@@ -117,7 +122,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingDeepLinkRoute.value = parseDeepLink(intent)
+        pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
     }
 
     override fun onUserLeaveHint() {
@@ -135,28 +140,6 @@ class MainActivity : ComponentActivity() {
         inPipMode.value = isInPictureInPictureMode
     }
 
-    private fun parseDeepLink(intent: Intent?): WatchRoute? {
-        val raw = intent?.dataString ?: return null
-        val uri = intent.data ?: return null
-        val path = uri.path.orEmpty()
-        return when {
-            raw.contains("#invite=") || path.startsWith("/join") -> WatchRoute.JoinInvite
-            path.startsWith("/verify-email") -> {
-                val token = AuthViewModel.extractTokenFromUrl(raw)
-                WatchRoute.VerifyEmail(token = token)
-            }
-            path.startsWith("/reset-password") -> WatchRoute.ResetPassword
-            path.startsWith("/guest-room/") -> {
-                val roomId = path.removePrefix("/guest-room/").substringBefore('/').trim()
-                if (roomId.isNotEmpty()) WatchRoute.GuestRoom(roomId) else null
-            }
-            path.startsWith("/rooms/") -> {
-                val roomId = path.removePrefix("/rooms/").substringBefore('/').trim()
-                if (roomId.isNotEmpty()) WatchRoute.RoomDetail(roomId) else null
-            }
-            else -> null
-        }
-    }
 }
 
 @Composable
@@ -207,16 +190,22 @@ private fun WatchRootApp(
         }
     }
 
+    fun finishSignIn() {
+        val invite = backStack.filterIsInstance<WatchRoute.JoinInvite>().lastOrNull()
+        if (invite != null) replaceAll(WatchRoute.Home, invite) else replaceAll(WatchRoute.Home)
+    }
+
     LaunchedEffect(viewerState) {
-        when (viewerState) {
+        when (val viewer = viewerState) {
             is ViewerState.SignedIn -> {
+                OutboxRetryWorker.schedule(activity, viewer.user.id)
                 NotificationPollWorker.schedule(activity)
                 unreadNotifications = runCatching {
                     graph.notificationsRepository.listNotifications(page = 1, includeScreenings = true).unreadCount
                 }.getOrDefault(0)
                 val top = backStack.lastOrNull() as? WatchRoute
                 if (top == null || top == WatchRoute.Landing || top == WatchRoute.Login || top == WatchRoute.Register) {
-                    replaceAll(WatchRoute.Home)
+                    finishSignIn()
                 }
             }
             is ViewerState.SignedOut -> {
@@ -229,6 +218,7 @@ private fun WatchRootApp(
                     top is WatchRoute.VerifyEmail ||
                     top is WatchRoute.ResetPassword ||
                     top is WatchRoute.JoinInvite ||
+                    top is WatchRoute.ConfirmEmailChange ||
                     top is WatchRoute.GuestRoom ||
                     top is WatchRoute.Help ||
                     top is WatchRoute.Connection ||
@@ -284,7 +274,7 @@ private fun WatchRootApp(
     val signedIn = viewerState as? ViewerState.SignedIn
     val signedInUser = signedIn?.user
     val avatarUrl = remember(signedInUser?.id, apiOrigin) {
-        signedInUser?.let { "${apiOrigin.trimEnd('/')}/api/v1/profile-photos/${it.id}" }
+        signedInUser?.let { "${apiOrigin.trimEnd('/')}/profile-photos/${it.id}" }
     }
 
     val navDisplayContent: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -329,7 +319,7 @@ private fun WatchRootApp(
                             onOpenHome = { replaceAll(WatchRoute.Home) },
                             onOpenLogin = { navigateTo(WatchRoute.Login) },
                             onOpenRegister = { navigateTo(WatchRoute.Register) },
-                            onOpenJoin = { navigateTo(WatchRoute.JoinInvite) },
+                            onOpenJoin = { navigateTo(WatchRoute.JoinInvite()) },
                             onOpenHelp = { navigateTo(WatchRoute.Help) },
                             onOpenTerms = { navigateTo(WatchRoute.Terms) },
                             onOpenPrivacy = { navigateTo(WatchRoute.Privacy) },
@@ -339,10 +329,10 @@ private fun WatchRootApp(
                         LoginScreen(
                             viewModel = authViewModel,
                             onBack = { popBack() },
-                            onSignedIn = { replaceAll(WatchRoute.Home) },
+                            onSignedIn = { finishSignIn() },
                             onOpenRegister = { navigateTo(WatchRoute.Register) },
-                            onOpenResetPassword = { navigateTo(WatchRoute.ResetPassword) },
-                            onOpenJoin = { navigateTo(WatchRoute.JoinInvite) },
+                            onOpenResetPassword = { navigateTo(WatchRoute.ResetPassword()) },
+                            onOpenJoin = { navigateTo(WatchRoute.JoinInvite()) },
                         )
                     }
                     entry<WatchRoute.Register> {
@@ -358,20 +348,22 @@ private fun WatchRootApp(
                             viewModel = authViewModel,
                             initialToken = key.token,
                             onBack = { popBack() },
-                            onVerified = { navigateTo(WatchRoute.Login) },
+                            onVerified = { finishSignIn() },
                         )
                     }
-                    entry<WatchRoute.ResetPassword> {
+                    entry<WatchRoute.ResetPassword> { key ->
                         ResetPasswordScreen(
                             viewModel = authViewModel,
+                            initialToken = key.token,
                             onBack = { popBack() },
                             onPasswordReset = { navigateTo(WatchRoute.Login) },
                         )
                     }
-                    entry<WatchRoute.JoinInvite> {
+                    entry<WatchRoute.JoinInvite> { key ->
                         JoinInviteScreen(
                             authRepository = graph.authRepository,
                             authViewModel = authViewModel,
+                            initialToken = key.token,
                             onBack = { popBack() },
                             onJoinedRoom = { roomId ->
                                 if (signedInUser != null) {
@@ -384,6 +376,17 @@ private fun WatchRootApp(
                                 navigateTo(WatchRoute.GuestRoom(roomId))
                             },
                             onOpenLogin = { navigateTo(WatchRoute.Login) },
+                        )
+                    }
+                    entry<WatchRoute.ConfirmEmailChange> { key ->
+                        ConfirmEmailChangeScreen(
+                            initialToken = key.token,
+                            repository = graph.accountRepository,
+                            onBack = { popBack() },
+                            onConfirmed = {
+                                authViewModel.markSignedOutLocal()
+                                replaceAll(WatchRoute.Landing, WatchRoute.Login)
+                            },
                         )
                     }
                     entry<WatchRoute.GuestRoom> { key ->
@@ -401,10 +404,11 @@ private fun WatchRootApp(
                     }
                     entry<WatchRoute.Home> {
                         if (signedInUser != null) {
+                            ProductTourHost(TourKind.HOME, signedInUser.id) {
                             HomeScreen(
                                 repository = graph.homeRepository,
                                 onCreateRoom = { navigateTab(WatchRoute.Rooms(openCreate = true)) },
-                                onJoinRoom = { navigateTo(WatchRoute.JoinInvite) },
+                                onJoinRoom = { navigateTo(WatchRoute.JoinInvite()) },
                                 onOpenRooms = { navigateTab(WatchRoute.Rooms()) },
                                 onOpenRoom = { roomId -> navigateTo(WatchRoute.RoomDetail(roomId)) },
                                 onOpenDiscover = { navigateTab(WatchRoute.Discover) },
@@ -413,6 +417,7 @@ private fun WatchRootApp(
                                 onOpenHistory = { navigateTab(WatchRoute.WatchHistory) },
                                 onMessageFriend = { friendId -> navigateTab(WatchRoute.Messages(initialUserId = friendId)) },
                             )
+                            }
                         }
                     }
                     entry<WatchRoute.Discover> {
@@ -433,16 +438,19 @@ private fun WatchRootApp(
                                 prefillTitle = key.prefillTitle,
                                 prefillUrl = key.prefillUrl,
                                 onOpenRoom = { roomId -> navigateTo(WatchRoute.RoomDetail(roomId)) },
-                                onOpenJoinInvite = { navigateTo(WatchRoute.JoinInvite) },
+                                onOpenJoinInvite = { navigateTo(WatchRoute.JoinInvite()) },
                             )
                         }
                     }
                     entry<WatchRoute.RoomDetail> { key ->
                         if (signedInUser != null) {
+                            ProductTourHost(TourKind.ROOM, signedInUser.id, roomId = key.roomId, enabled = !isPipMode) {
                             RoomDetailScreen(
                                 roomId = key.roomId,
                                 currentUser = signedInUser,
                                 youTubeControlsMode = signedIn.settings?.youtubeControlsMode ?: "watch",
+                                onYouTubeControlsChanged = { authViewModel.refreshSession() },
+                                dataSaverMode = signedIn.settings?.dataSaverMode ?: "auto",
                                 isPipMode = isPipMode,
                                 httpClient = graph.httpClient,
                                 sseClient = graph.sseClient,
@@ -456,8 +464,10 @@ private fun WatchRootApp(
                                 onBackToRooms = { popBack() },
                                 onOpenSearch = { showRoomCommandSearch = true },
                                 onOpenAccount = { navigateTab(WatchRoute.Account) },
+                                onOpenLibrary = { navigateTo(WatchRoute.MediaLibrary) },
                                 onOpenConnection = { navigateTo(WatchRoute.Connection) },
                             )
+                            }
                         }
                     }
                     entry<WatchRoute.Friends> {
@@ -543,6 +553,10 @@ private fun WatchRootApp(
                                 onSignedOut = { authViewModel.refreshSession() },
                                 onOpenHelp = { navigateTo(WatchRoute.Help) },
                                 onOpenDiagnostics = { navigateTo(WatchRoute.Connection) },
+                                onReplayHome = { navigateTab(WatchRoute.Home) },
+                                onReplayRoom = { roomId ->
+                                    if (roomId == null) navigateTab(WatchRoute.Rooms()) else navigateTo(WatchRoute.RoomDetail(roomId))
+                                },
                             )
                         }
                     }
@@ -583,7 +597,8 @@ private fun WatchRootApp(
         currentRoute is WatchRoute.Register ||
         currentRoute is WatchRoute.VerifyEmail ||
         currentRoute is WatchRoute.ResetPassword ||
-        currentRoute is WatchRoute.JoinInvite
+        currentRoute is WatchRoute.JoinInvite ||
+        currentRoute is WatchRoute.ConfirmEmailChange
 
     if (signedInUser != null && !isAuthEntryRoute) {
         WatchAppShell(

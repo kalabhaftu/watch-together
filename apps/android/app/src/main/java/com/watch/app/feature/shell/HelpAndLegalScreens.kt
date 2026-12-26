@@ -1,5 +1,7 @@
 package com.watch.app.feature.shell
 
+import com.watch.app.core.design.WatchColors
+
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -80,7 +82,7 @@ private fun HelpSection(title: String, items: List<Pair<String, String>>) {
             items.forEach { (q, a) ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(q, style = MaterialTheme.typography.titleSmall, color = WatchTokens.colorTextPrimary)
-                    Text(a, style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
+                    Text(a, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
                 }
             }
         }
@@ -134,10 +136,10 @@ fun ConnectionDiagnosticsScreen(
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("API Server", style = MaterialTheme.typography.titleMedium)
-                    Text(apiOrigin, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                    Text(apiOrigin, style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                     Text("Health: $apiStatus", style = MaterialTheme.typography.bodyMedium)
                     if (rttMs != null) {
-                        Text("App round-trip: ~${rttMs} ms", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
+                        Text("App round-trip: ~${rttMs} ms", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                     }
                     WatchSecondaryButton(
                         text = if (checking) "Checking…" else "Re-check server",
@@ -149,9 +151,9 @@ fun ConnectionDiagnosticsScreen(
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Device network", style = MaterialTheme.typography.titleMedium)
-                    Text("Transport: ${networkInfo.transport}", style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
-                    Text("Estimated downstream: ${networkInfo.downlinkLabel}", style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
-                    Text("Validated internet: ${if (networkInfo.validated) "Yes" else "No"}", style = MaterialTheme.typography.bodyMedium, color = WatchTokens.colorTextSecondary)
+                    Text("Transport: ${networkInfo.transport}", style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
+                    Text("Estimated downstream: ${networkInfo.downlinkLabel}", style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
+                    Text("Validated internet: ${if (networkInfo.validated) "Yes" else "No"}", style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
                 }
             }
         }
@@ -207,15 +209,15 @@ fun LegalDocumentScreen(
                     if (!isPrivacy) {
                         Text("Watch provides tools for creating private rooms, coordinating playback, and socializing with other members. Use the service respectfully and only for lawful purposes.")
                         Text("Rooms and shared content", style = MaterialTheme.typography.titleMedium)
-                        Text("Room hosts and members are responsible for the links, messages, and other material they share.", color = WatchTokens.colorTextSecondary)
+                        Text("Room hosts and members are responsible for the links, messages, and other material they share.", color = WatchColors.textSecondary)
                         Text("Third-party media", style = MaterialTheme.typography.titleMedium)
-                        Text("Watch does not host YouTube videos. Embedded YouTube playback uses YouTube's official player subject to the YouTube Terms of Service.", color = WatchTokens.colorTextSecondary)
+                        Text("Watch does not host YouTube videos. Embedded YouTube playback uses YouTube's official player subject to the YouTube Terms of Service.", color = WatchColors.textSecondary)
                     } else {
                         Text("Watch processes account, session, room membership, playback state, messages, and social settings needed to operate the service.")
                         Text("When you load a YouTube video", style = MaterialTheme.typography.titleMedium)
-                        Text("Watch checks embedding eligibility via its server-held YouTube Data API key before opening YouTube's privacy-enhanced embedded player.", color = WatchTokens.colorTextSecondary)
+                        Text("Watch checks embedding eligibility via its server-held YouTube Data API key before opening YouTube's privacy-enhanced embedded player.", color = WatchColors.textSecondary)
                         Text("Access, retention, and deletion", style = MaterialTheme.typography.titleMedium)
-                        Text("You can export or delete your account at any time from Account Settings.", color = WatchTokens.colorTextSecondary)
+                        Text("You can export or delete your account at any time from Account Settings.", color = WatchColors.textSecondary)
                     }
                 }
             }

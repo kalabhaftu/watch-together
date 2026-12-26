@@ -1,5 +1,7 @@
 package com.watch.app.feature.call
 
+import com.watch.app.core.design.WatchColors
+
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.BorderStroke
@@ -69,7 +71,7 @@ fun CallMediaStage(
                         WatchIcons.ComputerVideo,
                         contentDescription = null,
                         size = 32.dp,
-                        tint = WatchTokens.colorTextSecondary,
+                        tint = WatchColors.textSecondary,
                     )
                     Text("Call media stage", style = MaterialTheme.typography.titleMedium)
                     val activeCount = state.roomCallState?.participants?.size ?: 0
@@ -80,7 +82,7 @@ fun CallMediaStage(
                             "Join the room call to view shared screens and cameras."
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                     )
                     if (state.roomCallState?.available != false) {
                         WatchPrimaryButton(
@@ -102,13 +104,13 @@ fun CallMediaStage(
                         WatchIcons.UserGroup,
                         contentDescription = null,
                         size = 28.dp,
-                        tint = WatchTokens.colorTextSecondary,
+                        tint = WatchColors.textSecondary,
                     )
                     Text("Audio call connected", style = MaterialTheme.typography.titleMedium)
                     Text(
                         text = "${state.participants.size} in call · No camera or screen share active.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextSecondary,
+                        color = WatchColors.textSecondary,
                     )
                 }
             }

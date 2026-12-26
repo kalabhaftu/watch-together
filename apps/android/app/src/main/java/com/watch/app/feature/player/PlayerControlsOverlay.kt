@@ -1,11 +1,14 @@
 package com.watch.app.feature.player
 
+import com.watch.app.core.design.WatchColors
+
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,7 +103,7 @@ fun PlayerControlsBar(
             Text(
                 text = "${formatClock(shownPos)} / ${formatClock(state.durationMs)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = WatchTokens.colorTextSecondary,
+                color = WatchColors.textSecondary,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onToggleMute) {
@@ -125,32 +128,13 @@ fun PlayerControlsBar(
 fun PlayerSettingsSheet(
     controller: RoomPlaybackController,
     canControl: Boolean,
+    isOwner: Boolean,
+    youTubeControlsMode: String,
+    onYouTubeControlsChanged: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by controller.state.collectAsState()
-    var subtitleError by remember { mutableStateOf<String?>(null) }
-
-    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        try {
-            var fileName = "subtitles.vtt"
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) fileName = c.getString(0) ?: fileName
-            }
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Could not read subtitle file.")
-            if (bytes.size > SubtitleParser.MAX_SUBTITLE_BYTES) {
-                subtitleError = "Subtitle file exceeds 5 MiB limit."
-                return@rememberLauncherForActivityResult
-            }
-            val cues = SubtitleParser.parseToCues(fileName, bytes.toString(Charsets.UTF_8))
-            controller.setLocalSubtitles(fileName, cues)
-            subtitleError = null
-        } catch (e: Exception) {
-            subtitleError = e.message ?: "Invalid subtitle file."
-        }
-    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -159,10 +143,15 @@ fun PlayerSettingsSheet(
         contentColor = WatchTokens.colorTextPrimary,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text("Player settings", style = MaterialTheme.typography.headlineMedium)
+
+            if (state.youTubeVideoId != null) {
+                YouTubeControlsPreference(controller, youTubeControlsMode, onYouTubeControlsChanged)
+            }
 
             if (canControl) {
                 Text("Playback speed", style = MaterialTheme.typography.titleSmall)
@@ -186,10 +175,10 @@ fun PlayerSettingsSheet(
 
             Text("Video quality cap", style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(null to "Auto", 1080 to "1080p", 720 to "720p", 480 to "480p", 240 to "240p").forEach { (cap, label) ->
+                listOf("account" to "Account default", "auto" to "Auto", "1080" to "1080p", "720" to "720p", "480" to "480p", "240" to "240p").forEach { (cap, label) ->
                     FilterChip(
-                        selected = false,
-                        onClick = { controller.selectMaxVideoHeight(cap) },
+                        selected = state.videoQuality == cap,
+                        onClick = { controller.selectVideoQuality(cap) },
                         label = { Text(label) },
                     )
                 }
@@ -216,22 +205,11 @@ fun PlayerSettingsSheet(
                 )
             }
 
-            Text("Local subtitles (.srt / .vtt)", style = MaterialTheme.typography.titleSmall)
-            if (subtitleError != null) WatchBanner(message = subtitleError!!, isError = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WatchSecondaryButton(
-                    text = state.subtitleFileName ?: "Choose subtitle file",
-                    onClick = { subtitlePicker.launch(arrayOf("*/*")) },
-                )
-                if (state.subtitleCues.isNotEmpty()) {
-                    FilterChip(
-                        selected = state.subtitlesVisible,
-                        onClick = {
-                            controller.updateSubtitlePreferences(!state.subtitlesVisible, state.subtitleSize, state.subtitleAppearance)
-                        },
-                        label = { Text(if (state.subtitlesVisible) "Visible" else "Hidden") },
-                    )
-                }
+            SubtitleSettingsPanel(controller, state)
+            val snapshot = state.snapshot
+            val itemId = snapshot?.currentQueueItemId
+            if (isOwner && itemId != null && controller.subtitles.sourcePath(snapshot)?.startsWith("/room-queue-subtitles/") == true) {
+                QueueSubtitleManager(controller.queueSubtitles, itemId)
             }
         }
     }

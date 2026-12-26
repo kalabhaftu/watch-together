@@ -152,11 +152,16 @@ class AccountRepository(
             ApiEmailChangeRequest(email = newEmail.trim(), currentPassword = currentPassword),
         )
 
-    suspend fun confirmEmailChange(token: String): PublicUser =
-        http.postJson<EmailChangeConfirmRequest, UserResponse>(
+    suspend fun confirmEmailChange(token: String): GenericMessageResponse {
+        val clean = com.watch.app.feature.auth.AuthViewModel.extractTokenFromUrl(token)
+            ?: throw IllegalArgumentException("Enter a valid confirmation token or link.")
+        val response = http.postJson<EmailChangeConfirmRequest, GenericMessageResponse>(
             "/auth/email-change/confirm",
-            EmailChangeConfirmRequest(token = token.trim()),
-        ).user
+            EmailChangeConfirmRequest(token = clean),
+        )
+        http.cookieJar.clearAll()
+        return response
+    }
 
     suspend fun exportAccountJson(): String =
         http.get("/auth/export/v6")

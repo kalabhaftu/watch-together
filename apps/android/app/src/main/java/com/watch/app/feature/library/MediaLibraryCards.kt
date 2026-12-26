@@ -1,5 +1,7 @@
 package com.watch.app.feature.library
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +57,7 @@ internal fun ActiveUploadCard(
                 "${session.completedParts.size}/${session.partCount} parts · ${formatBytes(session.fileSizeBytes)} · ${session.completionState}" +
                     (session.completionError?.let { " ($it)" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (session.completionState == "failed") WatchTokens.colorError else WatchTokens.colorTextSecondary,
+                color = if (session.completionState == "failed") WatchTokens.colorError else WatchColors.textSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (session.completionState != "processing") {
@@ -112,7 +114,7 @@ internal fun MediaAssetCard(
                             contentScale = ContentScale.Crop,
                         )
                     } else {
-                        WatchIcon(WatchIcons.Film01, null, size = 22.dp, tint = WatchTokens.colorTextMuted)
+                        WatchIcon(WatchIcons.Film01, null, size = 22.dp, tint = WatchColors.textMuted)
                     }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -126,7 +128,7 @@ internal fun MediaAssetCard(
                     Text(
                         "${formatBytes(asset.fileSizeBytes)} · ${asset.createdAt.take(10)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = WatchTokens.colorTextMuted,
+                        color = WatchColors.textMuted,
                     )
                 }
             }

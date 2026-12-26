@@ -195,16 +195,7 @@ class MediaLibraryRepository(private val http: WatchHttpClient) {
      * RoomQueueController.addMediaAssetQueueItem requires an allowed Origin header.
      */
     suspend fun shareAssetToRoom(roomId: String, assetId: String): SharedRoomQueueResponse {
-        val base = http.baseOrigin()
-        val originHeader = if (
-            base.startsWith("http://10.0.2.2:") ||
-            base.startsWith("http://127.0.0.1:") ||
-            base.startsWith("http://localhost:")
-        ) {
-            "http://localhost:3000"
-        } else {
-            base
-        }
+        val originHeader = http.serverConfig.browserOrigin()
         return http.executeRaw(
             method = "POST",
             path = "/rooms/${roomId.lowercase()}/queue/media-assets/${assetId.lowercase()}",

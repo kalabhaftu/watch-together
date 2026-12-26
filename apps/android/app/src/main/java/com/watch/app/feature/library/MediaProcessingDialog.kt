@@ -1,5 +1,7 @@
 package com.watch.app.feature.library
 
+import com.watch.app.core.design.WatchColors
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,7 +88,7 @@ fun MediaProcessingDialog(
                                 Text(
                                     "Stage: ${job.stage} · Attempts: ${job.attemptCount}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = WatchTokens.colorTextSecondary,
+                                    color = WatchColors.textSecondary,
                                 )
                                 job.progressPercent?.let { pct ->
                                     LinearProgressIndicator(
@@ -95,7 +97,7 @@ fun MediaProcessingDialog(
                                         color = WatchTokens.colorAction,
                                         trackColor = WatchTokens.colorBorder,
                                     )
-                                    Text("$pct%", style = MaterialTheme.typography.labelSmall, color = WatchTokens.colorTextMuted)
+                                    Text("$pct%", style = MaterialTheme.typography.labelSmall, color = WatchColors.textMuted)
                                 }
                                 job.errorCode?.let { errCode ->
                                     Text("Error: $errCode", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorError)
@@ -111,12 +113,12 @@ fun MediaProcessingDialog(
                                         "${meta.width}x${meta.height} · ${meta.videoCodec}" +
                                             (meta.audioCodec?.let { " / $it" } ?: ""),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = WatchTokens.colorTextSecondary,
+                                        color = WatchColors.textSecondary,
                                     )
                                     Text(
                                         "Duration: ${formatDurationMs(meta.durationMs)}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = WatchTokens.colorTextMuted,
+                                        color = WatchColors.textMuted,
                                     )
                                 }
                             }
@@ -130,7 +132,7 @@ fun MediaProcessingDialog(
                                         Text(
                                             "${r.profile} (${r.width}x${r.height}) · ${r.segmentCount} segments · ${formatBytes(r.totalBytes)}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = WatchTokens.colorTextSecondary,
+                                            color = WatchColors.textSecondary,
                                         )
                                     }
                                 }
@@ -185,7 +187,7 @@ fun MediaProcessingDialog(
             WatchSecondaryButton(text = "Refresh", enabled = !loading && !busy, onClick = ::load)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = WatchTokens.colorTextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Close", color = WatchColors.textSecondary) }
         },
     )
 }

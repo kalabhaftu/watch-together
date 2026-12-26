@@ -1,5 +1,7 @@
 package com.watch.app.feature.chat
 
+import com.watch.app.core.design.WatchColors
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -76,6 +78,9 @@ import com.watch.app.core.network.SseConnectionState
 import com.watch.app.core.offline.MessageOutboxStore
 import com.watch.app.core.offline.OutboxMessageEntry
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private val QUICK_REACTION_EMOJIS = listOf("👍", "❤️", "😂", "🎉", "😮", "👀")
@@ -113,6 +118,7 @@ fun RoomChatPanel(
     var reactions by remember(roomId) { mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap()) }
     var pins by remember(roomId) { mutableStateOf<List<RoomMessagePin>>(emptyList()) }
     var draft by remember(roomId) { mutableStateOf("") }
+    var typingSent by remember(roomId) { mutableStateOf(false) }
     var replyTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
     var editingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
     var editDraft by remember { mutableStateOf("") }
@@ -122,10 +128,27 @@ fun RoomChatPanel(
     var showPins by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var showEmojiBar by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
-    var searchResults by remember { mutableStateOf<List<RoomMessage>>(emptyList()) }
+    var pendingDownload by remember(roomId) { mutableStateOf<MessageAttachment?>(null) }
     var attachmentOrigin by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var sending by remember(roomId) { mutableStateOf(false) }
+
+    val saveAttachment = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val attachment = pendingDownload
+        pendingDownload = null
+        if (uri != null && attachment != null) {
+            scope.launch {
+                runCatching {
+                    val bytes = repository.downloadAttachmentBytes(attachment.id)
+                    withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openOutputStream(uri) ?: error("Could not open the selected destination.")
+                        stream.use { it.write(bytes) }
+                    }
+                }.onSuccess { feedback = "Saved ${attachment.fileName}." }
+                    .onFailure { feedback = it.message ?: "Could not save the attachment." }
+            }
+        }
+    }
 
     fun loadLatest() {
         scope.launch {
@@ -143,6 +166,26 @@ fun RoomChatPanel(
     }
 
     LaunchedEffect(roomId, refreshSignal) { loadLatest() }
+
+    LaunchedEffect(roomId, draft, chatEnabled) {
+        if (chatEnabled) {
+            if (draft.isBlank()) {
+                if (typingSent) {
+                    repository.sendTyping(roomId, false)
+                    typingSent = false
+                }
+            } else {
+                delay(300)
+                if (!typingSent) {
+                    repository.sendTyping(roomId, true)
+                    typingSent = true
+                }
+                delay(3_000)
+                repository.sendTyping(roomId, false)
+                typingSent = false
+            }
+        }
+    }
 
     val attachLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null || pendingAttachments.size >= 5) return@rememberLauncherForActivityResult
@@ -167,6 +210,7 @@ fun RoomChatPanel(
     }
 
     fun sendCurrent() {
+        if (sending) return
         val text = draft.trim()
         if (text.isEmpty() && pendingAttachments.isEmpty()) return
         val clientId = UUID.randomUUID().toString()
@@ -181,19 +225,24 @@ fun RoomChatPanel(
             replyToMessageId = replyId,
             attachmentIds = attachIds,
         )
-        draft = ""
-        replyTarget = null
-        pendingAttachments = emptyList()
         scope.launch {
-            outboxStore.enqueue(entry)
+            sending = true
             try {
+                outboxStore.enqueue(entry)
+                if (draft.trim() == text) draft = ""
+                if (replyTarget?.id == replyId) replyTarget = null
+                pendingAttachments = pendingAttachments.filterNot { it.id in attachIds }
                 repository.sendMessage(roomId, text, clientId, currentUserId.lowercase(), replyId, attachIds)
                 outboxStore.remove(clientId)
-                repository.sendTyping(roomId, false)
+                runCatching { repository.sendTyping(roomId, false) }
                 loadLatest()
             } catch (e: ApiException) {
-                outboxStore.markFailed(clientId, e.message)
+                outboxStore.markFailed(clientId, e.message, e.status == null || e.status == 401 || e.status == 429 || e.status >= 500)
                 feedback = e.message
+            } catch (e: Exception) {
+                feedback = e.message ?: "Could not save the pending message."
+            } finally {
+                sending = false
             }
         }
     }
@@ -237,7 +286,7 @@ fun RoomChatPanel(
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Pinned (${pins.size})", style = MaterialTheme.typography.titleSmall)
-                    if (pins.isEmpty()) Text("No pinned messages.", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                    if (pins.isEmpty()) Text("No pinned messages.", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                     pins.forEach { pin ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -252,7 +301,7 @@ fun RoomChatPanel(
                                     scope.launch {
                                         runCatching { repository.unpinMessage(roomId, pin.message.id) }.onSuccess { loadLatest() }
                                     }
-                                }) { Text("Unpin", color = WatchTokens.colorTextSecondary) }
+                                }) { Text("Unpin", color = WatchColors.textSecondary) }
                             }
                         }
                     }
@@ -261,33 +310,11 @@ fun RoomChatPanel(
         }
 
         if (showSearch) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                WatchTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    label = "Search messages",
-                    modifier = Modifier.weight(1f),
-                )
-                WatchSecondaryButton(text = "Find", onClick = {
-                    if (searchQuery.trim().length >= 2) {
-                        scope.launch {
-                            runCatching { repository.searchMessages(roomId, searchQuery) }
-                                .onSuccess { searchResults = it.messages }
-                                .onFailure { feedback = it.message }
-                        }
-                    }
-                })
-            }
-            if (searchResults.isNotEmpty()) {
-                WatchSurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Matches (${searchResults.size})", style = MaterialTheme.typography.labelMedium)
-                        searchResults.take(5).forEach { m ->
-                            Text("${m.sender.displayName}: ${m.content}", maxLines = 2, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
+            RoomMessageSearchPanel(
+                roomId = roomId,
+                repository = repository,
+                onReply = { replyTarget = it; showSearch = false },
+            )
         }
 
         LazyColumn(
@@ -352,14 +379,8 @@ fun RoomChatPanel(
                         cm.setPrimaryClip(ClipData.newPlainText("Message", msg.content))
                     },
                     onDownloadAttachment = { att ->
-                        scope.launch {
-                            runCatching {
-                                val bytes = repository.downloadAttachmentBytes(att.id)
-                                val cacheFile = java.io.File(context.cacheDir, att.fileName)
-                                cacheFile.writeBytes(bytes)
-                                feedback = "Saved ${att.fileName} (${bytes.size} bytes) to cache."
-                            }.onFailure { feedback = it.message }
-                        }
+                        pendingDownload = att
+                        saveAttachment.launch(att.fileName)
                     },
                 )
             }
@@ -403,7 +424,7 @@ fun RoomChatPanel(
         }
 
         if (!typingLabel.isNullOrBlank()) {
-            Text(typingLabel, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
+            Text(typingLabel, style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
         }
 
         if (replyTarget != null) {
@@ -462,13 +483,12 @@ fun RoomChatPanel(
                     WatchIcon(WatchIcons.Paperclip, "Attach file", size = 20.dp)
                 }
                 IconButton(onClick = { showEmojiBar = !showEmojiBar }) {
-                    Text("☺", fontSize = 18.sp, color = WatchTokens.colorTextSecondary)
+                    Text("☺", fontSize = 18.sp, color = WatchColors.textSecondary)
                 }
                 WatchTextField(
                     value = draft,
                     onValueChange = { next ->
                         draft = next.take(2_000)
-                        scope.launch { repository.sendTyping(roomId, next.isNotBlank()) }
                     },
                     label = "Message room…",
                     singleLine = false,
@@ -477,7 +497,7 @@ fun RoomChatPanel(
                 )
                 IconButton(
                     onClick = ::sendCurrent,
-                    enabled = draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty(),
+                    enabled = !sending && (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()),
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
@@ -490,7 +510,7 @@ fun RoomChatPanel(
                         WatchIcons.Sent,
                         "Send message",
                         size = 18.dp,
-                        tint = if (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) WatchTokens.colorActionText else WatchTokens.colorTextMuted,
+                        tint = if (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) WatchTokens.colorActionText else WatchColors.textMuted,
                     )
                 }
             }
@@ -591,12 +611,12 @@ private fun RoomChatMessageRow(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(message.sender.displayName, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         if (message.editedAt != null && message.deletedAt == null) {
-                            Text("edited", style = MaterialTheme.typography.labelSmall, color = WatchTokens.colorTextMuted)
+                            Text("edited", style = MaterialTheme.typography.labelSmall, color = WatchColors.textMuted)
                         }
                         if (message.deletedAt == null) {
                             Box {
                                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(22.dp)) {
-                                    WatchIcon(WatchIcons.MoreHorizontal, "Message actions", size = 14.dp, tint = WatchTokens.colorTextMuted)
+                                    WatchIcon(WatchIcons.MoreHorizontal, "Message actions", size = 14.dp, tint = WatchColors.textMuted)
                                 }
                                 DropdownMenu(
                                     expanded = menuExpanded,
@@ -639,14 +659,14 @@ private fun RoomChatMessageRow(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = WatchTokens.colorTextMuted,
+                                color = WatchColors.textMuted,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                             )
                         }
                     }
 
                     if (message.deletedAt != null) {
-                        Text("Message deleted", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                        Text("Message deleted", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                     } else {
                         if (message.content.isNotBlank()) {
                             Text(message.content, style = MaterialTheme.typography.bodyMedium)
