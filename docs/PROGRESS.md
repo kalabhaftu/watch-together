@@ -1,5 +1,7 @@
 # Progress
 
+**Help and diagnostics:** Public Web help and connection pages and desktop account sections are in source. Web and desktop production builds passed. The redesigned Web navigation still needs a Help entry. Runtime rendering remains unverified. See [ADR 0100](decisions/0100-help-and-connection-diagnostics.md).
+
 **Local catch-up and chat sounds:** Web and desktop source includes local player catch-up and opt-in background room chat tones. Production builds and typechecks passed before the final shared-player guard adjustment. Browser and native audio and seeking remain unverified. See [ADR 0098](decisions/0098-local-playback-catch-up.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
 
 **Active invitation details:** Web/API and desktop source show whether an active link permits guest viewing. Older API responses fall back to an unknown setting. Native and live authorization behavior remain unverified. See [ADR 0097](decisions/0097-active-invite-guest-details.md).

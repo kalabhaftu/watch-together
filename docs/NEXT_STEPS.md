@@ -1,5 +1,7 @@
 # Next steps
 
+**Help and diagnostics:** Add Help and connection links to the redesigned Web navigation when its owner integrates them. Verify public page rendering and native diagnostics. See [ADR 0100](decisions/0100-help-and-connection-diagnostics.md).
+
 **Local catch-up and chat sounds:** Verify seekability, provider event ordering, autoplay and background audio activation on Web and desktop. See [ADR 0098](decisions/0098-local-playback-catch-up.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
 
 **Active invitation details:** Verify owner authorization, expiry, revocation and legacy fallback in the target runtime. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
