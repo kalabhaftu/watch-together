@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Web request ordering and compression, 2026-12-26:** The active Web release is `/opt/watch-web-releases/shared-browser-sync-hW41gqHy`, with the previous release at `/opt/watch-web-releases/shared-browser-9XFDDkXw`. A systemd drop-in selects the new release. Web readiness and Nginx configuration validation passed. Nginx now compresses JavaScript and CSS. The API and database were unchanged. The request ordering fix addresses a source-level race; full external media and navigation verification remains in progress.
+
 **Browser recheck, 2026-12-26:** A headless attempt started and stopped a session, but did not observe Join within its timeout. SSH inspection found no managed Docker resources after cleanup. The local Web source guards a possible stale-status race. Media and navigation remain unverified.
 
 **Staging recheck, 2026-12-26:** SSH diagnostics found the API, Web, Nginx and supervisor active, trusted browser containers healthy and no recent API/supervisor warnings. A disposable public session started, returned WebSocket 101 and stopped cleanly. This recheck did not establish audible output, resulting navigation or effective filtering. No release was deployed.
