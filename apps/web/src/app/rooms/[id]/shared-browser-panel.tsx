@@ -16,6 +16,7 @@ import {
   mountSharedBrowserNeko,
   type SharedBrowserNekoHandle,
   type SharedBrowserNekoStatus,
+  type SharedBrowserMediaStatus,
 } from './shared-browser-neko-adapter';
 import { SharedBrowserInputSurface } from './shared-browser-input-surface';
 import { SharedBrowserNavigation } from './shared-browser-navigation';
@@ -64,6 +65,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const [joinCredential, setJoinCredential] = useState<SharedBrowserJoinResponse | null>(null);
   const [nekoHandle, setNekoHandle] = useState<SharedBrowserNekoHandle | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<SharedBrowserNekoStatus>('disconnected');
+  const [mediaStatus, setMediaStatus] = useState<SharedBrowserMediaStatus>('waiting');
   const [navigationBusy, setNavigationBusy] = useState(false);
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const controllerAuthorizedRef = useRef(false);
@@ -174,7 +176,9 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     const abort = new AbortController();
     let handle: SharedBrowserNekoHandle | null = null;
     let unsubscribe = () => {};
+    let unsubscribeMedia = () => {};
     setConnectionStatus('connecting');
+    setMediaStatus('waiting');
     void mountSharedBrowserNeko({
       container: videoContainerRef.current,
       join: joinCredential,
@@ -189,6 +193,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
         handle = mounted;
         setNekoHandle(mounted);
         unsubscribe = mounted.subscribe((status) => setConnectionStatus(status));
+        unsubscribeMedia = mounted.subscribeMedia(setMediaStatus);
       })
       .catch((cause) => {
         if (!abort.signal.aborted) {
@@ -199,9 +204,11 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     return () => {
       abort.abort();
       unsubscribe();
+      unsubscribeMedia();
       handle?.dispose();
       setNekoHandle((current) => (current === handle ? null : current));
       setConnectionStatus('disconnected');
+      setMediaStatus('waiting');
     };
   }, [joinCredential]);
 
@@ -295,7 +302,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
           : 'Ready';
   const selectedController = session?.controllerUserId?.toLowerCase() ?? 'none';
   const controllerMembers = members.filter((member) => member.userId.toLowerCase() !== ownerId.toLowerCase());
-  const inputEnabled = isAssignedController && connectionStatus === 'connected' && Boolean(nekoHandle?.input);
+  const inputEnabled = isAssignedController && connectionStatus === 'connected' && mediaStatus === 'playing' && Boolean(nekoHandle?.input);
 
   return (
     <section className={styles.card} aria-label="Virtual browser">
@@ -400,19 +407,38 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
                     <div ref={videoContainerRef} style={videoFrameStyle}>
                       <SharedBrowserInputSurface
                         handle={nekoHandle}
-                        controllerAuthorized={isAssignedController && !identityUnavailable && !navigationBusy}
+                        controllerAuthorized={isAssignedController && !identityUnavailable && !navigationBusy && mediaStatus === 'playing'}
                         connectionStatus={connectionStatus}
                         describedBy="shared-browser-input-help"
                       />
                     </div>
                     {nekoHandle && connectionStatus === 'connected' ? <SharedBrowserAudioControl handle={nekoHandle} /> : null}
                     <p className="fine-print" role="status" aria-live="polite">
-                      {connectionStatus === 'connected'
-                        ? 'Shared browser connected.'
+                      {mediaStatus === 'failed'
+                        ? 'The browser video connection failed. Reconnect to try again.'
+                        : connectionStatus === 'connected' && mediaStatus === 'stalled'
+                        ? 'The connection is open, but no video is playing.'
+                        : connectionStatus === 'connected' && mediaStatus === 'playing'
+                        ? 'Shared browser video is playing.'
+                        : connectionStatus === 'connected'
+                        ? 'Connected. Waiting for browser video…'
                         : connectionStatus === 'connecting'
                           ? 'Connecting to the shared browser…'
                           : 'Shared browser connection is closed. Try reconnecting.'}
                     </p>
+                    {nekoHandle && connectionStatus === 'connected' && mediaStatus === 'stalled' ? (
+                      <button
+                        className="button-secondary"
+                        type="button"
+                        onClick={() => {
+                          void nekoHandle.retryPlayback().then((played) => {
+                            if (!played) setNotice('Video could not start. Try reconnecting to the browser.');
+                          });
+                        }}
+                      >
+                        Retry video playback
+                      </button>
+                    ) : null}
                   </div>
                 ) : null}
               </>

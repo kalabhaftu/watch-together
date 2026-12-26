@@ -4,7 +4,7 @@
 
 **Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
 
-Verify the native Android debug build and lint, then install on a physical device for UI, playback, calls, screen sharing and account flows. Platform administration remains Web-only.
+Finish the native Android integration build and inspect lint findings. Install on a physical device for UI comparison, account flows, playback, PiP, calls, screen sharing, shared-browser media and notifications. Platform administration remains Web-only. See the Android section of the feature matrix for remaining gaps.
 
 **Room chat clearing and browser readiness:** Verify owner-only bulk clearing, attachment cleanup and concurrent writes. Verify the supervisor extension manifest check on the VPS and confirm actual filtering before public enablement.
 
@@ -36,7 +36,7 @@ Verify the native Android debug build and lint, then install on a physical devic
 
 **Room message reports:** Apply migration 0066 to the intended database and verify member visibility, owner-only review, duplicate submissions, pagination and account export v5. See [ADR 0089](decisions/0089-room-message-reports.md).
 
-**Shared-browser staging:** Verify active extension filtering, comprehensive isolation, revocation and the public end-to-end flow. The uBlock manifest is present, and isolated TURN media and basic proxy/cleanup checks passed. General access remains disabled. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
+**Shared-browser staging:** Verify active extension filtering, comprehensive isolation, revocation and the public end-to-end flow. The uBlock manifest is present, and isolated TURN media and basic proxy/cleanup checks passed. Staging is enabled for authorized room members; production verification remains open. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
 
 **Desktop parity:** Verify native permissions, reaction and queue refresh, screening creation/RSVP/calendar download, account email requests and subtitle display. Shared-browser embedding needs a dedicated native transport design and security review. See [ADR 0087](decisions/0087-desktop-feature-parity.md).
 

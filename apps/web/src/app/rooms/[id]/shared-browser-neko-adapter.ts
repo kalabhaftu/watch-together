@@ -4,6 +4,7 @@ import {
 } from '../../../../../../packages/contracts/shared-browser';
 
 export type SharedBrowserNekoStatus = 'disconnected' | 'connecting' | 'connected';
+export type SharedBrowserMediaStatus = 'waiting' | 'playing' | 'stalled' | 'failed';
 
 export type SharedBrowserNekoInput = {
   move(x: number, y: number): void;
@@ -16,6 +17,8 @@ export type SharedBrowserNekoHandle = {
   input: SharedBrowserNekoInput | null;
   mapPointer(clientX: number, clientY: number): { x: number; y: number } | null;
   subscribe(listener: (status: SharedBrowserNekoStatus) => void): () => void;
+  subscribeMedia(listener: (status: SharedBrowserMediaStatus) => void): () => void;
+  retryPlayback(): Promise<boolean>;
   subscribeAudioMuted(listener: (muted: boolean) => void): () => void;
   setAudioMuted(muted: boolean): Promise<void>;
   dispose(): void;
@@ -29,6 +32,7 @@ export type MountSharedBrowserNekoOptions = {
 };
 
 const AUTHENTICATION_TIMEOUT_MS = 10_000;
+const VIDEO_READINESS_TIMEOUT_MS = 12_000;
 
 function authenticateNekoClient(
   authenticate: (signal: AbortSignal) => Promise<void>,
@@ -115,6 +119,11 @@ export async function mountSharedBrowserNeko(
   const stopTransportStatus = client.transport.on('state', (state) => {
     transportStatus = state.status;
   });
+  let transportFailed = false;
+  const stopTransportError = client.transport.on('error', () => {
+    // Never expose SDK errors, SDP, candidate addresses, or credentials to the UI.
+    transportFailed = true;
+  });
   const frame = document.createElement('div');
   frame.style.cssText = 'position:relative;width:100%;height:100%;min-height:18rem;overflow:hidden;background:#09090b';
   options.container.append(frame);
@@ -152,6 +161,7 @@ export async function mountSharedBrowserNeko(
     mediaElement?.removeEventListener('loadedmetadata', startPlayback);
     mediaElement?.removeEventListener('loadeddata', startPlayback);
     stopTransportStatus();
+    stopTransportError();
     client.disconnect();
     detachStream?.();
     frame.remove();
@@ -306,6 +316,78 @@ export async function mountSharedBrowserNeko(
         unsubscribeStore();
         unsubscribeTransport();
       };
+    },
+    subscribeMedia(listener) {
+      const video = mediaElement;
+      let playing = Boolean(video && !video.paused && video.readyState >= 2 && video.videoWidth > 0);
+      let timedOut = false;
+      let timer: number | undefined;
+      const clearTimer = () => {
+        if (timer !== undefined) window.clearTimeout(timer);
+        timer = undefined;
+      };
+      const notify = () => {
+        if (disposed) return;
+        if (transportFailed) {
+          clearTimer();
+          listener('failed');
+        } else if (transportStatus !== 'connected') {
+          clearTimer();
+          timedOut = false;
+          playing = false;
+          listener('waiting');
+        } else if (playing && video && !video.paused && video.readyState >= 2 && video.videoWidth > 0) {
+          clearTimer();
+          timedOut = false;
+          listener('playing');
+        } else {
+          if (!timedOut && timer === undefined) {
+            timer = window.setTimeout(() => {
+              timer = undefined;
+              timedOut = true;
+              notify();
+            }, VIDEO_READINESS_TIMEOUT_MS);
+          }
+          listener(timedOut ? 'stalled' : 'waiting');
+        }
+      };
+      const onPlaying = () => { playing = true; notify(); };
+      const onWaiting = () => { playing = false; notify(); };
+      video?.addEventListener('playing', onPlaying);
+      video?.addEventListener('waiting', onWaiting);
+      video?.addEventListener('stalled', onWaiting);
+      video?.addEventListener('pause', onWaiting);
+      video?.addEventListener('emptied', onWaiting);
+      video?.addEventListener('resize', notify);
+      const stopState = client.transport.on('state', () => {
+        if (transportStatus === 'connected' && video && !video.paused && video.readyState >= 2 && video.videoWidth > 0) {
+          playing = true;
+        }
+        notify();
+      });
+      const stopError = client.transport.on('error', notify);
+      notify();
+      return () => {
+        clearTimer();
+        stopState();
+        stopError();
+        video?.removeEventListener('playing', onPlaying);
+        video?.removeEventListener('waiting', onWaiting);
+        video?.removeEventListener('stalled', onWaiting);
+        video?.removeEventListener('pause', onWaiting);
+        video?.removeEventListener('emptied', onWaiting);
+        video?.removeEventListener('resize', notify);
+      };
+    },
+    async retryPlayback() {
+      if (disposed || !mediaElement?.srcObject) return false;
+      try {
+        // Invoke directly from the user's click so browser autoplay policies allow playback.
+        await client.play();
+        return !mediaElement.paused && mediaElement.readyState >= 2 && mediaElement.videoWidth > 0;
+      } catch {
+        return false;
+      }
     },
     subscribeAudioMuted(listener) {
       const video = mediaElement;

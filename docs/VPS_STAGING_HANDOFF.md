@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Web shared-browser media verified on staging:** The viewer distinguishes peer connection from video playback, offers a user-gesture retry after 12 seconds without video, and disables input until video plays. The isolated Web production build passed and the VPS release was activated with rollback protection. Public Web/API health, WebSocket 101 and cleanup passed. Installed headless Chromium played 1280×720 video with an audio track, accepted the unmute action and acknowledged navigation input. The smoke used locally staged copies of the release's public static assets because the VPS connection was slow. Audible output, the resulting remote page, multi-user controller revocation and effective filtering remain unverified.
+
 **Web playback fallback staged:** The Web client now attempts playback on loaded metadata/data for live Neko streams that may not emit canplaythrough. The VPS Web release was built and activated with a rollback override. Public Web/API health and signaling smoke passed (WebSocket 101), with the disposable session cleaned up. Actual external-browser video, audio and controller behavior remain unverified.
 
 **Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
@@ -15,7 +17,7 @@
 The supervisor and gateway were staged with rollback retained. The current Web release is based on `8a67dc0` and includes the shared-browser client and empty-request proxy fix. Public API signaling, gateway `whoami`, and WebSocket `101` passed on 2026-12-26. The isolated Chromium/Neko smoke previously confirmed TURN audio/video, one internal network, no published ports, private-destination denial, and worker cleanup; the current release re-confirmed materialized worker isolation, public signaling, TURN UDP/TCP allocation, egress policy denial, and cleanup. The managed uBlock Lite manifest and rulesets were previously found present under UID 1000; actual blocking remains unverified. Disposable resources were removed.
 
 
-For the shared-browser VPS state, follow the [worker recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md). Keep the flag enabled only for the current staging test group; disable it if an open gate fails or before wider production access.
+For the shared-browser VPS state, follow the [worker recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md). Staging is enabled for authenticated room members and owners. Disable the flag if an open gate fails or before production use.
 
 ## Goal and limits
 
@@ -57,7 +59,7 @@ Keep the production `.env` on the VPS with owner-only permissions; never commit 
 - TMDB, YouTube Data API, and Web Push are optional. Store provider secrets only on the API.
 - Voice/video requires a reachable LiveKit deployment and TURN/media networking in addition to `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. These services are not part of the current Compose file.
 - Keep `MEDIA_PROCESSING_ENABLED=false` until the processor, Redis queue behavior, and persistent storage are verified.
-- The staging VPS currently sets `SHARED_BROWSER_ENABLED=true` for a small Web-only friends test group. Keep it `false` for production/general access until the remaining supervisor, gateway, egress, TURN, worker isolation, revocation, filtering, and cleanup gates pass. The trusted containers and internal routes run, and the worker starts with `SHARED_BROWSER_MAX_WORKERS=1`, `SHARED_BROWSER_WORKER_CPUS=2`, and `SHARED_BROWSER_WORKER_SCREEN=1280x720@30`. Use a 30000 ms supervisor timeout consistently on API and supervisor. Follow the recovery runbook and disable the flag if an open gate fails.
+- The staging VPS currently sets `SHARED_BROWSER_ENABLED=true` for authenticated room members and owners. Keep it `false` for production until the remaining supervisor, gateway, egress, TURN, worker isolation, revocation, filtering, and cleanup gates pass. The trusted containers and internal routes run, and the worker starts with `SHARED_BROWSER_MAX_WORKERS=1`, `SHARED_BROWSER_WORKER_CPUS=2`, and `SHARED_BROWSER_WORKER_SCREEN=1280x720@30`. Use a 30000 ms supervisor timeout consistently on API and supervisor. Follow the recovery runbook and disable the flag if an open gate fails.
 
 Do not size the Web/API VPS as if it can also host shared-browser workers. Neko's upstream guide rates 4 CPU cores and 3 GiB RAM as good performance for one 720p/30 fps session; it recommends 6 cores and 4 GiB, before accounting for Web/API, database, Redis, TURN, and system overhead. Start with no more than one worker until measurements establish capacity. Neko's sample uses 2 GiB shared memory, which also needs measurement against the host's memory limit. A separate worker host or VM gives a stronger isolation boundary than colocating it with the API and database.
 
