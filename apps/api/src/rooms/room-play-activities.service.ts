@@ -71,7 +71,19 @@ export class RoomPlayActivitiesService {
       const members = await tx.select({ id: roomMembers.userId }).from(roomMembers).where(eq(roomMembers.roomId, roomId));
       const ids = new Set(members.map((m) => m.id));
       const state = structuredClone(row.state as Stored);
-      if (!state.players.some((id) => !ids.has(id))) return { session: await this.present(tx, row, actor) };
+      if (!state.players.some((id) => !ids.has(id))) {
+        // Give additional players a short window to join after the last arrival.
+        if (state.status === 'lobby' && state.players.length >= 2 &&
+          Date.now() - row.updatedAt.getTime() >= 6000) {
+          state.status = 'active';
+          state.game = createGame(row.kind as RoomActivityKind, state.players);
+          const [started] = await tx.update(roomPlayActivities)
+            .set({ state, revision: row.revision + 1, updatedAt: new Date() })
+            .where(eq(roomPlayActivities.roomId, roomId)).returning();
+          return { session: await this.present(tx, started!, actor) };
+        }
+        return { session: await this.present(tx, row, actor) };
+      }
       state.players = state.players.filter((id) => ids.has(id));
       const hostId = state.players.includes(row.hostId) ? row.hostId : state.players[0];
       if (!hostId) {

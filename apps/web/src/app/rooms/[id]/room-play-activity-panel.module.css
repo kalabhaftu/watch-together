@@ -9,21 +9,11 @@
   border-radius: var(--watch-radius-medium);
   background: var(--watch-color-surface);
 }
-.panel header, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.panel header { justify-content: space-between; }
-.panel header button { display: inline-flex; align-items: center; gap: 6px; }
-.stageHeader { padding-bottom: 16px; border-bottom: 1px solid var(--watch-color-border); }
-.stageTitle { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.stageTitle h2, .stageTitle p { margin: 0; }
-.stageTitle h2 { font-size: clamp(20px, 2.3vw, 30px); font-weight: 650; text-transform: capitalize; }
-.stageTitle p, .sessionInfo span { color: var(--watch-color-text-secondary); font-size: 14px; }
-.sessionInfo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
-.sessionInfo strong { padding: 5px 10px; border-radius: 999px; background: var(--watch-color-elevated); font-size: 13px; }
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lobby { display: grid; justify-items: start; gap: 10px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: 14px; }
 .lobby h3, .lobby p { margin: 0; }
 .lobby h3, .panel > h3 { text-transform: capitalize; }
 .lobby p { color: var(--watch-color-text-secondary); }
-.lobbyIcon { display: grid; width: 46px; height: 46px; place-items: center; color: #c3f1db; background: #265246; border-radius: 12px; }
 .panel button, .panel select, .panel input { color: inherit; background: var(--surface-raised, #252525); border: 1px solid #555; border-radius: 6px; padding: 6px 9px; }
 .panel button { cursor: pointer; }
 .panel button:disabled { opacity: .5; cursor: default; }

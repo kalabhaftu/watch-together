@@ -57,7 +57,7 @@ export function useDesktopRoomPlayActivity(roomId: string) {
   }, [refresh]);
 
   async function mutate(action: () => Promise<RoomActivitySession | null>) {
-    if (working.current) return;
+    if (working.current) return false;
     working.current = true;
     const version = ++generation.current;
     setBusy(true);
@@ -65,8 +65,10 @@ export function useDesktopRoomPlayActivity(roomId: string) {
     try {
       const next = await action();
       if (mounted.current && version === generation.current) setSession(next);
+      return true;
     } catch (cause) {
       if (mounted.current && version === generation.current) setError(message(cause));
+      return false;
     } finally {
       if (mounted.current && version === generation.current) {
         working.current = false;
@@ -76,7 +78,7 @@ export function useDesktopRoomPlayActivity(roomId: string) {
   }
   function create(kind: RoomActivityKind) { return mutate(() => createDesktopRoomPlayActivity(roomId, kind)); }
   function command(command: RoomActivityCommand) {
-    if (!session) return Promise.resolve();
+    if (!session) return Promise.resolve(false);
     return mutate(() => commandDesktopRoomPlayActivity(roomId, session.id, session.revision, command));
   }
   return { session, loading, busy, error, refresh, create, command };

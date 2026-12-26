@@ -15,7 +15,7 @@ const activityArt: Partial<Record<RoomActivityKind, string>> = {
 };
 
 const serviceArt: Record<string, string> = {
-  Netflix: 'netflix.webp', Tubi: '', 'Prime Video': 'prime-video.webp',
+  Netflix: 'netflix.webp', Tubi: 'tubi.webp', Max: 'max.webp', Peacock: 'peacock.webp', 'Prime Video': 'prime-video.webp',
   'Disney+': 'disney-plus.webp', Crunchyroll: 'crunchyroll.webp', Twitch: 'twitch.webp',
   'Internet Archive': 'internet-archive.svg', Spotify: 'spotify.webp', Podcasts: 'podcasts.svg',
   Hulu: 'hulu.webp', TikTok: 'tiktok.webp', 'Apple TV': 'apple-tv.webp', YouTube: 'youtube.webp',

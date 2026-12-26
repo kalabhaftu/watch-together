@@ -94,6 +94,7 @@ function RoomWorkspaceLayout({
   const resizeRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
   const [stageView, setStageView] = useState<'player' | 'activity' | 'guide' | 'call' | 'browser'>('player');
   const [activitySelection, setActivitySelection] = useState<RoomActivityKind | 'current' | null>(null);
+  const [activityControlsTarget, setActivityControlsTarget] = useState<HTMLDivElement | null>(null);
   const [streamingService, setStreamingService] = useState<RoomStreamingService | null>(null);
   const availableActivity = useRoomActivityAvailability(roomId, stageView === 'activity');
   const [sideTool, setSideTool] = useState('chat');
@@ -329,6 +330,7 @@ function RoomWorkspaceLayout({
               <span className="stage-browser-short" aria-hidden>Browser</span>
             </button>
           </div>
+          {stageView === 'activity' && <div ref={setActivityControlsTarget} />}
           <button
             className="room-fullscreen-toggle"
             type="button"
@@ -374,6 +376,8 @@ function RoomWorkspaceLayout({
                 initialKind={activitySelection === 'current' ? undefined : activitySelection}
                 visible={stageView === 'activity'}
                 onClose={() => selectStage('player')}
+                controlsTarget={activityControlsTarget}
+                roomOwner={isOwner}
               />
             </div>
           )}

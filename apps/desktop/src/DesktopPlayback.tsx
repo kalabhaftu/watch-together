@@ -37,6 +37,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
 }) {
   const room = useDesktopPlaybackController({ roomId, role });
   const [activity, setActivity] = useState<RoomActivityKind | 'current' | null>(null);
+  const [activityControlsTarget, setActivityControlsTarget] = useState<HTMLDivElement | null>(null);
   const sourceDisclosure = useRef<HTMLDetailsElement>(null);
   const ducking = useDesktopPlaybackDucking(roomId, voiceConnected, remoteSpeaking);
   const shouldDuck = ducking.ducking && room.playback?.isPlaying === true;
@@ -154,9 +155,14 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       </header>
       <DesktopPlaybackDuckingControl enabled={ducking.enabled} onChange={ducking.setEnabled} />
 
+      {activity && <div className="desktop-activity-toolbar">
+        <button className="secondary-button" type="button" onClick={() => setActivity(null)}>Player</button>
+        <div ref={setActivityControlsTarget} />
+      </div>}
       {activity && <div className="desktop-activity-stage">
         <DesktopRoomPlayActivity key={activity} roomId={roomId} accountId={accountId} roomOwner={room.isOwner}
-          initialKind={activity === 'current' ? undefined : activity} onClose={() => setActivity(null)} />
+          initialKind={activity === 'current' ? undefined : activity} onClose={() => setActivity(null)}
+          controlsTarget={activityControlsTarget} />
       </div>}
       <div hidden={Boolean(activity)}>
       {!isWatchingHostStream ? <DesktopPlaybackPlayer

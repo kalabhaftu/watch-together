@@ -1,16 +1,20 @@
-import { useRef, useState, type PointerEvent } from 'react';
-import { ROOM_ACTIVITY_KINDS, type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type RoomActivityKind } from '../../../packages/contracts/room-activities';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type RoomActivityKind } from '../../../packages/contracts/room-activities';
+import { DesktopActivityControls } from './DesktopActivityControls';
 import { useDesktopRoomPlayActivity } from './useDesktopRoomPlayActivity';
 import { openDesktopCatalogLink } from './desktop-room-media-catalog-links';
 import { DesktopRoomArcade } from './DesktopRoomArcade';
 import { useDesktopArcadePiano } from './useDesktopArcadePiano';
 
-export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialKind, onClose }: {
-  roomId: string; accountId: string; roomOwner: boolean; initialKind?: RoomActivityKind; onClose(): void;
+export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialKind, onClose, controlsTarget }: {
+  roomId: string; accountId: string; roomOwner: boolean; initialKind?: RoomActivityKind; onClose(): void; controlsTarget: HTMLElement | null;
 }) {
   const activity = useDesktopRoomPlayActivity(roomId);
   const { session, error, busy } = activity;
-  const [kind, setKind] = useState<RoomActivityKind>(initialKind ?? 'chess');
+  const entry = useRef(false);
+  const seenSession = useRef(false);
+  const joinedSessions = useRef(new Set<string>());
+  const joinAttempts = useRef(new Set<string>());
   const [selected, setSelected] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [color, setColor] = useState('#e44747');
@@ -19,11 +23,29 @@ export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialK
   const [draft, setDraft] = useState<ActivityPoint[]>([]);
   const [linkError, setLinkError] = useState(false);
   const drawing = useRef<ActivityPoint[]>([]);
-  const command = (c: RoomActivityCommand) => void activity.command(c);
+  const command = (c: RoomActivityCommand) => {
+    void activity.command(c).then(ok => { if (ok && c.type === 'end') onClose(); });
+  };
+  useEffect(() => {
+    if (activity.loading || busy || error) return;
+    if (!session) {
+      if (seenSession.current) { onClose(); return; }
+      if (!entry.current && initialKind) { entry.current = true; void activity.create(initialKind); }
+      return;
+    }
+    seenSession.current = true;
+    entry.current = true;
+    if (session.players.some(p => p.id === session.viewerId)) { joinedSessions.current.add(session.id); return; }
+    if (joinedSessions.current.has(session.id) || initialKind && initialKind !== session.kind) return;
+    const joinable = session.status === 'lobby' || ['whiteboard','piano','web-view'].includes(session.kind);
+    const attempt = session.id + ':' + session.revision;
+    if (joinable && !joinAttempts.current.has(attempt)) {
+      joinAttempts.current.add(attempt); void activity.command({ type: 'join' });
+    }
+  }, [activity.loading, busy, error, session, initialKind]);
   const state = session?.state;
   const piano = useDesktopArcadePiano(state?.type === 'piano' ? state : null, accountId);
   const joined = session?.players.some((player) => player.id === accountId) ?? false;
-  const host = session?.hostId === accountId;
   const name = (id: string | null) => session?.players.find((p) => p.id === id)?.name ?? 'Waiting';
   const point = (e: PointerEvent<SVGSVGElement>): ActivityPoint => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -44,24 +66,19 @@ export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialK
   };
   const polyline = (s: ActivityStroke) => <polyline key={s.id} points={s.points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />;
   return <section className="desktop-play-panel">
-    <header><strong>Room activity</strong><button className="text-button" onClick={onClose}>Back to player</button></header>
-    {activity.loading && <p role="status">Loading activity…</p>}
-    {!activity.loading && !session && <><label>Activity <select value={kind} onChange={e => setKind(e.target.value as RoomActivityKind)}>
-      {ROOM_ACTIVITY_KINDS.map(k => <option key={k} value={k}>{k.replaceAll('-', ' ')}</option>)}
-    </select></label><button disabled={busy} onClick={() => void activity.create(kind)}>Create activity</button></>}
-    {error && <p role="alert">{error}</p>}
+    {session && <DesktopActivityControls target={controlsTarget} session={session} roomOwner={roomOwner} busy={busy} onCommand={command} />}
+    {activity.loading && <p role="status">Opening activity…</p>}
+    {error && <div role="alert"><p>{error}</p><button onClick={() => {
+      entry.current = false; joinAttempts.current.clear(); void activity.refresh();
+    }}>Retry</button></div>}
     {linkError && <p role="alert">The shared link could not be opened.</p>}
+    {!activity.loading && !session && !initialKind && <p role="status">No activity is currently open.</p>}
     {session && <>
-      <h3>{session.kind.replaceAll('-', ' ')}</h3>
-      <p>{session.status} · {session.players.map(p => p.name).join(', ')}</p>
-      <div className="desktop-play-actions">{([
-        ...(!joined && (session.status === 'lobby' || ['piano', 'whiteboard', 'web-view'].includes(session.kind)) ? ['join' as const] : []),
-        ...(joined && !host ? ['leave' as const] : []),
-        ...(host && session.status === 'lobby' && session.players.length >= 2 ? ['start' as const] : []),
-        ...(host || roomOwner ? ['end' as const] : []),
-        ...(host && session.status === 'finished' ? ['reset' as const] : []),
-      ]).map(type =>
-        <button key={type} disabled={busy} onClick={() => command({ type })}>{type}</button>)}</div>
+      {initialKind && initialKind !== session.kind && <p role="status">Another activity is already open.</p>}
+      {session.status === 'lobby' && <div role="status">
+        <strong>{session.players.length < 2 ? 'Waiting for another player' : 'Starting shortly'}</strong>
+        <p>{session.players.map(p => p.name).join(' · ')}</p>
+      </div>}
       {state?.type === 'arcade' && <DesktopRoomArcade state={state} players={session.players}
         accountId={accountId} busy={busy} onMove={command} />}
       {state?.type === 'chess' && <div className="desktop-play-chess">{state.board.map((piece, i) =>
