@@ -30,6 +30,21 @@ export class RoomDeletionService {
       return deleteLockedRoom(tx, roomId);
     });
 
+    await this.cleanup(resources);
+  }
+
+  async expire(roomId: string, now: Date): Promise<void> {
+    const resources = await this.database.db.transaction(async (tx) => {
+      const [room] = await tx.select({ expiresAt: rooms.expiresAt }).from(rooms)
+        .where(eq(rooms.id, roomId)).for('update').limit(1);
+      if (!room?.expiresAt || room.expiresAt > now) return null;
+      return deleteLockedRoom(tx, roomId);
+    });
+    if (resources) await this.cleanup(resources);
+  }
+
+  private async cleanup(resources: Awaited<ReturnType<typeof deleteLockedRoom>>): Promise<void> {
+    const { roomId } = resources;
     // The database commit removes authorization before external cleanup begins.
     this.events.revokeRoom(roomId);
     const results = await Promise.allSettled([

@@ -26,6 +26,7 @@ export function useCreateRoomFromVideo(initialVideo: string, invalidQuery: boole
   const [video, setVideo] = useState(initialVideo);
   const [title, setTitle] = useState('');
   const [schedule, setSchedule] = useState(scheduleInitially);
+  const [temporary, setTemporary] = useState(false);
   const [screeningTitle, setScreeningTitle] = useState('');
   const [screeningTime, setScreeningTime] = useState('');
   const [createdRoomId, setCreatedRoomId] = useState<string | null>(null);
@@ -108,6 +109,7 @@ export function useCreateRoomFromVideo(initialVideo: string, invalidQuery: boole
       if (!roomId) {
         const input = readCreateRoomRequest({
           name: normalizedName,
+          ...(temporary ? { temporary: true } : {}),
           ...(validUrl ? { initialSource: { sourceUrl: validUrl.sourceUrl, ...(normalizedTitle ? { title: normalizedTitle } : {}) } } : {}),
         }, ALLOW_LOCALHOST);
         if (!input) throw new RoomRequestError('Check the room information and try again.', 400);
@@ -134,7 +136,7 @@ export function useCreateRoomFromVideo(initialVideo: string, invalidQuery: boole
   }
 
   return {
-    name, setName, video, setVideo, title, setTitle, schedule, setSchedule,
+    name, setName, video, setVideo, title, setTitle, schedule, setSchedule, temporary, setTemporary,
     screeningTitle, setScreeningTitle, screeningTime, setScreeningTime, createdRoomId,
     pendingScreening, roomCreationUncertain, checkSchedule, errors, message, loading, submit,
   };

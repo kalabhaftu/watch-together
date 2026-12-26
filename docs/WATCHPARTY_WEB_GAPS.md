@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Temporary rooms:** Web/API source supports fixed 24-hour expiry and owner promotion under [ADR 0121](decisions/0121-temporary-room-lifecycle.md). The reference uses inactivity-based expiry. Live verification and native controls remain open.
+
 **Explicit room deletion:** Web/API source supports owner-confirmed room deletion under [ADR 0120](decisions/0120-explicit-room-deletion.md). Temporary room expiry and promotion remain open.
 
 **Room-specific media picks:** [ADR 0119](decisions/0119-room-media-picks.md) adds owner-curated picks from the room watchlist. Remote media-list fetching remains excluded.

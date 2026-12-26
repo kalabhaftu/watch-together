@@ -34,6 +34,12 @@ export function CreateRoomFromVideo({ initialVideo, initialName, invalidQuery, s
         {form.errors.title && <p className="form-message form-message-error" id="create-room-video-title-error" role="alert">{form.errors.title}</p>}
       </div>
       <p>Any video link is added to the queue. Playback starts when you choose to play it.</p>
+      <label className="field-label">
+        <input type="checkbox" checked={form.temporary} disabled={form.loading}
+          onChange={(event) => form.setTemporary(event.currentTarget.checked)} />
+        Temporary room
+      </label>
+      {form.temporary && <p className="fine-print">The room expires after 24 hours unless the owner makes it permanent. Later screenings will also be removed.</p>}
       </>}
       {form.createdRoomId && <p role="status">Your room was created. Complete the screening schedule or open the room.</p>}
       <CreateRoomScheduleFields enabled={form.schedule} setEnabled={form.setSchedule}

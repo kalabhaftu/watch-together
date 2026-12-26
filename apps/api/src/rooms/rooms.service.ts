@@ -15,6 +15,7 @@ import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limit
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import type { CreateRoomRequest } from '../../../../packages/contracts/room-create.js';
+import { TEMPORARY_ROOM_LIFETIME_MS } from '../../../../packages/contracts/room-lifecycle.js';
 import { prepareExternalQueueSource } from './room-external-queue-source.js';
 import { appendRoomQueueItem } from './room-queue-append.js';
 
@@ -96,7 +97,7 @@ export class RoomsService {
 
       const [room] = await tx
         .insert(rooms)
-        .values({ ownerId: userId, name })
+        .values({ ownerId: userId, name, expiresAt: input.temporary ? new Date(Date.now() + TEMPORARY_ROOM_LIFETIME_MS) : null })
         .returning({ id: rooms.id });
       if (!room) throw new Error('Room creation did not return an identifier');
 

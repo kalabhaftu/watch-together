@@ -51,6 +51,7 @@ export const rooms = pgTable(
     chatEnabled: boolean('chat_enabled').notNull().default(true),
     maxMembers: integer('max_members').notNull().default(50),
     passwordHash: varchar('password_hash', { length: 160 }),
+    expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
     queueRevision: integer('queue_revision').notNull().default(0),
     messageSequence: bigint('message_sequence', { mode: 'number' }).notNull().default(0),
     activitySequence: bigint('activity_sequence', { mode: 'number' }).notNull().default(0),
@@ -59,6 +60,7 @@ export const rooms = pgTable(
   },
   (table) => ({
     ownerCreated: index('rooms_owner_created_idx').on(table.ownerId, table.createdAt),
+    expiration: index('rooms_expiration_idx').on(table.expiresAt).where(sql`${table.expiresAt} IS NOT NULL`),
     nameNotBlank: check('rooms_name_not_blank_check', sql`length(trim(${table.name})) > 0`),
     memberLimitInRange: check('rooms_max_members_range_check', sql`${table.maxMembers} BETWEEN 2 AND 50`),
     queueRevisionNonNegative: check('rooms_queue_revision_non_negative_check', sql`${table.queueRevision} >= 0`),

@@ -1,5 +1,7 @@
 # Progress
 
+**Temporary rooms:** Web/API source supports 24-hour rooms and owner promotion. A periodic locked teardown handles expiry. API/Web typechecks, API build, Web webpack production build and Drizzle consistency passed. Migration 0078 and live verification remain pending. See [ADR 0121](decisions/0121-temporary-room-lifecycle.md).
+
 The latest offline Android debug assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Device verification remains open.
 
 **Android room deletion:** Owner settings now require typing DELETE before requesting permanent room deletion. Only a 204 response confirms deletion. Uncertain results direct the owner to check the room list. Live deletion and external cleanup remain unverified. See [ADR 0120](decisions/0120-explicit-room-deletion.md).

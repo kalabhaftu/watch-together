@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Temporary rooms:** Web/API source supports fixed 24-hour expiry and owner promotion. Migration 0078 and live cleanup verification remain pending. Native controls remain open. See [ADR 0121](decisions/0121-temporary-room-lifecycle.md).
+
 **Web activity stage:** Games, shared activities and streaming guides open in the main room media area after selection. The catalog remains a selector. Live interaction remains unverified.
 
 **Room deletion:** Web/API source supports owner-confirmed deletion with best-effort external cleanup. Live authorization and provider cleanup remain unverified. See [ADR 0120](decisions/0120-explicit-room-deletion.md).

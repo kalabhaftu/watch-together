@@ -1,5 +1,7 @@
 # Remaining work
 
+**Temporary rooms:** Apply migration 0078 and verify expiry, owner promotion and cleanup. Native creation and promotion controls remain open. The current lifetime is fixed from creation.
+
 **Room deletion:** Verify live deletion and external cleanup failures. Desktop and Android deletion controls remain open. See [ADR 0120](decisions/0120-explicit-room-deletion.md).
 
 **Room media picks:** Apply migration 0077 and verify live authorization, revision conflicts and queue actions. Picks currently use a separate Web page.

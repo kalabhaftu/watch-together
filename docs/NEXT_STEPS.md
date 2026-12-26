@@ -1,5 +1,7 @@
 # Next steps
 
+**Temporary room verification:** Apply migration 0078 before starting the updated API. Verify promotion versus expiry, access and external cleanup on the target environment.
+
 **Room deletion verification:** Verify owner confirmation, concurrent ownership changes, notification removal and LiveKit/shared-browser cleanup in the target environment.
 
 **Room media picks verification:** Apply migration 0077 before starting the updated API. Verify owner edits, concurrent changes, deleted picks and member queue suggestions.
