@@ -22,6 +22,8 @@ import { HlsQualityControl } from '../../media-playback/hls-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { QueueSubtitleManager } from './queue-subtitle-manager';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from '../../media-playback/use-hls-media-source';
+import { useDashMediaSource } from '../../media-playback/use-dash-media-source';
+import { isDashMediaSourceUrl } from '../../../../../../packages/contracts/dash-playback';
 import {
   canFallbackFromVideoToEmbedFrame,
   shouldRenderUrlAsEmbedFrame,
@@ -235,6 +237,9 @@ export function PlaybackPlayerView({
   const hlsMediaSource = Boolean(
     !isYouTubePlayback && playback?.source.kind === 'url' && isHlsMediaSourceUrl(playback.source.url),
   );
+  const dashMediaSource = Boolean(
+    !isYouTubePlayback && playback?.source.kind === 'url' && isDashMediaSourceUrl(playback.source.url),
+  );
   const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
   const subtitleSelection = usePlaybackSubtitleSelection({
     roomId,
@@ -250,6 +255,12 @@ export function PlaybackPlayerView({
     enabled: localSourceLoaded && (!hlsMediaSource || accountQuality.ready),
     videoRef,
     accountQualityMode: accountQuality.mode,
+    onPlaybackError: onVideoError,
+  });
+  useDashMediaSource({
+    sourceUrl: playback?.source.kind === 'url' ? playback.source.url : null,
+    enabled: localSourceLoaded && dashMediaSource && !usingHostPlayback,
+    videoRef,
     onPlaybackError: onVideoError,
   });
 
@@ -325,8 +336,9 @@ export function PlaybackPlayerView({
             />
           ) : playback?.source && localSourceLoaded && mediaUrl ? (
             <video
+              key={dashMediaSource ? 'dash' : 'native-or-hls'}
               ref={videoRef}
-              src={hlsMediaSource ? undefined : mediaUrl}
+              src={hlsMediaSource || dashMediaSource ? undefined : mediaUrl}
               playsInline
               preload="metadata"
               loop={playback.loop}

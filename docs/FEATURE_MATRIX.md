@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web DASH playback:** Room and invited-guest `.mpd` playback is implemented with a pinned, lazy-loaded Shaka adapter. Web typecheck and build passed. Live playback and native support remain open.
+
 **Activity entry:** Web and desktop open selected activities without a separate create or start action. The API starts multiplayer after a six-second join window with at least two players. End, leave and replay controls are in the toolbar. Live verification remains open.
 
 **Remote queue lists:** Web source supports user-selected HTTPS text lists for preview. Native controls and live cross-origin verification remain open. See [ADR 0125](decisions/0125-remote-queue-url-lists.md).

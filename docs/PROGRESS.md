@@ -1,5 +1,7 @@
 # Progress
 
+**Web DASH playback:** Room and invited-guest players now load `.mpd` sources through a lazy Shaka adapter. Web typecheck and production build passed. Live synchronized DASH playback, codecs and cross-origin access remain unverified. The shared-browser Web release and Nginx compression are recorded in the staging handoff.
+
 **Android invited-guest playback:** Invited guests can use play, pause, seek and speed controls when the room grants permission. Commands use the current playback revision, and revoked access stops local playback. Offline debug assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live authorization, synchronization and device behavior remain unverified.
 
 **Android foreground lifecycle:** Room presence leases now stop when the room leaves the foreground and are released best effort. Player playheads exclude live or unseekable Media3 sources. Room playback and call scopes are canceled on release. Offline assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Lifecycle and PiP behavior remain unverified on a device.

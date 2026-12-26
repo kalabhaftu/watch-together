@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
+import { isDashMediaSourceUrl } from '../../../../../../packages/contracts/dash-playback';
+import { isHlsMediaSourceUrl } from '../../../../../../packages/contracts/hls-playback';
+import { useDashMediaSource } from '../../media-playback/use-dash-media-source';
 import { useHlsMediaSource } from '../../media-playback/use-hls-media-source';
 import { expectedPlaybackPositionSeconds } from '../../rooms/[id]/playback-sync-clock';
 import { GuestPlaybackControls, type GuestControlIntent } from './guest-playback-controls';
@@ -15,12 +18,19 @@ export function GuestRoomVideo({ snapshot, url, offset, canControl, busy, onComm
   const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState(false);
   const [duration, setDuration] = useState(0);
-  const isHls = /\.m3u8$/i.test(new URL(url).pathname);
+  const isHls = isHlsMediaSourceUrl(url);
+  const isDash = isDashMediaSourceUrl(url);
   const hls = useHlsMediaSource({
     sourceUrl: isHls ? url : null,
     enabled: isHls,
     videoRef: video,
     accountQualityMode: 'auto',
+    onPlaybackError: () => setError(true),
+  });
+  useDashMediaSource({
+    sourceUrl: isDash ? url : null,
+    enabled: isDash,
+    videoRef: video,
     onPlaybackError: () => setError(true),
   });
 
@@ -58,7 +68,7 @@ export function GuestRoomVideo({ snapshot, url, offset, canControl, busy, onComm
     <div>
       <video
         ref={video}
-        src={!isHls || hls.qualitySupport === 'native' ? url : undefined}
+        src={!isDash && (!isHls || hls.qualitySupport === 'native') ? url : undefined}
         playsInline
         onLoadedMetadata={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
         onError={() => setError(true)}

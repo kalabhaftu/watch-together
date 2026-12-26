@@ -1,4 +1,5 @@
 import { isHlsMediaSourceUrl } from '../../../../../packages/contracts/hls-playback';
+import { isDashMediaSourceUrl } from '../../../../../packages/contracts/dash-playback';
 
 const DIRECT_MEDIA_EXTENSIONS = new Set([
   'mp4',
@@ -56,9 +57,9 @@ export function isLikelyEmbedUrl(value: string): boolean {
 }
 
 export function shouldRenderUrlAsEmbedFrame(value: string): boolean {
-  return !isHlsMediaSourceUrl(value) && !isDirectMediaFileUrl(value) && isLikelyEmbedUrl(value);
+  return !isHlsMediaSourceUrl(value) && !isDashMediaSourceUrl(value) && !isDirectMediaFileUrl(value) && isLikelyEmbedUrl(value);
 }
 
 export function canFallbackFromVideoToEmbedFrame(value: string): boolean {
-  return !isHlsMediaSourceUrl(value) && !isDirectMediaFileUrl(value);
+  return !isHlsMediaSourceUrl(value) && !isDashMediaSourceUrl(value) && !isDirectMediaFileUrl(value);
 }
