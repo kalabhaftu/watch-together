@@ -5,6 +5,7 @@ import { Search01Icon, PinIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import {
   useCallback,
+  useMemo,
   useRef,
   useState,
   type ChangeEventHandler,
@@ -26,12 +27,11 @@ import { RoomChatMessageItem } from './room-chat-message-item';
 import { VirtualizedMessageList } from '../../virtualized-message-list';
 import type { RoomChatAttachmentDraft } from './room-chat-attachment-types';
 import { RoomMessageComposer } from './room-message-composer';
+import { mergeRoomChatTimeline, roomChatTimelineKey, type RoomChatTimelineItem } from './room-chat-timeline';
+import { RoomPlaybackActivityItem } from './room-playback-activity-item';
+import type { useRoomPlaybackActivity } from './use-room-playback-activity';
 
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
-
-function roomChatMessageKey(item: ChatMessage): string {
-  return item.id;
-}
 
 type ChatPanelViewProps = {
   roomId: string;
@@ -51,6 +51,8 @@ type ChatPanelViewProps = {
   reactionsDisabled: boolean;
   draft: string;
   playbackTimes: ReadonlyMap<string, number | null>;
+  activity: ReturnType<typeof useRoomPlaybackActivity>;
+  chatHistoryExhausted: boolean;
   playbackAvailable: boolean;
   includePlaybackTime: boolean;
   onIncludePlaybackTimeChange(value: boolean): void;
@@ -113,6 +115,8 @@ export function ChatPanelView({
   reactionsDisabled,
   draft,
   playbackTimes,
+  activity,
+  chatHistoryExhausted,
   playbackAvailable,
   includePlaybackTime,
   onIncludePlaybackTimeChange,
@@ -151,6 +155,8 @@ export function ChatPanelView({
   const status = connectionLabel(loading, connected, streamState);
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const messageListRef = useRef<HTMLOListElement>(null);
+  const timeline = useMemo(() => mergeRoomChatTimeline(messages, activity.events, chatHistoryExhausted),
+    [messages, activity.events, chatHistoryExhausted]);
   const handleReply = useCallback(
     (target: ChatMessage) => {
       onStartReply(target);
@@ -219,6 +225,20 @@ export function ChatPanelView({
           {loadingOlder ? 'Loading…' : 'Earlier messages'}
         </button>
       ) : null}
+      {!signedOut && !accessRevoked && activity.hasEarlier ? (
+        <button className="button-secondary chat-older-button" type="button"
+          onClick={activity.loadEarlier} disabled={activity.loadingOlder}>
+          {activity.loadingOlder ? 'Loading activity…' : 'Load earlier playback activity'}
+        </button>
+      ) : null}
+      {!signedOut && !accessRevoked && activity.unavailable ? (
+        <p className="field-hint" role="status">Playback activity could not be loaded.{' '}
+          <button className="text-button" type="button" onClick={activity.retry}>Retry</button>
+        </p>
+      ) : null}
+      {!signedOut && !accessRevoked && activity.capped ? (
+        <p className="field-hint">Showing up to 1,000 recent playback activity events.</p>
+      ) : null}
       {reactionError ? (
         <p className="form-message" role="status">
           {reactionError}
@@ -229,19 +249,19 @@ export function ChatPanelView({
           <p className="chat-empty">No messages yet</p>
         ) : null}
         <VirtualizedMessageList
-          items={messages}
+          items={timeline}
           scrollElementRef={scrollRef}
           listRef={messageListRef}
           className="chat-message-list"
           estimatedRowHeight={88}
           scrollMargin={0}
-          getItemKey={roomChatMessageKey}
-          getItemClassName={() => 'chat-message'}
+          getItemKey={roomChatTimelineKey}
+          getItemClassName={(item: RoomChatTimelineItem) => item.kind === 'activity' ? 'chat-activity' : 'chat-message'}
           ariaLabel="Room chat history"
-          renderItem={(item) => (
+          renderItem={(entry) => entry.kind === 'activity' ? <RoomPlaybackActivityItem event={entry.event} /> : (
             <RoomChatMessageItem
-              message={item}
-              playbackTimeMs={playbackTimes.get(item.id.toLowerCase()) ?? null}
+              message={entry.message}
+              playbackTimeMs={playbackTimes.get(entry.message.id.toLowerCase()) ?? null}
               currentAccountId={currentAccountId}
               isOwner={isOwner}
               canReply={canSend}
@@ -249,7 +269,7 @@ export function ChatPanelView({
               accessRevoked={accessRevoked}
               actions={messageActions}
               pins={pinsState}
-              reactions={reactionsByMessage[item.id] ?? []}
+              reactions={reactionsByMessage[entry.message.id] ?? []}
               pendingReactions={pendingReactions}
               reactionsDisabled={reactionsDisabled}
               onToggleReaction={onToggleReaction}

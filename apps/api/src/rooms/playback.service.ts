@@ -32,6 +32,7 @@ import { RoomLiveKitParticipantService } from './room-livekit-participant.servic
 import { playbackPositionAt } from './playback-position.js';
 import { lockRoomForGuestPlayback } from './room-guest-playback-access.js';
 import { readGuestPlaybackCommand } from '../../../../packages/contracts/room-guest-playback.js';
+import { recordRoomPlaybackActivity } from './room-playback-activity-writer.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -135,6 +136,10 @@ export class PlaybackService {
       }
       const revision = nextRevision(current?.revision ?? 0);
       const updatedAt = new Date();
+      const [previousSource] = command.command === 'load'
+        ? await tx.select({ kind: roomPlayback.sourceKind, url: roomPlayback.sourceUrl, fingerprint: roomPlayback.sourceFingerprint })
+          .from(roomPlayback).where(eq(roomPlayback.roomId, roomId)).limit(1)
+        : [];
       let row: typeof roomPlayback.$inferSelect | undefined;
       if (current) {
         const values: Partial<typeof roomPlayback.$inferInsert> = { revision, updatedAt };
@@ -189,6 +194,22 @@ export class PlaybackService {
         }).returning();
       }
       if (!row) throw new Error('Playback update did not return a snapshot');
+      if (command.command === 'load') {
+        if (!previousSource || previousSource.kind !== row.sourceKind || previousSource.url !== row.sourceUrl ||
+          previousSource.fingerprint !== row.sourceFingerprint) {
+          await recordRoomPlaybackActivity(tx, roomId, 'source_changed', 0, updatedAt);
+        } else if (current) {
+          if (current.isPlaying) await recordRoomPlaybackActivity(tx, roomId, 'paused', 0, updatedAt);
+          if (playbackPositionAt(current, updatedAt) !== 0) await recordRoomPlaybackActivity(tx, roomId, 'seeked', 0, updatedAt);
+          if (current.playbackRate !== 1) await recordRoomPlaybackActivity(tx, roomId, 'rate_changed', 0, updatedAt);
+        }
+      } else if (current) {
+        const position = playbackPositionAt(current, updatedAt);
+        if (command.command === 'play' && !current.isPlaying) await recordRoomPlaybackActivity(tx, roomId, 'played', position, updatedAt);
+        if (command.command === 'pause' && current.isPlaying) await recordRoomPlaybackActivity(tx, roomId, 'paused', position, updatedAt);
+        if (command.command === 'seek' && command.positionMs !== position) await recordRoomPlaybackActivity(tx, roomId, 'seeked', command.positionMs, updatedAt);
+        if (command.command === 'rate' && command.playbackRate !== current.playbackRate) await recordRoomPlaybackActivity(tx, roomId, 'rate_changed', position, updatedAt);
+      }
       if (command.command === 'load' && actor.kind === 'member') {
         // Keep the old publisher from transmitting after a source replacement.
         // Update the row first so a failed write never revokes a valid old session.
@@ -275,6 +296,9 @@ export class PlaybackService {
         ? await tx.update(roomPlayback).set(values).where(eq(roomPlayback.roomId, roomId)).returning()
         : await tx.insert(roomPlayback).values(values).returning();
       if (!row) throw new Error('Playback update did not return a snapshot');
+      if (!current || current.currentQueueItemId !== nextItem.id || playbackPositionAt(current, updatedAt) !== 0 || current.isPlaying !== (itemId === undefined)) {
+        await recordRoomPlaybackActivity(tx, roomId, 'queue_selected', 0, updatedAt);
+      }
       // Queue advancement replaces the current source. Stop any local-file publisher
       // after the source update succeeds and before the transaction commits.
       await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, current?.streamSessionId ?? null);

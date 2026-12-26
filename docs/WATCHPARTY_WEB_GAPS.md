@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Playback and queue events:** Web/API source now interleaves bounded playback and queue events with chat under [ADR 0117](decisions/0117-room-playback-activity-timeline.md). Live verification remains open.
+
 **Room chat timestamps:** Web now supports opt-in playback times alongside messages under [ADR 0116](decisions/0116-room-chat-playback-times.md). Playback and queue events in the chat timeline remain open.
 
 **Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.

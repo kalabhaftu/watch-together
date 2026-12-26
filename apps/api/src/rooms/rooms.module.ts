@@ -23,6 +23,8 @@ import { RoomQueueSuggestionsController } from './room-queue-suggestions.control
 import { RoomQueueSuggestionsService } from './room-queue-suggestions.service.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { RoomActivityController } from './room-activity.controller.js';
+import { RoomPlaybackActivityController } from './room-playback-activity.controller.js';
+import { RoomPlaybackActivityService } from './room-playback-activity.service.js';
 import { RoomActivityService } from './room-activity.service.js';
 import { RoomFavoritesController } from './room-favorites.controller.js';
 import { RoomFavoritesService } from './room-favorites.service.js';
@@ -103,6 +105,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomMetadataController,
     RoomOwnershipController,
     RoomActivityController,
+    RoomPlaybackActivityController,
     RoomFavoritesController,
     PlaybackController,
     RoomPlaybackPermissionsController,
@@ -135,6 +138,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomMetadataService,
     RoomOwnershipService,
     RoomActivityService,
+    RoomPlaybackActivityService,
     RoomFavoritesService,
     RoomMessagesService,
     RoomMessageReadService,

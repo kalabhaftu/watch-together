@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room playback activity:** Web/API source provides a bounded, member-authorized playback and queue timeline alongside chat. Migration 0075 and live pagination and scrolling verification remain pending. See [ADR 0117](decisions/0117-room-playback-activity-timeline.md).
+
 **Room chat timestamps:** Web supports opt-in server-captured playback times with authorized batch reads. Migration 0074 and live timing and authorization verification remain pending. See [ADR 0116](decisions/0116-room-chat-playback-times.md).
 
 **Web administration:** Username and room-prefix search, current sign-in session revocation, new-join suspension and two scoped feature flags are implemented in source. Existing room members and guest sessions remain. Live authorization and enforcement remain unverified. See [ADR 0115](decisions/0115-admin-users-rooms-and-flags.md).

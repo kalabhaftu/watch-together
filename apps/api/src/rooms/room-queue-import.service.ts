@@ -9,6 +9,7 @@ import { assertExpectedQueueRevision, MAX_QUEUE_LENGTH } from './playback-valida
 import { prepareExternalQueueSource } from './room-external-queue-source.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { bumpQueueRevision, readQueueState } from './room-queue-data.js';
+import { recordRoomPlaybackActivity } from './room-playback-activity-writer.js';
 
 @Injectable()
 export class RoomQueueImportService {
@@ -32,6 +33,7 @@ export class RoomQueueImportService {
       await tx.insert(roomQueueItems).values(sources.map((source, index) => ({
         ...source, roomId, position: position + index, addedByUserId: userId,
       })));
+      if (sources.length) await recordRoomPlaybackActivity(tx, roomId, 'queue_added');
       const revision = await bumpQueueRevision(tx, room);
       return readQueueState(tx, roomId, revision);
     });

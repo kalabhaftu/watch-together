@@ -1,5 +1,7 @@
 # Remaining work
 
+**Room playback activity:** Apply migration 0075 and verify live authorization, event retention, coalescing and Web timeline behavior. Desktop and Android do not yet render the timeline.
+
 **Room chat timestamps:** Apply migration 0074 and verify live capture, authorization, offline delivery and deletion. No deployment was performed.
 
 **Web user, room and flag administration:** Apply migration 0073 and verify session revocation, all join paths, feature changes and audit persistence in the target environment. See [ADR 0115](decisions/0115-admin-users-rooms-and-flags.md).

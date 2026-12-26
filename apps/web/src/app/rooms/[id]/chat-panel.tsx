@@ -15,6 +15,7 @@ import { useRoomMessageSearch } from './use-room-message-search';
 import { useRoomMessagePins } from './use-room-message-pins';
 import { useRoomChatPermissions } from './use-room-chat-permissions';
 import { useRoomMessagePlaybackTimes } from './use-room-message-playback-times';
+import { useRoomPlaybackActivity } from './use-room-playback-activity';
 
 export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string; role: string; playbackAvailable: boolean }) {
   const { permissions, unavailable: permissionsUnavailable, refresh: refreshPermissions, onPermissionDenied } = useRoomChatPermissions(roomId, role);
@@ -22,6 +23,13 @@ export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string;
   const history = useRoomChatHistory(roomId);
   const messageIds = useMemo(() => history.messages.map((item) => item.id), [history.messages]);
   const playbackTimes = useRoomMessagePlaybackTimes(roomId, messageIds, !history.signedOut && !history.accessRevoked);
+  const oldestChatTime = useMemo(() => history.messages.length
+    ? history.messages.reduce((oldest, message) => Math.min(oldest, Date.parse(message.createdAt)), Infinity)
+    : null, [history.messages]);
+  const chatHistoryExhausted = !history.loading && history.olderCursor === null;
+  const activity = useRoomPlaybackActivity(
+    roomId, !history.signedOut && !history.accessRevoked, oldestChatTime, chatHistoryExhausted, history.scrollRef,
+  );
   const reactions = useRoomMessageReactions({
     roomId,
     messageIds,
@@ -121,6 +129,8 @@ export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string;
       reactionsDisabled={history.signedOut || outbox.signedOut || history.accessRevoked}
       draft={composer.draft}
       playbackTimes={playbackTimes}
+      activity={activity}
+      chatHistoryExhausted={chatHistoryExhausted}
       playbackAvailable={playbackAvailable}
       includePlaybackTime={composer.includePlaybackTime}
       onIncludePlaybackTimeChange={composer.setIncludePlaybackTime}

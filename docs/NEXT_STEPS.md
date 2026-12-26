@@ -1,5 +1,7 @@
 # Next steps
 
+**Room playback activity verification:** Apply migration 0075 before starting the updated API. Verify room authorization, event ordering, coalescing and Web timeline pagination and scrolling.
+
 **Room chat timestamp verification:** Apply migration 0074 before starting the updated API. Verify opt-in, offline retries, visibility and deletion against the target environment.
 
 **Administration verification:** After applying migration 0073, verify restricted user and room actions, existing-member behavior, flag enforcement and audit records. No deployment was performed.

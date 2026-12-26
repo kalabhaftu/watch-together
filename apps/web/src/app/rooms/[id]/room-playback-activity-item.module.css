@@ -1,0 +1,15 @@
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.45rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  color: var(--watch-color-text-muted);
+  font-size: var(--watch-font-caption);
+  text-align: center;
+}
+
+.item time {
+  white-space: nowrap;
+}

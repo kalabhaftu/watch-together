@@ -23,6 +23,7 @@ import { bumpQueueRevision, queueItemView, readQueueState, reorderQueue } from '
 import { appendRoomQueueItem } from './room-queue-append.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import { playbackPositionAt } from './playback-position.js';
+import { recordRoomPlaybackActivity } from './room-playback-activity-writer.js';
 
 @Injectable()
 export class RoomQueueService {
@@ -94,6 +95,7 @@ export class RoomQueueService {
         .returning();
       if (!row) throw new Error('Queue insertion did not return an item');
       await tx.insert(roomMediaShares).values({ roomId, queueItemId: row.id, assetId });
+      await recordRoomPlaybackActivity(tx, roomId, 'queue_added');
 
       const revision = await bumpQueueRevision(tx, room);
       const queue = await readQueueState(tx, roomId, revision);
@@ -138,6 +140,7 @@ export class RoomQueueService {
       }
 
       await tx.delete(roomQueueItems).where(eq(roomQueueItems.id, itemId));
+      await recordRoomPlaybackActivity(tx, roomId, 'queue_removed');
       const remaining = await tx
         .select({ id: roomQueueItems.id })
         .from(roomQueueItems)
@@ -181,6 +184,7 @@ export class RoomQueueService {
 
       [itemIds[index], itemIds[target]] = [itemIds[target]!, itemIds[index]!];
       await reorderQueue(tx, roomId, itemIds);
+      await recordRoomPlaybackActivity(tx, roomId, 'queue_moved');
       const revision = await bumpQueueRevision(tx, room);
       return { queue: await readQueueState(tx, roomId, revision), changed: true };
     });
