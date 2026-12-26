@@ -83,16 +83,15 @@ export function DesktopHomeServiceHealth({ apiOrigin }: { apiOrigin: string }) {
     <section className="desktop-home-service-health" aria-labelledby="desktop-home-service-health-title">
       <div className="desktop-home-service-health-heading">
         <div>
-          <p className="eyebrow">Connection</p>
           <h2 id="desktop-home-service-health-title">Shared API</h2>
         </div>
-        <span className={`api-status api-status-${healthState === 'live' ? 'checking' : healthState}`}>
+        <span className={`api-status api-status-${healthState === 'live' ? 'checking' : healthState}`} role="status">
           <span aria-hidden="true" />{statusLabel(healthState)}
         </span>
       </div>
-      <p className="desktop-home-service-health-message" role="status" aria-live="polite">
-        {statusMessage(healthState)}
-      </p>
+      {healthState === 'live' || healthState === 'unavailable' ? (
+        <p className="desktop-home-service-health-message" role="status">{statusMessage(healthState)}</p>
+      ) : null}
       <div className="desktop-home-service-health-footer">
         <span className="desktop-home-service-health-origin">{apiLabel(apiOrigin)}</span>
         <button className="text-button" type="button" onClick={() => void refresh()} disabled={refreshing}>

@@ -50,7 +50,7 @@ export function DesktopMessageSidebar({
   return (
     <aside className="desktop-conversation-sidebar" aria-label="Direct messages">
       <div className="desktop-dm-heading">
-        <div><p className="eyebrow">Private conversations</p><h2>Messages</h2></div>
+        <div><h2>Messages</h2></div>
         <button className="text-button" type="button" onClick={onRefresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
       </div>
       <form className="desktop-dm-start-form" onSubmit={onStartConversation}>

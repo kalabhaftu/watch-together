@@ -25,7 +25,7 @@ export function DesktopRoomCapacity({ room, saving, onSave }: DesktopRoomCapacit
   return (
     <article className="room-capacity-card">
       <div className="card-heading">
-        <div><p className="eyebrow">Room size</p><h2>Participant limit</h2></div>
+        <div><h2>Participant limit</h2></div>
         <span className="room-capacity-count" aria-label={`${room.memberCount} of ${room.maxMembers} members`}>{room.memberCount}/{room.maxMembers}</span>
       </div>
       <p className="card-description">Current members keep access. The limit cannot be set below the number of members already in the room.</p>

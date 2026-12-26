@@ -1,6 +1,5 @@
 .back-link { margin: 0 0 17px; padding: 0; border: 0; background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font-size: 11px; }
 .back-link:hover { color: var(--watch-color-text-primary); }
-.room-eyebrow { margin-top: 0; }
 .room-detail-heading { align-items: flex-end; margin-bottom: 25px; }
 .room-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .room-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.8fr); align-items: start; gap: 14px; }
@@ -28,7 +27,6 @@
 .chat-sync-state { color: var(--watch-color-text-muted); font-size: 10px; }
 .chat-sync-ready { color: var(--watch-color-success); }
 .chat-sync-reconnecting, .chat-sync-unavailable { color: var(--watch-color-error); }
-.chat-refresh-hint { margin: 10px 0 13px; color: var(--watch-color-text-muted); font-size: 10px; line-height: 1.5; }
 .chat-error { margin: 0 0 12px; color: var(--watch-color-error); font-size: 11px; line-height: 1.5; }
 .chat-history-toolbar { min-height: 28px; margin-bottom: 8px; }
 .chat-history-label { color: var(--watch-color-text-muted); font-size: 10px; }
@@ -57,7 +55,6 @@
 .invite-expiry { margin: 0; color: var(--watch-color-text-muted); font-size: 10px; }
 .invite-url { min-height: 38px; font-size: 10px; }
 .created-invite .secondary-button { margin-top: 9px; }
-.room-info-card .eyebrow { margin-bottom: 13px; }
 .compact-details { display: grid; gap: 0; margin: 0; }
 .compact-details div { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid #202020; }
 .compact-details dt, .compact-details dd { font-size: 10px; }

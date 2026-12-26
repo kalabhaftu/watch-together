@@ -44,7 +44,7 @@ export function DesktopRoomInviteManagement({
   return (
     <article className="room-invite-management-card" aria-busy={refreshing || revokingId !== null}>
       <div className="card-heading">
-        <div><p className="eyebrow">Room access</p><h2>Active invite links <span>{invites.length}</span></h2></div>
+        <div><h2>Active invite links <span>{invites.length}</span></h2></div>
         <button className="text-button" type="button" onClick={onRefresh} disabled={disabled || refreshing || revokingId !== null}>
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>

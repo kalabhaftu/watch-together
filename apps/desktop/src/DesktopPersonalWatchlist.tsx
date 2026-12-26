@@ -10,7 +10,6 @@ export function DesktopPersonalWatchlist() {
     <article className="desktop-watchlist-card" aria-labelledby="desktop-personal-watchlist-title">
       <header className="desktop-watchlist-heading">
         <div>
-          <p className="eyebrow">Your private collection</p>
           <h2 id="desktop-personal-watchlist-title">Personal watchlist <span>{watchlist.items.length}/{PERSONAL_WATCHLIST_LIMIT}</span></h2>
         </div>
         {watchlist.state === 'ready' ? (

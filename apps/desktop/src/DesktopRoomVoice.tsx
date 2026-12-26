@@ -30,7 +30,6 @@ export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accoun
     <section className="desktop-room-voice" aria-labelledby="desktop-room-voice-title" aria-busy={voice.state === 'joining'}>
       <header className="desktop-room-voice-heading">
         <div>
-          <p className="eyebrow">Live audio</p>
           <h2 id="desktop-room-voice-title">Room voice</h2>
           <p>Joining voice requests your microphone. It stays off until you choose Join voice.</p>
         </div>

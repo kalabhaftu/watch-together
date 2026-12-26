@@ -15,7 +15,6 @@ export function DesktopRoomInvitations({ onOpenRoom }: { onOpenRoom(roomId: stri
     <section className="room-invitation-inbox" aria-labelledby="room-invitations-title" aria-busy={invitations.refreshing}>
       <div className="room-invitation-heading">
         <div>
-          <p className="eyebrow">You were invited</p>
           <h2 id="room-invitations-title">Room invitations <span>{invitations.invitations.length}</span></h2>
         </div>
         <button className="text-button" type="button" onClick={() => void invitations.refresh(false)} disabled={invitations.refreshing || invitations.action !== null}>

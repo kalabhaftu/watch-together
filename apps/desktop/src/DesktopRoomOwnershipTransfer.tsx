@@ -33,7 +33,6 @@ export function DesktopRoomOwnershipTransfer({ room, userId, pending, disabled, 
   return (
     <article className="room-ownership-card">
       <div>
-        <p className="eyebrow">Owner controls</p>
         <h2>Transfer ownership</h2>
         <p className="card-description">Choose a current member. You will remain in the room as a member after the handoff.</p>
       </div>

@@ -47,7 +47,7 @@ export function DesktopRoomBansPanel({ roomId }: { roomId: string }) {
   return (
     <article className="room-bans-card" aria-busy={loading || loadingMore || pendingUserId !== null}>
       <div className="card-heading">
-        <div><p className="eyebrow">Room access</p><h2>Room bans <span>{bans.length}</span></h2></div>
+        <div><h2>Room bans <span>{bans.length}</span></h2></div>
         <button className="text-button" type="button" onClick={() => void refresh()} disabled={loading || loadingMore || pendingUserId !== null}>
           {loading ? 'Refreshing…' : 'Refresh'}
         </button>

@@ -81,7 +81,7 @@ function RequestSection({
   return (
     <section className="desktop-friends-card" aria-label={title}>
       <header className="desktop-friends-heading">
-        <div><p className="eyebrow">Friend requests</p><h2>{title} <span>{requests.length}</span></h2><p>{description}</p></div>
+        <div><h2>{title} <span>{requests.length}</span></h2><p>{description}</p></div>
       </header>
       {requests.length > 0 ? (
         <ul className="desktop-friends-list">

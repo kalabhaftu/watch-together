@@ -17,7 +17,6 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
     <article className="desktop-media-library-card" aria-labelledby="desktop-media-library-heading">
       <header className="desktop-media-library-header">
         <div>
-          <p className="eyebrow">Private to your account</p>
           <h2 id="desktop-media-library-heading">Media library <span>{library.items.length}</span></h2>
         </div>
         {library.state === 'ready' ? (

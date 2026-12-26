@@ -27,7 +27,6 @@
 .room-card-meta { overflow: hidden; color: var(--watch-color-text-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .room-card-arrow { color: var(--watch-color-text-muted); font-size: 16px; }
 .empty-rooms { display: grid; min-height: 170px; justify-items: center; align-content: center; padding: 23px; border: 1px dashed #292929; border-radius: var(--watch-radius-large); text-align: center; }
-.empty-orbit { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #323232; border-radius: 50%; color: #a3a3a3; font-size: 13px; }
 .empty-rooms h3 { margin: 14px 0 5px; font-size: 14px; font-weight: 550; letter-spacing: -0.02em; }
 .empty-rooms p, .loading-inline { margin: 0; color: var(--watch-color-text-muted); font-size: 11px; line-height: 1.6; }
 .loading-inline { padding: 20px 0; }

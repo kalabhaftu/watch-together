@@ -43,7 +43,7 @@ export function DesktopRoomSettings({ room, onSaved }: DesktopRoomSettingsProps)
   return (
     <article className="room-settings-card">
       <div className="card-heading">
-        <div><p className="eyebrow">Owner controls</p><h2>Room details</h2></div>
+        <div><h2>Room details</h2></div>
       </div>
       <form className="room-settings-form" onSubmit={(event) => void save(event)}>
         <label className="field-label" htmlFor="desktop-room-name">Room name</label>

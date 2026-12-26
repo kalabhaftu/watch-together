@@ -15,7 +15,7 @@ export function DesktopMediaUploadList({ uploads, transferProgress, cancellingUp
   return (
     <section className="desktop-media-uploads" aria-labelledby="desktop-media-uploads-heading">
       <header className="desktop-media-uploads-heading">
-        <div><p className="eyebrow">Resumable transfers</p><h3 id="desktop-media-uploads-heading">In progress <span>{uploads.length}</span></h3></div>
+        <div><h3 id="desktop-media-uploads-heading">In progress <span>{uploads.length}</span></h3></div>
       </header>
       <ul className="desktop-media-upload-list" aria-label="Active media uploads">
         {uploads.map((upload) => {

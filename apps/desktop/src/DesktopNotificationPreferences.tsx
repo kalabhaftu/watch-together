@@ -21,7 +21,7 @@ export function DesktopNotificationPreferences({
   return (
     <section className="desktop-notification-card" aria-labelledby="desktop-notification-preferences-title">
       <header className="desktop-notification-heading">
-        <div><p className="eyebrow">Your choices</p><h2 id="desktop-notification-preferences-title">Notification preferences</h2></div>
+        <div><h2 id="desktop-notification-preferences-title">Notification preferences</h2></div>
       </header>
       <p className="desktop-notification-description">Choose which activity appears in your notification feed.</p>
       {state === 'loading' ? <p className="desktop-notification-state" role="status">Loading preferences…</p> : null}

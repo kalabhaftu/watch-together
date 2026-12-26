@@ -97,7 +97,6 @@ export function DesktopHomeRecentHistory({ onOpenHistory }: { onOpenHistory(): v
     <article className="desktop-home-recent-history desktop-history-card" aria-labelledby="desktop-home-recent-history-title">
       <header className="desktop-history-heading">
         <div>
-          <p className="eyebrow">Pick up where you left off</p>
           <h2 id="desktop-home-recent-history-title">Recently watched</h2>
         </div>
         <div className="desktop-history-heading-actions">

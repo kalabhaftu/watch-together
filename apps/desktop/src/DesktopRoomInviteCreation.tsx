@@ -28,7 +28,7 @@ export function DesktopRoomInviteCreation({
 }: DesktopRoomInviteCreationProps) {
   return (
     <article className="invite-card">
-      <div className="card-heading"><div><p className="eyebrow">Bring your people</p><h2>Invite to room</h2></div><span className="invite-mark" aria-hidden="true">↗</span></div>
+      <div className="card-heading"><h2>Invite to room</h2></div>
       <p className="card-description">{room.locked ? 'Unlock the room before creating invitations.' : 'Create a private link that can be used up to 5 times and expires in 24 hours.'}</p>
       <button className="primary-button full-width" type="button" onClick={onCreateInvite} disabled={disabled || room.locked}>{action === 'invite' ? 'Creating invite…' : createdInvite ? 'Create another link' : 'Create invite link'}</button>
       {createdInvite && (

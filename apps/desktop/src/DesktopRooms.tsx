@@ -1,4 +1,6 @@
 import { lazy, Suspense, type FormEvent } from 'react';
+import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
 import { DesktopRoomSettings } from './DesktopRoomSettings';
 import { DesktopRoomMembers } from './DesktopRoomMembers';
@@ -113,10 +115,9 @@ export function DesktopRooms({
       <section aria-labelledby="room-title">
         <div className="section-heading room-detail-heading">
           <div>
-            <button className="back-link" type="button" onClick={onBackToRooms}>← All rooms</button>
-            <p className="eyebrow room-eyebrow">Private room · {selectedRoom.role === 'owner' ? 'Owner' : 'Member'}</p>
+            <button className="back-link" type="button" onClick={onBackToRooms}><HugeiconsIcon icon={ArrowLeft01Icon} size={16} aria-hidden /> All rooms</button>
             <h1 id="room-title" className="section-title">{selectedRoom.name}</h1>
-            <p className="section-description">{memberCountLabel} · Created {formatDate(selectedRoom.createdAt)}</p>
+            <p className="section-description">{memberCountLabel}</p>
           </div>
           <div className="room-heading-actions">
             <button className="secondary-button" type="button" onClick={() => onOpenRoom(selectedRoom.id)} disabled={roomLoading}>{roomLoading ? 'Refreshing…' : 'Refresh'}</button>
@@ -210,7 +211,7 @@ export function DesktopRooms({
             )}
             {selectedRoom.role === 'owner' && <DesktopRoomBansPanel key={`bans-${selectedRoom.id}`} roomId={selectedRoom.id} />}
             <article className="room-info-card">
-              <p className="eyebrow">Room details</p>
+              <h2>Room details</h2>
               {selectedRoom.description ? <p className="room-description">{selectedRoom.description}</p> : <p className="room-description room-description-empty">No description yet.</p>}
               <dl className="compact-details">
                 <div><dt>Created</dt><dd>{formatDate(selectedRoom.createdAt)}</dd></div>
@@ -234,7 +235,7 @@ export function DesktopRooms({
   return (
     <section aria-labelledby="rooms-title">
       <div className="section-heading rooms-heading">
-        <div><p className="eyebrow">Your watch spaces</p><h1 id="rooms-title" className="section-title">Rooms</h1><p className="section-description">Private spaces to plan a night in and invite your friends.</p></div>
+        <h1 id="rooms-title" className="section-title">Rooms</h1>
         <button className="secondary-button" type="button" onClick={onLoadRooms} disabled={roomsLoading}>{roomsLoading ? 'Refreshing…' : 'Refresh rooms'}</button>
       </div>
 
@@ -242,10 +243,7 @@ export function DesktopRooms({
 
       <div className="room-actions-grid">
         <article className="action-card create-room-card">
-          <div className="action-card-symbol" aria-hidden="true">+</div>
-          <p className="eyebrow">Start together</p>
           <h2>Create a room</h2>
-          <p>Make a private space and invite people with a link.</p>
           <form className="room-form" onSubmit={onCreateRoom}>
             <label className="field-label" htmlFor="new-room-name">Room name</label>
                 <input id="new-room-name" maxLength={160} required placeholder="Friday film night" value={roomName} onChange={(event) => onRoomNameChange(Array.from(event.currentTarget.value).slice(0, 80).join(''))} />
@@ -255,7 +253,7 @@ export function DesktopRooms({
         <DesktopRoomJoinCard disabled={action !== null} onJoined={onInviteJoined} />
       </div>
 
-      <div className="rooms-list-header"><div><p className="eyebrow">Private to you</p><h2>Your rooms <span>{rooms.length}</span></h2></div></div>
+      <div className="rooms-list-header"><h2>Your rooms <span>{rooms.length}</span></h2></div>
       {roomsLoading && rooms.length === 0 ? <p className="loading-inline" role="status">Loading your rooms…</p> : rooms.length ? (
         <div className="room-card-list">
           {rooms.map((room) => (
@@ -263,7 +261,7 @@ export function DesktopRooms({
               <button className="room-card-open" type="button" onClick={() => onOpenRoom(room.id)}>
                 <span className="room-card-art" aria-hidden="true">{getInitials(room.name)}</span>
                 <span className="room-card-copy"><span className="room-card-name">{room.name}</span><span className="room-card-meta">{room.role === 'owner' ? 'Owner' : 'Member'} · {room.memberCount}/{room.maxMembers} members{room.passwordProtected ? ' · Password protected' : ''}</span></span>
-                <span className="room-card-arrow" aria-hidden="true">→</span>
+                <span className="room-card-arrow" aria-hidden="true"><HugeiconsIcon icon={ArrowRight01Icon} size={18} /></span>
               </button>
               <DesktopRoomFavoriteButton
                 roomName={room.name}
@@ -274,7 +272,7 @@ export function DesktopRooms({
             </article>
           ))}
         </div>
-      ) : <div className="empty-rooms"><span className="empty-orbit" aria-hidden="true">✦</span><h3>Your next movie night starts here.</h3><p>Create a room or join one with an invite link.</p></div>}
+      ) : <p className="empty-rooms">No rooms yet. Create one or join with an invitation link.</p>}
       <DesktopRoomInvitations onOpenRoom={onOpenRoom} />
     </section>
   );

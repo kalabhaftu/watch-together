@@ -106,9 +106,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
     <article className="desktop-playback-card" aria-labelledby="desktop-playback-title">
       <header className="desktop-playback-heading">
         <div>
-          <p className="eyebrow">Shared playback</p>
-          <h2 id="desktop-playback-title">Watch together</h2>
-          <p>Shared controls update this room. Each device can load media locally, or guests can watch an owner’s host stream.</p>
+          <h2 id="desktop-playback-title">Playback</h2>
         </div>
         <div className={`desktop-playback-status is-${room.syncState}`} role="status" aria-live="polite">
           <span aria-hidden="true" />{room.syncState === 'loading' ? 'Connecting' : room.syncState === 'connected' ? 'Connected' : 'Reconnecting'}

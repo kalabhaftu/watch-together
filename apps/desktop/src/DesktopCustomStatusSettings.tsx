@@ -28,7 +28,6 @@ export function DesktopCustomStatusSettings({
   return (
     <section className="account-privacy-settings" aria-labelledby="custom-status-title">
       <div>
-        <p className="eyebrow">Social</p>
         <h3 id="custom-status-title">Custom status</h3>
       </div>
       <form className="desktop-custom-status-form" onSubmit={onSave}>

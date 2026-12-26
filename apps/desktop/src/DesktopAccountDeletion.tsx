@@ -26,7 +26,6 @@ export function DesktopAccountDeletion({ accountId, onDeleted }: DesktopAccountD
     >
       <header className="desktop-account-deletion-heading">
         <div>
-          <p className="eyebrow">Account</p>
           <h3 id="desktop-account-deletion-title">Delete account</h3>
         </div>
       </header>

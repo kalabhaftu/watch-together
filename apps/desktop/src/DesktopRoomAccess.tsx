@@ -12,7 +12,7 @@ export function DesktopRoomAccess({ room, pending, onSetLocked }: DesktopRoomAcc
   return (
     <article className="room-access-card">
       <div className="card-heading">
-        <div><p className="eyebrow">Room access</p><h2>{room.locked ? 'Locked' : 'Open to invites'}</h2></div>
+        <div><h2>{room.locked ? 'Locked' : 'Open to invites'}</h2></div>
         <span className={`room-lock-indicator${room.locked ? ' is-locked' : ''}`} aria-hidden="true">{room.locked ? '●' : '○'}</span>
       </div>
       <p className="card-description">

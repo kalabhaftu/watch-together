@@ -27,7 +27,7 @@ export function DesktopPlaybackQueue({
   return (
     <section className="desktop-playback-queue" aria-labelledby="desktop-queue-title">
       <div className="desktop-playback-queue-heading">
-        <div><p className="eyebrow">Up next</p><h3 id="desktop-queue-title">Room queue <span>{queue.items.length}</span></h3></div>
+        <div><h3 id="desktop-queue-title">Room queue <span>{queue.items.length}</span></h3></div>
         {isOwner ? <button className="secondary-button" type="button" onClick={onPlayNext} disabled={busy || !canPlayNext}>{busy ? 'Updating…' : 'Play next'}</button> : null}
       </div>
       {queue.items.length ? (

@@ -48,7 +48,6 @@ export function DesktopHomeOnlineFriends({ onOpenFriends }: { onOpenFriends(): v
     <article className="desktop-home-online-friends desktop-friends-card" aria-labelledby="desktop-home-online-friends-title">
       <header className="desktop-friends-heading">
         <div>
-          <p className="eyebrow">Your social circle</p>
           <h2 id="desktop-home-online-friends-title">Online friends <span>{state === 'ready' ? friends.length : '—'}</span></h2>
         </div>
         <div className="desktop-history-heading-actions">

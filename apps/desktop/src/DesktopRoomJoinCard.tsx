@@ -57,7 +57,6 @@ export function DesktopRoomJoinCard({ disabled, onJoined }: DesktopRoomJoinCardP
   return (
     <article className="action-card join-room-card">
       <div className="action-card-symbol join-symbol" aria-hidden="true">↗</div>
-      <p className="eyebrow">Got an invite?</p>
       <h2>Join a room</h2>
       <p>Paste a room invite link or its 43 character token.</p>
       <form className="room-form" onSubmit={join}>

@@ -35,7 +35,6 @@ export function DesktopDiscoveryControls({
     <section className="desktop-discovery-controls" aria-labelledby="desktop-discovery-controls-title">
       <header className="desktop-discovery-controls-heading">
         <div>
-          <p className="eyebrow">Optional movie and TV discovery</p>
           <h2 id="desktop-discovery-controls-title">Explore the catalog</h2>
           <p>Find a title and save its catalog page to a watchlist. Catalog pages are metadata only and cannot be played here.</p>
         </div>

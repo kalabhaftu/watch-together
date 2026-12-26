@@ -4,7 +4,6 @@ import { useDesktopRoomReactions } from './useDesktopRoomReactions';
 import { useDesktopVisibleRoomMessages } from './useDesktopVisibleRoomMessages';
 import { DesktopRoomMessageReactions } from './DesktopRoomMessageReactions';
 import { DesktopRoomChatHistory } from './DesktopRoomChatHistory';
-import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
 import { useDesktopRoomMessageMutations } from './useDesktopRoomMessageMutations';
 import { useDesktopRoomMessageSearch } from './useDesktopRoomMessageSearch';
 import { DesktopRoomMessageSearch } from './DesktopRoomMessageSearch';
@@ -31,7 +30,6 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
     loadingEarlier,
     canLoadEarlier,
     newMessages,
-    lastUpdated,
     messageListRef,
     hasInFlightRequest,
     count,
@@ -109,7 +107,6 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
     <article className="room-chat-card" aria-labelledby="desktop-chat-title">
       <div className="chat-card-heading">
         <div>
-          <p className="eyebrow">Room conversation</p>
           <h2 id="desktop-chat-title">Chat</h2>
         </div>
         <div className="chat-card-actions">
@@ -119,9 +116,6 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
           <button className="text-button" type="button" onClick={() => { refreshNow(); void reactions.refreshReactions(); }} disabled={refreshing}>{loadingEarlier ? 'Loading history…' : refreshing ? 'Refreshing…' : 'Refresh'}</button>
         </div>
       </div>
-      <p className="chat-refresh-hint">
-        Text and file attachments · refreshes every 15 seconds while this room is visible{lastUpdated ? ` · updated ${formatDesktopRoomChatTime(lastUpdated)}` : ''}
-      </p>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
       <DesktopRoomMessagePinsPanel state={pins} isOwner={isOwner} accountId={accountId} />

@@ -97,7 +97,7 @@ export function DesktopNotificationFeed({
   return (
     <section className="desktop-notification-card" aria-labelledby="desktop-notification-feed-title" aria-busy={refreshing}>
       <header className="desktop-notification-feed-heading">
-        <div><p className="eyebrow">Recent activity</p><h2 id="desktop-notification-feed-title">Notifications <span>{feed.unreadCount} unread</span></h2></div>
+        <div><h2 id="desktop-notification-feed-title">Notifications <span>{feed.unreadCount} unread</span></h2></div>
         <span className="desktop-notification-feed-controls">
           <button className="text-button" type="button" onClick={onRefresh} disabled={refreshing || action !== null}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
           <button className="secondary-button" type="button" onClick={onMarkAll} disabled={feed.unreadCount === 0 || action !== null}>{action === 'all' ? 'Marking…' : 'Mark all read'}</button>

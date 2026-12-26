@@ -20,7 +20,7 @@ export function DesktopRoomPassword({ room, disabled, onSave }: DesktopRoomPassw
   return (
     <article className="room-password-card">
       <div className="card-heading">
-        <div><p className="eyebrow">Room security</p><h2>Password protection</h2></div>
+        <div><h2>Password protection</h2></div>
       </div>
       <p className="card-description">
         {room.passwordProtected

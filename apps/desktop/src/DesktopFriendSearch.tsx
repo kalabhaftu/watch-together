@@ -30,7 +30,7 @@ export function DesktopFriendSearch({
   return (
     <article className="desktop-friends-card desktop-friends-add-card">
       <header className="desktop-friends-heading">
-        <div><p className="eyebrow">Grow your circle</p><h2>Add a friend</h2></div>
+        <div><h2>Add a friend</h2></div>
         <button className="text-button" type="button" onClick={onRefresh} disabled={refreshing || busy}>
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>

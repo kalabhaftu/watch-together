@@ -80,7 +80,6 @@ export function DesktopDiscoveryResults({
     <section className="desktop-discovery-results-panel" aria-labelledby="desktop-discovery-results-title" aria-busy={listState === 'loading'}>
       <header className="desktop-discovery-results-heading">
         <div>
-          <p className="eyebrow">Catalog</p>
           <h2 id="desktop-discovery-results-title">{heading}</h2>
         </div>
         {listState === 'ready' && totalPages > 0 ? <span className="desktop-discovery-page-label">Page {page} of {totalPages}</span> : null}

@@ -17,7 +17,6 @@ export function DesktopPlaybackSettings({ settings }: DesktopPlaybackSettingsPro
   return (
     <section className="desktop-playback-settings" aria-labelledby="desktop-playback-settings-title">
       <div>
-        <p className="eyebrow">Playback</p>
         <h3 id="desktop-playback-settings-title">Playback data use</h3>
       </div>
       <label className="field-label" htmlFor="desktop-data-saver-mode">Default video quality</label>

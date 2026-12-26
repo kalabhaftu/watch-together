@@ -166,7 +166,6 @@ export function DesktopWatchHistory() {
     <article className="desktop-history-card" aria-labelledby="desktop-watch-history-title">
       <header className="desktop-history-heading">
         <div>
-          <p className="eyebrow">Private to your account</p>
           <h2 id="desktop-watch-history-title">Watch history <span>{items.length}/{DESKTOP_WATCH_HISTORY_LIMIT}</span></h2>
         </div>
         {state === 'ready' ? (

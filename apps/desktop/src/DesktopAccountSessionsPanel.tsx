@@ -33,7 +33,6 @@ export function DesktopAccountSessionsPanel({ onSessionExpired }: DesktopAccount
     <section className="desktop-account-sessions" aria-labelledby="desktop-account-sessions-title" aria-busy={state.loading}>
       <header className="desktop-account-sessions-heading">
         <div>
-          <p className="eyebrow">Security</p>
           <h3 id="desktop-account-sessions-title">Signed-in sessions</h3>
         </div>
         <button className="text-button" type="button" onClick={() => void state.load()} disabled={state.loading || state.busyAction !== null}>

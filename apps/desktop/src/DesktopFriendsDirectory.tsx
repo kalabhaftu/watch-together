@@ -33,7 +33,7 @@ export function DesktopFriendsDirectory({
   return (
     <section className="desktop-friends-card" aria-labelledby="desktop-friends-list-title">
       <header className="desktop-friends-heading">
-        <div><p className="eyebrow">Your circle</p><h2 id="desktop-friends-list-title">Friends <span>{friends.length}</span></h2><p>{onlineCount} online</p></div>
+        <div><h2 id="desktop-friends-list-title">Friends <span>{friends.length}</span></h2><p>{onlineCount} online</p></div>
       </header>
       {friends.length > 0 ? (
         <>

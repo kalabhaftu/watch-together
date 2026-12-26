@@ -147,7 +147,6 @@ export function DesktopCommandPalette({ onNavigate }: { onNavigate(view: Desktop
           >
             <header className="desktop-command-palette-heading">
               <div>
-                <p className="eyebrow">Quick navigation</p>
                 <h2 id="desktop-command-palette-title">Command palette</h2>
               </div>
               <button className="icon-button" type="button" aria-label="Close command palette" onClick={() => setIsOpen(false)}>×</button>

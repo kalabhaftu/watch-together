@@ -18,7 +18,6 @@ export function DesktopPresencePrivacySettings({
   return (
     <section className="account-privacy-settings" aria-labelledby="presence-visibility-title">
       <div>
-        <p className="eyebrow">Privacy</p>
         <h3 id="presence-visibility-title">Presence visibility</h3>
       </div>
       <div className="presence-setting-row">

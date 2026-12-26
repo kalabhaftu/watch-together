@@ -40,7 +40,6 @@ export function DesktopRoomActivityPanel({ roomId }: { roomId: string }) {
     <article className="room-activity-panel" aria-labelledby={`room-activity-title-${roomId}`} aria-busy={activity.refreshing || activity.loadingOlder}>
       <div className="room-activity-heading">
         <div>
-          <p className="eyebrow">Room history</p>
           <h2 id={`room-activity-title-${roomId}`}>Activity</h2>
           <p>Room changes and membership events. Chat messages stay separate.</p>
         </div>

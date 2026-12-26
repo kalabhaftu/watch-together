@@ -13,7 +13,6 @@ export function DesktopAccountExport({ onExportStarted, onSessionExpired }: Desk
     <section className="desktop-account-export" aria-labelledby="desktop-account-export-title" aria-busy={state.downloading}>
       <header className="desktop-account-export-heading">
         <div>
-          <p className="eyebrow">Your data</p>
           <h3 id="desktop-account-export-title">Download account data</h3>
         </div>
       </header>
