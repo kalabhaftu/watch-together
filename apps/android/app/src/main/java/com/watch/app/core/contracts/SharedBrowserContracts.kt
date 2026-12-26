@@ -1,6 +1,7 @@
 package com.watch.app.core.contracts
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 
 @Serializable
 data class SharedBrowserSession(
@@ -21,7 +22,15 @@ data class SharedBrowserSessionResponse(
 @Serializable
 data class SharedBrowserStartRequest(
     val requestId: String,
+    val screen: SharedBrowserScreenPreset? = null,
 )
+
+@Serializable
+enum class SharedBrowserScreenPreset {
+    @SerialName("960x540@15") LOW_BANDWIDTH,
+    @SerialName("1280x720@30") HD,
+    @SerialName("1920x1080@30") FULL_HD,
+}
 
 @Serializable
 data class SharedBrowserControllerRequest(

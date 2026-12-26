@@ -3,6 +3,7 @@ package com.watch.app.feature.player
 import com.watch.app.core.contracts.SharedBrowserSession
 import com.watch.app.core.contracts.SharedBrowserSessionResponse
 import com.watch.app.core.contracts.SharedBrowserStartRequest
+import com.watch.app.core.contracts.SharedBrowserScreenPreset
 import com.watch.app.core.contracts.SharedBrowserJoinResponse
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.serialization.json.JsonNull
@@ -18,9 +19,9 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
     suspend fun session(): SharedBrowserSession? =
         http.get<SharedBrowserSessionResponse>(path).session?.also(::validateSession)
 
-    suspend fun start(): SharedBrowserSession =
+    suspend fun start(screen: SharedBrowserScreenPreset? = null): SharedBrowserSession =
         requireNotNull(http.putJson<SharedBrowserStartRequest, SharedBrowserSessionResponse>(
-            path, SharedBrowserStartRequest(UUID.randomUUID().toString()),
+            path, SharedBrowserStartRequest(UUID.randomUUID().toString(), screen),
         ).session).also(::validateSession)
 
     suspend fun assign(session: SharedBrowserSession, userId: String?): SharedBrowserSession {

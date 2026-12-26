@@ -1,5 +1,11 @@
 # Progress
 
+**Android browser display preset (2026-12-27)**
+
+Room owners can start the shared browser with the server default or the 540p low-bandwidth preset offered by Web. The optional preset is serialized using the API wire values. Offline `assembleDebug` and `lintDebug` passed. Unit tests were `NO-SOURCE`. Server enforcement and device behavior remain unverified.
+
+**Desktop media directories:** Internet Archive and IPTV directory browsing now uses shared client code with Web and fills the desktop source form. Web and desktop typechecks passed. Tauri CORS, provider availability and playback remain unverified.
+
 **Android shared-browser navigation (2026-12-27)**
 
 Native controller controls send back, forward, refresh and validated HTTP(S) addresses through the Neko input channel. Address entry rejects credentials and control characters, and stops when control is lost. Stop and controller assignment responses are checked against the active session. Offline `assembleDebug` and `lintDebug` passed. `testDebugUnitTest` was `NO-SOURCE`. Remote navigation and device behavior remain unverified.

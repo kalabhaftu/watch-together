@@ -27,6 +27,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.watch.app.core.contracts.SharedBrowserSession
+import com.watch.app.core.contracts.SharedBrowserScreenPreset
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchEmptyState
@@ -69,6 +70,7 @@ fun SharedBrowserStage(
     var navigationBusy by remember(roomId) { mutableStateOf(false) }
     var actionJob by remember(roomId) { mutableStateOf<Job?>(null) }
     var pickerOpen by remember(roomId) { mutableStateOf(false) }
+    var displayPreset by remember(roomId) { mutableStateOf<SharedBrowserScreenPreset?>(null) }
 
     fun disconnect() {
         connection = null
@@ -167,13 +169,16 @@ fun SharedBrowserStage(
                 icon = WatchIcons.Browser, actionLabel = "Retry",
                 onAction = { scope.launch { refresh() } },
             )
-            active == null || active.status == "ended" || active.status == "failed" -> WatchEmptyState(
-                title = "No active virtual browser",
-                description = if (isOwner) "Start an isolated shared browser session for the room." else "Waiting for the room owner to start a shared browser.",
-                icon = WatchIcons.Browser,
-                actionLabel = if (isOwner) "Start virtual browser" else "Refresh",
-                onAction = { if (isOwner) action { session = gateway.start() } else scope.launch { refresh() } },
-            )
+            active == null || active.status == "ended" || active.status == "failed" -> {
+                if (isOwner) SharedBrowserDisplayPicker(displayPreset, !busy && !loading) { displayPreset = it }
+                WatchEmptyState(
+                    title = "No active virtual browser",
+                    description = if (isOwner) "Start an isolated shared browser session for the room." else "Waiting for the room owner to start a shared browser.",
+                    icon = WatchIcons.Browser,
+                    actionLabel = if (isOwner) "Start virtual browser" else "Refresh",
+                    onAction = { if (isOwner) action { session = gateway.start(displayPreset) } else scope.launch { refresh() } },
+                )
+            }
             else -> {
                 Text("Session status: ${active.status}", style = MaterialTheme.typography.titleMedium)
                 if (isOwner) {
