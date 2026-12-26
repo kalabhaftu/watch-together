@@ -5,6 +5,7 @@ import { ChatPanelView } from './room-chat-panel-view';
 import { useRoomMessageReactions } from './use-room-message-reactions';
 import { useRoomChatHistory } from './use-room-chat-history';
 import { useRoomChatLiveUpdates } from './use-room-chat-live-updates';
+import { useRoomChatSound, useRoomChatSoundPreference } from './use-room-chat-sound';
 import { useRoomChatSend } from './use-room-chat-send';
 import { useRoomChatAttachmentDrafts } from './use-room-chat-attachment-drafts';
 import { useRoomChatTyping } from './use-room-chat-typing';
@@ -55,6 +56,7 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
     onRequestError: history.handleRequestError,
   });
   const typing = useRoomChatTyping({ roomId, disabled: typingDisabled || !canSend });
+  const sound = useRoomChatSoundPreference();
   const attachmentDrafts = useRoomChatAttachmentDrafts({
     roomId,
     disabled: typingDisabled || !canSend,
@@ -71,7 +73,9 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
     markAccessRevoked: history.markAccessRevoked,
     handleReactionEvent: reactions.handleReactionEvent,
     handleTypingEvent: typing.handleTypingEvent,
+    keepBackgroundConnection: sound.enabled,
   });
+  useRoomChatSound(roomId, history.messages, outbox.accountId, streamState === 'live', sound);
   const composer = useRoomChatSend({
     roomId,
     disabled: history.signedOut || outbox.signedOut || history.accessRevoked || !canSend,
@@ -94,6 +98,9 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
   }
 
   return (
+    <>
+    <label className="field-label"><input type="checkbox" checked={sound.enabled}
+      onChange={(event) => sound.changeEnabled(event.currentTarget.checked)} /> Play chat sounds in background</label>
     <ChatPanelView
       roomId={roomId}
       search={search}
@@ -142,5 +149,6 @@ export function ChatPanel({ roomId, role }: { roomId: string; role: string }) {
       onRetry={() => void history.refresh()}
       onToggleReaction={(messageId, emoji) => reactions.toggleReaction(messageId, emoji)}
     />
+    </>
   );
 }

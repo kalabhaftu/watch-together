@@ -17,6 +17,7 @@ import { DesktopRoomMessageReplyComposerContext } from './DesktopRoomMessageRepl
 import { DesktopRoomMessagePinButton, DesktopRoomMessagePinsPanel } from './DesktopRoomMessagePins';
 import { useDesktopRoomMessagePins } from './useDesktopRoomMessagePins';
 import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker';
+import { useDesktopRoomChatSound } from './useDesktopRoomChatSound';
 
 export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accountId: string; ownerId: string }) {
   const permission = useDesktopRoomChatPermissions(roomId);
@@ -70,14 +71,16 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
     },
   });
   const typing = useDesktopRoomChatTyping({ roomId, disabled: syncState === 'unavailable' || !canSend });
+  const sound = useDesktopRoomChatSound(roomId, accountId, messages);
   useDesktopRoomChatEventsStream({
     roomId,
     enabled: syncState !== 'unavailable',
     onMessagesChanged: handleMessagesChanged,
     onMessageMutated: refreshMessageState,
-    onEventsConnected: refreshMessageState,
+    onEventsConnected: () => { sound.clearPending(); refreshMessageState(); },
+    keepBackgroundConnection: sound.enabled,
     onTypingEvent: typing.handleTypingEvent,
-    onStreamStopped: typing.clearTypingUsers,
+    onStreamStopped: () => { sound.clearPending(); typing.clearTypingUsers(); },
     onStreamRevoked: () => {
       typing.stopTyping();
       typing.clearTypingUsers();
@@ -105,8 +108,9 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
   }
 
   function handleMessagesChanged() {
-    refreshNow();
-    void search.refreshActiveSearch();
+    if (syncState === 'ready') sound.markNew();
+    refreshNow(sound.enabled && document.visibilityState === 'hidden');
+    if (document.visibilityState === 'visible') void search.refreshActiveSearch();
   }
 
   return (
@@ -116,6 +120,8 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
           <h2 id="desktop-chat-title">Chat</h2>
         </div>
         <div className="chat-card-actions">
+          <label className="field-label"><input type="checkbox" checked={sound.enabled}
+            onChange={(event) => sound.changeEnabled(event.currentTarget.checked)} /> Background chat sounds</label>
           <span className={`chat-sync-state chat-sync-${syncState}`} role="status" aria-live="polite">
             {syncState === 'loading' ? 'Loading' : syncState === 'ready' ? 'Up to date' : syncState === 'catching-up' ? 'Catching up' : syncState === 'reconnecting' ? 'Reconnecting' : 'Unavailable'}
           </span>

@@ -20,6 +20,7 @@ export function useRoomChatLiveUpdates({
   markAccessRevoked,
   handleReactionEvent,
   handleTypingEvent,
+  keepBackgroundConnection = false,
 }: {
   roomId: string;
   refresh(initial?: boolean): Promise<void>;
@@ -31,6 +32,7 @@ export function useRoomChatLiveUpdates({
   markAccessRevoked(): void;
   handleReactionEvent(): void;
   handleTypingEvent(value: unknown): void;
+  keepBackgroundConnection?: boolean;
 }) {
   const [streamState, setStreamState] = useState<StreamState>('connecting');
   const refreshActiveSearchRef = useRef(refreshActiveSearch);
@@ -64,7 +66,7 @@ export function useRoomChatLiveUpdates({
 
     const openStream = () => {
       if (disposed || signedOut || accessRevoked) return;
-      if (document.visibilityState !== 'visible') {
+      if (document.visibilityState !== 'visible' && !keepBackgroundConnection) {
         setStreamState('paused');
         return;
       }
@@ -79,12 +81,14 @@ export function useRoomChatLiveUpdates({
       const stream = source;
       stream.onopen = () => {
         if (disposed || source !== stream || signedOut || accessRevoked) return;
-        setStreamState('live');
         // The database cursor is the recovery point; SSE event IDs are process-local.
-        void refresh().then(refreshKnownMessages).then(() => Promise.all([
+        void refresh().then(refreshKnownMessages).then(() => {
+          if (!disposed && source === stream) setStreamState('live');
+          return Promise.all([
           refreshActiveSearchRef.current(),
           refreshPinsRef.current(),
-        ]).then(() => undefined));
+          ]);
+        });
       };
       stream.onerror = () => {
         if (!disposed && source === stream && !signedOut && !accessRevoked) {
@@ -150,7 +154,7 @@ export function useRoomChatLiveUpdates({
           refreshActiveSearchRef.current(),
           refreshPinsRef.current(),
         ]).then(() => undefined));
-      } else {
+      } else if (!keepBackgroundConnection) {
         closeStream();
         setStreamState('paused');
       }
@@ -172,7 +176,7 @@ export function useRoomChatLiveUpdates({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       closeStream();
     };
-  }, [accessRevoked, handleReactionEvent, handleTypingEvent, markAccessRevoked, refresh, refreshKnownMessages, roomId, signedOut]);
+  }, [accessRevoked, handleReactionEvent, handleTypingEvent, keepBackgroundConnection, markAccessRevoked, refresh, refreshKnownMessages, roomId, signedOut]);
 
   return streamState;
 }

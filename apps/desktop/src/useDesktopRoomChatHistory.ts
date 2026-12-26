@@ -51,7 +51,8 @@ export function useDesktopRoomChatHistory({
   const olderCursorRef = useRef<string | null>(null);
   const inFlightRef = useRef(false);
   const refreshRequestedRef = useRef(false);
-  const refreshRef = useRef<(() => void) | null>(null);
+  const refreshRef = useRef<((allowBackground?: boolean) => void) | null>(null);
+  const backgroundRefreshRequestedRef = useRef(false);
   const knownRefreshPromiseRef = useRef<Promise<void> | null>(null);
   const knownRefreshRequestedRef = useRef(false);
   const knownRefreshRef = useRef<(() => void) | null>(null);
@@ -150,6 +151,7 @@ export function useDesktopRoomChatHistory({
     olderCursorRef.current = null;
     inFlightRef.current = false;
     refreshRequestedRef.current = false;
+    backgroundRefreshRequestedRef.current = false;
     setMessages([]);
     setSyncState('loading');
     setRefreshing(false);
@@ -162,7 +164,9 @@ export function useDesktopRoomChatHistory({
     const runQueuedRefresh = () => {
       if (!isCurrent() || !refreshRequestedRef.current) return;
       refreshRequestedRef.current = false;
-      refreshRef.current?.();
+      const allowBackground = backgroundRefreshRequestedRef.current;
+      backgroundRefreshRequestedRef.current = false;
+      refreshRef.current?.(allowBackground);
     };
 
     const loadInitial = async () => {
@@ -201,10 +205,11 @@ export function useDesktopRoomChatHistory({
       }
     };
 
-    const refresh = async () => {
-      if (!isCurrent() || document.visibilityState !== 'visible') return;
+    const refresh = async (allowBackground = false) => {
+      if (!isCurrent() || (!allowBackground && document.visibilityState !== 'visible')) return;
       if (inFlightRef.current) {
         refreshRequestedRef.current = true;
+        backgroundRefreshRequestedRef.current ||= allowBackground;
         return;
       }
       if (!latestCursorRef.current) {
@@ -235,6 +240,10 @@ export function useDesktopRoomChatHistory({
         }
         latestCursorRef.current = nextAfter;
         applyMessages(added, true);
+        if (hasMorePages) {
+          refreshRequestedRef.current = true;
+          backgroundRefreshRequestedRef.current ||= allowBackground;
+        }
         setSyncState(hasMorePages ? 'catching-up' : 'ready');
         setError('');
         setLastUpdated(new Date().toISOString());
@@ -254,7 +263,7 @@ export function useDesktopRoomChatHistory({
       }
     };
 
-    refreshRef.current = () => { void refresh(); };
+    refreshRef.current = (allowBackground = false) => { void refresh(allowBackground); };
     void loadInitial();
     const timer = window.setInterval(() => void refresh(), REFRESH_INTERVAL_MS);
     const knownTimer = window.setInterval(() => void refreshKnownMessages(), 60_000);
@@ -312,14 +321,16 @@ export function useDesktopRoomChatHistory({
         setRefreshing(false);
         if (refreshRequestedRef.current) {
           refreshRequestedRef.current = false;
-          refreshRef.current?.();
+          const allowBackground = backgroundRefreshRequestedRef.current;
+          backgroundRefreshRequestedRef.current = false;
+          refreshRef.current?.(allowBackground);
         }
       }
     }
   }
 
-  function refreshNow() {
-    refreshRef.current?.();
+  function refreshNow(allowBackground = false) {
+    refreshRef.current?.(allowBackground);
   }
 
   function jumpToLatest() {

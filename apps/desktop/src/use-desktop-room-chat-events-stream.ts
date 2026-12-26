@@ -40,6 +40,7 @@ export function useDesktopRoomChatEventsStream({
   onTypingEvent,
   onStreamStopped,
   onStreamRevoked,
+  keepBackgroundConnection = false,
 }: {
   roomId: string;
   enabled: boolean;
@@ -49,6 +50,7 @@ export function useDesktopRoomChatEventsStream({
   onTypingEvent(value: unknown): void;
   onStreamStopped(): void;
   onStreamRevoked(): void;
+  keepBackgroundConnection?: boolean;
 }): void {
   const commandQueueRef = useRef<Promise<void>>(Promise.resolve());
   const revokedRoomRef = useRef<string | null>(null);
@@ -110,7 +112,7 @@ export function useDesktopRoomChatEventsStream({
     };
 
     const scheduleReconnect = (minimumDelay = INITIAL_RECONNECT_MS) => {
-      if (disposed || accessRevoked || document.visibilityState !== 'visible' || reconnectTimer !== null) return;
+      if (disposed || accessRevoked || (!keepBackgroundConnection && document.visibilityState !== 'visible') || reconnectTimer !== null) return;
       const delay = Math.max(reconnectDelayMs, minimumDelay);
       reconnectDelayMs = Math.min(delay * 2, MAX_RECONNECT_MS);
       const jitterLimit = Math.max(0, Math.min(delay * 0.2, MAX_RECONNECT_MS - delay));
@@ -129,7 +131,7 @@ export function useDesktopRoomChatEventsStream({
     };
 
     const connect = async (): Promise<void> => {
-      if (disposed || accessRevoked || document.visibilityState !== 'visible') return;
+      if (disposed || accessRevoked || (!keepBackgroundConnection && document.visibilityState !== 'visible')) return;
       if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -192,7 +194,7 @@ export function useDesktopRoomChatEventsStream({
         if (disposed) { stopRevoked(); return; }
         unlisten.push(stopRevoked);
 
-        if (disposed || document.visibilityState !== 'visible') {
+        if (disposed || (!keepBackgroundConnection && document.visibilityState !== 'visible')) {
           removeListeners();
           return;
         }
@@ -217,7 +219,7 @@ export function useDesktopRoomChatEventsStream({
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void connect();
-      else stopStream();
+      else if (!keepBackgroundConnection) stopStream();
     };
 
     void connect();
@@ -227,5 +229,5 @@ export function useDesktopRoomChatEventsStream({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       stopStream();
     };
-  }, [enabled, roomId]);
+  }, [enabled, keepBackgroundConnection, roomId]);
 }
