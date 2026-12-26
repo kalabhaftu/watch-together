@@ -4,7 +4,7 @@ Status: proposed foundation, 2026-11-29. This document describes the intended sy
 
 ## Shape and boundaries
 
-The product is a single repository with independent web (Next.js), desktop (Tauri 2, React and Vite), and Android (Flutter) clients. They use one versioned backend and the same accounts and durable room data. Desktop packages its own UI and must not depend on Next.js server functions. Android consumes language-independent contracts; it does not share React code.
+The product is a single repository with independent web (Next.js), desktop (Tauri 2, React and Vite), and Android (Native Kotlin + Jetpack Compose) clients. They use one versioned backend and the same accounts and durable room data. Desktop packages its own UI and must not depend on Next.js server functions. Android consumes language-independent contracts; it does not share React code.
 
 The backend starts as a NestJS modular monolith with Fastify. Domain services enforce policy independently of HTTP and socket transports. PostgreSQL is the durable source of truth; Redis may provide ephemeral presence, caching, coordination and BullMQ queues, but is not the sole store for messages or user data. Isolated media and browser workers are separate execution boundaries only where their resource and security needs justify them.
 
@@ -30,7 +30,7 @@ Lines represent planned integration, not existing deployments. STUN/TURN, TLS te
 
 Planned domains include identity and sessions, profiles and friendships, rooms and membership, invitations, conversations and messages, playback and queues, media assets and renditions, notifications and administration. Use foreign keys, constraints, transactions and suitable indexes; timestamps are UTC and list endpoints use cursor pagination where appropriate. Drizzle migrations are reviewed and applied explicitly. Production destructive changes require a separate migration and recovery plan. Define exact schemas alongside each feature rather than treating an entity list as an implemented database.
 
-HTTP handles ordinary operations, Socket.IO carries authorized application events, and LiveKit carries real-time media. Version the API, validate inputs at runtime, publish OpenAPI from the server, and keep TypeScript and Dart models generated or synchronized from shared contracts. Document socket event schemas, acknowledgments, retry/idempotency and authorization; contract tests should detect incompatibility. A successful connection never grants blanket access to a room: authorize each relevant subscription and command.
+HTTP handles ordinary operations, SSE (Server-Sent Events) carries authorized application wake-ups and playback state, and LiveKit carries real-time media. Version the API, validate inputs at runtime, publish OpenAPI from the server, and keep TypeScript and Kotlin models synchronized from shared contracts. Document event schemas, acknowledgments, retry/idempotency and authorization; contract tests should detect incompatibility. A successful connection never grants blanket access to a room: authorize each relevant subscription and command.
 
 ## Playback and media
 

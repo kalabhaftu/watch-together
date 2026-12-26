@@ -1,0 +1,559 @@
+package com.watch.app.feature.rooms
+
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
+import com.watch.app.core.contracts.PlaybackResponse
+import com.watch.app.core.contracts.PublicUser
+import com.watch.app.core.contracts.RoomChatPermissions
+import com.watch.app.core.contracts.RoomDetailsResponse
+import com.watch.app.core.contracts.RoomPlaybackPermissions
+import com.watch.app.core.contracts.RoomPresenceMember
+import com.watch.app.core.contracts.RoomQueueResponse
+import com.watch.app.core.contracts.TypingEvent
+import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.design.WatchPrimaryButton
+import com.watch.app.core.design.WatchSecondaryButton
+import com.watch.app.core.design.WatchTokens
+import com.watch.app.core.network.ApiException
+import com.watch.app.core.network.ServerConfigStore
+import com.watch.app.core.network.SseConnectionState
+import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.core.network.WatchSseClient
+import com.watch.app.core.offline.MessageOutboxStore
+import com.watch.app.feature.call.CallMediaStage
+import com.watch.app.feature.call.CallPanel
+import com.watch.app.feature.call.LiveKitCallManager
+import com.watch.app.feature.chat.RoomChatPanel
+import com.watch.app.feature.chat.RoomChatRepository
+import com.watch.app.feature.player.ExoPlayerStage
+import com.watch.app.feature.player.LocalFileFingerprinter
+import com.watch.app.feature.player.RoomPlaybackController
+import com.watch.app.feature.player.SharedBrowserStage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+private enum class RoomStageMode(val label: String) {
+    PLAYER("Player"),
+    CALL_MEDIA("Call media"),
+    SHARED_BROWSER("Virtual browser"),
+}
+
+private enum class RoomSideTab(val label: String) {
+    CHAT("Chat"),
+    QUEUE("Queue"),
+    PEOPLE("People"),
+    CALL("Call"),
+}
+
+@Composable
+fun RoomDetailScreen(
+    roomId: String,
+    currentUser: PublicUser,
+    youTubeControlsMode: String,
+    isPipMode: Boolean,
+    httpClient: WatchHttpClient,
+    sseClient: WatchSseClient,
+    outboxStore: MessageOutboxStore,
+    roomsRepository: RoomsRepository,
+    roomQueueRepository: RoomQueueRepository,
+    roomChatRepository: RoomChatRepository,
+    serverConfig: ServerConfigStore,
+    onPipEligibleChanged: (Boolean) -> Unit,
+    onEnterPip: () -> Unit,
+    onBackToRooms: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenAccount: () -> Unit,
+    onOpenConnection: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clientId = remember(roomId) { UUID.randomUUID().toString() }
+
+    val playbackController = remember(roomId, currentUser.id) {
+        RoomPlaybackController(
+            context = context,
+            roomId = roomId,
+            http = httpClient,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            accountIdProvider = { currentUser.id },
+        )
+    }
+
+    val callManager = remember(roomId) {
+        LiveKitCallManager(
+            context = context,
+            roomId = roomId,
+            http = httpClient,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        )
+    }
+
+    DisposableEffect(roomId) {
+        callManager.startMonitoringCallState()
+        onDispose {
+            onPipEligibleChanged(false)
+            playbackController.release()
+            callManager.release()
+            CoroutineScope(Dispatchers.IO).launch(NonCancellable) {
+                runCatching { roomsRepository.sendPresenceHeartbeat(roomId, clientId, leave = true) }
+            }
+        }
+    }
+
+    var details by remember(roomId) { mutableStateOf<RoomDetailsResponse?>(null) }
+    var queue by remember(roomId) { mutableStateOf(RoomQueueResponse()) }
+    var presence by remember(roomId) { mutableStateOf<List<RoomPresenceMember>>(emptyList()) }
+    var playbackPerms by remember(roomId) { mutableStateOf(RoomPlaybackPermissions()) }
+    var chatPerms by remember(roomId) { mutableStateOf(RoomChatPermissions()) }
+    var loading by remember(roomId) { mutableStateOf(true) }
+    var fatalError by remember(roomId) { mutableStateOf<String?>(null) }
+    var photoBaseUrl by remember { mutableStateOf<String?>(null) }
+
+    var stageMode by remember(roomId) { mutableStateOf(RoomStageMode.PLAYER) }
+    var activeTab by remember(roomId) { mutableStateOf(RoomSideTab.CHAT) }
+    var isFullscreen by remember(roomId) { mutableStateOf(false) }
+    var showToolsSheet by remember(roomId) { mutableStateOf(false) }
+    var sseState by remember(roomId) { mutableStateOf(SseConnectionState.CONNECTING) }
+    var chatRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
+    val typingUsers = remember(roomId) { mutableStateMapOf<String, Pair<String, Long>>() }
+    var typingLabel by remember(roomId) { mutableStateOf<String?>(null) }
+
+    val playerState by playbackController.state.collectAsState()
+    val callState by callManager.state.collectAsState()
+
+    val isOwner = details?.room?.role.equals("owner", ignoreCase = true)
+    val canControlPlayback = isOwner || playbackPerms.canControl || playbackPerms.memberPlaybackEnabled
+
+    val localFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching {
+                val fp = withContext(Dispatchers.IO) {
+                    LocalFileFingerprinter.compute(context.contentResolver, uri)
+                }
+                if (playerState.snapshot?.source?.kind == "local-file") {
+                    playbackController.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
+                } else if (isOwner) {
+                    playbackController.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
+                    playbackController.sendLocalFingerprintCommand(fp.digestHex, fp.displayName)
+                }
+                stageMode = RoomStageMode.PLAYER
+            }
+        }
+    }
+
+    fun refreshRoomData() {
+        scope.launch {
+            try {
+                details = roomsRepository.getRoomDetails(roomId)
+                queue = runCatching { roomQueueRepository.getQueue(roomId) }.getOrDefault(queue)
+                presence = runCatching { roomsRepository.getRoomPresence(roomId).members }.getOrDefault(presence)
+                playbackPerms = runCatching { roomsRepository.getPlaybackPermissions(roomId) }.getOrDefault(playbackPerms)
+                chatPerms = runCatching { roomsRepository.getChatPermissions(roomId) }.getOrDefault(chatPerms)
+                fatalError = null
+            } catch (e: ApiException) {
+                fatalError = e.message
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(roomId) {
+        val origin = serverConfig.apiOriginFlow.first()
+        photoBaseUrl = "${origin.trimEnd('/')}/api/v1/profile-photos"
+        refreshRoomData()
+        playbackController.loadInitialPlayback()
+    }
+
+    LaunchedEffect(roomId) {
+        while (isActive) {
+            runCatching { roomsRepository.sendPresenceHeartbeat(roomId, clientId, leave = false) }
+            presence = runCatching { roomsRepository.getRoomPresence(roomId).members }.getOrDefault(presence)
+            delay(15_000L)
+        }
+    }
+
+    LaunchedEffect(roomId) {
+        while (isActive) {
+            val cutoff = System.currentTimeMillis() - 4_500L
+            typingUsers.entries.removeAll { it.value.second < cutoff }
+            val names = typingUsers.values.map { it.first }
+            typingLabel = when (names.size) {
+                0 -> null
+                1 -> "${names[0]} is typing…"
+                else -> "${names.take(2).joinToString(", ")} typing…"
+            }
+            delay(1_000L)
+        }
+    }
+
+    LaunchedEffect(callState.remoteSpeakingActive) {
+        playbackController.setRemoteSpeakingActive(callState.remoteSpeakingActive)
+    }
+
+    LaunchedEffect(playerState.userLoadedCurrentSource, playerState.youTubeVideoId, stageMode) {
+        val eligible = !loading &&
+            fatalError == null &&
+            stageMode == RoomStageMode.PLAYER &&
+            playerState.userLoadedCurrentSource &&
+            playerState.youTubeVideoId == null
+        onPipEligibleChanged(eligible)
+    }
+
+    DisposableEffect(roomId) {
+        val job = sseClient.subscribe(
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            path = "/rooms/$roomId/playback/events",
+            onState = { sseState = it },
+            onEvent = { ev ->
+                when (ev.event) {
+                    "snapshot" -> {
+                        runCatching { httpClient.json.decodeFromString<PlaybackResponse>(ev.data) }
+                            .onSuccess { res ->
+                                scope.launch(Dispatchers.Main.immediate) {
+                                    playbackController.applySnapshotResponse(res)
+                                }
+                            }
+                    }
+                    "queue" -> {
+                        runCatching { httpClient.json.decodeFromString<RoomQueueResponse>(ev.data) }
+                            .onSuccess { q ->
+                                scope.launch(Dispatchers.Main.immediate) { queue = q }
+                            }
+                    }
+                    "messages", "message-change", "message-reactions" -> {
+                        scope.launch(Dispatchers.Main.immediate) { chatRefreshSignal += 1 }
+                    }
+                    "members" -> refreshRoomData()
+                    "typing" -> {
+                        runCatching { httpClient.json.decodeFromString<TypingEvent>(ev.data) }
+                            .onSuccess { evTyping ->
+                                if (!evTyping.userId.equals(currentUser.id, ignoreCase = true)) {
+                                    scope.launch(Dispatchers.Main.immediate) {
+                                        if (evTyping.isTyping) {
+                                            typingUsers[evTyping.userId] = evTyping.displayName to System.currentTimeMillis()
+                                        } else {
+                                            typingUsers.remove(evTyping.userId)
+                                        }
+                                        val names = typingUsers.values.map { it.first }
+                                        typingLabel = when (names.size) {
+                                            0 -> null
+                                            1 -> "${names[0]} is typing…"
+                                            else -> "${names.take(2).joinToString(", ")} typing…"
+                                        }
+                                    }
+                                }
+                            }
+                    }
+                }
+            },
+        )
+        onDispose { job.cancel() }
+    }
+
+    if (isPipMode) {
+        Box(modifier = Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
+            ExoPlayerStage(
+                controller = playbackController,
+                isOwner = isOwner,
+                canControlPlayback = canControlPlayback,
+                youTubeControlsMode = youTubeControlsMode,
+                isPipMode = true,
+                onEnterPip = onEnterPip,
+                onToggleFullscreen = { },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        return
+    }
+
+    if (isFullscreen) {
+        BackHandler { isFullscreen = false }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(WatchTokens.colorBackground)
+                .padding(8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            ExoPlayerStage(
+                controller = playbackController,
+                isOwner = isOwner,
+                canControlPlayback = canControlPlayback,
+                youTubeControlsMode = youTubeControlsMode,
+                isPipMode = false,
+                onEnterPip = onEnterPip,
+                onToggleFullscreen = { isFullscreen = false },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        return
+    }
+
+    if (loading) {
+        Box(modifier = Modifier.fillMaxSize().background(WatchTokens.colorBackground), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
+        }
+        return
+    }
+
+    if (fatalError != null && details == null) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(WatchTokens.colorBackground).padding(20.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            WatchBanner(message = fatalError!!, isError = true)
+            Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WatchPrimaryButton(text = "Retry", onClick = { loading = true; refreshRoomData() })
+                WatchSecondaryButton(text = "Back to rooms", onClick = onBackToRooms)
+            }
+        }
+        return
+    }
+
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+
+    val stageContent: @Composable (Modifier) -> Unit = { mod ->
+        Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RoomStageMode.entries.forEach { mode ->
+                    val label = if (mode == RoomStageMode.CALL_MEDIA && callState.videoTiles.isNotEmpty()) {
+                        "${mode.label} (${callState.videoTiles.size})"
+                    } else {
+                        mode.label
+                    }
+                    FilterChip(
+                        selected = stageMode == mode,
+                        onClick = { stageMode = mode },
+                        label = { Text(label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = WatchTokens.colorAction,
+                            selectedLabelColor = WatchTokens.colorActionText,
+                        ),
+                    )
+                }
+            }
+
+            when (stageMode) {
+                RoomStageMode.PLAYER -> ExoPlayerStage(
+                    controller = playbackController,
+                    isOwner = isOwner,
+                    canControlPlayback = canControlPlayback,
+                    youTubeControlsMode = youTubeControlsMode,
+                    isPipMode = false,
+                    onEnterPip = onEnterPip,
+                    onToggleFullscreen = { isFullscreen = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                RoomStageMode.CALL_MEDIA -> CallMediaStage(
+                    callManager = callManager,
+                    onRequestJoinCall = { callManager.joinCall(joinMuted = true) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                RoomStageMode.SHARED_BROWSER -> SharedBrowserStage(
+                    roomId = roomId,
+                    isOwner = isOwner,
+                    currentUserId = currentUser.id,
+                    http = httpClient,
+                )
+            }
+        }
+    }
+
+    val panelContent: @Composable (Modifier) -> Unit = { mod ->
+        Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RoomSideTab.entries.forEach { tab ->
+                    val badge = when (tab) {
+                        RoomSideTab.QUEUE -> if (queue.items.isNotEmpty()) " (${queue.items.size})" else ""
+                        RoomSideTab.PEOPLE -> details?.let { " (${it.members.size})" } ?: ""
+                        RoomSideTab.CALL -> {
+                            val cnt = callState.participants.size.takeIf { it > 0 }
+                                ?: callState.roomCallState?.participants?.size
+                                ?: 0
+                            if (cnt > 0) " ($cnt)" else ""
+                        }
+                        else -> ""
+                    }
+                    FilterChip(
+                        selected = activeTab == tab,
+                        onClick = { activeTab = tab },
+                        label = { Text("${tab.label}$badge") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = WatchTokens.colorAction,
+                            selectedLabelColor = WatchTokens.colorActionText,
+                        ),
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (activeTab) {
+                    RoomSideTab.CHAT -> RoomChatPanel(
+                        roomId = roomId,
+                        currentUserId = currentUser.id,
+                        isOwner = isOwner,
+                        chatEnabled = isOwner || (chatPerms.chatEnabled && chatPerms.canSend),
+                        sseState = sseState,
+                        refreshSignal = chatRefreshSignal,
+                        typingLabel = typingLabel,
+                        photoBaseUrl = photoBaseUrl,
+                        repository = roomChatRepository,
+                        outboxStore = outboxStore,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    RoomSideTab.QUEUE -> Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        RoomQueueSection(
+                            roomId = roomId,
+                            isOwner = isOwner,
+                            currentUserId = currentUser.id,
+                            queue = queue,
+                            repository = roomQueueRepository,
+                            onPlayNowUrl = { url, title ->
+                                scope.launch {
+                                    playbackController.sendLoadUrlCommand(url, title)
+                                    stageMode = RoomStageMode.PLAYER
+                                }
+                            },
+                            onPickLocalFile = { localFileLauncher.launch(arrayOf("video/*")) },
+                            onQueueUpdated = { refreshRoomData() },
+                        )
+                    }
+                    RoomSideTab.PEOPLE -> RoomPeoplePanel(
+                        roomId = roomId,
+                        isOwner = isOwner,
+                        currentUserId = currentUser.id,
+                        members = details?.members.orEmpty(),
+                        presence = presence,
+                        photoBaseUrl = photoBaseUrl,
+                        repository = roomsRepository,
+                        onRefreshRoom = ::refreshRoomData,
+                    )
+                    RoomSideTab.CALL -> CallPanel(
+                        callManager = callManager,
+                        onSwitchToCallMediaStage = { stageMode = RoomStageMode.CALL_MEDIA },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = WatchTokens.colorBackground,
+        topBar = {
+            RoomHeader(
+                room = details?.room,
+                currentUser = currentUser,
+                avatarUrl = photoBaseUrl?.let { "$it/${currentUser.id}" },
+                onBack = onBackToRooms,
+                onOpenSearch = onOpenSearch,
+                onOpenConnection = onOpenConnection,
+                onOpenAccount = onOpenAccount,
+                onOpenTools = { showToolsSheet = true },
+            )
+        },
+    ) { padding ->
+        if (isExpanded) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                stageContent(Modifier.weight(1.45f).fillMaxHeight().verticalScroll(rememberScrollState()))
+                panelContent(Modifier.weight(1f).fillMaxHeight())
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                stageContent(Modifier.fillMaxWidth())
+                panelContent(Modifier.weight(1f).fillMaxWidth())
+            }
+        }
+    }
+
+    if (showToolsSheet && details != null) {
+        RoomToolsSheet(
+            details = details!!,
+            currentUserId = currentUser.id,
+            repository = roomsRepository,
+            httpClient = httpClient,
+            onRefreshRoom = ::refreshRoomData,
+            onLeftRoom = {
+                showToolsSheet = false
+                onBackToRooms()
+            },
+            onAddWatchlistItemToQueue = { url, title ->
+                scope.launch {
+                    runCatching { roomQueueRepository.addQueueItem(roomId, url, title) }
+                        .onSuccess { refreshRoomData() }
+                }
+            },
+            onDismiss = { showToolsSheet = false },
+        )
+    }
+}

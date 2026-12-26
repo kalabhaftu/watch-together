@@ -1,0 +1,276 @@
+package com.watch.app.feature.library
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.watch.app.core.contracts.PersonalWatchlistItem
+import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.design.WatchDangerButton
+import com.watch.app.core.design.WatchEmptyState
+import com.watch.app.core.design.WatchIcon
+import com.watch.app.core.design.WatchIcons
+import com.watch.app.core.design.WatchPrimaryButton
+import com.watch.app.core.design.WatchSecondaryButton
+import com.watch.app.core.design.WatchSurfaceCard
+import com.watch.app.core.design.WatchTextField
+import com.watch.app.core.design.WatchTokens
+import com.watch.app.core.network.ApiException
+import kotlinx.coroutines.launch
+
+@Composable
+fun WatchlistScreen(
+    repository: MediaLibraryRepository,
+    onCreateRoomFromItem: (title: String, sourceUrl: String) -> Unit,
+    onOpenUrl: ((url: String, title: String) -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var loading by remember { mutableStateOf(true) }
+    var items by remember { mutableStateOf<List<PersonalWatchlistItem>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var banner by remember { mutableStateOf<String?>(null) }
+    var bannerError by remember { mutableStateOf(false) }
+
+    fun refresh() {
+        scope.launch {
+            loading = true
+            try {
+                items = repository.listWatchlist()
+            } catch (e: ApiException) {
+                banner = e.message
+                bannerError = true
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { refresh() }
+
+    val filtered = remember(items, query) {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) items
+        else items.filter {
+            it.title.lowercase().contains(needle) || it.sourceUrl.lowercase().contains(needle)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Watchlist", style = MaterialTheme.typography.headlineLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = ::refresh, enabled = !loading) {
+                    WatchIcon(WatchIcons.Refresh01, "Refresh watchlist")
+                }
+                WatchPrimaryButton(
+                    text = "Add",
+                    leadingIcon = WatchIcons.PlusSign,
+                    onClick = { showAddDialog = true },
+                )
+            }
+        }
+
+        if (banner != null) {
+            WatchBanner(message = banner!!, isError = bannerError)
+        }
+
+        WatchTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = "Search watchlist",
+            placeholder = "Title or URL…",
+        )
+
+        if (loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
+            }
+        } else if (filtered.isEmpty()) {
+            WatchEmptyState(
+                title = if (items.isEmpty()) "Your watchlist is empty" else "No matching items",
+                description = if (items.isEmpty()) {
+                    "Save videos or discovery links to revisit or start a watch room later."
+                } else {
+                    "Try a different search filter."
+                },
+                icon = WatchIcons.Bookmark01,
+                actionLabel = if (items.isEmpty()) "Add URL" else null,
+                onAction = if (items.isEmpty()) { { showAddDialog = true } } else null,
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(filtered, key = { it.id }) { item ->
+                    WatchSurfaceCard(elevated = true) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                item.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                item.sourceUrl,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WatchTokens.colorTextMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "Added ${item.addedAt.take(10)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = WatchTokens.colorTextSecondary,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                WatchPrimaryButton(
+                                    text = "Create room",
+                                    leadingIcon = WatchIcons.MeetingRoom,
+                                    onClick = { onCreateRoomFromItem(item.title, item.sourceUrl) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                WatchSecondaryButton(
+                                    text = "Open",
+                                    leadingIcon = WatchIcons.ArrowUpRight01,
+                                    onClick = {
+                                        if (onOpenUrl != null) {
+                                            onOpenUrl(item.sourceUrl, item.title)
+                                        } else {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.sourceUrl)))
+                                            }.onFailure {
+                                                banner = "Unable to open URL on this device."
+                                                bannerError = true
+                                            }
+                                        }
+                                    },
+                                )
+                                WatchDangerButton(
+                                    text = "Remove",
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                repository.removeFromWatchlist(item.id)
+                                                items = items.filterNot { it.id == item.id }
+                                                banner = "Removed from watchlist."
+                                                bannerError = false
+                                            } catch (e: ApiException) {
+                                                banner = e.message
+                                                bannerError = true
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        AddWatchlistItemDialog(
+            onDismiss = { showAddDialog = false },
+            onAdd = { url, title ->
+                scope.launch {
+                    try {
+                        val added = repository.addToWatchlist(url, title)
+                        items = listOf(added) + items
+                        showAddDialog = false
+                        banner = "Saved ${added.title} to your watchlist."
+                        bannerError = false
+                    } catch (e: ApiException) {
+                        banner = e.message
+                        bannerError = true
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AddWatchlistItemDialog(
+    onDismiss: () -> Unit,
+    onAdd: (sourceUrl: String, title: String?) -> Unit,
+) {
+    var sourceUrl by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = WatchTokens.colorSurface,
+        title = { Text("Add to watchlist") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WatchTextField(
+                    value = sourceUrl,
+                    onValueChange = { sourceUrl = it },
+                    label = "Video URL",
+                    placeholder = "https://…",
+                )
+                WatchTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = "Title (optional)",
+                )
+            }
+        },
+        confirmButton = {
+            WatchPrimaryButton(
+                text = "Save",
+                enabled = sourceUrl.trim().isNotEmpty(),
+                onClick = { onAdd(sourceUrl, title.takeIf { it.isNotBlank() }) },
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchTokens.colorTextSecondary) }
+        },
+    )
+}

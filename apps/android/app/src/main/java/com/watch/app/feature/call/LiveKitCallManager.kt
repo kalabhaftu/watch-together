@@ -1,0 +1,534 @@
+package com.watch.app.feature.call
+
+import android.content.Context
+import android.content.Intent
+import com.watch.app.core.contracts.RoomCallState
+import com.watch.app.core.contracts.RoomLiveKitSession
+import com.watch.app.core.network.ApiException
+import com.watch.app.core.network.WatchHttpClient
+import io.livekit.android.ConnectOptions
+import io.livekit.android.LiveKit
+import io.livekit.android.RoomOptions
+import io.livekit.android.events.RoomEvent
+import io.livekit.android.events.collect
+import io.livekit.android.room.Room
+import io.livekit.android.room.participant.ConnectionQuality
+import io.livekit.android.room.participant.Participant
+import io.livekit.android.room.track.CameraPosition
+import io.livekit.android.room.track.LocalVideoTrack
+import io.livekit.android.room.track.LocalVideoTrackOptions
+import io.livekit.android.room.track.RemoteAudioTrack
+import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.VideoCaptureParameter
+import io.livekit.android.room.track.VideoTrack
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+enum class CallConnectionStatus {
+    IDLE,
+    CONNECTING,
+    CONNECTED,
+    RECONNECTING,
+    ERROR,
+}
+
+enum class CameraQualityProfile(
+    val label: String,
+    val width: Int,
+    val height: Int,
+    val fps: Int,
+) {
+    DATA_SAVER("320p · 15fps", 426, 240, 15),
+    STANDARD("480p · 24fps", 640, 480, 24),
+    HIGH("720p · 30fps", 1280, 720, 30),
+}
+
+data class CallVideoTile(
+    val key: String,
+    val identity: String,
+    val displayName: String,
+    val isLocal: Boolean,
+    val isScreenShare: Boolean,
+    val track: VideoTrack,
+    val mirror: Boolean,
+)
+
+data class CallParticipantUi(
+    val identity: String,
+    val displayName: String,
+    val isLocal: Boolean,
+    val micEnabled: Boolean,
+    val cameraEnabled: Boolean,
+    val screenShareEnabled: Boolean,
+    val speaking: Boolean,
+    val connectionQuality: ConnectionQuality,
+    val localVolume: Float,
+)
+
+data class CallUiState(
+    val status: CallConnectionStatus = CallConnectionStatus.IDLE,
+    val roomCallState: RoomCallState? = null,
+    val micEnabled: Boolean = false,
+    val cameraEnabled: Boolean = false,
+    val screenShareEnabled: Boolean = false,
+    val cameraPosition: CameraPosition = CameraPosition.FRONT,
+    val cameraQuality: CameraQualityProfile = CameraQualityProfile.STANDARD,
+    val pushToTalkEnabled: Boolean = false,
+    val pushToTalkActive: Boolean = false,
+    val audioOutput: CallAudioOutput = CallAudioOutput.AUTO,
+    val autoJoinWhenHostCalls: Boolean = false,
+    val autoShutOffPoorCamera: Boolean = true,
+    val participants: List<CallParticipantUi> = emptyList(),
+    val videoTiles: List<CallVideoTile> = emptyList(),
+    val remoteSpeakingActive: Boolean = false,
+    val notice: String? = null,
+    val error: String? = null,
+)
+
+class LiveKitCallManager(
+    context: Context,
+    private val roomId: String,
+    private val http: WatchHttpClient,
+    private val scope: CoroutineScope,
+) {
+    private val appContext = context.applicationContext
+    private val audioRouter = CallAudioRouter(appContext)
+    private var liveKitRoom: Room? = null
+    private var eventsJob: Job? = null
+    private var pollJob: Job? = null
+    private var poorNetworkJob: Job? = null
+    private var manuallyLeft = false
+
+    private val participantVolumes = mutableMapOf<String, Float>()
+    private val activeSpeakerIdentities = mutableSetOf<String>()
+
+    private val _state = MutableStateFlow(CallUiState())
+    val state: StateFlow<CallUiState> = _state.asStateFlow()
+
+    val currentRoom: Room? get() = liveKitRoom
+
+    fun startMonitoringCallState() {
+        if (pollJob != null) return
+        pollJob = scope.launch {
+            while (isActive) {
+                refreshCallState()
+                delay(6_000L)
+            }
+        }
+    }
+
+    suspend fun refreshCallState() {
+        val fetched = runCatching { http.get<RoomCallState>("/rooms/$roomId/call-state") }.getOrNull()
+        if (fetched != null) {
+            val prev = _state.value
+            _state.value = prev.copy(roomCallState = fetched)
+            if (prev.autoJoinWhenHostCalls &&
+                !manuallyLeft &&
+                prev.status == CallConnectionStatus.IDLE &&
+                fetched.available &&
+                fetched.hostPresent &&
+                fetched.participants.isNotEmpty()
+            ) {
+                joinCall(joinMuted = true)
+            }
+        }
+    }
+
+    fun joinCall(joinMuted: Boolean = true) {
+        if (_state.value.status == CallConnectionStatus.CONNECTING ||
+            _state.value.status == CallConnectionStatus.CONNECTED
+        ) {
+            return
+        }
+        manuallyLeft = false
+        scope.launch {
+            _state.value = _state.value.copy(
+                status = CallConnectionStatus.CONNECTING,
+                error = null,
+                notice = null,
+            )
+            try {
+                val session = http.postJson<Map<String, String>, RoomLiveKitSession>(
+                    "/rooms/$roomId/livekit-token",
+                    emptyMap(),
+                )
+                val room = LiveKit.create(
+                    appContext = appContext,
+                    options = RoomOptions(
+                        adaptiveStream = true,
+                        dynacast = true,
+                    ),
+                )
+                liveKitRoom = room
+                audioRouter.acquireCallAudio(_state.value.audioOutput)
+                observeRoomEvents(room)
+
+                room.connect(session.serverUrl, session.token, ConnectOptions())
+                val enableMic = !joinMuted && !_state.value.pushToTalkEnabled
+                runCatching { room.localParticipant.setMicrophoneEnabled(enableMic) }
+
+                _state.value = _state.value.copy(
+                    status = CallConnectionStatus.CONNECTED,
+                    micEnabled = room.localParticipant.isMicrophoneEnabled(),
+                    cameraEnabled = room.localParticipant.isCameraEnabled(),
+                    screenShareEnabled = room.localParticipant.isScreenShareEnabled(),
+                    error = null,
+                )
+                rebuildParticipantSnapshot()
+            } catch (e: ApiException) {
+                cleanupRoom()
+                _state.value = _state.value.copy(
+                    status = CallConnectionStatus.ERROR,
+                    error = e.message,
+                )
+            } catch (e: Throwable) {
+                cleanupRoom()
+                _state.value = _state.value.copy(
+                    status = CallConnectionStatus.ERROR,
+                    error = e.message ?: "Unable to connect to room call.",
+                )
+            }
+        }
+    }
+
+    fun leaveCall() {
+        manuallyLeft = true
+        cleanupRoom()
+        _state.value = _state.value.copy(
+            status = CallConnectionStatus.IDLE,
+            micEnabled = false,
+            cameraEnabled = false,
+            screenShareEnabled = false,
+            pushToTalkActive = false,
+            participants = emptyList(),
+            videoTiles = emptyList(),
+            remoteSpeakingActive = false,
+            notice = null,
+        )
+    }
+
+    fun toggleMic() {
+        val room = liveKitRoom ?: return
+        if (_state.value.pushToTalkEnabled) return
+        scope.launch {
+            val next = !_state.value.micEnabled
+            runCatching { room.localParticipant.setMicrophoneEnabled(next) }
+                .onSuccess {
+                    _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled())
+                    rebuildParticipantSnapshot()
+                }
+                .onFailure { err ->
+                    _state.value = _state.value.copy(error = err.message ?: "Microphone toggle failed.")
+                }
+        }
+    }
+
+    fun setPushToTalkEnabled(enabled: Boolean) {
+        val room = liveKitRoom
+        _state.value = _state.value.copy(pushToTalkEnabled = enabled, pushToTalkActive = false)
+        if (enabled && room != null) {
+            scope.launch {
+                runCatching { room.localParticipant.setMicrophoneEnabled(false) }
+                _state.value = _state.value.copy(micEnabled = false)
+                rebuildParticipantSnapshot()
+            }
+        }
+    }
+
+    fun setPushToTalkPressed(pressed: Boolean) {
+        val room = liveKitRoom ?: return
+        if (!_state.value.pushToTalkEnabled) return
+        _state.value = _state.value.copy(pushToTalkActive = pressed)
+        scope.launch {
+            runCatching { room.localParticipant.setMicrophoneEnabled(pressed) }
+            _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled())
+            rebuildParticipantSnapshot()
+        }
+    }
+
+    fun toggleCamera() {
+        val room = liveKitRoom ?: return
+        scope.launch {
+            val next = !_state.value.cameraEnabled
+            runCatching { room.localParticipant.setCameraEnabled(next) }
+                .onSuccess {
+                    _state.value = _state.value.copy(
+                        cameraEnabled = room.localParticipant.isCameraEnabled(),
+                        notice = null,
+                    )
+                    applyCameraOptionsIfActive()
+                    rebuildParticipantSnapshot()
+                }
+                .onFailure { err ->
+                    _state.value = _state.value.copy(error = err.message ?: "Camera toggle failed.")
+                }
+        }
+    }
+
+    fun switchCamera() {
+        val nextPos = if (_state.value.cameraPosition == CameraPosition.FRONT) {
+            CameraPosition.BACK
+        } else {
+            CameraPosition.FRONT
+        }
+        _state.value = _state.value.copy(cameraPosition = nextPos)
+        val localTrack = liveKitRoom?.localParticipant
+            ?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
+        localTrack?.switchCamera(position = nextPos)
+        rebuildParticipantSnapshot()
+    }
+
+    fun setCameraQuality(profile: CameraQualityProfile) {
+        _state.value = _state.value.copy(cameraQuality = profile)
+        applyCameraOptionsIfActive()
+    }
+
+    private fun applyCameraOptionsIfActive() {
+        val localTrack = liveKitRoom?.localParticipant
+            ?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack ?: return
+        val profile = _state.value.cameraQuality
+        localTrack.restartTrack(
+            LocalVideoTrackOptions(
+                position = _state.value.cameraPosition,
+                captureParams = VideoCaptureParameter(
+                    width = profile.width,
+                    height = profile.height,
+                    maxFps = profile.fps,
+                ),
+            ),
+        )
+    }
+
+    fun startScreenShare(permissionIntent: Intent) {
+        val room = liveKitRoom ?: return
+        scope.launch {
+            ScreenShareService.start(appContext)
+            runCatching {
+                room.localParticipant.setScreenShareEnabled(
+                    enabled = true,
+                    screenCaptureParams = io.livekit.android.room.track.screencapture.ScreenCaptureParams(
+                        mediaProjectionPermissionResultData = permissionIntent,
+                        onStop = {
+                            ScreenShareService.stop(appContext)
+                            _state.value = _state.value.copy(screenShareEnabled = false)
+                            rebuildParticipantSnapshot()
+                        },
+                    ),
+                )
+            }.onSuccess {
+                _state.value = _state.value.copy(
+                    screenShareEnabled = room.localParticipant.isScreenShareEnabled(),
+                    error = null,
+                )
+                rebuildParticipantSnapshot()
+            }.onFailure { err ->
+                ScreenShareService.stop(appContext)
+                _state.value = _state.value.copy(
+                    screenShareEnabled = false,
+                    error = err.message ?: "Screen sharing failed to start.",
+                )
+            }
+        }
+    }
+
+    fun stopScreenShare() {
+        val room = liveKitRoom ?: return
+        scope.launch {
+            runCatching { room.localParticipant.setScreenShareEnabled(false) }
+            ScreenShareService.stop(appContext)
+            _state.value = _state.value.copy(screenShareEnabled = false)
+            rebuildParticipantSnapshot()
+        }
+    }
+
+    fun setAudioOutput(output: CallAudioOutput) {
+        _state.value = _state.value.copy(audioOutput = output)
+        if (_state.value.status == CallConnectionStatus.CONNECTED) {
+            audioRouter.applyOutput(output)
+        }
+    }
+
+    fun setAutoJoinWhenHostCalls(enabled: Boolean) {
+        _state.value = _state.value.copy(autoJoinWhenHostCalls = enabled)
+    }
+
+    fun setAutoShutOffPoorCamera(enabled: Boolean) {
+        _state.value = _state.value.copy(autoShutOffPoorCamera = enabled)
+        if (!enabled) {
+            poorNetworkJob?.cancel()
+            poorNetworkJob = null
+        }
+    }
+
+    fun setParticipantVolume(identity: String, volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        participantVolumes[identity] = clamped
+        val remote = liveKitRoom?.remoteParticipants?.values
+            ?.firstOrNull { (it.identity?.value ?: it.sid ?: "") == identity }
+        remote?.audioTrackPublications?.forEach { (_, track) ->
+            (track as? RemoteAudioTrack)?.setVolume(clamped.toDouble())
+        }
+        rebuildParticipantSnapshot()
+    }
+
+    private fun observeRoomEvents(room: Room) {
+        eventsJob?.cancel()
+        eventsJob = scope.launch {
+            room.events.collect { event ->
+                when (event) {
+                    is RoomEvent.ActiveSpeakersChanged -> {
+                        activeSpeakerIdentities.clear()
+                        val localId = room.localParticipant.identity?.value
+                        var remoteSpeaking = false
+                        event.speakers.forEach { speaker ->
+                            val id = speaker.identity?.value ?: return@forEach
+                            activeSpeakerIdentities.add(id)
+                            if (id != localId) remoteSpeaking = true
+                        }
+                        _state.value = _state.value.copy(remoteSpeakingActive = remoteSpeaking)
+                    }
+                    is RoomEvent.ConnectionQualityChanged -> {
+                        if (event.participant == room.localParticipant) {
+                            handleLocalConnectionQuality(event.quality)
+                        }
+                    }
+                    is RoomEvent.Disconnected -> {
+                        if (!manuallyLeft) {
+                            _state.value = _state.value.copy(
+                                status = CallConnectionStatus.IDLE,
+                                micEnabled = false,
+                                cameraEnabled = false,
+                                screenShareEnabled = false,
+                                remoteSpeakingActive = false,
+                                notice = "Call disconnected.",
+                            )
+                            cleanupRoom()
+                        }
+                    }
+                    else -> Unit
+                }
+                rebuildParticipantSnapshot()
+            }
+        }
+    }
+
+    private fun handleLocalConnectionQuality(quality: ConnectionQuality) {
+        val isPoor = quality == ConnectionQuality.POOR || quality == ConnectionQuality.LOST
+        if (!isPoor || !_state.value.autoShutOffPoorCamera || !_state.value.cameraEnabled) {
+            poorNetworkJob?.cancel()
+            poorNetworkJob = null
+            return
+        }
+        if (poorNetworkJob != null) return
+        poorNetworkJob = scope.launch {
+            delay(15_000L)
+            val room = liveKitRoom ?: return@launch
+            if (_state.value.autoShutOffPoorCamera && _state.value.cameraEnabled) {
+                runCatching { room.localParticipant.setCameraEnabled(false) }
+                _state.value = _state.value.copy(
+                    cameraEnabled = false,
+                    notice = "Camera paused after 15s of poor connection quality.",
+                )
+                rebuildParticipantSnapshot()
+            }
+            poorNetworkJob = null
+        }
+    }
+
+    private fun rebuildParticipantSnapshot() {
+        val room = liveKitRoom ?: return
+        val local = room.localParticipant
+        val localIdentity = local.identity?.value ?: "me"
+        val list = mutableListOf<CallParticipantUi>()
+        val tiles = mutableListOf<CallVideoTile>()
+
+        list.add(local.toUi(identity = localIdentity, isLocal = true))
+        collectVideoTiles(local, localIdentity, isLocal = true, out = tiles)
+
+        room.remoteParticipants.values.forEach { remote ->
+            val identity = remote.identity?.value ?: remote.sid ?: return@forEach
+            val vol = participantVolumes[identity] ?: 1f
+            remote.audioTrackPublications.forEach { (_, track) ->
+                (track as? RemoteAudioTrack)?.setVolume(vol.toDouble())
+            }
+            list.add(remote.toUi(identity = identity, isLocal = false, volume = vol))
+            collectVideoTiles(remote, identity, isLocal = false, out = tiles)
+        }
+
+        _state.value = _state.value.copy(
+            micEnabled = local.isMicrophoneEnabled(),
+            cameraEnabled = local.isCameraEnabled(),
+            screenShareEnabled = local.isScreenShareEnabled(),
+            participants = list,
+            videoTiles = tiles.sortedByDescending { it.isScreenShare },
+        )
+    }
+
+    private fun Participant.toUi(
+        identity: String,
+        isLocal: Boolean,
+        volume: Float = 1f,
+    ): CallParticipantUi = CallParticipantUi(
+        identity = identity,
+        displayName = name?.takeIf { it.isNotBlank() } ?: identity,
+        isLocal = isLocal,
+        micEnabled = isMicrophoneEnabled(),
+        cameraEnabled = isCameraEnabled(),
+        screenShareEnabled = isScreenShareEnabled(),
+        speaking = activeSpeakerIdentities.contains(identity) || isSpeaking,
+        connectionQuality = connectionQuality,
+        localVolume = volume,
+    )
+
+    private fun collectVideoTiles(
+        participant: Participant,
+        identity: String,
+        isLocal: Boolean,
+        out: MutableList<CallVideoTile>,
+    ) {
+        val display = participant.name?.takeIf { it.isNotBlank() } ?: identity
+        participant.videoTrackPublications.forEach { (pub, track) ->
+            val video = track as? VideoTrack ?: return@forEach
+            if (pub.muted) return@forEach
+            val isScreen = pub.source == Track.Source.SCREEN_SHARE
+            val mirror = isLocal && !isScreen && _state.value.cameraPosition == CameraPosition.FRONT
+            out.add(
+                CallVideoTile(
+                    key = "${identity}_${pub.sid}_${if (isScreen) "screen" else "cam"}",
+                    identity = identity,
+                    displayName = display,
+                    isLocal = isLocal,
+                    isScreenShare = isScreen,
+                    track = video,
+                    mirror = mirror,
+                ),
+            )
+        }
+    }
+
+    private fun cleanupRoom() {
+        eventsJob?.cancel()
+        eventsJob = null
+        poorNetworkJob?.cancel()
+        poorNetworkJob = null
+        ScreenShareService.stop(appContext)
+        audioRouter.release()
+        liveKitRoom?.let { room ->
+            runCatching { room.disconnect() }
+            runCatching { room.release() }
+        }
+        liveKitRoom = null
+    }
+
+    fun release() {
+        pollJob?.cancel()
+        pollJob = null
+        cleanupRoom()
+    }
+}

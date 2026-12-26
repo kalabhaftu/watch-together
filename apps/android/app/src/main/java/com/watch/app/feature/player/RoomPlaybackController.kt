@@ -1,0 +1,453 @@
+package com.watch.app.feature.player
+
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.watch.app.core.contracts.LocalFileFingerprint
+import com.watch.app.core.contracts.PlaybackCommandRequest
+import com.watch.app.core.contracts.PlaybackResponse
+import com.watch.app.core.contracts.PlaybackSnapshot
+import com.watch.app.core.contracts.PlaybackSource
+import com.watch.app.core.contracts.RecordWatchHistoryRequest
+import com.watch.app.core.contracts.YouTubeEligibilityResponse
+import com.watch.app.core.network.WatchHttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+data class AudioTrackOption(
+    val groupIndex: Int,
+    val label: String,
+    val selected: Boolean,
+)
+
+data class PlayerUiState(
+    val snapshot: PlaybackSnapshot? = null,
+    val serverOffsetMs: Long = 0L,
+    val resolvedUrl: String? = null,
+    val youTubeVideoId: String? = null,
+    val youTubeEligibility: YouTubeEligibilityResponse? = null,
+    val isLocalFileSource: Boolean = false,
+    val matchedLocalFileUri: Uri? = null,
+    val matchedLocalFileName: String? = null,
+    val userLoadedCurrentSource: Boolean = false,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val isPlayingLocal: Boolean = false,
+    val driftStatus: String = "Idle",
+    val subtitleCues: List<SubtitleCue> = emptyList(),
+    val subtitleFileName: String? = null,
+    val subtitlesVisible: Boolean = true,
+    val subtitleSize: SubtitleTextSize = SubtitleTextSize.MEDIUM,
+    val subtitleAppearance: SubtitleAppearance = SubtitleAppearance.STANDARD,
+    val audioTracks: List<AudioTrackOption> = emptyList(),
+    val voiceDuckingEnabled: Boolean = true,
+    val remoteSpeakingActive: Boolean = false,
+    val localVolume: Float = 1f,
+    val muted: Boolean = false,
+    val error: String? = null,
+)
+
+@OptIn(UnstableApi::class)
+class RoomPlaybackController(
+    context: Context,
+    private val roomId: String,
+    private val http: WatchHttpClient,
+    private val scope: CoroutineScope,
+    private val accountIdProvider: () -> String?,
+) {
+    private val httpFactory = OkHttpDataSource.Factory(http.okHttp)
+    private val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext, httpFactory)
+
+    val exoPlayer: ExoPlayer = ExoPlayer.Builder(context.applicationContext)
+        .setMediaSourceFactory(DefaultMediaSourceFactory(context.applicationContext).setDataSourceFactory(dataSourceFactory))
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                .build(),
+            true,
+        )
+        .setHandleAudioBecomingNoisy(true)
+        .build()
+
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private var loadedSourceKey: String? = null
+    private var syncJob: Job? = null
+    private var historyLastSavedMs: Long = 0L
+
+    private val listener = object : Player.Listener {
+        override fun onTracksChanged(tracks: Tracks) {
+            updateAudioTracks(tracks)
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            _state.value = _state.value.copy(isPlayingLocal = isPlaying)
+        }
+    }
+
+    init {
+        exoPlayer.addListener(listener)
+        startSyncLoop()
+    }
+
+    suspend fun loadInitialPlayback() {
+        runCatching { http.get<PlaybackResponse>("/rooms/$roomId/playback") }
+            .onSuccess { applySnapshotResponse(it) }
+    }
+
+    fun applySnapshotResponse(response: PlaybackResponse) {
+        val offset = PlaybackSyncClock.parseServerOffsetMs(response.serverTime)
+        val snap = response.playback
+        val prevKey = loadedSourceKey
+        val nextKey = snap?.let { sourceKey(it.source) }
+        val changed = prevKey != nextKey
+
+        val ytId = if (snap?.source?.kind == "url") extractYouTubeVideoId(snap.source.url) else null
+        val isLocal = snap?.source?.kind == "local-file"
+
+        _state.value = _state.value.copy(
+            snapshot = snap,
+            serverOffsetMs = offset,
+            youTubeVideoId = ytId,
+            isLocalFileSource = isLocal,
+            userLoadedCurrentSource = if (changed) false else _state.value.userLoadedCurrentSource,
+            subtitleCues = if (changed) emptyList() else _state.value.subtitleCues,
+            subtitleFileName = if (changed) null else _state.value.subtitleFileName,
+            youTubeEligibility = if (changed) null else _state.value.youTubeEligibility,
+            error = null,
+        )
+
+        if (changed) {
+            loadedSourceKey = nextKey
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            if (ytId != null) {
+                scope.launch {
+                    val elig = runCatching {
+                        http.get<YouTubeEligibilityResponse>("/rooms/$roomId/playback/youtube/$ytId/eligibility")
+                    }.getOrNull()
+                    _state.value = _state.value.copy(youTubeEligibility = elig)
+                }
+            }
+        }
+        if (_state.value.userLoadedCurrentSource && ytId == null) {
+            syncExoToSnapshot(forceSeek = false)
+        }
+    }
+
+    fun loadCurrentSourceOnDevice() {
+        val snap = _state.value.snapshot ?: return
+        scope.launch {
+            val resolved = resolveMediaUrl(snap.source)
+            _state.value = _state.value.copy(
+                resolvedUrl = resolved,
+                userLoadedCurrentSource = true,
+                error = if (resolved == null && snap.source.kind == "url") "Unsupported source URL." else null,
+            )
+            if (resolved != null && _state.value.youTubeVideoId == null) {
+                val item = MediaItem.fromUri(resolved)
+                exoPlayer.setMediaItem(item)
+                exoPlayer.prepare()
+                syncExoToSnapshot(forceSeek = true)
+            }
+        }
+    }
+
+    fun unloadSourceOnDevice() {
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+        _state.value = _state.value.copy(userLoadedCurrentSource = false, isPlayingLocal = false)
+    }
+
+    fun attachMatchedLocalFile(uri: Uri, name: String, digestHex: String) {
+        val snap = _state.value.snapshot
+        if (snap?.source?.kind == "local-file" && snap.source.fingerprint?.digestHex != digestHex) {
+            _state.value = _state.value.copy(error = "Selected file does not match the room's video fingerprint.")
+            return
+        }
+        _state.value = _state.value.copy(
+            matchedLocalFileUri = uri,
+            matchedLocalFileName = name,
+            userLoadedCurrentSource = true,
+            error = null,
+        )
+        if (snap != null) {
+            exoPlayer.setMediaItem(MediaItem.fromUri(uri))
+            exoPlayer.prepare()
+            syncExoToSnapshot(forceSeek = true)
+        }
+    }
+
+    suspend fun sendLoadUrlCommand(url: String, title: String) {
+        val rev = _state.value.snapshot?.revision ?: 0
+        val res: PlaybackResponse = http.postJson(
+            "/rooms/$roomId/playback/command",
+            PlaybackCommandRequest(
+                expectedRevision = rev,
+                command = "load",
+                source = PlaybackSource(kind = "url", url = url),
+                title = title.ifBlank { url },
+            ),
+        )
+        applySnapshotResponse(res)
+    }
+
+    suspend fun sendLocalFingerprintCommand(digestHex: String, title: String) {
+        val rev = _state.value.snapshot?.revision ?: 0
+        val res: PlaybackResponse = http.postJson(
+            "/rooms/$roomId/playback/command",
+            PlaybackCommandRequest(
+                expectedRevision = rev,
+                command = "load",
+                source = PlaybackSource(kind = "local-file", fingerprint = LocalFileFingerprint(digestHex = digestHex)),
+                title = title,
+            ),
+        )
+        applySnapshotResponse(res)
+    }
+
+    suspend fun sendPlayPause(play: Boolean) {
+        val rev = _state.value.snapshot?.revision ?: return
+        val res: PlaybackResponse = http.postJson(
+            "/rooms/$roomId/playback/command",
+            PlaybackCommandRequest(expectedRevision = rev, command = if (play) "play" else "pause"),
+        )
+        applySnapshotResponse(res)
+    }
+
+    suspend fun sendSeek(positionMs: Long) {
+        val rev = _state.value.snapshot?.revision ?: return
+        val res: PlaybackResponse = http.postJson(
+            "/rooms/$roomId/playback/command",
+            PlaybackCommandRequest(expectedRevision = rev, command = "seek", positionMs = positionMs.coerceAtLeast(0L)),
+        )
+        applySnapshotResponse(res)
+    }
+
+    suspend fun sendRate(rate: Double) {
+        val rev = _state.value.snapshot?.revision ?: return
+        val res: PlaybackResponse = http.postJson(
+            "/rooms/$roomId/playback/command",
+            PlaybackCommandRequest(expectedRevision = rev, command = "rate", playbackRate = rate),
+        )
+        applySnapshotResponse(res)
+    }
+
+    suspend fun sendLoop(loop: Boolean) {
+        val rev = _state.value.snapshot?.revision ?: return
+        val res: PlaybackResponse = http.postJson(
+            "/rooms/$roomId/playback/command",
+            PlaybackCommandRequest(expectedRevision = rev, command = "loop", loop = loop),
+        )
+        applySnapshotResponse(res)
+    }
+
+    fun catchUpOnThisDevice() {
+        syncExoToSnapshot(forceSeek = true)
+    }
+
+    fun setVolume(volume: Float, muted: Boolean) {
+        val clamped = volume.coerceIn(0f, 1f)
+        _state.value = _state.value.copy(localVolume = clamped, muted = muted)
+        applyDuckedVolume()
+    }
+
+    fun setVoiceDucking(enabled: Boolean) {
+        _state.value = _state.value.copy(voiceDuckingEnabled = enabled)
+        applyDuckedVolume()
+    }
+
+    fun setRemoteSpeakingActive(speaking: Boolean) {
+        if (_state.value.remoteSpeakingActive == speaking) return
+        _state.value = _state.value.copy(remoteSpeakingActive = speaking)
+        applyDuckedVolume()
+    }
+
+    fun setLocalSubtitles(fileName: String, cues: List<SubtitleCue>) {
+        _state.value = _state.value.copy(subtitleFileName = fileName, subtitleCues = cues, subtitlesVisible = true, error = null)
+    }
+
+    fun updateSubtitlePreferences(visible: Boolean, size: SubtitleTextSize, appearance: SubtitleAppearance) {
+        _state.value = _state.value.copy(subtitlesVisible = visible, subtitleSize = size, subtitleAppearance = appearance)
+    }
+
+    fun selectAudioTrack(groupIndex: Int) {
+        val groups = exoPlayer.currentTracks.groups
+        if (groupIndex !in groups.indices) return
+        val group = groups[groupIndex]
+        val params = exoPlayer.trackSelectionParameters.buildUpon()
+            .setOverrideForType(androidx.media3.common.TrackSelectionOverride(group.mediaTrackGroup, 0))
+            .build()
+        exoPlayer.trackSelectionParameters = params
+    }
+
+    fun selectMaxVideoHeight(maxHeightPx: Int?) {
+        val builder = exoPlayer.trackSelectionParameters.buildUpon()
+        if (maxHeightPx == null) {
+            builder.clearVideoSizeConstraints()
+        } else {
+            builder.setMaxVideoSize(Int.MAX_VALUE, maxHeightPx)
+        }
+        exoPlayer.trackSelectionParameters = builder.build()
+    }
+
+    private fun applyDuckedVolume() {
+        val s = _state.value
+        val base = if (s.muted) 0f else s.localVolume
+        val duckFactor = if (s.voiceDuckingEnabled && s.remoteSpeakingActive) 0.35f else 1f
+        exoPlayer.volume = (base * duckFactor).coerceIn(0f, 1f)
+    }
+
+    private fun startSyncLoop() {
+        syncJob = scope.launch(Dispatchers.Main.immediate) {
+            while (isActive) {
+                if (_state.value.userLoadedCurrentSource && _state.value.youTubeVideoId == null) {
+                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    val dur = exoPlayer.duration.takeIf { it > 0 } ?: 0L
+                    _state.value = _state.value.copy(positionMs = pos, durationMs = dur)
+                    syncExoToSnapshot(forceSeek = false)
+                    maybeRecordHistory(pos, dur)
+                }
+                delay(500L)
+            }
+        }
+    }
+
+    private fun syncExoToSnapshot(forceSeek: Boolean) {
+        val snap = _state.value.snapshot ?: return
+        if (!_state.value.userLoadedCurrentSource || _state.value.youTubeVideoId != null) return
+        if (exoPlayer.playbackState == Player.STATE_IDLE) return
+
+        exoPlayer.repeatMode = if (snap.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+
+        var target = PlaybackSyncClock.expectedPositionMs(snap, _state.value.serverOffsetMs)
+        val dur = exoPlayer.duration
+        if (snap.loop && dur > 0) target %= dur
+        if (dur > 0) target = target.coerceAtMost((dur - 50L).coerceAtLeast(0L))
+
+        val drift = target - exoPlayer.currentPosition
+        when {
+            forceSeek || abs(drift) > 1_250L -> {
+                exoPlayer.seekTo(target)
+                exoPlayer.playbackParameters = PlaybackParameters(snap.playbackRate.toFloat())
+                _state.value = _state.value.copy(driftStatus = "Synced")
+            }
+            abs(drift) > 250L -> {
+                val adj = if (drift > 0) 1.05f else 0.95f
+                exoPlayer.playbackParameters = PlaybackParameters((snap.playbackRate * adj).toFloat())
+                _state.value = _state.value.copy(driftStatus = "Adjusting (${drift}ms)")
+            }
+            else -> {
+                exoPlayer.playbackParameters = PlaybackParameters(snap.playbackRate.toFloat())
+                _state.value = _state.value.copy(driftStatus = "In sync")
+            }
+        }
+
+        if (snap.isPlaying && !exoPlayer.playWhenReady) {
+            exoPlayer.playWhenReady = true
+            exoPlayer.play()
+        } else if (!snap.isPlaying && exoPlayer.playWhenReady) {
+            exoPlayer.playWhenReady = false
+            exoPlayer.pause()
+        }
+    }
+
+    private fun maybeRecordHistory(posMs: Long, durMs: Long) {
+        val snap = _state.value.snapshot ?: return
+        if (snap.source.kind != "url" || durMs <= 0L) return
+        val now = System.currentTimeMillis()
+        if (now - historyLastSavedMs < 30_000L) return
+        val accountId = accountIdProvider()?.lowercase() ?: return
+        val url = snap.source.url ?: return
+        historyLastSavedMs = now
+        scope.launch {
+            runCatching {
+                http.postJson<RecordWatchHistoryRequest, Any?>(
+                    "/watch-history",
+                    RecordWatchHistoryRequest(
+                        expectedAccountId = accountId,
+                        sourceUrl = url,
+                        title = snap.title,
+                        positionMs = posMs,
+                        durationMs = durMs,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun updateAudioTracks(tracks: Tracks) {
+        val opts = tracks.groups.mapIndexedNotNull { idx, group ->
+            if (group.type != C.TRACK_TYPE_AUDIO) return@mapIndexedNotNull null
+            val format = group.getTrackFormat(0)
+            val label = listOfNotNull(format.label, format.language).joinToString(" · ").ifBlank { "Track ${idx + 1}" }
+            AudioTrackOption(groupIndex = idx, label = label, selected = group.isSelected)
+        }
+        _state.value = _state.value.copy(audioTracks = opts)
+    }
+
+    private suspend fun resolveMediaUrl(source: PlaybackSource): String? {
+        if (source.kind == "local-file") {
+            return _state.value.matchedLocalFileUri?.toString()
+        }
+        val raw = source.url ?: return null
+        val path = runCatching { Uri.parse(raw).encodedPath }.getOrNull().orEmpty()
+        return when {
+            path.startsWith("/api/room-media/") -> http.url(path.removePrefix("/api"))
+            path.startsWith("/room-media/") -> http.url(path)
+            else -> raw
+        }
+    }
+
+    private fun sourceKey(source: PlaybackSource): String = when (source.kind) {
+        "url" -> "url:${source.url}"
+        "local-file" -> "local:${source.fingerprint?.digestHex}"
+        else -> "unknown"
+    }
+
+    fun release() {
+        syncJob?.cancel()
+        exoPlayer.removeListener(listener)
+        exoPlayer.release()
+    }
+
+    companion object {
+        fun extractYouTubeVideoId(url: String?): String? {
+            if (url.isNullOrBlank()) return null
+            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
+            val host = uri.host?.lowercase() ?: return null
+            val id = when {
+                host == "youtu.be" -> uri.pathSegments.firstOrNull()
+                host in setOf("youtube.com", "www.youtube.com", "m.youtube.com") -> when {
+                    uri.path == "/watch" -> uri.getQueryParameter("v")
+                    uri.pathSegments.firstOrNull() in setOf("embed", "shorts", "live") -> uri.pathSegments.getOrNull(1)
+                    else -> null
+                }
+                else -> null
+            }
+            return id?.takeIf { Regex("^[A-Za-z0-9_-]{11}$").matches(it) }
+        }
+    }
+}

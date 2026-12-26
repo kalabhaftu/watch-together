@@ -1,0 +1,4 @@
+# Copy to local.properties (gitignored) and adjust for your machine.
+# sdk.dir=C\:\\Android\\sdk
+# API_ORIGIN=http\://10.0.2.2\:3001
+API_ORIGIN=http\://10.0.2.2\:3001

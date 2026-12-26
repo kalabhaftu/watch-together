@@ -1,0 +1,235 @@
+package com.watch.app.feature.social
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
+import com.watch.app.core.contracts.DirectMessageSummary
+import com.watch.app.core.contracts.Friend
+import com.watch.app.core.design.WatchEmptyState
+import com.watch.app.core.design.WatchIcons
+import com.watch.app.core.design.WatchTokens
+import com.watch.app.core.network.ApiException
+import com.watch.app.core.offline.MessageOutboxStore
+import kotlinx.coroutines.launch
+
+@Composable
+fun DirectMessagesScreen(
+    repository: DirectMessagesRepository,
+    friendsRepository: FriendsRepository,
+    outboxStore: MessageOutboxStore,
+    currentUserId: String,
+    initialUserId: String? = null,
+) {
+    val scope = rememberCoroutineScope()
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+        WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
+    )
+
+    var conversations by remember { mutableStateOf<List<DirectMessageSummary>>(emptyList()) }
+    var selectedConversationId by remember { mutableStateOf<String?>(null) }
+    var photoBaseUrl by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var bannerMessage by remember { mutableStateOf<String?>(null) }
+    var bannerIsError by remember { mutableStateOf(false) }
+
+    var showStartDmSheet by remember { mutableStateOf(false) }
+    var friends by remember { mutableStateOf<List<Friend>>(emptyList()) }
+    var loadingFriends by remember { mutableStateOf(false) }
+    var openingFriendId by remember { mutableStateOf<String?>(null) }
+
+    fun refreshConversations(silent: Boolean = false) {
+        scope.launch {
+            if (!silent) loading = true
+            try {
+                conversations = repository.listConversations()
+                if (photoBaseUrl == null) {
+                    photoBaseUrl = runCatching { repository.photoBaseUrl() }.getOrNull()
+                }
+                if (selectedConversationId != null && conversations.none { it.id == selectedConversationId }) {
+                    selectedConversationId = null
+                }
+            } catch (e: ApiException) {
+                bannerMessage = e.message
+                bannerIsError = true
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun openDmWithFriend(friendId: String) {
+        if (openingFriendId != null) return
+        scope.launch {
+            openingFriendId = friendId
+            try {
+                val conv = repository.createOrOpenConversation(friendId)
+                conversations = listOf(conv) + conversations.filterNot { it.id == conv.id }
+                selectedConversationId = conv.id
+                showStartDmSheet = false
+                bannerMessage = null
+            } catch (e: ApiException) {
+                bannerMessage = e.message
+                bannerIsError = true
+            } finally {
+                openingFriendId = null
+            }
+        }
+    }
+
+    LaunchedEffect(currentUserId) {
+        refreshConversations()
+    }
+
+    LaunchedEffect(initialUserId) {
+        val targetId = initialUserId?.trim()?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        openDmWithFriend(targetId)
+    }
+
+    DisposableEffect(currentUserId) {
+        val job = repository.subscribeAccountEvents(
+            scope = scope,
+            onState = {},
+            onEvent = { event ->
+                when (event) {
+                    is DmAccountEvent.MessagesChanged,
+                    is DmAccountEvent.ReadPositionChanged -> refreshConversations(silent = true)
+                    is DmAccountEvent.AccessRevoked -> {
+                        bannerMessage = event.message
+                        bannerIsError = true
+                    }
+                }
+            },
+        )
+        onDispose { job.cancel() }
+    }
+
+    val selectedConversation = conversations.firstOrNull { it.id == selectedConversationId }
+
+    if (!isExpanded && selectedConversation != null) {
+        BackHandler {
+            selectedConversationId = null
+            refreshConversations(silent = true)
+        }
+    }
+
+    val openFriendsPicker = {
+        showStartDmSheet = true
+        scope.launch {
+            loadingFriends = true
+            friends = runCatching { friendsRepository.getFriendBook().friends }.getOrDefault(emptyList())
+            loadingFriends = false
+        }
+        Unit
+    }
+
+    if (isExpanded) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            ConversationListPane(
+                modifier = Modifier.width(340.dp).fillMaxHeight(),
+                conversations = conversations,
+                selectedId = selectedConversationId,
+                currentUserId = currentUserId,
+                photoBaseUrl = photoBaseUrl,
+                loading = loading,
+                bannerMessage = bannerMessage,
+                bannerIsError = bannerIsError,
+                onRefresh = { refreshConversations() },
+                onNewDm = openFriendsPicker,
+                onSelect = { conv -> selectedConversationId = conv.id },
+            )
+            VerticalDivider(color = WatchTokens.colorBorder, thickness = 1.dp)
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                if (selectedConversation != null) {
+                    DmThreadView(
+                        conversation = selectedConversation,
+                        repository = repository,
+                        outboxStore = outboxStore,
+                        currentUserId = currentUserId,
+                        showBackButton = false,
+                        onBlockPeer = { peerId -> friendsRepository.blockUser(peerId) },
+                        onPeerBlocked = {
+                            selectedConversationId = null
+                            refreshConversations(silent = true)
+                        },
+                        onMessagesRead = { refreshConversations(silent = true) },
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        WatchEmptyState(
+                            title = "Select a conversation",
+                            description = "Pick a direct message thread on the left or start a new one with a friend.",
+                            icon = WatchIcons.Message01,
+                            actionLabel = "New message",
+                            onAction = openFriendsPicker,
+                        )
+                    }
+                }
+            }
+        }
+    } else if (selectedConversation != null) {
+        DmThreadView(
+            conversation = selectedConversation,
+            repository = repository,
+            outboxStore = outboxStore,
+            currentUserId = currentUserId,
+            showBackButton = true,
+            onBack = {
+                selectedConversationId = null
+                refreshConversations(silent = true)
+            },
+            onBlockPeer = { peerId -> friendsRepository.blockUser(peerId) },
+            onPeerBlocked = {
+                selectedConversationId = null
+                refreshConversations(silent = true)
+            },
+            onMessagesRead = { refreshConversations(silent = true) },
+        )
+    } else {
+        ConversationListPane(
+            modifier = Modifier.fillMaxSize(),
+            conversations = conversations,
+            selectedId = null,
+            currentUserId = currentUserId,
+            photoBaseUrl = photoBaseUrl,
+            loading = loading,
+            bannerMessage = bannerMessage,
+            bannerIsError = bannerIsError,
+            onRefresh = { refreshConversations() },
+            onNewDm = openFriendsPicker,
+            onSelect = { conv -> selectedConversationId = conv.id },
+        )
+    }
+
+    if (showStartDmSheet) {
+        StartDmSheet(
+            friends = friends,
+            loading = loadingFriends,
+            openingFriendId = openingFriendId,
+            photoBaseUrl = photoBaseUrl,
+            onSelectFriend = { friend -> openDmWithFriend(friend.id) },
+            onDismiss = { showStartDmSheet = false },
+        )
+    }
+}

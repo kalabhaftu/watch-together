@@ -1,0 +1,34 @@
+package com.watch.app.feature.shell
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+sealed interface WatchRoute : NavKey {
+    @Serializable data object Landing : WatchRoute
+    @Serializable data object Login : WatchRoute
+    @Serializable data object Register : WatchRoute
+    @Serializable data class VerifyEmail(val token: String? = null) : WatchRoute
+    @Serializable data object ResetPassword : WatchRoute
+    @Serializable data object JoinInvite : WatchRoute
+
+    @Serializable data object Home : WatchRoute
+    @Serializable data object Discover : WatchRoute
+    @Serializable data class Rooms(val openCreate: Boolean = false, val prefillTitle: String? = null, val prefillUrl: String? = null) : WatchRoute
+    @Serializable data class RoomDetail(val roomId: String) : WatchRoute
+    @Serializable data class GuestRoom(val roomId: String) : WatchRoute
+
+    @Serializable data object Friends : WatchRoute
+    @Serializable data class Messages(val initialUserId: String? = null) : WatchRoute
+    @Serializable data object Notifications : WatchRoute
+
+    @Serializable data object MediaLibrary : WatchRoute
+    @Serializable data object Watchlist : WatchRoute
+    @Serializable data object WatchHistory : WatchRoute
+    @Serializable data object Account : WatchRoute
+
+    @Serializable data object Help : WatchRoute
+    @Serializable data object Connection : WatchRoute
+    @Serializable data object Terms : WatchRoute
+    @Serializable data object Privacy : WatchRoute
+    @Serializable data object Admin : WatchRoute
+}

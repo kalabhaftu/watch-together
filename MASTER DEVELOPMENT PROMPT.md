@@ -77,9 +77,10 @@ The desktop application must be a locally packaged application, not a wrapper th
 
 ### Android application
 
-- Flutter
-- Dart
-- Native Kotlin integrations where necessary
+- Native Kotlin
+- Jetpack Compose (Material 3)
+- Media3 (`ExoPlayer` + `MediaSessionService`)
+- LiveKit Android SDK + `MediaProjection` screen share
 - Proper native Android experience
 - Support for low-end and modern Android devices
 
@@ -125,22 +126,16 @@ Do not depend on Next.js server functionality inside the desktop application.
 
 Use suitable, compatible versions of:
 
-- Flutter stable
-- Dart
-- Riverpod
-- GoRouter
-- Dio
-- Freezed
-- JSON serialization
-- LiveKit Flutter SDK
-- Socket.IO client
-- Media Kit or another verified media playback solution
-- Drift for local persistence
-- Flutter Secure Storage
-- Hugeicons
-- Firebase Cloud Messaging when push notifications are implemented
-
-Use Kotlin platform channels for Android-specific capabilities not adequately exposed by Flutter packages.
+- Native Kotlin + Jetpack Compose (Material 3 + Adaptive)
+- Navigation 3 + Lifecycle ViewModel
+- Ktor / OkHttp (encrypted persistent cookie jar + SSE)
+- Kotlinx Serialization
+- LiveKit Android SDK (`MediaProjection` foreground service for screen share)
+- AndroidX Media3 (`ExoPlayer`, HLS, `MediaSessionService`)
+- DataStore Preferences + WorkManager
+- Coil Compose
+- Bundled Hugeicons rounded outline vectors + Instrument Sans font
+- Android Keystore AES-GCM for local session credential protection
 
 ### Backend
 
@@ -183,7 +178,7 @@ Use Kotlin platform channels for Android-specific capabilities not adequately ex
 - Prettier
 - Vitest
 - Playwright
-- Flutter Test
+- Kotlin unit and Android Compose tests
 - Rust unit and integration tests
 
 Select compatible stable versions at initialization. Pin versions, commit lockfiles, and document prerequisites.
@@ -570,7 +565,7 @@ Do not use copyrighted logos from other applications.
 
 Use Hugeicons across web, desktop, and Android.
 
-Use the official current React integration and licensed free icon pack. Use the corresponding Flutter package.
+Use the official current React integration and licensed free icon pack. Use bundled Hugeicons rounded outline vector drawables on Android.
 
 Do not use Pro assets without a valid license.
 
@@ -614,7 +609,7 @@ Create machine-readable JSON design tokens for:
 - Icon sizes.
 - Component states.
 
-Generate or synchronize corresponding CSS variables, TypeScript constants, and Dart theme definitions.
+Generate or synchronize corresponding CSS variables, TypeScript constants, Kotlin Compose tokens (`WatchTokens.kt`), and legacy Dart theme definitions.
 
 ---
 
@@ -1427,7 +1422,7 @@ Generate OpenAPI documentation from the backend.
 Generate or maintain validated API clients for:
 
 - TypeScript.
-- Dart.
+- Kotlin.
 
 Keep shared event contracts in a language-independent representation where practical.
 
@@ -1499,7 +1494,7 @@ Test Linux and macOS separately before marking them supported.
 
 Begin Android implementation after the shared backend API and core web experience are stable.
 
-Create a genuine Flutter application with responsive, native-friendly interactions.
+Create a genuine native Kotlin + Jetpack Compose application with responsive, native-friendly interactions.
 
 Use a feature-oriented architecture, with separation between:
 
@@ -1783,7 +1778,7 @@ Only document commands that actually exist and work.
 
 Provide PowerShell-compatible instructions for Windows development.
 
-Document Flutter SDK, Android SDK, Rust, Node.js, Docker, and native desktop build prerequisites.
+Document Android SDK, Java/Gradle, Rust, Node.js, Docker, and native desktop build prerequisites.
 
 Create setup validation scripts to detect missing prerequisites.
 
@@ -1924,7 +1919,7 @@ Implement:
 
 Implement:
 
-- Dart unit tests.
+- Kotlin unit tests.
 - Widget tests.
 - Integration tests.
 - Authentication tests.
@@ -2024,8 +2019,8 @@ Create GitHub Actions workflows for:
 - Backend tests.
 - Web tests.
 - End-to-end tests.
-- Flutter analysis.
-- Flutter tests.
+- Android Gradle lint (`lintDebug`).
+- Android Gradle unit tests (`testDebugUnitTest`).
 - Rust formatting.
 - Rust linting.
 - Rust tests.
@@ -2181,10 +2176,10 @@ Acceptance criteria: Supported advanced media sources work, and the complete web
 
 Acceptance criteria: A Windows user can install the application and participate in rooms with web users.
 
-### Phase 6 — Flutter Android application
+### Phase 6 — Native Kotlin/Compose Android application
 
-- Create Flutter project.
-- Generate Dart API models.
+- Create Android Gradle + Jetpack Compose project (`apps/android`).
+- Implement Kotlin API/SSE models matching `packages/contracts/`.
 - Implement shared design tokens.
 - Implement navigation.
 - Implement authentication.
@@ -2387,4 +2382,4 @@ Ask me for external credentials or major irreversible decisions only when they a
 
 Build this as a serious long-term product: reliable, visually excellent, secure, optimized, cross-platform, and maintainable.
 
-The final goal is one complete ecosystem consisting of a web application, a Tauri/Rust desktop application, and a native Flutter Android application, all connected to the same secure backend.
+The final goal is one complete ecosystem consisting of a web application, a Tauri/Rust desktop application, and a native Kotlin/Jetpack Compose Android application, all connected to the same secure backend.

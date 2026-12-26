@@ -1,0 +1,315 @@
+package com.watch.app.feature.social
+
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.watch.app.core.contracts.DirectMessage
+import com.watch.app.core.contracts.MessageAttachment
+import com.watch.app.core.contracts.ReactionCount
+import com.watch.app.core.network.ApiException
+import com.watch.app.core.offline.MessageOutboxStore
+import com.watch.app.core.offline.OutboxMessageEntry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+internal class DmThreadController(
+    val conversationId: String,
+    val currentUserId: String,
+    val isReadOnly: Boolean,
+    private val repository: DirectMessagesRepository,
+    private val outboxStore: MessageOutboxStore,
+    private val scope: CoroutineScope,
+    private val onMessagesRead: () -> Unit,
+) {
+    var messages by mutableStateOf<List<DirectMessage>>(emptyList())
+    var nextCursor by mutableStateOf<String?>(null)
+    var latestCursor by mutableStateOf("")
+    var peerReadSequence by mutableStateOf<Long?>(null)
+    var reactionsByMessage by mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap())
+    var attachmentBaseUrl by mutableStateOf<String?>(null)
+    var photoBaseUrl by mutableStateOf<String?>(null)
+
+    var loading by mutableStateOf(true)
+    var loadingOlder by mutableStateOf(false)
+    var bannerMessage by mutableStateOf<String?>(null)
+    var bannerIsError by mutableStateOf(false)
+
+    var showSearch by mutableStateOf(false)
+    var searchQuery by mutableStateOf("")
+    var searchResults by mutableStateOf<List<DirectMessage>>(emptyList())
+    var searchNextCursor by mutableStateOf<String?>(null)
+    var searching by mutableStateOf(false)
+    var searchActive by mutableStateOf(false)
+
+    var peerTyping by mutableStateOf(false)
+    private var lastTypingSentMs by mutableLongStateOf(0L)
+
+    var draft by mutableStateOf("")
+    var replyTarget by mutableStateOf<DirectMessage?>(null)
+    var pendingAttachments by mutableStateOf<List<MessageAttachment>>(emptyList())
+    var uploadingAttachment by mutableStateOf(false)
+    var sending by mutableStateOf(false)
+
+    fun setStatus(msg: String?, isError: Boolean = false) {
+        bannerMessage = msg
+        bannerIsError = isError
+    }
+
+    private suspend fun loadReactionsFor(list: List<DirectMessage>) {
+        val activeIds = list.filter { it.deletedAt == null }.map { it.id }
+        if (activeIds.isEmpty()) return
+        runCatching { repository.listReactions(conversationId, activeIds) }
+            .onSuccess { fetched -> reactionsByMessage = reactionsByMessage + fetched }
+    }
+
+    fun loadInitial() {
+        scope.launch {
+            loading = true
+            try {
+                val page = repository.listMessages(conversationId, limit = 50)
+                messages = page.messages.sortedByDescending { it.sequence }
+                nextCursor = page.nextCursor
+                latestCursor = page.latestCursor
+                peerReadSequence = page.peerReadSequence
+                attachmentBaseUrl = runCatching { repository.attachmentUrl("") }.getOrNull()?.trimEnd('/')
+                photoBaseUrl = runCatching { repository.photoBaseUrl() }.getOrNull()
+                loadReactionsFor(messages)
+                onMessagesRead()
+            } catch (e: ApiException) {
+                setStatus(e.message, isError = true)
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun fetchUpdates() {
+        scope.launch {
+            val cursor = latestCursor.takeIf { it.isNotBlank() }
+            runCatching {
+                if (cursor == null) repository.listMessages(conversationId, limit = 50)
+                else repository.listMessages(conversationId, after = cursor, limit = 50)
+            }.onSuccess { page ->
+                if (page.latestCursor.isNotBlank()) latestCursor = page.latestCursor
+                peerReadSequence = page.peerReadSequence
+                if (page.messages.isNotEmpty()) {
+                    messages = (page.messages + messages).associateBy { it.id }.values
+                        .sortedByDescending { it.sequence }
+                    loadReactionsFor(page.messages)
+                    onMessagesRead()
+                }
+            }
+        }
+    }
+
+    fun loadOlder() {
+        val cursor = nextCursor ?: return
+        if (loadingOlder) return
+        scope.launch {
+            loadingOlder = true
+            runCatching { repository.listMessages(conversationId, cursor = cursor, limit = 50) }
+                .onSuccess { page ->
+                    messages = (messages + page.messages).associateBy { it.id }.values
+                        .sortedByDescending { it.sequence }
+                    nextCursor = page.nextCursor
+                    loadReactionsFor(page.messages)
+                }
+                .onFailure { setStatus(it.message ?: "Failed to load older messages.", isError = true) }
+            loadingOlder = false
+        }
+    }
+
+    fun refreshChanged(messageId: String?) {
+        scope.launch {
+            val ids = if (messageId == null) messages.take(50).map { it.id } else listOf(messageId)
+            if (ids.isEmpty()) return@launch
+            runCatching { repository.getChangedMessages(conversationId, ids) }.onSuccess { updated ->
+                val map = updated.associateBy { it.id }
+                messages = messages.map { map[it.id] ?: it }
+                loadReactionsFor(updated.filter { it.deletedAt == null })
+            }
+        }
+    }
+
+    fun toggleSearch() {
+        showSearch = !showSearch
+        if (!showSearch) {
+            searchActive = false
+            searchQuery = ""
+            searchResults = emptyList()
+            searchNextCursor = null
+        }
+    }
+
+    fun runSearch(loadMore: Boolean = false) {
+        if (searchQuery.trim().isEmpty()) return
+        scope.launch {
+            searching = true
+            searchActive = true
+            runCatching {
+                repository.searchMessages(
+                    conversationId,
+                    searchQuery,
+                    cursor = if (loadMore) searchNextCursor else null,
+                )
+            }.onSuccess { res ->
+                searchResults = if (loadMore) (searchResults + res.messages).distinctBy { it.id } else res.messages
+                searchNextCursor = res.nextCursor
+            }.onFailure { setStatus(it.message ?: "Search failed.", isError = true) }
+            searching = false
+        }
+    }
+
+    fun updateDraft(value: String) {
+        draft = value
+        if (isReadOnly) return
+        val now = System.currentTimeMillis()
+        if (value.isNotEmpty() && now - lastTypingSentMs > 3_000L) {
+            lastTypingSentMs = now
+            scope.launch { runCatching { repository.setTyping(conversationId, true) } }
+        } else if (value.isEmpty()) {
+            scope.launch { runCatching { repository.setTyping(conversationId, false) } }
+        }
+    }
+
+    fun sendDraft() {
+        val entry = OutboxMessageEntry(
+            clientMessageId = UUID.randomUUID().toString().lowercase(),
+            expectedAccountId = currentUserId.lowercase(),
+            scopeType = "dm",
+            scopeId = conversationId.lowercase(),
+            content = draft.trim(),
+            replyToMessageId = replyTarget?.id,
+            attachmentIds = pendingAttachments.map { it.id },
+        )
+        draft = ""
+        pendingAttachments = emptyList()
+        replyTarget = null
+        scope.launch {
+            runCatching { repository.setTyping(conversationId, false) }
+            outboxStore.enqueue(entry)
+            sendOutboxEntry(entry)
+        }
+    }
+
+    fun sendOutboxEntry(entry: OutboxMessageEntry) {
+        scope.launch {
+            sending = true
+            try {
+                val sent = repository.sendMessage(
+                    conversationId = conversationId,
+                    content = entry.content,
+                    clientMessageId = entry.clientMessageId,
+                    expectedAccountId = entry.expectedAccountId,
+                    replyToMessageId = entry.replyToMessageId,
+                    attachmentIds = entry.attachmentIds,
+                )
+                outboxStore.remove(entry.clientMessageId)
+                messages = (listOf(sent) + messages).associateBy { it.id }.values
+                    .sortedByDescending { it.sequence }
+            } catch (e: ApiException) {
+                outboxStore.markFailed(entry.clientMessageId, e.message)
+                setStatus(e.message, isError = true)
+            } finally {
+                sending = false
+            }
+        }
+    }
+
+    fun removeOutboxEntry(clientMessageId: String) {
+        scope.launch { outboxStore.remove(clientMessageId) }
+    }
+
+    fun toggleReaction(messageId: String, emoji: String, active: Boolean) {
+        scope.launch {
+            runCatching { repository.setReaction(conversationId, messageId, emoji, active) }
+                .onSuccess { refreshChanged(messageId) }
+                .onFailure { setStatus(it.message ?: "Reaction failed.", isError = true) }
+        }
+    }
+
+    fun saveEdit(messageId: String, newContent: String) {
+        scope.launch {
+            runCatching { repository.editMessage(conversationId, messageId, newContent, currentUserId) }
+                .onSuccess { edited -> messages = messages.map { if (it.id == edited.id) edited else it } }
+                .onFailure { setStatus(it.message ?: "Edit failed.", isError = true) }
+        }
+    }
+
+    fun deleteMessage(messageId: String) {
+        scope.launch {
+            runCatching { repository.deleteMessage(conversationId, messageId) }
+                .onSuccess { refreshChanged(messageId) }
+                .onFailure { setStatus(it.message ?: "Delete failed.", isError = true) }
+        }
+    }
+
+    fun uploadPickedUris(context: Context, uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        scope.launch {
+            uploadingAttachment = true
+            setStatus(null)
+            try {
+                val remaining = MAX_DM_ATTACHMENTS - pendingAttachments.size
+                if (remaining <= 0) {
+                    setStatus("Up to $MAX_DM_ATTACHMENTS attachments per message.", isError = true)
+                    return@launch
+                }
+                if (uris.size > remaining) {
+                    setStatus("Only the first $remaining attachment(s) were added (max $MAX_DM_ATTACHMENTS).", isError = true)
+                }
+                for (uri in uris.take(remaining)) {
+                    val (fileName, bytes) = readUriAttachmentBytes(context, uri)
+                    if (bytes == null) {
+                        setStatus("Could not read $fileName or it exceeds 4 MiB.", isError = true)
+                        continue
+                    }
+                    pendingAttachments = pendingAttachments + repository.uploadAttachment(conversationId, fileName, bytes)
+                }
+            } catch (e: ApiException) {
+                setStatus(e.message, isError = true)
+            } finally {
+                uploadingAttachment = false
+            }
+        }
+    }
+
+    fun removePendingAttachment(att: MessageAttachment) {
+        pendingAttachments = pendingAttachments.filterNot { it.id == att.id }
+        scope.launch { runCatching { repository.deleteAttachment(att.id) } }
+    }
+
+    fun saveAttachmentToUri(context: Context, att: MessageAttachment, targetUri: Uri) {
+        scope.launch {
+            try {
+                val bytes = repository.downloadAttachment(att.id)
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(targetUri)?.use { it.write(bytes) }
+                }
+                setStatus("Saved ${att.fileName}.")
+            } catch (e: Throwable) {
+                setStatus(e.message ?: "Could not save attachment.", isError = true)
+            }
+        }
+    }
+
+    fun handleSseEvent(event: DmConversationEvent) {
+        when (event) {
+            is DmConversationEvent.Typing -> {
+                if (!event.event.userId.equals(currentUserId, ignoreCase = true)) {
+                    peerTyping = event.event.isTyping
+                }
+            }
+            is DmConversationEvent.MessagesChanged,
+            is DmConversationEvent.ReadPositionChanged -> fetchUpdates()
+            is DmConversationEvent.MessageChange -> refreshChanged(event.messageId)
+            is DmConversationEvent.AccessRevoked -> setStatus(event.message, isError = true)
+        }
+    }
+}

@@ -1,0 +1,688 @@
+package com.watch.app.feature.chat
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.watch.app.core.contracts.MessageAttachment
+import com.watch.app.core.contracts.ReactionCount
+import com.watch.app.core.contracts.RoomMessage
+import com.watch.app.core.contracts.RoomMessagePin
+import com.watch.app.core.design.WatchAvatar
+import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.design.WatchIcon
+import com.watch.app.core.design.WatchIcons
+import com.watch.app.core.design.WatchPrimaryButton
+import com.watch.app.core.design.WatchSecondaryButton
+import com.watch.app.core.design.WatchSurfaceCard
+import com.watch.app.core.design.WatchTextField
+import com.watch.app.core.design.WatchTokens
+import com.watch.app.core.network.ApiException
+import com.watch.app.core.network.SseConnectionState
+import com.watch.app.core.offline.MessageOutboxStore
+import com.watch.app.core.offline.OutboxMessageEntry
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+private val QUICK_REACTION_EMOJIS = listOf("👍", "❤️", "😂", "🎉", "😮", "👀")
+private val QUICK_COMPOSER_EMOJIS = listOf("😀", "😂", "🥹", "😍", "🔥", "👏", "🍿", "🎬", "❤️", "👍", "👀", "🎉")
+private const val MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
+
+@Composable
+fun RoomChatPanel(
+    roomId: String,
+    currentUserId: String,
+    isOwner: Boolean,
+    chatEnabled: Boolean,
+    sseState: SseConnectionState,
+    refreshSignal: Int,
+    typingLabel: String?,
+    photoBaseUrl: String?,
+    repository: RoomChatRepository,
+    outboxStore: MessageOutboxStore,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    val allOutbox by outboxStore.entriesFlow.collectAsState(initial = emptyList())
+    val pendingForRoom = remember(allOutbox, roomId, currentUserId) {
+        allOutbox.filter {
+            it.scopeType == "room" &&
+                it.scopeId.equals(roomId, ignoreCase = true) &&
+                it.expectedAccountId.equals(currentUserId, ignoreCase = true)
+        }
+    }
+
+    var messages by remember(roomId) { mutableStateOf<List<RoomMessage>>(emptyList()) }
+    var nextCursor by remember(roomId) { mutableStateOf<String?>(null) }
+    var reactions by remember(roomId) { mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap()) }
+    var pins by remember(roomId) { mutableStateOf<List<RoomMessagePin>>(emptyList()) }
+    var draft by remember(roomId) { mutableStateOf("") }
+    var replyTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
+    var editingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
+    var editDraft by remember { mutableStateOf("") }
+    var reportTarget by remember { mutableStateOf<RoomMessage?>(null) }
+    var pendingAttachments by remember(roomId) { mutableStateOf<List<MessageAttachment>>(emptyList()) }
+
+    var showPins by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
+    var showEmojiBar by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchResults by remember { mutableStateOf<List<RoomMessage>>(emptyList()) }
+    var attachmentOrigin by remember { mutableStateOf<String?>(null) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    fun loadLatest() {
+        scope.launch {
+            runCatching { repository.loadMessages(roomId) }.onSuccess { page ->
+                messages = page.messages.sortedBy { it.sequence }
+                nextCursor = page.nextCursor
+                val ids = page.messages.filter { it.deletedAt == null }.map { it.id }
+                if (ids.isNotEmpty()) {
+                    runCatching { repository.listReactions(roomId, ids) }.onSuccess { reactions = it }
+                }
+            }
+            runCatching { repository.listPins(roomId) }.onSuccess { pins = it }
+            attachmentOrigin = runCatching { repository.attachmentUrl("") }.getOrNull()?.trimEnd('/')
+        }
+    }
+
+    LaunchedEffect(roomId, refreshSignal) { loadLatest() }
+
+    val attachLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri == null || pendingAttachments.size >= 5) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                var fileName = "attachment"
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) fileName = c.getString(0) ?: "attachment"
+                }
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: error("Could not read file.")
+                if (bytes.isEmpty() || bytes.size > MAX_ATTACHMENT_BYTES) {
+                    feedback = "Attachments must be between 1 byte and 4 MiB."
+                    return@launch
+                }
+                val uploaded = repository.uploadAttachment(roomId, fileName, bytes)
+                pendingAttachments = pendingAttachments + uploaded
+            } catch (e: Exception) {
+                feedback = e.message ?: "Attachment upload failed."
+            }
+        }
+    }
+
+    fun sendCurrent() {
+        val text = draft.trim()
+        if (text.isEmpty() && pendingAttachments.isEmpty()) return
+        val clientId = UUID.randomUUID().toString()
+        val replyId = replyTarget?.id
+        val attachIds = pendingAttachments.map { it.id }
+        val entry = OutboxMessageEntry(
+            clientMessageId = clientId,
+            expectedAccountId = currentUserId.lowercase(),
+            scopeType = "room",
+            scopeId = roomId,
+            content = text,
+            replyToMessageId = replyId,
+            attachmentIds = attachIds,
+        )
+        draft = ""
+        replyTarget = null
+        pendingAttachments = emptyList()
+        scope.launch {
+            outboxStore.enqueue(entry)
+            try {
+                repository.sendMessage(roomId, text, clientId, currentUserId.lowercase(), replyId, attachIds)
+                outboxStore.remove(clientId)
+                repository.sendTyping(roomId, false)
+                loadLatest()
+            } catch (e: ApiException) {
+                outboxStore.markFailed(clientId, e.message)
+                feedback = e.message
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(WatchTokens.colorSurface)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                val dotColor = when (sseState) {
+                    SseConnectionState.CONNECTED -> WatchTokens.colorSuccess
+                    SseConnectionState.RECONNECTING, SseConnectionState.CONNECTING -> WatchTokens.colorWarning
+                    SseConnectionState.CLOSED -> WatchTokens.colorError
+                }
+                Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
+            }
+            Row {
+                IconButton(onClick = { showPins = !showPins }) {
+                    WatchIcon(WatchIcons.Pin, "Pinned messages (${pins.size})", size = 18.dp)
+                }
+                IconButton(onClick = { showSearch = !showSearch }) {
+                    WatchIcon(WatchIcons.Search01, "Search chat", size = 18.dp)
+                }
+            }
+        }
+
+        if (feedback != null) {
+            WatchBanner(message = feedback!!, isError = true)
+        }
+
+        if (showPins) {
+            WatchSurfaceCard {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Pinned (${pins.size})", style = MaterialTheme.typography.titleSmall)
+                    if (pins.isEmpty()) Text("No pinned messages.", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                    pins.forEach { pin ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${pin.message.sender.displayName}: ${pin.message.content}",
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isOwner) {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        runCatching { repository.unpinMessage(roomId, pin.message.id) }.onSuccess { loadLatest() }
+                                    }
+                                }) { Text("Unpin", color = WatchTokens.colorTextSecondary) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showSearch) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                WatchTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    label = "Search messages",
+                    modifier = Modifier.weight(1f),
+                )
+                WatchSecondaryButton(text = "Find", onClick = {
+                    if (searchQuery.trim().length >= 2) {
+                        scope.launch {
+                            runCatching { repository.searchMessages(roomId, searchQuery) }
+                                .onSuccess { searchResults = it.messages }
+                                .onFailure { feedback = it.message }
+                        }
+                    }
+                })
+            }
+            if (searchResults.isNotEmpty()) {
+                WatchSurfaceCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Matches (${searchResults.size})", style = MaterialTheme.typography.labelMedium)
+                        searchResults.take(5).forEach { m ->
+                            Text("${m.sender.displayName}: ${m.content}", maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(WatchTokens.colorBackground, RoundedCornerShape(WatchTokens.radiusMedium))
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (nextCursor != null) {
+                item {
+                    WatchSecondaryButton(
+                        text = "Load older messages",
+                        onClick = {
+                            scope.launch {
+                                runCatching { repository.loadMessages(roomId, nextCursor) }.onSuccess { older ->
+                                    messages = (older.messages + messages).distinctBy { it.id }.sortedBy { it.sequence }
+                                    nextCursor = older.nextCursor
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            items(messages, key = { it.id }) { msg ->
+                val isOwn = msg.sender.userId.equals(currentUserId, ignoreCase = true)
+                val msgReactions = reactions[msg.id.lowercase()].orEmpty()
+                RoomChatMessageRow(
+                    message = msg,
+                    isOwn = isOwn,
+                    isOwner = isOwner,
+                    reactions = msgReactions,
+                    avatarUrl = photoBaseUrl?.let { "$it/${msg.sender.userId}" },
+                    attachmentOrigin = attachmentOrigin,
+                    onReact = { emoji, active ->
+                        scope.launch {
+                            runCatching { repository.setReaction(roomId, msg.id, emoji, active) }
+                                .onSuccess { loadLatest() }
+                        }
+                    },
+                    onReply = { replyTarget = msg },
+                    onPin = {
+                        scope.launch {
+                            runCatching { repository.pinMessage(roomId, msg.id) }.onSuccess { loadLatest() }
+                        }
+                    },
+                    onEdit = {
+                        editingTarget = msg
+                        editDraft = msg.content
+                    },
+                    onDelete = {
+                        scope.launch {
+                            runCatching { repository.deleteMessage(roomId, msg.id) }.onSuccess { loadLatest() }
+                        }
+                    },
+                    onReport = { reportTarget = msg },
+                    onCopy = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("Message", msg.content))
+                    },
+                    onDownloadAttachment = { att ->
+                        scope.launch {
+                            runCatching {
+                                val bytes = repository.downloadAttachmentBytes(att.id)
+                                val cacheFile = java.io.File(context.cacheDir, att.fileName)
+                                cacheFile.writeBytes(bytes)
+                                feedback = "Saved ${att.fileName} (${bytes.size} bytes) to cache."
+                            }.onFailure { feedback = it.message }
+                        }
+                    },
+                )
+            }
+        }
+
+        if (pendingForRoom.isNotEmpty()) {
+            WatchSurfaceCard {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Pending (${pendingForRoom.size})", style = MaterialTheme.typography.labelMedium)
+                    pendingForRoom.forEach { entry ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(entry.content.ifBlank { "[Attachment]" }, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Row {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        runCatching {
+                                            repository.sendMessage(
+                                                roomId,
+                                                entry.content,
+                                                entry.clientMessageId,
+                                                entry.expectedAccountId,
+                                                entry.replyToMessageId,
+                                                entry.attachmentIds,
+                                            )
+                                        }.onSuccess {
+                                            outboxStore.remove(entry.clientMessageId)
+                                            loadLatest()
+                                        }.onFailure {
+                                            outboxStore.markFailed(entry.clientMessageId, it.message ?: "Retry failed")
+                                        }
+                                    }
+                                }) { Text("Retry") }
+                                TextButton(onClick = { scope.launch { outboxStore.remove(entry.clientMessageId) } }) {
+                                    Text("Remove", color = WatchTokens.colorError)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!typingLabel.isNullOrBlank()) {
+            Text(typingLabel, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextSecondary)
+        }
+
+        if (replyTarget != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(WatchTokens.colorElevated, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Replying to ${replyTarget!!.sender.displayName}: ${replyTarget!!.content}", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                IconButton(onClick = { replyTarget = null }, modifier = Modifier.size(28.dp)) {
+                    WatchIcon(WatchIcons.Cancel01, "Cancel reply", size = 16.dp)
+                }
+            }
+        }
+
+        if (pendingAttachments.isNotEmpty()) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                pendingAttachments.forEach { att ->
+                    FilterChip(
+                        selected = true,
+                        onClick = {
+                            pendingAttachments = pendingAttachments.filterNot { it.id == att.id }
+                            scope.launch { runCatching { repository.deletePendingAttachment(att.id) } }
+                        },
+                        label = { Text("${att.fileName} ✕", maxLines = 1) },
+                    )
+                }
+            }
+        }
+
+        if (showEmojiBar) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                QUICK_COMPOSER_EMOJIS.forEach { emoji ->
+                    TextButton(onClick = { draft += emoji }) { Text(emoji, fontSize = 18.sp) }
+                }
+            }
+        }
+
+        if (!chatEnabled) {
+            WatchBanner(message = "Room chat is disabled by the owner.")
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                IconButton(onClick = { attachLauncher.launch("*/*") }) {
+                    WatchIcon(WatchIcons.Paperclip, "Attach file", size = 20.dp)
+                }
+                IconButton(onClick = { showEmojiBar = !showEmojiBar }) {
+                    Text("☺", fontSize = 18.sp, color = WatchTokens.colorTextSecondary)
+                }
+                WatchTextField(
+                    value = draft,
+                    onValueChange = { next ->
+                        draft = next.take(2_000)
+                        scope.launch { repository.sendTyping(roomId, next.isNotBlank()) }
+                    },
+                    label = "Message room…",
+                    singleLine = false,
+                    maxLines = 3,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = ::sendCurrent,
+                    enabled = draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty(),
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) WatchTokens.colorAction
+                            else WatchTokens.colorHover,
+                        ),
+                ) {
+                    WatchIcon(
+                        WatchIcons.Sent,
+                        "Send message",
+                        size = 18.dp,
+                        tint = if (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) WatchTokens.colorActionText else WatchTokens.colorTextMuted,
+                    )
+                }
+            }
+        }
+    }
+
+    if (editingTarget != null) {
+        val target = editingTarget!!
+        AlertDialog(
+            onDismissRequest = { editingTarget = null },
+            containerColor = WatchTokens.colorSurface,
+            title = { Text("Edit message") },
+            text = {
+                WatchTextField(value = editDraft, onValueChange = { editDraft = it }, label = "Message", singleLine = false, maxLines = 4)
+            },
+            confirmButton = {
+                WatchPrimaryButton(text = "Save", onClick = {
+                    scope.launch {
+                        runCatching { repository.editMessage(roomId, target.id, editDraft.trim(), currentUserId.lowercase()) }
+                            .onSuccess { editingTarget = null; loadLatest() }
+                            .onFailure { feedback = it.message }
+                    }
+                })
+            },
+            dismissButton = { TextButton(onClick = { editingTarget = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (reportTarget != null) {
+        val target = reportTarget!!
+        var reason by remember { mutableStateOf("spam") }
+        var details by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { reportTarget = null },
+            containerColor = WatchTokens.colorSurface,
+            title = { Text("Report message") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("spam", "harassment", "inappropriate", "other").forEach { r ->
+                            FilterChip(selected = reason == r, onClick = { reason = r }, label = { Text(r) })
+                        }
+                    }
+                    WatchTextField(value = details, onValueChange = { details = it }, label = "Details (optional)")
+                }
+            },
+            confirmButton = {
+                WatchPrimaryButton(text = "Submit report", onClick = {
+                    scope.launch {
+                        runCatching { repository.reportMessage(roomId, target.id, reason, details) }
+                            .onSuccess { reportTarget = null; feedback = "Report submitted." }
+                            .onFailure { feedback = it.message }
+                    }
+                })
+            },
+            dismissButton = { TextButton(onClick = { reportTarget = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun RoomChatMessageRow(
+    message: RoomMessage,
+    isOwn: Boolean,
+    isOwner: Boolean,
+    reactions: List<ReactionCount>,
+    avatarUrl: String?,
+    attachmentOrigin: String?,
+    onReact: (String, Boolean) -> Unit,
+    onReply: () -> Unit,
+    onPin: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onReport: () -> Unit,
+    onCopy: () -> Unit,
+    onDownloadAttachment: (MessageAttachment) -> Unit,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = if (isOwn) Alignment.End else Alignment.Start,
+    ) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.widthIn(max = 320.dp),
+        ) {
+            if (!isOwn) {
+                WatchAvatar(displayName = message.sender.displayName, photoUrl = avatarUrl, size = 28.dp)
+            }
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (isOwn) WatchTokens.colorElevated else WatchTokens.colorSurface,
+                border = BorderStroke(1.dp, WatchTokens.colorBorder),
+            ) {
+                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(message.sender.displayName, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        if (message.editedAt != null && message.deletedAt == null) {
+                            Text("edited", style = MaterialTheme.typography.labelSmall, color = WatchTokens.colorTextMuted)
+                        }
+                        if (message.deletedAt == null) {
+                            Box {
+                                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(22.dp)) {
+                                    WatchIcon(WatchIcons.MoreHorizontal, "Message actions", size = 14.dp, tint = WatchTokens.colorTextMuted)
+                                }
+                                DropdownMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = { menuExpanded = false },
+                                    containerColor = WatchTokens.colorElevated,
+                                ) {
+                                    Row(Modifier.padding(horizontal = 8.dp)) {
+                                        QUICK_REACTION_EMOJIS.forEach { emoji ->
+                                            val existing = reactions.firstOrNull { it.emoji == emoji }?.reactedByMe == true
+                                            TextButton(
+                                                onClick = { menuExpanded = false; onReact(emoji, !existing) },
+                                                modifier = Modifier.size(34.dp),
+                                                contentPadding = PaddingValues(0.dp),
+                                            ) { Text(emoji) }
+                                        }
+                                    }
+                                    DropdownMenuItem(text = { Text("Reply") }, onClick = { menuExpanded = false; onReply() })
+                                    DropdownMenuItem(text = { Text("Copy") }, onClick = { menuExpanded = false; onCopy() })
+                                    if (isOwner) {
+                                        DropdownMenuItem(text = { Text("Pin") }, onClick = { menuExpanded = false; onPin() })
+                                    }
+                                    if (isOwn) {
+                                        DropdownMenuItem(text = { Text("Edit") }, onClick = { menuExpanded = false; onEdit() })
+                                        DropdownMenuItem(text = { Text("Delete", color = WatchTokens.colorError) }, onClick = { menuExpanded = false; onDelete() })
+                                    } else {
+                                        DropdownMenuItem(text = { Text("Report") }, onClick = { menuExpanded = false; onReport() })
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    message.replyTo?.let { reply ->
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = WatchTokens.colorBackground,
+                        ) {
+                            Text(
+                                "↳ ${reply.senderDisplayName}: ${reply.excerpt ?: "[Attachment]"}",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = WatchTokens.colorTextMuted,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+
+                    if (message.deletedAt != null) {
+                        Text("Message deleted", style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorTextMuted)
+                    } else {
+                        if (message.content.isNotBlank()) {
+                            Text(message.content, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        message.attachments.forEach { att ->
+                            if (att.isImage && attachmentOrigin != null) {
+                                AsyncImage(
+                                    model = "$attachmentOrigin/${att.id}",
+                                    contentDescription = att.fileName,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 180.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { onDownloadAttachment(att) },
+                                    contentScale = ContentScale.Crop,
+                                )
+                            } else {
+                                TextButton(onClick = { onDownloadAttachment(att) }) {
+                                    Text("📎 ${att.fileName}", color = WatchTokens.colorAccent)
+                                }
+                            }
+                        }
+                        if (reactions.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                reactions.forEach { r ->
+                                    FilterChip(
+                                        selected = r.reactedByMe,
+                                        onClick = { onReact(r.emoji, !r.reactedByMe) },
+                                        label = { Text("${r.emoji} ${r.count}", fontSize = 12.sp) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

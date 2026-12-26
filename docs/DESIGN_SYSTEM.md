@@ -43,7 +43,7 @@ Watch remains a working name. The [master mark](../assets/branding/mark.svg) pai
 
 ## Maintaining shared tokens
 
-Edit [tokens.json](../packages/design-tokens/tokens.json) for cross-platform primitives. Keep web-specific overrides in the web foundation. Dimensions represent CSS or Flutter logical pixels, timing values use milliseconds and shadow descriptions use CSS syntax. From the repository root, regenerate and check the CSS, TypeScript and Dart outputs after a shared change.
+Edit [tokens.json](../packages/design-tokens/tokens.json) for cross-platform primitives. Keep web-specific overrides in the web foundation. Dimensions represent CSS or Compose dp/sp logical units, timing values use milliseconds and shadow descriptions use CSS syntax. From the repository root, regenerate and check the CSS, TypeScript, Kotlin, and legacy Dart outputs after a shared change.
 
 ```powershell
 node packages/design-tokens/generate.mjs
