@@ -1,4 +1,5 @@
 import { AddCircleIcon, Playlist01Icon } from '@hugeicons/core-free-icons';
+import { useEffect } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { DesktopPlaybackPlayer } from './DesktopPlaybackPlayer';
 import { DesktopPlaybackQueue } from './DesktopPlaybackQueue';
@@ -22,9 +23,17 @@ import { DesktopPlaybackStreamControls } from './DesktopPlaybackStreamControls';
 import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../packages/contracts/youtube-playback';
 import { useDesktopYouTubePlayback } from './useDesktopYouTubePlayback';
 import { openDesktopYouTubeExternal } from './desktop-youtube-external-links';
+import { useDesktopPlaybackDucking } from './useDesktopPlaybackDucking';
+import { DesktopPlaybackDuckingControl } from './DesktopPlaybackDuckingControl';
+import { getDuckedPlaybackVolume } from '../../../packages/contracts/playback-ducking';
 
-export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: { roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState }) {
+export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voiceConnected, remoteSpeaking }: {
+  roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState;
+  voiceConnected: boolean; remoteSpeaking: boolean;
+}) {
   const room = useDesktopPlaybackController({ roomId, role });
+  const ducking = useDesktopPlaybackDucking(roomId, voiceConnected, remoteSpeaking);
+  const shouldDuck = ducking.ducking && room.playback?.isPlaying === true;
   const localFile = useDesktopLocalFilePlayback(room.playback);
   const youtubeVideoId = room.playback?.source.kind === 'url'
     ? youtubeVideoIdFromUrl(room.playback.source.url)
@@ -42,6 +51,12 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
     },
     onOwnerEnded: () => { if (room.isOwner) void room.playNext(); },
   });
+  const setYouTubeVolumeMultiplier = youtubePlayback.setPlaybackVolumeMultiplier;
+  useEffect(() => {
+    if (!youtubeVideoId) return;
+    setYouTubeVolumeMultiplier(getDuckedPlaybackVolume(1, shouldDuck));
+    return () => setYouTubeVolumeMultiplier(1);
+  }, [setYouTubeVolumeMultiplier, shouldDuck, youtubeVideoId, youtubePlayback.phase]);
   const subtitleMediaKey = room.playback?.source.kind === 'url' && !youtubeVideoId
     ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.url}`
     : room.playback?.source.kind === 'local-file' && localFile.objectUrl
@@ -53,6 +68,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
     localFileUrl: localFile.objectUrl,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
+    ducking: shouldDuck,
   });
   const streamFingerprint = room.playback?.source.kind === 'local-file'
     ? room.playback.source.fingerprint.digestHex
@@ -115,6 +131,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
           <span aria-hidden="true" />{room.syncState === 'loading' ? 'Connecting' : room.syncState === 'connected' ? 'Connected' : 'Reconnecting'}
         </div>
       </header>
+      <DesktopPlaybackDuckingControl enabled={ducking.enabled} onChange={ducking.setEnabled} />
 
       {!isWatchingHostStream ? <DesktopPlaybackPlayer
         roomId={roomId}

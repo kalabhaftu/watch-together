@@ -1,7 +1,7 @@
 import { DesktopRoomRemoteAudio } from './DesktopRoomRemoteAudio';
 import { DesktopRoomMediaPanel } from './DesktopRoomMediaPanel';
 import { DesktopRoomNetworkQualityStatus } from './DesktopRoomNetworkQualityStatus';
-import { useDesktopRoomAudio } from './useDesktopRoomAudio';
+import type { useDesktopRoomAudio } from './useDesktopRoomAudio';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import type { DataSaverMode } from '../../../packages/contracts/account-settings';
 import { CallEnd01Icon, Mic01Icon, MicOff01Icon } from '@hugeicons/core-free-icons';
@@ -16,13 +16,12 @@ function stateLabel(state: ReturnType<typeof useDesktopRoomAudio>['state']): str
   return 'Not connected';
 }
 
-export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accountQualityLoading }: {
-  roomId: string;
+export function DesktopRoomVoice({ voice, accountId, accountQualityMode, accountQualityLoading }: {
+  voice: ReturnType<typeof useDesktopRoomAudio>;
   accountId: string;
   accountQualityMode: DataSaverMode;
   accountQualityLoading: boolean;
 }) {
-  const voice = useDesktopRoomAudio(roomId);
   const canControlMicrophone = voice.state === 'connected' || voice.state === 'reconnecting';
   const canJoin = voice.state === 'idle' || voice.state === 'disconnected' || voice.state === 'error';
   const localIdentity = voice.room?.localParticipant.identity;

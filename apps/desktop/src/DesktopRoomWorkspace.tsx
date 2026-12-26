@@ -11,8 +11,7 @@ import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
 import './styles/room-workspace.css';
 
-const DesktopPlayback = lazy(() => import('./DesktopPlayback').then(({ DesktopPlayback }) => ({ default: DesktopPlayback })));
-const DesktopRoomVoice = lazy(() => import('./DesktopRoomVoice').then(({ DesktopRoomVoice }) => ({ default: DesktopRoomVoice })));
+const DesktopRoomStage = lazy(() => import('./DesktopRoomStage').then(({ DesktopRoomStage }) => ({ default: DesktopRoomStage })));
 
 type RoomPanel = 'chat' | 'people' | 'room' | 'settings';
 const panels = [
@@ -48,14 +47,9 @@ export function DesktopRoomWorkspace(props: DesktopRoomsProps & { selectedRoom: 
         </div>
       </header>
       <div className="desktop-room-layout">
-        <div className="desktop-room-stage">
-          <Suspense fallback={<p className="desktop-room-loading" role="status">Loading player…</p>}>
-            <DesktopPlayback roomId={room.id} role={room.role} accountId={userId} playbackSettings={playbackSettings} />
-          </Suspense>
-          <Suspense fallback={<p className="desktop-room-loading" role="status">Loading call controls…</p>}>
-            <DesktopRoomVoice roomId={room.id} accountId={userId} accountQualityMode={playbackSettings.dataSaverMode} accountQualityLoading={playbackSettings.loading} />
-          </Suspense>
-        </div>
+        <Suspense fallback={<p className="desktop-room-loading" role="status">Loading room stage…</p>}>
+          <DesktopRoomStage key={room.id} roomId={room.id} role={room.role} accountId={userId} playbackSettings={playbackSettings} />
+        </Suspense>
         <aside className="desktop-room-panel" aria-label="Room panel">
           <nav className="desktop-room-panel-nav" aria-label="Room panels">
             {panels.map(({ id, label, icon }) => (

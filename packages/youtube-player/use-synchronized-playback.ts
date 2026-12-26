@@ -108,6 +108,10 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const pendingNativeSeekRef = useRef<{ position: number; expiresAt: number } | null>(null);
     const lastTimePaintRef = useRef(0);
     const lastVolumeRef = useRef(1);
+    const mutedIntentRef = useRef(false);
+    const volumeMultiplierRef = useRef(1);
+    const appliedVolumeRef = useRef<number | null>(null);
+    const appliedVolumeAtRef = useRef(0);
     const latestRef = useRef({ getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, onOwnerCommand, onOwnerEnded });
     latestRef.current = { getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, onOwnerCommand, onOwnerEnded };
 
@@ -160,11 +164,32 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       const rates = validRates(player);
       setPlaybackRates((current) => sameRates(current, rates) ? current : rates);
       try {
-        const nextVolume = Math.max(0, Math.min(1, player.getVolume() / 100));
-        const muted = player.isMuted() || nextVolume === 0;
-        if (!muted) lastVolumeRef.current = nextVolume;
-        setVolume(muted ? 0 : nextVolume);
-        setVolumeMuted(muted);
+        const rawVolume = player.getVolume();
+        if (!Number.isFinite(rawVolume)) return;
+        const observed = Math.max(0, Math.min(100, rawVolume));
+        const providerMuted = player.isMuted();
+        const applied = appliedVolumeRef.current;
+        // The iframe reports the attenuated output. Keep the user's intent
+        // separately, and accept genuine changes from native YouTube controls.
+        const pending = applied !== null && observed !== applied && Date.now() - appliedVolumeAtRef.current < 1_000;
+        if (!pending) {
+          if (applied === null || observed !== applied) {
+            if (observed > 0) lastVolumeRef.current = observed / 100;
+            mutedIntentRef.current = providerMuted || observed === 0;
+            if (volumeMultiplierRef.current !== 1 && observed > 0) {
+              const output = Math.round(lastVolumeRef.current * volumeMultiplierRef.current * 100);
+              appliedVolumeRef.current = output;
+              appliedVolumeAtRef.current = Date.now();
+              player.setVolume(output);
+            } else {
+              appliedVolumeRef.current = observed;
+            }
+          } else {
+            mutedIntentRef.current = providerMuted || (observed === 0 && lastVolumeRef.current === 0);
+          }
+          setVolume(mutedIntentRef.current ? 0 : lastVolumeRef.current);
+          setVolumeMuted(mutedIntentRef.current);
+        }
       } catch {
         // Keep the last usable volume state while the provider is reconnecting.
       }
@@ -476,34 +501,56 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const changeVolume = useCallback((next: number) => {
       const normalized = Number.isFinite(next) ? Math.max(0, Math.min(1, next)) : 0;
       const player = playerRef.current;
+      if (normalized > 0) lastVolumeRef.current = normalized;
+      mutedIntentRef.current = normalized === 0;
       if (player) {
-        player.setVolume(Math.round(normalized * 100));
+        const output = Math.round(lastVolumeRef.current * volumeMultiplierRef.current * 100);
+        appliedVolumeRef.current = output;
+        appliedVolumeAtRef.current = Date.now();
+        player.setVolume(output);
         if (normalized === 0) player.mute();
         else player.unMute();
       }
-      if (normalized > 0) lastVolumeRef.current = normalized;
       setVolume(normalized);
       setVolumeMuted(normalized === 0);
     }, []);
 
     const toggleVolumeMute = useCallback(() => {
       const player = playerRef.current;
-      const muted = player?.isMuted() ?? volumeMuted;
-      if (muted || volume === 0) {
+      if (mutedIntentRef.current) {
         const next = lastVolumeRef.current || 1;
         if (player) {
-          player.setVolume(Math.round(next * 100));
+          const output = Math.round(next * volumeMultiplierRef.current * 100);
+          appliedVolumeRef.current = output;
+          appliedVolumeAtRef.current = Date.now();
+          player.setVolume(output);
           player.unMute();
         }
+        mutedIntentRef.current = false;
         setVolume(next);
         setVolumeMuted(false);
       } else {
-        lastVolumeRef.current = volume;
         player?.mute();
+        mutedIntentRef.current = true;
         setVolume(0);
         setVolumeMuted(true);
       }
-    }, [volume, volumeMuted]);
+    }, []);
+
+    const setPlaybackVolumeMultiplier = useCallback((multiplier: number) => {
+      const next = Number.isFinite(multiplier) ? Math.max(0, Math.min(1, multiplier)) : 1;
+      volumeMultiplierRef.current = next;
+      const player = playerRef.current;
+      if (!player) return;
+      try {
+        const output = Math.round(lastVolumeRef.current * next * 100);
+        appliedVolumeRef.current = output;
+        appliedVolumeAtRef.current = Date.now();
+        player.setVolume(output);
+      } catch {
+        // The provider may be disposing or reconnecting.
+      }
+    }, []);
 
     const unload = useCallback(() => {
       generationRef.current += 1;
@@ -524,6 +571,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       setVolume(1);
       setVolumeMuted(false);
       lastVolumeRef.current = 1;
+      mutedIntentRef.current = false;
+      appliedVolumeRef.current = null;
       setPlaybackRates(null);
       setRateWarning('');
     }, [dispose, videoId]);
@@ -578,6 +627,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       setVolume(1);
       setVolumeMuted(false);
       lastVolumeRef.current = 1;
+      mutedIntentRef.current = false;
+      appliedVolumeRef.current = null;
       setPlaybackRates(null);
       setRateWarning('');
       setProgressFlushSequence(0);
@@ -655,6 +706,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       togglePlayback,
       changeVolume,
       toggleVolumeMute,
+      setPlaybackVolumeMultiplier,
       retrySynchronization,
       reload,
       unload,

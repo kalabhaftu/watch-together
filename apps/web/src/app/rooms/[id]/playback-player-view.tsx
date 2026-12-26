@@ -35,6 +35,11 @@ import { YouTubePlaybackSurface } from './youtube-playback-surface';
 import { YouTubeControlsSetting } from './youtube-controls-setting';
 import type { YouTubePlaybackController } from './use-youtube-playback';
 import { RoomCallPictureInPicture } from './communication/room-call-picture-in-picture';
+import { usePlaybackDucking } from './communication/use-playback-ducking';
+import { PlaybackDuckingSetting } from './playback-ducking-setting';
+import { useDuckedVideoVolume } from './use-ducked-video-volume';
+import { playbackSourceKey } from '../../playback-contracts';
+import { getDuckedPlaybackVolume } from '../../../../../../packages/contracts/playback-ducking';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -149,6 +154,21 @@ export function PlaybackPlayerView({
   }, [embedCandidateUrl]);
   const youtubePlayerReady =
     isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
+  const localVideoVolumeEnabled = localSourceLoaded && !isYouTubePlayback && !isEmbedFrame && !usingHostPlayback;
+  const ducking = usePlaybackDucking(roomId, Boolean(playback?.isPlaying) &&
+    (localVideoVolumeEnabled || (youtubePlayerReady && !usingHostPlayback)));
+  const localVolume = useDuckedVideoVolume({
+    videoRef,
+    sourceKey: playback ? playbackSourceKey(playback.source) : null,
+    enabled: localVideoVolumeEnabled,
+    ducking: ducking.ducking,
+  });
+  const setYouTubePlaybackVolumeMultiplier = youtubePlayback.setPlaybackVolumeMultiplier;
+  useEffect(() => {
+    if (!youtubePlayerReady || !ducking.ducking || usingHostPlayback) return;
+    setYouTubePlaybackVolumeMultiplier(getDuckedPlaybackVolume(1, true));
+    return () => setYouTubePlaybackVolumeMultiplier(1);
+  }, [ducking.ducking, setYouTubePlaybackVolumeMultiplier, usingHostPlayback, youtubePlayerReady, youtubeVideoId]);
   const youtubePhase = youtubePlayback.phase === 'ready' && !youtubePlayerReady ? 'idle' : youtubePlayback.phase;
   const playbackControlsReady = !isYouTubePlayback || youtubePlayerReady;
   const fullscreen = usePlaybackFullscreen(
@@ -431,8 +451,14 @@ export function PlaybackPlayerView({
                 onLevelChange={youtubePlayback.changeVolume}
                 onToggleMute={youtubePlayback.toggleVolumeMute}
               />
+            ) : usingHostPlayback ? (
+              <PlayerVolume videoRef={hostVideoRef} />
             ) : (
-              <PlayerVolume videoRef={usingHostPlayback ? hostVideoRef : videoRef} />
+              <PlayerVolume
+                level={localVolume.level}
+                onLevelChange={localVolume.changeVolume}
+                onToggleMute={localVolume.toggleMute}
+              />
             )}
             <span className="playback-clock">
               {currentPlaybackClock} / {durationClock ?? '—:—'}
@@ -546,6 +572,11 @@ export function PlaybackPlayerView({
             role="region"
             aria-label="Player settings"
           >
+            <PlaybackDuckingSetting
+              enabled={ducking.enabled}
+              available={localVideoVolumeEnabled || youtubePlayerReady}
+              onChange={ducking.setEnabled}
+            />
             {isYouTubePlayback ? (
               <>
                 <YouTubeControlsSetting mode={youtubePlayback.controlsMode} />

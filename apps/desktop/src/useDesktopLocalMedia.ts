@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
+import { getDuckedPlaybackVolume } from '../../../packages/contracts/playback-ducking';
 
 function expectedPositionSeconds(playback: PlaybackSnapshot, serverOffsetMs: number, nowMs: number): number {
   if (!playback.isPlaying) return playback.positionMs / 1_000;
@@ -26,11 +27,13 @@ export function useDesktopLocalMedia({
   localFileUrl,
   getPlaybackSnapshot,
   getServerOffsetMs,
+  ducking,
 }: {
   playback: PlaybackSnapshot | null;
   localFileUrl: string | null;
   getPlaybackSnapshot(): PlaybackSnapshot | null;
   getServerOffsetMs(): number;
+  ducking: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [localSource, setLocalSource] = useState<string | null>(null);
@@ -51,6 +54,13 @@ export function useDesktopLocalMedia({
       ? `local-file:${playback.source.fingerprint.digestHex}`
       : null;
   const localPlayerReady = Boolean(mediaUrl);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.volume = getDuckedPlaybackVolume(localVolume, ducking);
+    return () => { video.volume = localVolume; };
+  }, [localVolume, ducking, mediaUrl, metadataRevision]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -113,13 +123,13 @@ export function useDesktopLocalMedia({
   function onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>) {
     setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
     setCurrentTime(event.currentTarget.currentTime);
-    event.currentTarget.volume = localVolume;
+    event.currentTarget.volume = getDuckedPlaybackVolume(localVolume, ducking);
     setMetadataRevision((revision) => revision + 1);
   }
 
   function setVolume(value: number) {
     setLocalVolume(value);
-    if (videoRef.current) videoRef.current.volume = value;
+    if (videoRef.current) videoRef.current.volume = getDuckedPlaybackVolume(value, ducking);
   }
 
   function seekLocalVideo(value: number) {
