@@ -87,7 +87,7 @@ class RoomPlaybackController(
     internal val hostStream = RoomPlaybackStreamSubscriber(appContext, roomId, http, scope)
     internal val hostPublisher = LocalFileStreamPublisher(appContext, roomId, http)
     private val history = PlaybackHistoryRecorder(http, scope, accountIdProvider)
-    private val httpFactory = OkHttpDataSource.Factory(http.okHttp)
+    private val httpFactory = OkHttpDataSource.Factory(http.mediaOkHttp)
     private val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext, httpFactory)
 
     val exoPlayer: ExoPlayer = ExoPlayer.Builder(context.applicationContext)

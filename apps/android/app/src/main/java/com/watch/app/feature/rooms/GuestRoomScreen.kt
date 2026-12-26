@@ -94,7 +94,7 @@ fun GuestRoomScreen(
     var promoting by remember { mutableStateOf(false) }
 
     val exoPlayer = remember(roomId) {
-        val factory = OkHttpDataSource.Factory(httpClient.okHttp)
+        val factory = OkHttpDataSource.Factory(httpClient.mediaOkHttp)
         ExoPlayer.Builder(context.applicationContext)
             .setMediaSourceFactory(DefaultMediaSourceFactory(context.applicationContext).setDataSourceFactory(factory))
             .build()

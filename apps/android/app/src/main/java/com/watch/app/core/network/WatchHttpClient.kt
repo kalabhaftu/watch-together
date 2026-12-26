@@ -50,6 +50,8 @@ class WatchHttpClient(
         .readTimeout(0, TimeUnit.SECONDS)
         .build()
 
+    val mediaOkHttp: OkHttpClient = createMediaHttpClient(okHttp, serverConfig, cookieJar)
+
     suspend fun baseOrigin(): String = serverConfig.currentOrigin()
 
     suspend fun url(path: String): String {

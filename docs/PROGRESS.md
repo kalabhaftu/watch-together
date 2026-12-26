@@ -1,5 +1,7 @@
 # Progress
 
+**Android DASH and media credentials:** Media3 now includes its pinned DASH extension. Media requests send Watch cookies only to the configured API origin's protected room-media routes and reject redirects. Offline debug assembly and lint passed with 0 errors and 66 warnings. The unit-test task was `NO-SOURCE`. DASH playback and protected media access remain unverified on a device.
+
 **Shared-browser HTTP compatibility:** Session start now generates a cryptographically random UUID on raw HTTP IP origins. Web typecheck passed. A cached staging UI check still showed Check again before starting; the exact status-request failure remains unknown. The session and guest were cleaned up.
 
 **Android activity boards:** Chess now orients to the viewer, labels squares and limits selection to the current player's pieces. Card tables show colored faces, player counts, community or discard cards, and permitted actions. Offline debug assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Multiplayer and device appearance remain unverified.
