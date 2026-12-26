@@ -39,6 +39,13 @@ release=$(mktemp -d "$base/releases/supervisor-$expected_sha-XXXXXXXX")
 chmod 0755 "$release"
 tar -xzf "$archive" --no-same-owner --no-same-permissions -C "$release"
 [ -f "$release/$entry" ] && [ -f "$release/package.json" ] || fail 'Release entry point is missing.'
+node -e '
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = process.argv[1];
+  const scope = (file) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8")).type;
+  if (scope("package.json") !== "module" || scope("packages/contracts/package.json") !== "commonjs") process.exit(1);
+' "$release" || fail 'Release package scopes are missing or invalid.'
 node --check "$release/$entry"
 
 next_link=$base/.supervisor-dist-next-$$

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Build packaging:** Web production build passed. Shared-browser supervisor and gateway builds emit explicit Node package scopes for the application and contracts. Both builds passed; the live VPS release remains unverified.
+
 **Room creation from a link:** Web/API source supports an optional initial external video in an atomic room creation request. See [ADR 0080](decisions/0080-room-creation-from-link.md). Runtime verification remains pending.
 
 **Room queue suggestions:** Web/API source supports member submissions and owner approval or removal under [ADR 0079](decisions/0079-room-queue-suggestions.md). Migration 0060 and runtime verification remain pending. Desktop suggestion management is not implemented.

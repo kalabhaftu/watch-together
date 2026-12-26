@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../../scripts/write-shared-browser-package-scopes.mjs dist",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/apps/shared-browser-supervisor/src/main.js"
   },

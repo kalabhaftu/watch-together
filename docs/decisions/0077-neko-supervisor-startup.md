@@ -1,5 +1,7 @@
 # ADR 0077 Neko supervisor startup
 
+The supervisor and gateway build outputs include an ESM root package scope and a CommonJS scope for compiled workspace contracts. The staging script validates both scopes before activating the supervisor release. Rebuild the gateway image to retain these scopes when recreating its container.
+
 The copied Neko command explicitly clears `webrtc.ip_retrieval_url`. The pinned image defaults to an external IP lookup, and Viper ignores empty environment values. The explicit flag avoids that startup request. The expected command is checked before and after rewriting. See the pinned [Neko configuration](https://github.com/m1k1o/neko/blob/v3.2.0/server/internal/config/webrtc.go) and [supervisord configuration](https://github.com/m1k1o/neko/blob/v3.2.0/runtime/supervisord.conf).
 
 Worker health checks retain the pinned image command and use a shorter startup interval within the supervisor budget. Docker inspection compares object keys without relying on serialization order. These changes require verification on the target daemon.

@@ -1,5 +1,7 @@
 # Progress
 
+**Production build follow-up:** The Web production build now passes after correcting shared-contract imports for Turbopack. Shared-browser supervisor and gateway builds now write explicit Node package scopes for their ESM applications and CommonJS contracts. Both builds passed. VPS deployment remains blocked by SSH authentication.
+
 **Create a room from a video link:** The Web `/create?video=...` flow asks for confirmation and creates the room and initial queue item in one API transaction. Playback remains idle until started. API build/typecheck and Web TypeScript checks passed. Live browser and database behavior remain unverified. See [ADR 0080](decisions/0080-room-creation-from-link.md).
 
 **Room queue suggestions:** Web and API source let current members suggest HTTPS video links. Owners review and atomically add suggestions to the queue or remove them. Members can view and remove their own suggestions. Migration 0060 is required. API typecheck/build, Drizzle consistency and Web TypeScript checks passed. Runtime authorization, queue events and browser flows remain unverified. See [ADR 0079](decisions/0079-room-queue-suggestions.md).

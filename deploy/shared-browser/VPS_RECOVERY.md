@@ -1,5 +1,7 @@
 # Shared-browser VPS recovery
 
+The supervisor release includes explicit Node package scopes for ESM application code and CommonJS contracts. Rebuild the gateway image from the same reviewed source before recreating its container. The staging helper updates only the gateway client file in the running container.
+
 The current supervisor also adjusts worker health polling within the startup budget, disables the default Neko external IP lookup, and compares Docker inspection objects without relying on key order. Rebuild and stage the supervisor before retrying the smoke procedure.
 
 The VPS handoff reported a worker creation failure on a four-CPU host. The supervisor requested six CPUs, and Docker rejected the request. Cleanup also tried to remove a bridge while trusted containers were attached. The source now defaults to two CPUs and disconnects verified trusted endpoints before removing the bridge. It can also remove an older managed policy volume after a policy change.

@@ -24,7 +24,7 @@ try {
   $remoteUid = & ssh @sshOptions $Target "${privilege}id -u"
   if ($LASTEXITCODE -ne 0 -or "$remoteUid".Trim() -ne '0') { throw 'SSH authentication or remote root access failed.' }
 
-  $sourceChanges = git status --porcelain -- apps/shared-browser-supervisor/src apps/shared-browser-supervisor/tsconfig.json apps/shared-browser-gateway/src apps/shared-browser-gateway/tsconfig.json packages/contracts
+  $sourceChanges = git status --porcelain -- apps/shared-browser-supervisor/src apps/shared-browser-supervisor/tsconfig.json apps/shared-browser-supervisor/package.json apps/shared-browser-gateway/src apps/shared-browser-gateway/tsconfig.json apps/shared-browser-gateway/package.json packages/contracts scripts/write-shared-browser-package-scopes.mjs
   if ($LASTEXITCODE -ne 0 -or $sourceChanges) { throw 'Commit supervisor, gateway and contract source changes before deployment.' }
   $commit = (git rev-parse --short HEAD).Trim()
   $nonce = [guid]::NewGuid().ToString('N')
@@ -36,13 +36,16 @@ try {
     New-Item -ItemType Directory -Path $buildDir | Out-Null
     & pnpm --filter @watch/shared-browser-supervisor exec tsc -p tsconfig.json --outDir $buildDir
     if ($LASTEXITCODE -ne 0) { throw 'Supervisor compilation failed.' }
-    [System.IO.File]::WriteAllText((Join-Path $buildDir 'package.json'), '{"type":"module"}', [System.Text.UTF8Encoding]::new($false))
+    & node (Join-Path $repoRoot 'scripts/write-shared-browser-package-scopes.mjs') $buildDir
+    if ($LASTEXITCODE -ne 0) { throw 'Supervisor package scope generation failed.' }
     & tar -czf $archive -C $buildDir .
     if ($LASTEXITCODE -ne 0) { throw 'Release archive creation failed.' }
     $checksum = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
     $gatewayBuild = Join-Path $buildDir 'gateway'
     & pnpm --filter @watch/shared-browser-gateway exec tsc -p tsconfig.json --outDir $gatewayBuild
     if ($LASTEXITCODE -ne 0) { throw 'Gateway compilation failed.' }
+    & node (Join-Path $repoRoot 'scripts/write-shared-browser-package-scopes.mjs') $gatewayBuild
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway package scope generation failed.' }
     $gatewayClient = Join-Path $gatewayBuild 'apps/shared-browser-gateway/src/neko-admin-client.js'
     $gatewayChecksum = (Get-FileHash -Algorithm SHA256 -LiteralPath $gatewayClient).Hash.ToLowerInvariant()
     $remoteScript = Join-Path $buildDir 'stage-supervisor.sh'
