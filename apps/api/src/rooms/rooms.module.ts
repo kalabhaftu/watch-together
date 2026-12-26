@@ -75,6 +75,8 @@ import { WatchlistService } from './watchlist.service.js';
 import { RoomMediaPicksController } from './room-media-picks.controller.js';
 import { RoomMediaPicksService } from './room-media-picks.service.js';
 import { RoomAccountDeletionService } from './account-deletion-room-cleanup.service.js';
+import { RoomDeletionController } from './room-deletion.controller.js';
+import { RoomDeletionService } from './room-deletion.service.js';
 import { RoomMediaPlaybackController } from './room-media-playback.controller.js';
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
 import { RoomMediaSubtitlesController } from './room-media-subtitles.controller.js';
@@ -93,6 +95,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomPlayActivitiesController,
     RoomGuestAccessController,
     RoomsController,
+    RoomDeletionController,
     RoomCapacityController,
     RoomPasswordController,
     RoomLinksController,
@@ -172,6 +175,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     YouTubePlaybackEligibilityService,
     RoomEventHub,
     RoomAccountDeletionService,
+    RoomDeletionService,
     WatchlistService,
     RoomMediaPicksService,
     RoomLiveKitService,

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room deletion:** Web/API source supports owner-confirmed deletion with best-effort external cleanup. Live authorization and provider cleanup remain unverified. See [ADR 0120](decisions/0120-explicit-room-deletion.md).
+
 **Room media picks:** Web/API source supports owner-curated watchlist picks with revision checks and member queue suggestions. Migration 0077 and live verification remain pending. See [ADR 0119](decisions/0119-room-media-picks.md).
 
 **Private room links:** Web/API source supports owner-managed slugs and member-only resolution. Migration 0076 and live verification remain pending. See [ADR 0118](decisions/0118-private-room-slugs.md).

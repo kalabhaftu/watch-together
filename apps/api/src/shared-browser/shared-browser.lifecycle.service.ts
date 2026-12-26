@@ -167,12 +167,12 @@ export class SharedBrowserLifecycleService {
   async stopSessionsForDeletedRooms(
     sessions: ReadonlyArray<{ id: string; supervisorSessionId: string | null }>,
   ): Promise<void> {
-    if (sessions.length === 0 || !this.configuration.isEnabled()) return;
+    if (sessions.length === 0) return;
     let supervisorConfiguration: SharedBrowserSupervisorConfiguration;
     try {
-      supervisorConfiguration = this.configuration.supervisor();
+      supervisorConfiguration = this.configuration.supervisorForCleanup();
     } catch {
-      return;
+      throw unavailable();
     }
 
     const results = await Promise.allSettled(

@@ -99,6 +99,20 @@ export class RoomLiveKitParticipantService {
     );
   }
 
+  async deletePlaybackRoom(roomId: string, streamSessionId: string | null): Promise<void> {
+    if (!streamSessionId) return;
+    const configuration = this.configuration.optional();
+    if (!configuration) return;
+    const client = new RoomServiceClient(configuration.adminUrl, configuration.apiKey, configuration.apiSecret,
+      { requestTimeout: 3, failover: false });
+    try {
+      await client.deleteRoom(`watch-playback:${roomId}:${streamSessionId}`);
+    } catch (error) {
+      if (error instanceof ServerError && error.code === 'not_found') return;
+      throw unavailable();
+    }
+  }
+
   private async readStreamSessionId(roomId: string): Promise<string | null> {
     const [playback] = await this.database.db
       .select({ streamSessionId: roomPlayback.streamSessionId })

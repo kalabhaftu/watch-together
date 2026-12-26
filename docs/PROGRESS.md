@@ -1,5 +1,7 @@
 # Progress
 
+**Explicit room deletion:** Web owners can confirm permanent room deletion. The API locks and authorizes the room, removes dependent records and requests external cleanup after commit. Typechecks and builds passed. Live behavior remains unverified. See [ADR 0120](decisions/0120-explicit-room-deletion.md).
+
 **Curated room media picks:** Web owners can select and reorder up to 30 room watchlist items. Members can suggest supported links and owners can queue them. API/Web checks and builds and Drizzle consistency passed. Migration 0077 and live verification remain pending. See [ADR 0119](decisions/0119-room-media-picks.md).
 
 **Android playback activity and private room links:** Native chat interleaves authorized playback and queue events with message history and supports older activity pages. Owners can manage private member links, and incoming links resolve through the configured Watch server after sign-in. Link ownership, timeline refresh and device navigation remain unverified at runtime. See [ADR 0117](decisions/0117-room-playback-activity-timeline.md).

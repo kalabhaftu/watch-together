@@ -1,3 +1,4 @@
+import { deleteLockedRoom } from './room-deletion-transaction.js';
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { AccountDeletionTransaction } from '../account-deletion/account-deletion.types.js';
@@ -10,10 +11,9 @@ import {
   roomPlayback,
   rooms,
   roomTargetedInvitations,
-  sharedBrowserSessions,
   users,
 } from '../database/schema.js';
-import { deleteRoomInvitationNotification, deleteScreeningReminderNotifications } from '../notifications/notification-writer.js';
+import { deleteRoomInvitationNotification } from '../notifications/notification-writer.js';
 import { readPlayback } from './playback-query.js';
 import type { PlaybackSnapshot } from './playback-contracts.js';
 import { nextRevision } from './playback-validation.js';
@@ -145,31 +145,11 @@ export class RoomAccountDeletionService {
         .limit(1);
 
       if (!successorId) {
-        // The room, its invitations, and any shared-browser session rows cascade
-        // away, so capture notifications and supervisor sessions before deleting.
-        const invitations = await tx
-          .select({ id: roomTargetedInvitations.id, inviteeId: roomTargetedInvitations.inviteeId })
-          .from(roomTargetedInvitations)
-          .where(eq(roomTargetedInvitations.roomId, room.roomId));
-        for (const invitation of invitations) {
-          await deleteRoomInvitationNotification(tx, invitation.inviteeId, invitation.id);
-        }
-        const [browserSession] = await tx
-          .select({ id: sharedBrowserSessions.id, supervisorSessionId: sharedBrowserSessions.supervisorSessionId })
-          .from(sharedBrowserSessions)
-          .where(and(
-            eq(sharedBrowserSessions.roomId, room.roomId),
-            inArray(sharedBrowserSessions.status, ['starting', 'running', 'stopping']),
-          ))
-          .for('update')
-          .limit(1);
-        if (browserSession) plan.deletedRoomSharedBrowserSessions.push(browserSession);
-
-        await deleteScreeningReminderNotifications(tx, room.roomId);
-        await tx.delete(rooms).where(eq(rooms.id, room.roomId));
+        const deleted = await deleteLockedRoom(tx, room.roomId);
+        plan.deletedRoomSharedBrowserSessions.push(...deleted.browserSessions);
         plan.deletedRoomIds.push(room.roomId);
-        if (playback?.streamSessionId) {
-          plan.playbackRevocations.push({ roomId: room.roomId, sessionId: playback.streamSessionId });
+        if (deleted.playbackSessionId) {
+          plan.playbackRevocations.push({ roomId: room.roomId, sessionId: deleted.playbackSessionId });
         }
         continue;
       }
