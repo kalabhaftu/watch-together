@@ -421,6 +421,11 @@ export function PlaybackPanel({
       )}
 
       <MediaShelf
+        onPick={(url, title) => {
+          room.setSourceUrlInput(url);
+          room.setTitleInput(title);
+          changeMediaTab('link');
+        }}
         onOpenActivity={onOpenActivity}
         onOpenService={onOpenService}
         onOpenCallMedia={onOpenCallMedia}

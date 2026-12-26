@@ -1,5 +1,6 @@
 'use client';
 
+import { VideoDirectory } from './video-directory-view';
 import { useState } from 'react';
 import { Search01Icon, Link01Icon, ComputerVideoIcon, FolderVideoIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -9,6 +10,7 @@ import type { RoomStreamingService } from './room-streaming-guide';
 import styles from './room-media-catalog.module.css';
 
 const services = [
+  ['IPTV', 'https://iptv-org.github.io/'],
   ['Netflix', 'https://www.netflix.com/'],
   ['Tubi', 'https://tubitv.com/'],
   ['Prime Video', 'https://www.primevideo.com/'],
@@ -56,8 +58,9 @@ const activities: { kind: RoomActivityKind; name: string; category: 'Games' | 'A
   { kind: 'web-view', name: 'Shared link', category: 'Activities' },
 ];
 
-export function RoomMediaCatalog({ owner, onSource, onClose, onOpenCallMedia, onOpenBrowser, onOpenActivity, onOpenService }: {
+export function RoomMediaCatalog({ owner, onPick, onSource, onClose, onOpenCallMedia, onOpenBrowser, onOpenActivity, onOpenService }: {
   owner: boolean;
+  onPick(url: string, title: string): void;
   onSource(source: 'link' | 'file' | 'library'): void;
   onClose(): void;
   onOpenCallMedia(): void;
@@ -68,16 +71,22 @@ export function RoomMediaCatalog({ owner, onSource, onClose, onOpenCallMedia, on
   const [category, setCategory] = useState(owner ? 'Discover' : 'Activities');
   const [search, setSearch] = useState('');
   const [webQuery, setWebQuery] = useState('');
+  const [directory, setDirectory] = useState<'IPTV' | 'Internet Archive' | null>(null);
+  if (directory && owner) return <VideoDirectory provider={directory} onBack={() => setDirectory(null)} onPick={onPick} />;
   const query = search.trim().toLowerCase();
   function openActivity(kind?: RoomActivityKind) {
     onClose();
     onOpenActivity(kind);
   }
   function openService(service: RoomStreamingService) {
+    if (owner && (service[0] === 'Internet Archive' || service[0] === 'IPTV')) {
+      setDirectory(service[0]);
+      return;
+    }
     onClose();
     onOpenService(service);
   }
-  const visibleServices = (category === 'Discover' || category === 'Streaming') && services.filter(([name]) => name.toLowerCase().includes(query));
+  const visibleServices = (category === 'Discover' || category === 'Streaming') && services.filter(([name]) => (owner || name !== 'IPTV') && name.toLowerCase().includes(query));
   const visibleWebsites = category === 'Web search' ? websites.filter(([name]) => name.toLowerCase().includes(query)) : [];
   const visibleActivities = activities.filter(item =>
     (category === 'Discover' || category === item.category) && item.name.toLowerCase().includes(query));
@@ -108,7 +117,7 @@ export function RoomMediaCatalog({ owner, onSource, onClose, onOpenCallMedia, on
         <h3>Streaming services</h3>
         <div className={styles.grid}>
           {visibleServices && visibleServices.map(item => <button key={item[0]} type="button" onClick={() => openService(item)}>
-            <CatalogArt name={item[0]} /><strong>{item[0]}</strong><small>Open site and share</small>
+            <CatalogArt name={item[0]} /><strong>{item[0]}</strong><small>{owner && item[0] === 'IPTV' ? 'Browse channels' : owner && item[0] === 'Internet Archive' ? 'Browse films' : 'Open site and share'}</small>
           </button>)}
           {owner && 'youtube / video link'.includes(query) && <button type="button" onClick={() => onSource('link')}><CatalogArt name="YouTube" /><strong>YouTube / video link</strong><small>Play a supported link</small></button>}
         </div>

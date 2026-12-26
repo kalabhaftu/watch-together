@@ -21,6 +21,7 @@ export function MediaShelf({
   count,
   active,
   onChange,
+  onPick,
   onAddMedia,
   onAddToQueue,
   onOpenCallMedia,
@@ -37,6 +38,7 @@ export function MediaShelf({
   count: number;
   active: SourceTab | null;
   onChange(tab: SourceTab | null): void;
+  onPick(url: string, title: string): void;
   onAddMedia(): void;
   onAddToQueue(): void;
   onOpenCallMedia(): void;
@@ -106,7 +108,7 @@ export function MediaShelf({
             ))}
           </div>
         )}
-        {active === 'browse' && <RoomMediaCatalog owner={owner} onSource={onChange} onClose={() => onChange(null)} onOpenCallMedia={onOpenCallMedia} onOpenBrowser={onOpenBrowser} onOpenActivity={onOpenActivity} onOpenService={onOpenService} />}
+        {active === 'browse' && <RoomMediaCatalog onPick={onPick} owner={owner} onSource={onChange} onClose={() => onChange(null)} onOpenCallMedia={onOpenCallMedia} onOpenBrowser={onOpenBrowser} onOpenActivity={onOpenActivity} onOpenService={onOpenService} />}
         <div hidden={active !== 'queue' && active !== 'link'}>{queue}</div>
         <div hidden={active !== 'file'}>{file}</div>
         {owner && <div hidden={active !== 'library'}>{library}</div>}
