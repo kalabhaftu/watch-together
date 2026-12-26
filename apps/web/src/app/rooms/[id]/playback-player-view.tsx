@@ -20,6 +20,7 @@ import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-c
 import { PlaybackAudioTrackControl } from './playback-audio-track-control';
 import { HlsQualityControl } from '../../media-playback/hls-quality-control';
 import { SubtitleControls } from './subtitle-controls';
+import { QueueSubtitleManager } from './queue-subtitle-manager';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from '../../media-playback/use-hls-media-source';
 import {
   canFallbackFromVideoToEmbedFrame,
@@ -640,6 +641,14 @@ export function PlaybackPlayerView({
                     onAppearanceChange={subtitles.setAppearance}
                     onSharedTrackChange={subtitleSelection.selectSharedTrack}
                   />
+                  {isOwner && roomSubtitles.queueItemId ? (
+                    <QueueSubtitleManager
+                      key={roomSubtitles.queueItemId}
+                      roomId={roomId}
+                      itemId={roomSubtitles.queueItemId}
+                      onChanged={roomSubtitles.refresh}
+                    />
+                  ) : null}
                 </details>
               </>
             )}

@@ -25,6 +25,7 @@ export function usePlaybackSubtitleSelection({
   const shared = useRoomSharedSubtitles(
     roomId,
     !isYouTubePlayback && playback?.source.kind === 'url' ? playback.source.url : null,
+    !isYouTubePlayback && playback?.source.kind === 'url' ? playback.currentQueueItemId : null,
   );
   const activeTrackUrl = local.trackUrl ?? shared.trackUrl;
   const activeTrackLabel = local.fileName || shared.selectedTrack?.label || '';

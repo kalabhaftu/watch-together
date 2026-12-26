@@ -170,3 +170,13 @@ export function roomMediaSubtitleTrackPath(roomId: string, assetId: string, subt
   if (!UUID_PATTERN.test(subtitleId)) throw new TypeError('Subtitle identifier must be a UUID.');
   return `${roomMediaSubtitlesPath(roomId, assetId)}/${subtitleId.toLowerCase()}`;
 }
+
+export function roomQueueSubtitlesPath(roomId: string, itemId: string): string {
+  if (!UUID_PATTERN.test(roomId) || !UUID_PATTERN.test(itemId)) throw new TypeError('Room and queue item identifiers must be UUIDs.');
+  return `/api/room-queue-subtitles/${roomId.toLowerCase()}/${itemId.toLowerCase()}`;
+}
+
+export function roomQueueSubtitleTrackPath(roomId: string, itemId: string, subtitleId: string): string {
+  if (!UUID_PATTERN.test(subtitleId)) throw new TypeError('Subtitle identifier must be a UUID.');
+  return `${roomQueueSubtitlesPath(roomId, itemId)}/${subtitleId.toLowerCase()}`;
+}
