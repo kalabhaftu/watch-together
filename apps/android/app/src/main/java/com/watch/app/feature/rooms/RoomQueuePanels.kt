@@ -90,6 +90,8 @@ fun RoomQueueSection(
     playbackRevision: Int,
     repository: RoomQueueRepository,
     suggestionsRepository: QueueSuggestionsRepository,
+    catalogSelection: Pair<String, String>?,
+    onCatalogSelectionConsumed: () -> Unit,
     onPlayNowUrl: (url: String, title: String) -> Unit,
     onQueueSelected: suspend (PlaybackResponse) -> Unit,
     onPickLocalFile: () -> Unit,
@@ -107,6 +109,14 @@ fun RoomQueueSection(
     var suggestTitle by remember { mutableStateOf("") }
     var suggestionBusy by remember(roomId) { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(catalogSelection) {
+        if (catalogSelection != null && isOwner) {
+            urlDraft = catalogSelection.first
+            titleDraft = catalogSelection.second
+            onCatalogSelectionConsumed()
+        }
+    }
 
     suspend fun refreshSuggestions() {
         try {

@@ -171,6 +171,7 @@ fun RoomDetailScreen(
     var stageMode by remember(roomId) { mutableStateOf(RoomStageMode.PLAYER) }
     val activeActivity = rememberRoomActivityAvailability(roomId, httpClient, isPipMode || stageMode == RoomStageMode.ACTIVITY)
     var activeTab by remember(roomId) { mutableStateOf(RoomSideTab.CHAT) }
+    var catalogSelection by remember(roomId) { mutableStateOf<Pair<String, String>?>(null) }
     var isFullscreen by remember(roomId) { mutableStateOf(false) }
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
     var sseState by remember(roomId) { mutableStateOf(SseConnectionState.CONNECTING) }
@@ -441,6 +442,11 @@ fun RoomDetailScreen(
                             CatalogSource.LIBRARY -> onOpenLibrary()
                         }
                     },
+                    onPick = { url, title ->
+                        catalogSelection = url to title
+                        activeTab = RoomSideTab.QUEUE
+                        stageMode = RoomStageMode.PLAYER
+                    },
                     onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
                     onOpenBrowser = { stageMode = RoomStageMode.SHARED_BROWSER },
                     onClose = { stageMode = RoomStageMode.PLAYER },
@@ -523,6 +529,8 @@ fun RoomDetailScreen(
                             playbackRevision = playerState.snapshot?.revision ?: 0,
                             repository = roomQueueRepository,
                             suggestionsRepository = queueSuggestionsRepository,
+                            catalogSelection = catalogSelection,
+                            onCatalogSelectionConsumed = { catalogSelection = null },
                             onPlayNowUrl = { url, title ->
                                 scope.launch {
                                     runCatching {

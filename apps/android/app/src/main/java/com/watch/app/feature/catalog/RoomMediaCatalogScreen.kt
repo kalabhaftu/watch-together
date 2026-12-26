@@ -36,6 +36,7 @@ fun RoomMediaCatalogScreen(
     owner: Boolean,
     http: WatchHttpClient,
     onSource: (CatalogSource) -> Unit,
+    onPick: (String, String) -> Unit,
     onOpenCall: () -> Unit,
     onOpenBrowser: () -> Unit,
     onClose: () -> Unit,
@@ -48,10 +49,15 @@ fun RoomMediaCatalogScreen(
     var site by remember(roomId) { mutableStateOf<CatalogSite?>(null) }
     var siteOpened by remember(roomId, site) { mutableStateOf(false) }
     var activity by remember(roomId) { mutableStateOf<String?>(null) }
+    var directory by remember(roomId) { mutableStateOf<VideoDirectoryProvider?>(null) }
     var error by remember(roomId) { mutableStateOf<String?>(null) }
     val currentActivity = activity
     if (currentActivity != null) {
         RoomPlayActivityScreen(roomId, http, currentActivity, owner) { activity = null }
+        return
+    }
+    directory?.let { provider ->
+        VideoDirectoryScreen(provider, onBack = { directory = null }, onPick = onPick)
         return
     }
     val currentSite = site
@@ -99,7 +105,13 @@ fun RoomMediaCatalogScreen(
                 val sites = streamingSites.filter { it.name.lowercase().contains(query) }
                 if (sites.isNotEmpty()) Text("Streaming services", style = MaterialTheme.typography.titleMedium)
                 sites.forEach { item ->
-                    CatalogArtworkCard(item.name, "Open the official site", onClick = { site = item })
+                    val archive = owner && item.name == "Internet Archive"
+                    CatalogArtworkCard(item.name, if (archive) "Browse films" else "Open the official site",
+                        onClick = { if (archive) directory = VideoDirectoryProvider.ARCHIVE else site = item })
+                }
+                if (owner && "iptv".contains(query)) {
+                    CatalogArtworkCard("IPTV", "Browse public channels", fallbackIcon = WatchIcons.Film01,
+                        onClick = { directory = VideoDirectoryProvider.IPTV })
                 }
                 if (owner && "youtube / video link".contains(query)) {
                     CatalogArtworkCard("YouTube", "Play a supported video link", onClick = { onSource(CatalogSource.LINK) })

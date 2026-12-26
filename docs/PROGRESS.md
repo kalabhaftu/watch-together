@@ -1,6 +1,14 @@
 # Progress
 
+**Android public video directories (2026-12-27)**
+
+Owners can browse Internet Archive feature films and IPTV-org public HLS channels from the media catalog. Film search and pagination, channel filtering and source review feed the existing queue form. Directory requests use a separate cookieless client with cancellation, timeouts and bounded streaming parsing. Offline `assembleDebug` and `lintDebug` passed with no lint errors. Unit tests were `NO-SOURCE`. Live directory responses and playback remain unverified on a device.
+
 **Private room media queue safety:** Removing the currently loaded private upload now returns a conflict until the room switches sources. Direct loading of private room-media URLs is rejected so shares remain tied to the queue. API typecheck passed. Live authorization and playback remain unverified.
+
+## Web interface refinements
+
+Source now includes room mention suggestions from live member IDs, separate player and room fullscreen controls, local filename display on the selecting device, themed select controls, and a consolidated queue import interface. YouTube search shows thumbnails and channel names and is available from the media catalog. TMDB attribution moved to Terms. Web production build and API typecheck passed. Browser interaction and provider requests remain unverified because the local browser session was signed out.
 
 **Android browser display preset (2026-12-27)**
 
