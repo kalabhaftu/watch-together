@@ -28,6 +28,7 @@ mod queue;
 mod queue_response;
 mod room_access;
 mod room_activity;
+mod room_play_activities;
 mod room_bans;
 mod room_capacity;
 mod room_chat;
@@ -133,6 +134,7 @@ pub fn run() {
             account::desktop_get_settings,
             account::desktop_update_settings,
             account::desktop_update_data_saver_mode,
+            account::desktop_update_youtube_controls_mode,
             account::desktop_update_custom_status,
             account::desktop_logout,
             account_deletion::desktop_delete_account,
@@ -219,6 +221,9 @@ pub fn run() {
             room_reactions::desktop_list_room_message_reactions,
             room_reactions::desktop_set_room_message_reaction,
             room_activity::desktop_list_room_activity,
+            room_play_activities::desktop_room_play_activity_current,
+            room_play_activities::desktop_room_play_activity_create,
+            room_play_activities::desktop_room_play_activity_command,
             room_bans::desktop_list_room_bans,
             room_bans::desktop_ban_room_member,
             room_bans::desktop_unban_room_member,

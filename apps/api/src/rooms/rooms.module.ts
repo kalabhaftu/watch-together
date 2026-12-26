@@ -5,6 +5,8 @@ import { RoomChatClearService } from './room-chat-clear.service.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { RoomGuestAccessController } from './room-guest-access.controller.js';
 import { Module } from '@nestjs/common';
+import { RoomPlayActivitiesController } from './room-play-activities.controller.js';
+import { RoomPlayActivitiesService } from './room-play-activities.service.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { MediaLibraryModule } from '../media-library/media-library.module.js';
 import { PlaybackController } from './playback.controller.js';
@@ -82,6 +84,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
 @Module({
   imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule, SharedBrowserModule],
   controllers: [
+    RoomPlayActivitiesController,
     RoomGuestAccessController,
     RoomsController,
     RoomCapacityController,
@@ -118,6 +121,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomLiveKitController,
   ],
   providers: [
+    RoomPlayActivitiesService,
     RoomGuestAccessService,
     RoomsService,
     RoomCapacityService,

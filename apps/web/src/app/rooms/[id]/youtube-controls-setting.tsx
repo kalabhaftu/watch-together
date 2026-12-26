@@ -36,10 +36,11 @@ export function YouTubeControlsSetting({ mode }: { mode: YouTubeControlsMode }) 
           onChange={(event) => void changeMode(event.currentTarget.value as YouTubeControlsMode)}
         >
           <option value="watch">Watch controls</option>
-          <option value="native">Native YouTube controls</option>
+          <option value="native">Watch and YouTube controls</option>
+          <option value="youtube">YouTube controls only</option>
         </select>
         <span className="field-hint">
-          Native controls let you pick YouTube quality and captions in the player. Saved to your account for every
+          Choose which controls to show. YouTube controls include quality and captions. Saved to your account for every
           YouTube video.
         </span>
       </div>

@@ -1,0 +1,15 @@
+.panel { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+.panel header, .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.panel header { justify-content: space-between; }
+.panel button, .panel select, .panel input { color: inherit; background: var(--surface-raised, #252525); border: 1px solid #555; border-radius: 6px; padding: 6px 9px; }
+.panel button { cursor: pointer; }
+.panel button:disabled { opacity: .5; cursor: default; }
+.panel form { display: flex; gap: 8px; flex-wrap: wrap; }
+.chess { display: grid; grid-template-columns: repeat(8, 1fr); max-width: 420px; }
+.chess button { border: 0; border-radius: 0; aspect-ratio: 1; padding: 0; font-size: clamp(18px, 3vw, 36px); background: #b7a68a; color: #151515; }
+.chess button:nth-child(16n+2), .chess button:nth-child(16n+4), .chess button:nth-child(16n+6), .chess button:nth-child(16n+8),
+.chess button:nth-child(16n+9), .chess button:nth-child(16n+11), .chess button:nth-child(16n+13), .chess button:nth-child(16n+15) { background: #64735c; }
+.chess button.selected { outline: 3px solid #ffe05a; outline-offset: -3px; }
+.board, .canvas { width: 100%; display: block; aspect-ratio: 5 / 3; }
+.board { background: #31764f; cursor: crosshair; }
+.canvas { background: white; touch-action: none; cursor: crosshair; }

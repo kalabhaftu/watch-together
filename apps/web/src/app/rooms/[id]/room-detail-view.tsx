@@ -38,6 +38,7 @@ import { useRoomActiveInvites } from './use-room-active-invites';
 import { useRoomLeave } from './use-room-leave';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { ContentSkeleton } from '../../ui/content-skeleton';
+import { ProductTour } from '../../tours/product-tour';
 
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
@@ -141,6 +142,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
 
   return (
     <div className="room-detail">
+      <ProductTour kind="room" roomId={details.room.id} />
       <RoomHeader roomId={roomId} room={details.room} />
       <RoomWorkspace
         roomId={details.room.id}

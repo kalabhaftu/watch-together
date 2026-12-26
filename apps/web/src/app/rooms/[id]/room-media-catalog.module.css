@@ -1,0 +1,32 @@
+.catalog, .guide {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.catalog h3, .guide h3, .guide p { margin: 0; }
+.actions, .filters { display: flex; flex-wrap: wrap; gap: .5rem; }
+.catalog button, .guide button {
+  border: 1px solid var(--border, #333);
+  background: var(--surface-raised, #181818);
+  color: inherit;
+  border-radius: .65rem;
+  padding: .65rem .85rem;
+  cursor: pointer;
+  text-align: left;
+}
+.catalog button:hover, .guide button:hover, .filters button[aria-pressed="true"] {
+  border-color: currentColor;
+}
+.search {
+  width: 100%;
+  min-width: 0;
+  padding: .75rem;
+  border: 1px solid var(--border, #333);
+  border-radius: .65rem;
+  background: transparent;
+  color: inherit;
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: .6rem; }
+.grid button { display: grid; gap: .3rem; min-height: 4.5rem; align-content: center; }
+.grid small, .guide p { opacity: .75; }
+.guide ol { margin: 0; padding-left: 1.5rem; display: grid; gap: .65rem; }

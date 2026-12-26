@@ -1,0 +1,65 @@
+.desktop-catalog-trigger { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
+.desktop-catalog-dialog {
+  width: min(680px, calc(100vw - 32px)); max-height: min(780px, calc(100vh - 40px));
+  padding: 0; color: var(--watch-color-text-primary); background: var(--watch-color-surface);
+  border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large);
+  overflow: hidden;
+}
+.desktop-catalog-dialog[open] { display: flex; flex-direction: column; }
+.desktop-catalog-dialog::backdrop { background: rgb(0 0 0 / .64); }
+.desktop-catalog-header, .desktop-play-panel > header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.desktop-catalog-header { padding: 16px 20px; border-bottom: 1px solid var(--watch-color-border); }
+.desktop-catalog-header h2, .desktop-catalog-content h3 { margin: 0; }
+.desktop-catalog-header h2 { font-size: var(--watch-font-body); font-weight: var(--watch-font-weight-strong); }
+.desktop-catalog-content { padding: 16px 20px 20px; overflow: auto; overscroll-behavior: contain; }
+.desktop-catalog-content > section + section, .desktop-catalog-content > section { margin-top: 18px; }
+.desktop-catalog-source-actions, .desktop-catalog-filters, .desktop-play-actions {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.desktop-catalog-search {
+  display: flex; align-items: center; gap: 8px; margin: 16px 0 10px; padding: 0 10px;
+  color: var(--watch-color-text-secondary); background: var(--watch-color-elevated);
+  border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium);
+}
+.desktop-catalog-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--watch-color-text-primary); }
+.desktop-catalog-filters button[aria-pressed='true'] { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+.desktop-catalog-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px; margin-top: 10px; }
+.desktop-catalog-list button {
+  display: flex; flex-direction: column; align-items: start; gap: 3px; padding: 10px;
+  border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-text-primary); background: var(--watch-color-elevated); text-align: start; cursor: pointer;
+}
+.desktop-catalog-list button:hover { background: var(--watch-color-hover); }
+.desktop-catalog-list small, .desktop-catalog-guide p, .desktop-catalog-library p { color: var(--watch-color-text-secondary); }
+.desktop-catalog-guide ol { display: grid; gap: 8px; padding-inline-start: 22px; }
+.desktop-catalog-web-search { display: grid; gap: 8px; margin-bottom: 12px; }
+.desktop-catalog-library ul { list-style: none; padding: 0; }
+.desktop-catalog-library li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--watch-color-border); }
+.desktop-catalog-library li span { min-width: 0; overflow-wrap: anywhere; }
+.desktop-play-panel { display: grid; gap: 12px; }
+.desktop-play-panel p, .desktop-play-panel h3 { margin: 0; }
+.desktop-play-panel form { display: flex; flex-wrap: wrap; gap: 8px; }
+.desktop-play-panel button:not(.text-button) {
+  min-height: 34px; padding: 5px 10px; border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium); color: var(--watch-color-text-primary);
+  background: var(--watch-color-elevated); cursor: pointer;
+}
+.desktop-play-panel button:disabled { opacity: .55; cursor: not-allowed; }
+.desktop-play-card { padding: 8px 12px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); }
+.desktop-play-chess { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); aspect-ratio: 1; max-width: 480px; }
+.desktop-play-panel .desktop-play-chess button { padding: 0; min-height: 0; border: 0; border-radius: 0; background: #b7a98b; color: #181818; font-size: clamp(18px, 4vw, 36px); }
+.desktop-play-chess button:nth-child(16n + 2), .desktop-play-chess button:nth-child(16n + 4),
+.desktop-play-chess button:nth-child(16n + 6), .desktop-play-chess button:nth-child(16n + 8),
+.desktop-play-chess button:nth-child(16n + 9), .desktop-play-chess button:nth-child(16n + 11),
+.desktop-play-chess button:nth-child(16n + 13), .desktop-play-chess button:nth-child(16n + 15) { background: #74664f; }
+.desktop-play-panel .desktop-play-chess button.desktop-play-selected { box-shadow: inset 0 0 0 3px #fff; }
+.desktop-play-board, .desktop-play-canvas { width: 100%; border-radius: var(--watch-radius-medium); border: 1px solid var(--watch-color-border); }
+.desktop-play-board { background: #426c57; cursor: crosshair; }
+.desktop-play-canvas { background: #faf8f3; touch-action: none; cursor: crosshair; }
+.desktop-arcade { display: grid; gap: 10px; }
+.desktop-arcade-board { width: 100%; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); }
+.desktop-arcade-players { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0; margin: 0; }
+.desktop-arcade-players li { display: flex; align-items: center; gap: 5px; font-size: var(--watch-font-small); }
+.desktop-arcade-players li span { width: 10px; height: 10px; border-radius: 50%; }

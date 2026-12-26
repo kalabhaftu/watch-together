@@ -52,9 +52,9 @@ export function RoomPlaybackPermissionsPanel({ roomId }: { roomId: string }) {
     <section className="room-access" aria-labelledby="room-playback-permissions-title">
       <div className="room-section-heading">
         <div>
-          <h3 id="room-playback-permissions-title">Member playback controls</h3>
+          <h3 id="room-playback-permissions-title">Member and guest playback controls</h3>
           <p>{loading ? 'Loading playback permissions…' : permissions
-            ? `${permissions.memberPlaybackEnabled ? 'Enabled' : 'Disabled'} · Members can play, pause, seek, change speed and repeat the current video when enabled.`
+            ? `${permissions.memberPlaybackEnabled ? 'Enabled' : 'Disabled'} · Members and invited guests can play, pause, seek and change speed when enabled.`
             : 'Playback permissions are unavailable.'}</p>
         </div>
         {permissions?.canManage ? (

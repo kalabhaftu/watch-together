@@ -16,9 +16,10 @@ export function readGuestRoom(value: unknown, id: string) {
   const { room } = value;
   if (!('id' in room) || room.id !== id || !('name' in room) || typeof room.name !== 'string' || !room.name || room.name.length > 160) return null;
   if (!('sourceUnavailable' in value) || typeof value.sourceUnavailable !== 'boolean' || !('youTubeVideoId' in value)) return null;
+  if (!('canControlPlayback' in value) || typeof value.canControlPlayback !== 'boolean') return null;
   const videoId = value.youTubeVideoId;
   if (videoId !== null && (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId))) return null;
   const snapshot = readPlaybackResponse(value, id);
   if (!snapshot || (snapshot.playback && snapshot.playback.source.kind !== 'url')) return null;
-  return { room: { id, name: room.name }, ...snapshot, sourceUnavailable: value.sourceUnavailable, youTubeVideoId: videoId };
+  return { room: { id, name: room.name }, ...snapshot, sourceUnavailable: value.sourceUnavailable, youTubeVideoId: videoId, canControlPlayback: value.canControlPlayback };
 }

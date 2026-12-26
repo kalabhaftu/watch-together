@@ -1,0 +1,1 @@
+ALTER TYPE "public"."youtube_controls_mode" ADD VALUE 'youtube';

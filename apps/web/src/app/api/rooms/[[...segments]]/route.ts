@@ -6,6 +6,7 @@ import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
 import { isRoomBanMutationSuccess } from '../room-bans-proxy';
 import { matchRoomRoute } from '../room-route-shape';
+import { matchRoomPlayActivityRoute, proxyRoomPlayActivity } from '../room-play-activity-proxy';
 import { hasRoomInviteRevocationBody, hasRoomJsonBody, hasRoomLeaveBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
@@ -69,6 +70,8 @@ function genericError(status: number, retryAfter?: string | null) {
 
 async function proxy(request: NextRequest, context: RouteContext) {
   const { segments: routeSegments } = await context.params;
+  const activityRoute = matchRoomPlayActivityRoute(request.method, routeSegments ?? []);
+  if (activityRoute) return proxyRoomPlayActivity(request, activityRoute);
   const route = matchRoomRoute(request.method, routeSegments ?? []);
   if (!route) return json({ message: 'Room route not found.' }, 404);
   const earlyQuery = validateRoomProxyQueryBeforeWriteChecks(route, request.nextUrl.searchParams);

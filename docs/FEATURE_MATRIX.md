@@ -4,6 +4,16 @@
 
 **Room queue subtitles:** Web source supports owner-managed SRT/VTT uploads and removal for URL queue items, with member selection in the player. Library subtitles retain their existing path. Web production build passed; live persistence and playback remain unverified.
 
+## Media catalog and room onboarding
+
+| Area | Source status | Limitations |
+| --- | --- | --- |
+| YouTube controls | Personal Watch-only, hybrid and YouTube-only modes in Web and desktop | Requires the account settings migration. Provider availability and playback remain unverified. |
+| Streaming services | Web and desktop catalog opens official sites and guides consent-based screen sharing | Capture and audio depend on browser and service permissions. DRM is not bypassed. |
+| Tours | Skippable Home and room tours with replay in Web and desktop | Visual behavior remains unverified. |
+| Room games and activities | Web and desktop use server-authoritative original games and shared tools | Live multiplayer and audio remain unverified. Desktop has no shared-browser stage. |
+| Guest playback | Host can enable play, pause, seek and rate for invited guests | Public HTTPS media only; live invitation and provider behavior remain unverified. |
+
 ## Native Android status
 
 | Area | Source status | Verification and limitations |

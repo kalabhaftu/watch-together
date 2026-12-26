@@ -1,4 +1,4 @@
-import { dataSaverModes, type DataSaverMode } from '../../../packages/contracts/account-settings';
+import { dataSaverModes, youtubeControlsModes, type DataSaverMode, type YouTubeControlsMode } from '../../../packages/contracts/account-settings';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 
 type DesktopPlaybackSettingsProps = {
@@ -29,6 +29,14 @@ export function DesktopPlaybackSettings({ settings }: DesktopPlaybackSettingsPro
         {dataSaverModes.map((mode) => <option key={mode} value={mode}>{modeLabels[mode]}</option>)}
       </select>
       <p className="field-hint">This preference is shared with your account and used as the default HLS quality on web and desktop when the source exposes selectable renditions.</p>
+      <label className="field-label" htmlFor="desktop-youtube-controls-mode">YouTube controls</label>
+      <select id="desktop-youtube-controls-mode" value={settings.youtubeControlsMode}
+        disabled={settings.loading || settings.saving || Boolean(settings.error)}
+        onChange={(event) => void settings.updateYouTubeMode(event.currentTarget.value as YouTubeControlsMode)}>
+        {youtubeControlsModes.map((mode) => <option key={mode} value={mode}>{
+          mode === 'watch' ? 'Watch controls' : mode === 'native' ? 'Watch and YouTube controls' : 'YouTube controls'
+        }</option>)}
+      </select>
       {settings.loading ? <p className="presence-setting-status" role="status">Loading playback preference…</p> : null}
       {settings.saving ? <p className="presence-setting-status" role="status">Saving playback preference…</p> : null}
       {settings.notice ? <p className="presence-setting-status" role="status">{settings.notice}</p> : null}

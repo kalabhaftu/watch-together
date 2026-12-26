@@ -1,5 +1,7 @@
 # Progress
 
+**Room media and activities:** Web and desktop source now includes a searchable catalog, official-site sharing guides, original room games and activities, and skippable Home and room tours. Owners can allow members and invited guests to play, pause, seek and change speed. YouTube offers personal Watch-only, hybrid and YouTube-only controls. Web and desktop production builds, API build, TypeScript, offline Cargo and migration consistency checks passed. Live behavior remains unverified. See [ADR 0112](decisions/0112-room-media-activities.md) for scope and limits.
+
 **Shared-browser window sizing:** The VPS showed Chromium at 945×720 on a 1280×720 desktop. The supervisor now maximizes Chromium through the Openbox application rule. The staged worker reported 1280×720 and both maximized window states; cleanup passed.
 
 **Room queue subtitles:** Web owners can upload and remove bounded plain-text SRT/VTT tracks for URL queue items. Room members can select saved tracks in the player. Media-library tracks retain their existing path. Web typecheck and production build passed. Live upload, authorization and playback remain unverified.

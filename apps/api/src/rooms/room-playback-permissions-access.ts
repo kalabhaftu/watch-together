@@ -9,7 +9,7 @@ export function assertPlaybackCommandAllowed(
 ): void {
   if (room.ownerId === userId) return;
   if (room.memberPlaybackEnabled && (
-    command === 'play' || command === 'pause' || command === 'seek' || command === 'rate' || command === 'loop'
+    command === 'play' || command === 'pause' || command === 'seek' || command === 'rate'
   )) return;
   throw new ForbiddenException('You do not have permission to perform this playback action.');
 }

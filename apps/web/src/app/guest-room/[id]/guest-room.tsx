@@ -3,12 +3,15 @@
 import { Message01Icon, PlayIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readGuestRoom } from '../../../../../../packages/contracts/room-guest';
+import { readPlaybackResponse } from '../../../../../../packages/contracts/room-playback';
 import { roomRequest, RoomRequestError } from '../../room-request';
+import { GuestRoomTour, GuestRoomTourReplay } from '../../tours/product-tour';
 import { GuestAccountPrompt } from './guest-account-prompt';
 import { GuestRoomYouTube } from './guest-room-youtube';
 import { GuestRoomVideo } from './guest-room-video';
+import type { GuestControlIntent } from './guest-playback-controls';
 import styles from './guest-room.module.css';
 
 export function GuestRoom({ roomId }: { roomId: string }) {
@@ -18,6 +21,41 @@ export function GuestRoom({ roomId }: { roomId: string }) {
   const [promptOpen, setPromptOpen] = useState(false);
   const [retry, setRetry] = useState(0);
   const clockOffset = useRef(0);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const sending = useRef(false);
+  const [controlBusy, setControlBusy] = useState(false);
+  const [controlError, setControlError] = useState('');
+
+  const sendCommand = useCallback((command: GuestControlIntent) => {
+    const current = stateRef.current;
+    if (!current?.canControlPlayback || !current.playback || sending.current) return;
+    sending.current = true;
+    setControlBusy(true);
+    setControlError('');
+    const sentAt = Date.now();
+    void roomRequest('/api/room-guest/' + roomId + '/playback/command', 'POST', {
+      ...command, expectedRevision: current.playback.revision,
+    }).then((data) => {
+      const response = readPlaybackResponse(data, roomId);
+      if (!response?.playback) throw new Error('Unexpected playback response.');
+      clockOffset.current = Date.parse(response.serverTime) - (sentAt + Date.now()) / 2;
+      setState((previous) => previous && response.playback &&
+        response.playback.revision >= (previous.playback?.revision ?? 0)
+        ? { ...previous, ...response } : previous);
+    }).catch((error: unknown) => {
+      setControlError(error instanceof Error ? error.message : 'Could not update playback.');
+    }).finally(() => {
+      sending.current = false;
+      setControlBusy(false);
+    });
+  }, [roomId]);
+
+  useEffect(() => {
+    if (!controlError) return;
+    const timer = window.setTimeout(() => setControlError(''), 5000);
+    return () => window.clearTimeout(timer);
+  }, [controlError]);
 
   useEffect(() => {
     let active = true;
@@ -29,7 +67,9 @@ export function GuestRoom({ roomId }: { roomId: string }) {
         if (!result) throw new Error('Unexpected guest room response');
         if (!active) return;
         clockOffset.current = Date.parse(result.serverTime) - (sentAt + Date.now()) / 2;
-        setState(result);
+        setState((previous) => previous?.playback && result.playback &&
+          previous.playback.revision > result.playback.revision
+          ? { ...result, playback: previous.playback } : result);
         setFailure('');
         timer = setTimeout(() => void refresh(), 2500);
       } catch (error) {
@@ -55,6 +95,7 @@ export function GuestRoom({ roomId }: { roomId: string }) {
 
   return (
     <>
+      {state && <GuestRoomTour />}
       <header className={styles.header}>
         <Link href="/" aria-label="Watch home">
           <img src="/mark.svg" width={32} height={32} alt="" />
@@ -62,7 +103,7 @@ export function GuestRoom({ roomId }: { roomId: string }) {
         <h1>{state?.room.name ?? 'Watch room'}</h1>
         <span>Guest</span>
       </header>
-      <section className={styles.stage} aria-label="Room playback">
+      <section className={styles.stage} aria-label="Room playback" data-tour-guest-stage>
         {failure ? (
           <div className={styles.card}>
             <p role="alert">{failure}</p>
@@ -78,9 +119,11 @@ export function GuestRoom({ roomId }: { roomId: string }) {
             </button>
           </div>
         ) : playback && state?.youTubeVideoId ? (
-          <GuestRoomYouTube key={state.youTubeVideoId} roomId={roomId} videoId={state.youTubeVideoId} snapshot={playback} offset={clockOffset.current} />
+          <GuestRoomYouTube key={state.youTubeVideoId} roomId={roomId} videoId={state.youTubeVideoId} snapshot={playback} offset={clockOffset.current}
+            canControl={state.canControlPlayback} busy={controlBusy} onCommand={sendCommand} />
         ) : url && playback && sourceApproved === url ? (
-          <GuestRoomVideo key={url} snapshot={playback} url={url} offset={clockOffset.current} />
+          <GuestRoomVideo key={url} snapshot={playback} url={url} offset={clockOffset.current}
+            canControl={state?.canControlPlayback ?? false} busy={controlBusy} onCommand={sendCommand} />
         ) : (
           <div className={styles.card}>
             {!state ? (
@@ -109,7 +152,8 @@ export function GuestRoom({ roomId }: { roomId: string }) {
           </div>
         )}
       </section>
-      <section className={styles.accountBar} aria-label="Account features">
+      {controlError && <p role="alert">{controlError}</p>}
+      <section className={styles.accountBar} aria-label="Account features" data-tour-guest-account>
         <div>
           <h2>Chat, calls and screen sharing</h2>
           <p>Continue with a guest account or sign in to use them. Your invite-link viewing stays open if you cancel.</p>
@@ -117,6 +161,7 @@ export function GuestRoom({ roomId }: { roomId: string }) {
         <button className="button-secondary" type="button" onClick={() => setPromptOpen(true)}>
           <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden /> Use room features
         </button>
+        <GuestRoomTourReplay />
       </section>
       {promptOpen ? <GuestAccountPrompt roomId={roomId} onClose={() => setPromptOpen(false)} /> : null}
     </>

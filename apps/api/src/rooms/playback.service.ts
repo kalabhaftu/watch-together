@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   Injectable,
 } from '@nestjs/common';
@@ -29,6 +30,8 @@ import { readQueueState } from './room-queue-data.js';
 import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import { playbackPositionAt } from './playback-position.js';
+import { lockRoomForGuestPlayback } from './room-guest-playback-access.js';
+import { readGuestPlaybackCommand } from '../../../../packages/contracts/room-guest-playback.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -72,6 +75,20 @@ export class PlaybackService {
   }
 
   async command(roomId: string, userId: string, command: PlaybackCommand) {
+    return this.applyCommand(roomId, { kind: 'member', userId }, command);
+  }
+
+  async guestCommand(roomId: string, session: string | null, input: unknown) {
+    const command = readGuestPlaybackCommand(input);
+    if (!command) throw new BadRequestException('Invalid guest playback command.');
+    return this.applyCommand(roomId, { kind: 'guest', session }, command);
+  }
+
+  private async applyCommand(
+    roomId: string,
+    actor: { kind: 'member'; userId: string } | { kind: 'guest'; session: string | null },
+    command: PlaybackCommand,
+  ) {
     validateRevision(command.expectedRevision);
     let loadedSource: LoadedPlaybackSource | null = null;
     if (command.command === 'load') {
@@ -100,9 +117,17 @@ export class PlaybackService {
     }
 
     const playback = await this.database.db.transaction(async (tx) => {
-      const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
-      assertPlaybackCommandAllowed(room, userId, command.command);
+      if (actor.kind === 'member') {
+        const room = await lockRoomForPlayback(tx, roomId, actor.userId, 'update');
+        assertPlaybackCommandAllowed(room, actor.userId, command.command);
+      } else {
+        await lockRoomForGuestPlayback(tx, roomId, actor.session);
+      }
       const current = await readPlayback(tx, roomId);
+      if (actor.kind === 'guest' && (!current || current.source.kind !== 'url' ||
+        !current.source.url.startsWith('https://') || isRoomMediaPlaybackUrl(current.source.url))) {
+        throw new ForbiddenException('This source is unavailable to guest viewers.');
+      }
       assertExpectedRevision(command.expectedRevision, current?.revision ?? 0);
 
       if (command.command !== 'load' && !current) {
@@ -164,10 +189,10 @@ export class PlaybackService {
         }).returning();
       }
       if (!row) throw new Error('Playback update did not return a snapshot');
-      if (command.command === 'load') {
+      if (command.command === 'load' && actor.kind === 'member') {
         // Keep the old publisher from transmitting after a source replacement.
         // Update the row first so a failed write never revokes a valid old session.
-        await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, current?.streamSessionId ?? null);
+        await this.liveKitParticipants.revokePlaybackPublisher(roomId, actor.userId, current?.streamSessionId ?? null);
       }
       const snapshot = await readPlayback(tx, roomId);
       if (!snapshot) throw new Error('Playback update did not return a snapshot');

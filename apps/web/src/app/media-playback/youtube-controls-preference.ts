@@ -95,7 +95,7 @@ export function useYouTubeControlsPreference(): YouTubeControlsPreference {
     void loadPreference();
     const onModeEvent = (event: Event) => {
       const detail = (event as CustomEvent<unknown>).detail;
-      if (detail === 'watch' || detail === 'native') updateSnapshot(detail, true, false);
+      if (detail === 'watch' || detail === 'native' || detail === 'youtube') updateSnapshot(detail, true, false);
     };
     const onViewerChange = () => {
       preferenceLoaded = false;

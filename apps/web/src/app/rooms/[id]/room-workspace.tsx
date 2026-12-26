@@ -314,6 +314,7 @@ function RoomWorkspaceLayout({
               ownerId={ownerId}
               pictureInPictureActive={stageView === 'player'}
               onOpenCallMedia={() => selectStage('call')}
+              onOpenBrowser={() => selectStage('browser')}
               workspaceRef={workspaceRef}
               fullscreenToggleRef={fullscreenToggleRef}
               onFullscreenModeChange={setCinemaMode}

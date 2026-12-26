@@ -49,7 +49,7 @@ export function useYouTubePlayback({
       'GET',
     )),
     isOwner,
-    nativeControls: controlsPreference.mode === 'native',
+    nativeControls: controlsPreference.mode !== 'watch',
     onOwnerCommand,
     onOwnerEnded,
   });

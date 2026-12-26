@@ -420,6 +420,7 @@ export function PlaybackPlayerView({
           </div>
         ) : (localSourceLoaded || youtubePlayerReady || usingHostPlayback) ? (
           <div className="player-transport" role="group" aria-label="Playback controls">
+            {!(isYouTubePlayback && youtubePlayback.controlsMode === 'youtube') && <>
             <button
               aria-label={playback?.isPlaying ? 'Pause' : 'Play'}
               type="button"
@@ -508,7 +509,7 @@ export function PlaybackPlayerView({
                 </>
               )}
             </select>
-            <button
+            {isOwner && <button
               type="button"
               aria-pressed={!!playback?.loop}
               aria-label="Repeat"
@@ -517,7 +518,8 @@ export function PlaybackPlayerView({
               onClick={() => onLoopChange(!playback?.loop)}
             >
               <HugeiconsIcon icon={RepeatIcon} size={18} aria-hidden />
-            </button>
+            </button>}
+            </>}
             <button
               ref={settingsButtonRef}
               type="button"

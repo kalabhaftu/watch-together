@@ -92,7 +92,7 @@ export class RoomGuestAccessService {
       throw new UnauthorizedException('A guest invitation is required.');
     }
     const now = new Date();
-    const [view] = await this.database.db.select({ room: { id: rooms.id, name: rooms.name }, playback: roomPlayback, inviteId: roomInvites.id }).from(roomGuestSessions)
+    const [view] = await this.database.db.select({ room: { id: rooms.id, name: rooms.name }, memberPlaybackEnabled: rooms.memberPlaybackEnabled, playback: roomPlayback, inviteId: roomInvites.id }).from(roomGuestSessions)
       .innerJoin(roomInvites, eq(roomInvites.id, roomGuestSessions.inviteId))
       .innerJoin(rooms, eq(rooms.id, roomInvites.roomId))
       .leftJoin(roomPlayback, eq(roomPlayback.roomId, rooms.id))
@@ -230,6 +230,7 @@ export class RoomGuestAccessService {
         ? canonicalYouTubeUrl ? { ...snapshot, source: { kind: 'url' as const, url: canonicalYouTubeUrl } } : snapshot
         : null,
       sourceUnavailable: Boolean(snapshot && !canPlay),
+      canControlPlayback: Boolean(view.memberPlaybackEnabled && canPlay),
       youTubeVideoId: youtubeId,
       serverTime: new Date(),
     };

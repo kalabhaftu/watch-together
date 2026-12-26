@@ -5,12 +5,16 @@ import type { PlaybackSnapshot } from '../../playback-contracts';
 import { useYouTubePlayback } from '../../rooms/[id]/use-youtube-playback';
 import { YouTubePlaybackSurface } from '../../rooms/[id]/youtube-playback-surface';
 import { roomRequest } from '../../room-request';
+import { GuestPlaybackControls, type GuestControlIntent } from './guest-playback-controls';
 
-export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
+export function GuestRoomYouTube({ roomId, videoId, snapshot, offset, canControl, busy, onCommand }: {
   roomId: string;
   videoId: string;
   snapshot: PlaybackSnapshot;
   offset: number;
+  canControl: boolean;
+  busy: boolean;
+  onCommand(command: GuestControlIntent): void;
 }) {
   const autoLoadedVideoIdRef = useRef<string | null>(null);
   const checkEligibility = useCallback(
@@ -23,9 +27,9 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
     playback: snapshot,
     getPlaybackSnapshot: () => snapshot,
     getServerOffsetMs: () => offset,
-    isOwner: false,
+    isOwner: canControl,
     checkEligibility,
-    onOwnerCommand: () => {},
+    onOwnerCommand: onCommand,
     onOwnerEnded: () => {},
   });
 
@@ -36,6 +40,7 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
   }, [player.controlsReady, player.load, player.phase, videoId]);
 
   return (
+    <>
     <YouTubePlaybackSurface
       videoId={videoId}
       phase={player.phase}
@@ -51,5 +56,10 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset }: {
         player.reload();
       }}
     />
+    {player.controlsMode !== 'youtube' && player.phase === 'ready' && (
+      <GuestPlaybackControls snapshot={snapshot} offset={offset} duration={player.duration}
+        enabled={canControl} busy={busy} onCommand={onCommand} />
+    )}
+    </>
   );
 }

@@ -171,6 +171,23 @@ pub(super) async fn desktop_update_data_saver_mode(
 }
 
 #[tauri::command(rename_all = "camelCase")]
+pub(super) async fn desktop_update_youtube_controls_mode(
+    youtube_controls_mode: String,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    if !matches!(youtube_controls_mode.as_str(), "watch" | "native" | "youtube") {
+        return Err(ApiError::validation("Choose a supported YouTube controls mode."));
+    }
+    let result = request_json(
+        &current_config(&state)?,
+        Method::PATCH,
+        "auth/settings",
+        Some(json!({ "youtubeControlsMode": youtube_controls_mode })),
+    ).await?;
+    validate_account_settings(result)
+}
+
+#[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_update_settings(
     show_presence_to_friends: bool,
     state: State<'_, DesktopApiState>,
@@ -225,7 +242,7 @@ fn validate_account_settings(value: Value) -> Result<Value, ApiError> {
     let settings = object
         .get("settings")
         .and_then(Value::as_object)
-        .filter(|settings| settings.len() == 3)
+        .filter(|settings| settings.len() == 4)
         .ok_or_else(ApiError::response)?;
     if settings
         .get("showPresenceToFriends")
@@ -256,6 +273,13 @@ fn validate_account_settings(value: Value) -> Result<Value, ApiError> {
                 "auto" | "high" | "balanced" | "data-saver" | "extreme"
             )
         })
+    {
+        return Err(ApiError::response());
+    }
+    if !settings
+        .get("youtubeControlsMode")
+        .and_then(Value::as_str)
+        .is_some_and(|mode| matches!(mode, "watch" | "native" | "youtube"))
     {
         return Err(ApiError::response());
     }

@@ -25,6 +25,7 @@ import { AccountProfileEditor } from './account-profile-editor';
 import { clearLocalPlaybackSessionDataOnThisDevice } from '../rooms/local-file-playback-storage';
 import { GuestAccountPanel } from './guest-account-panel';
 import { AccountEmailChangePanel } from './account-email-change-panel';
+import { TourReplaySettings } from '../tours/tour-replay-settings';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 
@@ -225,6 +226,7 @@ export function AccountPanel() {
           },
         ]}
       />
+      <TourReplaySettings accountId={user.id} />
       {message ? (
         <p className="form-message form-message-error" role="alert">
           {message}

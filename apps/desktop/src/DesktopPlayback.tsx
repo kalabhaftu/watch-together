@@ -1,5 +1,5 @@
 import { AddCircleIcon, Playlist01Icon } from '@hugeicons/core-free-icons';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { DesktopPlaybackPlayer } from './DesktopPlaybackPlayer';
 import { DesktopPlaybackQueue } from './DesktopPlaybackQueue';
@@ -27,12 +27,14 @@ import { useDesktopPlaybackDucking } from './useDesktopPlaybackDucking';
 import { DesktopPlaybackDuckingControl } from './DesktopPlaybackDuckingControl';
 import { DesktopPlaybackCatchUp } from './DesktopPlaybackCatchUp';
 import { getDuckedPlaybackVolume } from '../../../packages/contracts/playback-ducking';
+import { DesktopRoomMediaCatalog } from './DesktopRoomMediaCatalog';
 
 export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voiceConnected, remoteSpeaking }: {
   roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState;
   voiceConnected: boolean; remoteSpeaking: boolean;
 }) {
   const room = useDesktopPlaybackController({ roomId, role });
+  const sourceDisclosure = useRef<HTMLDetailsElement>(null);
   const ducking = useDesktopPlaybackDucking(roomId, voiceConnected, remoteSpeaking);
   const shouldDuck = ducking.ducking && room.playback?.isPlaying === true;
   const localFile = useDesktopLocalFilePlayback(room.playback);
@@ -40,6 +42,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
     ? youtubeVideoIdFromUrl(room.playback.source.url)
     : null;
   const youtubePlayback = useDesktopYouTubePlayback({
+    controlsMode: playbackSettings.youtubeControlsMode,
     roomId,
     videoId: youtubeVideoId,
     playback: room.playback,
@@ -48,6 +51,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
     isOwner: room.canControlPlayback,
     onOwnerCommand: (command) => {
       if (command.command === 'rate') void room.sendCommand('rate', { playbackRate: command.playbackRate });
+      else if (command.command === 'seek') void room.sendCommand('seek', { positionMs: command.positionMs });
       else void room.sendCommand(command.command);
     },
     onOwnerEnded: () => { if (room.isOwner) void room.playNext(); },
@@ -245,7 +249,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
         </div>
       ) : null}
 
-      {room.playback ? (
+      {room.playback && !(youtubeVideoId && youtubePlayback.controlsMode === 'youtube') ? (
         <div className="desktop-playback-controls">
           {room.canControlPlayback ? (
             <>
@@ -258,7 +262,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
                 </select>
               </label>
               {youtubeVideoId && youtubePlayback.rateWarning ? <p className="desktop-youtube-rate-warning" role="status">{youtubePlayback.rateWarning}</p> : null}
-              <label className="desktop-playback-loop"><input type="checkbox" checked={room.playback.loop} onChange={(event) => void room.sendCommand('loop', { loopValue: event.currentTarget.checked })} disabled={room.busy} /> Loop room media</label>
+              {room.isOwner && <label className="desktop-playback-loop"><input type="checkbox" checked={room.playback.loop} onChange={(event) => void room.sendCommand('loop', { loopValue: event.currentTarget.checked })} disabled={room.busy} /> Loop room media</label>}
             </>
           ) : (
             <p className="desktop-playback-member-note">Shared playback is controlled by the room owner. {room.playback.source.kind === 'local-file' ? 'Choose the matching local video below to watch on this device.' : 'You can load the URL and adjust volume on this device.'}</p>
@@ -272,8 +276,23 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
         <div className="desktop-playback-error-row" role="alert"><span>{room.refreshError}</span><button className="text-button" type="button" onClick={() => void room.refresh(true)}>Retry</button></div>
       ) : null}
 
+      <DesktopRoomMediaCatalog roomId={roomId} accountId={accountId} canAdd={room.isOwner} onSource={(source) => {
+        if (source === 'call') {
+          requestAnimationFrame(() => document.getElementById('desktop-room-voice-title')?.scrollIntoView({ block: 'start' }));
+          return;
+        }
+        const disclosure = sourceDisclosure.current;
+        if (!disclosure) return;
+        disclosure.open = true;
+        requestAnimationFrame(() => {
+          const target = disclosure.querySelector<HTMLElement>(source === 'link' ? '.desktop-playback-source-form input[type="url"]' : '.desktop-local-file-select input');
+          target?.focus();
+          disclosure.scrollIntoView({ block: 'nearest' });
+        });
+      }} />
+
       {(room.isOwner || room.playback?.source.kind === 'local-file') && (
-        <details className="desktop-playback-disclosure" open={!room.isOwner}>
+        <details ref={sourceDisclosure} className="desktop-playback-disclosure" open={!room.isOwner}>
           <summary><HugeiconsIcon icon={AddCircleIcon} size={19} aria-hidden />{room.isOwner ? 'Add media' : 'Local file'}</summary>
           <DesktopLocalFileSourcePicker
             isOwner={room.isOwner}

@@ -3,6 +3,7 @@ import { createYouTubePlaybackHook } from '../../../packages/youtube-player/use-
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import { checkDesktopYouTubePlaybackEligibility } from './desktop-youtube-playback-client';
 import type { YouTubePlaybackCommand } from '../../../packages/youtube-player/use-synchronized-playback';
+import type { YouTubeControlsMode } from '../../../packages/contracts/account-settings';
 
 const useSynchronizedYouTubePlayback = createYouTubePlaybackHook({ useCallback, useEffect, useRef, useState });
 
@@ -15,6 +16,7 @@ type UseDesktopYouTubePlaybackOptions = {
   getPlaybackSnapshot(): PlaybackSnapshot | null;
   getExpectedPositionSeconds(): number | null;
   isOwner: boolean;
+  controlsMode: YouTubeControlsMode;
   onOwnerCommand(command: YouTubePlaybackCommand): void;
   onOwnerEnded(): void;
 };
@@ -26,10 +28,11 @@ export function useDesktopYouTubePlayback({
   getPlaybackSnapshot,
   getExpectedPositionSeconds,
   isOwner,
+  controlsMode,
   onOwnerCommand,
   onOwnerEnded,
 }: UseDesktopYouTubePlaybackOptions) {
-  return useSynchronizedYouTubePlayback({
+  const playbackState = useSynchronizedYouTubePlayback({
     videoId,
     playback,
     getPlaybackSnapshot,
@@ -38,10 +41,11 @@ export function useDesktopYouTubePlayback({
       ? checkDesktopYouTubePlaybackEligibility(roomId, videoId)
       : Promise.resolve({ status: 'unavailable', reason: 'not-configured' }),
     isOwner,
-    nativeControls: true,
+    nativeControls: controlsMode !== 'watch',
     onOwnerCommand,
     onOwnerEnded,
   });
+  return { ...playbackState, controlsMode };
 }
 
 export type DesktopYouTubePlaybackController = ReturnType<typeof useDesktopYouTubePlayback>;

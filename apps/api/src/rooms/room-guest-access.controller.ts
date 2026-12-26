@@ -5,6 +5,7 @@ import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js';
 import { optionalRoomPassword } from './room-password-validation.js';
+import { PlaybackService } from './playback.service.js';
 
 type GuestResponse = { header(name: string, value: string): unknown };
 
@@ -17,7 +18,22 @@ export class RoomGuestAccessController {
   constructor(
     private readonly guests: RoomGuestAccessService,
     private readonly auth: AuthService,
+    private readonly playback: PlaybackService,
   ) {}
+
+  @Post(':id/playback/command')
+  @HttpCode(HttpStatus.OK)
+  async playbackCommand(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: GuestResponse,
+  ) {
+    assertAllowedBrowserOrigin(request);
+    response.header('cache-control', 'no-store');
+    const session = sessionFromCookieHeader(request.headers.cookie, sessionCookieName());
+    return this.playback.guestCommand(roomId(id), session, body);
+  }
 
   @Post(':id/promote')
   @HttpCode(HttpStatus.OK)

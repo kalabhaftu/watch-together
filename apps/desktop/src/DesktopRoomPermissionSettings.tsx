@@ -53,8 +53,8 @@ export function DesktopRoomPermissionSettings({ roomId }: { roomId: string }) {
   return (
     <article className="room-settings-card">
       <div className="card-heading"><div><h2>Member permissions</h2></div></div>
-      <PermissionSetting title="Shared playback" description="Members can control the current media. Source, queue and stream management stay with the owner."
-        label="Allow member playback controls" enabled={playback.permissions?.memberPlaybackEnabled ?? null}
+      <PermissionSetting title="Shared playback" description="Members and invited guests can play, pause, seek and change speed. Source, queue, repeat and stream management stay with the owner."
+        label="Allow member and guest playback controls" enabled={playback.permissions?.memberPlaybackEnabled ?? null}
         canManage={playback.permissions?.canManage === true} onUpdate={playback.update} />
       <PermissionSetting title="Room chat" description="Disabling chat pauses new messages and edits. Deletion and moderation remain available."
         label="Enable room chat" enabled={chat.permissions?.chatEnabled ?? null}

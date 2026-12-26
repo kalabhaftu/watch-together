@@ -7,6 +7,7 @@ import { HomeServiceHealth } from '../home-service-health';
 import { HomeOnlineFriendsPreview } from '../friends/home-online-friends-preview';
 import { HomeRecentHistory } from '../watch-history/home-recent-history';
 import { WebAppShell } from '../web-app-shell';
+import { ProductTour } from '../tours/product-tour';
 
 const shortcuts = [
   ['/discover', CompassIcon, 'Discover', 'Browse movies and TV'],
@@ -18,6 +19,7 @@ export default function HomePage() {
   return (
     <WebAppShell>
       <main className="shell home">
+        <ProductTour kind="home" />
         <HomeServiceHealth />
         <HomeHero />
         <HomeRooms />

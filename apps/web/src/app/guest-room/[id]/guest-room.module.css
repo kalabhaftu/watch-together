@@ -4,6 +4,10 @@
 .header span { margin-inline-start: auto; color: var(--watch-color-text-secondary); }
 .stage { overflow: hidden; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
 .stage video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+.transport { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; }
+.transport input[type="range"] { flex: 1 1 120px; min-width: 0; }
+.transport label { display: flex; align-items: center; gap: 8px; }
+.transport select { padding: 6px; border: 1px solid var(--watch-color-border); border-radius: 6px; background: var(--watch-color-surface); color: inherit; }
 .card { min-height: 200px; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; }
 .stage h2 { font-size: 22px; font-weight: 550; }
 .cardCopy { display: grid; justify-items: center; gap: 14px; }

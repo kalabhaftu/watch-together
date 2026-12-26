@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { RoomMediaCatalog } from './room-media-catalog';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Cancel01Icon,
@@ -11,27 +12,33 @@ import {
   PlusSignIcon,
 } from '@hugeicons/core-free-icons';
 
-export type SourceTab = 'link' | 'queue' | 'file' | 'library';
+export type SourceTab = 'browse' | 'link' | 'queue' | 'file' | 'library';
 
 export function MediaShelf({
+  roomId,
   owner,
   count,
   active,
   onChange,
   onAddMedia,
   onAddToQueue,
+  onOpenCallMedia,
+  onOpenBrowser,
   queueMode,
   queue,
   library,
   file,
   message,
 }: {
+  roomId: string;
   owner: boolean;
   count: number;
   active: SourceTab | null;
   onChange(tab: SourceTab | null): void;
   onAddMedia(): void;
   onAddToQueue(): void;
+  onOpenCallMedia(): void;
+  onOpenBrowser(): void;
   queueMode: boolean;
   queue: ReactNode;
   library: ReactNode;
@@ -71,18 +78,22 @@ export function MediaShelf({
           <HugeiconsIcon icon={PlayListIcon} size={18} aria-hidden />
           Queue {count > 0 && <span>{count}</span>}
         </button>
+        {!owner && <button type="button" aria-haspopup="dialog" onClick={() => onChange('browse')}>
+          Activities
+        </button>}
       </div>
       <dialog className="media-dialog" ref={dialogRef} aria-labelledby={headingId} onClose={() => onChange(null)}>
         <header>
           <h2 id={headingId}>
-            {sourceOpen ? (owner ? (queueMode ? 'Add to queue' : 'Add media') : 'Local file') : 'Queue'}
+            {active === 'browse' ? 'Media and activities' : sourceOpen ? (owner ? (queueMode ? 'Add to queue' : 'Add media') : 'Local file') : 'Queue'}
           </h2>
           <button type="button" ref={closeRef} aria-label="Close media" onClick={() => onChange(null)}>
             <HugeiconsIcon icon={Cancel01Icon} size={22} aria-hidden />
           </button>
         </header>
-        {owner && sourceOpen && (
+        {owner && sourceOpen && active !== 'browse' && (
           <div className="source-tabs" role="group" aria-label="Source">
+            <button type="button" onClick={() => onChange('browse')}>Browse</button>
             {sources.map(({ id, icon, label }) => (
               <button key={id} type="button" aria-pressed={active === id} onClick={() => onChange(id)}>
                 <HugeiconsIcon icon={icon} size={18} aria-hidden />
@@ -91,6 +102,7 @@ export function MediaShelf({
             ))}
           </div>
         )}
+        {active === 'browse' && <RoomMediaCatalog roomId={roomId} owner={owner} onSource={onChange} onClose={() => onChange(null)} onOpenCallMedia={onOpenCallMedia} onOpenBrowser={onOpenBrowser} />}
         <div hidden={active !== 'queue' && active !== 'link'}>{queue}</div>
         <div hidden={active !== 'file'}>{file}</div>
         {owner && <div hidden={active !== 'library'}>{library}</div>}

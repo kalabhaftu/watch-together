@@ -150,7 +150,7 @@ export function DesktopPlaybackMediaSurface({
               </div>
             </>
           ) : null}
-          {hasActivePlayer && duration > 0 ? (
+          {hasActivePlayer && duration > 0 && !(isYouTubePlayback && youtubePlayback.controlsMode === 'youtube') ? (
             <DesktopPlaybackTimeline
               canControlPlayback={canControlPlayback}
               busy={busy}
@@ -162,7 +162,7 @@ export function DesktopPlaybackMediaSurface({
             />
           ) : null}
           {isYouTubePlayback ? (
-            <p className="desktop-media-note">Use the official YouTube player for captions and quality. Use the room timeline and shared controls for synchronized playback.</p>
+            <p className="desktop-media-note">{youtubePlayback.controlsMode === 'youtube' ? 'YouTube controls synchronize room playback where supported.' : 'Use the room timeline and shared controls for synchronized playback.'}</p>
           ) : <p className="desktop-media-note">{playback.source.kind === 'url'
             ? 'Media loads directly from its shared URL on this device. Format and codec support depend on the source and device; protected content keeps its platform restrictions.'
             : 'Each device reads its own matching local copy. Video bytes are never uploaded; the room synchronizes controls and the sampled fingerprint only.'}</p>}

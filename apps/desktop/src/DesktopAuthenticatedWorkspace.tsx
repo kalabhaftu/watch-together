@@ -9,6 +9,8 @@ import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopHome } from './DesktopHome';
+import { DesktopProductTour, DesktopTourSettings } from './DesktopProductTour';
+import { lastDesktopTourRoom, requestDesktopTour, type DesktopTourKind } from './desktop-product-tour-storage';
 
 const DesktopMessages = lazy(() =>
   import('./DesktopMessages').then(({ DesktopMessages: Component }) => ({ default: Component })),
@@ -107,6 +109,13 @@ export function DesktopAuthenticatedWorkspace({
     return () => { window.removeEventListener('keydown', close); toggle?.focus(); };
   }, [navigationOpen]);
   const navigate = (next: DesktopMainView) => { setNavigationOpen(false); onNavigate(next); };
+  const replayTour = (kind: DesktopTourKind) => {
+    requestDesktopTour(user.id, kind);
+    if (kind === 'home') { navigate('home'); return; }
+    const roomId = lastDesktopTourRoom(user.id);
+    navigate('rooms');
+    if (roomId) rooms.onOpenRoom(roomId);
+  };
 
 
   return (
@@ -223,6 +232,7 @@ export function DesktopAuthenticatedWorkspace({
                 <h1 id="account-title" className="section-title">Account</h1>
               </div>
               <article className="profile-card">
+                <DesktopTourSettings onReplay={replayTour} />
                 <Suspense fallback={<p className="section-description" role="status">Loading account settings…</p>}>
                   <DesktopAccountSettings {...accountSettings} />
                   <DesktopPlaybackSettings settings={playbackSettings} />
@@ -253,6 +263,9 @@ export function DesktopAuthenticatedWorkspace({
           )}
         </section>
       </main>
+      {view === 'home' && <DesktopProductTour key={`${user.id}:home`} accountId={user.id} kind="home" />}
+      {view === 'rooms' && rooms.selectedRoom && <DesktopProductTour key={`${user.id}:room:${rooms.selectedRoom.id}`}
+        accountId={user.id} kind="room" roomId={rooms.selectedRoom.id} />}
     </div>
   );
 }

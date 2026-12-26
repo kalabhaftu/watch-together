@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { readAccountSettings, type DataSaverMode } from '../../../packages/contracts/account-settings';
+import { readAccountSettings, type DataSaverMode, type YouTubeControlsMode } from '../../../packages/contracts/account-settings';
 
 type PlaybackSettingsState = {
   apiOrigin: string;
@@ -18,6 +18,7 @@ function errorMessage(error: unknown): string {
 
 export function useDesktopPlaybackSettings({ apiOrigin, userId }: PlaybackSettingsState) {
   const [dataSaverMode, setDataSaverMode] = useState<DataSaverMode>('auto');
+  const [youtubeControlsMode, setYoutubeControlsMode] = useState<YouTubeControlsMode>('watch');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -28,6 +29,7 @@ export function useDesktopPlaybackSettings({ apiOrigin, userId }: PlaybackSettin
   useEffect(() => {
     const currentGeneration = ++generation.current;
     setDataSaverMode('auto');
+    setYoutubeControlsMode('watch');
     setLoading(true);
     setSaving(false);
     setError('');
@@ -36,7 +38,10 @@ export function useDesktopPlaybackSettings({ apiOrigin, userId }: PlaybackSettin
       .then((result) => {
         const settings = readAccountSettings(result);
         if (!settings) throw new Error('The account service returned unexpected playback settings.');
-        if (generation.current === currentGeneration) setDataSaverMode(settings.dataSaverMode);
+        if (generation.current === currentGeneration) {
+          setDataSaverMode(settings.dataSaverMode);
+          setYoutubeControlsMode(settings.youtubeControlsMode);
+        }
       })
       .catch((cause: unknown) => {
         if (generation.current === currentGeneration) setError(errorMessage(cause));
@@ -67,8 +72,29 @@ export function useDesktopPlaybackSettings({ apiOrigin, userId }: PlaybackSettin
     }
   }, [dataSaverMode, loading, saving]);
 
+  const updateYouTubeMode = useCallback(async (mode: YouTubeControlsMode) => {
+    if (loading || saving || mode === youtubeControlsMode) return;
+    const currentGeneration = generation.current;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const settings = readAccountSettings(await invoke<unknown>('desktop_update_youtube_controls_mode', { youtubeControlsMode: mode }));
+      if (!settings) throw new Error('The account service returned unexpected playback settings.');
+      if (generation.current !== currentGeneration) return;
+      setYoutubeControlsMode(settings.youtubeControlsMode);
+      setNotice('Shared account preference updated.');
+    } catch (cause) {
+      if (generation.current === currentGeneration) setError(errorMessage(cause));
+    } finally {
+      if (generation.current === currentGeneration) setSaving(false);
+    }
+  }, [loading, saving, youtubeControlsMode]);
+
   return {
     dataSaverMode,
+    youtubeControlsMode,
+    updateYouTubeMode,
     loading,
     saving,
     error,

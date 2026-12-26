@@ -60,6 +60,7 @@ export function PlaybackPanel({
   ownerId,
   pictureInPictureActive,
   onOpenCallMedia,
+  onOpenBrowser,
   workspaceRef,
   fullscreenToggleRef,
   onFullscreenModeChange,
@@ -69,6 +70,7 @@ export function PlaybackPanel({
   ownerId: string;
   pictureInPictureActive: boolean;
   onOpenCallMedia(): void;
+  onOpenBrowser(): void;
   workspaceRef?: RefObject<HTMLElement | null>;
   fullscreenToggleRef?: RefObject<(() => void) | null>;
   onFullscreenModeChange?(active: boolean): void;
@@ -318,7 +320,7 @@ export function PlaybackPanel({
   return (
     <section className="playback-panel" aria-labelledby="playback-title">
       <PlaybackPlayerView
-        onAddMedia={() => setActive('link')}
+        onAddMedia={() => setActive('browse')}
         roomId={roomId}
         ownerId={ownerId}
         pictureInPictureActive={pictureInPictureActive}
@@ -390,6 +392,9 @@ export function PlaybackPanel({
       />
 
       <MediaShelf
+        onOpenCallMedia={onOpenCallMedia}
+        onOpenBrowser={onOpenBrowser}
+        roomId={roomId}
         owner={room.isOwner}
         count={room.queue.items.length}
         message={room.message}
@@ -397,7 +402,7 @@ export function PlaybackPanel({
         onChange={changeMediaTab}
         onAddMedia={() => {
           setQueueAddMode(false);
-          setActive('link');
+          setActive('browse');
         }}
         onAddToQueue={() => {
           setQueueAddMode(true);
