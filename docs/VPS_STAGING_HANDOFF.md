@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Supervisor staging:** The reviewed supervisor release with mounted-policy verification was staged on the VPS using the rollback script. Public shared-browser access remains disabled. An authenticated private worker start and stop returned HTTP 200. Public end-to-end, media and filtering gates still require verification.
+
 ## Current shared-browser staging state
 
 The supervisor and gateway were staged with rollback retained. An isolated Web release based on 39622bd includes the shared-browser client and empty-request proxy fix. Direct API signaling and WebSocket 101 passed. Worker DNS could not resolve Docker aliases under runsc. The final supervisor pins verified TURN and egress session IPs and revokes invalid sessions before cleanup. Its isolated Chromium/Neko smoke received video and audio via TURN, and verified one internal network, no published ports, proxy public access, private-destination denial and worker cleanup. The signaling socket was reached through a private SSH tunnel for this smoke. The managed uBlock Lite manifest and rulesets were present. Actual blocking remains unverified after the bounded DevTools diagnostic hung and was stopped. Disposable resources were removed. Public access remains disabled. Other local changes and migrations are not deployed.

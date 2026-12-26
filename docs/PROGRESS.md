@@ -1,5 +1,7 @@
 # Progress
 
+**Supervisor staging:** The reviewed supervisor release with mounted-policy verification was staged on the VPS using the rollback script. Public shared-browser access remains disabled. An authenticated private worker start and stop returned HTTP 200. Public end-to-end, media and filtering gates still require verification.
+
 **Chat emoji and device performance:** Web and desktop room and direct-message composers include searchable emoji insertion. Web offers a device-local low-memory mode that reduces chat overscan and defers discovery artwork. Interactive behavior remains unverified. Shared-browser workers now verify mounted policy contents in source; VPS runtime verification remains open. Platform administration remains Web-only. See ADR 0106 and 0107.
 
 **Chat links:** Web and desktop source renders explicit HTTPS links in room and direct messages without remote previews. Interactive opening remains unverified. See [ADR 0105](decisions/0105-chat-https-links.md).

@@ -1,5 +1,7 @@
 # Shared-browser VPS recovery
 
+**Supervisor staging:** The reviewed supervisor release with mounted-policy verification was staged on the VPS using the rollback script. Public shared-browser access remains disabled. An authenticated private worker start and stop returned HTTP 200. Public end-to-end, media and filtering gates still require verification.
+
 ## Current staging result
 
 The supervisor, gateway and shared-browser Web release were staged with rollback available. The final supervisor release includes verified worker host mappings and fail-closed cleanup. Isolated Chromium/Neko media reached TURN, and basic proxy destination and worker cleanup checks passed. The signaling socket used a private SSH tunnel. The uBlock Lite manifest and rulesets were present. A DevTools diagnostic hung and was stopped, and disposable resources were removed. Actual filtering, comprehensive isolation and the final public end-to-end gate remain unverified. Keep the staging flag disabled until the remaining gates pass.
