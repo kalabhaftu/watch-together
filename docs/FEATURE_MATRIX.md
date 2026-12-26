@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room screenings:** Web/API source includes room-owner scheduling and cancellation, current-member RSVPs, calendar downloads and durable reminder processing. The Web command palette opens the room selector. Migration 0059 and runtime verification remain pending. Desktop screening management is not implemented. See [ADR 0078](decisions/0078-room-screenings.md).
+
 **Room controls follow-up:** Room-access denial clears the Web call session. The compact chat shortcut selects Chat, and narrow player layouts retain volume adjustment. Web TypeScript checking passed. Touch and LiveKit runtime behavior still require manual review.
 
 **Shared-browser control fixes:** Gateway session cleanup and Web control acquisition now match the pinned Neko SDK behavior in source. Gateway typecheck/build and Web typecheck passed. SSH authentication blocked staging deployment. Web release and live control, media, isolation and filtering verification remain pending.

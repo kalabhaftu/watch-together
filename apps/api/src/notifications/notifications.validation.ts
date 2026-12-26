@@ -4,13 +4,14 @@ import type { NotificationPreferences } from './notification.contracts.js';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PAGES = 100;
 
-export function notificationPage(value: unknown): number {
+export function notificationListInput(value: unknown): { page: number; includeScreenings: boolean } {
   const query = asObject(value, 'Notification pagination parameters are invalid.');
-  if (Object.keys(query).some((key) => key !== 'page')) {
+  if (Object.keys(query).some((key) => key !== 'page' && key !== 'includeScreenings')) {
     throw new BadRequestException('Notification pagination parameters are invalid.');
   }
+  const includeScreenings = screeningOptIn(query);
   const pageValue = query.page;
-  if (pageValue === undefined) return 1;
+  if (pageValue === undefined) return { page: 1, includeScreenings };
   if (typeof pageValue !== 'string' || !/^[1-9]\d{0,2}$/.test(pageValue)) {
     throw new BadRequestException('Page must be between 1 and 100.');
   }
@@ -18,7 +19,22 @@ export function notificationPage(value: unknown): number {
   if (!Number.isSafeInteger(page) || page > MAX_PAGES) {
     throw new BadRequestException('Page must be between 1 and 100.');
   }
-  return page;
+  return { page, includeScreenings };
+}
+
+function screeningOptIn(query: Record<string, unknown>): boolean {
+  if (query.includeScreenings !== undefined && query.includeScreenings !== '1') {
+    throw new BadRequestException('Screening notification opt-in is invalid.');
+  }
+  return query.includeScreenings === '1';
+}
+
+export function notificationReadAllInput(value: unknown): boolean {
+  const query = asObject(value, 'Notification parameters are invalid.');
+  if (Object.keys(query).some((key) => key !== 'includeScreenings')) {
+    throw new BadRequestException('Notification parameters are invalid.');
+  }
+  return screeningOptIn(query);
 }
 
 export function notificationPreferencesPatch(value: unknown): Partial<NotificationPreferences> {

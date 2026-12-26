@@ -29,6 +29,7 @@ import { AccountExportSocialCollectorService } from './account-export-social-col
 import { AccountExportRoomsCollectorService } from './account-export-rooms-collector.service.js';
 import { AccountExportPersonalCollectorService } from './account-export-personal-collector.service.js';
 import { AccountExportNotificationsCollectorService } from './account-export-notifications-collector.service.js';
+import { AccountExportScreeningsCollectorService } from './account-export-screenings-collector.service.js';
 
 @Module({
   controllers: [AuthController, GuestAccountController, AccountController, AccountSessionsController, AccountExportController],
@@ -58,6 +59,7 @@ import { AccountExportNotificationsCollectorService } from './account-export-not
     AccountExportRoomsCollectorService,
     AccountExportPersonalCollectorService,
     AccountExportNotificationsCollectorService,
+    AccountExportScreeningsCollectorService,
   ],
   exports: [AuthService, AuthRateLimiter],
 })

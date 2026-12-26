@@ -40,17 +40,23 @@ function hasOnlyUniqueParams(params: URLSearchParams, allowed: readonly string[]
 function routeFor(method: string, segments: string[], request: NextRequest): NotificationRoute | null {
   const params = request.nextUrl.searchParams;
   if (segments.length === 0 && method === 'GET') {
-    if (!hasOnlyUniqueParams(params, ['page'])) return null;
+    if (!hasOnlyUniqueParams(params, ['page', 'includeScreenings']) ||
+        (params.has('includeScreenings') && params.get('includeScreenings') !== '1')) return null;
     const page = pageNumber(params.get('page') ?? '1');
-    return page === null ? null : { kind: 'list', path: `/notifications?page=${page}` };
+    return page === null ? null : {
+      kind: 'list',
+      path: `/notifications?page=${page}${params.has('includeScreenings') ? '&includeScreenings=1' : ''}`,
+    };
   }
   if (segments.length === 1 && segments[0] === 'preferences') {
     if (params.size > 0) return null;
     if (method === 'GET') return { kind: 'preferences-read', path: '/notifications/preferences' };
     if (method === 'PATCH') return { kind: 'preferences-patch', path: '/notifications/preferences' };
   }
-  if (segments.length === 1 && segments[0] === 'read-all' && method === 'POST' && params.size === 0) {
-    return { kind: 'read-all', path: '/notifications/read-all' };
+  if (segments.length === 1 && segments[0] === 'read-all' && method === 'POST' &&
+      hasOnlyUniqueParams(params, ['includeScreenings']) &&
+      (!params.has('includeScreenings') || params.get('includeScreenings') === '1')) {
+    return { kind: 'read-all', path: `/notifications/read-all${params.has('includeScreenings') ? '?includeScreenings=1' : ''}` };
   }
   if (
     segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'read' &&

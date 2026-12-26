@@ -11,6 +11,7 @@ import {
 } from '../database/schema.js';
 import { NotificationPushConfigService } from './notification-push-config.js';
 import { isAllowedNotificationPushEndpoint } from './notification-push-validation.js';
+import { visibleNotificationKinds } from './screening-notification-visibility.js';
 
 const PUSH_TTL_SECONDS = 3_600;
 const PUSH_TOPIC = 'watch-activity';
@@ -60,6 +61,7 @@ export class NotificationPushSenderService {
         eq(userNotifications.userId, job.userId),
         eq(userNotifications.kind, job.kind),
         isNull(userNotifications.readAt),
+        visibleNotificationKinds(true),
       ))
       .limit(1);
     if (!unread || !preferenceEnabled(job.kind, preferences)) {
@@ -133,6 +135,7 @@ function preferenceEnabled(
   if (kind === 'friend_request') return preferences.friendRequestsEnabled;
   if (kind === 'direct_message') return preferences.directMessagesEnabled;
   if (kind === 'room_mention') return preferences.roomMentionsEnabled;
+  if (kind === 'screening_reminder') return true;
   return preferences.roomInvitationsEnabled;
 }
 

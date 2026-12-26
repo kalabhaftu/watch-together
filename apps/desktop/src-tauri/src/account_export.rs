@@ -16,7 +16,7 @@ pub(super) async fn desktop_export_account_data(
     request_json_with_limits(
         &current_config(&state)?,
         Method::GET,
-        "auth/export",
+        "auth/export/v3",
         None,
         ACCOUNT_EXPORT_MAX_BYTES,
         ACCOUNT_EXPORT_TIMEOUT,

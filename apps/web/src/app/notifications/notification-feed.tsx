@@ -21,6 +21,8 @@ function notificationHref(item: NotificationItem): string {
       return `/rooms/${encodeURIComponent(item.resourceId)}`;
     case 'room_invitation':
       return '/rooms';
+    case 'screening_reminder':
+      return `/rooms/${encodeURIComponent(item.resourceId)}/screenings`;
     case 'direct_message':
       return item.actor ? `/messages?userId=${encodeURIComponent(item.actor.id)}` : '/messages';
   }
@@ -56,6 +58,8 @@ function NotificationGroup({
           const titleText =
             item.kind === 'friend_request'
               ? `Friend request from ${actor}`
+              : item.kind === 'screening_reminder'
+                ? `Screening reminder for ${item.resourceName ?? 'a room'}`
               : item.kind === 'room_mention'
                 ? `Mentioned in ${item.resourceName ?? 'a room'} by ${actor}`
                 : item.kind === 'room_invitation'
@@ -66,6 +70,8 @@ function NotificationGroup({
           const categoryLabel =
             item.kind === 'friend_request'
               ? 'Friend request'
+              : item.kind === 'screening_reminder'
+                ? 'Screening reminder'
               : item.kind === 'room_mention'
                 ? 'Room mention'
                 : item.kind === 'room_invitation'
@@ -74,6 +80,8 @@ function NotificationGroup({
           const openLabel =
             item.kind === 'friend_request'
               ? 'Open friends'
+              : item.kind === 'screening_reminder'
+                ? 'View screenings'
               : item.kind === 'room_mention'
                 ? 'Open room'
                 : item.kind === 'room_invitation'
@@ -82,6 +90,8 @@ function NotificationGroup({
           const unreadLabel =
             item.kind === 'room_mention'
               ? 'unread mentions'
+              : item.kind === 'screening_reminder'
+                ? 'unread reminders'
               : item.kind === 'room_invitation'
                 ? 'pending invitations'
                 : 'unread messages';
@@ -92,6 +102,8 @@ function NotificationGroup({
                   icon={
                     item.kind === 'friend_request'
                       ? UserAdd01Icon
+                      : item.kind === 'screening_reminder'
+                        ? Notification02Icon
                       : item.kind === 'room_mention'
                         ? Notification02Icon
                         : item.kind === 'room_invitation'
@@ -163,10 +175,12 @@ export function NotificationFeed({
   const messageUnread = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt === null);
   const mentionUnread = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt === null);
   const invitationUnread = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt === null);
+  const screeningUnread = feed.items.filter((item) => item.kind === 'screening_reminder' && item.readAt === null);
   const friendRead = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt !== null);
   const messageRead = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt !== null);
   const mentionRead = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt !== null);
   const invitationRead = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt !== null);
+  const screeningRead = feed.items.filter((item) => item.kind === 'screening_reminder' && item.readAt !== null);
   const hasAnyItems = feed.items.length > 0;
 
   return (
@@ -244,6 +258,13 @@ export function NotificationFeed({
             action={action}
           />
           <NotificationGroup
+            title="Unread screening reminders"
+            kind="screening_reminder"
+            items={screeningUnread}
+            onMarkRead={onMarkRead}
+            action={action}
+          />
+          <NotificationGroup
             title="Read friend requests"
             kind="friend_request"
             items={friendRead}
@@ -268,6 +289,13 @@ export function NotificationFeed({
             title="Read room invitations"
             kind="room_invitation"
             items={invitationRead}
+            onMarkRead={onMarkRead}
+            action={action}
+          />
+          <NotificationGroup
+            title="Read screening reminders"
+            kind="screening_reminder"
+            items={screeningRead}
             onMarkRead={onMarkRead}
             action={action}
           />

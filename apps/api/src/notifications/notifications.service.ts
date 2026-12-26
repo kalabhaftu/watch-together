@@ -4,6 +4,7 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import {
   profiles,
+  roomMembers,
   roomTargetedInvitations,
   rooms,
   userNotificationPreferences,
@@ -17,6 +18,7 @@ import {
   type NotificationPreferences,
   type NotificationRow,
 } from './notification.contracts.js';
+import { visibleNotificationKinds } from './screening-notification-visibility.js';
 
 const PAGE_SIZE = 20;
 const MAX_PAGES = 100;
@@ -29,21 +31,21 @@ export class NotificationsService {
     private readonly rateLimiter: AuthRateLimiter,
   ) {}
 
-  async list(userId: string, page: number) {
+  async list(userId: string, page: number, includeScreenings = false) {
     const db = this.database.db;
     const offset = (page - 1) * PAGE_SIZE;
     const [totalRow] = await db
       .select({ count: sql<string>`count(*)::text` })
       .from(userNotifications)
-      .where(eq(userNotifications.userId, userId));
+      .where(and(eq(userNotifications.userId, userId), visibleNotificationKinds(includeScreenings)));
     const [unreadRow] = await db
       .select({ count: sql<string>`coalesce(sum(${userNotifications.unreadCount}), 0)::text` })
       .from(userNotifications)
-      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt)));
+      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt), visibleNotificationKinds(includeScreenings)));
     const rows = await db
       .select()
       .from(userNotifications)
-      .where(eq(userNotifications.userId, userId))
+      .where(and(eq(userNotifications.userId, userId), visibleNotificationKinds(includeScreenings)))
       .orderBy(desc(userNotifications.updatedAt), desc(userNotifications.id))
       .limit(PAGE_SIZE)
       .offset(offset);
@@ -70,7 +72,7 @@ export class NotificationsService {
         readAt: sql<Date>`coalesce(${userNotifications.readAt}, now())`,
         unreadCount: 0,
       })
-      .where(and(eq(userNotifications.id, notificationId), eq(userNotifications.userId, userId)))
+      .where(and(eq(userNotifications.id, notificationId), eq(userNotifications.userId, userId), visibleNotificationKinds(true)))
       .returning();
     if (!row) throw new NotFoundException('Notification not found.');
     const actors = await this.actorsFor([row]);
@@ -84,12 +86,12 @@ export class NotificationsService {
     };
   }
 
-  async markAllRead(userId: string): Promise<{ updatedCount: number }> {
+  async markAllRead(userId: string, includeScreenings = false): Promise<{ updatedCount: number }> {
     this.rateLimiter.consume('notification-read-all', userId, 20, 60_000);
     const updated = await this.database.db
       .update(userNotifications)
       .set({ readAt: new Date(), unreadCount: 0 })
-      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt)))
+      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt), visibleNotificationKinds(includeScreenings)))
       .returning({ id: userNotifications.id });
     return { updatedCount: updated.length };
   }
@@ -177,6 +179,18 @@ export class NotificationsService {
     const invitationIds = [...new Set(rows
       .filter((row) => row.kind === 'room_invitation')
       .map((row) => row.resourceId))];
+    const screeningRoomIds = [...new Set(rows
+      .filter((row) => row.kind === 'screening_reminder')
+      .map((row) => row.resourceId))];
+
+    if (screeningRoomIds.length > 0) {
+      const screeningRooms = await this.database.db
+        .select({ id: rooms.id, name: rooms.name })
+        .from(rooms)
+        .innerJoin(roomMembers, eq(roomMembers.roomId, rooms.id))
+        .where(and(eq(roomMembers.userId, userId), inArray(rooms.id, screeningRoomIds)));
+      for (const room of screeningRooms) names.set(`screening_reminder:${room.id}`, room.name);
+    }
 
     if (roomIds.length > 0) {
       const roomNames = await this.database.db

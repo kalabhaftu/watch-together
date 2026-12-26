@@ -1,5 +1,7 @@
 # Remaining work
 
+**Room screenings:** Web/API source is in place under [ADR 0078](decisions/0078-room-screenings.md). Apply migration 0059 and verify authorization, reminder delivery, calendar imports and account exports on the target runtime. Desktop screening management remains future parity work.
+
 Guest viewing of direct HTTPS video, supported HLS and eligible YouTube is implemented in source. The [guest invite scope](development/GUEST_INVITES.md) tracks verification and the room capabilities still reserved for signed-in members.
 
 Guest sessions are expiring, revocable and room-scoped. Local API verification covered redemption, use limits, scoped access and revocation. Browser playback and guest invitation layouts still need manual review.

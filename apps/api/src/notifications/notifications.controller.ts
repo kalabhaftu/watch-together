@@ -21,7 +21,8 @@ import { NotificationsService } from './notifications.service.js';
 import {
   notificationPreferencesPatch,
   notificationId,
-  notificationPage,
+  notificationListInput,
+  notificationReadAllInput,
   rejectEmptyNotificationBody,
   rejectEmptyNotificationQuery,
 } from './notifications.validation.js';
@@ -37,7 +38,8 @@ export class NotificationsController {
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async list(@Query() query: unknown, @Req() request: SessionRequest) {
     const user = await this.currentUser(request);
-    return this.notifications.list(user.id, notificationPage(query));
+    const input = notificationListInput(query);
+    return this.notifications.list(user.id, input.page, input.includeScreenings);
   }
 
   @Post(':id/read')
@@ -66,9 +68,9 @@ export class NotificationsController {
   ) {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
-    rejectEmptyNotificationQuery(query);
+    const includeScreenings = notificationReadAllInput(query);
     rejectEmptyNotificationBody(body);
-    return this.notifications.markAllRead(user.id);
+    return this.notifications.markAllRead(user.id, includeScreenings);
   }
 
   @Get('preferences')

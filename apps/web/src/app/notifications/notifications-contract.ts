@@ -1,4 +1,4 @@
-export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation';
+export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation' | 'screening_reminder';
 
 export type NotificationActor = {
   id: string;
@@ -83,9 +83,11 @@ export function readNotificationItem(value: unknown): NotificationItem | null {
   const resourceName = value.resourceName;
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
-    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention' && value.kind !== 'room_invitation') || actor === undefined ||
+    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention' &&
+      value.kind !== 'room_invitation' && value.kind !== 'screening_reminder') || actor === undefined ||
     !isResourceId(value.resourceId) || !isItemUnreadCount(value.unreadCount) ||
-    (resourceName !== null && (typeof resourceName !== 'string' || resourceName.length < 1 || resourceName.length > 80)) ||
+    (resourceName !== null && (typeof resourceName !== 'string' || resourceName.trim() !== resourceName ||
+      !resourceName || Array.from(resourceName).length > 80 || CONTROL_PATTERN.test(resourceName))) ||
     !isTimestamp(value.createdAt) || !isTimestamp(value.updatedAt) ||
     (value.readAt !== null && !isTimestamp(value.readAt))
   ) return null;

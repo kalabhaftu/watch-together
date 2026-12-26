@@ -20,6 +20,7 @@ const returnPages = new Set([
   '/messages',
   '/notifications',
   '/rooms',
+  '/screenings',
   '/watch-history',
   '/watchlist',
 ]);
@@ -31,7 +32,8 @@ function safeNextPath(): string {
     const next = new URL(requested, window.location.origin);
     if (
       next.origin === window.location.origin &&
-      (returnPages.has(next.pathname) || /^\/(?:rooms|media-library\/playback)\/[\w-]+$/.test(next.pathname))
+      (returnPages.has(next.pathname) || /^\/(?:rooms|media-library\/playback)\/[\w-]+$/.test(next.pathname) ||
+        /^\/rooms\/[\w-]+\/screenings$/.test(next.pathname))
     ) {
       return `${next.pathname}${next.search}`;
     }

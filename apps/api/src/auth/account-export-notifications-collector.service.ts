@@ -1,12 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
-import type { AccountExportResponse } from '../../../../packages/contracts/account-export.js';
+import { and, desc, eq, ne } from 'drizzle-orm';
+import type { AccountExportV3Response } from '../../../../packages/contracts/account-export-screenings.js';
 import { userNotificationPreferences, userNotifications } from '../database/schema.js';
 import { collectAccountExportRows, type AccountExportQueryExecutor } from './account-export-page.js';
 
 @Injectable()
 export class AccountExportNotificationsCollectorService {
-  async collect(userId: string, query: AccountExportQueryExecutor): Promise<AccountExportResponse['notifications']> {
+  async collect(
+    userId: string,
+    query: AccountExportQueryExecutor,
+    includeScreenings: boolean,
+  ): Promise<AccountExportV3Response['notifications']> {
     const [preferenceRows, notificationRows] = await Promise.all([
       query
         .select({
@@ -31,7 +35,10 @@ export class AccountExportNotificationsCollectorService {
             readAt: userNotifications.readAt,
           })
           .from(userNotifications)
-          .where(eq(userNotifications.userId, userId))
+          .where(and(
+            eq(userNotifications.userId, userId),
+            includeScreenings ? undefined : ne(userNotifications.kind, 'screening_reminder'),
+          ))
           .orderBy(desc(userNotifications.updatedAt), desc(userNotifications.id))
           .limit(limit)
           .offset(offset),

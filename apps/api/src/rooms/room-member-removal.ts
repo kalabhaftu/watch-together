@@ -12,6 +12,7 @@ import {
 import {
   deleteRoomInvitationNotification,
   deleteRoomMentionNotification,
+  deleteScreeningReminderNotifications,
   type NotificationTransaction,
 } from '../notifications/notification-writer.js';
 import { recordRoomActivity, type RoomActivityKind } from './room-activity-writer.js';
@@ -80,6 +81,7 @@ export async function removeRoomMemberInTransaction(
     .set({ roomId: null })
     .where(and(eq(userPresence.userId, input.memberId), eq(userPresence.roomId, input.roomId)));
   await deleteRoomMentionNotification(tx, input.memberId, input.roomId);
+  await deleteScreeningReminderNotifications(tx, input.roomId, input.memberId);
 
   const now = new Date();
   const revokedInvitations = await tx

@@ -6,6 +6,7 @@ import {
   countAccountExportRecords,
   type AccountExportResponse,
 } from '../../../../packages/contracts/account-export.js';
+import type { AccountExportV3Response } from '../../../../packages/contracts/account-export-screenings.js';
 import { DatabaseService } from '../database/database.service.js';
 import { sessions } from '../database/schema.js';
 import { hashOpaqueToken } from './crypto.js';
@@ -14,6 +15,7 @@ import { AccountExportIdentityCollectorService } from './account-export-identity
 import { AccountExportSessionsCollectorService } from './account-export-sessions-collector.service.js';
 import { AccountExportPersonalCollectorService } from './account-export-personal-collector.service.js';
 import { AccountExportNotificationsCollectorService } from './account-export-notifications-collector.service.js';
+import { AccountExportScreeningsCollectorService } from './account-export-screenings-collector.service.js';
 import { AccountExportSocialCollectorService } from './account-export-social-collector.service.js';
 import { AccountExportRoomsCollectorService } from './account-export-rooms-collector.service.js';
 
@@ -27,33 +29,52 @@ export class AccountExportService {
     private readonly roomsCollector: AccountExportRoomsCollectorService,
     private readonly personalCollector: AccountExportPersonalCollectorService,
     private readonly notificationsCollector: AccountExportNotificationsCollectorService,
+    private readonly screeningsCollector: AccountExportScreeningsCollectorService,
   ) {}
 
-  async create(sessionToken: string | null): Promise<AccountExportResponse> {
+  create(sessionToken: string | null): Promise<AccountExportResponse>;
+  create(sessionToken: string | null, version: 3): Promise<AccountExportV3Response>;
+  async create(sessionToken: string | null, version: 2 | 3 = 2): Promise<AccountExportResponse | AccountExportV3Response> {
     const response = await this.database.db.transaction(async (query) => {
       const userId = await this.requireCurrentUserId(sessionToken, query);
-      const [account, exportedSessions, social, rooms, personal, notifications] = await Promise.all([
+      const [account, exportedSessions, social, rooms, personal, notifications, screenings] = await Promise.all([
         this.identity.collect(userId, query),
         this.sessionsCollector.collect(userId, query),
         this.socialCollector.collect(userId, query),
         this.roomsCollector.collect(userId, query),
         this.personalCollector.collect(userId, query),
-        this.notificationsCollector.collect(userId, query),
+        this.notificationsCollector.collect(userId, query, version === 3),
+        version === 3 ? this.screeningsCollector.collect(userId, query) : Promise.resolve([]),
       ]);
 
-      return {
-        formatVersion: 2 as const,
+      const base = {
         exportedAt: new Date().toISOString(),
         account,
         sessions: exportedSessions,
         social,
         rooms,
         personal,
-        notifications,
+      };
+      if (version === 3) return { ...base, formatVersion: 3 as const, screenings, notifications };
+      return {
+        ...base,
+        formatVersion: 2 as const,
+        notifications: {
+          ...notifications,
+          records: notifications.records.filter(
+            (record): record is AccountExportResponse['notifications']['records'][number] =>
+              record.kind !== 'screening_reminder',
+          ),
+        },
       };
     }, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 
-    if (countAccountExportRecords(response) > ACCOUNT_EXPORT_MAX_RECORDS) {
+    const recordCount = countAccountExportRecords({
+      ...response,
+      formatVersion: 2,
+      notifications: { ...response.notifications, records: [] },
+    }) + response.notifications.records.length + ('screenings' in response ? response.screenings.length : 0);
+    if (recordCount > ACCOUNT_EXPORT_MAX_RECORDS) {
       throw new PayloadTooLargeException('The account export exceeds the total record limit. No export file was created.');
     }
 

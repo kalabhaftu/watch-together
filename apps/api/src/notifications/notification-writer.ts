@@ -153,6 +153,34 @@ export async function createRoomInvitationNotification(
   await queueGenericPushNotification(tx, recipientId, 'room_invitation', now);
 }
 
+/** Called under the room lock after checking the recipient's current membership and RSVP. */
+export async function createScreeningReminderNotification(
+  tx: NotificationTransaction, recipientId: string, roomId: string, now: Date,
+): Promise<void> {
+  await tx.insert(userNotifications).values({
+    userId: recipientId, kind: 'screening_reminder', resourceId: roomId,
+    actorId: null, unreadCount: 1, createdAt: now, updatedAt: now,
+  }).onConflictDoUpdate({
+    target: [userNotifications.userId, userNotifications.kind, userNotifications.resourceId],
+    set: {
+      unreadCount: sql`case when ${userNotifications.readAt} is not null then 1
+        else least(${userNotifications.unreadCount}::bigint + 1, 2147483647)::int end`,
+      updatedAt: now, readAt: null,
+    },
+  });
+  await queueGenericPushNotification(tx, recipientId, 'screening_reminder', now);
+}
+
+export async function deleteScreeningReminderNotifications(
+  tx: NotificationTransaction, roomId: string, userId?: string,
+): Promise<void> {
+  await tx.delete(userNotifications).where(and(
+    eq(userNotifications.kind, 'screening_reminder'),
+    eq(userNotifications.resourceId, roomId),
+    userId ? eq(userNotifications.userId, userId) : undefined,
+  ));
+}
+
 export async function markFriendRequestNotificationRead(
   tx: NotificationTransaction,
   userId: string,

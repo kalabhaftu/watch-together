@@ -7,7 +7,7 @@ import {
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomPlayback, roomPresenceSessions, rooms, users } from '../database/schema.js';
-import { deleteRoomMentionNotification } from '../notifications/notification-writer.js';
+import { deleteRoomMentionNotification, deleteScreeningReminderNotifications } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limits.js';
@@ -181,6 +181,7 @@ export class RoomsService {
         .where(and(eq(roomPresenceSessions.roomId, roomId), eq(roomPresenceSessions.userId, userId)));
       await this.liveKitParticipants.disconnectMember(roomId, userId, playback?.streamSessionId ?? null);
       await deleteRoomMentionNotification(tx, userId, roomId);
+      await deleteScreeningReminderNotifications(tx, roomId, userId);
       await tx.update(rooms).set({ updatedAt: new Date() }).where(eq(rooms.id, roomId));
       await recordRoomActivity(tx, { roomId, type: 'member_left', actorId: userId });
     });

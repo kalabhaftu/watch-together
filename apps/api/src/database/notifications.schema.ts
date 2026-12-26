@@ -17,6 +17,7 @@ export const notificationKindEnum = pgEnum('notification_kind', [
   'direct_message',
   'room_mention',
   'room_invitation',
+  'screening_reminder',
 ]);
 
 export const userNotificationPreferences = pgTable(

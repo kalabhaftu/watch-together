@@ -3,6 +3,7 @@ export type WebCommandRoute =
   | '/discover'
   | '/join'
   | '/rooms'
+  | '/screenings'
   | '/friends'
   | '/messages'
   | '/notifications'
@@ -25,6 +26,7 @@ export const WEB_NAVIGATION_COMMANDS: readonly NavigationCommand[] = [
   { id: 'home', label: 'Open home', href: '/home', keywords: 'dashboard rooms start' },
   { id: 'discover', label: 'Discover movies and shows', href: '/discover', keywords: 'search trending catalog tmdb' },
   { id: 'rooms', label: 'Browse watch rooms', href: '/rooms', keywords: 'watch party create join' },
+  { id: 'screenings', label: 'Open room screenings', href: '/screenings', keywords: 'schedule calendar upcoming rsvp' },
   { id: 'join', label: 'Join a room', href: '/join', keywords: 'paste invite invitation link' },
   { id: 'friends', label: 'Open friends', href: '/friends', keywords: 'people requests presence social' },
   { id: 'messages', label: 'Open messages', href: '/messages', keywords: 'direct chat inbox conversations' },

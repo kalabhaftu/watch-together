@@ -47,6 +47,7 @@ export const config = {
   matcher: [
     '/home',
     '/rooms/:path*',
+    '/screenings',
     '/discover',
     '/friends',
     '/messages',

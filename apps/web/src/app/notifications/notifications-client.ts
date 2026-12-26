@@ -64,7 +64,7 @@ export async function loadNotifications(page = 1): Promise<NotificationPage> {
   if (!Number.isSafeInteger(page) || page < 1 || page > 100) {
     throw new NotificationRequestError('This notifications page is invalid.', 400);
   }
-  const value = await request(`/api/notifications?page=${page}`, 'GET');
+  const value = await request(`/api/notifications?page=${page}&includeScreenings=1`, 'GET');
   const result = readNotificationPage(value);
   if (!result) throw new NotificationRequestError('The notifications service returned an unexpected response.', 502);
   return result;
@@ -79,7 +79,7 @@ export async function markNotificationRead(id: string): Promise<NotificationItem
 }
 
 export async function markAllNotificationsRead(): Promise<number> {
-  const value = await request('/api/notifications/read-all', 'POST');
+  const value = await request('/api/notifications/read-all?includeScreenings=1', 'POST');
   const result = readNotificationsReadAllResponse(value);
   if (!result) throw new NotificationRequestError('The notifications service returned an unexpected response.', 502);
   return result.updatedCount;

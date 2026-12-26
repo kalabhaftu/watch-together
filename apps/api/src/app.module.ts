@@ -17,6 +17,7 @@ import { AccountDeletionModule } from './account-deletion/account-deletion.modul
 import { MediaLibraryModule } from './media-library/media-library.module.js';
 import { ProfilePhotosModule } from './profile-photos/profile-photos.module.js';
 import { MessageAttachmentsModule } from './message-attachments/message-attachments.module.js';
+import { ScreeningsModule } from './screenings/screenings.module.js';
 
 @Controller('health')
 class HealthController {
@@ -42,6 +43,7 @@ class HealthController {
     DatabaseModule,
     AuthModule,
     RoomsModule,
+    ScreeningsModule,
     SocialModule,
     PersonalWatchlistModule,
     WatchHistoryModule,
