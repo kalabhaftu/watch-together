@@ -227,10 +227,18 @@ export class SupervisorSessionService {
             await this.stopLocked(current.sessionId);
             return;
           }
-          const workerRunning = current.containerId
-            ? await this.workers.isRunning({ containerId: current.containerId }, workerStartFor(current))
-            : false;
+          let workerRunning = false;
+          if (current.containerId) {
+            try {
+              workerRunning = await this.workers.isRunning({ containerId: current.containerId }, workerStartFor(current));
+            } catch {
+              // Validation can throw on network drift or an unavailable Docker daemon.
+              // Revoke the lease before attempting the runtime's identity-checked stop.
+              workerRunning = false;
+            }
+          }
           if (!workerRunning) {
+            await this.store.put(withStatus(current, 'stopping', { nekoAdminToken: null }));
             await this.cleanupWorker(current, current.containerId ? { containerId: current.containerId } : undefined);
             return;
           }
