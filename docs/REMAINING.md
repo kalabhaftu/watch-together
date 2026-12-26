@@ -1,5 +1,7 @@
 # Remaining work
 
+**Pasted queue import:** Live authorization, concurrency and interactive preview remain unverified. See [ADR 0101](decisions/0101-pasted-queue-import.md).
+
 **Help and diagnostics:** Web navigation integration and interactive Web/native verification remain. See [ADR 0100](decisions/0100-help-and-connection-diagnostics.md).
 
 **Local catch-up and chat sounds:** Interactive browser and native verification remains, including background throttling and reconnect behavior. See [ADR 0098](decisions/0098-local-playback-catch-up.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
