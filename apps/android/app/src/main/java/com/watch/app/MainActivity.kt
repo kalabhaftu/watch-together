@@ -63,6 +63,7 @@ import com.watch.app.feature.library.MediaLibraryScreen
 import com.watch.app.feature.library.WatchHistoryScreen
 import com.watch.app.feature.library.WatchlistScreen
 import com.watch.app.feature.notifications.NotificationPollWorker
+import com.watch.app.feature.social.AccountPresenceHeartbeat
 import com.watch.app.feature.notifications.NotificationsScreen
 import com.watch.app.feature.player.PipHelper
 import com.watch.app.feature.rooms.GuestRoomScreen
@@ -159,6 +160,9 @@ private fun WatchRootApp(
 ) {
     val viewerState by authViewModel.viewerState.collectAsState()
     val apiOrigin by authViewModel.apiOrigin.collectAsState()
+    (viewerState as? ViewerState.SignedIn)?.user?.id?.let { userId ->
+        AccountPresenceHeartbeat(userId, graph.httpClient)
+    }
     val backStack = rememberNavBackStack(WatchRoute.Landing)
     var unreadNotifications by remember { mutableIntStateOf(0) }
     var showRoomCommandSearch by remember { mutableStateOf(false) }

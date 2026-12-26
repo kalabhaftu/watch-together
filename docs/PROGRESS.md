@@ -1,5 +1,7 @@
 # Progress
 
+**Android room contract corrections:** Room details now decode the nested member list returned by the API. Lock, capacity and password changes accept their partial responses, and password removal and whole-room chat clearing send explicit nulls. Chat clearing requires confirmation for each bounded batch. Signed-in accounts send a foreground presence heartbeat. Offline Android assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live API and device behavior remain unverified.
+
 **Viewer playheads:** Web/API source supports opt-in, revision-scoped position reports and a median group position. API/Web typechecks and production builds passed. Live multi-user verification remains pending. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
 
 **Android temporary rooms and activity stage:** Room creation can request a 24-hour temporary room, with owner promotion controls in room settings. Active games are discoverable directly in the stage. Activity polling stops offscreen and handles revoked access, chess supports promotion choices, and shared links are validated before opening. The Android sharing guide clarifies that screen sharing currently sends video only. Live behavior remains unverified. See [ADR 0121](decisions/0121-temporary-room-lifecycle.md).

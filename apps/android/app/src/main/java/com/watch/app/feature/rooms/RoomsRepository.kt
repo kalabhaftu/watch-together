@@ -3,7 +3,6 @@ package com.watch.app.feature.rooms
 import android.net.Uri
 import com.watch.app.core.contracts.AcceptTargetedInviteRequest
 import com.watch.app.core.contracts.AddWatchlistItemRequest
-import com.watch.app.core.contracts.ChatClearRequest
 import com.watch.app.core.contracts.ChatClearResponse
 import com.watch.app.core.contracts.CreateRoomRequest
 import com.watch.app.core.contracts.CreateScreeningRequest
@@ -34,12 +33,15 @@ import com.watch.app.core.contracts.UpdateRoomChatPermissionsRequest
 import com.watch.app.core.contracts.UpdateRoomPlaybackPermissionsRequest
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 @Serializable private data class RoomFavoritePatch(val favorite: Boolean)
 @Serializable private data class RoomMetadataPatch(val name: String, val description: String)
 @Serializable private data class RoomLockPatch(val locked: Boolean)
 @Serializable private data class RoomCapacityPatch(val maxMembers: Int)
-@Serializable private data class RoomPasswordPatch(val password: String?)
 @Serializable private data class RoomOwnerPatch(val userId: String)
 @Serializable private data class PresenceHeartbeatBody(
     val roomId: String? = null,
@@ -115,14 +117,20 @@ class RoomsRepository(private val http: WatchHttpClient) {
     suspend fun updateMetadata(roomId: String, name: String, description: String): RoomSummary =
         http.patchJson<RoomMetadataPatch, RoomResponse>("/rooms/$roomId/metadata", RoomMetadataPatch(name, description)).room
 
-    suspend fun setLocked(roomId: String, locked: Boolean): RoomSummary =
-        http.patchJson<RoomLockPatch, RoomResponse>("/rooms/$roomId/lock", RoomLockPatch(locked)).room
+    suspend fun setLocked(roomId: String, locked: Boolean) {
+        http.patchJson<RoomLockPatch, Unit>("/rooms/$roomId/lock", RoomLockPatch(locked))
+    }
 
-    suspend fun setCapacity(roomId: String, maxMembers: Int): RoomSummary =
-        http.patchJson<RoomCapacityPatch, RoomResponse>("/rooms/$roomId/capacity", RoomCapacityPatch(maxMembers)).room
+    suspend fun setCapacity(roomId: String, maxMembers: Int) {
+        http.patchJson<RoomCapacityPatch, Unit>("/rooms/$roomId/capacity", RoomCapacityPatch(maxMembers))
+    }
 
-    suspend fun setPassword(roomId: String, password: String?): RoomSummary =
-        http.patchJson<RoomPasswordPatch, RoomResponse>("/rooms/$roomId/password", RoomPasswordPatch(password)).room
+    suspend fun setPassword(roomId: String, password: String?) {
+        http.patchJson<kotlinx.serialization.json.JsonObject, Unit>(
+            "/rooms/$roomId/password",
+            buildJsonObject { put("password", password?.let(::JsonPrimitive) ?: JsonNull) },
+        )
+    }
 
     suspend fun transferOwnership(roomId: String, targetUserId: String): RoomSummary =
         http.patchJson<RoomOwnerPatch, RoomResponse>("/rooms/$roomId/owner", RoomOwnerPatch(targetUserId)).room
@@ -163,7 +171,10 @@ class RoomsRepository(private val http: WatchHttpClient) {
         )
 
     suspend fun clearChat(roomId: String, username: String?): ChatClearResponse =
-        http.postJson("/rooms/$roomId/chat-clear", ChatClearRequest(username = username))
+        http.postJson(
+            "/rooms/$roomId/chat-clear",
+            buildJsonObject { put("username", username?.let(::JsonPrimitive) ?: JsonNull) },
+        )
 
     suspend fun listReports(roomId: String, cursor: String? = null): RoomMessageReportsResponse {
         val qs = if (cursor != null) "?cursor=${Uri.encode(cursor)}" else ""

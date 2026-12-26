@@ -38,6 +38,7 @@ data class RoomDetailModel(
     val isFavorite: Boolean = false,
     val locked: Boolean = false,
     val role: String,
+    val members: List<RoomMember>,
 )
 
 @Serializable
@@ -52,8 +53,9 @@ data class RoomMember(
 @Serializable
 data class RoomDetailsResponse(
     val room: RoomDetailModel,
-    val members: List<RoomMember>,
-)
+) {
+    val members: List<RoomMember> get() = room.members
+}
 
 @Serializable
 data class ExternalQueueSource(

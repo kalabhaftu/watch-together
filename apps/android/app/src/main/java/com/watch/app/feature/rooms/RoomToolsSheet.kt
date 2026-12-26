@@ -595,7 +595,6 @@ private fun RoomSettingsToolPanel(
     var description by remember(details.room.id) { mutableStateOf(details.room.description) }
     var capacityText by remember(details.room.maxMembers) { mutableStateOf(details.room.maxMembers.toString()) }
     var newPassword by remember { mutableStateOf("") }
-    var clearUsername by remember { mutableStateOf("") }
     var memberPlaybackEnabled by remember { mutableStateOf(false) }
     var chatEnabled by remember { mutableStateOf(true) }
 
@@ -711,22 +710,7 @@ private fun RoomSettingsToolPanel(
             }
             item {
                 WatchSurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Bulk clear chat", style = MaterialTheme.typography.titleMedium)
-                        WatchTextField(value = clearUsername, onValueChange = { clearUsername = it }, label = "Username (blank = entire room)")
-                        WatchDangerButton(
-                            text = "Clear messages",
-                            onClick = {
-                                scope.launch {
-                                    val target = clearUsername.trim().lowercase().takeIf { it.isNotEmpty() }
-                                    runCatching { repository.clearChat(details.room.id, target) }
-                                        .onSuccess { onFeedback("Cleared ${it.deletedCount} messages.", false) }
-                                        .onFailure { onFeedback(it.message ?: "Failed to clear chat.", true) }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    RoomChatClearPanel(details.room.id, repository, onFeedback)
                 }
             }
             val otherMembers = details.members.filterNot { it.userId.equals(currentUserId, ignoreCase = true) }
