@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Browser recheck, 2026-12-26:** A headless attempt started and stopped a session, but did not observe Join within its timeout. SSH inspection found no managed Docker resources after cleanup. The local Web source guards a possible stale-status race. Media and navigation remain unverified.
+
 **Staging recheck, 2026-12-26:** SSH diagnostics found the API, Web, Nginx and supervisor active, trusted browser containers healthy and no recent API/supervisor warnings. A disposable public session started, returned WebSocket 101 and stopped cleanly. This recheck did not establish audible output, resulting navigation or effective filtering. No release was deployed.
 
 **Shared-browser window sizing:** The supervisor release is active with the Chromium maximization rule. A new VPS worker reported 1280×720 and both maximized window states. The disposable session and guest were removed.

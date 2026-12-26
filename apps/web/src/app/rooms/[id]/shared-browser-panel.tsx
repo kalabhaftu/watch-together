@@ -22,6 +22,7 @@ import { SharedBrowserInputSurface } from './shared-browser-input-surface';
 import { SharedBrowserNavigation } from './shared-browser-navigation';
 import { SharedBrowserAudioControl } from './shared-browser-audio-control';
 import { useAutoDismiss } from './use-auto-dismiss';
+import { useSharedBrowserRequestCoordinator } from './use-shared-browser-request-coordinator';
 import styles from './shared-browser-panel.module.css';
 import type {
   SharedBrowserJoinResponse,
@@ -69,8 +70,8 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const [navigationBusy, setNavigationBusy] = useState(false);
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const controllerAuthorizedRef = useRef(false);
-  const requestInFlightRef = useRef(false);
-  const refreshVersionRef = useRef(0);
+  const requests = useSharedBrowserRequestCoordinator();
+  const roomGenerationRef = useRef(0);
   const sessionRef = useRef<SharedBrowserSession | null>(null);
 
   const isAssignedController = Boolean(
@@ -81,16 +82,15 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
 
   const refresh = useCallback(
     async (silent = false) => {
-      if (requestInFlightRef.current) return;
-      requestInFlightRef.current = true;
-      const requestVersion = ++refreshVersionRef.current;
+      const requestVersion = requests.beginRefresh(silent);
+      if (requestVersion === null) return;
       if (!silent) {
         setError('');
         setChecking(true);
       }
       try {
         const response = await loadSharedBrowserSession(roomId);
-        if (requestVersion !== refreshVersionRef.current) return;
+        if (!requests.isCurrent(requestVersion)) return;
         if (response === null) {
           setAvailability('disabled');
           setSession(null);
@@ -105,29 +105,31 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
           setJoinCredential(null);
         }
       } catch (cause) {
-        if (requestVersion !== refreshVersionRef.current) return;
+        if (!requests.isCurrent(requestVersion)) return;
         const message = errorMessage(cause, 'Could not load the shared browser.');
         if (!sessionRef.current) setAvailability('unavailable');
         setError(message);
       } finally {
-        if (requestVersion === refreshVersionRef.current) {
-          requestInFlightRef.current = false;
+        if (requests.isCurrent(requestVersion)) {
+          requests.finishRefresh(requestVersion);
           if (!silent) setChecking(false);
         }
       }
     },
-    [roomId],
+    [roomId, requests],
   );
 
   useEffect(() => {
-    refreshVersionRef.current += 1;
-    requestInFlightRef.current = false;
+    roomGenerationRef.current += 1;
+    requests.reset();
     setAvailability('loading');
+    setBusy(null);
+    setChecking(false);
     setSession(null);
     setCurrentUserId(null);
     setIdentityUnavailable(false);
     setJoinCredential(null);
-  }, [roomId]);
+  }, [roomId, requests]);
 
   useEffect(() => {
     void refresh();
@@ -212,38 +214,58 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     };
   }, [joinCredential]);
 
-  const start = async () => {
-    if (availability !== 'ready' || checking || !isOwner || busy) return;
-    setBusy('start');
+  function beginMutation(action: Exclude<BusyAction, 'join' | null>) {
+    const version = requests.beginMutation();
+    if (version === null) return null;
+    setBusy(action);
+    setChecking(false);
     setError('');
     setNotice('');
+    return version;
+  }
+
+  function finishMutation(version: number) {
+    if (!requests.isCurrent(version)) return;
+    requests.finishMutation(version);
+    setBusy(null);
+  }
+
+  const start = async () => {
+    if (availability !== 'ready' || checking || !isOwner || busy) return;
+    const version = beginMutation('start');
+    if (version === null) return;
     try {
       const started = await startSharedBrowserSession(roomId);
+      if (!requests.isCurrent(version)) return;
       setSession(started);
       setAvailability('ready');
       setNotice('The shared browser is starting.');
     } catch (cause) {
+      if (!requests.isCurrent(version)) return;
       setAvailability('unavailable');
       setError(errorMessage(cause, 'Could not start the virtual browser. Check availability again.'));
     } finally {
-      setBusy(null);
+      finishMutation(version);
     }
   };
 
   const join = async () => {
     if (!session || session.status !== 'running' || busy) return;
+    const generation = roomGenerationRef.current;
     setBusy('join');
     setError('');
     setNotice('');
     setJoinCredential(null);
     try {
       const credential = await joinSharedBrowserSession(roomId, session.id);
+      if (generation !== roomGenerationRef.current || sessionRef.current?.id !== session.id || sessionRef.current.status !== 'running') return;
       setJoinCredential(credential);
       setNotice('Connecting to the shared browser…');
     } catch (cause) {
+      if (generation !== roomGenerationRef.current) return;
       setError(errorMessage(cause, 'Could not join the shared browser. Refresh and try again.'));
     } finally {
-      setBusy(null);
+      if (generation === roomGenerationRef.current) setBusy(null);
     }
   };
 
@@ -259,36 +281,38 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
       setError('Choose a current room member.');
       return;
     }
-    setBusy('controller');
-    setError('');
-    setNotice('');
+    const version = beginMutation('controller');
+    if (version === null) return;
     try {
       const updated = await updateSharedBrowserController(roomId, session, targetUserId);
+      if (!requests.isCurrent(version)) return;
       setSession(updated);
       setNotice(
         targetUserId === null ? 'Control is disabled. Everyone can view.' : 'The controller assignment was updated.',
       );
     } catch (cause) {
+      if (!requests.isCurrent(version)) return;
       setError(errorMessage(cause, 'Could not update the controller. Refresh and try again.'));
     } finally {
-      setBusy(null);
+      finishMutation(version);
     }
   };
 
   const stop = async () => {
     if (!session || !isOwner || busy) return;
-    setBusy('stop');
-    setError('');
-    setNotice('');
+    const version = beginMutation('stop');
+    if (version === null) return;
     try {
       await stopSharedBrowserSession(roomId, session.id);
+      if (!requests.isCurrent(version)) return;
       setSession(null);
       setJoinCredential(null);
       setNotice('The shared browser was stopped.');
     } catch (cause) {
+      if (!requests.isCurrent(version)) return;
       setError(errorMessage(cause, 'Could not stop the shared browser. Try again.'));
     } finally {
-      setBusy(null);
+      finishMutation(version);
     }
   };
 

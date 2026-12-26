@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser request ordering:** Web source now prevents stale status reads from overriding session actions. The VPS smoke confirmed start, signaling and stop. Headless media and navigation remain unverified. See [ADR 0124](decisions/0124-shared-browser-request-ordering.md).
+
 **Room activity presentation:** Web and desktop catalogs use the supplied artwork where available. Desktop opens activities in the player area. Web now has dedicated chess, card, table, word, party and piano controls, with drawing brush controls. Live multiplayer and visual behavior remain unverified.
 
 **Room title colors:** Web/API source supports owner-managed hex colors and readable header text. API/Web typechecks and builds and Drizzle consistency passed. Migration 0079 and live verification remain pending. See [ADR 0123](decisions/0123-room-title-colors.md).

@@ -1,5 +1,7 @@
 # Remaining work
 
+**Shared-browser verification:** Headless UI attempts did not establish media or navigation. The source now guards stale status responses. Verify the fix on staging and confirm audio and filtering.
+
 **Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Native controls remain open.
 
 **Viewer playheads:** Verify live multi-user reporting and cleanup. Native controls and shared state across API replicas remain open. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
