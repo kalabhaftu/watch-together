@@ -1,5 +1,7 @@
 # Progress
 
+**Create a room from a video link:** The Web `/create?video=...` flow asks for confirmation and creates the room and initial queue item in one API transaction. Playback remains idle until started. API build/typecheck and Web TypeScript checks passed. Live browser and database behavior remain unverified. See [ADR 0080](decisions/0080-room-creation-from-link.md).
+
 **Room queue suggestions:** Web and API source let current members suggest HTTPS video links. Owners review and atomically add suggestions to the queue or remove them. Members can view and remove their own suggestions. Migration 0060 is required. API typecheck/build, Drizzle consistency and Web TypeScript checks passed. Runtime authorization, queue events and browser flows remain unverified. See [ADR 0079](decisions/0079-room-queue-suggestions.md).
 
 **Shared-browser worker readiness:** Worker inspection now compares Docker JSON objects independently of key order. The worker retains the pinned health command with a faster startup polling cadence. Its Neko command explicitly disables the default external IP lookup. Web mutation timeouts accommodate the supervisor startup budget, and controller input requires a connected WebRTC transport. Web TypeScript checking passed. Supervisor typecheck and build passed. VPS SSH authentication still fails, so deployment and live worker, media and filtering verification remain pending.

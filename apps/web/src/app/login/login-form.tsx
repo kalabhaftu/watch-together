@@ -22,6 +22,7 @@ const returnPages = new Set([
   '/rooms',
   '/screenings',
   '/queue-suggestions',
+  '/create',
   '/watch-history',
   '/watchlist',
 ]);

@@ -1,6 +1,6 @@
 import { readRoomSummary, type RoomSummary } from '../../../../../../packages/contracts/room-summary';
+import { readCreateRoomRequest, type CreateRoomRequest } from '../../../../../../packages/contracts/room-create';
 import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
-import { normalizeRoomName } from '../../room-name';
 
 const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -14,12 +14,11 @@ export type RoomMember = {
   joinedAt: string;
 };
 
-export function parseRoomCreateBody(value: Record<string, unknown>): ProxyValidationResult<{ name: string }> {
-  const name = typeof value.name === 'string' ? normalizeRoomName(value.name) : null;
-  if (!name) {
-    return { ok: false, message: 'Room name must be between 1 and 80 characters.' };
-  }
-  return { ok: true, value: { name } };
+export function parseRoomCreateBody(value: Record<string, unknown>): ProxyValidationResult<CreateRoomRequest> {
+  const input = readCreateRoomRequest(value, process.env.NODE_ENV === 'development');
+  return input
+    ? { ok: true, value: input }
+    : { ok: false, message: 'Enter a room name of up to 80 characters and a valid HTTPS video link if provided.' };
 }
 
 export function parseRoomJoinBody(value: Record<string, unknown>): ProxyValidationResult<{ token: string; password?: string }> {

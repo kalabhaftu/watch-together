@@ -5,6 +5,7 @@ export type WebCommandRoute =
   | '/rooms'
   | '/screenings'
   | '/queue-suggestions'
+  | '/create'
   | '/friends'
   | '/messages'
   | '/notifications'
@@ -29,6 +30,7 @@ export const WEB_NAVIGATION_COMMANDS: readonly NavigationCommand[] = [
   { id: 'rooms', label: 'Browse watch rooms', href: '/rooms', keywords: 'watch party create join' },
   { id: 'screenings', label: 'Open room screenings', href: '/screenings', keywords: 'schedule calendar upcoming rsvp' },
   { id: 'queue-suggestions', label: 'Open queue suggestions', href: '/queue-suggestions', keywords: 'room media requests suggest approve' },
+  { id: 'create-link', label: 'Create a room from a link', href: '/create', keywords: 'new room video url watch party' },
   { id: 'join', label: 'Join a room', href: '/join', keywords: 'paste invite invitation link' },
   { id: 'friends', label: 'Open friends', href: '/friends', keywords: 'people requests presence social' },
   { id: 'messages', label: 'Open messages', href: '/messages', keywords: 'direct chat inbox conversations' },

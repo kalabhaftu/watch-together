@@ -5,14 +5,12 @@ import { RoomInviteRedemptionService } from './room-invite-redemption.service.js
 import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js';
 import { RoomsService, type CreateRoomInput } from './rooms.service.js';
 import { optionalRoomPassword } from './room-password-validation.js';
+import { readCreateRoomRequest } from '../../../../packages/contracts/room-create.js';
 
 function createRoomInput(value: unknown): CreateRoomInput {
-  const body = asRoomObject(value);
-  const name = requiredRoomString(body, 'name', 320).trim();
-  if (!name || Array.from(name).length > 80 || /[\u0000-\u001f\u007f-\u009f]/u.test(name)) {
-    throw new BadRequestException('Enter a room name with 1–80 characters.');
-  }
-  return { name };
+  const input = readCreateRoomRequest(value, process.env.NODE_ENV === 'development');
+  if (!input) throw new BadRequestException('Enter a valid room name and optional external source.');
+  return input;
 }
 
 function inviteJoinInput(value: unknown): { token: string; password?: string } {

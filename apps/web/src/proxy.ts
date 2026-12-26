@@ -49,6 +49,7 @@ export const config = {
     '/rooms/:path*',
     '/screenings',
     '/queue-suggestions',
+    '/create',
     '/discover',
     '/friends',
     '/messages',

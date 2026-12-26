@@ -1,5 +1,7 @@
 # Next steps
 
+**Create from a link:** Verify `/create?video=...` through sign-in, successful creation and invalid or private URL rejection. Confirm the initial queue entry is present and playback remains idle. See [ADR 0080](decisions/0080-room-creation-from-link.md).
+
 **Room queue suggestions:** Apply migration 0060 to the intended database before deploying the API. Verify member visibility, owner approval, concurrent queue changes and membership removal in the target environment. See [ADR 0079](decisions/0079-room-queue-suggestions.md).
 
 **Room screenings:** Apply migration 0059 to the intended database before deploying the API. Verify room membership and owner permissions, concurrent cancellation and RSVP, reminder deduplication and delivery, Web calendar import, and v3 account export. See [ADR 0078](decisions/0078-room-screenings.md).

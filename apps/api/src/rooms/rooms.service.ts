@@ -13,6 +13,9 @@ import { recordRoomActivity } from './room-activity-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
+import type { CreateRoomRequest } from '../../../../packages/contracts/room-create.js';
+import { prepareExternalQueueSource } from './room-external-queue-source.js';
+import { appendRoomQueueItem } from './room-queue-append.js';
 
 export type { RoomRole, RoomSummary } from './room-summary.js';
 
@@ -26,7 +29,7 @@ export type RoomMemberView = {
 
 export type RoomDetail = RoomSummary & { description: string; members: RoomMemberView[] };
 
-export type CreateRoomInput = { name: string };
+export type CreateRoomInput = CreateRoomRequest;
 
 @Injectable()
 export class RoomsService {
@@ -60,6 +63,7 @@ export class RoomsService {
     if (!name || Array.from(name).length > 80 || Buffer.byteLength(name, 'utf8') > 320 || /[\u0000-\u001f\u007f-\u009f]/u.test(name)) {
       throw new BadRequestException('Enter a room name with 1–80 characters.');
     }
+    const initialSource = input.initialSource ? prepareExternalQueueSource(input.initialSource) : undefined;
     return this.database.db.transaction(async (tx) => {
       const [owner] = await tx
         .select({ id: users.id, deletedAt: users.deletedAt })
@@ -95,6 +99,11 @@ export class RoomsService {
       if (!room) throw new Error('Room creation did not return an identifier');
 
       await tx.insert(roomMembers).values({ roomId: room.id, userId, role: 'owner' });
+      if (initialSource) {
+        await appendRoomQueueItem(tx, { id: room.id, ownerId: userId, queueRevision: 0 }, {
+          ...initialSource, addedByUserId: userId,
+        });
+      }
       await recordRoomActivity(tx, { roomId: room.id, type: 'room_created', actorId: userId });
       return roomSummaryWith(tx, room.id, userId);
     });
