@@ -1,5 +1,7 @@
 # Next steps
 
+**Android device verification:** Connect a physical device and verify guest playback permissions, chess orientation, card actions, multiplayer synchronization and visual appearance against Web. Exercise calls, PiP and screen sharing with configured services.
+
 **Remote queue list verification:** Verify CORS, timeout, redirect rejection, size limits and preview confirmation with a controlled HTTPS text endpoint.
 
 **Shared-browser follow-up:** Verify the request-ordering change in the staging release, including the Join control, media, navigation, audio and filtering.
