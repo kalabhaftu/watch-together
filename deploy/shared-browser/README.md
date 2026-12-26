@@ -1,5 +1,7 @@
 # Shared-browser VPS handoff
 
+**Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
+
 The supervisor deployment runs the authenticated private worker smoke before accepting the release. A failed smoke triggers the supervisor rollback. The smoke requires Python 3 and access to the staging environment, state and rootless Docker daemon.
 
 The latest staging deployment on 2026-12-26 passed the private worker smoke, public shared-browser signaling, live `runsc` worker isolation, TURN UDP/TCP allocation, egress policy denials, and cleanup. Effective extension filtering, browser permission/revocation flows, and full external-browser playback remain unverified. Follow the [worker recovery runbook](VPS_RECOVERY.md) for staging and verification details.

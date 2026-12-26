@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
+
 **Native Android cleanup:** Platform administration is Web-only. Android navigation and account settings no longer expose administration. Hugeicons Compose 1.5 is already pinned and used for Android interface icons. Native runtime and visual parity remain unverified. See [ADR 0110](decisions/0110-native-kotlin-compose-android.md).
 
 **Supervisor readiness staged:** The VPS now runs the extension-manifest readiness guard. The authenticated private worker smoke passed, including stopped state and absence of session-labeled Docker resources. Public access remains disabled. Effective filtering and authorized gateway/media verification remain open.

@@ -1,5 +1,7 @@
 # Shared-browser VPS recovery
 
+**Shared-browser access:** The staging flag is enabled for all authenticated room owners and members, subject to room permissions and the single-worker limit. There is no account allowlist. The public IP is not a security boundary. Effective browser playback and filtering still require external verification.
+
 **Staging status (2026-12-26):** Deployed commit `8a67dc0` to the VPS, applied migrations `0058`–`0068` after a database backup, enabled `SHARED_BROWSER_ENABLED=true` for a small Web-only friends test group, and set `SHARED_BROWSER_MAX_WORKERS=1`, `SHARED_BROWSER_WORKER_CPUS=2`, and `SHARED_BROWSER_WORKER_SCREEN=1280x720@30`. Public guest/room session start, gateway `whoami` (HTTP 200), public WebSocket signaling (`101`), `runsc` worker isolation, TURN UDP/TCP allocations on the public IP, egress denials, and cleanup passed on this release. Effective extension filtering, browser controller/viewer permission and revocation flows, full live navigation/keyboard/audio/video from an external browser, and comprehensive isolation remain unverified. Keep the flag off for production/general access and disable it if an open gate fails.
 
 **Supervisor readiness:** The VPS runs the extension-manifest readiness guard. The authenticated private worker smoke passed on the current release, including stopped state and absence of session-labeled Docker resources. Effective filtering and real-browser gateway/media flows remain open.
