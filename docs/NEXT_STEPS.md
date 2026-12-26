@@ -1,5 +1,7 @@
 # Next steps
 
+**Shared-browser deployment:** Restore authorized VPS SSH access, deploy the supervisor and staging gateway client, and release the Web SDK adapter. Run the signaling smoke procedure and verify controller input, TURN media, egress and extension filtering before general access.
+
 ## Room and mobile review
 
 - Apply migration 0058 to the intended database before starting the updated API.

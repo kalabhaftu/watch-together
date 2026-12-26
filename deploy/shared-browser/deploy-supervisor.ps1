@@ -3,10 +3,15 @@ param(
   [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9.-]*$')]
   [string]$Target,
   [string]$IdentityFile,
+  [ValidatePattern('^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$')]
+  [string]$WebOrigin,
+  [ValidatePattern('^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$')]
+  [string]$ApiOrigin,
   [switch]$UseSudo
 )
 
 $ErrorActionPreference = 'Stop'
+if ([bool]$WebOrigin -ne [bool]$ApiOrigin) { throw 'Provide both WebOrigin and ApiOrigin for a smoke run.' }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $sshOptions = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'StrictHostKeyChecking=yes')
 if ($IdentityFile) {
@@ -19,8 +24,8 @@ try {
   $remoteUid = & ssh @sshOptions $Target "${privilege}id -u"
   if ($LASTEXITCODE -ne 0 -or "$remoteUid".Trim() -ne '0') { throw 'SSH authentication or remote root access failed.' }
 
-  $sourceChanges = git status --porcelain -- apps/shared-browser-supervisor/src apps/shared-browser-supervisor/tsconfig.json packages/contracts
-  if ($LASTEXITCODE -ne 0 -or $sourceChanges) { throw 'Commit supervisor and contract source changes before deployment.' }
+  $sourceChanges = git status --porcelain -- apps/shared-browser-supervisor/src apps/shared-browser-supervisor/tsconfig.json apps/shared-browser-gateway/src apps/shared-browser-gateway/tsconfig.json packages/contracts
+  if ($LASTEXITCODE -ne 0 -or $sourceChanges) { throw 'Commit supervisor, gateway and contract source changes before deployment.' }
   $commit = (git rev-parse --short HEAD).Trim()
   $nonce = [guid]::NewGuid().ToString('N')
   $tempRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd([System.IO.Path]::DirectorySeparatorChar)
@@ -35,9 +40,18 @@ try {
     & tar -czf $archive -C $buildDir .
     if ($LASTEXITCODE -ne 0) { throw 'Release archive creation failed.' }
     $checksum = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+    $gatewayBuild = Join-Path $buildDir 'gateway'
+    & pnpm --filter @watch/shared-browser-gateway exec tsc -p tsconfig.json --outDir $gatewayBuild
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway compilation failed.' }
+    $gatewayClient = Join-Path $gatewayBuild 'apps/shared-browser-gateway/src/neko-admin-client.js'
+    $gatewayChecksum = (Get-FileHash -Algorithm SHA256 -LiteralPath $gatewayClient).Hash.ToLowerInvariant()
     $remoteScript = Join-Path $buildDir 'stage-supervisor.sh'
     $scriptText = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'stage-supervisor.sh')).Replace([string][char]13, '')
     [System.IO.File]::WriteAllText($remoteScript, $scriptText, [System.Text.UTF8Encoding]::new($false))
+    foreach ($name in @('stage-gateway-client.sh', 'smoke-session.sh', 'disable-staging-browser.sh')) {
+      $scriptText = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot $name)).Replace([string][char]13, '')
+      [System.IO.File]::WriteAllText((Join-Path $buildDir $name), $scriptText, [System.Text.UTF8Encoding]::new($false))
+    }
 
     $remoteDir = (& ssh @sshOptions $Target 'mktemp -d /tmp/watch-sb-deploy.XXXXXXXX').Trim()
     if ($LASTEXITCODE -ne 0 -or $remoteDir -notmatch '^/tmp/watch-sb-deploy\.[A-Za-z0-9]+$') {
@@ -48,12 +62,33 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
     & scp @sshOptions $remoteScript "${Target}:$remoteDir/stage-supervisor.sh"
     if ($LASTEXITCODE -ne 0) { throw 'Deployment script upload failed.' }
+    & scp @sshOptions $gatewayClient "${Target}:$remoteDir/neko-admin-client.js"
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway client upload failed.' }
+    & scp @sshOptions (Join-Path $buildDir 'stage-gateway-client.sh') "${Target}:$remoteDir/stage-gateway-client.sh"
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway deployment script upload failed.' }
+    if ($WebOrigin) {
+      & scp @sshOptions (Join-Path $buildDir 'smoke-session.sh') "${Target}:$remoteDir/smoke-session.sh"
+      if ($LASTEXITCODE -ne 0) { throw 'Smoke script upload failed.' }
+      & scp @sshOptions (Join-Path $buildDir 'disable-staging-browser.sh') "${Target}:$remoteDir/disable-staging-browser.sh"
+      if ($LASTEXITCODE -ne 0) { throw 'Staging recovery script upload failed.' }
+    }
     & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-supervisor.sh' '$remoteDir/release.tar.gz' '$checksum'"
     if ($LASTEXITCODE -ne 0) { throw 'Remote deployment failed. Review the supervisor service and rollback state.' }
-    Write-Output "Supervisor release $commit deployed. Continue with the staging smoke checks in VPS_RECOVERY.md."
+    & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$gatewayChecksum'"
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway update failed. Review the gateway container and rollback state.' }
+    Write-Output "Supervisor and staging gateway client from $commit deployed."
+    if ($WebOrigin) {
+      & ssh @sshOptions $Target "WEB_ORIGIN='$WebOrigin' API_ORIGIN='$ApiOrigin' bash '$remoteDir/smoke-session.sh'"
+      if ($LASTEXITCODE -ne 0) {
+        & ssh @sshOptions $Target "${privilege}bash '$remoteDir/disable-staging-browser.sh'"
+        if ($LASTEXITCODE -ne 0) { throw 'Staging smoke and automatic disable failed. Disable shared browser and restart the API manually.' }
+        throw 'Staging smoke failed. Shared browser was disabled and the API restarted.'
+      }
+    }
+    Write-Output 'TURN media, isolation and extension filtering still require external verification.'
   } finally {
     if ($remoteDir) {
-      & ssh @sshOptions $Target "rm -f -- '$remoteDir/release.tar.gz' '$remoteDir/stage-supervisor.sh'; rmdir -- '$remoteDir'" | Out-Null
+      & ssh @sshOptions $Target "rm -f -- '$remoteDir/release.tar.gz' '$remoteDir/stage-supervisor.sh' '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$remoteDir/smoke-session.sh' '$remoteDir/disable-staging-browser.sh'; rmdir -- '$remoteDir'" | Out-Null
     }
     if (Test-Path -LiteralPath $buildDir) {
       $resolvedBuild = (Resolve-Path -LiteralPath $buildDir).Path

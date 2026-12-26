@@ -291,6 +291,16 @@ function parseConflict(body: Buffer, contentType: string | null): boolean {
   return isRecord(value) && value.message === MEMBER_CONFLICT_MESSAGE;
 }
 
+function isMissingSession(body: Buffer, contentType: string | null): boolean {
+  if (!isJsonContentType(contentType)) return false;
+  try {
+    const value = parseJson(body);
+    return isRecord(value) && value.code === 400 && value.message === 'session not found';
+  } catch {
+    return false;
+  }
+}
+
 function parseCookieValue(setCookie: string, cookieName: string): string {
   if (Buffer.byteLength(setCookie, 'utf8') > MAX_COOKIE_HEADER_BYTES || /[\r\n\0]/u.test(setCookie)) {
     throw unavailable();
@@ -430,6 +440,8 @@ export class NekoAdminClient {
   async deleteSession(sessionId: string): Promise<void> {
     const response = await this.request('DELETE', sessionEndpoint(this.origin, sessionId), 'admin');
     if (response.status === 404) return;
+    // Neko v3.2.0 reports a missing session as a structured HTTP 400.
+    if (response.status === 400 && isMissingSession(response.body, response.contentType)) return;
     if (response.status !== 204 || response.body.byteLength !== 0) throw unavailable();
   }
 

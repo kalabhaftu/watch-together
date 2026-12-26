@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser control fixes:** Gateway session cleanup and Web control acquisition now match the pinned Neko SDK behavior in source. Gateway typecheck/build and Web typecheck passed. SSH authentication blocked staging deployment. Web release and live control, media, isolation and filtering verification remain pending.
+
 **Shared-browser startup compatibility:** Source now adapts the pinned Neko supervisor startup and removes the Chromium guest flag that disables extensions. Supervisor typecheck and build passed. Live worker, extension, isolation and media behavior remain unverified. See [ADR 0077](decisions/0077-neko-supervisor-startup.md) and the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).
 
 **Shared browser runtime:** The VPS handoff reported healthy trusted services and a failed worker start caused by the six-CPU request on a four-CPU host. The supervisor source now supports a CPU setting and repairs managed network and policy-volume cleanup. The [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md) covers the next staging checks. A successful worker, signaling, TURN media, egress, extension filtering and cleanup still require VPS verification.

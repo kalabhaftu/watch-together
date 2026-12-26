@@ -112,11 +112,13 @@ export async function mountSharedBrowserNeko(
   options.container.append(frame);
 
   let detachStream: (() => void) | undefined;
+  let stopControlSync: (() => void) | undefined;
   let disposed = false;
   const cleanUp = () => {
     if (disposed) return;
     disposed = true;
     options.signal?.removeEventListener('abort', cleanUp);
+    stopControlSync?.();
     client.disconnect();
     detachStream?.();
     frame.remove();
@@ -131,6 +133,7 @@ export async function mountSharedBrowserNeko(
     await authenticateNekoClient((signal) => client.authenticate(undefined, { signal }), options.signal);
     if (disposed) throw new DOMException('Mount aborted.', 'AbortError');
     client.connect();
+    stopControlSync = synchronizeNekoControl();
   } catch (error) {
     cleanUp();
     throw error;
@@ -168,6 +171,41 @@ export async function mountSharedBrowserNeko(
       client.controlling &&
       client.session?.profile.can_host === true &&
       !client.state.control.locked;
+  }
+
+  function synchronizeNekoControl(): () => void {
+    if (!options.isAuthorizedController) return () => undefined;
+    let requested = false;
+    let releasing = false;
+    const synchronize = () => {
+      if (disposed) return;
+      const authorized = options.isAuthorizedController?.() === true;
+      const canHost = client.session?.profile.can_host;
+      if (!client.controlling) releasing = false;
+      if ((!authorized || canHost === false) && client.controlling && !releasing) {
+        releasing = true;
+        client.release();
+      }
+
+      const eligible = authorized && canHost === true && client.connected && !client.state.control.locked;
+      // Wait for any previous host to clear before requesting control. A single
+      // request per eligible period avoids repeatedly sending denied requests.
+      if (!eligible || client.state.control.host_id !== null) {
+        requested = false;
+      } else if (!requested) {
+        requested = true;
+        client.request();
+      }
+    };
+    const unsubscribe = client.store.subscribe(synchronize);
+    // The authorization callback can change independently of the SDK store.
+    const timer = window.setInterval(synchronize, 500);
+    synchronize();
+    return () => {
+      window.clearInterval(timer);
+      unsubscribe();
+      if (client.controlling && !releasing) client.release();
+    };
   }
 
   return {
