@@ -23,3 +23,14 @@ Source review on 2026-12-20. Screen names refer to the [Stitch export](../design
 ## Responsive details worth keeping
 
 The mobile inbox and active thread are separate views. Preserve back navigation and drafts when switching. Keep player controls reachable while switching between chat, queue and people, including when the keyboard is open. The exported bottom navigation changes destinations from screen to screen. Use consistent destinations and keep secondary pages reachable. Treat fullscreen overlays as conditional on browser support.
+
+## Explicit flows shown in the design export that are not implemented
+
+| Design screen | Unbuilt behavior | Current source / boundary |
+| --- | --- | --- |
+| `create_schedule_room` and `create_schedule_room_mobile` | Schedule a room for later, collect RSVPs and send reminders. | `apps/web/src/app/rooms/create-room-dialog.tsx` creates a room immediately from its name. There is no scheduled-room contract, API or lifecycle. Build the server scheduling rules before exposing this flow. |
+| `messages_active_thread_mobile` | Start a one-to-one voice or video call from a direct-message thread and show missed calls. | `apps/web/src/app/messages/direct-message-thread-view.tsx` has message actions only. Room calls are separate; no direct-call contract or API exists. |
+| `discover_detail_modal` | Start a Watch room preloaded with the selected catalog title. | `apps/web/src/app/discover/discovery-experience.tsx` shows metadata and a trailer link. Catalog pages are not playable media sources. Room creation from a selected playable link overlaps the existing WatchParty gap above; do not imply a full movie is available from catalog metadata alone. |
+| `authentication` (Onboarding panel) | First-run audio-input and default room-privacy setup. | Not implemented. This appears to be optional onboarding; current room, call, media and permission flows stay available without it. |
+
+The separate source-selection mockup does not require a new route: room Add media, local-file selection, screen sharing and the gated Virtual browser already cover those entry points. The `_mobile` exports remain responsive-Web references and do not add native Android scope.

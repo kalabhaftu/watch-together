@@ -18,4 +18,4 @@ The notification feed already persists friend requests, direct messages, room me
 
 ## Consequences and limits
 
-Web Push adds no Firebase credential, subscription plan, user-content payload, or media permission. API and web source checks, production builds, and Drizzle consistency pass. Migration 0030 is generated but unapplied; VAPID configuration, database authorization, browser permission flows, provider delivery, account transfer, and operating-system display have not been runtime-verified. Native desktop/Android notification delivery remains future work.
+Web Push adds no Firebase credential, subscription plan, user-content payload, or media permission. API and Web typechecks and production builds passed; Drizzle consistency passed and migrations 0000–0051 are applied to the isolated verification database as of 2026-12-20. VAPID configuration, notification-specific database behavior, browser permission flows, provider delivery, account transfer, and operating-system display have not been runtime-verified. Native desktop/Android notification delivery remains future work.

@@ -17,4 +17,4 @@ People need to find older text in a direct-message conversation without download
 
 ## Consequences and limitations
 
-Migration 0035 adds the expression GIN index and is generated but unapplied. API/web typechecks and builds plus Drizzle consistency passed; no tests were run. PostgreSQL query planning, authorization, browser interaction, and paging remain unverified. The `simple` text configuration does not apply language stemming; rate limits and message wake-ups are process-local. Desktop and Android search, and direct-message edits/deletes, remain open.
+Migration 0035 adds the expression GIN index and is applied to the isolated verification database. API/web typechecks and builds plus Drizzle consistency passed; no tests were run. PostgreSQL query planning, authorization, browser interaction, and paging remain unverified. The `simple` text configuration does not apply language stemming; rate limits and message wake-ups are process-local. Desktop and Android search, and direct-message edits/deletes, remain open.

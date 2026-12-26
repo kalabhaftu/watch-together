@@ -18,4 +18,4 @@ The product brief calls for configurable participant limits, while room joins pr
 
 ## Consequences
 
-Owners can set rooms for groups of 2–50 people, and invitation joins use that setting server-side. Migration 0021 is generated but unapplied. PostgreSQL and browser behavior require verification when local database infrastructure is available; desktop source parity remains subject to its uncompiled dependency state.
+Owners can set rooms for groups of 2–50 people, and invitation joins use that setting server-side. Migration 0021 is applied to the isolated verification database. PostgreSQL and browser behavior require verification when local database infrastructure is available; desktop source parity remains subject to its uncompiled dependency state.

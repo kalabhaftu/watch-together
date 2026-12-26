@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted; source implemented for web, desktop, and API. Migration 0027 is generated but has not been applied. Browser, Tauri WebView, and PostgreSQL runtime behavior remain unverified.
+Accepted; source implemented for web, desktop, and API. Migration 0027 is applied to the isolated verification database. Browser, Tauri WebView, and PostgreSQL runtime behavior remain unverified.
 
 ## Context
 

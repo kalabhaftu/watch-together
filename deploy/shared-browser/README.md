@@ -29,7 +29,7 @@ These are real deployment inputs and verification gates, not values to fill with
 
 Create a dedicated private Docker bridge shared by the API, gateway, and supervisor. The API must be able to reach `https://supervisor.internal:3140`; the gateway must be able to reach the API's private grant-introspection origin and `https://supervisor.internal:3140`. Use certificate SANs matching the configured HTTPS hostnames. Do not publish supervisor port 3140 on the VPS.
 
-The current API bootstrap binds only to `127.0.0.1`, so a gateway container cannot reach its grant-introspection route through that listener. Before VPS testing, give the API a listener reachable on the dedicated private network or put the API on that network with its public routes firewalled appropriately. An IP allowlist alone does not make a loopback listener reachable from a container.
+The current API bootstrap binds only to `127.0.0.1`, so a gateway container cannot reach its grant-introspection route through that listener. Before VPS testing, give the API a listener reachable on the dedicated private network or add an Nginx listener on that private network that proxies only this authenticated path to the API's loopback listener. Keep the internal path off the public Nginx listener. An IP allowlist alone does not make a loopback listener reachable from a container.
 
 The gateway's Nginx-facing listener is the only shared-browser application port published on the host, and it must be loopback-only:
 
@@ -43,7 +43,7 @@ The egress proxy joins each internal session bridge under `egress.shared-browser
 
 Coturn joins each session bridge under `turn.shared-browser.internal` and a separate stable public-side bridge with a pinned container IP. Its public TURN port and bounded relay range are published from that public-side address. The public and private TURN URLs and the `external-ip`/`relay-ip` mapping must be validated together on the actual host before use.
 
-When shared browsing is enabled, the API checks persisted `starting` and `stopping` session rows every 15 seconds. A `starting` row gets 90 seconds to finish before recovery marks it stopping; gateway grants are revoked before the supervisor stop is retried. This covers interrupted starts/stops, not out-of-band loss of a session already recorded as running, and it has not been exercised on the VPS.
+When shared browsing is enabled, the API checks persisted `starting` and `stopping` session rows every 15 seconds. A `starting` row gets 90 seconds to finish before recovery marks it stopping; gateway grants are revoked before the supervisor stop is retried. Running sessions also receive a 15-second idle/expiry sweep. Each gateway process has a unique instance ID and reports active WebSocket sessions to the authenticated private API route `POST /internal/shared-browser/activity`; active leases expire after 45 seconds without renewal. The gateway reports an active lease before accepting an upgrade and renews active sessions every 15 seconds. After all gateway leases are inactive or expired, the API waits a 60-second idle grace, revokes grants, and asks the supervisor to stop the worker. These timings are source defaults and have not been benchmarked or exercised on the VPS.
 
 ## Required labels and real Docker health
 

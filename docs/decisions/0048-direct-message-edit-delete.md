@@ -17,4 +17,4 @@ Direct messages need the same correction and privacy controls as room messages w
 
 ## Consequences and limits
 
-Migration `0036` adds edit/delete timestamps, a tombstone content constraint, and a partial full-text index that excludes deleted messages. It is generated but unapplied. API/web typechecks and builds, Drizzle consistency, and Rust formatting passed; no tests were run. PostgreSQL concurrency, browser behavior, and desktop native compilation/runtime remain unverified. Rate limits and event delivery are process-local; multi-instance deployment still needs shared coordination or durable events.
+Migration `0036` adds edit/delete timestamps, a tombstone content constraint, and a partial full-text index that excludes deleted messages. It is applied to the isolated verification database. API/web typechecks and builds, Drizzle consistency, and Rust formatting passed; no tests were run. PostgreSQL concurrency, browser behavior, and desktop native compilation/runtime remain unverified. Rate limits and event delivery are process-local; multi-instance deployment still needs shared coordination or durable events.

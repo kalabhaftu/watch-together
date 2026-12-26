@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for the Web/API source slice. Migration 0044 is generated but unapplied. API/Web typechecks and production builds, API build, Drizzle consistency, Rust formatting, and diff checks passed on 2026-12-05; no tests were run. PostgreSQL and browser text-track behavior remain unverified.
+Accepted for the Web/API source slice. Migration 0044 is applied to the isolated verification database. API/Web typechecks and production builds, API build, Drizzle consistency, Rust formatting, and diff checks passed on 2026-12-05; no tests were run. PostgreSQL and browser text-track behavior remain unverified.
 
 ## Context
 

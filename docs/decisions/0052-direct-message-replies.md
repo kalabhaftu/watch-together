@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted and implemented in Web/API/Tauri source; migration 0038 is generated but unapplied.
+Accepted and implemented in Web/API/Tauri source; migration 0038 is applied to the isolated verification database.
 
 ## Context
 

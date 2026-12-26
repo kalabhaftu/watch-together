@@ -17,4 +17,4 @@ The master brief requires authors to edit and delete room messages. Mutations mu
 
 ## Consequences and limits
 
-Migration `0033` adds edit/delete timestamps and constrains empty content to deleted rows; it is generated but unapplied. API and web typechecks/builds and Drizzle consistency passed. No tests were run. PostgreSQL locking/authorization, browser interaction, and multi-instance event delivery remain unverified. The SSE event hub is process-local; reconnect refresh recovers loaded-message mutations from PostgreSQL.
+Migration `0033` adds edit/delete timestamps and constrains empty content to deleted rows; it is applied to the isolated verification database. API and web typechecks/builds and Drizzle consistency passed. No tests were run. PostgreSQL locking/authorization, browser interaction, and multi-instance event delivery remain unverified. The SSE event hub is process-local; reconnect refresh recovers loaded-message mutations from PostgreSQL.

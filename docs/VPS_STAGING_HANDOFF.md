@@ -16,7 +16,7 @@ The current GitHub remote can be read anonymously. Clone the public repository o
 - Proxy `https://<public-ip>:8443/` to NestJS on `127.0.0.1:3001`. The API currently binds to loopback in `apps/api/src/main.ts`; leave it private and let Nginx terminate TLS.
 - Deny `/internal/` on the public API listener. The gateway's grant-introspection requests must reach only a separate private listener/upstream or a gateway-source allowlist; the bearer credential is authentication, not network isolation.
 - The Web app uses its same-origin Next.js `/api` routes. Set its server-only `API_URL` to `http://127.0.0.1:3001`.
-- Configure long-lived response handling for room SSE paths (`proxy_buffering off` and a suitable read timeout). The browser's shared-browser URL uses the public Web origin, so once the missing supervisor and isolated Neko runtime are deployed, Nginx must route `/shared-browser/` to the gateway at `127.0.0.1:3102`, preserve the public `Host` and `Origin`, and forward WebSocket upgrade headers. The gateway source exists but cannot run end to end yet; do not activate this route or enable the feature before the supervisor, worker, egress, and TURN paths are ready.
+- Configure long-lived response handling for room SSE paths (`proxy_buffering off` and a suitable read timeout). The browser's shared-browser URL uses the public Web origin. After the supervisor and trusted runtime services are deployed, Nginx can route `/shared-browser/` to the gateway at `127.0.0.1:3102`, preserve the public `Host` and `Origin`, and forward WebSocket upgrade headers. Supervisor and gateway source exist, but the trusted gateway/egress/TURN container deployment and runtime checks do not; do not activate this route or enable the feature yet.
 
 ## HTTPS on a raw IP
 
@@ -30,7 +30,7 @@ The certificate must include the exact IPv4 or IPv6 address used by clients. If 
 - Run the API and Web as separate non-root services, supervised by systemd or an equivalent process manager. Build from the repository lockfile with `pnpm install --frozen-lockfile`, `pnpm --filter @watch/api build`, and `pnpm --filter @watch/web build`.
 - Provide PostgreSQL and Redis on a private network or loopback. The repository `docker-compose.yml` is local-development-only: it contains public example credentials and must not be used unchanged on the VPS.
 - Mount a persistent private media directory outside public web roots. Set `MEDIA_STORAGE_PATH` and a positive `MEDIA_STORAGE_LIMIT_BYTES` below the filesystem capacity, leaving headroom for upload assembly, staging, and cleanup.
-- Apply migrations only to a fresh, dedicated staging database after taking a backup and checking `DATABASE_URL`. The local isolated database state does not migrate the VPS automatically. Migration 0052 is generated in source; if the migration command applies it, keep `SHARED_BROWSER_ENABLED=false` because its runtime is not present.
+- Apply migrations only to a fresh, dedicated staging database after taking a backup and checking `DATABASE_URL`. The local isolated database state does not migrate the VPS automatically. Migration 0052 is generated in source; if the migration command applies it, keep `SHARED_BROWSER_ENABLED=false` until the separate supervisor, gateway, egress, and TURN runtime is deployed and verified.
 - Set up automated database backups and verify that a restore can be performed before treating the host as a durable test environment.
 
 ## Environment values
@@ -42,11 +42,11 @@ Keep the production `.env` on the VPS with owner-only permissions; never commit 
 - TMDB, YouTube Data API, and Web Push are optional. Store provider secrets only on the API.
 - Voice/video requires a reachable LiveKit deployment and TURN/media networking in addition to `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`. These services are not part of the current Compose file.
 - Keep `MEDIA_PROCESSING_ENABLED=false` until the processor, Redis queue behavior, and persistent storage are verified.
-- Keep `SHARED_BROWSER_ENABLED=false`. The gateway source exists, but the private supervisor, disposable Neko worker, DNS-pinning egress, constrained TURN route, and durable cross-process revocation/expiry handling are not implemented.
+- Keep `SHARED_BROWSER_ENABLED=false`. API, gateway, and supervisor source now exist, including durable supervisor state, a pinned Neko worker, per-session internal networks, mandatory Chromium proxy policy, TURN credential generation, health gating, and cleanup reconciliation. The labeled gateway, DNS-pinning egress proxy, and Coturn containers, their network/firewall deployment, and Linux/Docker verification remain outstanding. Set `SHARED_BROWSER_SUPERVISOR_TIMEOUT_MS=30000` consistently on API and supervisor; the API waits synchronously for worker readiness.
 
 Do not size the Web/API VPS as if it can also host shared-browser workers. Neko's upstream guide rates 4 CPU cores and 3 GiB RAM as good performance for one 720p/30 fps session; it recommends 6 cores and 4 GiB, before accounting for Web/API, database, Redis, TURN, and system overhead. Start with no more than one worker until measurements establish capacity. Neko's sample uses 2 GiB shared memory, which also needs measurement against the host's memory limit. A separate worker host or VM gives a stronger isolation boundary than colocating it with the API and database.
 
-The gateway package expects its own private API and supervisor mTLS settings (`SHARED_BROWSER_GATEWAY_*` in `.env.example`). It binds to loopback by default. When the missing runtime is implemented, the Nginx `http` context needs an upgrade map:
+The gateway package expects its own private API and supervisor mTLS settings (`SHARED_BROWSER_GATEWAY_*` in `.env.example`). Host mode binds to loopback by default. The supervisor attaches the gateway container to each per-session internal network, so use `SHARED_BROWSER_GATEWAY_BIND_MODE=container` and listen on `0.0.0.0` inside the container. Publish the listener only as `127.0.0.1:3102:3102` on the VPS. The Nginx `http` context needs an upgrade map:
 
 ```nginx
 map $http_upgrade $connection_upgrade {

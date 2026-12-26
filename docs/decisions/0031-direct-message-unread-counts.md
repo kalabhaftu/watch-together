@@ -17,4 +17,4 @@ Direct-message notifications can be disabled or cleared independently of whether
 
 ## Consequences
 
-Counts are durable and shared across clients, including when notification alerts are disabled. Migration 0029 is generated but unapplied because PostgreSQL is unavailable. Database transaction behavior, browser interaction, and desktop compilation/runtime remain unverified. Android will consume the shared API contract after its client work begins.
+Counts are durable and shared across clients, including when notification alerts are disabled. Migration 0029 is applied to the isolated verification database. Database transaction behavior, browser interaction, and desktop compilation/runtime remain unverified. Android will consume the shared API contract after its client work begins.

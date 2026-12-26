@@ -17,4 +17,4 @@ The product brief calls for owners to lock rooms. Reusable bearer invitations an
 
 ## Consequences
 
-The room owner can pause arrivals without changing membership or invalidating invitations. The lock field requires migration 0020, which is generated but unapplied. PostgreSQL locking, owner authorization, invitation creation/join enforcement, browser behavior, and desktop UI/native build/runtime remain unverified.
+The room owner can pause arrivals without changing membership or invalidating invitations. The lock field requires migration 0020, which is applied to the isolated verification database. PostgreSQL locking, owner authorization, invitation creation/join enforcement, browser behavior, and desktop UI/native build/runtime remain unverified.

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for web/API implementation; Tauri client source is implemented. Migration 0026 is generated but unapplied; browser and Tauri IndexedDB, PostgreSQL, and desktop runtime behavior are not verified.
+Accepted for web/API implementation; Tauri client source is implemented. Migration 0026 is applied to the isolated verification database; browser and Tauri IndexedDB, PostgreSQL, and desktop runtime behavior are not verified.
 
 ## Context
 

@@ -8,7 +8,7 @@ Reference paths below start at `watchparty/src/components/` unless they begin wi
 
 | Status | Difference | Reference source |
 | --- | --- | --- |
-| Missing | Anonymous room creation and guest participation with a generated display name. Watch's room dashboard requires sign-in. Guest identities would need server-enforced permissions. | `Pages/Pages.tsx`, `App/App.tsx`, `server/server.ts` (`/generateName`) |
+| Partial | Guest accounts can create rooms and join with generated, editable identities. Invite-link guests can watch and promote to a guest account. Automatic 30-day guest expiry with owned-room handoff/deletion is implemented in the API and locally smoke-tested; interactive and VPS verification remain. | `Pages/Pages.tsx`, `App/App.tsx`, `server/server.ts` (`/generateName`) |
 | Missing | One-click creation from an external link with an optional initial video, plus the Discord room-creation command. | `Create/Create.tsx` (`/create?video=…`), `server/discordBot.ts` |
 | Partial | Watch has durable rooms, ownership transfer and member departure. The reference also has temporary rooms that expire after inactivity, promotion to permanent rooms and explicit room deletion. | `Modal/PermanentRoomModal.tsx`, `TopBar/TopBar.tsx`, `server/cleanup.ts` |
 | Partial | Watch has editable room details, invitations, passwords and capacity. Missing custom room slugs (`/r/…`), title colors and a room-specific default media catalog. | `Settings/SettingsModal.tsx`, `src/index.tsx` |

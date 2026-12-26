@@ -20,4 +20,4 @@ Room chat needs lightweight reactions that work across clients without adding a 
 
 ## Consequences
 
-Migration 0025 is generated but unapplied. API and web source checks can establish type/shape consistency, but PostgreSQL permissions, browser interaction, and desktop/Android behavior remain unverified. The event hub remains process-local, so reaction wake-ups need shared pub/sub or a durable event path before multi-instance deployment.
+Migration 0025 is applied to the isolated verification database. API and web source checks can establish type/shape consistency, but PostgreSQL permissions, browser interaction, and desktop/Android behavior remain unverified. The event hub remains process-local, so reaction wake-ups need shared pub/sub or a durable event path before multi-instance deployment.

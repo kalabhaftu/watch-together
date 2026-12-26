@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted and implemented in Web/API/Tauri source; migration 0039 is generated but unapplied.
+Accepted and implemented in Web/API/Tauri source; migration 0039 is applied to the isolated verification database.
 
 ## Context
 
