@@ -7,6 +7,7 @@ import {
   readDirectMessageTypingRequest,
 } from '../../../../../../../packages/contracts/direct-messages';
 import { readDirectMessageSearchQuery } from '../../../../../../../packages/contracts/direct-message-search';
+import { isDirectMessageReactionMessageId, readDirectMessageReactionMutation } from '../../../../../../../packages/contracts/direct-message-reactions';
 
 const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
 const MAX_BODY_BYTES = 16 * 1024;
@@ -20,6 +21,8 @@ export type DirectMessageRoute =
   | { kind: 'message-create'; path: string; conversationId: string }
   | { kind: 'message-edit'; path: string; conversationId: string; messageId: string }
   | { kind: 'message-delete'; path: string; conversationId: string; messageId: string }
+  | { kind: 'reaction-list'; path: string; conversationId: string; query: URLSearchParams }
+  | { kind: 'reaction-update'; path: string; conversationId: string; messageId: string }
   | { kind: 'typing-update'; path: string; conversationId: string }
   | { kind: 'account-events'; path: '/direct-messages/events' }
   | { kind: 'conversation-events'; path: string; conversationId: string };
@@ -43,6 +46,26 @@ export function routeShape(method: string, segments: string[], request: NextRequ
   }
   if (segments.length === 1 && segments[0] === 'conversations' && method === 'POST' && query.size === 0) {
     return { kind: 'conversation-create', path: '/direct-messages/conversations' };
+  }
+  if (segments.length === 3 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') &&
+    segments[2] === 'reactions' && method === 'GET') {
+    if (query.size !== 1 || query.getAll('messageIds').length !== 1) return null;
+    const raw = query.get('messageIds');
+    if (!raw || raw.length > 1849) return null;
+    const ids = raw.split(',').map((id) => id.toLowerCase());
+    if (ids.length > 50 || !ids.every(isDirectMessageReactionMessageId) || new Set(ids).size !== ids.length) return null;
+    const conversationId = segments[1]!.toLowerCase();
+    return { kind: 'reaction-list', conversationId,
+      path: `/direct-messages/conversations/${conversationId}/reactions`,
+      query: new URLSearchParams({ messageIds: ids.join(',') }) };
+  }
+  if (segments.length === 5 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') &&
+    segments[2] === 'messages' && isDirectMessageReactionMessageId(segments[3]) && segments[4] === 'reaction' &&
+    method === 'PUT' && query.size === 0) {
+    const conversationId = segments[1]!.toLowerCase();
+    const messageId = segments[3]!.toLowerCase();
+    return { kind: 'reaction-update', conversationId, messageId,
+      path: `/direct-messages/conversations/${conversationId}/messages/${messageId}/reaction` };
   }
   if (segments.length === 4 && segments[0] === 'conversations' &&
     isDirectMessageUserId(segments[1] ?? '') && segments[2] === 'messages' && segments[3] === 'search' && method === 'GET') {
@@ -197,4 +220,9 @@ export function parseEditBody(value: unknown): ProxyBodyResult {
   return request
     ? { ok: true, body: JSON.stringify(request) }
     : { ok: false, message: 'Messages must be 1 to 2,000 characters.' };
+}
+
+export function parseReactionBody(value: unknown): ProxyBodyResult {
+  const request = readDirectMessageReactionMutation(value);
+  return request ? { ok: true, body: JSON.stringify(request) } : { ok: false, message: 'Choose a valid reaction.' };
 }

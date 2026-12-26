@@ -12,6 +12,8 @@ import menuStyles from './direct-message-context-menu.module.css';
 import { DirectMessageReplyContext } from './direct-message-reply';
 import styles from './direct-message-message-actions.module.css';
 import { MessageAttachmentList } from '../message-attachments/message-attachment-list';
+import { DirectMessageReactions } from './direct-message-reactions';
+import type { DirectMessageReactionEmoji, DirectMessageReactionGroup } from '../../../../../packages/contracts/direct-message-reactions';
 
 type Mutations = ReturnType<typeof useDirectMessageMutations>;
 
@@ -23,6 +25,9 @@ export function DirectMessageMessageItem({
   readOnly,
   replyDisabled,
   mutations,
+  reactionGroup,
+  reactionPending,
+  onToggleReaction,
   onReply,
 }: {
   message: DirectMessage;
@@ -32,6 +37,9 @@ export function DirectMessageMessageItem({
   readOnly: boolean;
   replyDisabled: boolean;
   mutations: Mutations;
+  reactionGroup: DirectMessageReactionGroup | undefined;
+  reactionPending: boolean;
+  onToggleReaction(messageId: string, emoji: DirectMessageReactionEmoji, active: boolean): void | Promise<void>;
   onReply(message: DirectMessage): void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -133,6 +141,10 @@ export function DirectMessageMessageItem({
           message={message} canEdit={canEdit} busy={busy} replyDisabled={replyDisabled} onReply={onReply}
           onClose={closeMenu} onEdit={()=>setEditing(true)} onDelete={()=>setConfirmingDelete(true)} />}
       </div>
+      {!message.deletedAt && reactionGroup ? (
+        <DirectMessageReactions group={reactionGroup} pending={reactionPending} disabled={readOnly || mutations.disabled}
+          onToggle={onToggleReaction} />
+      ) : null}
     </div>
   );
 }

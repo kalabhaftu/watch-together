@@ -1,5 +1,7 @@
 # Remaining work
 
+**Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migration 0064 and verify authorization, live updates, cleanup and export. Desktop controls remain open.
+
 **Account email changes:** Web/API source is in place under [ADR 0085](decisions/0085-account-email-change.md). Apply migration 0063 and verify delivery, confirmation, revocation and cleanup. Desktop account email changes remain open.
 
 **Create from a link:** Web/API source is in place under [ADR 0080](decisions/0080-room-creation-from-link.md). Runtime verification and the reference Discord command remain open.

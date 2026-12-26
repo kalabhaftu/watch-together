@@ -20,6 +20,7 @@ import { DirectMessagePendingList } from './direct-message-pending-list';
 import { DirectMessageTypingIndicator } from './direct-message-typing-indicator';
 import type { useDirectMessageSearch } from './use-direct-message-search';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
+import type { useDirectMessageReactions } from './use-direct-message-reactions';
 import type { DirectMessageDraftAttachment } from './use-direct-message-compose';
 
 export function DirectMessageThreadView({
@@ -28,6 +29,7 @@ export function DirectMessageThreadView({
   peerReadSequence,
   search,
   mutations,
+  reactions,
   draft,
   replyTarget,
   selectedAttachments,
@@ -63,6 +65,7 @@ export function DirectMessageThreadView({
   peerReadSequence: number | null;
   search: ReturnType<typeof useDirectMessageSearch>;
   mutations: ReturnType<typeof useDirectMessageMutations>;
+  reactions: ReturnType<typeof useDirectMessageReactions>;
   draft: string;
   replyTarget: DirectMessage | null;
   selectedAttachments: readonly DirectMessageDraftAttachment[];
@@ -154,6 +157,7 @@ export function DirectMessageThreadView({
         error={historyError}
         historyRef={historyRef}
         mutations={mutations}
+        reactions={reactions}
         onLoadOlder={onLoadOlder}
         onRetry={onRetryHistory}
         onReply={handleReply}

@@ -4,6 +4,7 @@ import {
   BodyTooLargeError,
   parseCreateBody,
   parseEditBody,
+  parseReactionBody,
   parseTypingBody,
   readLimitedJson,
   readSessionCookie,
@@ -22,7 +23,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
 
   const origin = request.headers.get('origin');
   if (origin && !requestOriginMatches(request, origin)) return errorResponse(403);
-  if (request.method === 'POST' || request.method === 'PATCH' || request.method === 'DELETE') {
+  if (request.method === 'POST' || request.method === 'PUT' || request.method === 'PATCH' || request.method === 'DELETE') {
     const fetchSite = request.headers.get('sec-fetch-site');
     if ((origin === null && fetchSite !== 'same-origin') || (fetchSite !== null && fetchSite !== 'same-origin')) {
       return errorResponse(403);
@@ -43,7 +44,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
     route.kind === 'conversation-create' ||
     route.kind === 'message-create' ||
     route.kind === 'typing-update' ||
-    route.kind === 'message-edit'
+    route.kind === 'message-edit' || route.kind === 'reaction-update'
   ) {
     let value: unknown;
     try {
@@ -55,6 +56,8 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
     const parsed =
       route.kind === 'typing-update'
         ? parseTypingBody(value)
+        : route.kind === 'reaction-update'
+          ? parseReactionBody(value)
         : route.kind === 'message-edit'
           ? parseEditBody(value)
           : parseCreateBody(route, value);
@@ -182,7 +185,7 @@ function buildEndpoint(route: DirectMessageRoute): URL | null {
       throw new Error('invalid API URL');
     }
     const endpoint = new URL(route.path, base);
-    if (route.kind === 'message-list' || route.kind === 'message-search' || route.kind === 'message-change-list') {
+    if (route.kind === 'message-list' || route.kind === 'message-search' || route.kind === 'message-change-list' || route.kind === 'reaction-list') {
       route.query.forEach((value, key) => endpoint.searchParams.set(key, value));
     }
     return endpoint;

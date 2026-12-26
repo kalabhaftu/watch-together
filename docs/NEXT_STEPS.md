@@ -1,5 +1,7 @@
 # Next steps
 
+**Direct-message reactions:** Apply migration 0064 to the intended database. Verify conversation authorization, concurrent toggles, deletion, reconnect and export v4. See [ADR 0086](decisions/0086-direct-message-reactions.md).
+
 **Account email changes:** Apply migration 0063 to the intended database and configure email delivery. Verify confirmation, session revocation, duplicate addresses and expired links. See [ADR 0085](decisions/0085-account-email-change.md).
 
 **Create a room with a screening:** Verify local time conversion, partial failures and uncertain responses in the Web flow. See [ADR 0084](decisions/0084-create-room-with-screening.md).

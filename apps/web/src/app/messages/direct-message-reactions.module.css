@@ -1,0 +1,46 @@
+.reactions,
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.reactions {
+  margin-top: 5px;
+}
+
+.reaction,
+.picker summary {
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  padding: 3px 7px;
+  color: var(--watch-color-text-secondary);
+  background: var(--watch-color-surface);
+  font: inherit;
+  font-size: var(--watch-font-caption);
+  cursor: pointer;
+}
+
+.reaction[aria-pressed='true'] {
+  border-color: var(--watch-color-focus);
+  color: var(--watch-color-text-primary);
+}
+
+.picker summary {
+  list-style: none;
+}
+
+.picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.options {
+  margin-top: 5px;
+}
+
+.reaction:focus-visible,
+.picker summary:focus-visible {
+  outline: 2px solid var(--watch-color-focus);
+  outline-offset: 2px;
+}

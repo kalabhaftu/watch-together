@@ -7,6 +7,10 @@ import {
   readMessagePage,
 } from '../../../../../../../packages/contracts/direct-messages';
 import { readDirectMessageSearchResponse } from '../../../../../../../packages/contracts/direct-message-search';
+import {
+  readDirectMessageReactionResponse,
+  readDirectMessageReactionMutationResponse,
+} from '../../../../../../../packages/contracts/direct-message-reactions';
 import type { DirectMessageRoute } from './direct-message-proxy-input';
 
 type JsonDirectMessageRoute = Exclude<DirectMessageRoute, { kind: 'account-events' | 'conversation-events' }>;
@@ -44,6 +48,14 @@ export function errorResponse(status: number, retryAfter?: string | null, code?:
 }
 
 export function shapeUpstreamResponse(route: JsonDirectMessageRoute, payload: unknown, status: number) {
+  if (route.kind === 'reaction-list') {
+    const result = readDirectMessageReactionResponse(payload, route.query.get('messageIds')?.split(',') ?? []);
+    return result ? json(result, status) : errorResponse(502);
+  }
+  if (route.kind === 'reaction-update') {
+    const result = readDirectMessageReactionMutationResponse(payload);
+    return result?.messageId === route.messageId ? json(result, status) : errorResponse(502);
+  }
   if (route.kind === 'conversation-list') {
     const conversations = readConversationList(payload);
     return conversations ? json({ conversations }, status) : errorResponse(502);

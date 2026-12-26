@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ACCOUNT_EXPORT_MAX_BYTES } from '../../../../../../packages/contracts/account-export';
-import { readAccountExportV3 } from '../../../../../../packages/contracts/account-export-screenings';
+import { readAccountExportV4 } from '../../../../../../packages/contracts/account-export-direct-reactions';
 import { readAuthSessionCookies } from '@/lib/auth/proxy-request';
 import { requestOriginMatches } from '../proxy-http';
 
@@ -13,7 +13,7 @@ const PRIVATE_HEADERS = {
 
 const EXPORT_HEADERS = {
   ...PRIVATE_HEADERS,
-  'Content-Disposition': 'attachment; filename="watch-account-export-v3.json"',
+  'Content-Disposition': 'attachment; filename="watch-account-export-v4.json"',
   'Content-Type': 'application/json; charset=utf-8',
 } satisfies Record<string, string>;
 
@@ -34,7 +34,7 @@ export async function proxyAccountExport(request: NextRequest): Promise<NextResp
     if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
       throw new Error('Invalid API URL');
     }
-    endpoint = new URL('/auth/export/v3', base);
+    endpoint = new URL('/auth/export/v4', base);
   } catch {
     return errorResponse('The account service is temporarily unavailable.', 503);
   }
@@ -76,7 +76,7 @@ export async function proxyAccountExport(request: NextRequest): Promise<NextResp
     const bytes = await readBoundedBody(upstream);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     const payload: unknown = JSON.parse(text);
-    if (!readAccountExportV3(payload)) return errorResponse('The account service returned an invalid export.', 502);
+    if (!readAccountExportV4(payload)) return errorResponse('The account service returned an invalid export.', 502);
     return new NextResponse(text, { status: 200, headers: EXPORT_HEADERS });
   } catch (error) {
     if (error instanceof ExportBodyTooLarge) {

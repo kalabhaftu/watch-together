@@ -3,6 +3,7 @@
 import type { RefObject } from 'react';
 import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
+import type { useDirectMessageReactions } from './use-direct-message-reactions';
 import { DirectMessageMessageItem } from './direct-message-message-item';
 import { VirtualizedMessageList } from '../virtualized-message-list';
 
@@ -25,6 +26,7 @@ export function DirectMessageHistoryView({
   error,
   historyRef,
   mutations,
+  reactions,
   onLoadOlder,
   onRetry,
   onReply,
@@ -41,6 +43,7 @@ export function DirectMessageHistoryView({
   error: string;
   historyRef: RefObject<HTMLOListElement | null>;
   mutations: Mutations;
+  reactions: ReturnType<typeof useDirectMessageReactions>;
   onLoadOlder(): void;
   onRetry(): void;
   onReply(message: DirectMessage): void;
@@ -88,6 +91,9 @@ export function DirectMessageHistoryView({
             readOnly={readOnly}
             replyDisabled={replyDisabled}
             mutations={mutations}
+            reactionGroup={reactions.groups.get(entry.id)}
+            reactionPending={reactions.pending.has(entry.id)}
+            onToggleReaction={reactions.toggle}
             onReply={onReply}
           />
         )}
@@ -96,6 +102,12 @@ export function DirectMessageHistoryView({
         <p className="direct-message-error" role="alert">
           {mutations.error}
         </p>
+      ) : null}
+      {reactions.error ? (
+        <div className="direct-message-error" role="alert">
+          <span>{reactions.error}</span>
+          <button className="text-action" type="button" onClick={() => reactions.invalidate()}>Try again</button>
+        </div>
       ) : null}
       {error ? (
         <div className="direct-message-error" role="alert">

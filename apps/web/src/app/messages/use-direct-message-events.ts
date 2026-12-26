@@ -30,6 +30,7 @@ export function useDirectMessageEvents({
   onMessagesChanged,
   onReadPositionChanged,
   onMessageChanged,
+  onConnected,
 }: {
   conversationId: string | null;
   disabled: boolean;
@@ -37,6 +38,7 @@ export function useDirectMessageEvents({
   onMessagesChanged(event: DirectMessageMessagesChangedEvent): void;
   onReadPositionChanged(event: DirectMessageReadPositionChangedEvent): void;
   onMessageChanged(event: DirectMessageMessageChangeEvent): void;
+  onConnected(): void;
 }) {
   useEffect(() => {
     if (disabled || !conversationId) return;
@@ -51,6 +53,7 @@ export function useDirectMessageEvents({
       if (disposed || document.visibilityState !== 'visible' || source) return;
       source = new EventSource(`/api/direct-messages/conversations/${encodeURIComponent(conversationId)}/events`);
       const current = source;
+      current.onopen = () => { if (!disposed && source === current) onConnected(); };
       current.addEventListener('typing', (event) => {
         if (disposed || source !== current) return;
         const value = readDirectMessageTypingEvent(readEventData(event));
@@ -87,5 +90,5 @@ export function useDirectMessageEvents({
       document.removeEventListener('visibilitychange', onVisibilityChange);
       close();
     };
-  }, [conversationId, disabled, onMessageChanged, onMessagesChanged, onReadPositionChanged, onTyping]);
+  }, [conversationId, disabled, onConnected, onMessageChanged, onMessagesChanged, onReadPositionChanged, onTyping]);
 }

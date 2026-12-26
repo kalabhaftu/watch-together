@@ -11,6 +11,7 @@ import type {
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import type { useDirectMessageSearch } from './use-direct-message-search';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
+import type { useDirectMessageReactions } from './use-direct-message-reactions';
 import type { DirectMessageDraftAttachment } from './use-direct-message-compose';
 import { DirectMessageConversationList } from './direct-message-conversation-list';
 import { DirectMessageThreadView } from './direct-message-thread-view';
@@ -23,6 +24,7 @@ export function MessagesPanelView({
   peerReadSequence,
   search,
   mutations,
+  reactions,
   draft,
   replyTarget,
   selectedAttachments,
@@ -63,6 +65,7 @@ export function MessagesPanelView({
   peerReadSequence: number | null;
   search: ReturnType<typeof useDirectMessageSearch>;
   mutations: ReturnType<typeof useDirectMessageMutations>;
+  reactions: ReturnType<typeof useDirectMessageReactions>;
   draft: string;
   replyTarget: DirectMessage | null;
   selectedAttachments: readonly DirectMessageDraftAttachment[];
@@ -139,6 +142,7 @@ export function MessagesPanelView({
           peerReadSequence={peerReadSequence}
           search={search}
           mutations={mutations}
+          reactions={reactions}
           draft={draft}
           replyTarget={replyTarget}
           selectedAttachments={selectedAttachments}

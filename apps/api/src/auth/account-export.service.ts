@@ -7,6 +7,7 @@ import {
   type AccountExportResponse,
 } from '../../../../packages/contracts/account-export.js';
 import type { AccountExportV3Response } from '../../../../packages/contracts/account-export-screenings.js';
+import type { AccountExportV4Response } from '../../../../packages/contracts/account-export-direct-reactions.js';
 import { DatabaseService } from '../database/database.service.js';
 import { sessions } from '../database/schema.js';
 import { hashOpaqueToken } from './crypto.js';
@@ -18,6 +19,7 @@ import { AccountExportNotificationsCollectorService } from './account-export-not
 import { AccountExportScreeningsCollectorService } from './account-export-screenings-collector.service.js';
 import { AccountExportSocialCollectorService } from './account-export-social-collector.service.js';
 import { AccountExportRoomsCollectorService } from './account-export-rooms-collector.service.js';
+import { AccountExportDirectReactionsCollectorService } from './account-export-direct-reactions-collector.service.js';
 
 @Injectable()
 export class AccountExportService {
@@ -30,21 +32,24 @@ export class AccountExportService {
     private readonly personalCollector: AccountExportPersonalCollectorService,
     private readonly notificationsCollector: AccountExportNotificationsCollectorService,
     private readonly screeningsCollector: AccountExportScreeningsCollectorService,
+    private readonly directReactions: AccountExportDirectReactionsCollectorService,
   ) {}
 
   create(sessionToken: string | null): Promise<AccountExportResponse>;
   create(sessionToken: string | null, version: 3): Promise<AccountExportV3Response>;
-  async create(sessionToken: string | null, version: 2 | 3 = 2): Promise<AccountExportResponse | AccountExportV3Response> {
+  create(sessionToken: string | null, version: 4): Promise<AccountExportV4Response>;
+  async create(sessionToken: string | null, version: 2 | 3 | 4 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response> {
     const response = await this.database.db.transaction(async (query) => {
       const userId = await this.requireCurrentUserId(sessionToken, query);
-      const [account, exportedSessions, social, rooms, personal, notifications, screenings] = await Promise.all([
+      const [account, exportedSessions, social, rooms, personal, notifications, screenings, directMessageReactions] = await Promise.all([
         this.identity.collect(userId, query),
         this.sessionsCollector.collect(userId, query),
         this.socialCollector.collect(userId, query),
         this.roomsCollector.collect(userId, query),
         this.personalCollector.collect(userId, query),
-        this.notificationsCollector.collect(userId, query, version === 3),
-        version === 3 ? this.screeningsCollector.collect(userId, query) : Promise.resolve([]),
+        this.notificationsCollector.collect(userId, query, version >= 3),
+        version >= 3 ? this.screeningsCollector.collect(userId, query) : Promise.resolve([]),
+        version === 4 ? this.directReactions.collect(userId, query) : Promise.resolve([]),
       ]);
 
       const base = {
@@ -55,6 +60,9 @@ export class AccountExportService {
         rooms,
         personal,
       };
+      if (version === 4) {
+        return { ...base, formatVersion: 4 as const, screenings, notifications, social: { ...social, directMessageReactions } };
+      }
       if (version === 3) return { ...base, formatVersion: 3 as const, screenings, notifications };
       return {
         ...base,
@@ -73,7 +81,8 @@ export class AccountExportService {
       ...response,
       formatVersion: 2,
       notifications: { ...response.notifications, records: [] },
-    }) + response.notifications.records.length + ('screenings' in response ? response.screenings.length : 0);
+    }) + response.notifications.records.length + ('screenings' in response ? response.screenings.length : 0) +
+      (response.formatVersion === 4 ? response.social.directMessageReactions.length : 0);
     if (recordCount > ACCOUNT_EXPORT_MAX_RECORDS) {
       throw new PayloadTooLargeException('The account export exceeds the total record limit. No export file was created.');
     }

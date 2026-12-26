@@ -19,6 +19,7 @@ import { AccountExportService } from './account-export.service.js';
 import { AccountExportIdentityCollectorService } from './account-export-identity-collector.service.js';
 import { AccountExportBlocksCollectorService } from './account-export-blocks-collector.service.js';
 import { AccountExportDirectMessagesCollectorService } from './account-export-direct-messages-collector.service.js';
+import { AccountExportDirectReactionsCollectorService } from './account-export-direct-reactions-collector.service.js';
 import { AccountExportFriendRequestsCollectorService } from './account-export-friend-requests-collector.service.js';
 import { AccountExportFriendshipsCollectorService } from './account-export-friendships-collector.service.js';
 import { AccountExportSessionsCollectorService } from './account-export-sessions-collector.service.js';
@@ -50,6 +51,7 @@ import { AccountExportScreeningsCollectorService } from './account-export-screen
     AccountExportIdentityCollectorService,
     AccountExportBlocksCollectorService,
     AccountExportDirectMessagesCollectorService,
+    AccountExportDirectReactionsCollectorService,
     AccountExportFriendRequestsCollectorService,
     AccountExportFriendshipsCollectorService,
     AccountExportSessionsCollectorService,

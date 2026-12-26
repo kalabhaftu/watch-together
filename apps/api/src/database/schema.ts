@@ -1,6 +1,7 @@
 export * from './identity.schema.js';
 export * from './auth.schema.js';
 export * from './social.schema.js';
+export * from './direct-message-reactions.schema.js';
 export * from './notifications.schema.js';
 export * from './notification-push.schema.js';
 export * from './room-targeted-invitations.schema.js';

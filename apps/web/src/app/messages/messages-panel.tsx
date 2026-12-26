@@ -14,6 +14,7 @@ import { useDirectMessageOutbox } from './use-direct-message-outbox';
 import { useDirectMessageSearch } from './use-direct-message-search';
 import { useDirectMessageMutations } from './use-direct-message-mutations';
 import { useDirectMessageTyping } from './use-direct-message-typing';
+import { useDirectMessageReactions } from './use-direct-message-reactions';
 import type { DirectMessageMessageChangeEvent } from '../../../../../packages/contracts/direct-messages';
 
 export function MessagesPanel({ initialUserId = null }: { initialUserId?: string | null }) {
@@ -72,24 +73,35 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     setState: conversationList.setState,
     setSelectedId: conversationList.setSelectedId,
   });
+  const reactions = useDirectMessageReactions({
+    conversationId: conversationList.selectedId,
+    enabled: conversationList.state === 'ready' && !outbox.signedOut && !history.loadingMessages && !blockPeer.blocking,
+    canReact: !(conversationList.selectedConversation?.peer.isDeleted ?? true),
+    historyRef: history.historyRef,
+    messages: history.messages,
+    onMissingMessages: mutations.refreshChangedMessages,
+  });
   const refreshConversationList = useCallback(() => {
     void conversationList.loadConversations(true);
   }, [conversationList.loadConversations]);
   const refreshSelectedConversation = useCallback(() => {
     history.refreshLatest();
     void search.refreshActiveSearch();
-  }, [history.refreshLatest, search.refreshActiveSearch]);
+    reactions.invalidate();
+  }, [history.refreshLatest, search.refreshActiveSearch, reactions.invalidate]);
   const refreshReadPosition = useCallback(() => {
     history.refreshLatest();
   }, [history.refreshLatest]);
   const refreshChangedMessage = useCallback(
     (event: DirectMessageMessageChangeEvent) => {
       if (event.conversationId !== conversationList.selectedId) return;
+      reactions.invalidate(event.messageId ?? undefined);
       // A changed target also changes every loaded reply's derived preview.
       void mutations.refreshChangedMessages(loadedMessagesRef.current.map((message) => message.id));
     },
-    [conversationList.selectedId, mutations.refreshChangedMessages],
+    [conversationList.selectedId, mutations.refreshChangedMessages, reactions.invalidate],
   );
+  const refreshReactions = useCallback(() => reactions.invalidate(), [reactions.invalidate]);
   useDirectMessageConversationListEvents({
     enabled: conversationList.state === 'ready' && !outbox.signedOut && !blockPeer.blocking,
     onMessagesChanged: refreshConversationList,
@@ -110,6 +122,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     onMessagesChanged: refreshSelectedConversation,
     onReadPositionChanged: refreshReadPosition,
     onMessageChanged: refreshChangedMessage,
+    onConnected: refreshReactions,
   });
   function onDraftChange(event: Parameters<typeof composer.onDraftChange>[0]) {
     const value = event.currentTarget.value;
@@ -162,6 +175,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
       peerReadSequence={history.peerReadSequence}
       search={search}
       mutations={mutations}
+      reactions={reactions}
       draft={composer.draft}
       replyTarget={composer.replyTarget}
       selectedAttachments={composer.selectedAttachments}
