@@ -1,3 +1,5 @@
+import { DesktopVideoDirectory } from './DesktopVideoDirectory';
+import type { Directory } from '../../../packages/media-catalog/video-directory';
 import { useEffect, useRef, useState } from 'react';
 import { GameController01Icon, Globe02Icon, Search01Icon, Video01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -36,15 +38,16 @@ function CatalogArtwork({ name, kind }: { name: string; kind?: RoomActivityKind 
   </span>;
 }
 
-export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenActivity }: {
+export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenActivity, onPick }: {
   accountId: string; canAdd: boolean; onSource(source: 'link' | 'file' | 'call'): void;
-  onOpenActivity(kind?: RoomActivityKind): void;
+  onOpenActivity(kind?: RoomActivityKind): void; onPick(url: string, title: string): void;
 }) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<Category>('Discover');
   const [search, setSearch] = useState('');
   const [service, setService] = useState<readonly [string, string] | null>(null);
   const [webQuery, setWebQuery] = useState('');
+  const [directory, setDirectory] = useState<Directory | null>(null);
   const [library, setLibrary] = useState(false);
   const [openError, setOpenError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,7 +55,7 @@ export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenAct
     if (open && !dialog.current?.open) dialog.current?.showModal();
   }, [open]);
   function close() {
-    setOpen(false); setService(null); setLibrary(false); setOpenError('');
+    setOpen(false); setDirectory(null); setService(null); setLibrary(false); setOpenError('');
     setCategory('Discover'); setSearch(''); setWebQuery('');
   }
   function source(kind: 'link' | 'file' | 'call') { close(); onSource(kind); }
@@ -72,7 +75,7 @@ export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenAct
         <button className="text-button" type="button" onClick={close}>Close</button>
       </header>
       <div className="desktop-catalog-content">
-        {service ? <section className="desktop-catalog-guide">
+        {directory ? <DesktopVideoDirectory provider={directory} onBack={() => setDirectory(null)} onPick={(url, title) => { close(); onPick(url, title); }} /> : service ? <section className="desktop-catalog-guide">
           <button className="text-button" type="button" onClick={() => { setService(null); setOpenError(''); }}>← Back to catalog</button>
           <h3>Share from {service[0]}</h3>
           <ol>
@@ -108,7 +111,7 @@ export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenAct
               <button key={name} className="text-button" type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
           </nav>
           {services.length > 0 && <section><h3>Streaming services</h3><div className="desktop-catalog-list">
-            {services.map((item) => <button key={item[0]} type="button" onClick={() => setService(item)}><CatalogArtwork name={item[0]} /><strong>{item[0]}</strong><small>Share from site</small></button>)}
+            {services.map((item) => <button key={item[0]} type="button" onClick={() => { if (canAdd && (item[0] === 'IPTV' || item[0] === 'Internet Archive')) setDirectory(item[0]); else setService(item); }}><CatalogArtwork name={item[0]} /><strong>{item[0]}</strong><small>{canAdd && (item[0] === 'IPTV' || item[0] === 'Internet Archive') ? 'Browse' : 'Share from site'}</small></button>)}
           </div></section>}
           {games.length > 0 && <section><h3>{category === 'Discover' ? 'Games and activities' : category}</h3><div className="desktop-catalog-list">
             {games.map((item) => <button key={item.kind} type="button" onClick={() => openActivity(item.kind)}><CatalogArtwork name={item.name} kind={item.kind} /><strong>{item.name}</strong><small>{item.category}</small></button>)}

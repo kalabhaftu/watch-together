@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 export const DESKTOP_STREAMING_SERVICES = [
+  ['IPTV', 'https://iptv-org.github.io/'],
   ['Netflix', 'https://www.netflix.com/'],
   ['Tubi', 'https://tubitv.com/'],
   ['Prime Video', 'https://www.primevideo.com/'],

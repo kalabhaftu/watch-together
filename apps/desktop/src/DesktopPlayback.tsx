@@ -292,6 +292,12 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       </div>
 
       <DesktopRoomMediaCatalog accountId={accountId} canAdd={room.isOwner}
+        onPick={(url, title) => {
+          setActivity(null);
+          sourceForm.setSourceUrlInput(url); sourceForm.setTitleInput(title);
+          if (sourceDisclosure.current) sourceDisclosure.current.open = true;
+          requestAnimationFrame(() => sourceDisclosure.current?.scrollIntoView({ block: 'nearest' }));
+        }}
         onOpenActivity={(kind) => setActivity(kind ?? 'current')} onSource={(source) => {
         setActivity(null);
         if (source === 'call') {

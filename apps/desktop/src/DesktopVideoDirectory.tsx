@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from 'react';
+import { channels, films, resolveFilm, type Directory, type VideoEntry } from '../../../packages/media-catalog/video-directory';
+import './styles/room-media-catalog.css';
+
+export function DesktopVideoDirectory({ provider, onBack, onPick }: {
+  provider: Directory; onBack(): void; onPick(url: string, title: string): void;
+}) {
+  const live = provider === 'IPTV';
+  const [items, setItems] = useState<VideoEntry[]>([]);
+  const [query, setQuery] = useState('');
+  const [genre, setGenre] = useState('All');
+  const [page, setPage] = useState(1);
+  const [retry, setRetry] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [opening, setOpening] = useState('');
+  const [selectionError, setSelectionError] = useState<{ item: VideoEntry; message: string } | null>(null);
+  const selection = useRef<AbortController | null>(null);
+  const term = live ? '' : query;
+  const batch = live ? 1 : page;
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true); setError(''); setSelectionError(null); setItems([]); setOpening('');
+    const timer = setTimeout(() => {
+      (live ? channels(signal) : films(term, batch, signal))
+        .then(entries => { if (!signal.aborted) setItems(entries); })
+        .catch(() => { if (!signal.aborted) setError('Could not load this catalog.'); })
+        .finally(() => { if (!signal.aborted) setLoading(false); });
+    }, term ? 350 : 0);
+    return () => { clearTimeout(timer); controller.abort(); selection.current?.abort(); };
+  }, [live, term, batch, retry]);
+  async function choose(item: VideoEntry) {
+    selection.current?.abort();
+    const controller = selection.current = new AbortController();
+    setOpening(item.id); setSelectionError(null);
+    try {
+      const url = item.url ?? await resolveFilm(item.id, controller.signal);
+      if (!controller.signal.aborted) onPick(url, item.title.slice(0, 100));
+    } catch {
+      if (!controller.signal.aborted) setSelectionError({ item, message: 'Could not open a public MP4 for this title.' });
+    } finally { if (!controller.signal.aborted) setOpening(''); }
+  }
+  const filtered = live ? items.filter(item => (genre === 'All' || item.category === genre || item.categories?.includes(genre))
+    && item.title.toLowerCase().includes(query.trim().toLowerCase())) : items;
+  const entries = live ? filtered.slice((page - 1) * 24, page * 24) : filtered;
+  return <section className={"desktop-catalog-guide"} aria-label={provider}>
+    <div className={"desktop-catalog-source-actions"}><button type="button" onClick={onBack}>← Browse</button><h3>{provider}</h3></div>
+    <label className={"desktop-catalog-search"}><input type="search" className={"desktop-catalog-input"} placeholder={live ? 'Search channels' : 'Search feature films'}
+      aria-label={'Search ' + provider} value={query} maxLength={100} onChange={e => { setQuery(e.target.value); setPage(1); }} /></label>
+    {live && <div className={"desktop-catalog-filters"}>{['All', ...Array.from(new Set(items.flatMap(i => i.categories?.length ? i.categories : [i.category]))).sort()].map(label =>
+      <button key={label} type="button" aria-pressed={genre === label} onClick={() => { setGenre(label); setPage(1); }}>{label}</button>)}</div>}
+    <small>{live ? 'Public HLS links from IPTV-org. Availability varies by region and browser.' : 'Internet Archive feature films. Choose a title to review its video link.'}</small>
+    {loading ? <p role="status">Loading {provider}…</p> : error ? <p role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>Retry</button></p>
+      : !entries.length && <p role="status">No matches found.</p>}
+    {selectionError && <p role="alert">{selectionError.message} <button type="button" onClick={() => void choose(selectionError.item)}>Try again</button></p>}
+    <div className={"desktop-catalog-list"} aria-busy={loading || !!opening}>{entries.map(item =>
+      <button type="button" key={item.id} disabled={!!opening} onClick={() => void choose(item)}>
+        {!live && <span className={"desktop-catalog-art"}><img className="desktop-catalog-art-image" loading="lazy" alt="" src={'https://archive.org/services/img/' + item.id} /></span>}
+        <strong>{item.title}</strong><small>{opening === item.id ? 'Opening…' : item.category}</small>
+      </button>)}</div>
+    <div className={"desktop-catalog-source-actions"}>
+      <button type="button" disabled={loading || !!opening || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+      <span>Page {page}</span>
+      <button type="button" disabled={loading || !!opening || (live ? filtered.length <= page * 24 : entries.length < 24)} onClick={() => setPage(page + 1)}>Next</button>
+    </div>
+  </section>;
+}
