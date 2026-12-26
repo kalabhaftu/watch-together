@@ -2,7 +2,7 @@
 
 **Remote queue lists:** Verify browser cross-origin loading and cancellation. Desktop and Android controls remain open.
 
-**Shared-browser verification:** Headless UI attempts did not establish media or navigation. The source now guards stale status responses. Verify the fix on staging and confirm audio and filtering.
+**Shared-browser verification:** The status-read and persistent-error release is active on staging. Verify external browser media, navigation, audible output and filtering. The earlier HTTPS status failure remains unproven.
 
 **Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Native controls remain open.
 
