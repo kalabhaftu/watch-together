@@ -30,11 +30,20 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
         }
         return requireNotNull(http.putJson<kotlinx.serialization.json.JsonObject, SharedBrowserSessionResponse>(
             "$path/${session.id}/controller", body,
-        ).session).also(::validateSession)
+        ).session).also {
+            validateSession(it)
+            require(it.id.equals(session.id, ignoreCase = true) && it.revision >= session.revision) {
+                "The server returned an invalid browser controller assignment."
+            }
+        }
     }
 
     suspend fun stop(session: SharedBrowserSession) {
-        http.deleteNoContent("$path/${session.id}")
+        val ended = requireNotNull(http.delete<SharedBrowserSessionResponse>("$path/${session.id}").session)
+        validateSession(ended)
+        require(ended.id.equals(session.id, ignoreCase = true) && ended.status == "ended") {
+            "The shared browser did not stop."
+        }
     }
 
     suspend fun join(session: SharedBrowserSession): BrowserConnection {

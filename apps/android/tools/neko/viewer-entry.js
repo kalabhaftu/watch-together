@@ -19,6 +19,7 @@ let audioFailure = false;
 let pressed = new Set();
 let pointer = null;
 let buttonDown = false;
+let navigating = false;
 const keyMap = {
   Backspace: 0xff08, Tab: 0xff09, Enter: 0xff0d, Escape: 0xff1b,
   Home: 0xff50, ArrowLeft: 0xff51, ArrowUp: 0xff52, ArrowRight: 0xff53,
@@ -81,6 +82,62 @@ window.watchNekoSetControl = value => {
   synchronize();
 };
 window.watchNekoText = () => { if (canInput()) input.focus(); };
+const shiftedKeys = {
+  '~': '`', '!': '1', '@': '2', '#': '3', '$': '4', '%': '5', '^': '6', '&': '7',
+  '*': '8', '(': '9', ')': '0', '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\',
+  ':': ';', '"': "'", '<': ',', '>': '.', '?': '/',
+};
+function remoteChord(keys) {
+  const held = [];
+  try {
+    for (const key of keys) {
+      if (!canInput()) throw new Error('Control unavailable');
+      client.input.key(key, true);
+      held.push(key);
+    }
+  } finally {
+    for (const key of held.reverse()) {
+      if (client.connected && client.controlling && transport === 'connected') client.input.key(key, false);
+    }
+  }
+}
+function remoteAddress(value) {
+  if (typeof value !== 'string' || value.length > 2048 || !/^https?:\/\//i.test(value) ||
+      /[^\x21-\x7e]/.test(value) || /^https?:\/\/[^/?#]*@/i.test(value)) return null;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) && url.hostname && !url.username && !url.password &&
+      url.href.length <= 2048 ? url.href : null;
+  } catch { return null; }
+}
+window.watchNekoNavigate = async (sequence, action, value) => {
+  if (navigating || !canInput()) {
+    window.WatchNekoHost?.navigationStatus(sequence, 'failed');
+    return;
+  }
+  navigating = true;
+  try {
+    if (action === 'back') remoteChord([0xffe9, 0xff51]);
+    else if (action === 'forward') remoteChord([0xffe9, 0xff53]);
+    else if (action === 'refresh') remoteChord([0xffe3, 0x72]);
+    else if (action === 'address') {
+      const address = remoteAddress(value);
+      if (!address) throw new Error('Invalid address');
+      remoteChord([0xffe3, 0x6c]);
+      await new Promise(resolve => setTimeout(resolve, 100));
+      for (const ch of address) {
+        if (/^[A-Z]$/.test(ch)) remoteChord([0xffe1, ch.toLowerCase().charCodeAt(0)]);
+        else if (Object.hasOwn(shiftedKeys, ch)) remoteChord([0xffe1, shiftedKeys[ch].charCodeAt(0)]);
+        else remoteChord([ch.charCodeAt(0)]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      remoteChord([0xff0d]);
+    } else throw new Error('Unknown action');
+    window.WatchNekoHost?.navigationStatus(sequence, 'sent');
+  } catch {
+    window.WatchNekoHost?.navigationStatus(sequence, 'failed');
+  } finally { navigating = false; }
+};
 function reportAudio() {
   window.WatchNekoHost?.audioStatus(audioFailure ? 'blocked' :
     !video ? 'unavailable' : video.muted || video.volume === 0 ? 'muted' : 'audible');

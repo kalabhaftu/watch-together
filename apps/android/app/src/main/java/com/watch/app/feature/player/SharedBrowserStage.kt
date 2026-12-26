@@ -64,8 +64,21 @@ fun SharedBrowserStage(
     var audioRequest by remember(roomId) { mutableIntStateOf(0) }
     var audioMuted by remember(roomId) { mutableStateOf(true) }
     var audioBlocked by remember(roomId) { mutableStateOf(false) }
+    var navigationSequence by remember(roomId) { mutableIntStateOf(0) }
+    var navigationRequest by remember(roomId) { mutableStateOf<BrowserNavigationRequest?>(null) }
+    var navigationBusy by remember(roomId) { mutableStateOf(false) }
     var actionJob by remember(roomId) { mutableStateOf<Job?>(null) }
     var pickerOpen by remember(roomId) { mutableStateOf(false) }
+
+    fun disconnect() {
+        connection = null
+        status = "disconnected"
+        audioRequest = 0
+        audioMuted = true
+        audioBlocked = false
+        navigationRequest = null
+        navigationBusy = false
+    }
 
     suspend fun refresh() {
         val request = requests.beginRefresh() ?: return
@@ -73,8 +86,7 @@ fun SharedBrowserStage(
             val next = gateway.session()
             if (!requests.isCurrent(request)) return
             if (next?.id != session?.id || next?.status != "running") {
-                connection = null
-                status = "disconnected"
+                disconnect()
             }
             session = next
             availability = null
@@ -89,8 +101,7 @@ fun SharedBrowserStage(
             if (accessLost || session == null) {
                 availability = message
                 session = null
-                connection = null
-                status = "disconnected"
+                disconnect()
             } else feedback = message
         } finally {
             requests.finishRefresh(request)
@@ -124,10 +135,7 @@ fun SharedBrowserStage(
                 actionJob?.cancel()
                 actionJob = null
                 busy = false
-                connection = null
-                status = "disconnected"
-                audioMuted = true
-                audioBlocked = false
+                disconnect()
             }
         }
         lifecycle.addObserver(observer)
@@ -139,6 +147,12 @@ fun SharedBrowserStage(
                 refresh()
                 delay(15_000)
             }
+        }
+    }
+    LaunchedEffect(session?.controllerUserId, status) {
+        if (status != "connected" || !session?.controllerUserId.equals(currentUserId, ignoreCase = true)) {
+            navigationRequest = null
+            navigationBusy = false
         }
     }
 
@@ -187,7 +201,7 @@ fun SharedBrowserStage(
                             text = if (joined == null) "Join browser" else "Reconnect",
                             busy = busy, enabled = !busy,
                             onClick = { action {
-                                connection = null
+                                disconnect()
                                 status = "connecting"
                                 connection = gateway.join(active)
                             } },
@@ -196,7 +210,7 @@ fun SharedBrowserStage(
                     if (isOwner) WatchDangerButton(text = "Stop", onClick = {
                         action {
                             gateway.stop(active)
-                            connection = null
+                            disconnect()
                             session = null
                         }
                     })
@@ -208,10 +222,17 @@ fun SharedBrowserStage(
                         SharedBrowserWebView(
                             connection = joined, authorized = authorized, textEntryRequest = textRequest,
                             audioRequest = audioRequest, requestedMuted = audioMuted,
+                            navigationRequest = navigationRequest,
                             modifier = Modifier.fillMaxSize(), onStatus = { status = it },
                             onAudioStatus = {
                                 audioMuted = it != "audible"
                                 audioBlocked = it == "blocked"
+                            },
+                            onNavigationStatus = { sequence, result ->
+                                if (navigationRequest?.sequence == sequence) {
+                                    navigationBusy = false
+                                    if (result == "failed") feedback = "Browser navigation could not be sent. Check control and try again."
+                                }
                             },
                         )
                     }
@@ -226,10 +247,17 @@ fun SharedBrowserStage(
                     }
                     if (authorized && status == "connected") {
                         WatchSecondaryButton(text = "Type text", onClick = { textRequest++ })
+                        SharedBrowserNavigationControls(busy = navigationBusy) { action, address ->
+                            if (!navigationBusy) {
+                                feedback = null
+                                navigationBusy = true
+                                navigationSequence++
+                                navigationRequest = BrowserNavigationRequest(navigationSequence, action, address)
+                            }
+                        }
                     }
                     WatchSecondaryButton(text = "Disconnect", onClick = {
-                        connection = null
-                        status = "disconnected"
+                        disconnect()
                     })
                 }
             }

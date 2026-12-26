@@ -23,6 +23,7 @@ internal data class BrowserConnection(
 private class NekoWebView(context: Context) : WebView(context) {
     var lastTextRequest = 0
     var lastAudioRequest = 0
+    var lastNavigationRequest = 0
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -33,12 +34,15 @@ internal fun SharedBrowserWebView(
     textEntryRequest: Int,
     audioRequest: Int,
     requestedMuted: Boolean,
+    navigationRequest: BrowserNavigationRequest?,
     modifier: Modifier = Modifier,
     onStatus: (String) -> Unit,
     onAudioStatus: (String) -> Unit,
+    onNavigationStatus: (Int, String) -> Unit,
 ) {
     val statusCallback = rememberUpdatedState(onStatus)
     val audioCallback = rememberUpdatedState(onAudioStatus)
+    val navigationCallback = rememberUpdatedState(onNavigationStatus)
     AndroidView(
         factory = { context ->
             NekoWebView(context).apply {
@@ -66,6 +70,12 @@ internal fun SharedBrowserWebView(
                             post { audioCallback.value(value) }
                         }
                     }
+                    @JavascriptInterface
+                    fun navigationStatus(sequence: Int, value: String) {
+                        if (value in setOf("sent", "failed")) {
+                            post { navigationCallback.value(sequence, value) }
+                        }
+                    }
                 }, "WatchNekoHost")
                 installGatewayPage(context, connection, this, authorized)
             }
@@ -80,6 +90,12 @@ internal fun SharedBrowserWebView(
             if (audioRequest > 0 && view.lastAudioRequest != audioRequest) {
                 view.lastAudioRequest = audioRequest
                 view.evaluateJavascript("window.watchNekoSetMuted?.(${requestedMuted});", null)
+            }
+            if (navigationRequest != null && view.lastNavigationRequest != navigationRequest.sequence) {
+                view.lastNavigationRequest = navigationRequest.sequence
+                val action = JSONObject.quote(navigationRequest.action.name.lowercase(java.util.Locale.ROOT))
+                val address = navigationRequest.address?.let(JSONObject::quote) ?: "null"
+                view.evaluateJavascript("window.watchNekoNavigate?.(${navigationRequest.sequence},$action,$address);", null)
             }
         },
         onRelease = { view ->
