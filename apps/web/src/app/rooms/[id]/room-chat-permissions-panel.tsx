@@ -1,5 +1,6 @@
 'use client';
 
+import { RoomChatClearControls } from './room-chat-clear-controls';
 import { useEffect, useState } from 'react';
 import type { RoomChatPermissions } from '../../../../../../packages/contracts/room-chat-permissions';
 import { getRoomChatPermissions, updateRoomChatPermissions } from './room-chat-permissions-client';
@@ -63,6 +64,7 @@ export function RoomChatPermissionsPanel({ roomId }: { roomId: string }) {
           <button className="button-secondary" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
         ) : null}
       </div>
+      {permissions?.canManage ? <RoomChatClearControls roomId={roomId} /> : null}
       {message ? <p className={`room-access-message${failed ? ' is-error' : ''}`} role={failed ? 'alert' : 'status'}>{message}</p> : null}
     </section>
   );

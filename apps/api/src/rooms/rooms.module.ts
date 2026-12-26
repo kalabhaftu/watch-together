@@ -1,3 +1,5 @@
+import { RoomChatClearController } from './room-chat-clear.controller.js';
+import { RoomChatClearService } from './room-chat-clear.service.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { RoomGuestAccessController } from './room-guest-access.controller.js';
 import { Module } from '@nestjs/common';
@@ -100,6 +102,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     PlaybackController,
     RoomPlaybackPermissionsController,
     RoomChatPermissionsController,
+    RoomChatClearController,
     RoomQueueController,
     RoomQueueSuggestionsController,
     RoomMediaPlaybackController,
@@ -139,6 +142,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     PlaybackService,
     RoomPlaybackPermissionsService,
     RoomChatPermissionsService,
+    RoomChatClearService,
     RoomQueueService,
     RoomQueueImportService,
     RoomQueueSuggestionsService,

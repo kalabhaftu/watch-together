@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { DockerEngineClient } from './docker-engine-client.js';
+import { hasRequiredBrowserExtensions } from './docker-extension-readiness.js';
 import { DockerPolicyVolumeManager } from './docker-policy-volume.js';
 import { workerHostMappings, workerHostsMatch } from './docker-worker-hosts.js';
 import { NEKO_IMAGE_COMMAND, NEKO_WORKER_COMMAND } from './neko-worker-start-command.js';
@@ -112,6 +113,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       await this.policyVolumes.ensure(session.sessionId);
       if (!this.validateWorker(inspect, session, network) || !isHealthy(inspect)) return false;
       await this.policyVolumes.verifyMountedPolicy(reference.containerId);
+      if (!await hasRequiredBrowserExtensions(this.docker, reference.containerId)) return false;
       return true;
     });
   }
@@ -309,7 +311,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       if (!isRecord(state) || state.Running !== true) throw workerUnavailable();
       if (isHealthy(inspect)) {
         await this.policyVolumes.verifyMountedPolicy(id);
-        return;
+        if (await hasRequiredBrowserExtensions(this.docker, id)) return;
       }
       const health = state.Health;
       if (!isRecord(health) || health.Status === 'unhealthy') throw workerUnavailable();

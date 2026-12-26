@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Room chat clearing:** Web/API source now supports owner-confirmed clearing by author or entire room, in batches of 500. Runtime verification remains open. See ADR 0108.
+
 **Recent port work:** Searchable emoji insertion is in Web and desktop chat composers. Web low-memory mode reduces chat overscan and defers optional discovery artwork. Runtime verification remains open. Platform administration is Web-only.
 
 Source comparison on 2026-12-20 against the sibling `watchparty` checkout at `24f23f1a`. This inventory records differences in user-visible behavior. It does not schedule work or establish runtime support. See [Progress](PROGRESS.md) for current status, [Feature matrix](FEATURE_MATRIX.md) for existing coverage and [ADR 0002](decisions/0002-watchparty-port-and-free-features.md) for the selective port decision.

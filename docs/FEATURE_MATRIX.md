@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room chat clearing:** Web/API source supports owner-confirmed, bounded bulk deletion by username or for the whole room. Runtime verification remains open. Shared-browser extension manifest readiness is checked in source and awaits staging verification.
+
 **Chat emoji and low-memory mode:** Web and desktop provide searchable emoji insertion in room and direct messages. Web provides device-local low-memory mode for chat overscan and discovery artwork. Interactive verification remains open. Shared-browser policy-file verification is implemented in the supervisor and awaits staging verification.
 
 **Chat links:** Web and desktop source supports explicit HTTPS navigation in room and direct messages. No remote previews are loaded. See [ADR 0105](decisions/0105-chat-https-links.md).

@@ -1,5 +1,7 @@
 # Remaining work
 
+**Room chat clearing:** Web/API source is implemented. Desktop parity and runtime verification remain open. Shared-browser extension readiness needs staging verification.
+
 **Chat and performance:** Emoji insertion and Web low-memory controls are implemented in source. Interactive verification remains open. Shared-browser mounted-policy verification needs a live Docker archive and worker smoke check.
 
 **Chat links:** Browser and native link opening remain unverified. Remote previews are intentionally excluded. See [ADR 0105](decisions/0105-chat-https-links.md).
