@@ -1,3 +1,4 @@
+import { hasNonEmptyBodyStream } from '../proxy-empty-body';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   readSharedBrowserControllerRequest,
@@ -189,7 +190,7 @@ export async function stopSharedBrowserSession(
 ): Promise<NextResponse> {
   if (!validId(roomId) || !validId(sessionId)) return safeError(404);
   if (!isSameOriginWrite(request)) return safeError(403);
-  if (request.body !== null) return invalidInput('This shared browser action does not accept a request body.');
+  if (await hasNonEmptyBodyStream(request)) return invalidInput('This shared browser action does not accept a request body.');
   return forwardSessionResponse(request, sessionPath(roomId, sessionId), 'DELETE', roomId, sessionId, undefined, true);
 }
 
@@ -289,7 +290,7 @@ export async function joinSharedBrowserSession(
 ): Promise<NextResponse> {
   if (!validId(roomId) || !validId(sessionId)) return safeError(404);
   if (!isSameOriginWrite(request)) return safeError(403);
-  if (request.body !== null) return invalidInput('This shared browser action does not accept a request body.');
+  if (await hasNonEmptyBodyStream(request)) return invalidInput('This shared browser action does not accept a request body.');
 
   const upstream = await callApi(request, `${sessionPath(roomId, sessionId)}/join-credential`, 'POST');
   if (!upstream) return safeError(503);

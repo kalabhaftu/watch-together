@@ -1,3 +1,4 @@
+import { hasUnexpectedBody } from '../proxy-empty-body';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   isScreeningId,
@@ -97,7 +98,7 @@ export async function proxyRoomScreenings(
     const parsed = action === 'create' ? readCreateScreeningRequest(input) : readScreeningRsvpRequest(input);
     if (!parsed) return errorResponse(400);
     body = parsed;
-  } else if (request.body !== null || request.headers.has('content-type')) {
+  } else if (await hasUnexpectedBody(request)) {
     return errorResponse(415);
   }
 

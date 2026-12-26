@@ -1,3 +1,4 @@
+import { hasNonEmptyBodyStream } from '../../proxy-empty-body';
 import type { NextRequest } from 'next/server';
 import { requestOriginMatches } from '../../proxy-http';
 import {
@@ -64,7 +65,7 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
     if (!parsed.ok) return json({ message: parsed.message }, 400);
     body = parsed.body;
     headers.set('content-type', 'application/json');
-  } else if (request.body !== null) {
+  } else if (await hasNonEmptyBodyStream(request)) {
     return json({ message: 'This direct message request does not accept a body.' }, 415);
   }
 

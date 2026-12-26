@@ -1,3 +1,4 @@
+import { hasUnexpectedBody } from '../proxy-empty-body';
 import { NextRequest, NextResponse } from 'next/server';
 import { readQueueItemResponse } from '../../../../../../packages/contracts/room-playback';
 import {
@@ -96,7 +97,7 @@ export async function proxyRoomQueueSuggestions(
     }
     body = readCreateRoomQueueSuggestionRequest(input, ALLOW_LOCALHOST);
     if (!body) return errorResponse(400);
-  } else if (request.body !== null || request.headers.has('content-type')) {
+  } else if (await hasUnexpectedBody(request)) {
     return errorResponse(415);
   }
 

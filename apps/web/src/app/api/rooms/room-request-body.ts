@@ -1,3 +1,4 @@
+import { hasNonEmptyBodyStream } from '../proxy-empty-body';
 import { parsePlaybackCommandBody } from './playback-proxy';
 import type { ProxyValidationResult } from './room-proxy-utils';
 import type { RoomRoute } from './room-route-shape';
@@ -14,27 +15,6 @@ import { parseRoomPasswordBody } from './room-password-proxy';
 import { parseRoomFavoriteBody } from './room-favorites-proxy';
 import { parseRoomReactionMutationBody } from './room-reactions-proxy';
 import { parseRoomMessageEditBody } from './room-message-mutation-proxy';
-
-async function hasNonEmptyBodyStream(request: Request): Promise<boolean> {
-  if (!request.body) return false;
-
-  // Next can wrap an empty POST in a stream. Reject the first byte without buffering a payload.
-  const reader = request.body.getReader();
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) return false;
-      if (value.byteLength > 0) {
-        await reader.cancel();
-        return true;
-      }
-    }
-  } catch {
-    return true;
-  } finally {
-    reader.releaseLock();
-  }
-}
 
 export async function hasRoomLeaveBody(request: Request): Promise<boolean> {
   if (request.headers.has('content-type')) return true;
