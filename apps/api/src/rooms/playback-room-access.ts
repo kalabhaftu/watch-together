@@ -4,15 +4,21 @@ import type { ApplicationDatabase } from '../database/database.service.js';
 import { roomMembers, rooms } from '../database/schema.js';
 
 export type RoomPlaybackLock = { id: string; ownerId: string; queueRevision: number };
+export type RoomPlaybackAccess = RoomPlaybackLock & { memberPlaybackEnabled: boolean };
 
 export async function lockRoomForPlayback(
   query: Pick<ApplicationDatabase, 'select'>,
   roomId: string,
   userId: string,
   lock: 'share' | 'update',
-): Promise<RoomPlaybackLock> {
+): Promise<RoomPlaybackAccess> {
   const [room] = await query
-    .select({ id: rooms.id, ownerId: rooms.ownerId, queueRevision: rooms.queueRevision })
+    .select({
+      id: rooms.id,
+      ownerId: rooms.ownerId,
+      queueRevision: rooms.queueRevision,
+      memberPlaybackEnabled: rooms.memberPlaybackEnabled,
+    })
     .from(rooms)
     .where(eq(rooms.id, roomId))
     .for(lock)

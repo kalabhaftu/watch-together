@@ -23,6 +23,7 @@ import {
   validatePlayableSourceUrl,
 } from './playback-validation.js';
 import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
+import { assertPlaybackCommandAllowed } from './room-playback-permissions-access.js';
 import { readPlayback } from './playback-query.js';
 import { readQueueState } from './room-queue-data.js';
 import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
@@ -100,7 +101,7 @@ export class PlaybackService {
 
     const playback = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
-      assertPlaybackOwner(room, userId);
+      assertPlaybackCommandAllowed(room, userId, command.command);
       const current = await readPlayback(tx, roomId);
       assertExpectedRevision(command.expectedRevision, current?.revision ?? 0);
 

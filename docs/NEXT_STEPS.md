@@ -4,6 +4,8 @@
 
 **Room queue suggestions:** Apply migration 0060 to the intended database before deploying the API. Verify member visibility, owner approval, concurrent queue changes and membership removal in the target environment. See [ADR 0079](decisions/0079-room-queue-suggestions.md).
 
+**Playback permissions:** Apply migration 0061 to the intended database before starting the updated API. Verify owner changes, member controls, revocation and revision conflicts. See [ADR 0081](decisions/0081-room-playback-permissions.md).
+
 **Room screenings:** Apply migration 0059 to the intended database before deploying the API. Verify room membership and owner permissions, concurrent cancellation and RSVP, reminder deduplication and delivery, Web calendar import, and v3 account export. See [ADR 0078](decisions/0078-room-screenings.md).
 
 **Shared-browser deployment:** Restore authorized VPS SSH access, deploy the supervisor and staging gateway client, and release the Web SDK adapter. Run the signaling smoke procedure and verify controller input, TURN media, egress and extension filtering before general access.

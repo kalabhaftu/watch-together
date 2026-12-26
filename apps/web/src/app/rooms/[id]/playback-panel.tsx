@@ -106,12 +106,12 @@ export function PlaybackPanel({
     playback: room.playback,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
-    isOwner: room.isOwner,
+    isOwner: room.canControlPlayback,
     onOwnerCommand: (command) => {
       void room.runCommand(command);
     },
     onOwnerEnded: () => {
-      void loadQueueMedia();
+      if (room.isOwner) void loadQueueMedia();
     },
   });
   const loadYouTube = youtubePlayback.load;
@@ -328,6 +328,7 @@ export function PlaybackPanel({
         connectionLabel={connectionLabel}
         playback={room.playback}
         isOwner={room.isOwner}
+        canControlPlayback={room.canControlPlayback}
         busy={room.busy}
         mediaUrl={mediaUrl}
         localSourceLoaded={

@@ -1,0 +1,1 @@
+ALTER TABLE "rooms" ADD COLUMN "member_playback_enabled" boolean DEFAULT false NOT NULL;

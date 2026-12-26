@@ -22,6 +22,8 @@ type Command =
 type RoomPlaybackOwnerActionsOptions = {
   roomId: string;
   isOwner: boolean;
+  canControlPlayback: boolean;
+  refreshPermissions(): Promise<void>;
   getPlaybackSnapshot(): PlaybackSnapshot | null;
   getQueueSnapshot(): RoomQueue | null;
   selectedItemId: string;
@@ -78,6 +80,8 @@ function messageFor(error: unknown, fallback: string): string {
 export function useRoomPlaybackOwnerActions({
   roomId,
   isOwner,
+  canControlPlayback,
+  refreshPermissions,
   getPlaybackSnapshot,
   getQueueSnapshot,
   selectedItemId,
@@ -95,7 +99,8 @@ export function useRoomPlaybackOwnerActions({
 
   const runCommand = useCallback(
     async (command: Command) => {
-      if (!isOwner || busy) return false;
+      const currentSourceCommand = ['play', 'pause', 'seek', 'rate', 'loop'].includes(command.command);
+      if (busy || (!isOwner && (!canControlPlayback || !currentSourceCommand))) return false;
       setBusy(true);
       setMessage('');
       const expectedRevision = getPlaybackSnapshot()?.revision ?? 0;
@@ -109,6 +114,9 @@ export function useRoomPlaybackOwnerActions({
         acceptPlayback(parsed);
         return true;
       } catch (error) {
+        if (error instanceof RoomRequestError && [401, 403, 404].includes(error.status)) {
+          await refreshPermissions();
+        }
         if (error instanceof RoomRequestError && error.status === 409) {
           await Promise.allSettled([loadPlayback(), loadQueue()]);
           setMessage('Playback changed in the room. The latest state is shown; try your action again.');
@@ -121,7 +129,7 @@ export function useRoomPlaybackOwnerActions({
         setBusy(false);
       }
     },
-    [acceptPlayback, busy, getPlaybackSnapshot, isOwner, loadPlayback, loadQueue, roomId, setMessage, setRateInput],
+    [acceptPlayback, busy, canControlPlayback, getPlaybackSnapshot, isOwner, loadPlayback, loadQueue, refreshPermissions, roomId, setMessage, setRateInput],
   );
 
   const loadLink = useCallback(async () => {

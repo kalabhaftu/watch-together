@@ -30,7 +30,7 @@ The certificate must include the exact IPv4 or IPv6 address used by clients. If 
 - Run the API and Web as separate non-root services, supervised by systemd or an equivalent process manager. Build from the repository lockfile with `pnpm install --frozen-lockfile`, `pnpm --filter @watch/api build`, and `pnpm --filter @watch/web build`.
 - Provide PostgreSQL and Redis on a private network or loopback. The repository `docker-compose.yml` is local-development-only: it contains public example credentials and must not be used unchanged on the VPS.
 - Mount a persistent private media directory outside public web roots. Set `MEDIA_STORAGE_PATH` and a positive `MEDIA_STORAGE_LIMIT_BYTES` below the filesystem capacity, leaving headroom for upload assembly, staging, and cleanup.
-- Apply pending migrations only to the intended staging database after taking a backup and checking `DATABASE_URL`. The current checkout includes migrations through 0060. Local migration checks do not migrate VPS staging.
+- Apply pending migrations only to the intended staging database after taking a backup and checking `DATABASE_URL`. The current checkout includes migrations through 0061. Local migration checks do not migrate VPS staging.
 - Set up automated database backups and verify that a restore can be performed before treating the host as a durable test environment.
 
 ## Environment values

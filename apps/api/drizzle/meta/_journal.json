@@ -428,6 +428,13 @@
       "when": 1798250723063,
       "tag": "0060_room_queue_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798252310982,
+      "tag": "0061_room_playback_permissions",
+      "breakpoints": true
     }
   ]
 }

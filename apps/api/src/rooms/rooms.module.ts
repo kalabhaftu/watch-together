@@ -6,6 +6,8 @@ import { MediaLibraryModule } from '../media-library/media-library.module.js';
 import { PlaybackController } from './playback.controller.js';
 import { PlaybackEventsController } from './playback-events.controller.js';
 import { PlaybackService } from './playback.service.js';
+import { RoomPlaybackPermissionsController } from './room-playback-permissions.controller.js';
+import { RoomPlaybackPermissionsService } from './room-playback-permissions.service.js';
 import { RoomQueueController } from './room-queue.controller.js';
 import { RoomQueueService } from './room-queue.service.js';
 import { RoomQueueSuggestionsController } from './room-queue-suggestions.controller.js';
@@ -86,6 +88,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomActivityController,
     RoomFavoritesController,
     PlaybackController,
+    RoomPlaybackPermissionsController,
     RoomQueueController,
     RoomQueueSuggestionsController,
     RoomMediaPlaybackController,
@@ -120,6 +123,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomBansService,
     RoomLockService,
     PlaybackService,
+    RoomPlaybackPermissionsService,
     RoomQueueService,
     RoomQueueSuggestionsService,
     RoomMediaPlaybackService,

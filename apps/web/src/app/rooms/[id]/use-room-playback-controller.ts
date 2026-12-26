@@ -11,6 +11,7 @@ import {
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { useRoomPlaybackEvents } from './use-room-playback-events';
 import { useRoomPlaybackOwnerActions } from './use-room-playback-owner-actions';
+import { useRoomPlaybackPermissions } from './use-room-playback-permissions';
 import { useAutoDismiss } from './use-auto-dismiss';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
@@ -38,6 +39,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   useAutoDismiss(message, () => setMessage(''), 10_000);
 
   const isOwner = role === 'owner';
+  const { canControlPlayback, refreshPermissions } = useRoomPlaybackPermissions(roomId, role);
 
   const getPlaybackSnapshot = useCallback(() => playbackRef.current, []);
   const getQueueSnapshot = useCallback(() => queueRef.current, []);
@@ -192,6 +194,8 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   const ownerActions = useRoomPlaybackOwnerActions({
     roomId,
     isOwner,
+    canControlPlayback,
+    refreshPermissions,
     getPlaybackSnapshot,
     getQueueSnapshot,
     selectedItemId,
@@ -237,6 +241,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     getServerOffsetMs,
     getPlaybackSnapshot,
     isOwner,
+    canControlPlayback,
     message,
     setMessage,
     selectedItemId,

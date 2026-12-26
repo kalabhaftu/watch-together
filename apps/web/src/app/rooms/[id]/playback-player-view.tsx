@@ -46,6 +46,7 @@ type PlaybackPlayerViewProps = {
   connectionLabel: string;
   playback: PlaybackSnapshot | null;
   isOwner: boolean;
+  canControlPlayback: boolean;
   busy: boolean;
   mediaUrl: string | null;
   localSourceLoaded: boolean;
@@ -96,6 +97,7 @@ export function PlaybackPlayerView({
   connectionLabel,
   playback,
   isOwner,
+  canControlPlayback,
   busy,
   mediaUrl,
   localSourceLoaded,
@@ -203,7 +205,7 @@ export function PlaybackPlayerView({
   const durationClock = hasKnownDuration ? formatPlaybackClock(duration) : null;
   const playbackActive = Boolean(playback?.source);
   const shortcutDescriptions = [
-    ...(!isYouTubePlayback && !isEmbedFrame && isOwner && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
+    ...(!isYouTubePlayback && !isEmbedFrame && canControlPlayback && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
     ...(canToggleFullscreen ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(
@@ -228,7 +230,7 @@ export function PlaybackPlayerView({
   });
 
   const handlePlayerKeyDown = usePlaybackKeyboardShortcuts({
-    isOwner: isOwner && !isEmbedFrame,
+    isOwner: canControlPlayback && !isEmbedFrame,
     busy,
     hasPlayback: playbackActive && !isEmbedFrame,
     canToggleFullscreen,
@@ -396,7 +398,7 @@ export function PlaybackPlayerView({
             <button
               aria-label={playback?.isPlaying ? 'Pause' : 'Play'}
               type="button"
-              disabled={!isOwner || !playbackActive || !playbackControlsReady}
+              disabled={!canControlPlayback || busy || !playbackActive || !playbackControlsReady}
               onClick={onTogglePlayback}
             >
               <HugeiconsIcon icon={playback?.isPlaying ? PauseIcon : PlayIcon} size={21} aria-hidden />
@@ -417,7 +419,7 @@ export function PlaybackPlayerView({
                   ? `${currentPlaybackClock} of ${durationClock}`
                   : `${currentPlaybackClock} elapsed; duration unknown`
               }
-              disabled={!isOwner || !playbackActive || !playbackControlsReady}
+              disabled={!canControlPlayback || busy || !playbackActive || !playbackControlsReady}
               onChange={(event) => onSeekChange(Number(event.currentTarget.value))}
               onPointerUp={(event) => onSeekCommit(Number(event.currentTarget.value))}
               onKeyUp={(event) => onSeekKeyUp(Number(event.currentTarget.value), event.key)}
@@ -451,7 +453,7 @@ export function PlaybackPlayerView({
                   : rateInput
               }
               disabled={
-                !isOwner ||
+                !canControlPlayback || busy ||
                 !playbackActive ||
                 !playbackControlsReady ||
                 (isYouTubePlayback && youtubePlayback.playbackRates === null)
@@ -480,7 +482,7 @@ export function PlaybackPlayerView({
               aria-pressed={!!playback?.loop}
               aria-label="Repeat"
               title="Repeat"
-              disabled={!isOwner || !playbackActive || !playbackControlsReady}
+              disabled={!canControlPlayback || busy || !playbackActive || !playbackControlsReady}
               onClick={() => onLoopChange(!playback?.loop)}
             >
               <HugeiconsIcon icon={RepeatIcon} size={18} aria-hidden />
