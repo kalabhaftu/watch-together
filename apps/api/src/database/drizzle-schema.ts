@@ -32,6 +32,9 @@ import { sharedBrowserGatewayGrants, sharedBrowserSessions } from './shared-brow
 import { sharedBrowserGatewayActivity } from './shared-browser-activity.schema.js';
 import { adminBrowserTerminations } from './admin-browser-terminations.schema.js';
 import { adminMediaStorageLimitAudit, adminMediaStoragePolicy } from './admin-media-storage-limit.schema.js';
+import { adminUserSessionRevocations } from './admin-user-session-revocations.schema.js';
+import { adminFeatureFlagEvents, adminFeatureFlags } from './admin-feature-flags.schema.js';
+import { adminRoomSuspensionEvents, adminRoomSuspensions } from './admin-room-suspensions.schema.js';
 
 export const schema = {
   users,
@@ -86,4 +89,9 @@ export const schema = {
   adminBrowserTerminations,
   adminMediaStoragePolicy,
   adminMediaStorageLimitAudit,
+  adminUserSessionRevocations,
+  adminFeatureFlags,
+  adminFeatureFlagEvents,
+  adminRoomSuspensions,
+  adminRoomSuspensionEvents,
 };

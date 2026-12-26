@@ -12,6 +12,7 @@ import { recordRoomActivity } from './room-activity-writer.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
+import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
 @Injectable()
@@ -143,6 +144,7 @@ export class RoomTargetedInvitationResponseService {
         await this.resolve(tx, invitation.id, inviteeId, 'accepted', now);
         return roomSummaryWith(tx, invitation.roomId, inviteeId);
       }
+      await assertRoomAcceptsNewJoins(tx, invitation.roomId);
       if (roomRow.locked) {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
       }

@@ -512,6 +512,13 @@
       "when": 1798293051257,
       "tag": "0072_admin_media_storage_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798293733799,
+      "tag": "0073_admin_users_rooms_feature_flags",
+      "breakpoints": true
     }
   ]
 }

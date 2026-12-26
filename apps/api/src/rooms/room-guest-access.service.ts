@@ -15,6 +15,7 @@ import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
+import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
 export const ROOM_GUEST_MAX_AGE_SECONDS = 4 * 60 * 60;
@@ -60,6 +61,7 @@ export class RoomGuestAccessService {
     return this.database.db.transaction(async (tx) => {
       const [room] = await tx.select().from(rooms).where(eq(rooms.id, candidate.roomId)).for('update').limit(1);
       if (!room) throw new NotFoundException('Room not found.');
+      await assertRoomAcceptsNewJoins(tx, room.id);
       if (room.locked) throw new ConflictException('This room is locked.');
       this.passwords.assertPasswordUnchanged(room.passwordHash, proof);
 
@@ -175,6 +177,7 @@ export class RoomGuestAccessService {
           .limit(1);
 
         if (!existing) {
+          await assertRoomAcceptsNewJoins(tx, roomId);
           const [membershipCount] = await tx
             .select({ value: sql<number>`count(*)::int` })
             .from(roomMembers)

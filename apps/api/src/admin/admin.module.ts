@@ -13,10 +13,16 @@ import { AdminServiceHealthController } from './admin-service-health.controller.
 import { AdminServiceHealthService } from './admin-service-health.service.js';
 import { AdminStorageLimitController } from './admin-storage-limit.controller.js';
 import { AdminStorageLimitService } from './admin-storage-limit.service.js';
+import { AdminUsersController } from './admin-users.controller.js';
+import { AdminUsersService } from './admin-users.service.js';
+import { AdminRoomsController } from './admin-rooms.controller.js';
+import { AdminRoomsService } from './admin-rooms.service.js';
+import { AdminFeatureFlagsController } from './admin-feature-flags.controller.js';
+import { AdminFeatureFlagsService } from './admin-feature-flags.service.js';
 
 @Module({
   imports: [AuthModule, SharedBrowserModule, MediaProcessingQueueModule],
-  controllers: [AdminOverviewController, AdminReportEscalationController, AdminBrowserTerminationsController, AdminServiceHealthController, AdminStorageLimitController],
-  providers: [AdminOverviewService, AdminAccessService, AdminReportEscalationService, AdminBrowserTerminationsService, AdminServiceHealthService, AdminStorageLimitService],
+  controllers: [AdminOverviewController, AdminReportEscalationController, AdminBrowserTerminationsController, AdminServiceHealthController, AdminStorageLimitController, AdminUsersController, AdminRoomsController, AdminFeatureFlagsController],
+  providers: [AdminOverviewService, AdminAccessService, AdminReportEscalationService, AdminBrowserTerminationsService, AdminServiceHealthService, AdminStorageLimitService, AdminUsersService, AdminRoomsService, AdminFeatureFlagsService],
 })
 export class AdminModule {}

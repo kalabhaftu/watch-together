@@ -41,6 +41,9 @@ export function AdminOverviewPanel() {
       <Link className="button-secondary" href="/admin/shared-browser-sessions">Manage browser sessions</Link>
       <Link className="button-secondary" href="/admin/service-health">View service health</Link>
       <Link className="button-secondary" href="/admin/storage-limit">Manage storage limit</Link>
+      <Link className="button-secondary" href="/admin/users">Manage user sessions</Link>
+      <Link className="button-secondary" href="/admin/rooms">Manage rooms</Link>
+      <Link className="button-secondary" href="/admin/feature-flags">Manage feature flags</Link>
     </section>
   );
 }

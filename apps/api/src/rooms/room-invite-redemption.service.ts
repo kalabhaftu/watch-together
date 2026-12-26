@@ -9,6 +9,7 @@ import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { RoomPasswordService, type RoomPasswordProof } from './room-password.service.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
+import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
 @Injectable()
@@ -103,6 +104,7 @@ export class RoomInviteRedemptionService {
         .where(and(eq(roomMembers.roomId, invite.roomId), eq(roomMembers.userId, userId)))
         .limit(1);
       if (existing) return roomSummaryWith(tx, invite.roomId, userId);
+      await assertRoomAcceptsNewJoins(tx, invite.roomId);
 
       const now = new Date();
       if (

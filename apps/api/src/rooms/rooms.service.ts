@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
+import { assertFeatureAvailable } from '../features/feature-availability.js';
 import { profiles, roomMembers, roomPlayback, roomPresenceSessions, rooms, users } from '../database/schema.js';
 import { deleteRoomMentionNotification, deleteScreeningReminderNotifications } from '../notifications/notification-writer.js';
 import { RoomEventHub } from './room-event-hub.js';
@@ -72,6 +73,7 @@ export class RoomsService {
         .for('update')
         .limit(1);
       if (!owner || owner.deletedAt) throw new NotFoundException('Account not found.');
+      await assertFeatureAvailable(tx, 'room_creation');
 
       const [memberships] = await tx
         .select({ value: sql<number>`count(*)::int` })

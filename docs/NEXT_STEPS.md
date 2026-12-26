@@ -1,5 +1,7 @@
 # Next steps
 
+**Administration verification:** After applying migration 0073, verify restricted user and room actions, existing-member behavior, flag enforcement and audit records. No deployment was performed.
+
 **Administration health and storage verification:** Apply migration 0072 in the intended environment, configure matching API/worker hard caps, and verify live health, audit and quota behavior. No deployment was performed.
 
 **Browser administration verification:** After applying migration 0071 in the intended environment, verify restricted access, audited termination, grant revocation and recovery. No deployment was performed for this change.

@@ -26,4 +26,7 @@ export * from './shared-browser.schema.js';
 export * from './shared-browser-activity.schema.js';
 export * from './admin-browser-terminations.schema.js';
 export * from './admin-media-storage-limit.schema.js';
+export * from './admin-user-session-revocations.schema.js';
+export * from './admin-feature-flags.schema.js';
+export * from './admin-room-suspensions.schema.js';
 export { schema } from './drizzle-schema.js';

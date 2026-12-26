@@ -22,6 +22,7 @@ import {
 } from '../../../../packages/contracts/media-library.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
+import { assertFeatureAvailable } from '../features/feature-availability.js';
 import { mediaAssets, mediaUploadParts, mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { readMediaStorageUsage } from './media-storage-usage.js';
@@ -131,6 +132,8 @@ export class MediaUploadSessionsService {
         }
         return { kind: 'upload' as const, row: existing };
       }
+
+      await assertFeatureAvailable(tx, 'media_uploads');
 
       const [assetsCount] = await tx
         .select({ value: count() })
