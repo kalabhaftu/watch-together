@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser supervisor operations:** Startup failures now log an allowlisted stage and optional numeric Docker status. Reconciliation skips terminal records and prunes token-free, worker-free terminal records after 24 hours. Supervisor typecheck and build passed. The new behavior is local and awaits staging verification.
+
 **Android public video directories (2026-12-27)**
 
 Owners can browse Internet Archive feature films and IPTV-org public HLS channels from the media catalog. Film search and pagination, channel filtering and source review feed the existing queue form. Directory requests use a separate cookieless client with cancellation, timeouts and bounded streaming parsing. Offline `assembleDebug` and `lintDebug` passed with no lint errors. Unit tests were `NO-SOURCE`. Live directory responses and playback remain unverified on a device.

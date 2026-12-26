@@ -32,6 +32,7 @@ import type {
   SupervisorWorkerRuntime,
   SupervisorWorkerStart,
 } from './model.js';
+import { atWorkerStartStage, WorkerStartError } from './worker-start-error.js';
 
 const API = '/v1.45';
 const DOCKER_RUNTIME = 'runsc';
@@ -146,63 +147,67 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
   }
 
   private async startWorker(input: SupervisorWorkerStart): Promise<SupervisorWorkerReference> {
-    const env = workerEnvironment(this.configuration, input);
-    await this.preflight();
-    let inspect = await this.inspectByName(workerName(input.sessionId));
+    const env = await atWorkerStartStage('configuration', () => workerEnvironment(this.configuration, input));
+    await atWorkerStartStage('preflight', () => this.preflight());
+    const inspect = await atWorkerStartStage('inspect', () => this.inspectByName(workerName(input.sessionId)));
     const stopped = inspect !== null && isStoppedWorker(inspect);
-    if (inspect && !stopped && !isRunningWorker(inspect)) throw workerUnavailable();
-    const services = await this.networks.resolveTrustedServices();
-    let network = await this.networks.ensureSessionNetwork(
+    if (inspect && !stopped && !isRunningWorker(inspect)) throw new WorkerStartError('inspect');
+    const services = await atWorkerStartStage('network', () => this.networks.resolveTrustedServices());
+    let network = await atWorkerStartStage('network', () => this.networks.ensureSessionNetwork(
       input.sessionId,
       services,
       inspect ? containerId(inspect) : undefined,
       stopped,
-    );
-    await this.policyVolumes.ensure(input.sessionId);
+    ));
+    await atWorkerStartStage('policy', () => this.policyVolumes.ensure(input.sessionId));
 
     if (inspect) {
       const id = this.validateWorker(inspect, input, network, stopped);
-      if (!id) throw workerUnavailable();
+      if (!id) throw new WorkerStartError('inspect');
       if (stopped) {
-        const started = await this.request('POST', `${API}/containers/${id}/start`);
-        if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
-        network = await this.refreshNetwork(input.sessionId, services, id);
+        await this.startContainer(id);
+        network = await atWorkerStartStage('network', () => this.refreshNetwork(input.sessionId, services, id));
       }
-      await this.waitUntilHealthy(id, input, network);
+      await atWorkerStartStage('health', () => this.waitUntilHealthy(id, input, network));
       return { containerId: id };
     }
 
-    if (await this.countManagedWorkers() >= this.configuration.maxWorkers) throw workerUnavailable();
-    await this.policyVolumes.seed(input.sessionId);
-    const created = await this.request(
+    if (await atWorkerStartStage('capacity', () => this.countManagedWorkers()) >= this.configuration.maxWorkers) {
+      throw new WorkerStartError('capacity');
+    }
+    await atWorkerStartStage('policy', () => this.policyVolumes.seed(input.sessionId));
+    const created = await atWorkerStartStage('create', () => this.request(
       'POST', `${API}/containers/create?name=${encodeURIComponent(workerName(input.sessionId))}`,
       this.workerConfiguration(input, env, network),
-    );
+    ));
     if (created.status === 409) {
-      const raced = await this.inspectByName(workerName(input.sessionId));
-      if (!raced) throw workerUnavailable();
-      const id = containerId(raced);
+      const raced = await atWorkerStartStage('inspect', () => this.inspectByName(workerName(input.sessionId)));
+      if (!raced) throw new WorkerStartError('inspect', created.status);
+      const id = await atWorkerStartStage('inspect', () => containerId(raced));
       const racedStopped = isStoppedWorker(raced);
-      if (!racedStopped && !isRunningWorker(raced)) throw workerUnavailable();
-      network = await this.networks.ensureSessionNetwork(input.sessionId, services, id, racedStopped);
-      if (!this.validateWorker(raced, input, network, racedStopped)) throw workerUnavailable();
+      if (!racedStopped && !isRunningWorker(raced)) throw new WorkerStartError('inspect');
+      network = await atWorkerStartStage('network', () => this.networks.ensureSessionNetwork(input.sessionId, services, id, racedStopped));
+      if (!this.validateWorker(raced, input, network, racedStopped)) throw new WorkerStartError('inspect');
       if (racedStopped) {
-        const started = await this.request('POST', `${API}/containers/${id}/start`);
-        if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
+        await this.startContainer(id);
       }
-      network = await this.refreshNetwork(input.sessionId, services, id);
-      await this.waitUntilHealthy(id, input, network);
+      network = await atWorkerStartStage('network', () => this.refreshNetwork(input.sessionId, services, id));
+      await atWorkerStartStage('health', () => this.waitUntilHealthy(id, input, network));
       return { containerId: id };
     }
     if (created.status !== 201 || !isRecord(created.body) || !isContainerId(created.body.Id)) {
-      throw workerUnavailable();
+      throw new WorkerStartError('create', created.status);
     }
     const id = created.body.Id;
-    const started = await this.request('POST', `${API}/containers/${id}/start`);
-    if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
-    network = await this.refreshNetwork(input.sessionId, services, id);
-    await this.waitUntilHealthy(id, input, network);
+    await this.startContainer(id);
+    network = await atWorkerStartStage('network', () => this.refreshNetwork(input.sessionId, services, id));
+    await atWorkerStartStage('health', () => this.waitUntilHealthy(id, input, network));
     return { containerId: id };
+  }
+
+  private async startContainer(id: string): Promise<void> {
+    const started = await atWorkerStartStage('start', () => this.request('POST', `${API}/containers/${id}/start`));
+    if (started.status !== 204 && started.status !== 304) throw new WorkerStartError('start', started.status);
   }
 
   private workerConfiguration(input: SupervisorWorkerStart, env: string[], sessionNetwork: SessionNetwork): DockerRecord {
@@ -340,7 +345,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
 
   private async assertDaemonReady(): Promise<void> {
     const reply = await this.request('GET', `${API}/info`);
-    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    if (reply.status !== 200 || !isRecord(reply.body)) throw new WorkerStartError('preflight', reply.status);
     const securityOptions = Array.isArray(reply.body.SecurityOptions) ? reply.body.SecurityOptions : [];
     const runtimes = isRecord(reply.body.Runtimes) ? reply.body.Runtimes : null;
     const runsc = runtimes && isRecord(runtimes[DOCKER_RUNTIME]) ? runtimes[DOCKER_RUNTIME] : null;
@@ -352,7 +357,9 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
 
   private async assertPinnedImage(): Promise<void> {
     const reply = await this.request('GET', `${API}/images/${encodeURIComponent(NEKO_IMAGE)}/json`);
-    if (reply.status !== 200 || !isRecord(reply.body) || !Array.isArray(reply.body.RepoDigests)) throw workerUnavailable();
+    if (reply.status !== 200 || !isRecord(reply.body) || !Array.isArray(reply.body.RepoDigests)) {
+      throw new WorkerStartError('preflight', reply.status);
+    }
     const at = NEKO_IMAGE.indexOf('@');
     const tagEnd = NEKO_IMAGE.slice(0, at).lastIndexOf(':');
     const repository = NEKO_IMAGE.slice(0, tagEnd);
@@ -371,7 +378,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       label: [`${WORKER_LABEL.managed}=v1`, `${WORKER_LABEL.kind}=neko-worker`],
     }));
     const reply = await this.request('GET', `${API}/containers/json?all=1&filters=${filters}`);
-    if (reply.status !== 200 || !Array.isArray(reply.body)) throw workerUnavailable();
+    if (reply.status !== 200 || !Array.isArray(reply.body)) throw new WorkerStartError('capacity', reply.status);
     return reply.body.filter((entry) => isRecord(entry) && isRecord(entry.Labels) &&
       entry.Labels[WORKER_LABEL.managed] === 'v1' && entry.Labels[WORKER_LABEL.kind] === 'neko-worker').length;
   }
@@ -379,14 +386,14 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
   private async inspectByName(name: string): Promise<DockerInspect | null> {
     const reply = await this.request('GET', `${API}/containers/${encodeURIComponent(name)}/json`);
     if (reply.status === 404) return null;
-    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    if (reply.status !== 200 || !isRecord(reply.body)) throw new WorkerStartError('inspect', reply.status);
     return reply.body as DockerInspect;
   }
 
   private async inspectById(id: string): Promise<DockerInspect | null> {
     const reply = await this.request('GET', `${API}/containers/${encodeURIComponent(id)}/json`);
     if (reply.status === 404) return null;
-    if (reply.status !== 200 || !isRecord(reply.body)) throw workerUnavailable();
+    if (reply.status !== 200 || !isRecord(reply.body)) throw new WorkerStartError('inspect', reply.status);
     return reply.body as DockerInspect;
   }
 

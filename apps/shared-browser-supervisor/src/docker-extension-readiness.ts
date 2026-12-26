@@ -1,5 +1,6 @@
 import { DockerEngineClient } from './docker-engine-client.js';
 import { isContainerId, isRecord, workerUnavailable } from './docker-worker-config.js';
+import { WorkerStartError } from './worker-start-error.js';
 
 const API = '/v1.45';
 
@@ -28,14 +29,16 @@ export async function hasRequiredBrowserExtensions(docker: DockerEngineClient, c
     User: '1000:1000',
     Cmd: ['/bin/sh', '-c', CHECK_PROFILE],
   });
-  if (created.status !== 201 || !isRecord(created.body) || !isContainerId(created.body.Id)) throw workerUnavailable();
+  if (created.status !== 201 || !isRecord(created.body) || !isContainerId(created.body.Id)) {
+    throw new WorkerStartError('health', created.status);
+  }
   const id = created.body.Id;
   const started = await docker.request('POST', `${API}/exec/${id}/start`, { Detach: true, Tty: false });
-  if (started.status !== 200) throw workerUnavailable();
+  if (started.status !== 200) throw new WorkerStartError('health', started.status);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const inspected = await docker.request('GET', `${API}/exec/${id}/json`);
     if (inspected.status !== 200 || !isRecord(inspected.body) || typeof inspected.body.Running !== 'boolean') {
-      throw workerUnavailable();
+      throw new WorkerStartError('health', inspected.status);
     }
     if (!inspected.body.Running) return inspected.body.ExitCode === 0;
     await new Promise((resolve) => setTimeout(resolve, 50));

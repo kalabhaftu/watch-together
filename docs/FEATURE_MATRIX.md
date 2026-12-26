@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser supervisor operations:** Fixed-stage startup diagnostics and 24-hour terminal-record retention are implemented. Supervisor typecheck and build passed. Live verification remains open.
+
 **Private room media queue safety:** The API preserves the active private share by rejecting its removal until another source is loaded. Private room-media URLs must be selected through the queue. Live behavior remains unverified.
 
 **Shared-browser display presets:** Server default and low-bandwidth selection are implemented in Web, API and supervisor. Migration 0080 is required. Typechecks and supervisor build passed. Staging behavior remains unverified.

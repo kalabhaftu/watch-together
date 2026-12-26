@@ -38,6 +38,7 @@ export interface SupervisorSessionStore {
   get(sessionId: string): Promise<SupervisorSessionRecord | null>;
   list(): Promise<SupervisorSessionRecord[]>;
   put(record: SupervisorSessionRecord): Promise<void>;
+  pruneTerminal(updatedBefore: number): Promise<void>;
   withSessionLock<T>(sessionId: string, operation: () => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }

@@ -14,6 +14,7 @@ import {
   policyVolumeName,
   workerUnavailable,
 } from './docker-worker-config.js';
+import { WorkerStartError } from './worker-start-error.js';
 
 const API = '/v1.45';
 
@@ -41,7 +42,7 @@ export class DockerPolicyVolumeManager {
           [WORKER_LABEL.policyHash]: wantedHash,
         },
       });
-      if (created.status !== 201 || !isRecord(created.body)) throw workerUnavailable();
+      if (created.status !== 201 || !isRecord(created.body)) throw new WorkerStartError('policy', created.status);
       volume = created.body;
     }
     if (!this.validManagedVolume(volume, sessionId) || labelsOf(volume)?.[WORKER_LABEL.policyHash] !== wantedHash) {
@@ -91,11 +92,13 @@ export class DockerPolicyVolumeManager {
         RestartPolicy: { Name: 'no' },
       },
     });
-    if (created.status !== 201 || !isRecord(created.body) || !isContainerId(created.body.Id)) throw workerUnavailable();
+    if (created.status !== 201 || !isRecord(created.body) || !isContainerId(created.body.Id)) {
+      throw new WorkerStartError('policy', created.status);
+    }
     const id = created.body.Id;
     try {
       const started = await this.docker.request('POST', `${API}/containers/${id}/start`);
-      if (started.status !== 204) throw workerUnavailable();
+      if (started.status !== 204) throw new WorkerStartError('policy', started.status);
       const inspect = await this.inspectById(id);
       if (!inspect || !isRecord(inspect.State) || inspect.State.Running !== true) throw workerUnavailable();
       const archived = await this.docker.request(
@@ -103,7 +106,7 @@ export class DockerPolicyVolumeManager {
         archiveChromeProxyPolicy(this.configuration.egressProxyUrl),
         'application/x-tar',
       );
-      if (archived.status !== 200) throw workerUnavailable();
+      if (archived.status !== 200) throw new WorkerStartError('policy', archived.status);
     } finally {
       const inspect = await this.inspectById(id).catch(() => null);
       if (inspect) await this.removeSeederContainer(inspect, sessionId);

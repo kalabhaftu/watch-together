@@ -16,9 +16,13 @@ import type {
   SupervisorWorkerRuntime,
   SupervisorWorkerStart,
 } from './model.js';
+import { logWorkerStartFailure } from './worker-start-error.js';
 
 const MAX_SESSION_LIFETIME_MS = 24 * 60 * 60 * 1_000;
 const MAX_LEASE_LIFETIME_MS = 30_000;
+const TERMINAL_RETENTION_MS = 24 * 60 * 60 * 1_000;
+const PRUNE_INTERVAL_MS = 60 * 60 * 1_000;
+const PRUNE_RETRY_MS = 60 * 1_000;
 const ADMIN_TOKEN_PATTERN = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u;
 
 export class SupervisorSessionError extends Error {
@@ -96,6 +100,7 @@ function withStatus(
 
 export class SupervisorSessionService {
   private capacityTail: Promise<void> = Promise.resolve();
+  private nextPruneAt = 0;
 
   constructor(
     private readonly store: SupervisorSessionStore,
@@ -142,7 +147,8 @@ export class SupervisorSessionService {
         worker = await this.workers.ensureStarted(workerStartFor(record, this.workerScreen));
         const running = withStatus(record, 'running', { containerId: worker.containerId });
         await this.store.put(running);
-      } catch {
+      } catch (error) {
+        logWorkerStartFailure(error);
         await this.cleanupWorker(record, worker);
         throw unavailable();
       }
@@ -225,8 +231,20 @@ export class SupervisorSessionService {
   }
 
   async reconcile(): Promise<void> {
+    const now = Date.now();
+    if (now >= this.nextPruneAt) {
+      try {
+        await this.store.pruneTerminal(now - TERMINAL_RETENTION_MS);
+        this.nextPruneAt = now + PRUNE_INTERVAL_MS;
+      } catch {
+        this.nextPruneAt = now + PRUNE_RETRY_MS;
+        console.warn(JSON.stringify({ event: 'shared_browser_terminal_prune_failed' }));
+      }
+    }
     const records = await this.store.list();
     for (const snapshot of records) {
+      // Terminal records without a worker need no reconciliation or session lock.
+      if (snapshot.status === 'stopped' || (snapshot.status === 'failed' && !snapshot.containerId)) continue;
       try {
         await this.store.withSessionLock(snapshot.sessionId, async () => {
           let current = await this.store.get(snapshot.sessionId);

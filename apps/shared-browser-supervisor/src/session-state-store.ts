@@ -237,6 +237,26 @@ export class JsonSupervisorSessionStore implements SupervisorSessionStore {
     await write;
   }
 
+  async pruneTerminal(updatedBefore: number): Promise<void> {
+    this.assertInitialized();
+    if (!Number.isSafeInteger(updatedBefore) || updatedBefore <= 0) throw stateError();
+    const write = this.writeTail.then(async () => {
+      const next = new Map(this.records);
+      for (const [id, record] of next) {
+        if (
+          (record.status === 'stopped' || record.status === 'failed') &&
+          record.containerId === null && record.nekoAdminToken === null &&
+          Date.parse(record.updatedAt) < updatedBefore
+        ) next.delete(id);
+      }
+      if (next.size === this.records.size) return;
+      await this.persist(next);
+      this.records = next;
+    });
+    this.writeTail = write.catch(() => undefined);
+    await write;
+  }
+
   async withSessionLock<T>(sessionId: string, operation: () => Promise<T>): Promise<T> {
     this.assertInitialized();
     if (!isSharedBrowserUuid(sessionId)) throw stateError();

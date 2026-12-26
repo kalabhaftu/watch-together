@@ -15,6 +15,7 @@ import {
   sessionNetworkName,
   workerUnavailable,
 } from './docker-worker-config.js';
+import { WorkerStartError } from './worker-start-error.js';
 
 const API = '/v1.45';
 
@@ -93,7 +94,7 @@ export class DockerSessionNetworkManager {
           [WORKER_LABEL.session]: sessionId.toLowerCase(),
         },
       });
-      if (created.status !== 201) throw workerUnavailable();
+      if (created.status !== 201) throw new WorkerStartError('network', created.status);
       inspect = await this.inspectNetwork(name);
     }
     if (!inspect || !this.validNetworkIdentity(inspect, name, sessionId)) throw workerUnavailable();
@@ -110,7 +111,7 @@ export class DockerSessionNetworkManager {
           Container: id,
           EndpointConfig: { Aliases: [alias] },
         });
-        if (connected.status !== 200) throw workerUnavailable();
+        if (connected.status !== 200) throw new WorkerStartError('network', connected.status);
         inspect = await this.inspectNetwork(networkId);
       }
       if (!inspect || !this.validNetworkIdentity(inspect, name, sessionId) || !networkEndpoint(inspect, id)) {

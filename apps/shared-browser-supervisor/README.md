@@ -2,7 +2,7 @@
 
 This private Node service implements the mTLS control plane for short-lived Neko browser workers. API clients can start, update controller state, and stop sessions. The gateway can request a short-lived lease only while the recorded worker passes Docker and Neko health checks.
 
-The source is typechecked but has not been tested against a Linux host, Docker, Neko, a TURN server, or the gateway container. Keep `SHARED_BROWSER_ENABLED=false` until the infrastructure and security gates below are deployed and verified.
+The staging stack has passed worker, gateway, TURN and Chromium navigation checks. The current source changes still need a coordinated release and staging verification. Effective filtering, audible output and comprehensive isolation remain open. Keep production access disabled until the gates below pass.
 
 ## Package commands
 
@@ -18,12 +18,13 @@ pnpm --filter @watch/shared-browser-supervisor start
 
 ## Runtime contract
 
-- Session state is atomically persisted in a private file. A process lock prevents two supervisor instances from sharing it. If the service crashes, the lock file remains; first verify its recorded PID has exited, then remove the stale lock file before restarting.
+- Session state is atomically persisted in a private file. Terminal records without a worker or token are retained for at least 24 hours, then eligible for hourly pruning. This preserves the replay guard for the maximum session lifetime. A process lock prevents two supervisor instances from sharing the file. If the service crashes, first verify its recorded PID has exited, then remove the stale lock file before restarting.
 - Each Neko worker gets a private, non-attachable Docker bridge containing only that worker and the named Watch gateway, DNS-pinned egress proxy, and TURN containers. The gateway container must listen on its container interface and publish its public-facing listener only on host loopback.
 - Chromium receives a per-session managed policy through a read-only named volume. The policy mandates `http://egress.shared-browser.internal:3128` and overrides Chromium's implicit loopback/link-local proxy bypass, so those requests also reach the egress policy. It disables site microphone and camera capture, blocks local file URLs and file selection dialogs, and blocks downloads. Chrome environment variables alone are not treated as egress enforcement.
 - The managed policy force-installs uBlock Origin Lite (the Manifest V3 uBlock Origin build) and SponsorBlock from the Chrome Web Store, allowlists only those extension IDs, and blocks all other extensions. It also pins uBlock Origin Lite to the `optimal` filtering mode and disables its first-run page. Classic uBlock Origin is Manifest V2 and is not available on current Chromium. The worker must reach the Chrome Web Store update service through the egress proxy at session start; extension installation and filtering behavior have not been verified against a running Neko worker.
 - The supervisor creates time-bounded Coturn REST credentials from the private static-auth secret. Worker lifetime is capped at 24 hours, the default capacity is one worker, and the supported hard maximum is three.
 - Cleanup remains retryable until Docker confirms container, network, and policy-volume removal. A failed cleanup keeps the session in a capacity-counted stopping state.
+- Worker startup failures log a fixed stage name and, when available, a numeric Docker status to the supervisor journal. HTTP responses remain generic. The log omits Docker response bodies, URLs, and credentials.
 
 ## Required deployment gates
 
