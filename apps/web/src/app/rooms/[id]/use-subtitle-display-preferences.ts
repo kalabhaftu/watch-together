@@ -2,37 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SubtitleAppearance, SubtitleFontSize } from '../../../../../../packages/contracts/subtitles';
+import { DEFAULT_SUBTITLE_DISPLAY_PREFERENCES, readSubtitleDisplayPreferences, type SubtitleDisplayPreferences } from '../../../../../../packages/contracts/subtitle-display-preferences';
 
-type Preferences = { enabled: boolean; fontSize: SubtitleFontSize; appearance: SubtitleAppearance };
 const STORAGE_KEY = 'watch:subtitle-display:v1';
-const DEFAULTS: Preferences = { enabled: true, fontSize: 'medium', appearance: 'standard' };
-
-function readPreferences(value: string | null): Preferences {
-  if (!value) return DEFAULTS;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return DEFAULTS;
-    const record = parsed as Record<string, unknown>;
-    return {
-      enabled: typeof record.enabled === 'boolean' ? record.enabled : DEFAULTS.enabled,
-      fontSize: record.fontSize === 'small' || record.fontSize === 'medium' || record.fontSize === 'large'
-        ? record.fontSize : DEFAULTS.fontSize,
-      appearance: record.appearance === 'standard' || record.appearance === 'high-contrast'
-        ? record.appearance : DEFAULTS.appearance,
-    };
-  } catch {
-    return DEFAULTS;
-  }
-}
 
 /** Stores display settings on this device. Subtitle files and URLs are never stored. */
 export function useSubtitleDisplayPreferences() {
-  const [preferences, setPreferences] = useState<Preferences>(DEFAULTS);
-  const current = useRef<Preferences>(DEFAULTS);
+  const [preferences, setPreferences] = useState<SubtitleDisplayPreferences>(DEFAULT_SUBTITLE_DISPLAY_PREFERENCES);
+  const current = useRef<SubtitleDisplayPreferences>(DEFAULT_SUBTITLE_DISPLAY_PREFERENCES);
 
   useEffect(() => {
     const apply = (value: string | null) => {
-      current.current = readPreferences(value);
+      current.current = readSubtitleDisplayPreferences(value);
       setPreferences(current.current);
     };
     try { apply(window.localStorage.getItem(STORAGE_KEY)); } catch { /* Storage may be unavailable. */ }
@@ -43,7 +24,7 @@ export function useSubtitleDisplayPreferences() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const update = useCallback((patch: Partial<Preferences>) => {
+  const update = useCallback((patch: Partial<SubtitleDisplayPreferences>) => {
     current.current = { ...current.current, ...patch };
     setPreferences(current.current);
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current.current)); } catch { /* Keep in memory. */ }
