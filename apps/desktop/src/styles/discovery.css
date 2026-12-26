@@ -73,7 +73,7 @@
 .desktop-discovery-result.is-selected { border-color: var(--watch-color-focus); background: var(--watch-color-elevated); }
 .desktop-discovery-poster { display: grid; width: 44px; height: 62px; flex: 0 0 auto; overflow: hidden; place-items: center; border-radius: var(--watch-radius-small); background: var(--watch-color-elevated); }
 .desktop-discovery-poster img { width: 100%; height: 100%; object-fit: cover; }
-.desktop-discovery-poster-placeholder { padding: 4px; color: var(--watch-color-text-muted); font-size: 7px; text-align: center; }
+.desktop-discovery-poster-placeholder { padding: 4px; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); text-align: center; }
 .desktop-discovery-result-copy { display: grid; min-width: 0; gap: 4px; }
 .desktop-discovery-result-copy strong { overflow: hidden; color: var(--watch-color-text-primary); font-size: var(--watch-font-small); font-weight: 560; line-height: 1.4; text-overflow: ellipsis; }
 .desktop-discovery-result-copy small { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }

@@ -69,7 +69,7 @@
   transition: background var(--watch-motion-fast) ease, border-color var(--watch-motion-fast) ease;
 }
 .desktop-home-room:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 2px; }
-.desktop-home-room-avatar { display: grid; width: 35px; height: 35px; flex: 0 0 auto; place-items: center; border: 1px solid #3a362d; border-radius: var(--watch-radius-medium); background: linear-gradient(145deg, #211e18, #13120f); color: #d5b878; font-size: 10px; font-weight: 650; }
+.desktop-home-room-avatar { display: grid; width: 35px; height: 35px; flex: 0 0 auto; place-items: center; border: 1px solid #3a362d; border-radius: var(--watch-radius-medium); background: linear-gradient(145deg, #211e18, #13120f); color: #d5b878; font-size: 12px; font-weight: 650; }
 .desktop-home-room-copy { display: grid; min-width: 0; flex: 1; gap: 5px; }
 .desktop-home-room-copy strong { overflow: hidden; color: var(--watch-color-text-primary); font-size: var(--watch-font-small); font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
 .desktop-home-room-copy small { overflow: hidden; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); text-overflow: ellipsis; white-space: nowrap; }

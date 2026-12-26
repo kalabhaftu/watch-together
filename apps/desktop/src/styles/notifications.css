@@ -19,7 +19,7 @@
 .desktop-notification-list > li { display: flex; min-width: 0; align-items: center; gap: 11px; padding: 11px; background: var(--watch-color-background); }
 .desktop-notification-list > li + li { border-top: 1px solid var(--watch-color-border); }
 .desktop-notification-list > li.is-unread { background: var(--watch-color-elevated); }
-.desktop-notification-kind { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border: 1px solid var(--watch-color-border); border-radius: 50%; color: var(--watch-color-text-secondary); font-size: 10px; font-weight: 650; }
+.desktop-notification-kind { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border: 1px solid var(--watch-color-border); border-radius: 50%; color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 650; }
 .desktop-notification-list > li.is-unread .desktop-notification-kind { border-color: var(--watch-color-focus); color: var(--watch-color-text-primary); }
 .desktop-notification-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
 .desktop-notification-copy strong { overflow-wrap: anywhere; color: var(--watch-color-text-primary); font-size: var(--watch-font-small); font-weight: 560; line-height: 1.4; }
