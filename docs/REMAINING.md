@@ -1,5 +1,7 @@
 # Remaining work
 
+**Chat links:** Browser and native link opening remain unverified. Remote previews are intentionally excluded. See [ADR 0105](decisions/0105-chat-https-links.md).
+
 **YouTube browsing and subtitle URLs:** Live provider calls, owner authorization, quota behavior, interactive queue selection and cross-origin subtitle playback remain unverified. See [ADR 0102](decisions/0102-youtube-playlist-browsing.md), [ADR 0103](decisions/0103-youtube-keyword-search.md) and [ADR 0104](decisions/0104-local-subtitle-urls.md).
 
 **Pasted queue import:** Live authorization, concurrency and interactive preview remain unverified. See [ADR 0101](decisions/0101-pasted-queue-import.md).

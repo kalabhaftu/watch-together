@@ -1,5 +1,7 @@
 # Next steps
 
+**Chat links:** Verify link navigation, punctuation and native browser opening in the target clients. See [ADR 0105](decisions/0105-chat-https-links.md).
+
 **YouTube browsing and subtitle URLs:** Verify restricted-key provider access, authorization, limits, playlist pagination, selection and local cross-origin subtitle loading. See [ADR 0102](decisions/0102-youtube-playlist-browsing.md), [ADR 0103](decisions/0103-youtube-keyword-search.md) and [ADR 0104](decisions/0104-local-subtitle-urls.md).
 
 **Pasted queue import:** Verify authorization, capacity, revision conflicts and uncertain responses in the target runtime. See [ADR 0101](decisions/0101-pasted-queue-import.md).

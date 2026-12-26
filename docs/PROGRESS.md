@@ -1,5 +1,7 @@
 # Progress
 
+**Chat links:** Web and desktop source renders explicit HTTPS links in room and direct messages without remote previews. Interactive opening remains unverified. See [ADR 0105](decisions/0105-chat-https-links.md).
+
 **YouTube browsing and subtitle URLs:** Web/API and desktop source supports owner playlist browsing, keyword search and local HTTPS subtitle URLs. Provider credentials, browser CORS and interactive playback remain unverified. See [ADR 0102](decisions/0102-youtube-playlist-browsing.md), [ADR 0103](decisions/0103-youtube-keyword-search.md) and [ADR 0104](decisions/0104-local-subtitle-urls.md).
 
 **Pasted queue import:** API, Web and desktop source supports owner-reviewed batches of up to 20 external video links with revision and capacity checks. Runtime behavior remains unverified. See [ADR 0101](decisions/0101-pasted-queue-import.md).
