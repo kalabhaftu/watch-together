@@ -11,3 +11,5 @@ From `apps/android` run `.\gradlew.bat --offline assembleDebug lintDebug testDeb
 For release, set `RELEASE_API_ORIGIN` to the HTTPS API origin, `WEB_LINK_HOST` to the public Web host, and `WEB_ORIGIN` to the server's allowlisted Web origin for protected media mutations. The debug emulator default uses `http://localhost:3000` for that origin. App Links also require the corresponding Digital Asset Links file on that host. Release signing and hosting are configured separately.
 
 The Neko viewer bundle is checked in. Regenerate it from the repository root with `node apps/android/tools/neko/build.mjs` when the pinned Web dependencies are installed.
+
+Dependency locks cover the configurations resolved by the debug verification build. After an intentional dependency change, run `.\gradlew.bat --offline --write-locks assembleDebug lintDebug testDebugUnitTest` from this directory and review the lockfile changes. Release configurations need their own verification before distribution.

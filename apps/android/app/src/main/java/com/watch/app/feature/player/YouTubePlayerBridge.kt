@@ -5,6 +5,8 @@ import com.watch.app.core.design.WatchColors
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,8 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlin.math.abs
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -57,10 +60,14 @@ fun YouTubePlayerStage(
     onSeek: (Long) -> Unit,
     onProgress: (Long, Long) -> Unit,
 ) {
+    if (!Regex("^[A-Za-z0-9_-]{11}$").matches(videoId)) {
+        Text("Invalid YouTube video ID.")
+        return
+    }
     val context = LocalContext.current
     var userLoaded by remember(videoId) { mutableStateOf(false) }
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var playerReady by remember(videoId) { mutableStateOf(false) }
+    var webViewRef by remember(videoId, nativeControls, canControlPlayback) { mutableStateOf<WebView?>(null) }
+    var playerReady by remember(videoId, nativeControls, canControlPlayback) { mutableStateOf(false) }
     val latestSnapshot by rememberUpdatedState(snapshot)
     val latestOffset by rememberUpdatedState(serverOffsetMs)
     val latestPlay by rememberUpdatedState(onPlay)
@@ -113,17 +120,17 @@ fun YouTubePlayerStage(
             }
         }
         else -> {
-            val bridge: YouTubeJsBridge = remember<YouTubeJsBridge>(videoId, canControlPlayback) {
+            val bridge: YouTubeJsBridge = remember(videoId, nativeControls, canControlPlayback) {
                 YouTubeJsBridge(
                     onReadyCallback = { playerReady = true },
-                    onStateChangeCallback = { stateCode, currentSec ->
-                        if (!canControlPlayback) return@YouTubeJsBridge
+                    onStateChangeCallback = { stateCode, currentSec, fromSync ->
+                        if (!canControlPlayback || fromSync) return@YouTubeJsBridge
                         when (stateCode) {
-                            1 -> if (!latestSnapshot.isPlaying) latestPlay()
-                            2 -> if (latestSnapshot.isPlaying) latestPause()
+                            1 -> if (!latestSnapshot.isPlaying) { latestPlay(); return@YouTubeJsBridge }
+                            2 -> if (latestSnapshot.isPlaying) { latestPause(); return@YouTubeJsBridge }
                         }
                         val expectedSec = PlaybackSyncClock.expectedPositionMs(latestSnapshot, latestOffset) / 1000.0
-                        if (abs(currentSec - expectedSec) > 2.0 && stateCode in listOf(1, 2, 3)) {
+                        if (currentSec.isFinite() && currentSec >= 0 && abs(currentSec - expectedSec) > 2.0 && stateCode in listOf(1, 2, 3)) {
                             latestSeek((currentSec * 1000.0).toLong())
                         }
                     },
@@ -131,19 +138,30 @@ fun YouTubePlayerStage(
                 )
             }
 
-            LaunchedEffect(playerReady, snapshot.revision, snapshot.isPlaying, snapshot.playbackRate) {
-                val wv = webViewRef ?: return@LaunchedEffect
+            LaunchedEffect(playerReady, videoId, nativeControls, canControlPlayback, snapshot.revision) {
                 if (!playerReady) return@LaunchedEffect
-                val targetSec = PlaybackSyncClock.expectedPositionMs(snapshot, serverOffsetMs) / 1000.0
-                val js = """
-                    if (window.watchPlayer) {
-                      var cur = window.watchPlayer.getCurrentTime ? window.watchPlayer.getCurrentTime() : 0;
-                      if (Math.abs(cur - $targetSec) > 1.5) window.watchPlayer.seekTo($targetSec, true);
-                      window.watchPlayer.setPlaybackRate(${snapshot.playbackRate});
-                      if (${snapshot.isPlaying}) window.watchPlayer.playVideo(); else window.watchPlayer.pauseVideo();
-                    }
-                """.trimIndent()
-                wv.post { wv.evaluateJavascript(js, null) }
+                while (isActive) {
+                    val current = latestSnapshot
+                    val targetSec = PlaybackSyncClock.expectedPositionMs(current, latestOffset) / 1000.0
+                    val js = """
+                        (function() {
+                          var p = window.watchPlayer;
+                          if (!p || !p.getPlayerState) return;
+                          var state = p.getPlayerState(), cur = p.getCurrentTime();
+                          var seek = Math.abs(cur - $targetSec) > ${if (current.isPlaying) 2.0 else 0.5};
+                          var play = ${current.isPlaying} && (state === -1 || state === 2 || state === 5);
+                          var pause = !${current.isPlaying} && (state === 1 || state === 3);
+                          if (seek || play || pause) window.watchSyncUntil = Date.now() + 1200;
+                          if (seek) p.seekTo($targetSec, true);
+                          if (p.getPlaybackRate() !== ${current.playbackRate}) p.setPlaybackRate(${current.playbackRate});
+                          if (play) p.playVideo();
+                          if (pause) p.pauseVideo();
+                        })();
+                    """.trimIndent()
+                    val view = webViewRef
+                    if (view != null) view.post { view.evaluateJavascript(js, null) }
+                    delay(1_500)
+                }
             }
 
             LaunchedEffect(playerReady, outputVolume) {
@@ -154,14 +172,7 @@ fun YouTubePlayerStage(
                 }
             }
 
-            DisposableEffect(videoId) {
-                onDispose {
-                    webViewRef?.destroy()
-                    webViewRef = null
-                }
-            }
-
-            key(videoId, nativeControls) { AndroidView(
+            key(videoId, nativeControls, canControlPlayback) { AndroidView(
                 factory = { ctx ->
                     WebView(ctx).apply {
                         settings.javaScriptEnabled = true
@@ -171,12 +182,17 @@ fun YouTubePlayerStage(
                         webChromeClient = WebChromeClient()
                         webViewClient = object : WebViewClient() {
                             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                                val u = request?.url?.toString() ?: return true
-                                if (u.startsWith("https://www.youtube.com/watch")) {
-                                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
-                                    return true
+                                val navigation = request ?: return true
+                                if (!navigation.isForMainFrame) return false
+                                val uri = navigation.url
+                                if (uri.scheme == "https" && uri.host in setOf("www.youtube.com", "youtube.com") && uri.path == "/watch") {
+                                    try {
+                                        ctx.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        // No external browser is installed.
+                                    }
                                 }
-                                return false
+                                return true
                             }
                         }
                         installYouTubeBridge(bridge)
@@ -186,6 +202,13 @@ fun YouTubePlayerStage(
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
+                onRelease = { view ->
+                    bridge.close()
+                    if (webViewRef === view) webViewRef = null
+                    view.removeJavascriptInterface("WatchBridge")
+                    view.stopLoading()
+                    view.destroy()
+                },
             ) }
         }
     }
@@ -193,23 +216,28 @@ fun YouTubePlayerStage(
 
 internal class YouTubeJsBridge(
     private val onReadyCallback: () -> Unit,
-    private val onStateChangeCallback: (Int, Double) -> Unit,
+    private val onStateChangeCallback: (Int, Double, Boolean) -> Unit,
     private val onProgressCallback: (Long, Long) -> Unit,
 ) {
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var active = true
+    fun close() { active = false }
+    private fun dispatch(action: () -> Unit) { main.post { if (active) action() } }
+
     @JavascriptInterface
     fun onReady() {
-        onReadyCallback()
+        dispatch(onReadyCallback)
     }
 
     @JavascriptInterface
-    fun onStateChange(stateCode: Int, currentSec: Double) {
-        onStateChangeCallback(stateCode, currentSec)
+    fun onStateChange(stateCode: Int, currentSec: Double, fromSync: Boolean) {
+        dispatch { onStateChangeCallback(stateCode, currentSec, fromSync) }
     }
 
     @JavascriptInterface
     fun onProgress(positionSec: Double, durationSec: Double) {
         if (positionSec.isFinite() && durationSec.isFinite() && positionSec >= 0 && durationSec > 0) {
-            onProgressCallback((positionSec * 1000).toLong(), (durationSec * 1000).toLong())
+            dispatch { onProgressCallback((positionSec * 1000).toLong(), (durationSec * 1000).toLong()) }
         }
     }
 }
@@ -244,7 +272,7 @@ private fun buildYouTubeEmbedHtml(videoId: String, nativeControls: Boolean): Str
                   },
                   onStateChange: function(e) {
                     var t = window.watchPlayer && window.watchPlayer.getCurrentTime ? window.watchPlayer.getCurrentTime() : 0;
-                    WatchBridge.onStateChange(e.data, t);
+                    WatchBridge.onStateChange(e.data, t, Date.now() < (window.watchSyncUntil || 0));
                   }
                 }
               });

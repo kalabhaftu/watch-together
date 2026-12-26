@@ -1,5 +1,7 @@
 # Progress
 
+**Android YouTube synchronization and dependency locks:** The IFrame player periodically corrects drift, suppresses callbacks caused by synchronization, and releases its bridge on disposal. Navigation outside the embedded player is restricted. Gradle now records resolved debug and settings dependencies in lockfiles. Offline debug assembly and lint passed with 0 errors and 64 warnings. The unit-test task was `NO-SOURCE`. Provider behavior and device playback remain unverified.
+
 **Android DASH and media credentials:** Media3 now includes its pinned DASH extension. Media requests send Watch cookies only to the configured API origin's protected room-media routes and reject redirects. Offline debug assembly and lint passed with 0 errors and 66 warnings. The unit-test task was `NO-SOURCE`. DASH playback and protected media access remain unverified on a device.
 
 **Shared-browser HTTP compatibility:** Session start now generates a cryptographically random UUID on raw HTTP IP origins. Web typecheck passed. A cached staging UI check still showed Check again before starting; the exact status-request failure remains unknown. The session and guest were cleaned up.
