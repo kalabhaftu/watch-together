@@ -80,12 +80,16 @@ fun GuestRoomScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val playbackRepository = remember(httpClient) { GuestPlaybackRepository(httpClient) }
     var guestView by remember(roomId) { mutableStateOf<GuestRoomViewResponse?>(null) }
     var serverOffsetMs by remember(roomId) { mutableLongStateOf(0L) }
     var approvedUrl by remember(roomId) { mutableStateOf<String?>(null) }
     var ytEligibility by remember(roomId, guestView?.youTubeVideoId) { mutableStateOf<YouTubeEligibilityResponse?>(null) }
     var eligibilityRetry by remember(roomId) { mutableStateOf(0) }
     var failure by remember(roomId) { mutableStateOf<String?>(null) }
+    var controlError by remember(roomId) { mutableStateOf<String?>(null) }
+    var controlBusy by remember(roomId) { mutableStateOf(false) }
+    var mediaDuration by remember(roomId) { mutableLongStateOf(0L) }
     var showPromoteDialog by remember { mutableStateOf(false) }
     var promoting by remember { mutableStateOf(false) }
 
@@ -94,6 +98,31 @@ fun GuestRoomScreen(
         ExoPlayer.Builder(context.applicationContext)
             .setMediaSourceFactory(DefaultMediaSourceFactory(context.applicationContext).setDataSourceFactory(factory))
             .build()
+    }
+
+    fun sendControl(intent: GuestPlaybackIntent) {
+        val current = guestView ?: return
+        val snapshot = current.playback ?: return
+        if (!current.canControlPlayback || controlBusy) return
+        controlBusy = true
+        controlError = null
+        scope.launch {
+            try {
+                val response = playbackRepository.send(roomId, snapshot.revision, intent)
+                val latest = guestView
+                val next = response.playback
+                if (latest != null && next != null && next.revision >= (latest.playback?.revision ?: 0)) {
+                    serverOffsetMs = PlaybackSyncClock.parseServerOffsetMs(response.serverTime)
+                    guestView = latest.copy(playback = next)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                controlError = e.message ?: "Could not update room playback."
+            } finally {
+                controlBusy = false
+            }
+        }
     }
 
     DisposableEffect(roomId) {
@@ -105,12 +134,22 @@ fun GuestRoomScreen(
             try {
                 val res = authRepository.loadGuestRoom(roomId)
                 serverOffsetMs = PlaybackSyncClock.parseServerOffsetMs(res.serverTime)
-                guestView = res
+                val effective = if ((guestView?.playback?.revision ?: 0) > (res.playback?.revision ?: 0) && res.playback != null) {
+                    res.copy(playback = guestView?.playback, youTubeVideoId = guestView?.youTubeVideoId)
+                } else res
+                if (guestView?.playback?.source != effective.playback?.source) {
+                    approvedUrl = null
+                    mediaDuration = 0L
+                    exoPlayer.stop()
+                    exoPlayer.clearMediaItems()
+                }
+                guestView = effective
                 failure = null
-                val snap = res.playback
+                val snap = effective.playback
                 val url = if (snap?.source?.kind == "url") snap.source.url else null
-                if (snap != null && url != null && approvedUrl == url && res.youTubeVideoId == null) {
+                if (snap != null && url != null && approvedUrl == url && effective.youTubeVideoId == null) {
                     if (exoPlayer.playbackState != Player.STATE_IDLE) {
+                        mediaDuration = exoPlayer.duration.takeIf { it > 0 && exoPlayer.isCurrentMediaItemSeekable && !exoPlayer.isCurrentMediaItemLive } ?: 0L
                         val target = PlaybackSyncClock.expectedPositionMs(snap, serverOffsetMs)
                         if (abs(target - exoPlayer.currentPosition) > 1_250L) {
                             exoPlayer.seekTo(target)
@@ -120,11 +159,17 @@ fun GuestRoomScreen(
                     }
                 }
             } catch (e: ApiException) {
-                failure = if (e.status == 401) {
+                failure = if (e.status in setOf(401, 403)) {
+                    guestView = null
+                    approvedUrl = null
+                    mediaDuration = 0L
+                    exoPlayer.stop()
+                    exoPlayer.clearMediaItems()
                     "Your guest access expired. Ask the host for a new invite."
                 } else {
                     e.message
                 }
+                if (e.status in setOf(401, 403)) break
             }
             delay(2_500L)
         }
@@ -193,20 +238,20 @@ fun GuestRoomScreen(
                             onRetryEligibility = { eligibilityRetry++ },
                             snapshot = snap,
                             serverOffsetMs = serverOffsetMs,
-                            canControlPlayback = false,
-                            nativeControls = true,
+                            canControlPlayback = view.canControlPlayback,
+                            nativeControls = view.canControlPlayback,
                             outputVolume = 1f,
-                            onPlay = {},
-                            onPause = {},
-                            onSeek = {},
-                            onProgress = { _, _ -> },
+                            onPlay = { sendControl(GuestPlaybackIntent.Play) },
+                            onPause = { sendControl(GuestPlaybackIntent.Pause) },
+                            onSeek = { sendControl(GuestPlaybackIntent.Seek(it)) },
+                            onProgress = { _, duration -> if (guestView?.youTubeVideoId == ytId) mediaDuration = duration.coerceAtLeast(0) },
                         )
                     }
                     snap != null && url != null && approvedUrl == url -> {
                         AndroidView(
                             factory = { ctx ->
                                 PlayerView(ctx).apply {
-                                    useController = true
+                                    useController = false
                                     layoutParams = FrameLayout.LayoutParams(
                                         ViewGroup.LayoutParams.MATCH_PARENT,
                                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -245,6 +290,12 @@ fun GuestRoomScreen(
                     }
                 }
             }
+
+            if (view?.canControlPlayback == true && snap != null &&
+                (view.youTubeVideoId != null && ytEligibility?.status == "allowed" || url != null && approvedUrl == url)) {
+                GuestPlaybackControls(snap, serverOffsetMs, mediaDuration, controlBusy, ::sendControl)
+            }
+            controlError?.let { WatchBanner(it, isError = true) }
 
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

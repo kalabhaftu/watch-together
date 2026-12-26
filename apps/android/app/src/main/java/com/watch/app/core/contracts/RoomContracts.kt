@@ -322,5 +322,6 @@ data class GuestRoomViewResponse(
     val playback: PlaybackSnapshot? = null,
     val serverTime: String,
     val sourceUnavailable: Boolean = false,
+    val canControlPlayback: Boolean = false,
     val youTubeVideoId: String? = null,
 )
