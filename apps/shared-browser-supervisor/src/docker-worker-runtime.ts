@@ -123,9 +123,12 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     return this.exclusive(() => this.withBudget(START_BUDGET_MS, async () => {
       if (!isSharedSessionId(sessionId)) throw invalidConfiguration();
       await this.assertDaemonReady();
-      const inspect = reference && isContainerId(reference.containerId)
+      const byReference = reference && isContainerId(reference.containerId)
         ? await this.inspectById(reference.containerId)
-        : await this.inspectByName(workerName(sessionId));
+        : null;
+      // Recovery may retain an old ID after Docker recreated the named worker.
+      // Check the managed name too before removing its network or policy volume.
+      const inspect = byReference ?? await this.inspectByName(workerName(sessionId));
       if (inspect) {
         const id = containerId(inspect);
         const labels = containerLabels(inspect);

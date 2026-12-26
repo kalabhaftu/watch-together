@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser cleanup recovery:** Stale container references now fall back to the managed worker name before network and volume cleanup. Supervisor typecheck and build passed. Live recovery remains unverified.
+
 **Shared-browser Web connection deadline:** Deployed to staging with rollback through the previous Web release. Service readiness passed. Live timeout recovery, audible output and filtering remain unverified.
 
 **Shared-browser connection recovery:** Web now reports a stalled peer connection after 30 seconds and recovers when it connects. Web typecheck passed. Live filtering remains unverified after an inconclusive click and a media timeout.

@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser cleanup recovery:** The supervisor now checks the managed worker name when a stored container ID no longer exists. Existing identity and label checks remain in place. Supervisor typecheck and build passed. This fix is local and runtime recovery remains unverified.
+
 **Shared-browser Web connection deadline deployed:** The active staging Web release is `/opt/watch-web-releases/shared-browser-connection-VAFNlc9e`. Web readiness returned 204 and Web, API, Nginx and supervisor were active. The 30-second deadline and reconnect path are deployed; stalled-connection recovery and effective filtering remain unverified live.
 
 **Android YouTube browsing and import (2026-12-27)**
