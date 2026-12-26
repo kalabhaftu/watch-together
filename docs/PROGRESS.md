@@ -1,5 +1,7 @@
 # Progress
 
+**Room controls follow-up:** The Web call provider now disconnects and clears its saved session when a member loses room access, including manually joined calls. Stacked layouts expose a chat shortcut that selects Chat, and the player volume slider remains available in narrow containers. Web TypeScript checking passed. Real-device and LiveKit behavior remain unverified.
+
 **Shared-browser control fixes:** The gateway accepts Neko's specific missing-session response when clearing a fresh member session. The Web SDK adapter now requests control after authorization and releases it on demotion or disposal. Gateway typecheck/build and Web typecheck passed. The staging deployment helper includes a signaling smoke procedure and a guarded flag-disable path. VPS deployment was blocked by SSH authentication. The Web adapter still needs a normal Web release, and live media, control, isolation and filtering remain unverified.
 
 **Shared-browser startup compatibility:** The worker now starts the pinned Neko supervisor with a restricted capability set, drops desktop processes to UID 1000, and removes Chromium's extension-disabling guest flag from a temporary copy of its configuration. Supervisor typecheck and build passed. The [deployment runbook](../deploy/shared-browser/VPS_RECOVERY.md) includes a staged release command. Live worker, extension, isolation and media verification remain pending. See [ADR 0077](decisions/0077-neko-supervisor-startup.md).

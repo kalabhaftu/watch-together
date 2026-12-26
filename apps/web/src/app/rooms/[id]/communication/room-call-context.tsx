@@ -239,10 +239,19 @@ export function RoomCallProvider({
         // recovering from transient failures.
         retryAt = Date.now() + retryDelayMs;
         retryDelayMs = Math.min(retryDelayMs * 2, 60_000);
-        if (error instanceof RoomRequestError && (error.status === 401 || error.status === 404)) {
+        if (error instanceof RoomRequestError && (error.status === 401 || error.status === 403 || error.status === 404)) {
           setHostPresent(false);
           if (!membershipUnavailableNotified) {
             membershipUnavailableNotified = true;
+            // A member can join manually before a host has ever been observed.
+            // Revoke that local connection too when access to this room is lost.
+            hostWasPresentRef.current = false;
+            autoJoinSuppressedRef.current = false;
+            autoJoinAttemptsRef.current = 0;
+            clearRestoredCall(roomId);
+            restoredCallRef.current = null;
+            setRestoredCall(null);
+            leaveRef.current();
             window.dispatchEvent(new CustomEvent('watch:room-members-changed', { detail: roomId }));
           }
         }

@@ -90,6 +90,13 @@ function RoomWorkspaceLayout({
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
   const [cinemaMode, setCinemaMode] = useState(false);
+  useEffect(() => {
+    const openChat = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === roomId) setSideTool('chat');
+    };
+    window.addEventListener('watch:open-room-chat', openChat);
+    return () => window.removeEventListener('watch:open-room-chat', openChat);
+  }, [roomId]);
   const call = useRoomCall();
   const connected = useConnectedCall();
   const callStarted = call.isActive || call.isJoining;

@@ -14,7 +14,7 @@ type RoomHeaderRoom = {
   role: string;
 };
 
-export function RoomHeader({ room }: { room: RoomHeaderRoom | null }) {
+export function RoomHeader({ roomId, room }: { roomId: string; room: RoomHeaderRoom | null }) {
   return (
     <header className="room-header">
       <Link className="room-back" href="/rooms" aria-label="All rooms" title="All rooms">
@@ -29,10 +29,18 @@ export function RoomHeader({ room }: { room: RoomHeaderRoom | null }) {
           </p>
         ) : null}
       </div>
-      <a className="room-header-chat" href="#room-conversation" aria-label="Jump to chat" title="Jump to chat">
-        <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
-        <span>Chat</span>
-      </a>
+      {room ? (
+        <a
+          className="room-header-chat"
+          href="#room-conversation"
+          aria-label="Jump to chat"
+          title="Jump to chat"
+          onClick={() => window.dispatchEvent(new CustomEvent('watch:open-room-chat', { detail: roomId }))}
+        >
+          <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
+          <span>Chat</span>
+        </a>
+      ) : null}
       <div className="room-header-actions">
         <CommandPalette variant="icon" />
         <NetworkStatusIndicator />

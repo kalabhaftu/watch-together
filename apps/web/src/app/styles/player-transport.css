@@ -116,7 +116,7 @@
 }
 .playback-cinema-stage:fullscreen > :not(.player-surface):not(.local-playback-message):not([role=alert]) {display:none;}
 @container (max-width:540px) {
-  .player-volume input {display:none;}
+  .player-volume input { width:clamp(42px, 12cqi, 64px); }
   .player-transport { padding:4px 6px; gap:0; }
   .player-transport button { min-width:32px; }
   .player-transport .playback-clock { margin-inline:2px auto; font-size:12px; }
@@ -129,5 +129,6 @@
 
 @media (any-pointer:coarse) {
   .player-transport button, .player-transport select { min-width:44px; min-height:44px; }
+  .player-volume input { min-height:36px; }
   .player-transport .playback-seek { min-height:28px; }
 }

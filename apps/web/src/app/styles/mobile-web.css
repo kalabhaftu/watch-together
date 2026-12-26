@@ -103,7 +103,8 @@ a { touch-action: manipulation; }
   }
   .room-header { gap: 4px; }
   .room-header-title { flex: 1 1 0; }
-  .room-header-chat { padding: 0; width: 40px; min-width: 40px; height: 40px; }
+  .room-header-chat { display: inline-flex; padding: 0; width: 40px; min-width: 40px; height: 40px; }
+  .room-header-chat span { display: none; }
   .room-header-actions { gap: 0; }
   .room-header-actions :is(button, .viewer-link) { min-width: 40px; min-height: 40px; }
   .room-header-actions .viewer-link > span:last-child:not(.viewer-avatar) { display: none; }

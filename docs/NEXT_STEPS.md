@@ -9,6 +9,7 @@
 - With LiveKit configured, start a host call from one account and join from another. Check auto-join, manual leave, camera/screen tiles and in-player picture-in-picture. Retry microphone permission after denying it.
 - Pause and resume a YouTube video, seek using native controls, refresh as host and viewer, and check that the room position is preserved. Verify the status and unload controls stay clear of the video.
 - On a phone, check the room stage selector, chat composer with the keyboard open, fullscreen with chat, safe-area spacing and navigation in portrait and landscape. Check 200% zoom and long room names.
+- Check the compact chat shortcut from the People and Call tabs, narrow-screen volume adjustment, and call cleanup after room access is removed.
 - In a disposable account, transfer one room and leave another owned. Clear the account and confirm the transferred room survives while the other room and its data are removed and its members lose access.
 
 **Shared-browser next gate:** Stage the committed supervisor using the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md), then verify worker startup, signaling, TURN media, egress, extensions and cleanup on the VPS. Keep general access disabled until the gates pass.

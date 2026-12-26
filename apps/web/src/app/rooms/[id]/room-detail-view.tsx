@@ -86,7 +86,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     };
   }, [refreshRoom, roomId, state]);
 
-  const header = <RoomHeader room={details?.room ?? null} />;
+  const header = <RoomHeader roomId={roomId} room={details?.room ?? null} />;
   if (state === 'loading')
     return (
       <div className="room-detail">
@@ -140,7 +140,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
 
   return (
     <div className="room-detail">
-      <RoomHeader room={details.room} />
+      <RoomHeader roomId={roomId} room={details.room} />
       <RoomWorkspace
         roomId={details.room.id}
         role={details.room.role}
