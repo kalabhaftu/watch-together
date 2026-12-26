@@ -1,5 +1,7 @@
 # Remaining work
 
+**Room media picks:** Apply migration 0077 and verify live authorization, revision conflicts and queue actions. Picks currently use a separate Web page.
+
 **Private room links:** Apply migration 0076 and verify authorization, concurrent claims, rename and Web navigation. Desktop and Android link management remains open.
 
 **Room playback activity:** Apply migration 0075 and verify live authorization, event retention, coalescing and Web timeline behavior. Desktop and Android do not yet render the timeline.

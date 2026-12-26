@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Room-specific media picks:** [ADR 0119](decisions/0119-room-media-picks.md) adds owner-curated picks from the room watchlist. Remote media-list fetching remains excluded.
+
 **Private room links:** Owner-managed custom slugs and member-only Web resolution are implemented under [ADR 0118](decisions/0118-private-room-slugs.md). Slugs do not grant access. Room-specific media suggestions remain open.
 
 **Playback and queue events:** Web/API source now interleaves bounded playback and queue events with chat under [ADR 0117](decisions/0117-room-playback-activity-timeline.md). Live verification remains open.

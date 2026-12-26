@@ -72,6 +72,8 @@ import { RoomLiveKitController } from './room-livekit.controller.js';
 import { RoomLiveKitService } from './room-livekit.service.js';
 import { WatchlistController } from './watchlist.controller.js';
 import { WatchlistService } from './watchlist.service.js';
+import { RoomMediaPicksController } from './room-media-picks.controller.js';
+import { RoomMediaPicksService } from './room-media-picks.service.js';
 import { RoomAccountDeletionService } from './account-deletion-room-cleanup.service.js';
 import { RoomMediaPlaybackController } from './room-media-playback.controller.js';
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
@@ -124,6 +126,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     YouTubePlaybackEligibilityController,
     PlaybackEventsController,
     WatchlistController,
+    RoomMediaPicksController,
     RoomLiveKitController,
   ],
   providers: [
@@ -170,6 +173,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomEventHub,
     RoomAccountDeletionService,
     WatchlistService,
+    RoomMediaPicksService,
     RoomLiveKitService,
   ],
   exports: [RoomEventHub, RoomAccountDeletionService],

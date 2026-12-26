@@ -4,6 +4,8 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { normalizeMediaSource, type CreateMediaSourceInput } from '../media/media-source.js';
 import { roomMembers, rooms, roomWatchlistItems } from '../database/schema.js';
+import { roomMediaPicks } from '../database/room-media-picks.schema.js';
+import { advanceRoomMediaPicksRevision } from './room-media-picks-revision.js';
 
 const MAX_WATCHLIST_ITEMS_PER_ROOM = 100;
 const WATCHLIST_ADDITIONS_PER_USER_PER_HOUR = 30;
@@ -119,7 +121,7 @@ export class WatchlistService {
         .select({ id: rooms.id, ownerId: rooms.ownerId })
         .from(rooms)
         .where(eq(rooms.id, roomId))
-        .for('share')
+        .for('update')
         .limit(1);
       if (!room) throw new NotFoundException('Watchlist item not found.');
 
@@ -139,6 +141,10 @@ export class WatchlistService {
       if (!item || (room.ownerId !== userId && item.addedByUserId !== userId)) {
         throw new NotFoundException('Watchlist item not found.');
       }
+
+      const [pick] = await tx.select({ itemId: roomMediaPicks.itemId }).from(roomMediaPicks)
+        .where(and(eq(roomMediaPicks.roomId, roomId), eq(roomMediaPicks.itemId, itemId))).limit(1);
+      if (pick) await advanceRoomMediaPicksRevision(tx, roomId);
 
       await tx
         .delete(roomWatchlistItems)

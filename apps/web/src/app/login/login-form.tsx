@@ -38,7 +38,7 @@ function safeNextPath(): string {
       (returnPages.has(next.pathname) ||
         (next.pathname.startsWith('/r/') && normalizeRoomSlug(next.pathname.slice(3)) === next.pathname.slice(3)) ||
         /^\/(?:rooms|media-library\/playback)\/[\w-]+$/.test(next.pathname) ||
-        /^\/rooms\/[\w-]+\/(?:screenings|queue-suggestions)$/.test(next.pathname))
+        /^\/rooms\/[\w-]+\/(?:screenings|queue-suggestions|picks)$/.test(next.pathname))
     ) {
       return `${next.pathname}${next.search}`;
     }

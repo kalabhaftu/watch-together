@@ -25,6 +25,7 @@ export const roomWatchlistItems = pgTable(
   },
   (table) => ({
     roomAdded: index('room_watchlist_items_room_added_idx').on(table.roomId, table.addedAt, table.id),
+    roomItemUnique: uniqueIndex('room_watchlist_items_room_id_id_unique').on(table.roomId, table.id),
     userAdded: index('room_watchlist_items_user_added_idx').on(table.addedByUserId, table.addedAt),
     titleNotBlank: check('room_watchlist_items_title_not_blank_check', sql`length(trim(${table.title})) > 0`),
   }),

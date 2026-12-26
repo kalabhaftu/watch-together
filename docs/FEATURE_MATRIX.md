@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room media picks:** Web/API source supports owner-curated watchlist picks with revision checks and member queue suggestions. Migration 0077 and live verification remain pending. See [ADR 0119](decisions/0119-room-media-picks.md).
+
 **Private room links:** Web/API source supports owner-managed slugs and member-only resolution. Migration 0076 and live verification remain pending. See [ADR 0118](decisions/0118-private-room-slugs.md).
 
 **Web media catalog and guides:** Catalog artwork, an illustrated sharing video after provider launch, contextual tours and activity loading recovery are implemented. The running API on 3401 requires restart and live multiplayer and screen capture remain unverified. See [ADR 0112](decisions/0112-room-media-activities.md).

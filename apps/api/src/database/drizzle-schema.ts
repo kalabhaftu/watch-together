@@ -38,6 +38,7 @@ import { adminRoomSuspensionEvents, adminRoomSuspensions } from './admin-room-su
 import { roomMessagePlaybackTimes } from './room-message-playback-times.schema.js';
 import { roomPlaybackActivities } from './room-playback-activity.schema.js';
 import { roomSlugs } from './room-slugs.schema.js';
+import { roomMediaPickStates, roomMediaPicks } from './room-media-picks.schema.js';
 
 export const schema = {
   users,
@@ -100,4 +101,6 @@ export const schema = {
   roomMessagePlaybackTimes,
   roomPlaybackActivities,
   roomSlugs,
+  roomMediaPickStates,
+  roomMediaPicks,
 };

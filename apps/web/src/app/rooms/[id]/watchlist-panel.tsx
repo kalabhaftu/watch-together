@@ -53,6 +53,7 @@ export function WatchlistPanel({ roomId, role, members }: { roomId: string; role
           ) : null}
         </div>
       </div>
+      <Link className="button-secondary" href={`/rooms/${encodeURIComponent(roomId)}/picks`}>View room picks</Link>
 
       {watchlist.state === 'loading' ? (
         <p className="room-watchlist-empty" role="status">

@@ -1,5 +1,7 @@
 # Next steps
 
+**Room media picks verification:** Apply migration 0077 before starting the updated API. Verify owner edits, concurrent changes, deleted picks and member queue suggestions.
+
 **Private room link verification:** Apply migration 0076 before starting the updated API. Verify ownership, uniqueness, membership, login return and clipboard behavior.
 
 **Room playback activity verification:** Apply migration 0075 before starting the updated API. Verify room authorization, event ordering, coalescing and Web timeline pagination and scrolling.

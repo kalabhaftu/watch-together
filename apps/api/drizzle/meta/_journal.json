@@ -540,6 +540,13 @@
       "when": 1798295864730,
       "tag": "0076_room_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798296478273,
+      "tag": "0077_room_media_picks",
+      "breakpoints": true
     }
   ]
 }
