@@ -2,6 +2,8 @@ import type { PlaybackSnapshot, QueueState } from './desktop-playback-contracts'
 import type { DesktopQueueMoveDirection } from './desktop-playback-queue-client';
 import { DesktopPlaybackQueueItemActions } from './DesktopPlaybackQueueItemActions';
 import { DesktopQueueImportForm } from './DesktopQueueImportForm';
+import { DesktopYouTubePlaylistBrowser } from './DesktopYouTubePlaylistBrowser';
+import { DesktopYouTubeSearch } from './DesktopYouTubeSearch';
 import type { RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
 
 function hostLabel(sourceUrl: string): string {
@@ -10,6 +12,7 @@ function hostLabel(sourceUrl: string): string {
 }
 
 type DesktopPlaybackQueueProps = {
+  roomId: string;
   queue: QueueState;
   playback: PlaybackSnapshot | null;
   isOwner: boolean;
@@ -23,6 +26,7 @@ type DesktopPlaybackQueueProps = {
 };
 
 export function DesktopPlaybackQueue({
+  roomId,
   queue,
   playback,
   isOwner,
@@ -41,6 +45,10 @@ export function DesktopPlaybackQueue({
         {isOwner ? <button className="secondary-button" type="button" onClick={onPlayNext} disabled={busy || !canPlayNext}>{busy ? 'Updating…' : 'Play next'}</button> : null}
       </div>
       {isOwner && <DesktopQueueImportForm revision={queue.revision} busy={busy} onImport={onImport} />}
+      {isOwner && <DesktopYouTubePlaylistBrowser roomId={roomId} revision={queue.revision}
+        availableSlots={Math.max(0, 100 - queue.items.length)} busy={busy} onImport={onImport} />}
+      {isOwner && <DesktopYouTubeSearch roomId={roomId} revision={queue.revision}
+        availableSlots={Math.max(0, 100 - queue.items.length)} busy={busy} onImport={onImport} />}
       {queue.items.length ? (
         <ol>
           {queue.items.map((item, index) => (

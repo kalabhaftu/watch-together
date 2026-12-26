@@ -312,6 +312,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
         <summary><HugeiconsIcon icon={Playlist01Icon} size={19} aria-hidden />Queue {room.queue ? `· ${room.queue.items.length}` : ''}</summary>
       {room.queue ? (
         <DesktopPlaybackQueue
+          roomId={roomId}
           queue={room.queue}
           playback={room.playback}
           isOwner={room.isOwner}

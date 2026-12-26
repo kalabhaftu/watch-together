@@ -67,6 +67,10 @@ import { RoomMediaPlaybackController } from './room-media-playback.controller.js
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
 import { RoomMediaSubtitlesController } from './room-media-subtitles.controller.js';
 import { RoomMediaSubtitlesService } from './room-media-subtitles.service.js';
+import { YouTubePlaylistController } from './youtube-playlist.controller.js';
+import { YouTubePlaylistService } from './youtube-playlist.service.js';
+import { YouTubeSearchController } from './youtube-search.controller.js';
+import { YouTubeSearchService } from './youtube-search.service.js';
 import { YouTubePlaybackEligibilityController } from './youtube-playback-eligibility.controller.js';
 import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
 import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js';
@@ -100,6 +104,8 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomQueueSuggestionsController,
     RoomMediaPlaybackController,
     RoomMediaSubtitlesController,
+    YouTubePlaylistController,
+    YouTubeSearchController,
     YouTubePlaybackEligibilityController,
     PlaybackEventsController,
     WatchlistController,
@@ -138,6 +144,8 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomQueueSuggestionsService,
     RoomMediaPlaybackService,
     RoomMediaSubtitlesService,
+    YouTubePlaylistService,
+    YouTubeSearchService,
     YouTubePlaybackEligibilityService,
     RoomEventHub,
     RoomAccountDeletionService,

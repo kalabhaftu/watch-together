@@ -65,6 +65,11 @@ mod watchlist;
 mod webview_media_permissions;
 mod youtube_playback;
 mod youtube_playback_response;
+mod youtube_playlist;
+mod youtube_playlist_response;
+mod youtube_video_response;
+mod youtube_search;
+mod youtube_search_response;
 
 use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
@@ -183,6 +188,8 @@ pub fn run() {
             playback::desktop_get_playback,
             playback::desktop_control_playback,
             youtube_playback::desktop_check_youtube_playback_eligibility,
+            youtube_playlist::desktop_browse_youtube_playlist,
+            youtube_search::desktop_search_youtube,
             playback_stream::desktop_playback_stream_token,
             playback_stream::desktop_stop_playback_stream,
             queue::desktop_get_queue,
