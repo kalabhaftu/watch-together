@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSharedSubtitleTracksResponse } from '../../../../../../packages/contracts/subtitles';
 import { buildApiUrl, proxyJson, readSessionCookie, requestOriginMatches } from '../proxy-http';
+import { hasNonEmptyBodyStream } from '../proxy-empty-body';
 import { ROOM_MEDIA_UUID_PATTERN } from './room-media-proxy';
 
 type Params = { roomId: string; assetId: string; subtitleId?: string };
@@ -39,7 +40,7 @@ export async function proxyRoomMediaSubtitles(request: NextRequest, params: Para
   if (request.nextUrl.searchParams.size > 0)
     return errorResponse(400, 'Room subtitle routes do not accept query parameters.');
   if (!originMatchesRequest(request)) return errorResponse(403, 'This request is not allowed.');
-  if (request.body !== null) return errorResponse(415, 'Room subtitle routes do not accept a request body.');
+  if (await hasNonEmptyBodyStream(request)) return errorResponse(415, 'Room subtitle routes do not accept a request body.');
 
   const endpoint = buildApiUrl(`/room-media/${params.roomId.toLowerCase()}/${params.assetId.toLowerCase()}/subtitles`);
   if (!endpoint) return errorResponse(503);
@@ -77,7 +78,7 @@ export async function proxyRoomMediaSubtitleTrack(request: NextRequest, params: 
   if (request.nextUrl.searchParams.size > 0)
     return errorResponse(400, 'Room subtitle routes do not accept query parameters.');
   if (!originMatchesRequest(request)) return errorResponse(403, 'This request is not allowed.');
-  if (request.body !== null) return errorResponse(415, 'Room subtitle streams do not accept a request body.');
+  if (await hasNonEmptyBodyStream(request)) return errorResponse(415, 'Room subtitle streams do not accept a request body.');
 
   const endpoint = buildApiUrl(
     `/room-media/${params.roomId.toLowerCase()}/${params.assetId.toLowerCase()}/subtitles/${params.subtitleId.toLowerCase()}`,

@@ -1,3 +1,4 @@
+import { hasUnexpectedBody } from '../proxy-empty-body';
 import { NextRequest } from 'next/server';
 import {
   readNotificationPage,
@@ -108,10 +109,10 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
     if (!patch) return proxyJson({ message: 'Choose at least one valid notification preference.' }, 400);
     body = JSON.stringify(patch);
   } else if (request.method !== 'GET') {
-    if (request.headers.has('content-type') || request.body !== null) {
+    if (await hasUnexpectedBody(request)) {
       return proxyJson({ message: 'This notification action does not accept a request body.' }, 415);
     }
-  } else if (request.body !== null || request.headers.has('content-type')) {
+  } else if (await hasUnexpectedBody(request)) {
     return proxyJson({ message: 'Notification reads do not accept a request body.' }, 415);
   }
 

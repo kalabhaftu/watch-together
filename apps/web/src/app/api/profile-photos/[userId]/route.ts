@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasNonEmptyBodyStream } from '../../proxy-empty-body';
 import {
   MAX_PROFILE_PHOTO_BYTES,
   readProfilePhotoActionResponse,
@@ -140,7 +141,7 @@ async function mutatePhoto(request: NextRequest, userId: string, method: Mutatio
   if (method === 'PUT') {
     const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
     if (contentType !== 'application/octet-stream') return errorResponse(415, 'A PNG image is required.');
-  } else if (request.body !== null) {
+  } else if (await hasNonEmptyBodyStream(request)) {
     return errorResponse(415, 'This route does not accept a request body.');
   }
 

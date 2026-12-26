@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { hasUnexpectedBody } from '../proxy-empty-body';
 import {
   isWatchHistoryId,
   readRecordWatchHistoryInput,
@@ -39,10 +40,6 @@ function errorResponse(status: number, retryAfter?: string | null) {
 
 function hasQuery(request: NextRequest): boolean {
   return request.nextUrl.searchParams.size > 0;
-}
-
-function hasNoDeleteBody(request: NextRequest): boolean {
-  return !request.headers.has('content-type') && request.body === null;
 }
 
 function requestHeaders(request: NextRequest, write: boolean): Headers {
@@ -89,7 +86,7 @@ export async function proxyWatchHistoryCollection(request: NextRequest) {
     if (!input) return errorResponse(400);
     body = JSON.stringify(input);
     headers.set('content-type', 'application/json');
-  } else if (method === 'DELETE' && !hasNoDeleteBody(request)) {
+  } else if (method === 'DELETE' && await hasUnexpectedBody(request)) {
     return errorResponse(415);
   }
 
@@ -127,7 +124,7 @@ export async function proxyWatchHistoryItem(request: NextRequest, itemId: string
   if (hasQuery(request)) return proxyJson({ message: 'Watch history routes do not accept query parameters.' }, 400);
   if (!isWatchHistoryId(itemId)) return proxyJson({ message: 'That watch history item is invalid.' }, 400);
   if (!isSameOriginWrite(request)) return errorResponse(403);
-  if (!hasNoDeleteBody(request)) return errorResponse(415);
+  if (await hasUnexpectedBody(request)) return errorResponse(415);
 
   const endpoint = buildApiUrl(`/watch-history/${encodeURIComponent(itemId.toLowerCase())}`);
   if (!endpoint) return errorResponse(503);

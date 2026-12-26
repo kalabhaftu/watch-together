@@ -1,3 +1,4 @@
+import { hasUnexpectedBody } from '../proxy-empty-body';
 import { NextRequest } from 'next/server';
 import {
   readNotificationPushConfiguration,
@@ -95,7 +96,7 @@ export async function proxyNotificationPush(request: NextRequest, rawSegments: s
       if (!subscriptionEndpoint) return proxyJson({ message: 'This browser subscription is invalid.' }, 400);
       body = JSON.stringify({ endpoint: subscriptionEndpoint });
     }
-  } else if (request.body !== null || request.headers.has('content-type')) {
+  } else if (await hasUnexpectedBody(request)) {
     return proxyJson({ message: 'Browser notification configuration does not accept a request body.' }, 415);
   }
 

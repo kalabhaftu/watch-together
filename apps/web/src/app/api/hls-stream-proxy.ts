@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl, readSessionCookie, requestOriginMatches } from './proxy-http';
+import { hasNonEmptyBodyStream } from './proxy-empty-body';
 
 const PROFILES = new Set(['240p', '480p', '720p', '1080p']);
 const SEGMENT_PATTERN = /^segment_\d{5}\.m4s$/;
@@ -49,7 +50,7 @@ function safeStreamHeaders(upstream: Response, contentType: HlsStreamRoute['cont
 
 export async function proxyPrivateHlsStream(request: NextRequest, route: HlsStreamRoute): Promise<Response> {
   if (request.method !== 'GET') return errorResponse(405, 'HLS media is read-only.');
-  if (request.nextUrl.searchParams.size > 0 || request.body !== null) {
+  if (request.nextUrl.searchParams.size > 0 || await hasNonEmptyBodyStream(request)) {
     return errorResponse(400, 'HLS media requests do not accept query parameters or a body.');
   }
   const endpoint = buildApiUrl(route.path);

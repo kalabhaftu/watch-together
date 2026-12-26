@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie, requestOriginMatches, requestPublicOrigin } from '../../proxy-http';
+import { hasNonEmptyBodyStream, hasUnexpectedBody } from '../../proxy-empty-body';
 import { isRecord } from '../room-proxy-utils';
 import { isRoomMemberRemovalSuccess, roomMemberRemovalRequestHasBody } from '../room-members-proxy';
 import { isRoomInviteRevocationSuccess } from '../room-invite-management-proxy';
@@ -183,8 +184,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
       : route.kind === 'invite-revoke'
         ? await hasRoomInviteRevocationBody(request)
       : route.kind === 'member-remove'
-        ? roomMemberRemovalRequestHasBody(contentType, request.body !== null)
-        : contentType !== null || request.body !== null;
+        ? roomMemberRemovalRequestHasBody(contentType, contentType === null && await hasNonEmptyBodyStream(request))
+        : await hasUnexpectedBody(request);
     if (hasBody) return json({ message: 'This room action does not accept a request body.' }, 415);
   } else if (request.method !== 'GET') {
     return json({ message: 'Send valid room information as JSON.' }, 415);

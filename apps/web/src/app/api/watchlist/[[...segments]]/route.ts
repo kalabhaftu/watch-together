@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { hasUnexpectedBody } from '../../proxy-empty-body';
 import {
   isPersonalWatchlistId,
   readPersonalWatchlistCreateInput,
@@ -87,7 +88,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     if (!input) return errorResponse(400);
     requestBody = JSON.stringify(input);
   } else if (route.kind === 'remove') {
-    if (request.headers.has('content-type') || request.body !== null) return errorResponse(415);
+    if (await hasUnexpectedBody(request)) return errorResponse(415);
   }
 
   const headers = new Headers({ accept: 'application/json' });

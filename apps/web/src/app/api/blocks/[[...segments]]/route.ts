@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requestOriginMatches } from '../../proxy-http';
+import { hasNonEmptyBodyStream } from '../../proxy-empty-body';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -208,7 +209,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     }
     body = JSON.stringify({ userId: value.userId.toLowerCase() });
     headers.set('content-type', 'application/json');
-  } else if (request.body !== null) {
+  } else if (await hasNonEmptyBodyStream(request)) {
     return json({ message: 'This block action does not accept a request body.' }, 415);
   }
 

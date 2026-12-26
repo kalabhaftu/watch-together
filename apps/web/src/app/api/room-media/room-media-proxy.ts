@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readQueueItemResponse } from '../../../../../../packages/contracts/room-playback';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readSessionCookie, requestOriginMatches } from '../proxy-http';
+import { hasNonEmptyBodyStream, hasUnexpectedBody } from '../proxy-empty-body';
 
 export const ROOM_MEDIA_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,10 +14,6 @@ function errorResponse(status: number, message = 'Room media is temporarily unav
 
 function validParams({ roomId, assetId }: RoomMediaParams): boolean {
   return ROOM_MEDIA_UUID_PATTERN.test(roomId) && ROOM_MEDIA_UUID_PATTERN.test(assetId);
-}
-
-function isNoBody(request: NextRequest): boolean {
-  return !request.headers.has('content-type') && request.body === null;
 }
 
 function originMatchesRequest(request: NextRequest): boolean {
@@ -32,7 +29,7 @@ export async function proxyQueueRoomMedia(request: NextRequest, params: RoomMedi
   if (request.nextUrl.searchParams.size > 0)
     return errorResponse(400, 'Room media routes do not accept query parameters.');
   if (!isSameOriginWrite(request)) return errorResponse(403, 'This request is not allowed.');
-  if (!isNoBody(request)) return errorResponse(415, 'This room media action does not accept a request body.');
+  if (await hasUnexpectedBody(request)) return errorResponse(415, 'This room media action does not accept a request body.');
 
   const origin = request.headers.get('origin');
   if (!origin) return errorResponse(403, 'This request is not allowed.');
@@ -116,7 +113,7 @@ export async function proxyRoomMediaPlayback(request: NextRequest, params: RoomM
   if (request.nextUrl.searchParams.size > 0)
     return errorResponse(400, 'Room media routes do not accept query parameters.');
   if (!originMatchesRequest(request)) return errorResponse(403, 'This request is not allowed.');
-  if (request.body !== null) return errorResponse(415, 'Room media playback does not accept a request body.');
+  if (await hasNonEmptyBodyStream(request)) return errorResponse(415, 'Room media playback does not accept a request body.');
 
   const range = request.headers.get('range');
   if (range && (!/^bytes=(?:\d+-\d*|\d*-\d+)$/.test(range) || range.length > 80)) {

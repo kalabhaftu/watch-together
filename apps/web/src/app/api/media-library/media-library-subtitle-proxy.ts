@@ -6,6 +6,7 @@ import {
 } from '../../../../../../packages/contracts/subtitles';
 import { MAX_SHARED_SUBTITLE_BYTES } from '../../../../../../packages/contracts/media-library';
 import { readMediaActionResponse } from '../../../../../../packages/contracts/media-library';
+import { hasNonEmptyBodyStream, hasUnexpectedBody } from '../proxy-empty-body';
 import {
   buildApiUrl,
   isSameOriginWrite,
@@ -83,7 +84,7 @@ export async function proxyMediaLibrarySubtitle(request: NextRequest, segments: 
   if (request.nextUrl.searchParams.size > 0)
     return proxyJson({ message: 'Subtitle routes do not accept query parameters.' }, 400);
   if (route.method === 'GET' ? !isSameOriginRead(request) : !isSameOriginWrite(request)) return responseError(403);
-  if (route.method !== 'POST' && request.body !== null) return responseError(415);
+  if (route.method === 'GET' && await hasNonEmptyBodyStream(request)) return responseError(415);
 
   let body: string | undefined;
   if (route.kind === 'add') {
@@ -96,7 +97,7 @@ export async function proxyMediaLibrarySubtitle(request: NextRequest, segments: 
     const input = readSharedSubtitleInput(value);
     if (!input) return responseError(400);
     body = JSON.stringify(input);
-  } else if (route.method === 'DELETE' && (request.headers.has('content-type') || request.body !== null)) {
+  } else if (route.method === 'DELETE' && await hasUnexpectedBody(request)) {
     return responseError(415);
   }
 

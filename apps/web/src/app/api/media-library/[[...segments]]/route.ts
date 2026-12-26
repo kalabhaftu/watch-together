@@ -10,6 +10,7 @@ import {
 } from '../../../media-library/media-library-contract';
 import { readMediaProcessingJobResponse } from '../../../../../../../packages/contracts/media-processing';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson, readSessionCookie } from '../../proxy-http';
+import { hasNonEmptyBodyStream, hasUnexpectedBody } from '../../proxy-empty-body';
 import { proxyMediaLibraryHls } from '../media-library-hls-proxy';
 import { isMediaLibrarySubtitlePath, proxyMediaLibrarySubtitle } from '../media-library-subtitle-proxy';
 
@@ -149,10 +150,6 @@ function requestHeaders(request: NextRequest, route: Route): Headers {
   return headers;
 }
 
-function hasNoBody(request: NextRequest): boolean {
-  return !request.headers.has('content-type') && request.body === null;
-}
-
 function parseStreamHeaders(upstream: Response): Headers {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff' });
   for (const name of ['content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag']) {
@@ -178,7 +175,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   if (!route) return NextResponse.json({ message: 'Media-library route not found.' }, { status: 404 });
   if (request.nextUrl.searchParams.size > 0) return NextResponse.json({ message: 'Media-library routes do not accept query parameters.' }, { status: 400 });
   if (route.method !== 'GET' && !isSameOriginWrite(request)) return errorResponse(403);
-  if (route.method === 'GET' && request.body !== null) return errorResponse(415);
+  if (route.method === 'GET' && await hasNonEmptyBodyStream(request)) return errorResponse(415);
 
   if (isRangedAssetRoute(route)) {
     const range = request.headers.get('range');
@@ -204,7 +201,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     if (contentType !== 'application/octet-stream' || !request.body || !digest || !isMediaSha256(digest)) return errorResponse(415);
     headers.set('x-part-sha256', digest);
     body = request.body as unknown as BodyInit;
-  } else if (route.method !== 'GET' && !hasNoBody(request)) {
+  } else if (route.method !== 'GET' && await hasUnexpectedBody(request)) {
     return errorResponse(415);
   }
 
