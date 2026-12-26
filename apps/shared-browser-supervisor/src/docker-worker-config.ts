@@ -35,6 +35,8 @@ const TURN_GRACE_SECONDS = 3_600;
 const MAX_WORKERS = 3;
 const DEFAULT_WORKER_CPUS = 2;
 const MAX_WORKER_CPUS = 6;
+const WORKER_SCREENS = ['960x540@15', '1280x720@30', '1920x1080@30'] as const;
+type WorkerScreen = (typeof WORKER_SCREENS)[number];
 
 export type NekoDockerWorkerConfiguration = Readonly<{
   socketPath: string;
@@ -48,6 +50,7 @@ export type NekoDockerWorkerConfiguration = Readonly<{
   turnStaticAuthSecret: Buffer;
   maxWorkers: number;
   workerCpus: number;
+  workerScreen: WorkerScreen;
 }>;
 
 export type DockerRecord = Record<string, unknown>;
@@ -81,6 +84,16 @@ function parseWorkerCpus(raw: string | undefined): number {
   const value = raw.trim();
   if (!/^[1-6]$/u.test(value)) throw invalidConfiguration();
   return Number(value);
+}
+
+function isWorkerScreen(value: unknown): value is WorkerScreen {
+  return typeof value === 'string' && WORKER_SCREENS.some((screen) => screen === value);
+}
+
+function parseWorkerScreen(raw: string | undefined): WorkerScreen {
+  const value = raw?.trim() || '1280x720@30';
+  if (!isWorkerScreen(value)) throw invalidConfiguration();
+  return value;
 }
 
 export function safeDockerName(name: string): boolean {
@@ -172,6 +185,7 @@ export function loadNekoDockerWorkerConfiguration(): NekoDockerWorkerConfigurati
     turnStaticAuthSecret: readTurnSecret(secretPath),
     maxWorkers: parseCapacity(process.env.SHARED_BROWSER_MAX_WORKERS),
     workerCpus: parseWorkerCpus(process.env.SHARED_BROWSER_WORKER_CPUS),
+    workerScreen: parseWorkerScreen(process.env.SHARED_BROWSER_WORKER_SCREEN),
   });
   validateNekoDockerWorkerConfiguration(configuration);
   return configuration;
@@ -192,6 +206,7 @@ export function validateNekoDockerWorkerConfiguration(configuration: NekoDockerW
     configuration.turnStaticAuthSecret.includes(13) ||
     !Number.isInteger(configuration.maxWorkers) || configuration.maxWorkers < 1 || configuration.maxWorkers > MAX_WORKERS ||
     !Number.isInteger(configuration.workerCpus) || configuration.workerCpus < 1 || configuration.workerCpus > MAX_WORKER_CPUS ||
+    !isWorkerScreen(configuration.workerScreen) ||
     !Array.isArray(configuration.turnFrontendUrls) || !Array.isArray(configuration.turnBackendUrls) ||
     configuration.turnFrontendUrls.length < 1 || configuration.turnFrontendUrls.length > 4 ||
     configuration.turnBackendUrls.length < 1 || configuration.turnBackendUrls.length > 4 ||
@@ -250,7 +265,7 @@ export function workerEnvironment(configuration: NekoDockerWorkerConfiguration, 
     'NEKO_SESSION_COOKIE_SECURE=true',
     'NEKO_SESSION_COOKIE_HTTP_ONLY=true',
     `NEKO_SESSION_COOKIE_EXPIRATION=${COOKIE_TTL_SECONDS}s`,
-    'NEKO_DESKTOP_SCREEN=1280x720@30',
+    `NEKO_DESKTOP_SCREEN=${configuration.workerScreen}`,
     'NEKO_WEBRTC_ICELITE=false',
     `NEKO_WEBRTC_ICESERVERS_FRONTEND=${makeIce(configuration.turnFrontendUrls)}`,
     `NEKO_WEBRTC_ICESERVERS_BACKEND=${makeIce(configuration.turnBackendUrls)}`,

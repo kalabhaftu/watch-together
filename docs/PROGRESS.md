@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser screen presets:** The supervisor accepts a bounded deployment-wide screen setting for 540p/15, 720p/30 or 1080p/30, defaulting to 720p/30. Supervisor typecheck and build passed. Actual capture size, performance and media delivery remain unverified.
+
 **Shared-browser navigation and hardening:** The Web controller can send address, back, forward and refresh input, and viewers can mute local audio. The worker removes Openbox desktop bindings and restricts Chromium internal pages. Cleanup now accepts null-identity stopping tombstones and decodes aggregate activity timestamps. API and supervisor typechecks/builds and Web TypeScript/production build passed. Live worker, navigation, audio and isolation checks remain pending. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).
 
 **Production build follow-up:** The Web production build now passes after correcting shared-contract imports for Turbopack. Shared-browser supervisor and gateway builds now write explicit Node package scopes for their ESM applications and CommonJS contracts. Both builds passed. VPS deployment remains blocked by SSH authentication.

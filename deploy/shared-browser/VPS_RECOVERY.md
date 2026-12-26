@@ -35,7 +35,7 @@ pnpm --filter @watch/shared-browser-supervisor typecheck
 pnpm --filter @watch/shared-browser-supervisor build
 ```
 
-Set `SHARED_BROWSER_WORKER_CPUS=2` in the supervisor's owner-only environment file. Values are whole numbers from 1 through 6 and must fit the Docker daemon's available CPUs. Keep `SHARED_BROWSER_MAX_WORKERS=1` until the host has been measured. The API environment does not need the worker CPU setting.
+Set `SHARED_BROWSER_WORKER_CPUS=2` in the supervisor's owner-only environment file. Values are whole numbers from 1 through 6 and must fit the Docker daemon's available CPUs. Keep `SHARED_BROWSER_MAX_WORKERS=1` until the host has been measured. `SHARED_BROWSER_WORKER_SCREEN` accepts `960x540@15`, `1280x720@30` (the default) or `1920x1080@30`. Drain active sessions before changing worker settings and restarting the supervisor, since worker validation compares the configured environment. Measure CPU, memory and relay bandwidth before increasing resolution. The API environment does not need these worker settings.
 
 The built entry point is `apps/shared-browser-supervisor/dist/apps/shared-browser-supervisor/src/main.js`. Stage the **entire** `dist` tree, including `packages/contracts`, in a new release directory. Preserve an ESM package scope with a `package.json` containing `{"type":"module"}` at the release root. Check the existing unit's `ExecStart` and point it at the staged entry point with the host's Node executable. Preserve the existing service user, private environment file, and rootless Docker socket access. Keep the previous release available for rollback.
 

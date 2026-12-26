@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser screen presets:** Supervisor source supports an operator-selected screen preset for new workers. Per-session user quality selection and regional placement remain open. Live capture and bandwidth are unverified.
+
 **Shared-browser navigation and security:** Web source sends guarded navigation input and offers local audio mute. Supervisor source restricts Openbox bindings and internal Chromium pages, and accepts cleanup tombstones. API idle shutdown decodes activity timestamps. API and supervisor typechecks/builds and Web production build passed. Runtime verification remains pending. See [ADR 0082](decisions/0082-shared-browser-navigation-and-hardening.md).
 
 **Build packaging:** Web production build passed. Shared-browser supervisor and gateway builds emit explicit Node package scopes for the application and contracts. Both builds passed; the live VPS release remains unverified.
