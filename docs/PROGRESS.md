@@ -1,5 +1,7 @@
 # Progress
 
+**Private browser diagnostics:** On the VPS, a disposable worker ran under runsc with a read-only root, no published ports and one network. Proxy public access returned 200, loopback returned 403, and direct public access failed. Gateway rejection checks returned the expected statuses. A 20-second profile lookup found no uBlock manifest or extension directory. Extension installation and filtering remain unverified. Public access stays disabled.
+
 **Supervisor staging:** The reviewed supervisor release with mounted-policy verification was staged on the VPS using the rollback script. Public shared-browser access remains disabled. An authenticated private worker start and stop returned HTTP 200. Public end-to-end, media and filtering gates still require verification.
 
 **Chat emoji and device performance:** Web and desktop room and direct-message composers include searchable emoji insertion. Web offers a device-local low-memory mode that reduces chat overscan and defers discovery artwork. Interactive behavior remains unverified. Shared-browser workers now verify mounted policy contents in source; VPS runtime verification remains open. Platform administration remains Web-only. See ADR 0106 and 0107.
