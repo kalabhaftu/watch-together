@@ -1,5 +1,7 @@
 # Next steps
 
+**Active invitation details:** Verify owner authorization, expiry, revocation and legacy fallback in the target runtime. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
+
 **Desktop room details:** Verify invitation limits, queue reorder conflicts and screening room selection in the native app. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
 
 **Desktop guest access:** Verify invite creation, viewing, password handling, promotion, upgrade, verification and local cleanup in the native app. Verify selected queue playback and revision conflicts. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).

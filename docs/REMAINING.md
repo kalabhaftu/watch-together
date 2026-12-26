@@ -1,5 +1,7 @@
 # Remaining work
 
+**Active invitation details:** Runtime verification remains for owner-only metadata and older API fallback. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
+
 **Desktop room details:** Native verification remains for configurable invitations, queue reordering and the screening room picker. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
 
 **Desktop guest and queue parity:** Source is in place. Native session handling, invite promotion, guest cleanup and selected queue playback remain unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).

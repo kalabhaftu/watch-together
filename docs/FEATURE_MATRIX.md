@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Active invitation details:** Web and desktop source display guest-viewing permission for owners, with a legacy fallback. Runtime verification remains open. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
+
 **Desktop room details:** Invitation limits, queue reordering and screening room selection are in source. Desktop build and Cargo check passed. Native interaction remains unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
 
 **Desktop guest and queue parity:** Source includes guest entry, invite viewing and promotion, owner opt-in guest links, upgrade/clear and selected queue playback. Native runtime remains unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
