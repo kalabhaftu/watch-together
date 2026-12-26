@@ -20,6 +20,7 @@ import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access
 import { isRoomMediaPlaybackUrl } from './room-media-url.js';
 import { playbackView, readPlayback } from './playback-query.js';
 import { bumpQueueRevision, queueItemView, readQueueState, reorderQueue } from './room-queue-data.js';
+import { appendRoomQueueItem } from './room-queue-append.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import { playbackPositionAt } from './playback-position.js';
 
@@ -51,22 +52,7 @@ export class RoomQueueService {
     const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
       assertPlaybackOwner(room, userId);
-      const [count] = await tx
-        .select({ value: sql<number>`count(*)::int` })
-        .from(roomQueueItems)
-        .where(eq(roomQueueItems.roomId, roomId));
-      if ((count?.value ?? 0) >= MAX_QUEUE_LENGTH) {
-        throw new ConflictException({ code: 'QUEUE_LIMIT_REACHED', message: 'The room queue is full.' });
-      }
-
-      const [row] = await tx
-        .insert(roomQueueItems)
-        .values({ roomId, sourceUrl, title, position: count?.value ?? 0, addedByUserId: userId })
-        .returning();
-      if (!row) throw new Error('Queue insertion did not return an item');
-      const revision = await bumpQueueRevision(tx, room);
-      const queue = await readQueueState(tx, roomId, revision);
-      return { item: queue.items.find((item) => item.id === row.id) ?? queueItemView(row), queue };
+      return appendRoomQueueItem(tx, room, { sourceUrl, title, addedByUserId: userId });
     });
 
     this.events.publishQueue(roomId, result.queue);

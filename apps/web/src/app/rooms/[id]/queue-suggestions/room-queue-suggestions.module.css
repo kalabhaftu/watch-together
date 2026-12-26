@@ -1,0 +1,45 @@
+.screen, .formSection, .form, .list, .details, .confirm {
+  display: grid;
+  min-width: 0;
+}
+.screen { gap: 24px; }
+.toolbar, .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.toolbar { justify-content: space-between; }
+.back, .details a {
+  color: var(--watch-color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.roomName, .formSection h3, .list h3, .details h4, .confirm p, .muted { margin: 0; }
+.roomName { font-size: 24px; font-weight: 600; overflow-wrap: anywhere; }
+.formSection, .list { gap: 16px; }
+.formSection h3, .list h3 { font-size: 18px; font-weight: 600; }
+.form { gap: 16px; max-width: 480px; }
+.form button, .list > button { justify-self: start; }
+.items { list-style: none; margin: 0; padding: 0; }
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-block: 16px;
+  border-top: 1px solid var(--watch-color-border);
+}
+.details { gap: 4px; flex: 1; }
+.details h4 { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.details a { overflow-wrap: anywhere; }
+.details time, .muted { color: var(--watch-color-text-secondary); font-size: 14px; }
+.muted { margin: 0; }
+.actions { justify-content: flex-end; }
+.confirm { gap: 8px; justify-items: start; }
+
+@media (max-width: 640px) {
+  .item { flex-direction: column; }
+  .actions { justify-content: flex-start; }
+  .form button { justify-self: stretch; }
+}

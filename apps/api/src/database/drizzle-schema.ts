@@ -13,6 +13,7 @@ import { profilePhotos, profiles, users } from './identity.schema.js';
 import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
 import { roomPresenceSessions } from './room-presence.schema.js';
 import { roomScreenings, roomScreeningRsvps } from './room-screenings.schema.js';
+import { roomQueueSuggestions } from './room-queue-suggestions.schema.js';
 import { roomPlayback, roomQueueItems } from './playback.schema.js';
 import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watchlists.schema.js';
 import { notificationPushOutbox, notificationPushSubscriptions } from './notification-push.schema.js';
@@ -47,6 +48,7 @@ export const schema = {
   roomPresenceSessions,
   roomScreenings,
   roomScreeningRsvps,
+  roomQueueSuggestions,
   roomMembers,
   roomMessages,
   roomMessageReactions,

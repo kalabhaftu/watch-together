@@ -9,6 +9,7 @@ export * from './room-reactions.schema.js';
 export * from './rooms.schema.js';
 export * from './room-presence.schema.js';
 export * from './room-screenings.schema.js';
+export * from './room-queue-suggestions.schema.js';
 export * from './playback.schema.js';
 export * from './watchlists.schema.js';
 export * from './media-library.schema.js';

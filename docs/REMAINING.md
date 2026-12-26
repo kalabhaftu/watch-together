@@ -1,5 +1,7 @@
 # Remaining work
 
+**Room queue suggestions:** Web/API source is in place under [ADR 0079](decisions/0079-room-queue-suggestions.md). Migration 0060 and runtime verification remain pending. Desktop management and configurable playback rights remain open.
+
 **Room screenings:** Web/API source is in place under [ADR 0078](decisions/0078-room-screenings.md). Apply migration 0059 and verify authorization, reminder delivery, calendar imports and account exports on the target runtime. Desktop screening management remains future parity work.
 
 Guest viewing of direct HTTPS video, supported HLS and eligible YouTube is implemented in source. The [guest invite scope](development/GUEST_INVITES.md) tracks verification and the room capabilities still reserved for signed-in members.

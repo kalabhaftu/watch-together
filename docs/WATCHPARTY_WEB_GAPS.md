@@ -18,7 +18,7 @@ Reference paths below start at `watchparty/src/components/` unless they begin wi
 
 | Status | Difference | Reference source |
 | --- | --- | --- |
-| Partial | Watch's owner manages the queue and timeline. The reference lets members control playback until someone locks controls. Watch's lock pauses new joins and invitations. These permissions are independent. | `Settings/SettingsModal.tsx`, `server/room.ts`. Compare `room-access-panel.tsx`, `playback-player-view.tsx` |
+| Partial | Current members can suggest queue links for owner approval. The owner still controls the queue and timeline. Independent, configurable playback rights remain unimplemented. Watch's lock pauses new joins and invitations. | [Room queue suggestions](decisions/0079-room-queue-suggestions.md), `Settings/SettingsModal.tsx`, `server/room.ts`. Compare `room-access-panel.tsx`, `playback-player-view.tsx` |
 | Partial | Watch accepts individual YouTube links. Missing in-room YouTube keyword search, playlist browsing, text-list import and sample media choices with play or enqueue actions. TMDB discovery covers a different catalog. | `ComboBox/ComboBox.tsx`, `SearchComponent/SearchComponent.tsx`, `src/utils/examples.ts`, `server/server.ts` (`/youtubePlaylist`) |
 | Partial | Direct playback and HLS exist. No equivalent dedicated MPEG-DASH player for `.mpd` streams was found. | `App/App.tsx` (`isDash`). Compare `use-hls-media-source.ts` |
 | Missing | WebTorrent magnet playback, optional stream-provider lookup and multi-file selection. Requires a separate product and privacy review before adoption. | `App/App.tsx`, `SearchComponent/SearchComponent.tsx`, `Modal/MultiStreamModal.tsx` |

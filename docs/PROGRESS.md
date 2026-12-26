@@ -1,5 +1,7 @@
 # Progress
 
+**Room queue suggestions:** Web and API source let current members suggest HTTPS video links. Owners review and atomically add suggestions to the queue or remove them. Members can view and remove their own suggestions. Migration 0060 is required. API typecheck/build, Drizzle consistency and Web TypeScript checks passed. Runtime authorization, queue events and browser flows remain unverified. See [ADR 0079](decisions/0079-room-queue-suggestions.md).
+
 **Shared-browser worker readiness:** Worker inspection now compares Docker JSON objects independently of key order. The worker retains the pinned health command with a faster startup polling cadence. Its Neko command explicitly disables the default external IP lookup. Web mutation timeouts accommodate the supervisor startup budget, and controller input requires a connected WebRTC transport. Web TypeScript checking passed. Supervisor typecheck and build passed. VPS SSH authentication still fails, so deployment and live worker, media and filtering verification remain pending.
 
 **Writing and typography:** Applied better-writing followed by better-typography. Clarified selected Web, desktop and API messages, then added shared type scale, line-height and weight tokens and refined Web and desktop text sizing, wrapping and numeric values. Web, API and desktop TypeScript checks and the token generation check passed. Visual and assistive-technology review remain unverified.

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room queue suggestions:** Web/API source supports member submissions and owner approval or removal under [ADR 0079](decisions/0079-room-queue-suggestions.md). Migration 0060 and runtime verification remain pending. Desktop suggestion management is not implemented.
+
 **Shared-browser worker readiness:** Supervisor source fixes Docker object comparison, adjusts worker health polling and disables Neko's default external IP lookup. Web control now requires connected WebRTC transport and mutation timeouts accommodate worker startup. Web TypeScript checking passed. Supervisor typecheck and build passed. Live VPS verification remains pending.
 
 **Interface writing and typography:** Web and desktop copy and selected API messages use clearer actions and recovery guidance. Shared typography tokens now cover captions, subheadings, line heights and weights. Web touch inputs and desktop text inputs use 16px sizing. TypeScript and token generation checks passed; rendered layouts remain unverified.
