@@ -1,5 +1,6 @@
 'use client';
 
+import { playRoomChatTone, unlockRoomChatAudio } from '../../../../../../packages/browser-audio/room-chat-tone';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from './room-chat-contracts';
 
@@ -14,11 +15,7 @@ export function useRoomChatSoundPreference() {
   }, []);
 
   const unlock = useCallback(() => {
-    try {
-      if (typeof AudioContext === 'undefined') return;
-      context.current ??= new AudioContext();
-      if (context.current.state === 'suspended') void context.current.resume().catch(() => {});
-    } catch { /* Browser audio may be unavailable. */ }
+    context.current = unlockRoomChatAudio(context.current);
   }, []);
 
   const changeEnabled = useCallback((value: boolean) => {
@@ -55,21 +52,6 @@ export function useRoomChatSound(roomId: string, messages: ChatMessage[], accoun
     wasLive.current = live;
     if (!enabled || !live || !alreadyLive || !accountId || !previous || previous.room !== roomId || document.visibilityState !== 'hidden' ||
       !messages.some((item) => item.sequence > previous.sequence && item.sender.userId !== accountId && !item.deletedAt)) return;
-    const audio = context.current;
-    if (!audio || audio.state !== 'running') return;
-    try {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      const now = audio.currentTime;
-      oscillator.frequency.value = 660;
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.06, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
-      oscillator.connect(gain);
-      gain.connect(audio.destination);
-      oscillator.start(now);
-      oscillator.stop(now + 0.16);
-      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-    } catch { /* Audio restrictions can prevent playback. */ }
+    playRoomChatTone(context.current);
   }, [accountId, context, enabled, live, messages, roomId]);
 }
