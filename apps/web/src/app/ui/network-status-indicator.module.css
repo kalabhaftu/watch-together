@@ -64,7 +64,7 @@
   background: var(--watch-color-elevated);
   box-shadow: var(--watch-shadow-elevated);
   color: var(--watch-color-text-secondary);
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   line-height: 1.5;
   text-align: left;
 }
@@ -72,7 +72,7 @@
 .line {
   margin: 0;
   color: var(--watch-color-text-secondary);
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   line-height: 1.5;
 }
 
@@ -81,19 +81,19 @@
   gap: 3px;
   margin: 0;
   color: var(--watch-color-text-secondary);
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   line-height: 1.45;
 }
 
 .estimate strong {
   color: var(--watch-color-text-primary);
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   font-weight: 600;
 }
 
 .estimate small {
   color: var(--watch-color-text-muted);
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
 }
 
 .speedTest {
@@ -113,7 +113,7 @@
   background: transparent;
   color: var(--watch-color-text-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--watch-font-small);
   font-weight: 560;
   cursor: pointer;
 }
@@ -137,7 +137,7 @@
   gap: 2px;
   margin: 0;
   color: var(--watch-color-text-secondary);
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
@@ -151,13 +151,13 @@
 .speedResult small,
 .speedNote {
   color: var(--watch-color-text-muted);
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: var(--watch-font-caption);
+  line-height: var(--watch-font-line-body);
 }
 
 .speedError {
   margin: 0;
   color: var(--watch-color-error);
-  font-size: 12px;
+  font-size: var(--watch-font-small);
   line-height: 1.45;
 }

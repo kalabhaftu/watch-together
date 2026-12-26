@@ -47,7 +47,7 @@
   border-radius: var(--watch-radius-small);
   color: var(--watch-color-text-muted);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--watch-font-caption);
   white-space: nowrap;
 }
 
@@ -87,8 +87,9 @@
 
 .watch-command-heading h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--watch-font-subheading);
+  font-weight: var(--watch-font-weight-strong);
+  line-height: var(--watch-font-line-heading);
 }
 
 .watch-command-close {
@@ -113,7 +114,7 @@
 
 .watch-command-label {
   color: var(--watch-color-text-secondary);
-  font-size: 12px;
+  font-size: var(--watch-font-small);
 }
 
 .watch-command-search {
@@ -140,8 +141,8 @@
 .watch-command-help {
   margin: 0;
   color: var(--watch-color-text-muted);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: var(--watch-font-caption);
+  line-height: var(--watch-font-line-body);
 }
 
 .watch-command-results {
@@ -179,7 +180,7 @@
 .watch-command-option-route {
   overflow: hidden;
   color: var(--watch-color-text-muted);
-  font-size: 11px;
+  font-size: var(--watch-font-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
