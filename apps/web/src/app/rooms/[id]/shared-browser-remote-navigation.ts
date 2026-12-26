@@ -11,6 +11,8 @@ const SHIFTED_KEYS: Readonly<Record<string, string>> = {
   '*': '8', '(': '9', ')': '0', '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\',
   ':': ';', '"': "'", '<': ',', '>': '.', '?': '/',
 };
+const ADDRESS_FOCUS_DELAY_MS = 500;
+const ADDRESS_CHARACTER_DELAY_MS = 20;
 const activeSequences = new WeakSet<SharedBrowserNekoInput>();
 
 export function normalizeSharedBrowserAddress(value: string): string | null {
@@ -77,10 +79,11 @@ export async function sendSharedBrowserNavigation(
     else if (navigation === 'refresh') sendChord(input, [CONTROL, 0x72], isActive);
     else if (address) {
       sendChord(input, [CONTROL, 0x6c], isActive);
-      await pause(100);
+      // Chromium may still be focusing its address bar after the shortcut.
+      await pause(ADDRESS_FOCUS_DELAY_MS);
       for (const character of address) {
         sendChord(input, characterKeys(character), isActive);
-        await pause(10);
+        await pause(ADDRESS_CHARACTER_DELAY_MS);
       }
       sendChord(input, [ENTER], isActive);
     }

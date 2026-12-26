@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser address input pacing:** A staging frame showed a dropped first address character. Web now waits 500 ms for Chromium address-bar focus and spaces subsequent characters by 20 ms. Web typecheck passed. The change is local pending staging verification.
+
 **Shared-browser cleanup recovery:** The supervisor now checks the managed worker name when a stored container ID no longer exists. Existing identity and label checks remain in place. Supervisor typecheck and build passed. This fix is local and runtime recovery remains unverified.
 
 **Shared-browser Web connection deadline deployed:** The active staging Web release is `/opt/watch-web-releases/shared-browser-connection-VAFNlc9e`. Web readiness returned 204 and Web, API, Nginx and supervisor were active. The 30-second deadline and reconnect path are deployed; stalled-connection recovery and effective filtering remain unverified live.
