@@ -9,6 +9,7 @@ import {
   type SharedBrowserSessionResponse,
   type SharedBrowserStartRequest,
 } from '../../../../../../packages/contracts/shared-browser';
+import { createClientUuid } from '../../create-client-uuid';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // The API can wait up to 30 seconds for the worker supervisor.
@@ -96,7 +97,7 @@ export async function loadSharedBrowserSession(roomId: string): Promise<SharedBr
 
 export async function startSharedBrowserSession(roomId: string): Promise<SharedBrowserSession> {
   assertRoomId(roomId);
-  const request: SharedBrowserStartRequest | null = readSharedBrowserStartRequest({ requestId: crypto.randomUUID() });
+  const request: SharedBrowserStartRequest | null = readSharedBrowserStartRequest({ requestId: createClientUuid() });
   if (!request) throw new SharedBrowserRequestError('Could not create a valid shared browser request.', 400);
   const result = await requestJson(sessionPath(roomId), 'PUT', request);
   const response = readSessionResponse(result.payload, roomId);

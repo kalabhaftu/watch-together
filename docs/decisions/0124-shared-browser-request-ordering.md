@@ -1,5 +1,7 @@
 # Shared-browser request ordering
 
+The latest cached staging UI check rendered the panel but showed Check again. No session was started and cleanup was confirmed. The precise status-request failure was not captured. Session start now uses `getRandomValues` for UUID generation on HTTP IP origins. This local change is not deployed and does not explain the HTTPS status failure.
+
 ## Decision
 
 The Web shared-browser panel ignores status responses superseded by a newer refresh or session action. Start, stop and controller changes invalidate older reads and defer background refreshes until the action finishes. A manual refresh supersedes an in-flight background read. Join responses are discarded if the room or active session changed while the request was pending.
