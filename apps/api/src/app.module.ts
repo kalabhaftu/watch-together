@@ -19,6 +19,7 @@ import { ProfilePhotosModule } from './profile-photos/profile-photos.module.js';
 import { MessageAttachmentsModule } from './message-attachments/message-attachments.module.js';
 import { ScreeningsModule } from './screenings/screenings.module.js';
 import { RoomMessageReportReviewModule } from './rooms/room-message-report-review.module.js';
+import { AdminModule } from './admin/admin.module.js';
 
 @Controller('health')
 class HealthController {
@@ -43,6 +44,7 @@ class HealthController {
   imports: [
     DatabaseModule,
     AuthModule,
+    AdminModule,
     RoomsModule,
     RoomMessageReportReviewModule,
     ScreeningsModule,

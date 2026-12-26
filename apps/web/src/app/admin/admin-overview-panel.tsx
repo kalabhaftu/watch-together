@@ -1,0 +1,42 @@
+'use client';
+
+import Link from 'next/link';
+import { useAdminOverview } from './use-admin-overview';
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes.toLocaleString()} bytes`;
+  const units = ['KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${units[unit]}`;
+}
+
+export function AdminOverviewPanel() {
+  const state = useAdminOverview();
+  if (state.viewerLoading) return <p role="status">Checking your session…</p>;
+  if (state.signedOut || state.result?.kind === 'signed-out') {
+    return <p>Sign in to continue. <Link href="/login?next=%2Fadmin">Sign in</Link></p>;
+  }
+  if (!state.result) return <p role="status">Loading overview…</p>;
+  if (state.result.kind === 'denied') return <p role="status">This overview is restricted.</p>;
+  if (state.result.kind === 'unavailable') {
+    return (
+      <div>
+        <p role="alert">The administration overview is temporarily unavailable.</p>
+        <button className="button-secondary" type="button" onClick={state.refresh}>Try again</button>
+      </div>
+    );
+  }
+  const { overview } = state.result;
+  return (
+    <section aria-label="Service metrics">
+      <dl className="account-details">
+        <div><dt>Rooms</dt><dd>{overview.roomCount.toLocaleString()}</dd></div>
+        <div><dt>Running browser sessions</dt><dd>{overview.runningBrowserSessions.toLocaleString()}</dd></div>
+        <div><dt>Tracked media-library storage</dt><dd>{formatBytes(overview.storedMediaBytes)} ({overview.storedMediaBytes.toLocaleString()} bytes)</dd></div>
+      </dl>
+      <button className="button-secondary" type="button" onClick={state.refresh}>Refresh overview</button>
+    </section>
+  );
+}

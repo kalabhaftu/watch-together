@@ -1,5 +1,7 @@
 # Next steps
 
+**Administration overview:** Configure authorized account UUIDs only on the API host and verify access denial, eligibility and aggregate values. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
+
 **Room message reports:** Apply migration 0066 to the intended database and verify member visibility, owner-only review, duplicate submissions, pagination and account export v5. See [ADR 0089](decisions/0089-room-message-reports.md).
 
 **Shared-browser staging:** Diagnose the failed Chromium ICE/TURN connection, then repeat media, isolation, extension filtering, revocation and cleanup gates. General access is disabled. See the [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md).

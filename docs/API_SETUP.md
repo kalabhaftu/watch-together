@@ -1,5 +1,7 @@
 # API setup
 
+The optional API-only `ADMIN_USER_IDS` setting accepts comma-separated account UUIDs for the read-only `/admin` overview. Missing or malformed values deny access. Each account must be verified, non-guest and active. Restart the API after changing the list. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
+
 The API is an early NestJS/Fastify application. It exposes process liveness at `GET /health/live`, database readiness at `GET /health/ready`, account/profile/password-recovery/friend/block/presence/direct-message routes, personal and room watchlist routes, private watch history and media-library uploads, private room/invitation/chat and member-only room activity routes, synchronized playback commands, ordered queues, authenticated room SSE, role-scoped host-playback stream tokens, private room/DM message attachments, and default-off shared-browser session routes. On 2026-12-20, migrations 0000-0051 were applied only to isolated watch_verify_20261213; migration 0052 was later applied to the local preview database, which is now migrated through 0055 (56 journal entries) as of 2026-12-21. Drizzle consistency passed after generation. The PostgreSQL and Redis Compose containers now report healthy; API queue behavior remains unverified. New migration/database behavior beyond the local HTTP guest smoke tests and Redis queue behavior remain unverified. The BullMQ media coordinator uses Redis in source; shared rate limiting is not runtime-verified.
 
 ## Current API routes

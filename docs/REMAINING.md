@@ -1,5 +1,7 @@
 # Remaining work
 
+**Administration:** Read-only overview is in source. Verify authorization and totals, then implement scoped management and escalation workflows. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
+
 **Room message reports:** Web/API submission and room-owner review are in source. Apply migration 0066 and verify authorization, decisions, cleanup and export v5. Platform-wide administration and escalation remain open. See [ADR 0089](decisions/0089-room-message-reports.md).
 
 **Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migrations 0064-0065 and verify authorization, live updates, cleanup and export. Desktop controls are in source; native behavior remains unverified.
