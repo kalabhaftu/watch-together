@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser Web connection deadline:** Deployed to staging with rollback through the previous Web release. Service readiness passed. Live timeout recovery, audible output and filtering remain unverified.
+
 **Shared-browser connection recovery:** Web now reports a stalled peer connection after 30 seconds and recovers when it connects. Web typecheck passed. Live filtering remains unverified after an inconclusive click and a media timeout.
 
 **Shared-browser supervisor operations:** Fixed-stage startup diagnostics and 24-hour terminal-record retention are implemented. Supervisor typecheck and build passed. Live verification remains open.

@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser Web connection deadline deployed:** The active staging Web release is `/opt/watch-web-releases/shared-browser-connection-VAFNlc9e`. Web readiness returned 204 and Web, API, Nginx and supervisor were active. The 30-second deadline and reconnect path are deployed; stalled-connection recovery and effective filtering remain unverified live.
+
 **Android YouTube browsing and import (2026-12-27)**
 
 Catalog search now opens YouTube results for source review. Queue search and paginated playlists support multi-selection and one revision-checked import. Responses and query bounds are validated. PiP eligibility also updates when room loading or errors change. Offline assembly and lint passed. Unit tests were `NO-SOURCE`; live provider and device interaction remain unverified.
