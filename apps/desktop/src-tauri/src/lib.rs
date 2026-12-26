@@ -187,6 +187,7 @@ pub fn run() {
             playback_stream::desktop_stop_playback_stream,
             queue::desktop_get_queue,
             queue::desktop_add_queue_item,
+            queue::desktop_import_queue_items,
             queue::desktop_remove_queue_item,
             queue::desktop_move_queue_item,
             queue::desktop_next_queue_item,

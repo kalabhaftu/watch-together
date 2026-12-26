@@ -5,9 +5,19 @@ import {
   readRoomQueue,
 } from '../../../packages/contracts/room-playback';
 import type { PlaybackResponse, QueueState } from './desktop-playback-contracts';
+import { readRoomQueueImportRequest, readRoomQueueImportResponse, type RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
 
 const ALLOW_INSECURE_LOCAL_MEDIA = import.meta.env.DEV;
 export type DesktopQueueMoveDirection = 'up' | 'down';
+
+export async function importDesktopPlaybackQueue(roomId: string, request: RoomQueueImportRequest): Promise<QueueState> {
+  const parsed = readRoomQueueImportRequest(request, ALLOW_INSECURE_LOCAL_MEDIA);
+  if (!parsed) throw new Error('The queue import is invalid.');
+  const result = await invoke<unknown>('desktop_import_queue_items', { roomId, request: parsed });
+  const queue = readRoomQueueImportResponse(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
+  if (!queue) throw new Error('The queue service returned an unexpected response.');
+  return queue;
+}
 
 export async function loadDesktopPlaybackQueue(roomId: string): Promise<QueueState> {
   const result = await invoke<unknown>('desktop_get_queue', { roomId });

@@ -1,6 +1,7 @@
 export type ExternalQueueSource = { sourceUrl: string; title?: string };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const CATALOG_HOSTS = ['themoviedb.org', 'tmdb.org'];
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/u;
 
 export function isExternalQueueSourceUrl(value: unknown, allowInsecureLocalhost: boolean): value is string {
@@ -9,6 +10,8 @@ export function isExternalQueueSourceUrl(value: unknown, allowInsecureLocalhost:
   try {
     const url = new URL(value);
     const path = decodeURIComponent(url.pathname).toLowerCase();
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
+    if (CATALOG_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))) return false;
     return new TextEncoder().encode(url.toString()).byteLength <= 2_048 &&
       !url.username && !url.password && !!url.hostname && !path.startsWith('/api/room-media/') &&
       (url.protocol === 'https:' || (allowInsecureLocalhost && url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname)));

@@ -11,6 +11,8 @@ import {
   type RoomQueue,
 } from '../../playback-contracts';
 import { roomRequest, RoomRequestError } from '../../room-request';
+import { importRoomQueue } from '../room-queue-client';
+import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
 
 type Command =
   | { command: 'load'; source: PlaybackSource; title: string }
@@ -179,6 +181,25 @@ export function useRoomPlaybackOwnerActions({
     [busy, isOwner, loadQueue, roomId, setMessage, setSelectedItemId, sourceUrlInput, titleInput],
   );
 
+  const importQueue = useCallback(async (request: RoomQueueImportRequest) => {
+    if (!isOwner || busy) throw new RoomRequestError('The queue is busy or unavailable.', 409);
+    setBusy(true);
+    setMessage('');
+    try {
+      const queue = await importRoomQueue(roomId, request);
+      acceptQueue(queue);
+    } catch (error) {
+      // A timeout or malformed response can occur after the server commits.
+      // Refresh before presenting a retry to the owner.
+      if (!(error instanceof RoomRequestError) || error.status === 0 || error.status === 409 || error.status >= 500) {
+        await Promise.allSettled([loadQueue()]);
+      }
+      throw error;
+    } finally {
+      setBusy(false);
+    }
+  }, [acceptQueue, busy, isOwner, loadQueue, roomId, setMessage]);
+
   const nextItem = useCallback(
     async (itemId?: string) => {
       if (!isOwner || busy) return;
@@ -252,6 +273,7 @@ export function useRoomPlaybackOwnerActions({
     runCommand,
     loadLink,
     addQueueItem,
+    importQueue,
     nextItem,
     changeQueueItem,
   };

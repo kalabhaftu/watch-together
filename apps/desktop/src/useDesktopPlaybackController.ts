@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useDesktopRoomPlaybackPermissions } from './useDesktopRoomPlaybackPermissions';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
 import type {
   PlaybackCommand,
   PlaybackCommandFields,
@@ -10,6 +11,7 @@ import type {
 } from './desktop-playback-contracts';
 import {
   addDesktopPlaybackQueueItem,
+  importDesktopPlaybackQueue,
   advanceDesktopPlaybackQueue,
   loadDesktopPlaybackQueue,
   moveDesktopPlaybackQueueItem,
@@ -190,6 +192,26 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     }
   }
 
+  async function importQueueItems(request: RoomQueueImportRequest): Promise<boolean> {
+    if (!isOwner || !queue || busy) return false;
+    setBusy(true);
+    setActionError('');
+    try {
+      acceptQueue(await importDesktopPlaybackQueue(roomId, request));
+      return true;
+    } catch (error) {
+      try {
+        await loadQueue();
+        setActionError('Import was not confirmed. Review the refreshed queue before trying again. ' + readableError(error));
+      } catch {
+        setActionError('Import was not confirmed and the queue could not be refreshed. Refresh before trying again.');
+      }
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function removeQueueItem(itemId: string) {
     if (!isOwner || !queue || busy) return;
     setBusy(true);
@@ -279,6 +301,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     removeQueueItem,
     moveQueueItem,
     addQueueItem,
+    importQueueItems,
     playNext,
   };
 }

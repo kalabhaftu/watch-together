@@ -1,15 +1,18 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import { readRoomQueueImportRequest } from '../../../../packages/contracts/room-queue-import.js';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { expectedRevision, queueAddInput, queueMoveInput } from './playback-input.js';
 import { normalizeRoomId } from './playback-validation.js';
 import { RoomQueueService } from './room-queue.service.js';
+import { RoomQueueImportService } from './room-queue-import.service.js';
 
 @Controller('rooms')
 export class RoomQueueController {
   constructor(
     private readonly auth: AuthService,
     private readonly queue: RoomQueueService,
+    private readonly imports: RoomQueueImportService,
   ) {}
 
   @Get(':id/queue')
@@ -18,6 +21,18 @@ export class RoomQueueController {
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
     return this.queue.getQueue(normalizeRoomId(id), user.id);
+  }
+
+  @Post(':id/queue/import')
+  @HttpCode(HttpStatus.OK)
+  async importQueue(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    const input = readRoomQueueImportRequest(body, process.env.NODE_ENV === 'development');
+    if (!input) throw new BadRequestException('Provide 1 to 20 valid external URLs and the current queue revision.');
+    return this.imports.import(normalizeRoomId(id), user.id, input);
   }
 
   @Post(':id/queue')

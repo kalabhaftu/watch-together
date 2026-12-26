@@ -13,6 +13,8 @@ import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discov
 import { readLocalFileQueueReference } from '../../../../../../packages/contracts/room-playback';
 import type { RoomQueue } from '../../playback-contracts';
 import { roomMediaAssetIdFromPlaybackUrl } from '../../../../../../packages/contracts/room-media';
+import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
+import { QueueUrlImport } from './queue-url-import';
 
 type QueueItemAction = 'remove' | 'move';
 type MoveDirection = 'up' | 'down';
@@ -31,6 +33,7 @@ type PlaybackQueuePanelProps = {
   onTitleChange(value: string): void;
   onPlayLink(): void;
   onAddQueueItem(): void;
+  onImportQueue(request: RoomQueueImportRequest): Promise<void>;
   onLoadItem(id: string): void;
   onNextItem(): void;
   onChangeQueueItem(itemId: string, action: QueueItemAction, direction?: MoveDirection): void;
@@ -50,6 +53,7 @@ export function PlaybackQueuePanel({
   onTitleChange,
   onPlayLink,
   onAddQueueItem,
+  onImportQueue,
   onLoadItem,
   onNextItem,
   onChangeQueueItem,
@@ -105,6 +109,14 @@ export function PlaybackQueuePanel({
 
       {view === 'queue' && (
         <section className="playback-queue" aria-label="Queued videos">
+          {isOwner ? (
+            <QueueUrlImport
+              revision={queue.revision}
+              availableSlots={Math.max(0, 100 - queue.items.length)}
+              busy={busy}
+              onImport={onImportQueue}
+            />
+          ) : null}
           {isOwner && queue.items.length > 0 ? (
             <div className="room-section-heading">
               <button

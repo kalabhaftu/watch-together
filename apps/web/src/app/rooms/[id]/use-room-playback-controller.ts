@@ -259,6 +259,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     runCommand: ownerActions.runCommand,
     loadLink: ownerActions.loadLink,
     addQueueItem: ownerActions.addQueueItem,
+    importQueue: ownerActions.importQueue,
     nextItem: ownerActions.nextItem,
     changeQueueItem: ownerActions.changeQueueItem,
   };

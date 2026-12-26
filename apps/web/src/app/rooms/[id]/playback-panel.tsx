@@ -424,6 +424,7 @@ export function PlaybackPanel({
                 setActive('queue');
               }
             }}
+            onImportQueue={room.importQueue}
             onLoadItem={(id) => void loadQueueMedia(id)}
             onNextItem={() => void room.nextItem()}
             onChangeQueueItem={(itemId, action, direction) => void room.changeQueueItem(itemId, action, direction)}

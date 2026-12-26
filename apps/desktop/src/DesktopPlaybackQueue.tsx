@@ -1,6 +1,8 @@
 import type { PlaybackSnapshot, QueueState } from './desktop-playback-contracts';
 import type { DesktopQueueMoveDirection } from './desktop-playback-queue-client';
 import { DesktopPlaybackQueueItemActions } from './DesktopPlaybackQueueItemActions';
+import { DesktopQueueImportForm } from './DesktopQueueImportForm';
+import type { RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
 
 function hostLabel(sourceUrl: string): string {
   try { return new URL(sourceUrl).hostname; }
@@ -17,6 +19,7 @@ type DesktopPlaybackQueueProps = {
   onPlayItem(itemId: string): void;
   onMoveItem(itemId: string, direction: DesktopQueueMoveDirection): void;
   onRemoveItem(itemId: string): void;
+  onImport(request: RoomQueueImportRequest): Promise<boolean>;
 };
 
 export function DesktopPlaybackQueue({
@@ -29,6 +32,7 @@ export function DesktopPlaybackQueue({
   onPlayItem,
   onMoveItem,
   onRemoveItem,
+  onImport,
 }: DesktopPlaybackQueueProps) {
   return (
     <section className="desktop-playback-queue" aria-labelledby="desktop-queue-title">
@@ -36,6 +40,7 @@ export function DesktopPlaybackQueue({
         <div><h3 id="desktop-queue-title">Room queue <span>{queue.items.length}</span></h3></div>
         {isOwner ? <button className="secondary-button" type="button" onClick={onPlayNext} disabled={busy || !canPlayNext}>{busy ? 'Updating…' : 'Play next'}</button> : null}
       </div>
+      {isOwner && <DesktopQueueImportForm revision={queue.revision} busy={busy} onImport={onImport} />}
       {queue.items.length ? (
         <ol>
           {queue.items.map((item, index) => (

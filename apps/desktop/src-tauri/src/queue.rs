@@ -1,4 +1,5 @@
 use reqwest::Method;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use tauri::State;
 
@@ -10,6 +11,51 @@ use crate::{
     current_config, request_json, validate_media_title, validate_media_url, ApiError,
     DesktopApiState,
 };
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct QueueImportRequest {
+    expected_revision: u64,
+    items: Vec<QueueImportItem>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct QueueImportItem {
+    source_url: String,
+    title: Option<String>,
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub(super) async fn desktop_import_queue_items(
+    room_id: String,
+    request: QueueImportRequest,
+    state: State<'_, DesktopApiState>,
+) -> Result<Value, ApiError> {
+    validate_room_id(&room_id)?;
+    validate_api_revision(request.expected_revision)?;
+    if request.items.is_empty() || request.items.len() > 20 {
+        return Err(ApiError::validation("Import between 1 and 20 queue items."));
+    }
+    let mut items = Vec::with_capacity(request.items.len());
+    for item in request.items {
+        let source_url = validate_media_url(&item.source_url)?;
+        let mut value = json!({ "sourceUrl": source_url });
+        if let Some(title) = item.title {
+            validate_media_title(&title)?;
+            value["title"] = Value::String(title);
+        }
+        items.push(value);
+    }
+    let result = request_json(
+        &current_config(&state)?,
+        Method::POST,
+        &format!("rooms/{room_id}/queue/import"),
+        Some(json!({ "expectedRevision": request.expected_revision, "items": items })),
+    )
+    .await?;
+    validate_room_queue(result, &room_id)
+}
 
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_get_queue(
