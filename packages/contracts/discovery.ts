@@ -101,7 +101,7 @@ export function readDiscoveryItem(value: unknown): DiscoveryItem | null {
     posterUrl: value.posterUrl,
     backdropUrl: value.backdropUrl,
     releaseDate: value.releaseDate,
-    genreIds: [...value.genreIds] as number[],
+    genreIds: [...value.genreIds],
     rating: value.rating,
     voteCount: value.voteCount,
   };

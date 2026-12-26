@@ -69,7 +69,7 @@ export class PresenceService {
             set: { lastSeenAt: now },
           });
       }
-      });
+    });
   }
 
   async leaveRoom(userId: string, roomId: string, clientId: string): Promise<void> {

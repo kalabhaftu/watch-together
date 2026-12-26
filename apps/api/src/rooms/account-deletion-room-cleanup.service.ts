@@ -13,7 +13,7 @@ import {
   sharedBrowserSessions,
   users,
 } from '../database/schema.js';
-import { deleteRoomInvitationNotification } from '../notifications/notification-writer.js';
+import { deleteRoomInvitationNotification, deleteScreeningReminderNotifications } from '../notifications/notification-writer.js';
 import { readPlayback } from './playback-query.js';
 import type { PlaybackSnapshot } from './playback-contracts.js';
 import { nextRevision } from './playback-validation.js';
@@ -127,9 +127,7 @@ export class RoomAccountDeletionService {
         ))
         .orderBy(asc(roomMembers.joinedAt), asc(roomMembers.userId)) : [];
 
-      // On automatic expiry, hand shared rooms to the longest-standing remaining member. This may place
-      // that member above the normal ownership cap, but preserves a room other people
-      // still use instead of deleting it during account deletion.
+      // Automatic expiry can transfer a room above the normal ownership cap.
       const successorId = candidates[0]?.userId ?? null;
 
       const [playback] = await tx
@@ -167,6 +165,7 @@ export class RoomAccountDeletionService {
           .limit(1);
         if (browserSession) plan.deletedRoomSharedBrowserSessions.push(browserSession);
 
+        await deleteScreeningReminderNotifications(tx, room.roomId);
         await tx.delete(rooms).where(eq(rooms.id, room.roomId));
         plan.deletedRoomIds.push(room.roomId);
         if (playback?.streamSessionId) {

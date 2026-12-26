@@ -10,7 +10,6 @@ type YouTubePlayerCallbacks = {
 
 export type YouTubePlayerHandle = {
   player: YouTubePlayer;
-  iframe: HTMLIFrameElement;
   destroy(): void;
 };
 
@@ -35,9 +34,6 @@ export async function mountYouTubeIframePlayer(
   iframe.className = 'youtube-player-iframe';
   const embedUrl = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
   embedUrl.searchParams.set('autoplay', '0');
-  // Watch's synchronized transport is always available. The account's controls
-  // preference decides whether YouTube's own control bar is also shown for
-  // native quality and caption selection; fullscreen stays on Watch's stage.
   embedUrl.searchParams.set('controls', nativeControls ? '1' : '0');
   embedUrl.searchParams.set('enablejsapi', '1');
   embedUrl.searchParams.set('loop', loop ? '1' : '0');
@@ -81,7 +77,7 @@ export async function mountYouTubeIframePlayer(
             window.clearTimeout(readyTimeout);
             signal.removeEventListener('abort', onAbort);
             callbacks.onReady(event.target);
-            resolve({ player: event.target, iframe, destroy });
+            resolve({ player: event.target, destroy });
           },
           onStateChange: (event) => {
             if (ready) callbacks.onStateChange(event.target, event.data);

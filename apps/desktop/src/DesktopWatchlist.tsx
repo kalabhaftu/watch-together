@@ -59,10 +59,10 @@ export function DesktopWatchlist({ roomId, role, userId }: { roomId: string; rol
     setError('');
     try {
       const result = await invoke<{ items: unknown[] }>('desktop_list_watchlist', { roomId });
-      if (!result || !Array.isArray(result.items) || result.items.length > 100 || !result.items.every((item) => validItem(item, roomId))) {
+      if (!result || !Array.isArray(result.items) || result.items.length > 100 || !result.items.every((item): item is WatchlistItem => validItem(item, roomId))) {
         throw new Error('The watchlist service returned an unexpected response.');
       }
-      if (mountedRef.current) setItems(result.items as WatchlistItem[]);
+      if (mountedRef.current) setItems(result.items);
     } catch (cause) {
       if (mountedRef.current && !quiet) setError(readableError(cause));
     } finally {

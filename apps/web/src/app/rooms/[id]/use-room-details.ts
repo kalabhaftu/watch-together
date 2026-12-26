@@ -6,6 +6,15 @@ export type RoomDetailState = 'loading' | 'ready' | 'signed-out' | 'unavailable'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+async function requestRoomDetails(roomId: string): Promise<RoomDetails> {
+  const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}`, 'GET');
+  const room = readRoomDetails(result);
+  if (!room || room.room.id.toLowerCase() !== roomId.toLowerCase()) {
+    throw new RoomRequestError('The room service returned an unexpected response.', 502);
+  }
+  return room;
+}
+
 export function useRoomDetails(roomId: string) {
   const [state, setState] = useState<RoomDetailState>('loading');
   const [details, setRoomDetails] = useState<RoomDetails | null>(null);
@@ -29,10 +38,8 @@ export function useRoomDetails(roomId: string) {
     setRoomDetails(null);
     setError('');
     try {
-      const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}`, 'GET');
-      const room = readRoomDetails(result);
+      const room = await requestRoomDetails(roomId);
       if (revision !== requestRevision.current) return;
-      if (!room || room.room.id.toLowerCase() !== roomId.toLowerCase()) throw new RoomRequestError('The room service returned an unexpected response.', 502);
       setRoomDetails(room);
       setState('ready');
     } catch (cause) {
@@ -51,13 +58,10 @@ export function useRoomDetails(roomId: string) {
     if (!UUID_PATTERN.test(roomId)) return;
     const revision = ++requestRevision.current;
     try {
-      const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}`, 'GET');
-      const room = readRoomDetails(result);
+      const room = await requestRoomDetails(roomId);
       if (revision !== requestRevision.current) return;
-      if (room && room.room.id.toLowerCase() === roomId.toLowerCase()) {
-        setRoomDetails(room);
-        setState('ready');
-      }
+      setRoomDetails(room);
+      setState('ready');
     } catch (cause) {
       if (revision !== requestRevision.current) return;
       if (cause instanceof RoomRequestError && cause.status === 404) {
