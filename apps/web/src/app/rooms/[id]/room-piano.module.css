@@ -1,0 +1,9 @@
+.piano { display: grid; gap: 12px; }
+.piano p { margin: 0; color: var(--watch-color-text-secondary); }
+.keys { position: relative; height: clamp(120px, 20vw, 230px); border: 5px solid #26262a; border-radius: 9px; overflow: hidden; background: #222; }
+.keys:focus-visible { outline: 2px solid #83b7ff; outline-offset: 3px; }
+.keys .whiteKey, .keys .blackKey { position: absolute; top: 0; padding: 0; border-radius: 0 0 4px 4px; cursor: pointer; touch-action: none; }
+.keys .whiteKey { height: 100%; background: linear-gradient(#ddd, #fff 24%); border: 1px solid #999; color: #333; }
+.keys .blackKey { height: 62%; z-index: 1; background: linear-gradient(90deg, #171717, #393939 50%, #101010); border: 1px solid #070707; }
+.keys .whiteKey:active, .keys .blackKey:active { background: #62c79b; }
+.keys span { position: absolute; bottom: 6px; left: 0; width: 100%; font-size: clamp(8px, 1vw, 13px); }

@@ -37,3 +37,7 @@
 .board, .canvas { width: 100%; max-width: 1100px; display: block; aspect-ratio: 5 / 3; margin-inline: auto; border-radius: 10px; }
 .board { background: #31764f; cursor: crosshair; }
 .canvas { background: white; touch-action: none; cursor: crosshair; }
+.inkTools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inkTools button { width: 30px; height: 30px; padding: 0; border-radius: 50%; }
+.inkTools button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+.inkTools label { display: inline-flex; align-items: center; gap: 6px; }

@@ -30,6 +30,8 @@
 .art[data-tone="game"] { color: #c3f1db; background: linear-gradient(135deg, #265246, #172f2b); }
 .art[data-tone="art"] { color: #e4c7ff; background: linear-gradient(135deg, #523768, #30213e); }
 .art[data-tone="music"] { color: #ffe0aa; background: linear-gradient(135deg, #62462d, #392a20); }
+.art:has(.artImage) { position: relative; overflow: hidden; aspect-ratio: 4 / 3; min-height: 0; background: #171717; }
+.artImage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .wordmark { font-size: clamp(14px, 2vw, 21px); font-weight: 750; letter-spacing: -.04em; }
 .guideHeading { display: flex; gap: 12px; align-items: center; }
 .guideHeading .art { width: 52px; min-height: 52px; flex-shrink: 0; }

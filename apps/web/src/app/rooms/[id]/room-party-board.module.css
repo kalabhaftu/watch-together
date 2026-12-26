@@ -1,0 +1,10 @@
+.party { display: grid; gap: 18px; }
+.status, .scores { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.status span, .scores span { color: var(--watch-color-text-secondary); }
+.prompt { display: grid; justify-items: center; gap: 12px; padding: 24px; border-radius: 14px; background: var(--watch-color-elevated); text-align: center; }
+.prompt h3 { margin: 0; font-size: clamp(18px, 2vw, 26px); }
+.swatch { width: min(220px, 75%); height: 90px; border: 1px solid #888; border-radius: 12px; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+.options button { display: flex; align-items: center; gap: 8px; min-height: 52px; text-align: start; flex-wrap: wrap; }
+.options i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #888; }
+.options button span { width: 100%; }

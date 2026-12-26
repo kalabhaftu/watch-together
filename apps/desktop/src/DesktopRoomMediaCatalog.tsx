@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search01Icon, Video01Icon } from '@hugeicons/core-free-icons';
+import { GameController01Icon, Globe02Icon, Search01Icon, Video01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { RoomActivityKind } from '../../../packages/contracts/room-activities';
-import { DesktopRoomPlayActivity } from './DesktopRoomPlayActivity';
+import { catalogArtwork } from '../../../packages/room-catalog-ui/catalog-art';
 import { DesktopRoomCatalogLibrary } from './DesktopRoomCatalogLibrary';
 import { DESKTOP_CATALOG_WEBSITES, DESKTOP_STREAMING_SERVICES, openDesktopCatalogLink } from './desktop-room-media-catalog-links';
 import './styles/room-media-catalog.css';
@@ -29,14 +29,21 @@ const activities: { kind: RoomActivityKind; name: string; category: 'Games' | 'A
 ];
 type Category = 'Discover' | 'Streaming' | 'Games' | 'Activities' | 'Web search';
 
-export function DesktopRoomMediaCatalog({ roomId, accountId, canAdd, onSource }: {
-  roomId: string; accountId: string; canAdd: boolean; onSource(source: 'link' | 'file' | 'call'): void;
+function CatalogArtwork({ name, kind }: { name: string; kind?: RoomActivityKind }) {
+  const src = catalogArtwork(name, kind);
+  return <span className="desktop-catalog-art" aria-hidden="true">
+    {src ? <img src={src} alt="" /> : <HugeiconsIcon icon={kind ? GameController01Icon : Globe02Icon} size={28} />}
+  </span>;
+}
+
+export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenActivity }: {
+  accountId: string; canAdd: boolean; onSource(source: 'link' | 'file' | 'call'): void;
+  onOpenActivity(kind?: RoomActivityKind): void;
 }) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<Category>('Discover');
   const [search, setSearch] = useState('');
   const [service, setService] = useState<readonly [string, string] | null>(null);
-  const [activity, setActivity] = useState<RoomActivityKind | 'current' | null>(null);
   const [webQuery, setWebQuery] = useState('');
   const [library, setLibrary] = useState(false);
   const [openError, setOpenError] = useState('');
@@ -45,10 +52,11 @@ export function DesktopRoomMediaCatalog({ roomId, accountId, canAdd, onSource }:
     if (open && !dialog.current?.open) dialog.current?.showModal();
   }, [open]);
   function close() {
-    setOpen(false); setService(null); setActivity(null); setLibrary(false); setOpenError('');
+    setOpen(false); setService(null); setLibrary(false); setOpenError('');
     setCategory('Discover'); setSearch(''); setWebQuery('');
   }
   function source(kind: 'link' | 'file' | 'call') { close(); onSource(kind); }
+  function openActivity(kind?: RoomActivityKind) { close(); onOpenActivity(kind); }
   const query = search.trim().toLowerCase();
   const services = category === 'Discover' || category === 'Streaming'
     ? DESKTOP_STREAMING_SERVICES.filter(([name]) => name.toLowerCase().includes(query)) : [];
@@ -64,8 +72,7 @@ export function DesktopRoomMediaCatalog({ roomId, accountId, canAdd, onSource }:
         <button className="text-button" type="button" onClick={close}>Close</button>
       </header>
       <div className="desktop-catalog-content">
-        {activity ? <DesktopRoomPlayActivity roomId={roomId} accountId={accountId} roomOwner={canAdd} initialKind={activity === 'current' ? undefined : activity} onClose={() => setActivity(null)} /> :
-        service ? <section className="desktop-catalog-guide">
+        {service ? <section className="desktop-catalog-guide">
           <button className="text-button" type="button" onClick={() => { setService(null); setOpenError(''); }}>← Back to catalog</button>
           <h3>Share from {service[0]}</h3>
           <ol>
@@ -90,7 +97,7 @@ export function DesktopRoomMediaCatalog({ roomId, accountId, canAdd, onSource }:
             {canAdd && <button className="secondary-button" type="button" onClick={() => source('link')}>Video link</button>}
             {canAdd && <button className="secondary-button" type="button" onClick={() => source('file')}>Local file</button>}
             {canAdd && <button className="secondary-button" type="button" onClick={() => setLibrary(true)}>My library</button>}
-            <button className="secondary-button" type="button" onClick={() => setActivity('current')}>Join current activity</button>
+            <button className="secondary-button" type="button" onClick={() => openActivity()}>Join current activity</button>
           </div>
           <label className="desktop-catalog-search">
             <HugeiconsIcon icon={Search01Icon} size={19} aria-hidden />
@@ -101,10 +108,10 @@ export function DesktopRoomMediaCatalog({ roomId, accountId, canAdd, onSource }:
               <button key={name} className="text-button" type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
           </nav>
           {services.length > 0 && <section><h3>Streaming services</h3><div className="desktop-catalog-list">
-            {services.map((item) => <button key={item[0]} type="button" onClick={() => setService(item)}><strong>{item[0]}</strong><small>Share from site</small></button>)}
+            {services.map((item) => <button key={item[0]} type="button" onClick={() => setService(item)}><CatalogArtwork name={item[0]} /><strong>{item[0]}</strong><small>Share from site</small></button>)}
           </div></section>}
           {games.length > 0 && <section><h3>{category === 'Discover' ? 'Games and activities' : category}</h3><div className="desktop-catalog-list">
-            {games.map((item) => <button key={item.kind} type="button" onClick={() => setActivity(item.kind)}><strong>{item.name}</strong><small>{item.category}</small></button>)}
+            {games.map((item) => <button key={item.kind} type="button" onClick={() => openActivity(item.kind)}><CatalogArtwork name={item.name} kind={item.kind} /><strong>{item.name}</strong><small>{item.category}</small></button>)}
           </div></section>}
           {canAdd && category === 'Streaming' && !query && <button className="text-button" type="button" onClick={() => source('link')}>IPTV or direct stream link</button>}
           {category === 'Web search' && <section>
@@ -118,7 +125,7 @@ export function DesktopRoomMediaCatalog({ roomId, accountId, canAdd, onSource }:
             </form>
             <div className="desktop-catalog-list">
               {DESKTOP_CATALOG_WEBSITES.filter(([name]) => name.toLowerCase().includes(query)).map((item) =>
-                <button key={item[0]} type="button" onClick={() => setService(item)}><strong>{item[0]}</strong><small>Open website and share</small></button>)}
+                <button key={item[0]} type="button" onClick={() => setService(item)}><CatalogArtwork name={item[0]} /><strong>{item[0]}</strong><small>Open website and share</small></button>)}
             </div>
           </section>}
           {category !== 'Web search' && !services.length && !games.length && <p role="status">No matching items.</p>}

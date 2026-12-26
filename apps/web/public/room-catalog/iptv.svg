@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="room" cx="0.5" cy="0.4" r="0.85">
+      <stop offset="0" stop-color="#3a2f5c"/>
+      <stop offset="0.6" stop-color="#1f1a36"/>
+      <stop offset="1" stop-color="#0d0b18"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c2942"/>
+      <stop offset="1" stop-color="#17152a"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7a5cff"/>
+      <stop offset="0.55" stop-color="#4f7bff"/>
+      <stop offset="1" stop-color="#22c1c3"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7a8cff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7a8cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#room)"/>
+  <ellipse cx="400" cy="320" rx="430" ry="260" fill="url(#glow)"/>
+
+  <!-- Antenna -->
+  <g stroke="#b9b4d6" stroke-width="10" stroke-linecap="round" fill="none">
+    <path d="M400 168 L300 56"/>
+    <path d="M400 168 L500 56"/>
+  </g>
+  <circle cx="300" cy="56" r="13" fill="#ff5a7a"/>
+  <circle cx="500" cy="56" r="13" fill="#ff5a7a"/>
+  <ellipse cx="400" cy="170" rx="46" ry="16" fill="#23203a"/>
+
+  <!-- Set -->
+  <rect x="150" y="166" width="500" height="330" rx="44" fill="url(#body)"/>
+  <rect x="150" y="166" width="500" height="330" rx="44" fill="none" stroke="#4a4570" stroke-width="4"/>
+
+  <!-- Screen -->
+  <rect x="184" y="200" width="352" height="262" rx="30" fill="url(#screen)"/>
+  <rect x="184" y="200" width="352" height="262" rx="30" fill="url(#shine)"/>
+
+  <!-- IPTV, drawn rather than set in type: a picture has no fonts to rely on -->
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M226 290 V390"/>
+    <path d="M266 390 V290 H296 A29 29 0 0 1 296 348 H266"/>
+    <path d="M352 290 H424 M388 290 V390"/>
+    <path d="M446 290 L478 390 L510 290"/>
+  </g>
+
+  <!-- On air -->
+  <circle cx="222" cy="238" r="12" fill="#ff3b5c"/>
+  <rect x="244" y="231" width="58" height="14" rx="7" fill="#ffffff" fill-opacity="0.85"/>
+
+  <!-- Dials and speaker -->
+  <circle cx="594" cy="246" r="26" fill="#0f0d1c" stroke="#5a548a" stroke-width="4"/>
+  <path d="M594 246 L594 226" stroke="#b9b4d6" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="594" cy="320" r="26" fill="#0f0d1c" stroke="#5a548a" stroke-width="4"/>
+  <path d="M594 320 L610 308" stroke="#b9b4d6" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#5a548a">
+    <rect x="566" y="376" width="56" height="8" rx="4"/>
+    <rect x="566" y="396" width="56" height="8" rx="4"/>
+    <rect x="566" y="416" width="56" height="8" rx="4"/>
+    <rect x="566" y="436" width="56" height="8" rx="4"/>
+  </g>
+
+  <!-- Feet -->
+  <rect x="220" y="496" width="70" height="26" rx="10" fill="#17152a"/>
+  <rect x="510" y="496" width="70" height="26" rx="10" fill="#17152a"/>
+</svg>

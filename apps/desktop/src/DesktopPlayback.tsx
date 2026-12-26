@@ -1,5 +1,5 @@
 import { AddCircleIcon, Playlist01Icon } from '@hugeicons/core-free-icons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { DesktopPlaybackPlayer } from './DesktopPlaybackPlayer';
 import { DesktopPlaybackQueue } from './DesktopPlaybackQueue';
@@ -28,12 +28,15 @@ import { DesktopPlaybackDuckingControl } from './DesktopPlaybackDuckingControl';
 import { DesktopPlaybackCatchUp } from './DesktopPlaybackCatchUp';
 import { getDuckedPlaybackVolume } from '../../../packages/contracts/playback-ducking';
 import { DesktopRoomMediaCatalog } from './DesktopRoomMediaCatalog';
+import { DesktopRoomPlayActivity } from './DesktopRoomPlayActivity';
+import type { RoomActivityKind } from '../../../packages/contracts/room-activities';
 
 export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voiceConnected, remoteSpeaking }: {
   roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState;
   voiceConnected: boolean; remoteSpeaking: boolean;
 }) {
   const room = useDesktopPlaybackController({ roomId, role });
+  const [activity, setActivity] = useState<RoomActivityKind | 'current' | null>(null);
   const sourceDisclosure = useRef<HTMLDetailsElement>(null);
   const ducking = useDesktopPlaybackDucking(roomId, voiceConnected, remoteSpeaking);
   const shouldDuck = ducking.ducking && room.playback?.isPlaying === true;
@@ -151,6 +154,11 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       </header>
       <DesktopPlaybackDuckingControl enabled={ducking.enabled} onChange={ducking.setEnabled} />
 
+      {activity && <div className="desktop-activity-stage">
+        <DesktopRoomPlayActivity key={activity} roomId={roomId} accountId={accountId} roomOwner={room.isOwner}
+          initialKind={activity === 'current' ? undefined : activity} onClose={() => setActivity(null)} />
+      </div>}
+      <div hidden={Boolean(activity)}>
       {!isWatchingHostStream ? <DesktopPlaybackPlayer
         roomId={roomId}
         playback={room.playback}
@@ -275,8 +283,11 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       {room.refreshError ? (
         <div className="desktop-playback-error-row" role="alert"><span>{room.refreshError}</span><button className="text-button" type="button" onClick={() => void room.refresh(true)}>Retry</button></div>
       ) : null}
+      </div>
 
-      <DesktopRoomMediaCatalog roomId={roomId} accountId={accountId} canAdd={room.isOwner} onSource={(source) => {
+      <DesktopRoomMediaCatalog accountId={accountId} canAdd={room.isOwner}
+        onOpenActivity={(kind) => setActivity(kind ?? 'current')} onSource={(source) => {
+        setActivity(null);
         if (source === 'call') {
           requestAnimationFrame(() => document.getElementById('desktop-room-voice-title')?.scrollIntoView({ block: 'start' }));
           return;

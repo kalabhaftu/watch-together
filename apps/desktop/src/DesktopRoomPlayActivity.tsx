@@ -44,7 +44,7 @@ export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialK
   };
   const polyline = (s: ActivityStroke) => <polyline key={s.id} points={s.points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />;
   return <section className="desktop-play-panel">
-    <header><strong>Room activity</strong><button className="text-button" onClick={onClose}>Back to catalog</button></header>
+    <header><strong>Room activity</strong><button className="text-button" onClick={onClose}>Back to player</button></header>
     {activity.loading && <p role="status">Loading activity…</p>}
     {!activity.loading && !session && <><label>Activity <select value={kind} onChange={e => setKind(e.target.value as RoomActivityKind)}>
       {ROOM_ACTIVITY_KINDS.map(k => <option key={k} value={k}>{k.replaceAll('-', ' ')}</option>)}

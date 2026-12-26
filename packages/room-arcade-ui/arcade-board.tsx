@@ -37,6 +37,15 @@ export function ArcadeBoard({ state, playerId, disabled = false, names, onComman
           {state.winnerId ? `${name(state.winnerId)} wins` : state.turnId ? `Turn: ${name(state.turnId)}` : 'Game paused'}
         </span>
       </div>
+      <div tabIndex={canMove ? 0 : -1} aria-label="Game controls. Use arrow keys to move or turn."
+        onKeyDown={event => {
+          if (event.target !== event.currentTarget || !canMove || event.altKey || event.ctrlKey || event.metaKey) return;
+          const direction: Record<string, ArcadeDirection> = {
+            ArrowLeft: 'left', ArrowUp: 'forward', ArrowRight: 'right', ArrowDown: 'back',
+          };
+          const move = direction[event.key];
+          if (move) { event.preventDefault(); if (!event.repeat) send(move); }
+        }}>
       <svg viewBox={`0 0 ${state.width * CELL} ${state.height * CELL}`} role="img"
         aria-label={`${state.game === 'kart' ? 'Race track' : 'Arena'} board. ${state.lastAction}`}
         style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 10, background: '#111a2b' }}>
@@ -71,6 +80,7 @@ export function ArcadeBoard({ state, playerId, disabled = false, names, onComman
           </g>
         ))}
       </svg>
+      </div>
       <p style={{ margin: 0 }} role="status">{state.lastAction}</p>
       <div style={controls} aria-label="Player standings">
         {state.players.map((player, index) => (
@@ -88,6 +98,7 @@ export function ArcadeBoard({ state, playerId, disabled = false, names, onComman
               ? `Follow checkpoints 1–4 twice. Boost moves up to two squares. Energy: ${me.energy}/3.`
               : 'Move or turn and fire along your heading up to three squares. Move without firing to recover energy.'}
           </p>
+          <small>Focus the board and use the arrow keys, or use the buttons below.</small>
           <label style={controls}>
             <input type="checkbox" checked={fire && canFire} disabled={!canMove || !canFire}
               onChange={(event) => setFire(event.currentTarget.checked)} />

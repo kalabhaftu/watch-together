@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="room" cx="0.5" cy="0.35" r="0.85">
+      <stop offset="0" stop-color="#3b3b4a"/>
+      <stop offset="0.6" stop-color="#221f2e"/>
+      <stop offset="1" stop-color="#0e0c15"/>
+    </radialGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2e6d0"/>
+      <stop offset="1" stop-color="#d9c69f"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6f4a33"/>
+      <stop offset="1" stop-color="#4a2f1f"/>
+    </linearGradient>
+    <linearGradient id="king" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9c9d4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#room)"/>
+  <ellipse cx="400" cy="240" rx="420" ry="220" fill="url(#glow)"/>
+
+  <!-- Board, seen at a slight tilt -->
+  <g transform="translate(400 260) rotate(-8)">
+    <rect x="-260" y="-160" width="520" height="320" fill="#141018" rx="10"/>
+    <g transform="translate(-240 -140)">
+      <!-- 6x6 visible board squares -->
+      <g>
+        <!-- rows -->
+        <!-- generated 6x6 checker grid, 80px squares -->
+      </g>
+      <g id="squares">
+        <!-- row 0 -->
+        <rect x="0" y="0" width="80" height="80" fill="url(#light)"/>
+        <rect x="80" y="0" width="80" height="80" fill="url(#dark)"/>
+        <rect x="160" y="0" width="80" height="80" fill="url(#light)"/>
+        <rect x="240" y="0" width="80" height="80" fill="url(#dark)"/>
+        <rect x="320" y="0" width="80" height="80" fill="url(#light)"/>
+        <rect x="400" y="0" width="80" height="80" fill="url(#dark)"/>
+        <!-- row 1 -->
+        <rect x="0" y="80" width="80" height="80" fill="url(#dark)"/>
+        <rect x="80" y="80" width="80" height="80" fill="url(#light)"/>
+        <rect x="160" y="80" width="80" height="80" fill="url(#dark)"/>
+        <rect x="240" y="80" width="80" height="80" fill="url(#light)"/>
+        <rect x="320" y="80" width="80" height="80" fill="url(#dark)"/>
+        <rect x="400" y="80" width="80" height="80" fill="url(#light)"/>
+        <!-- row 2 -->
+        <rect x="0" y="160" width="80" height="80" fill="url(#light)"/>
+        <rect x="80" y="160" width="80" height="80" fill="url(#dark)"/>
+        <rect x="160" y="160" width="80" height="80" fill="url(#light)"/>
+        <rect x="240" y="160" width="80" height="80" fill="url(#dark)"/>
+        <rect x="320" y="160" width="80" height="80" fill="url(#light)"/>
+        <rect x="400" y="160" width="80" height="80" fill="url(#dark)"/>
+        <!-- row 3 -->
+        <rect x="0" y="240" width="80" height="80" fill="url(#dark)"/>
+        <rect x="80" y="240" width="80" height="80" fill="url(#light)"/>
+        <rect x="160" y="240" width="80" height="80" fill="url(#dark)"/>
+        <rect x="240" y="240" width="80" height="80" fill="url(#light)"/>
+        <rect x="320" y="240" width="80" height="80" fill="url(#dark)"/>
+        <rect x="400" y="240" width="80" height="80" fill="url(#light)"/>
+      </g>
+    </g>
+    <rect x="-260" y="-160" width="520" height="320" fill="none" stroke="#000000" stroke-opacity="0.4" stroke-width="10" rx="10"/>
+  </g>
+
+  <!-- A white king piece standing forward, centred -->
+  <g transform="translate(400 380)">
+    <ellipse cx="0" cy="118" rx="86" ry="18" fill="#000000" opacity="0.35"/>
+    <path d="M -55 110 C -55 60 -35 40 -35 40 L 35 40 C 35 40 55 60 55 110 Z" fill="url(#king)" stroke="#8b8b99" stroke-width="4"/>
+    <path d="M -40 40 C -40 -10 -20 -20 0 -20 C 20 -20 40 -10 40 40 Z" fill="url(#king)" stroke="#8b8b99" stroke-width="4"/>
+    <circle cx="0" cy="-40" r="18" fill="url(#king)" stroke="#8b8b99" stroke-width="4"/>
+    <rect x="-8" y="-78" width="16" height="34" fill="url(#king)" stroke="#8b8b99" stroke-width="4"/>
+    <rect x="-22" y="-90" width="44" height="14" fill="url(#king)" stroke="#8b8b99" stroke-width="4"/>
+    <rect x="-7" y="-104" width="14" height="34" fill="url(#king)" stroke="#8b8b99" stroke-width="4"/>
+  </g>
+
+  <text x="400" y="555" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#ffffff" stroke="#000000" stroke-opacity="0.45" stroke-width="3" paint-order="stroke" letter-spacing="1">Chess</text>
+</svg>

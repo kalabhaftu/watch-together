@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <radialGradient id="room" cx="0.5" cy="0.35" r="0.85">
+      <stop offset="0" stop-color="#3b4a63"/>
+      <stop offset="0.6" stop-color="#1f2838"/>
+      <stop offset="1" stop-color="#0d121c"/>
+    </radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7fd6"/>
+      <stop offset="1" stop-color="#1b4f8f"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#153c6e"/>
+      <stop offset="1" stop-color="#0b2240"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#fffdf2"/>
+      <stop offset="0.6" stop-color="#ffd447"/>
+      <stop offset="1" stop-color="#d69a00"/>
+    </radialGradient>
+    <radialGradient id="rubberRed" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ff7466"/>
+      <stop offset="0.7" stop-color="#d9342a"/>
+      <stop offset="1" stop-color="#8f1a14"/>
+    </radialGradient>
+    <radialGradient id="rubberBlack" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#5b5b66"/>
+      <stop offset="0.7" stop-color="#23232b"/>
+      <stop offset="1" stop-color="#0c0c11"/>
+    </radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e2b77a"/>
+      <stop offset="1" stop-color="#a86f36"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- The hall -->
+  <rect width="800" height="600" fill="url(#room)"/>
+  <ellipse cx="400" cy="250" rx="420" ry="220" fill="url(#glow)"/>
+
+  <!-- The table, seen from a corner: top, near side, legs -->
+  <polygon points="150,300 650,300 720,420 80,420" fill="url(#top)"/>
+  <polygon points="80,420 720,420 720,452 80,452" fill="url(#side)"/>
+  <polygon points="150,300 650,300 720,420 80,420" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="5"/>
+  <line x1="400" y1="300" x2="400" y2="420" stroke="#ffffff" stroke-opacity="0.8" stroke-width="4"/>
+  <line x1="115" y1="360" x2="685" y2="360" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+  <rect x="120" y="452" width="16" height="90" fill="#101722"/>
+  <rect x="664" y="452" width="16" height="90" fill="#101722"/>
+  <rect x="200" y="452" width="12" height="70" fill="#0b1119"/>
+  <rect x="588" y="452" width="12" height="70" fill="#0b1119"/>
+
+  <!-- The net -->
+  <rect x="112" y="322" width="576" height="42" fill="#ffffff" fill-opacity="0.18"/>
+  <g stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5">
+    <line x1="112" y1="332" x2="688" y2="332"/>
+    <line x1="112" y1="342" x2="688" y2="342"/>
+    <line x1="112" y1="352" x2="688" y2="352"/>
+  </g>
+  <rect x="112" y="318" width="576" height="6" fill="#ffffff"/>
+  <rect x="106" y="312" width="8" height="56" fill="#3a3a44"/>
+  <rect x="686" y="312" width="8" height="56" fill="#3a3a44"/>
+
+  <!-- Two paddles crossed over the table -->
+  <g transform="translate(300 175) rotate(-28)">
+    <rect x="-16" y="60" width="32" height="105" rx="12" fill="url(#wood)"/>
+    <ellipse cx="0" cy="0" rx="82" ry="90" fill="url(#rubberRed)"/>
+    <ellipse cx="0" cy="0" rx="82" ry="90" fill="none" stroke="#f0d9b0" stroke-width="6"/>
+  </g>
+  <g transform="translate(510 190) rotate(26)">
+    <rect x="-16" y="60" width="32" height="105" rx="12" fill="url(#wood)"/>
+    <ellipse cx="0" cy="0" rx="82" ry="90" fill="url(#rubberBlack)"/>
+    <ellipse cx="0" cy="0" rx="82" ry="90" fill="none" stroke="#f0d9b0" stroke-width="6"/>
+  </g>
+
+  <!-- The ball -->
+  <ellipse cx="406" cy="378" rx="26" ry="9" fill="#000000" opacity="0.35"/>
+  <circle cx="400" cy="240" r="30" fill="url(#ball)"/>
+
+  <!-- Title -->
+  <text x="400" y="545" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#ffffff" stroke="#000000" stroke-opacity="0.45" stroke-width="3" paint-order="stroke" letter-spacing="1">Table Tennis</text>
+</svg>

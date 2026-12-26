@@ -5,19 +5,16 @@ import { GameController01Icon, ArrowLeft01Icon } from '@hugeicons/core-free-icon
 import { HugeiconsIcon } from '@hugeicons/react';
 import { type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type RoomActivityKind, type RoomActivityResponse, type RoomActivitySession } from '../../../../../../packages/contracts/room-activities';
 import { readRoomPlayActivityResponse } from '../../../../../../packages/contracts/room-play-activity-validation';
+import { RoomPartyBoard } from './room-party-board';
+import { RoomWordBoard } from './room-word-board';
+import { RoomCardTable } from './room-card-table';
+import { RoomChessBoard } from './room-chess-board';
+import { RoomTableGame } from './room-table-game';
+import { RoomPiano, playRoomPianoNote } from './room-piano';
+import { useRoomPianoSender } from './use-room-piano-sender';
+import { useAutoDismiss } from './use-auto-dismiss';
 import { ArcadeBoard } from '../../../../../../packages/room-arcade-ui/arcade-board';
 import styles from './room-play-activity-panel.module.css';
-
-function playPianoNote(pitch: number) {
-  try {
-    const ctx = new AudioContext(), osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = 440 * Math.pow(2, (pitch - 69) / 12);
-    gain.gain.value = 0.12;
-    osc.connect(gain); gain.connect(ctx.destination); osc.start();
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
-    osc.stop(ctx.currentTime + 0.4); osc.onended = () => void ctx.close();
-  } catch {}
-}
 
 export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose }: {
   roomId: string; initialKind?: RoomActivityKind; visible: boolean; onClose: () => void;
@@ -26,16 +23,14 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose }:
   const [session, setSession] = useState<RoomActivitySession | null>(null);
   const kind = initialKind ?? 'chess';
   const [error, setError] = useState('');
+  useAutoDismiss(error, () => setError(''));
   const [loadError, setLoadError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [color, setColor] = useState('#e44747');
-  const [cardColor, setCardColor] = useState('red');
-  const [raiseExtra, setRaiseExtra] = useState(10);
-  const [power, setPower] = useState(70);
+  const [inkWidth, setInkWidth] = useState(5);
   const [draft, setDraft] = useState<ActivityPoint[]>([]);
   const drawing = useRef<ActivityPoint[]>([]);
   const lastPianoSequence = useRef<number | null>(null);
@@ -82,18 +77,19 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose }:
       const data = readRoomPlayActivityResponse(await r.json());
       if (!data) throw new Error('Invalid activity response.');
       accept(data);
-      setSelected(null); setText('');
+      setText('');
     } catch (e) { setError(e instanceof Error ? e.message : 'Activity request failed.'); }
     finally { setBusy(false); }
   }
   const command = (c: RoomActivityCommand) => session && void post('/' + session.id + '/commands', { expectedRevision: session.revision, command: c });
+  const sendPianoNote = useRoomPianoSender(base, session, visible, accept, setError);
   const state = session?.state;
   useEffect(() => {
     if (state?.type !== 'piano') { lastPianoSequence.current = null; return; }
     if (!state.note) { lastPianoSequence.current = 0; return; }
     if (lastPianoSequence.current === null) { lastPianoSequence.current = state.note.sequence; return; }
     for (const note of state.notes) {
-      if (note.sequence > lastPianoSequence.current && note.playerId !== session?.viewerId) playPianoNote(note.pitch);
+      if (note.sequence > lastPianoSequence.current && note.playerId !== session?.viewerId) playRoomPianoNote(note.pitch);
     }
     lastPianoSequence.current = state.note.sequence;
   }, [state, session?.viewerId]);
@@ -102,7 +98,7 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose }:
     const r = e.currentTarget.getBoundingClientRect();
     return { x: Math.max(0, Math.min(1000, (e.clientX-r.left)*1000/r.width)), y: Math.max(0, Math.min(600, (e.clientY-r.top)*600/r.height)) };
   };
-  const stroke = (points: ActivityPoint[]): ActivityStroke => ({ id: crypto.randomUUID(), color, width: 5, points });
+  const stroke = (points: ActivityPoint[]): ActivityStroke => ({ id: crypto.randomUUID(), color, width: inkWidth, points });
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     if (busy || state?.type === 'drawing' && state.turnId !== session?.viewerId || !session?.players.some(p => p.id === session.viewerId)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -148,68 +144,38 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose }:
         ...(session.hostId === session.viewerId && session.status === 'finished' ? ['reset' as const] : []),
       ]).map(type =>
         <button key={type} disabled={busy} onClick={() => command({ type })}>{type}</button>)}</div>
-      {state?.type === 'chess' && <div className={styles.chess}>{state.board.map((piece, i) =>
-        <button key={i} disabled={busy || state.turnId !== session.viewerId} className={selected === i ? styles.selected : ''} aria-label={'Square ' + (i+1)} onClick={() => {
-          if (selected === null) setSelected(i); else if (selected === i) setSelected(null);
-          else { command({ type: 'chess-move', from: selected, to: i }); setSelected(null); }
-        }}>{({K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} as Record<string,string>)[piece] ?? ''}</button>)}</div>}
-      {state?.type === 'table' && <>
-        <p>Turn · {name(state.turnId)}. Select a destination on the table.</p>
-        <label>Power <input type="range" min="1" max="100" value={power} onChange={e => setPower(+e.target.value)} /></label>
-        <svg className={styles.board} viewBox="0 0 1000 600" onClick={e => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const to = {x: (e.clientX-r.left)*1000/r.width, y: (e.clientY-r.top)*600/r.height};
-          const p = state.pieces.find(x => x.id === session.viewerId) ?? state.pieces.find(x => x.kind === 'cue') ?? state.pieces.find(x => x.kind === 'ball') ?? state.pieces.find(x => x.kind === 'launch');
-          if (p) command({type:'shot', from:{x:p.x,y:p.y}, to, power});
-        }}>
-          {state.goal && <circle cx={state.goal.x} cy={state.goal.y} r="18" fill="#202020" />}
-          {state.obstacles?.map((o,i) => <rect key={i} {...o} fill="#796347" />)}
-          {state.pieces.map(p => <circle key={p.id} cx={p.x} cy={p.y} r="12" fill={p.color} stroke="#222" />)}
-        </svg><p>{Object.entries(state.scores).map(([id,v]) => name(id)+': '+v).join(' · ')}</p>
-      </>}
-      {state?.type === 'cards' && <>
-        <p>{state.phase} · Turn {name(state.turnId)} · Pot {state.pot} · Bet {state.currentBet}</p>
-        <p>Discard: {state.discard?.value ?? '—'} · Community: {state.community.map(c => c.value+' '+(c.suit ?? '')).join(', ')}</p>
-        {session.kind === 'color-cards' && <label>Wild color <select value={cardColor} onChange={e => setCardColor(e.target.value)}>{['red','blue','green','yellow'].map(c => <option key={c}>{c}</option>)}</select></label>}
-        <div className={styles.actions}>{state.hand.map(c => session.kind === 'holdem'
-          ? <span key={c.id}>{c.value} {c.suit}</span>
-          : <button key={c.id} disabled={busy || state.turnId !== session.viewerId} onClick={() => command({type:'card',cardId:c.id,color:cardColor})}>{c.value} {c.suit ?? c.color}</button>)}
-          {session.kind === 'color-cards' && <button disabled={busy || state.turnId !== session.viewerId} onClick={() => command({type:'draw-card'})}>Draw</button>}
-          {session.kind === 'holdem' && <>
-            <button disabled={busy || state.turnId !== session.viewerId} onClick={() => command({type: state.toCall ? 'call' : 'check'})}>{state.toCall ? 'Call ' + state.toCall : 'Check'}</button>
-            <button disabled={busy || state.turnId !== session.viewerId} onClick={() => command({type:'fold'})}>Fold</button>
-            <label>Raise by <input type="number" min={10} max={Math.max(10, 1000-state.currentBet)} step={10} value={raiseExtra} onChange={e => setRaiseExtra(+e.target.value)} /></label>
-            <button disabled={busy || state.turnId !== session.viewerId || !Number.isInteger(raiseExtra) || raiseExtra < 10 || state.currentBet + raiseExtra > 1000} onClick={() => command({type:'raise',amount:state.currentBet+raiseExtra})}>Raise to {state.currentBet+raiseExtra}</button>
-          </>}
-        </div>
-      </>}
+      {state?.type === 'chess' && <RoomChessBoard state={state} session={session} disabled={busy} onCommand={command} />}
+      {state?.type === 'table' && <RoomTableGame state={state} kind={session.kind}
+        viewerId={session.viewerId} turnName={name(state.turnId)} disabled={busy} onCommand={command} />}
+      {state?.type === 'cards' && <RoomCardTable state={state} session={session} disabled={busy} onCommand={command} />}
       {state?.type === 'arcade' && <ArcadeBoard state={state} playerId={session.viewerId}
         names={Object.fromEntries(session.players.map(p => [p.id, p.name]))}
         disabled={busy || state.turnId !== session.viewerId} onCommand={c => command(c)} />}
       {(state?.type === 'whiteboard' || state?.type === 'drawing') && <>
         {state.type === 'drawing' && <p>Round {state.round} · {state.prompt ? 'Draw: '+state.prompt : 'Artist: '+name(state.turnId)}</p>}
-        <label>Ink <input type="color" value={color} onChange={e => setColor(e.target.value)} /></label>
-        <svg className={styles.canvas} viewBox="0 0 1000 600" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <div className={styles.inkTools} aria-label="Drawing tools">
+          {['#e44747','#e89b35','#35a86c','#397dd8','#8b5cd6','#242424'].map(ink =>
+            <button key={ink} type="button" aria-label={'Ink ' + ink} aria-pressed={color === ink}
+              style={{ backgroundColor: ink }} onClick={() => setColor(ink)} />)}
+          <label>Custom ink <input type="color" value={color} onChange={e => setColor(e.target.value)} /></label>
+          <label>Brush size <input type="range" min="1" max="24" value={inkWidth} onChange={e => setInkWidth(+e.target.value)} /></label>
+        </div>
+        <svg className={styles.canvas} viewBox="0 0 1000 600" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drawing.current = []; setDraft([]); }}>
           {state.strokes.map(polyline)}{draft.length > 0 && polyline(stroke(draft))}
-        </svg><div className={styles.actions}><button onClick={() => command({type:'undo'})}>Undo</button><button onClick={() => command({type:'clear'})}>Clear</button></div>
+        </svg><div className={styles.actions}><button disabled={busy || !session.players.some(p => p.id === session.viewerId)} onClick={() => command({type:'undo'})}>Undo my stroke</button>
+          {(session.hostId === session.viewerId || state.type === 'drawing' && state.turnId === session.viewerId) &&
+            <button disabled={busy} onClick={() => command({type:'clear'})}>Clear board</button>}</div>
       </>}
-      {(state?.type === 'drawing' || state?.type === 'word') && <form onSubmit={e => { e.preventDefault(); command({type:'guess',text}); }}>
-        {state.type === 'word' && <p>{state.pattern} · {state.remaining} misses left · Turn {name(state.turnId)}</p>}
-        <input value={text} onChange={e => setText(e.target.value)} placeholder={state.type === 'word' ? 'Letter or word' : 'Enter guess'} maxLength={80} />
-        <button disabled={busy || state.type === 'word' && state.turnId !== session.viewerId || state.type === 'drawing' && state.turnId === session.viewerId}>Guess letter / drawing</button>
-        {state.type === 'word' && <button type="button" disabled={busy || state.turnId !== session.viewerId} onClick={() => command({type:'answer',text})}>Guess word</button>}
-        {state.type === 'drawing' && state.guesses.map((g,i) => <p key={i}>{name(g.playerId)} · {g.text}</p>)}
+      {state?.type === 'word' && <RoomWordBoard state={state} canGuess={!busy && state.turnId === session.viewerId}
+        turnName={name(state.turnId)} onCommand={command} />}
+      {state?.type === 'drawing' && <form onSubmit={e => { e.preventDefault(); command({type:'guess',text}); }}>
+        <input value={text} onChange={e => setText(e.target.value)} placeholder="Guess the drawing" aria-label="Drawing guess" maxLength={80} />
+        <button disabled={busy || !text.trim() || state.turnId === session.viewerId}>Submit guess</button>
+        {state.guesses.map((g,i) => <p key={i}>{name(g.playerId)} · {g.text}</p>)}
       </form>}
-      {state?.type === 'party' && <>
-        <p>Round {state.round} · {state.prompt} · {state.phase}</p>
-        {state.swatch && <div aria-label="Color sample" style={{ backgroundColor: state.swatch, width: 120, height: 72, borderRadius: 8 }} />}
-        <div className={styles.actions}>{state.options.map(o => <button key={o} onClick={() => command({type:'answer',text:o})}>{o}</button>)}</div>
-        {state.phase === 'vote' && session.players.map(p => <button key={p.id} onClick={() => command({type:'vote',playerId:p.id})}>{p.name}: {state.submissions[p.id]}</button>)}
-      </>}
-      {state?.type === 'piano' && <div className={styles.actions}>{Array.from({length:25}, (_,i) => <button key={i} onClick={() => {
-        const pitch = 60+i; command({type:'note',pitch});
-        playPianoNote(pitch);
-      }}>{60+i}</button>)}</div>}
+      {state?.type === 'party' && <RoomPartyBoard state={state} session={session} disabled={busy} onCommand={command} />}
+      {state?.type === 'piano' && <RoomPiano disabled={!session.players.some(p => p.id === session.viewerId)}
+        onNote={sendPianoNote} />}
       {state?.type === 'web-view' && <form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
         <input type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
         {state.url && <p><a href={state.url} target="_blank" rel="noreferrer">Open shared link</a></p>}

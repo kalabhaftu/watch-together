@@ -1,5 +1,7 @@
 # Progress
 
+**Room activity presentation:** Web and desktop catalogs use the supplied artwork where available. Desktop opens activities in the player area. Web now has dedicated chess, card, table, word, party and piano controls, with drawing brush controls. Live multiplayer and visual behavior remain unverified.
+
 **Room title colors:** Web/API source supports owner-managed hex colors and readable header text. API/Web typechecks and builds and Drizzle consistency passed. Migration 0079 and live verification remain pending. See [ADR 0123](decisions/0123-room-title-colors.md).
 
 **Android room contract corrections:** Room details now decode the nested member list returned by the API. Lock, capacity and password changes accept their partial responses, and password removal and whole-room chat clearing send explicit nulls. Chat clearing requires confirmation for each bounded batch. Signed-in accounts send a foreground presence heartbeat. Offline Android assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live API and device behavior remain unverified.
