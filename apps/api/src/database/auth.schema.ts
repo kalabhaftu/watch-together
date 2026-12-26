@@ -15,6 +15,7 @@ import { users } from './identity.schema.js';
 export const authChallengePurpose = pgEnum('auth_challenge_purpose', [
   'verify_email',
   'reset_password',
+  'change_email',
 ]);
 
 export const sessions = pgTable(
@@ -46,6 +47,7 @@ export const authChallenges = pgTable(
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     purpose: authChallengePurpose('purpose').notNull(),
     tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    pendingEmail: varchar('pending_email', { length: 320 }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true, mode: 'date' }),

@@ -76,6 +76,7 @@ export class AuthService {
       const [lockedAccount] = await tx
         .select({
           passwordHash: users.passwordHash,
+          email: users.email,
           emailVerifiedAt: users.emailVerifiedAt,
           deletedAt: users.deletedAt,
         })
@@ -86,6 +87,7 @@ export class AuthService {
       if (
         !lockedAccount ||
         lockedAccount.passwordHash !== account.passwordHash ||
+        lockedAccount.email !== email ||
         !lockedAccount.emailVerifiedAt ||
         lockedAccount.deletedAt
       ) return null;

@@ -12,7 +12,7 @@ Reference paths below start at `watchparty/src/components/` unless they begin wi
 | Partial | The Web `/create?video=...` flow creates a room with an optional initial source through the API. The reference Discord room-creation command remains missing. | [Room creation from a link](decisions/0080-room-creation-from-link.md), `Create/Create.tsx`, `server/discordBot.ts` |
 | Partial | Watch has durable rooms, ownership transfer and member departure. The reference also has temporary rooms that expire after inactivity, promotion to permanent rooms and explicit room deletion. | `Modal/PermanentRoomModal.tsx`, `TopBar/TopBar.tsx`, `server/cleanup.ts` |
 | Partial | Watch has editable room details, invitations, passwords and capacity. Missing custom room slugs (`/r/…`), title colors and a room-specific default media catalog. | `Settings/SettingsModal.tsx`, `src/index.tsx` |
-| Missing | Change a verified account's email, sign in via Google or Facebook, and link or unlink Discord. Any integration must preserve first-party sessions. | `Modal/ProfileModal.tsx`, `Modal/LoginModal.tsx`, `Discord/Discord.tsx`, `server/server.ts` |
+| Partial | Verified account email changes are implemented in Web/API source. Google or Facebook sign-in and Discord linking remain missing. Any integration must preserve first-party sessions. | `Modal/ProfileModal.tsx`, `Modal/LoginModal.tsx`, `Discord/Discord.tsx`, `server/server.ts` |
 
 ## Watching together
 

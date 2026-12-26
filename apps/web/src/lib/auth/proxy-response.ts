@@ -103,6 +103,16 @@ export async function normalizeAuthUpstreamResponse(
     return response;
   }
 
+  if (action === 'request-email-change' || action === 'confirm-email-change') {
+    const expected = action === 'request-email-change'
+      ? 'If the request can be completed, a confirmation link will be sent to the new address.'
+      : 'Email updated. Sign in with your new email.';
+    if (!payload || typeof payload !== 'object' || !('message' in payload) || payload.message !== expected) {
+      return genericFailure(502, action);
+    }
+    return authProxyJson({ message: expected }, upstream.status);
+  }
+
   if (action === 'settings') {
     const settings = accountSettings(payload);
     if (!settings) return genericFailure(502, action);
@@ -255,6 +265,10 @@ function genericFailure(status: number, action: string, retryAfter: string | nul
         ? 'Your sign-in expired.'
       : action === 'guest'
         ? 'Your guest session expired. Reload and try again.'
+      : action === 'request-email-change'
+        ? 'Your sign-in expired or your current password is incorrect.'
+      : action === 'confirm-email-change'
+        ? 'This email change link is invalid or expired. Request a new link.'
       : action === 'verify-email'
         ? 'This verification link is invalid or expired.'
       : action === 'reset-password'

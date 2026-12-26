@@ -1,5 +1,7 @@
 # Remaining work
 
+**Account email changes:** Web/API source is in place under [ADR 0085](decisions/0085-account-email-change.md). Apply migration 0063 and verify delivery, confirmation, revocation and cleanup. Desktop account email changes remain open.
+
 **Create from a link:** Web/API source is in place under [ADR 0080](decisions/0080-room-creation-from-link.md). Runtime verification and the reference Discord command remain open.
 
 **Room queue suggestions:** Web/API source is in place under [ADR 0079](decisions/0079-room-queue-suggestions.md). Migration 0060 and runtime verification remain pending. Desktop management remains open. Web/API playback rights are implemented under [ADR 0081](decisions/0081-room-playback-permissions.md), with migration 0061 and runtime verification pending.

@@ -3,7 +3,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { authChallenges, authEmailOutbox, sessions, users } from '../database/schema.js';
 import {
@@ -169,11 +169,11 @@ export class PasswordResetService {
         .where(eq(users.id, lockedUser.id));
       await tx
         .update(authChallenges)
-        .set({ consumedAt })
+        .set({ consumedAt, pendingEmail: null })
         .where(
           and(
             eq(authChallenges.userId, lockedUser.id),
-            eq(authChallenges.purpose, 'reset_password'),
+            inArray(authChallenges.purpose, ['reset_password', 'change_email']),
             isNull(authChallenges.consumedAt),
           ),
         );

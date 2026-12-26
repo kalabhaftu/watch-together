@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { authChallenges, authEmailOutbox, users } from '../database/schema.js';
 import { hashOpaqueToken } from './crypto.js';
 import { decryptEmailToken } from './email-outbox-crypto.js';
+import { clearExpiredEmailChangeDestinations, EMAIL_CHANGE_RETENTION_BATCH_SIZE } from './email-change-retention.js';
 import { EmailDeliveryService, type EmailDelivery } from './email-delivery.service.js';
 
 const OUTBOX_POLL_INTERVAL_MS = 2_500;
@@ -18,6 +19,7 @@ const OUTBOX_RETRY_BASE_MS = 30_000;
 const OUTBOX_RETRY_MAX_MS = 5 * 60_000;
 const OUTBOX_TERMINAL_RETENTION_MS = 30 * 24 * 60 * 60 * 1_000;
 const OUTBOX_MAX_POLL_BACKOFF_MS = 60_000;
+const EMAIL_CHANGE_RETENTION_INTERVAL_MS = 60 * 60_000;
 
 @Injectable()
 export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
@@ -27,6 +29,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
   private warnedDeliveryConfig = false;
   private pollDelayMs = OUTBOX_POLL_INTERVAL_MS;
   private lastCleanupAt = 0;
+  private lastEmailChangeCleanupAt = 0;
 
   constructor(
     private readonly database: DatabaseService,
@@ -51,6 +54,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
 
   private async poll(): Promise<void> {
     if (this.stopped) return;
+    await this.clearEmailChangeDestinations();
     try {
       const normalPolling = await this.deliverOne();
       if (normalPolling) this.pollDelayMs = OUTBOX_POLL_INTERVAL_MS;
@@ -59,6 +63,20 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
       this.pollDelayMs = Math.min(this.pollDelayMs * 2, OUTBOX_MAX_POLL_BACKOFF_MS);
     } finally {
       this.schedule(this.pollDelayMs);
+    }
+  }
+
+  private async clearEmailChangeDestinations(): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastEmailChangeCleanupAt < EMAIL_CHANGE_RETENTION_INTERVAL_MS) return;
+    // Retry failures on the next interval without interrupting email delivery.
+    this.lastEmailChangeCleanupAt = now;
+    try {
+      const cleared = await clearExpiredEmailChangeDestinations(this.database.db, new Date(now));
+      // Drain a backlog in bounded batches on subsequent polls.
+      if (cleared === EMAIL_CHANGE_RETENTION_BATCH_SIZE) this.lastEmailChangeCleanupAt = 0;
+    } catch (error) {
+      this.logger.warn(`Email change retention cleanup failed${this.safeErrorCode(error)}.`);
     }
   }
 
@@ -176,7 +194,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
     const tokenHash = hashOpaqueToken(token);
     const now = new Date();
     const [challenge] = await this.database.db
-      .select({ id: authChallenges.id })
+      .select({ id: authChallenges.id, pendingEmail: authChallenges.pendingEmail })
       .from(authChallenges)
       .innerJoin(users, eq(users.id, authChallenges.userId))
       .where(
@@ -195,23 +213,26 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
       return;
     }
 
-    const [account] = await this.database.db
-      .select({ email: users.email })
-      .from(users)
-      .where(and(eq(users.id, job.userId), isNull(users.deletedAt)))
-      .limit(1);
-    if (!account?.email) {
+    const [account] = await this.database.db.select({ email: users.email }).from(users)
+      .where(and(eq(users.id, job.userId), isNull(users.deletedAt))).limit(1);
+    // Resolve the destination from the exact token-matched challenge, so a newer
+    // email-change request can never redirect an older token to a different address.
+    const recipient = job.purpose === 'change_email' ? challenge.pendingEmail : account?.email;
+    if (!account || !recipient) {
       await this.markFailed(job.id);
       return;
     }
 
-    const path = job.purpose === 'verify_email' ? '/verify' : '/reset-password';
+    const path = job.purpose === 'verify_email' ? '/verify'
+      : job.purpose === 'change_email' ? '/change-email' : '/reset-password';
     const link = new URL(path, delivery.webUrl);
     link.hash = `token=${token}`;
     // The account and challenge are rechecked immediately before delivery, but a provider request already in flight cannot be recalled.
     const sent = job.purpose === 'verify_email'
-      ? await this.emailDelivery.sendVerificationEmail(account.email, link, delivery)
-      : await this.emailDelivery.sendPasswordResetEmail(account.email, link, delivery);
+      ? await this.emailDelivery.sendVerificationEmail(recipient, link, delivery)
+      : job.purpose === 'change_email'
+        ? await this.emailDelivery.sendEmailChangeVerification(recipient, link, delivery)
+        : await this.emailDelivery.sendPasswordResetEmail(recipient, link, delivery);
     if (sent) {
       await this.database.db
         .update(authEmailOutbox)

@@ -24,6 +24,7 @@ import { AccountPresenceSettings } from './account-presence-settings';
 import { AccountProfileEditor } from './account-profile-editor';
 import { clearLocalPlaybackSessionDataOnThisDevice } from '../rooms/local-file-playback-storage';
 import { GuestAccountPanel } from './guest-account-panel';
+import { AccountEmailChangePanel } from './account-email-change-panel';
 
 type AccountState = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
 
@@ -161,6 +162,7 @@ export function AccountPanel() {
                   }}
                   onSessionExpired={handleSessionExpired}
                 />
+                {!user.isGuest && user.emailVerifiedAt ? <AccountEmailChangePanel currentEmail={user.email} /> : null}
                 {settings && (
                   <AccountCustomStatusSettings
                     initialStatus={settings.customStatus}

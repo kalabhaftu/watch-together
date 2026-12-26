@@ -1,5 +1,7 @@
 # Next steps
 
+**Account email changes:** Apply migration 0063 to the intended database and configure email delivery. Verify confirmation, session revocation, duplicate addresses and expired links. See [ADR 0085](decisions/0085-account-email-change.md).
+
 **Create a room with a screening:** Verify local time conversion, partial failures and uncertain responses in the Web flow. See [ADR 0084](decisions/0084-create-room-with-screening.md).
 
 **Room chat moderation:** Apply migration 0062 before starting the updated API. Verify owner permissions, disabled-chat posts and edits, message tombstones, attachment cleanup and Web refresh. See [ADR 0083](decisions/0083-room-chat-moderation.md).

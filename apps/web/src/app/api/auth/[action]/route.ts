@@ -14,6 +14,8 @@ const allowedMethods: Record<string, readonly string[]> = {
   'resend-verification': ['POST'],
   'request-password-reset': ['POST'],
   'reset-password': ['POST'],
+  'request-email-change': ['POST'],
+  'confirm-email-change': ['POST'],
   me: ['GET'],
   profile: ['PATCH'],
   settings: ['GET', 'PATCH'],
@@ -43,7 +45,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
   const methods = allowedMethods[action];
   if (!methods) return authProxyJson({ message: 'Not found.' }, 404);
   if (!methods.includes(request.method)) return authProxyJson({ message: 'Method not allowed.' }, 405);
-  if (action === 'guest' && !isSameOriginWrite(request)) {
+  if (['guest', 'request-email-change', 'confirm-email-change'].includes(action) && !isSameOriginWrite(request)) {
     return authProxyJson({ message: 'This request is not allowed.' }, 403);
   }
 
@@ -60,7 +62,9 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
     ) {
       throw new Error('Invalid API URL');
     }
-    endpoint = new URL(`/auth/${action}`, base);
+    const upstreamAction = action === 'request-email-change' ? 'email-change/request'
+      : action === 'confirm-email-change' ? 'email-change/confirm' : action;
+    endpoint = new URL(`/auth/${upstreamAction}`, base);
   } catch {
     return authProxyJson({ message: 'The account service is temporarily unavailable.' }, 503);
   }
@@ -82,6 +86,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
     action === 'sessions' ||
     action === 'guest' ||
     action === 'account'
+    || action === 'request-email-change'
   ) {
     const cookie = readAuthSessionCookies(request);
     if (cookie) headers.set('cookie', cookie);

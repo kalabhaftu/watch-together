@@ -95,6 +95,21 @@ export class EmailDeliveryService {
     );
   }
 
+  async sendEmailChangeVerification(
+    email: string,
+    verificationUrl: URL,
+    delivery: Extract<EmailDelivery, { kind: 'resend' }>,
+  ): Promise<boolean> {
+    return this.sendLinkEmail(
+      email,
+      'Confirm your Watch email change',
+      'Use this link to confirm your new email address. If you did not request this change, ignore this email.',
+      'Confirm email change',
+      verificationUrl,
+      delivery,
+    );
+  }
+
   private async sendLinkEmail(
     email: string,
     subject: string,

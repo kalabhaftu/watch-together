@@ -74,7 +74,25 @@ export async function readAuthProxyRequestBody(
   if (action === 'request-password-reset' || action === 'reset-password') {
     validatePasswordResetBody(body, action);
   }
+  if (action === 'request-email-change' || action === 'confirm-email-change') {
+    validateEmailChangeBody(body, action);
+  }
   return body;
+}
+
+function validateEmailChangeBody(body: string, action: string): void {
+  const values = parseSubmittedBody(body);
+  if (action === 'request-email-change') {
+    if (!values || Object.keys(values).length !== 2 || typeof values.email !== 'string' ||
+      values.email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) ||
+      typeof values.currentPassword !== 'string' || !values.currentPassword ||
+      new TextEncoder().encode(values.currentPassword).byteLength > 1024) {
+      throw new AuthProxyRequestError('Enter a valid email address and your current password.', 400);
+    }
+  } else if (!values || Object.keys(values).length !== 1 || typeof values.token !== 'string' ||
+    !/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(values.token)) {
+    throw new AuthProxyRequestError('This email change link is invalid or expired.', 400);
+  }
 }
 
 function parseSubmittedBody(body: string): Record<string, unknown> | null {
