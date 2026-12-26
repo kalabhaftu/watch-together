@@ -36,6 +36,8 @@ export type SessionNetwork = Readonly<{
   name: string;
   inspect: DockerRecord;
   expectedIds: ReadonlySet<string>;
+  egressId: string;
+  turnId: string;
 }>;
 
 export class DockerSessionNetworkManager {
@@ -129,7 +131,7 @@ export class DockerSessionNetworkManager {
       !networkHasExactMembers(inspect, expectedIds, workerId) &&
       !(allowStoppedWorker && workerId && networkHasExactMembers(inspect, expectedIds))
     ) throw workerUnavailable();
-    return { name, inspect, expectedIds };
+    return { name, inspect, expectedIds, egressId: containerId(services.egress), turnId: containerId(services.turn) };
   }
 
   async removeSessionNetwork(sessionId: string): Promise<void> {

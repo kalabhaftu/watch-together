@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { DockerEngineClient } from './docker-engine-client.js';
 import { DockerPolicyVolumeManager } from './docker-policy-volume.js';
+import { workerHostMappings, workerHostsMatch } from './docker-worker-hosts.js';
 import { NEKO_IMAGE_COMMAND, NEKO_WORKER_COMMAND } from './neko-worker-start-command.js';
 import {
   DockerSessionNetworkManager,
@@ -171,7 +172,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     await this.policyVolumes.seed(input.sessionId);
     const created = await this.request(
       'POST', `${API}/containers/create?name=${encodeURIComponent(workerName(input.sessionId))}`,
-      this.workerConfiguration(input, env),
+      this.workerConfiguration(input, env, network),
     );
     if (created.status === 409) {
       const raced = await this.inspectByName(workerName(input.sessionId));
@@ -200,7 +201,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     return { containerId: id };
   }
 
-  private workerConfiguration(input: SupervisorWorkerStart, env: string[]): DockerRecord {
+  private workerConfiguration(input: SupervisorWorkerStart, env: string[], sessionNetwork: SessionNetwork): DockerRecord {
     const sessionId = input.sessionId.toLowerCase();
     const roomId = input.roomId.toLowerCase();
     const alias = `neko-${sessionId}.shared-browser.internal`;
@@ -219,6 +220,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       HostConfig: {
         Runtime: DOCKER_RUNTIME,
         NetworkMode: network,
+        ExtraHosts: workerHostMappings(sessionNetwork),
         PublishAllPorts: false,
         PortBindings: {},
         Privileged: false,
@@ -286,7 +288,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       !sameCapabilities(host.CapAdd) || !Array.isArray(host.SecurityOpt) || host.SecurityOpt.length !== 1 ||
       host.SecurityOpt[0] !== 'no-new-privileges:true' || !emptyOrNull(host.PortBindings) ||
       !emptyOrNull(host.Binds) || !emptyOrNull(host.VolumesFrom) || !emptyOrNull(host.Devices) ||
-      !emptyOrNull(host.DeviceRequests) || !emptyOrNull(host.Links) || !emptyOrNull(host.ExtraHosts) ||
+      !emptyOrNull(host.DeviceRequests) || !emptyOrNull(host.Links) || !workerHostsMatch(host.ExtraHosts, network) ||
       !emptyOrNull(host.Dns) || !emptyOrNull(host.DnsSearch) || !emptyOrNull(host.Sysctls) ||
       hasPublishedHostPorts(networkPorts) || !this.policyVolumes.hasExpectedMount(inspect, input.sessionId) ||
       !attachedNetworks || Object.keys(attachedNetworks).length !== 1 || !isRecord(workerEndpoint) ||
