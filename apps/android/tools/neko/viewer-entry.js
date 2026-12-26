@@ -15,6 +15,7 @@ let transport = 'disconnected';
 let disposed = false;
 let detach;
 let video;
+let audioFailure = false;
 let pressed = new Set();
 let pointer = null;
 let buttonDown = false;
@@ -80,6 +81,27 @@ window.watchNekoSetControl = value => {
   synchronize();
 };
 window.watchNekoText = () => { if (canInput()) input.focus(); };
+function reportAudio() {
+  window.WatchNekoHost?.audioStatus(audioFailure ? 'blocked' :
+    !video ? 'unavailable' : video.muted || video.volume === 0 ? 'muted' : 'audible');
+}
+window.watchNekoSetMuted = async muted => {
+  if (disposed || !video) { reportAudio(); return; }
+  audioFailure = false;
+  try {
+    if (muted) client.mute();
+    else {
+      if (video.volume === 0) client.setVolume(1);
+      client.unmute();
+      if (video.paused) await client.play();
+      if (video.muted || video.volume === 0) throw new Error('Audio blocked');
+    }
+  } catch {
+    audioFailure = !muted;
+    client.mute();
+  }
+  reportAudio();
+};
 window.watchNekoDispose = () => {
   if (disposed) return;
   releaseInputs();
@@ -139,10 +161,13 @@ detach = client.transport.attach(frame);
 video = frame.querySelector('video');
 if (video) {
   video.style.objectFit = 'contain';
+  video.muted = true;
+  video.addEventListener('volumechange', reportAudio);
   const play = () => { if (video.srcObject && video.paused) void client.play().catch(() => {}); };
   video.addEventListener('loadedmetadata', play);
   video.addEventListener('loadeddata', play);
 }
+reportAudio();
 const stopTransport = client.transport.on('state', state => { transport = state.status; report(); });
 const unsubscribe = client.store.subscribe(report);
 const timer = setInterval(synchronize, 500);

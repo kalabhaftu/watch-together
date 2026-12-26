@@ -12,6 +12,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +22,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.watch.app.core.contracts.SharedBrowserSession
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchDangerButton
@@ -32,6 +37,8 @@ import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
@@ -43,6 +50,8 @@ fun SharedBrowserStage(
     members: List<Pair<String, String>> = emptyList(),
 ) {
     val gateway = remember(http, roomId) { SharedBrowserGateway(http, roomId) }
+    val requests = remember(gateway) { SharedBrowserRequestCoordinator() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     var session by remember(roomId) { mutableStateOf<SharedBrowserSession?>(null) }
     var connection by remember(roomId) { mutableStateOf<BrowserConnection?>(null) }
@@ -52,11 +61,17 @@ fun SharedBrowserStage(
     var loading by remember(roomId) { mutableStateOf(true) }
     var status by remember(roomId) { mutableStateOf("disconnected") }
     var textRequest by remember(roomId) { mutableIntStateOf(0) }
+    var audioRequest by remember(roomId) { mutableIntStateOf(0) }
+    var audioMuted by remember(roomId) { mutableStateOf(true) }
+    var audioBlocked by remember(roomId) { mutableStateOf(false) }
+    var actionJob by remember(roomId) { mutableStateOf<Job?>(null) }
     var pickerOpen by remember(roomId) { mutableStateOf(false) }
 
     suspend fun refresh() {
+        val request = requests.beginRefresh() ?: return
         try {
             val next = gateway.session()
+            if (!requests.isCurrent(request)) return
             if (next?.id != session?.id || next?.status != "running") {
                 connection = null
                 status = "disconnected"
@@ -66,21 +81,29 @@ fun SharedBrowserStage(
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (e: Exception) {
-            availability = if (e is ApiException && e.status in setOf(404, 503)) {
+            if (!requests.isCurrent(request)) return
+            val accessLost = e is ApiException && e.status in setOf(401, 403, 404, 503)
+            val message = if (e is ApiException && e.status in setOf(404, 503)) {
                 "Shared cloud browser is currently disabled on this server."
             } else e.message ?: "Could not load the shared browser."
-            connection = null
-            status = "disconnected"
+            if (accessLost || session == null) {
+                availability = message
+                session = null
+                connection = null
+                status = "disconnected"
+            } else feedback = message
         } finally {
-            loading = false
+            requests.finishRefresh(request)
+            if (requests.isCurrent(request)) loading = false
         }
     }
 
     fun action(block: suspend () -> Unit) {
-        if (busy) return
-        scope.launch {
-            busy = true
-            feedback = null
+        val request = requests.beginMutation() ?: return
+        busy = true
+        loading = false
+        feedback = null
+        actionJob = scope.launch {
             try {
                 block()
             } catch (cancel: CancellationException) {
@@ -88,15 +111,34 @@ fun SharedBrowserStage(
             } catch (e: Exception) {
                 feedback = e.message ?: "The browser action failed."
             } finally {
-                busy = false
+                requests.finishMutation(request)
+                if (requests.isCurrent(request)) busy = false
             }
         }
     }
 
-    LaunchedEffect(gateway) {
-        while (true) {
-            if (!busy) refresh()
-            delay(10_000)
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                requests.invalidate()
+                actionJob?.cancel()
+                actionJob = null
+                busy = false
+                connection = null
+                status = "disconnected"
+                audioMuted = true
+                audioBlocked = false
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(gateway, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                refresh()
+                delay(15_000)
+            }
         }
     }
 
@@ -109,14 +151,14 @@ fun SharedBrowserStage(
             availability != null -> WatchEmptyState(
                 title = "Virtual browser unavailable", description = availability!!,
                 icon = WatchIcons.Browser, actionLabel = "Retry",
-                onAction = { action { refresh() } },
+                onAction = { scope.launch { refresh() } },
             )
             active == null || active.status == "ended" || active.status == "failed" -> WatchEmptyState(
                 title = "No active virtual browser",
                 description = if (isOwner) "Start an isolated shared browser session for the room." else "Waiting for the room owner to start a shared browser.",
                 icon = WatchIcons.Browser,
                 actionLabel = if (isOwner) "Start virtual browser" else "Refresh",
-                onAction = { action { if (isOwner) session = gateway.start() else refresh() } },
+                onAction = { if (isOwner) action { session = gateway.start() } else scope.launch { refresh() } },
             )
             else -> {
                 Text("Session status: ${active.status}", style = MaterialTheme.typography.titleMedium)
@@ -156,7 +198,6 @@ fun SharedBrowserStage(
                             gateway.stop(active)
                             connection = null
                             session = null
-                            refresh()
                         }
                     })
                 }
@@ -166,10 +207,23 @@ fun SharedBrowserStage(
                     Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
                         SharedBrowserWebView(
                             connection = joined, authorized = authorized, textEntryRequest = textRequest,
+                            audioRequest = audioRequest, requestedMuted = audioMuted,
                             modifier = Modifier.fillMaxSize(), onStatus = { status = it },
+                            onAudioStatus = {
+                                audioMuted = it != "audible"
+                                audioBlocked = it == "blocked"
+                            },
                         )
                     }
                     Text("Browser connection: $status")
+                    if (status == "connected") {
+                        WatchSecondaryButton(if (audioMuted) "Unmute browser audio" else "Mute browser audio", {
+                            audioMuted = !audioMuted
+                            audioBlocked = false
+                            audioRequest++
+                        })
+                        if (audioBlocked) Text("Browser audio could not be enabled. Try again.")
+                    }
                     if (authorized && status == "connected") {
                         WatchSecondaryButton(text = "Type text", onClick = { textRequest++ })
                     }

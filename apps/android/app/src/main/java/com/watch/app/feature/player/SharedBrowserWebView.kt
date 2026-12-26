@@ -20,19 +20,28 @@ internal data class BrowserConnection(
     val grant: Cookie,
 )
 
+private class NekoWebView(context: Context) : WebView(context) {
+    var lastTextRequest = 0
+    var lastAudioRequest = 0
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun SharedBrowserWebView(
     connection: BrowserConnection,
     authorized: Boolean,
     textEntryRequest: Int,
+    audioRequest: Int,
+    requestedMuted: Boolean,
     modifier: Modifier = Modifier,
     onStatus: (String) -> Unit,
+    onAudioStatus: (String) -> Unit,
 ) {
     val statusCallback = rememberUpdatedState(onStatus)
+    val audioCallback = rememberUpdatedState(onAudioStatus)
     AndroidView(
         factory = { context ->
-            WebView(context).apply {
+            NekoWebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
@@ -51,6 +60,12 @@ internal fun SharedBrowserWebView(
                             post { statusCallback.value(value) }
                         }
                     }
+                    @JavascriptInterface
+                    fun audioStatus(value: String) {
+                        if (value in setOf("muted", "audible", "blocked", "unavailable")) {
+                            post { audioCallback.value(value) }
+                        }
+                    }
                 }, "WatchNekoHost")
                 installGatewayPage(context, connection, this, authorized)
             }
@@ -58,9 +73,13 @@ internal fun SharedBrowserWebView(
         modifier = modifier,
         update = { view ->
             view.evaluateJavascript("window.watchNekoSetControl?.(${authorized});", null)
-            if (textEntryRequest > 0 && view.tag != textEntryRequest) {
-                view.tag = textEntryRequest
+            if (textEntryRequest > 0 && view.lastTextRequest != textEntryRequest) {
+                view.lastTextRequest = textEntryRequest
                 view.evaluateJavascript("window.watchNekoText?.();", null)
+            }
+            if (audioRequest > 0 && view.lastAudioRequest != audioRequest) {
+                view.lastAudioRequest = audioRequest
+                view.evaluateJavascript("window.watchNekoSetMuted?.(${requestedMuted});", null)
             }
         },
         onRelease = { view ->
