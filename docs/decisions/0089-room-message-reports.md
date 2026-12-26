@@ -10,4 +10,4 @@ Reports are removed when their room, message or reporter account is permanently 
 
 ## Deployment and limits
 
-Apply migration 0066 before starting the updated API. Web submission and owner review are implemented. Verify authorization, concurrent submissions and decisions, pagination, deletion and account export on the target database and browser. A platform-wide administration and escalation queue remains outside this room-owner workflow.
+Apply migration 0066 before starting the updated API. Web submission and owner review are implemented. Desktop has native commands, shared-contract validation and standalone report UI components. The desktop message menu and room options are being redesigned, so those components still need to be mounted in the current UI. Verify authorization, concurrent submissions and decisions, pagination, deletion and account export on the target database and browser. A platform-wide administration and escalation queue remains outside this room-owner workflow.

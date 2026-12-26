@@ -1,6 +1,6 @@
 # Feature matrix
 
-**Room message reports:** Web/API source includes member submission and owner review. Migration 0066 and runtime verification remain pending. Platform-wide administration is still open. See [ADR 0089](decisions/0089-room-message-reports.md).
+**Room message reports:** Web/API source includes member submission and owner review. Desktop transport and standalone UI are in source, awaiting UI integration. Migration 0066 and runtime verification remain pending. Platform-wide administration is still open. See [ADR 0089](decisions/0089-room-message-reports.md).
 
 **Subtitle display preferences:** Web remembers subtitle visibility, text size and contrast on the device. Subtitle files and URLs remain transient. Browser text-track behavior remains unverified.
 

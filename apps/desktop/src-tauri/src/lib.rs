@@ -39,6 +39,8 @@ mod room_invites;
 mod room_livekit;
 mod room_members;
 mod room_message_mutations;
+mod room_message_report_contract;
+mod room_message_reports;
 mod room_message_pins;
 mod room_message_search;
 mod room_metadata;
@@ -206,6 +208,9 @@ pub fn run() {
             room_queue_suggestions::desktop_create_room_queue_suggestion,
             room_queue_suggestions::desktop_remove_room_queue_suggestion,
             room_queue_suggestions::desktop_approve_room_queue_suggestion,
+            room_message_reports::desktop_submit_room_message_report,
+            room_message_reports::desktop_list_room_message_reports,
+            room_message_reports::desktop_review_room_message_report,
             room_capacity::desktop_set_room_capacity,
             room_chat_permissions::desktop_get_room_chat_permissions,
             room_chat_permissions::desktop_set_room_chat_permissions,

@@ -1,6 +1,6 @@
 # Progress
 
-**Room message reports:** Web/API source supports member reports and owner review with bounded details, idempotent submission and explicit decisions. Account export v5 includes the requester’s reports. Migration 0066 and runtime verification remain pending. See [ADR 0089](decisions/0089-room-message-reports.md).
+**Room message reports:** Web/API source supports member reports and owner review with bounded details, idempotent submission and explicit decisions. Desktop transport and standalone UI are in source; desktop UI integration remains pending. Account export v5 includes the requester’s reports. Migration 0066 and runtime verification remain pending. See [ADR 0089](decisions/0089-room-message-reports.md).
 
 **VPS shared-browser staging:** The supervisor and gateway were deployed with rollback retained. Direct API session and WebSocket signaling succeeded, and the updated Web release fixed empty join/stop requests. Chromium joined the session, but WebRTC did not establish media. General access was disabled and the API restarted. TURN diagnosis, isolation and filtering verification remain open. The VPS is on an isolated Web release based on 39622bd, not the full current local branch. See the [handoff](VPS_STAGING_HANDOFF.md).
 
