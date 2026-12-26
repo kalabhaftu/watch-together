@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { CommandPalette } from '../../ui/command-palette/command-palette';
 import { NetworkStatusIndicator } from '../../ui/network-status-indicator';
 import { ViewerLink } from '../../viewer';
+import { readableRoomTitleColor } from './room-title-color-display';
 
 type RoomHeaderRoom = {
   name: string;
@@ -14,14 +15,14 @@ type RoomHeaderRoom = {
   role: string;
 };
 
-export function RoomHeader({ roomId, room }: { roomId: string; room: RoomHeaderRoom | null }) {
+export function RoomHeader({ roomId, room, titleColor = null }: { roomId: string; room: RoomHeaderRoom | null; titleColor?: string | null }) {
   return (
     <header className="room-header">
       <Link className="room-back" href="/rooms" aria-label="All rooms" title="All rooms">
         <HugeiconsIcon icon={ArrowLeft01Icon} size={21} aria-hidden />
       </Link>
       <div className="room-header-title">
-        <h2 title={room?.name}>{room?.name ?? 'Room'}</h2>
+        <h2 title={room?.name} style={{ color: readableRoomTitleColor(titleColor) }}>{room?.name ?? 'Room'}</h2>
         {room ? (
           <p className="room-header-meta">
             {room.memberCount} / {room.maxMembers} {room.memberCount === 1 ? 'member' : 'members'} ·{' '}

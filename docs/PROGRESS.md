@@ -1,5 +1,7 @@
 # Progress
 
+**Room title colors:** Web/API source supports owner-managed hex colors and readable header text. API/Web typechecks and builds and Drizzle consistency passed. Migration 0079 and live verification remain pending. See [ADR 0123](decisions/0123-room-title-colors.md).
+
 **Android room contract corrections:** Room details now decode the nested member list returned by the API. Lock, capacity and password changes accept their partial responses, and password removal and whole-room chat clearing send explicit nulls. Chat clearing requires confirmation for each bounded batch. Signed-in accounts send a foreground presence heartbeat. Offline Android assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live API and device behavior remain unverified.
 
 **Viewer playheads:** Web/API source supports opt-in, revision-scoped position reports and a median group position. API/Web typechecks and production builds passed. Live multi-user verification remains pending. See [ADR 0122](decisions/0122-room-viewer-playheads.md).

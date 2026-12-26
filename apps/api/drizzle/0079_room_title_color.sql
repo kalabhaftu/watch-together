@@ -1,0 +1,2 @@
+ALTER TABLE "rooms" ADD COLUMN "title_color" varchar(7);--> statement-breakpoint
+ALTER TABLE "rooms" ADD CONSTRAINT "rooms_title_color_format_check" CHECK ("rooms"."title_color" IS NULL OR "rooms"."title_color" ~ '^#[0-9A-F]{6}$');

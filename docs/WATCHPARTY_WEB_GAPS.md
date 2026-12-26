@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Room title colors:** Web/API source supports owner-managed colors under [ADR 0123](decisions/0123-room-title-colors.md). Native controls and live verification remain open.
+
 **Viewer playheads:** Web/API source now supports opt-in position reporting and a median group estimate under [ADR 0122](decisions/0122-room-viewer-playheads.md). Live verification remains pending.
 
 **Temporary rooms:** Web/API source supports fixed 24-hour expiry and owner promotion under [ADR 0121](decisions/0121-temporary-room-lifecycle.md). The reference uses inactivity-based expiry. Live verification and native controls remain open.

@@ -27,6 +27,8 @@ import { RoomPasswordPanel } from './room-password-panel';
 import { RoomSlugPanel } from './room-slug-panel';
 import { RoomDeletionPanel } from './room-deletion-panel';
 import { RoomLifecyclePanel } from './room-lifecycle-panel';
+import { RoomTitleColorPanel } from './room-title-color-panel';
+import { useRoomTitleColor } from './use-room-title-color';
 import { RoomPlaybackPermissionsPanel } from './room-playback-permissions-panel';
 import { RoomChatPermissionsPanel } from './room-chat-permissions-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
@@ -46,6 +48,7 @@ import { ProductTour } from '../../tours/product-tour';
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
   const { state, details, setDetails, error, loadRoom, refreshRoom } = useRoomDetails(roomId);
+  const titleColor = useRoomTitleColor(state === 'ready' ? details?.room.id ?? null : null);
   const { memberPresence, memberStatusText, hiddenPresenceMembers, liveRoomMemberIds, presenceState } = useRoomPresence(
     roomId,
     state,
@@ -146,7 +149,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
   return (
     <div className="room-detail">
       <ProductTour kind="room" roomId={details.room.id} />
-      <RoomHeader roomId={roomId} room={details.room} />
+      <RoomHeader roomId={roomId} room={details.room} titleColor={titleColor.color} />
       <RoomWorkspace
         roomId={details.room.id}
         role={details.room.role}
@@ -313,6 +316,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                     />
                   ) : null}
                   {isOwner ? <RoomSlugPanel key={`slug:${details.room.id}`} roomId={details.room.id} /> : null}
+                  {isOwner ? <RoomTitleColorPanel key={`title-color:${details.room.id}`} state={titleColor} /> : null}
                   {isOwner ? (
                     <RoomOwnershipTransferPanel
                       key={`transfer:${details.room.id}`}

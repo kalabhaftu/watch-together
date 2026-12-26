@@ -82,6 +82,8 @@ import { RoomLifecycleService } from './room-lifecycle.service.js';
 import { RoomExpiryService } from './room-expiry.service.js';
 import { RoomViewerPlayheadsController } from './room-viewer-playheads.controller.js';
 import { RoomViewerPlayheadsService } from './room-viewer-playheads.service.js';
+import { RoomTitleColorController } from './room-title-color.controller.js';
+import { RoomTitleColorService } from './room-title-color.service.js';
 import { RoomMediaPlaybackController } from './room-media-playback.controller.js';
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
 import { RoomMediaSubtitlesController } from './room-media-subtitles.controller.js';
@@ -103,6 +105,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomDeletionController,
     RoomLifecycleController,
     RoomViewerPlayheadsController,
+    RoomTitleColorController,
     RoomCapacityController,
     RoomPasswordController,
     RoomLinksController,
@@ -186,6 +189,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomLifecycleService,
     RoomExpiryService,
     RoomViewerPlayheadsService,
+    RoomTitleColorService,
     WatchlistService,
     RoomMediaPicksService,
     RoomLiveKitService,

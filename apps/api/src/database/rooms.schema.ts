@@ -46,6 +46,7 @@ export const rooms = pgTable(
     ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
     name: varchar('name', { length: 80 }).notNull(),
     description: varchar('description', { length: 500 }).notNull().default(''),
+    titleColor: varchar('title_color', { length: 7 }),
     locked: boolean('locked').notNull().default(false),
     memberPlaybackEnabled: boolean('member_playback_enabled').notNull().default(false),
     chatEnabled: boolean('chat_enabled').notNull().default(true),
@@ -62,6 +63,7 @@ export const rooms = pgTable(
     ownerCreated: index('rooms_owner_created_idx').on(table.ownerId, table.createdAt),
     expiration: index('rooms_expiration_idx').on(table.expiresAt).where(sql`${table.expiresAt} IS NOT NULL`),
     nameNotBlank: check('rooms_name_not_blank_check', sql`length(trim(${table.name})) > 0`),
+    titleColorFormat: check('rooms_title_color_format_check', sql`${table.titleColor} IS NULL OR ${table.titleColor} ~ '^#[0-9A-F]{6}$'`),
     memberLimitInRange: check('rooms_max_members_range_check', sql`${table.maxMembers} BETWEEN 2 AND 50`),
     queueRevisionNonNegative: check('rooms_queue_revision_non_negative_check', sql`${table.queueRevision} >= 0`),
     messageSequenceNonNegative: check(

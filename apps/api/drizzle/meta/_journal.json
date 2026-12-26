@@ -554,6 +554,13 @@
       "when": 1798302081531,
       "tag": "0078_temporary_room_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798304629259,
+      "tag": "0079_room_title_color",
+      "breakpoints": true
     }
   ]
 }

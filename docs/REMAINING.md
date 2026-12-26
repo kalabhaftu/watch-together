@@ -1,5 +1,7 @@
 # Remaining work
 
+**Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Native controls remain open.
+
 **Viewer playheads:** Verify live multi-user reporting and cleanup. Native controls and shared state across API replicas remain open. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
 
 **Temporary rooms:** Apply migration 0078 and verify expiry, owner promotion and cleanup. Native creation and promotion controls remain open. The current lifetime is fixed from creation.

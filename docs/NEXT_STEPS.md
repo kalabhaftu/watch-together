@@ -1,5 +1,7 @@
 # Next steps
 
+**Room title color verification:** Apply migration 0079 before starting the updated API. Verify owner permissions, reset, contrast and cross-member updates.
+
 **Viewer playheads verification:** Verify opt-in, position updates, revision changes, opt-out and member removal with two accounts. Reports are process-local and expire after 15 seconds.
 
 **Temporary room verification:** Apply migration 0078 before starting the updated API. Verify promotion versus expiry, access and external cleanup on the target environment.

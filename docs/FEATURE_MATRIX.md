@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room title colors:** Web owners can set or reset the room header color. Dark colors are lightened for readability. Migration 0079 and live verification remain pending. See [ADR 0123](decisions/0123-room-title-colors.md).
+
 **Viewer playheads:** Web/API source supports opt-in, short-lived position reports and group estimates. Live verification and native controls remain open. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
 
 **Temporary rooms:** Web/API source supports fixed 24-hour expiry and owner promotion. Migration 0078 and live cleanup verification remain pending. Native controls remain open. See [ADR 0121](decisions/0121-temporary-room-lifecycle.md).
