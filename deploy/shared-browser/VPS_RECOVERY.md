@@ -12,12 +12,14 @@ The VPS changes and media path still need verification. Keep the feature disable
 
 From Windows, the deployment command builds the committed supervisor and gateway client, uploads them over SSH, and updates the existing staging services. It requires an authorized SSH key and a previously trusted host key. Use `-UseSudo` for a non-root SSH user with passwordless sudo.
 
+Before changing either service, the command compares the running gateway's complete `dist` tree with the local build, excluding only `neko-admin-client.js`, which the staging procedure can replace. Line endings are normalized for JavaScript and JSON. If any other file differs or is missing, the command stops and lists the differing paths. Build and recreate the gateway image from the same reviewed release, preserving its private mounts, labels, network configuration and loopback-only publication, before retrying. The package README describes the image build. Keep the previous image and container configuration available for rollback.
+
 ```powershell
 .\deploy\shared-browser\deploy-supervisor.ps1 -Target root@172.233.12.170 `
   -WebOrigin https://172.233.12.170 -ApiOrigin https://172.233.12.170:8443
 ```
 
-Pass `-IdentityFile` to select an authorized key. The command stops before building or uploading if SSH authentication or root access fails. The supervisor release rolls back if its service fails to listen on loopback port 3140. The gateway update replaces only the compiled Neko client in the staging container, checks liveness and restores the previous file if restart fails. Rebuild the gateway image from committed source before recreating the container, because the file update is temporary.
+Pass `-IdentityFile` to select an authorized key. The command stops before building or uploading if SSH authentication or root access fails. The supervisor release rolls back if its service fails to listen on loopback port 3140. The gateway update replaces only the compiled Neko client in the staging container, checks liveness and restores the previous file if restart fails. This file update is temporary and will be lost when the container is recreated. Rebuild the gateway image from committed source before recreating the container. The guard confirms compiled file compatibility, not container configuration, media flow, or feature readiness.
 
 Supplying both origins runs the [staging smoke procedure](smoke-session.sh). On failure the command attempts to disable the staging flag in the handoff's environment file and restart the API. The disable script fails closed if the service configuration differs from the handoff. Omitting both origins skips the smoke run. WebRTC media, isolation and extension filtering still require external verification.
 
@@ -50,6 +52,14 @@ The supervisor reconciles persisted `stopping` sessions at startup and every fiv
 
 ## Check the staging path
 
+For a read-only inspection on the VPS, run the diagnostic script from the reviewed checkout.
+
+```bash
+sudo bash deploy/shared-browser/diagnose-staging.sh
+```
+
+The diagnostic reports service, container and network state. It cannot establish that a shared-browser session, media, isolation or filtering works. Use the smoke procedure and external checks below for those gates.
+
 Confirm the gateway, egress, and TURN containers are healthy in the rootless daemon. Inspect each reported diagnostic network and volume by its exact name. The network should carry the managed session labels and contain only its expected trusted containers after the worker has been removed. If the supervisor owns the matching stopping session, prefer its retry path. Investigate resources without a matching state row before any targeted manual cleanup.
 
 On the reported host, these read-only commands use the supervisor's rootless daemon. Set the two names to the exact resources being inspected.
@@ -63,6 +73,6 @@ sudo -u watch-sb env DOCKER_HOST=unix:///run/user/997/docker.sock docker ps -a \
   --filter "volume=$POLICY_VOLUME" --format '{{.ID}} {{.Names}} {{.Status}}'
 ```
 
-For an authorized staging smoke run on the VPS, set `WEB_ORIGIN` and `API_ORIGIN` to the public HTTPS origins and run `bash deploy/shared-browser/smoke-session.sh`. The script requires curl, jq and openssl, creates a disposable guest and room, checks the signaling upgrade, and attempts cleanup. Failed cleanup retains the private cookie jar for recovery.
+For an authorized staging smoke run on the VPS, set `WEB_ORIGIN` and `API_ORIGIN` to the public HTTPS origins and run `bash deploy/shared-browser/smoke-session.sh`. The script requires curl, jq and openssl, creates a disposable guest and room, checks the signaling upgrade, and verifies the session ends with no active session remaining. Failed session cleanup retains the guest and private cookie jar for recovery.
 
 A `101` confirms the signaling upgrade only. In a browser on an external network, verify a TURN relay candidate and actual media, controller and viewer permissions, grant revocation, egress blocking, and extension installation and filtering. Check the session network and volume disappear after stopping. Disable the feature and restart the API if any gate fails.

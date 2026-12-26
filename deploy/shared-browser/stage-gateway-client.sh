@@ -4,6 +4,10 @@ umask 077
 
 source_file=${1:?Compiled gateway client required}
 expected_sha=${2:?Client checksum required}
+manifest_file=${3:?Gateway release manifest required}
+manifest_sha=${4:?Manifest checksum required}
+guard_file=${5:?Gateway release guard required}
+mode=${6:-deploy}
 gateway=watch-shared-browser-gateway
 directory=/app/dist/apps/shared-browser-gateway/src
 filename=neko-admin-client.js
@@ -26,14 +30,26 @@ healthy() {
 [[ "$expected_sha" =~ ^[a-f0-9]{64}$ ]] || fail 'Invalid client checksum.'
 [ -f "$source_file" ] && [ "$(sha256sum "$source_file" | cut -d ' ' -f 1)" = "$expected_sha" ] ||
   fail 'Gateway client checksum mismatch.'
+[[ "$manifest_sha" =~ ^[a-f0-9]{64}$ ]] && [ -f "$manifest_file" ] &&
+  [ "$(sha256sum "$manifest_file" | cut -d ' ' -f 1)" = "$manifest_sha" ] || fail 'Gateway manifest checksum mismatch.'
+[ -f "$guard_file" ] || fail 'Gateway release guard is missing.'
+[[ "$mode" = deploy || "$mode" = --check-only ]] || fail 'Invalid gateway deployment mode.'
 exec 9>/opt/watch-shared-browser/gateway-deploy.lock
 flock -n 9 || fail 'Another gateway deployment is in progress.'
 [ "$(sb_docker inspect --format '{{.Name}} {{.State.Running}}' "$gateway")" = "/$gateway true" ] ||
   fail 'The expected gateway container is not running.'
+if ! sb_docker exec -i "$gateway" node --input-type=commonjs -e "$(cat "$guard_file")" -- \
+  verify /app/dist < "$manifest_file"; then
+  fail 'Gateway differs outside the staged client. Rebuild and recreate the gateway from the reviewed release.'
+fi
 sb_docker exec "$gateway" node --check "$directory/$filename" >/dev/null
 sb_docker exec "$gateway" sh -c 'test ! -e "$1"' sh "$directory/$filename.next.js" ||
   fail 'A staged gateway client already exists. Inspect it before continuing.'
 healthy || fail 'The existing gateway is not healthy.'
+if [ "$mode" = --check-only ]; then
+  printf '%s\n' 'Gateway release guard passed.'
+  exit 0
+fi
 
 workdir=$(mktemp -d)
 rollback_required=false

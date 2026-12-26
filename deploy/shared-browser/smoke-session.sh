@@ -33,13 +33,21 @@ cleanup() {
     fi
   fi
   if [[ -n "$session_id" ]]; then
-    if ! curl -fsS --max-time 20 -b "$jar" -H "Origin: $WEB_ORIGIN" -X DELETE \
-      "$API_ORIGIN/rooms/$room_id/shared-browser/session/$session_id" >/dev/null; then
-      printf 'Session cleanup failed for %s.\n' "$session_id" >&2
+    if ! curl -fsS --max-time 45 -b "$jar" -H "Origin: $WEB_ORIGIN" -X DELETE \
+      "$API_ORIGIN/rooms/$room_id/shared-browser/session/$session_id" |
+      jq -e --arg id "$session_id" '.session.id == $id and .session.status == "ended"' >/dev/null; then
+      printf 'Session cleanup failed for room %s, session %s.\n' "$room_id" "$session_id" >&2
       cleanup_failed=1
+    elif ! curl -fsS --max-time 20 -b "$jar" \
+      "$API_ORIGIN/rooms/$room_id/shared-browser/session" | jq -e '.session == null' >/dev/null; then
+      printf 'An active session remains in room %s.\n' "$room_id" >&2
+      cleanup_failed=1
+    else
+      printf '%s\n' 'Session ended and no active session remains.'
     fi
   fi
-  if [[ -n "$guest_id" ]]; then
+  # Preserve the account and its cookie when session cleanup needs recovery.
+  if [[ -n "$guest_id" && "$cleanup_failed" = 0 ]]; then
     if ! curl -fsS --max-time 20 -b "$jar" -H "Origin: $WEB_ORIGIN" -H 'Content-Type: application/json' \
       -X DELETE --data "{\"accountId\":\"$guest_id\"}" "$API_ORIGIN/auth/guest" >/dev/null; then
       printf 'Guest cleanup failed for %s.\n' "$guest_id" >&2

@@ -24,7 +24,7 @@ try {
   $remoteUid = & ssh @sshOptions $Target "${privilege}id -u"
   if ($LASTEXITCODE -ne 0 -or "$remoteUid".Trim() -ne '0') { throw 'SSH authentication or remote root access failed.' }
 
-  $sourceChanges = git status --porcelain -- apps/shared-browser-supervisor/src apps/shared-browser-supervisor/tsconfig.json apps/shared-browser-supervisor/package.json apps/shared-browser-gateway/src apps/shared-browser-gateway/tsconfig.json apps/shared-browser-gateway/package.json packages/contracts scripts/write-shared-browser-package-scopes.mjs
+  $sourceChanges = git status --porcelain -- apps/shared-browser-supervisor/src apps/shared-browser-supervisor/tsconfig.json apps/shared-browser-supervisor/package.json apps/shared-browser-gateway/src apps/shared-browser-gateway/tsconfig.json apps/shared-browser-gateway/package.json packages/contracts scripts/write-shared-browser-package-scopes.mjs deploy/shared-browser
   if ($LASTEXITCODE -ne 0 -or $sourceChanges) { throw 'Commit supervisor, gateway and contract source changes before deployment.' }
   $commit = (git rev-parse --short HEAD).Trim()
   $nonce = [guid]::NewGuid().ToString('N')
@@ -48,6 +48,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Gateway package scope generation failed.' }
     $gatewayClient = Join-Path $gatewayBuild 'apps/shared-browser-gateway/src/neko-admin-client.js'
     $gatewayChecksum = (Get-FileHash -Algorithm SHA256 -LiteralPath $gatewayClient).Hash.ToLowerInvariant()
+    $gatewayManifest = Join-Path $buildDir 'gateway-manifest.json'
+    $manifestText = & node (Join-Path $PSScriptRoot 'gateway-release-guard.cjs') manifest $gatewayBuild
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway release manifest generation failed.' }
+    [System.IO.File]::WriteAllText($gatewayManifest, "$manifestText", [System.Text.UTF8Encoding]::new($false))
+    $manifestChecksum = (Get-FileHash -Algorithm SHA256 -LiteralPath $gatewayManifest).Hash.ToLowerInvariant()
     $remoteScript = Join-Path $buildDir 'stage-supervisor.sh'
     $scriptText = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'stage-supervisor.sh')).Replace([string][char]13, '')
     [System.IO.File]::WriteAllText($remoteScript, $scriptText, [System.Text.UTF8Encoding]::new($false))
@@ -67,6 +72,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Deployment script upload failed.' }
     & scp @sshOptions $gatewayClient "${Target}:$remoteDir/neko-admin-client.js"
     if ($LASTEXITCODE -ne 0) { throw 'Gateway client upload failed.' }
+    & scp @sshOptions $gatewayManifest "${Target}:$remoteDir/gateway-manifest.json"
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway manifest upload failed.' }
+    & scp @sshOptions (Join-Path $PSScriptRoot 'gateway-release-guard.cjs') "${Target}:$remoteDir/gateway-release-guard.cjs"
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway release guard upload failed.' }
     & scp @sshOptions (Join-Path $buildDir 'stage-gateway-client.sh') "${Target}:$remoteDir/stage-gateway-client.sh"
     if ($LASTEXITCODE -ne 0) { throw 'Gateway deployment script upload failed.' }
     if ($WebOrigin) {
@@ -75,9 +84,11 @@ try {
       & scp @sshOptions (Join-Path $buildDir 'disable-staging-browser.sh') "${Target}:$remoteDir/disable-staging-browser.sh"
       if ($LASTEXITCODE -ne 0) { throw 'Staging recovery script upload failed.' }
     }
+    & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$gatewayChecksum' '$remoteDir/gateway-manifest.json' '$manifestChecksum' '$remoteDir/gateway-release-guard.cjs' --check-only"
+    if ($LASTEXITCODE -ne 0) { throw 'Gateway release guard failed. Rebuild and recreate the gateway image from the reviewed release before retrying.' }
     & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-supervisor.sh' '$remoteDir/release.tar.gz' '$checksum'"
     if ($LASTEXITCODE -ne 0) { throw 'Remote deployment failed. Review the supervisor service and rollback state.' }
-    & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$gatewayChecksum'"
+    & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$gatewayChecksum' '$remoteDir/gateway-manifest.json' '$manifestChecksum' '$remoteDir/gateway-release-guard.cjs'"
     if ($LASTEXITCODE -ne 0) { throw 'Gateway update failed. Review the gateway container and rollback state.' }
     Write-Output "Supervisor and staging gateway client from $commit deployed."
     if ($WebOrigin) {
@@ -91,7 +102,7 @@ try {
     Write-Output 'TURN media, isolation and extension filtering still require external verification.'
   } finally {
     if ($remoteDir) {
-      & ssh @sshOptions $Target "rm -f -- '$remoteDir/release.tar.gz' '$remoteDir/stage-supervisor.sh' '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$remoteDir/smoke-session.sh' '$remoteDir/disable-staging-browser.sh'; rmdir -- '$remoteDir'" | Out-Null
+      & ssh @sshOptions $Target "rm -f -- '$remoteDir/release.tar.gz' '$remoteDir/stage-supervisor.sh' '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$remoteDir/gateway-manifest.json' '$remoteDir/gateway-release-guard.cjs' '$remoteDir/smoke-session.sh' '$remoteDir/disable-staging-browser.sh'; rmdir -- '$remoteDir'" | Out-Null
     }
     if (Test-Path -LiteralPath $buildDir) {
       $resolvedBuild = (Resolve-Path -LiteralPath $buildDir).Path
