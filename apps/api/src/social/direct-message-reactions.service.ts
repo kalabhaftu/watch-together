@@ -80,6 +80,7 @@ export class DirectMessageReactionsService {
     });
     if (result.changed) {
       for (const recipientId of [userId, result.peerId]) {
+        this.events.publishAccountMessageChanged(recipientId, conversationId);
         this.events.publishConversation(conversationId, recipientId, {
           type: 'message-change', payload: { conversationId, messageId },
         });
