@@ -9,6 +9,7 @@ import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopMessageAttachmentList } from './DesktopMessageAttachmentList';
 import { DesktopDirectMessageReactions } from './DesktopDirectMessageReactions';
 import type { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
+import { DesktopMessageText } from './DesktopMessageText';
 
 type Mutations = ReturnType<typeof useDesktopDirectMessageMutations>;
 
@@ -52,7 +53,7 @@ export function DesktopDirectMessageItem({
       </div>
       {message.editedAt && !message.deletedAt ? <span className="desktop-dm-edited">Edited</span> : null}
       {message.replyTo ? <DesktopDirectMessageReplyPreview preview={message.replyTo} /> : null}
-      {message.deletedAt || message.content ? <p>{message.deletedAt ? 'Message deleted' : message.content}</p> : null}
+      {message.deletedAt || message.content ? <p>{message.deletedAt ? 'Message deleted' : <DesktopMessageText content={message.content} />}</p> : null}
       {message.deletedAt ? null : <DesktopMessageAttachmentList attachments={message.attachments} accountId={accountId} />}
       {!message.deletedAt && !readOnly ? (
         <DesktopDirectMessageReactions

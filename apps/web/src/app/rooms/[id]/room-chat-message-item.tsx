@@ -14,6 +14,7 @@ import { RoomMessageReplyContext } from './room-message-reply';
 import { RoomMessageContextMenu, type MessageMenuAnchor } from './room-message-context-menu';
 import { RoomMessageReportDialog } from './room-message-report-dialog';
 import { MessageAttachmentList } from '../../message-attachments/message-attachment-list';
+import { MessageText } from '../../ui/message-text';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
 type MessagePins = ReturnType<typeof useRoomMessagePins>;
@@ -126,7 +127,7 @@ export function RoomChatMessageItem({
           <p className="chat-message-deleted">Message deleted</p>
         ) : actions.editingMessageId === message.id ? null : (
           <>
-            {message.content ? <p>{message.content}</p> : null}
+            {message.content ? <p><MessageText content={message.content} /></p> : null}
             <MessageAttachmentList attachments={message.attachments} />
           </>
         )}

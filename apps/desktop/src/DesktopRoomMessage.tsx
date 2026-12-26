@@ -11,6 +11,7 @@ import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopMessageAttachmentList } from './DesktopMessageAttachmentList';
 import { DesktopRoomMessageMenu, useDesktopRoomMessageMenu } from './DesktopRoomMessageMenu';
 import { DesktopRoomMessageReportForm } from './DesktopRoomMessageReportForm';
+import { DesktopMessageText } from './DesktopMessageText';
 
 type MessageActions = ReturnType<typeof useDesktopRoomMessageMutations>;
 
@@ -50,7 +51,7 @@ export function DesktopRoomMessage({
         {message.editedAt && !message.deletedAt ? <span className="desktop-room-message-edited">Edited</span> : null}
         {message.deletedAt || message.content ? (
           <p className={message.deletedAt ? 'desktop-room-message-deleted' : undefined}>
-            {message.deletedAt ? 'Message deleted' : message.content}
+            {message.deletedAt ? 'Message deleted' : <DesktopMessageText content={message.content} />}
           </p>
         ) : null}
         {message.deletedAt ? null : <DesktopMessageAttachmentList attachments={message.attachments} accountId={accountId} />}

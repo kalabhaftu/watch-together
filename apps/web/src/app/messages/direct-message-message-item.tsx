@@ -12,6 +12,7 @@ import menuStyles from './direct-message-context-menu.module.css';
 import { DirectMessageReplyContext } from './direct-message-reply';
 import styles from './direct-message-message-actions.module.css';
 import { MessageAttachmentList } from '../message-attachments/message-attachment-list';
+import { MessageText } from '../ui/message-text';
 import { DirectMessageReactions } from './direct-message-reactions';
 import type { DirectMessageReactionEmoji, DirectMessageReactionGroup } from '../../../../../packages/contracts/direct-message-reactions';
 
@@ -79,7 +80,7 @@ export function DirectMessageMessageItem({
         <>
           {editing && canEdit ? <DirectMessageEditor messageId={message.id} content={message.content} busy={busy}
             onEdit={content=>mutations.editMessage(message,content)}
-            onClose={()=>{setEditing(false);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))}}/> : message.content ? <p>{message.content}</p> : null}
+            onClose={()=>{setEditing(false);requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))}}/> : message.content ? <p><MessageText content={message.content} /></p> : null}
           <MessageAttachmentList attachments={message.attachments} />
         </>
       )}

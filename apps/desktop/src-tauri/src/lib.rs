@@ -8,6 +8,7 @@ mod api_transport;
 mod direct_message_reactions;
 mod discovery;
 mod discovery_genres;
+mod external_url;
 mod guest_access;
 mod media_library;
 mod media_library_download;
@@ -154,6 +155,7 @@ pub fn run() {
             personal_watchlist::desktop_add_personal_watchlist_item,
             personal_watchlist::desktop_remove_personal_watchlist_item,
             personal_watchlist::desktop_open_personal_watchlist_url,
+            external_url::desktop_open_message_link,
             discovery::desktop_discovery_trending,
             discovery::desktop_discovery_search,
             discovery::desktop_discovery_details,

@@ -1,6 +1,3 @@
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-use std::{path::PathBuf, process::Command};
-
 use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
@@ -67,26 +64,7 @@ pub(super) async fn desktop_remove_personal_watchlist_item(
 
 #[tauri::command(rename_all = "camelCase")]
 pub(super) fn desktop_open_personal_watchlist_url(source_url: String) -> Result<(), ApiError> {
-    let source_url = validate_media_url(&source_url)?;
-
-    #[cfg(target_os = "windows")]
-    let opener = std::env::var_os("SystemRoot")
-        .map(PathBuf::from)
-        .map(|root| root.join("explorer.exe"))
-        .ok_or_else(ApiError::external_open)?;
-    #[cfg(target_os = "macos")]
-    let opener = PathBuf::from("/usr/bin/open");
-    #[cfg(target_os = "linux")]
-    let opener = PathBuf::from("/usr/bin/xdg-open");
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-    return Err(ApiError::external_open());
-
-    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-    Command::new(opener)
-        .arg(source_url)
-        .spawn()
-        .map(|_| ())
-        .map_err(|_| ApiError::external_open())
+    crate::external_url::open_media_url(&source_url)
 }
 
 fn validate_personal_watchlist(value: Value) -> Result<Value, ApiError> {
