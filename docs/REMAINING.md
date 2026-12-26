@@ -1,5 +1,7 @@
 # Remaining work
 
+**Viewer playheads:** Verify live multi-user reporting and cleanup. Native controls and shared state across API replicas remain open. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
+
 **Temporary rooms:** Apply migration 0078 and verify expiry, owner promotion and cleanup. Native creation and promotion controls remain open. The current lifetime is fixed from creation.
 
 **Room deletion:** Verify live deletion and external cleanup failures. Desktop and Android deletion controls remain open. See [ADR 0120](decisions/0120-explicit-room-deletion.md).

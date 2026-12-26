@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Staging recheck, 2026-12-26:** SSH diagnostics found the API, Web, Nginx and supervisor active, trusted browser containers healthy and no recent API/supervisor warnings. A disposable public session started, returned WebSocket 101 and stopped cleanly. This recheck did not establish audible output, resulting navigation or effective filtering. No release was deployed.
+
 **Shared-browser window sizing:** The supervisor release is active with the Chromium maximization rule. A new VPS worker reported 1280×720 and both maximized window states. The disposable session and guest were removed.
 
 **Web shared-browser media verified on staging:** The viewer distinguishes peer connection from video playback, offers a user-gesture retry after 12 seconds without video, and disables input until video plays. The isolated Web production build passed and the VPS release was activated with rollback protection. Public Web/API health, WebSocket 101 and cleanup passed. Installed headless Chromium played 1280×720 video with an audio track, accepted the unmute action and acknowledged navigation input. The smoke used locally staged copies of the release's public static assets because the VPS connection was slow. Audible output, the resulting remote page, effective filtering remain unverified. The two-account controller revocation and member removal smoke passed.

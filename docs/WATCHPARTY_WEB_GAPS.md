@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Viewer playheads:** Web/API source now supports opt-in position reporting and a median group estimate under [ADR 0122](decisions/0122-room-viewer-playheads.md). Live verification remains pending.
+
 **Temporary rooms:** Web/API source supports fixed 24-hour expiry and owner promotion under [ADR 0121](decisions/0121-temporary-room-lifecycle.md). The reference uses inactivity-based expiry. Live verification and native controls remain open.
 
 **Explicit room deletion:** Web/API source supports owner-confirmed room deletion under [ADR 0120](decisions/0120-explicit-room-deletion.md). Temporary room expiry and promotion remain open.

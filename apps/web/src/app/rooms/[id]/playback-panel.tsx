@@ -22,6 +22,7 @@ import {
   youtubeWatchUrlFromVideoId,
 } from '../../../../../../packages/contracts/youtube-playback';
 import { useYouTubePlayback } from './use-youtube-playback';
+import { RoomViewerPlayheadsPanel } from './room-viewer-playheads-panel';
 import { useBrowserNetworkEstimate } from '../../media-playback/use-browser-network-estimate';
 import {
   roomScreenShareQualityProfile,
@@ -127,6 +128,18 @@ export function PlaybackPanel({
       if (room.isOwner) void loadQueueMedia();
     },
   });
+  function getViewerPositionMs(): number | null {
+    if (usingHostPlayback || !room.playback || room.playback.streamSessionId) return null;
+    if (youtubeVideoId) {
+      return youtubePlayback.isSynchronized && Number.isFinite(youtubePlayback.duration) && youtubePlayback.duration > 0
+        ? Math.round(youtubePlayback.currentTime * 1_000) : null;
+    }
+    const video = device.videoRef.current;
+    if (!video || !device.localSourceLoaded || device.localSourceKey !== currentSourceKey ||
+      device.localSourceUrl !== mediaUrl || video.readyState < HTMLMediaElement.HAVE_METADATA ||
+      !Number.isFinite(video.duration) || video.duration <= 0 || !video.seekable.length) return null;
+    return Math.round(video.currentTime * 1_000);
+  }
   const loadYouTube = youtubePlayback.load;
   const youtubeAutoLoadKey = youtubeVideoId && currentSourceKey
     ? `${currentSourceKey}:${room.playback?.currentQueueItemId ?? ''}`
@@ -401,6 +414,11 @@ export function PlaybackPanel({
         fullscreenToggleRef={fullscreenToggleRef}
         onFullscreenModeChange={onFullscreenModeChange}
       />
+
+      {room.playback && !room.playback.streamSessionId && !usingHostPlayback && (
+        <RoomViewerPlayheadsPanel key={roomId} roomId={roomId} revision={room.playback.revision}
+          getPositionMs={getViewerPositionMs} />
+      )}
 
       <MediaShelf
         onOpenActivity={onOpenActivity}
