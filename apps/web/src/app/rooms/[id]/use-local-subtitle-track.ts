@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { fetchSubtitleFile } from '../../../../../../packages/browser-subtitles/fetch-subtitle-file';
 import {
   convertSubtitleToWebVtt,
   MAX_SUBTITLE_FILE_BYTES,
@@ -22,6 +23,7 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
   const { enabled, fontSize, appearance, setFontSize, setAppearance } = display;
   const textTrackRef = useRef<TextTrack | null>(null);
   const readVersionRef = useRef(0);
+  const requestRef = useRef<AbortController | null>(null);
   const enabledRef = useRef(true);
 
   useEffect(() => {
@@ -35,10 +37,13 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
   }, [trackUrl]);
 
   useEffect(() => () => {
+    requestRef.current?.abort();
     readVersionRef.current += 1;
   }, []);
 
   const clear = useCallback(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
     readVersionRef.current += 1;
     setLoading(false);
     setError('');
@@ -52,6 +57,8 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
   }, [clear, mediaKey]);
 
   const selectFile = useCallback(async (file: File) => {
+    requestRef.current?.abort();
+    requestRef.current = null;
     const readVersion = ++readVersionRef.current;
     setError('');
     if (file.size > MAX_SUBTITLE_FILE_BYTES) {
@@ -75,6 +82,28 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
     }
   }, []);
 
+  const selectUrl = useCallback(async (url: string) => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const readVersion = ++readVersionRef.current;
+    setError('');
+    setLoading(true);
+    try {
+      const file = await fetchSubtitleFile(url, controller.signal);
+      if (readVersion !== readVersionRef.current) return;
+      await selectFile(file);
+    } catch (selectionError) {
+      if (readVersion !== readVersionRef.current) return;
+      setError(selectionError instanceof Error ? selectionError.message : 'The subtitle URL could not be read.');
+    } finally {
+      if (readVersion === readVersionRef.current) {
+        requestRef.current = null;
+        setLoading(false);
+      }
+    }
+  }, [selectFile]);
+
   const setEnabled = useCallback((value: boolean) => {
     enabledRef.current = value;
     display.setEnabled(value);
@@ -95,6 +124,7 @@ export function useLocalSubtitleTrack(mediaKey: string | null) {
     fontSize,
     appearance,
     selectFile,
+    selectUrl,
     clear,
     setEnabled,
     setFontSize,

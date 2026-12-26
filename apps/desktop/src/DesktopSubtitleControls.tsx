@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react';
+import { SubtitleUrlInput } from './SubtitleUrlInput';
 import type { SubtitleAppearance, SubtitleFontSize } from '../../../packages/contracts/subtitles';
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 
@@ -11,6 +12,7 @@ type SubtitleControlState = Pick<
   | 'fontSize'
   | 'appearance'
   | 'selectFile'
+  | 'selectUrl'
   | 'clear'
   | 'setEnabled'
   | 'setFontSize'
@@ -53,6 +55,8 @@ export function DesktopSubtitleControls({
             onChange={handleFileChange}
           />
         </label>
+
+        <SubtitleUrlInput id={`desktop-subtitle-url-${roomId}`} disabled={disabled || subtitles.loading} onSelect={subtitles.selectUrl} />
 
         <label className="desktop-subtitles-option" htmlFor={`desktop-subtitle-enabled-${roomId}`}>
           <input

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ChangeEvent } from 'react';
+import { SubtitleUrlInput } from './subtitle-url-input';
 import type { SubtitleAppearance, SubtitleFontSize } from './use-local-subtitle-track';
 import type { SharedSubtitleTrack } from '../../../../../../packages/contracts/subtitles';
 import { SharedSubtitleSelector } from './shared-subtitle-selector';
@@ -21,6 +22,7 @@ type SubtitleControlsProps = {
   sharedError: string;
   disabled: boolean;
   onFileSelected(file: File): void;
+  onUrlSelected(url: string): Promise<void>;
   onClear(): void;
   onEnabledChange(enabled: boolean): void;
   onFontSizeChange(size: SubtitleFontSize): void;
@@ -44,6 +46,7 @@ export function SubtitleControls({
   sharedError,
   disabled,
   onFileSelected,
+  onUrlSelected,
   onClear,
   onEnabledChange,
   onFontSizeChange,
@@ -77,6 +80,8 @@ export function SubtitleControls({
             onChange={handleFileChange}
           />
         </label>
+
+        <SubtitleUrlInput id={`subtitle-url-${roomId}`} disabled={disabled || loading} onSelect={onUrlSelected} />
 
         <SharedSubtitleSelector
           roomId={roomId}

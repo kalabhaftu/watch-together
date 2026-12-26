@@ -34,6 +34,11 @@ export function usePlaybackSubtitleSelection({
     void local.selectFile(file);
   }
 
+  function selectLocalUrl(url: string) {
+    shared.clearSelection();
+    return local.selectUrl(url);
+  }
+
   function clear() {
     shared.clearSelection();
     local.clear();
@@ -56,6 +61,7 @@ export function usePlaybackSubtitleSelection({
     activeTrackLabel,
     hasSelectedTrack: Boolean(local.trackUrl || shared.selectedTrack),
     selectLocalFile,
+    selectLocalUrl,
     clear,
     selectSharedTrack,
   };

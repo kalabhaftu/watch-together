@@ -633,6 +633,7 @@ export function PlaybackPlayerView({
                     sharedError={roomSubtitles.error}
                     disabled={!localSourceLoaded}
                     onFileSelected={subtitleSelection.selectLocalFile}
+                    onUrlSelected={subtitleSelection.selectLocalUrl}
                     onClear={subtitleSelection.clear}
                     onEnabledChange={subtitles.setEnabled}
                     onFontSizeChange={subtitles.setFontSize}
