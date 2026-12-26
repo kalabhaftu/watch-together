@@ -31,6 +31,7 @@ internal data class RoomCreationInput(
     val sourceTitle: String?,
     val screeningTitle: String?,
     val screeningStartsAt: LocalDateTime?,
+    val temporary: Boolean,
 )
 
 @Composable
@@ -48,6 +49,7 @@ internal fun CreateRoomDialog(
     var sourceUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
     var sourceTitle by remember { mutableStateOf("") }
     var schedule by remember { mutableStateOf(scheduleInitially) }
+    var temporary by remember { mutableStateOf(false) }
     var screeningTitle by remember { mutableStateOf("") }
     var startsAt by remember { mutableStateOf(LocalDateTime.now().plusHours(1).withSecond(0).withNano(0)) }
     val validScreening = !schedule || (
@@ -69,6 +71,11 @@ internal fun CreateRoomDialog(
                     if (sourceUrl.isNotBlank()) {
                         WatchTextField(value = sourceTitle, onValueChange = { sourceTitle = it }, label = "Optional video title")
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = temporary, onCheckedChange = { temporary = it }, enabled = !busy)
+                        Text("Temporary room · expires after 24 hours")
+                    }
+                    if (temporary) Text("Later screenings will also be removed unless the room is made permanent.")
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = schedule, onCheckedChange = { schedule = it }, enabled = !busy)
                         Text("Schedule a screening")
@@ -94,6 +101,7 @@ internal fun CreateRoomDialog(
                             sourceTitle = sourceTitle.trim().takeIf { it.isNotEmpty() },
                             screeningTitle = screeningTitle.trim().takeIf { schedule },
                             screeningStartsAt = startsAt.takeIf { schedule },
+                            temporary = temporary,
                         ),
                     )
                 },

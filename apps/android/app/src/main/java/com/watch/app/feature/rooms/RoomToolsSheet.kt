@@ -607,6 +607,9 @@ private fun RoomSettingsToolPanel(
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            RoomLifecyclePanel(roomId = details.room.id, httpClient = httpClient)
+        }
         if (isOwner) {
             item {
                 WatchSurfaceCard {

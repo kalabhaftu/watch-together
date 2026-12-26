@@ -257,7 +257,7 @@ fun RoomsListScreen(
                 scope.launch {
                     try {
                         val roomId = createdRoomId ?: repository.createRoom(
-                            input.name, input.sourceUrl, input.sourceTitle,
+                            input.name, input.sourceUrl, input.sourceTitle, input.temporary,
                         ).id.also { createdRoomId = it }
                         if (input.screeningStartsAt != null && input.screeningTitle != null) {
                             val instant = input.screeningStartsAt.atZone(ZoneId.systemDefault()).toInstant()

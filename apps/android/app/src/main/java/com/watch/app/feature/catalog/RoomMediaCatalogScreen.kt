@@ -44,6 +44,7 @@ fun RoomMediaCatalogScreen(
     var search by remember(roomId) { mutableStateOf("") }
     var webQuery by remember(roomId) { mutableStateOf("") }
     var site by remember(roomId) { mutableStateOf<CatalogSite?>(null) }
+    var siteOpened by remember(roomId, site) { mutableStateOf(false) }
     var activity by remember(roomId) { mutableStateOf<String?>(null) }
     var error by remember(roomId) { mutableStateOf<String?>(null) }
     val currentActivity = activity
@@ -59,12 +60,15 @@ fun RoomMediaCatalogScreen(
         if (currentSite != null) {
             WatchSecondaryButton("Back to media", { site = null; error = null })
             Text("Share from ${currentSite.name}", style = MaterialTheme.typography.titleLarge)
-            Text("Open the official site, sign in if needed, and choose what to watch.")
-            Text("Return to Watch, join the room call, and choose Share screen. Select the app or screen you want to share in the Android consent dialog.")
-            Text("Some services restrict screen capture or audio. Follow the service’s permissions and official playback options.")
+            Text(if (siteOpened) "1 · Official site opened" else "1 · Open the official site", style = MaterialTheme.typography.titleSmall)
+            Text("Sign in if needed and choose what to watch.")
+            Text("2 · Return to Watch", style = MaterialTheme.typography.titleSmall)
+            Text("Join the room call and choose Share screen. Select the app or screen in the Android consent dialog.")
+            Text("Screen sharing currently sends video only. Some services restrict screen capture. Follow their permissions and official playback options.")
             WatchPrimaryButton("Open ${currentSite.name}", {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(currentSite.url)))
+                    siteOpened = true
                     error = null
                 } catch (_: ActivityNotFoundException) {
                     error = "No application is available to open this site."

@@ -63,6 +63,8 @@ import com.watch.app.feature.call.CallPanel
 import com.watch.app.feature.call.LiveKitCallManager
 import com.watch.app.feature.catalog.CatalogSource
 import com.watch.app.feature.catalog.RoomMediaCatalogScreen
+import com.watch.app.feature.catalog.RoomPlayActivityScreen
+import com.watch.app.feature.catalog.rememberRoomActivityAvailability
 import com.watch.app.feature.tours.TourTarget
 import com.watch.app.feature.tours.tourTarget
 import com.watch.app.feature.chat.RoomChatPanel
@@ -86,6 +88,7 @@ import java.util.UUID
 private enum class RoomStageMode(val label: String) {
     PLAYER("Player"),
     CATALOG("Media"),
+    ACTIVITY("Activity"),
     CALL_MEDIA("Call media"),
     SHARED_BROWSER("Virtual browser"),
 }
@@ -170,6 +173,7 @@ fun RoomDetailScreen(
     var photoBaseUrl by remember { mutableStateOf<String?>(null) }
 
     var stageMode by remember(roomId) { mutableStateOf(RoomStageMode.PLAYER) }
+    val activeActivity = rememberRoomActivityAvailability(roomId, httpClient, isPipMode || stageMode == RoomStageMode.ACTIVITY)
     var activeTab by remember(roomId) { mutableStateOf(RoomSideTab.CHAT) }
     var isFullscreen by remember(roomId) { mutableStateOf(false) }
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
@@ -398,8 +402,11 @@ fun RoomDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RoomStageMode.entries.forEach { mode ->
+                    if (mode == RoomStageMode.ACTIVITY && activeActivity == null && stageMode != mode) return@forEach
                     val label = if (mode == RoomStageMode.CALL_MEDIA && callState.videoTiles.isNotEmpty()) {
                         "${mode.label} (${callState.videoTiles.size})"
+                    } else if (mode == RoomStageMode.ACTIVITY && activeActivity != null) {
+                        activeActivity.replace('-', ' ')
                     } else {
                         mode.label
                     }
@@ -442,6 +449,13 @@ fun RoomDetailScreen(
                         }
                     },
                     onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
+                    onClose = { stageMode = RoomStageMode.PLAYER },
+                )
+                RoomStageMode.ACTIVITY -> RoomPlayActivityScreen(
+                    roomId = roomId,
+                    http = httpClient,
+                    initialKind = "current",
+                    roomOwner = isOwner,
                     onClose = { stageMode = RoomStageMode.PLAYER },
                 )
                 RoomStageMode.CALL_MEDIA -> CallMediaStage(

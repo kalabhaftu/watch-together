@@ -65,6 +65,7 @@ data class ExternalQueueSource(
 data class CreateRoomRequest(
     val name: String,
     val initialSource: ExternalQueueSource? = null,
+    val temporary: Boolean? = null,
 )
 
 @Serializable

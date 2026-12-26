@@ -51,11 +51,18 @@ import kotlinx.serialization.Serializable
 class RoomsRepository(private val http: WatchHttpClient) {
     suspend fun listRooms(): List<RoomSummary> = http.get<RoomListResponse>("/rooms").rooms
 
-    suspend fun createRoom(name: String, initialSourceUrl: String? = null, initialSourceTitle: String? = null): RoomSummary {
+    suspend fun createRoom(
+        name: String,
+        initialSourceUrl: String? = null,
+        initialSourceTitle: String? = null,
+        temporary: Boolean = false,
+    ): RoomSummary {
         val source = initialSourceUrl?.trim()?.takeIf { it.isNotEmpty() }?.let {
             ExternalQueueSource(sourceUrl = it, title = initialSourceTitle?.trim()?.takeIf { t -> t.isNotEmpty() })
         }
-        return http.postJson<CreateRoomRequest, RoomResponse>("/rooms", CreateRoomRequest(name.trim(), source)).room
+        return http.postJson<CreateRoomRequest, RoomResponse>(
+            "/rooms", CreateRoomRequest(name.trim(), source, true.takeIf { temporary }),
+        ).room
     }
 
     suspend fun toggleFavorite(roomId: String, favorite: Boolean): RoomSummary =

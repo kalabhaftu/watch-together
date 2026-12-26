@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +35,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 private val chessGlyphs = mapOf("K" to "♔", "Q" to "♕", "R" to "♖", "B" to "♗", "N" to "♘", "P" to "♙", "k" to "♚", "q" to "♛", "r" to "♜", "b" to "♝", "n" to "♞", "p" to "♟")
 
@@ -60,6 +63,7 @@ internal fun RoomActivityBoard(session: PlayActivitySession, state: JsonObject, 
 private fun ChessBoard(session: PlayActivitySession, state: JsonObject, disabled: Boolean, command: (JsonObject) -> Unit) {
     var selected by remember(session.id, state) { mutableStateOf<Int?>(null) }
     val board = (state["board"] as? JsonArray)?.map { (it as? JsonPrimitive)?.content.orEmpty() }.orEmpty()
+    var promotion by remember(session.id, state) { mutableStateOf<Pair<Int, Int>?>(null) }
     Text("Turn · ${session.players.find { it.id == state.text("turnId") }?.name ?: "Waiting"}")
     if (board.size != 64) return
     Column {
@@ -74,12 +78,40 @@ private fun ChessBoard(session: PlayActivitySession, state: JsonObject, disabled
                                 val from = selected
                                 if (from == null) selected = index
                                 else if (from == index) selected = null
-                                else { command(activityCommand("chess-move") { put("from", from); put("to", index) }); selected = null }
+                                else {
+                                    val piece = board[from]
+                                    if ((piece == "P" && index < 8) || (piece == "p" && index >= 56)) {
+                                        promotion = from to index
+                                    } else {
+                                        command(activityCommand("chess-move") { put("from", from); put("to", index) })
+                                    }
+                                    selected = null
+                                }
                             }, contentAlignment = Alignment.Center,
                     ) { Text(chessGlyphs[board[index]].orEmpty(), color = Color.Black, fontSize = 22.sp) }
                 }
             }
         }
+    }
+    val move = promotion
+    if (move != null) {
+        AlertDialog(
+            onDismissRequest = { promotion = null },
+            title = { Text("Promote pawn") },
+            text = {
+                Column {
+                    listOf("q" to "Queen", "r" to "Rook", "b" to "Bishop", "n" to "Knight").forEach { (piece, label) ->
+                        TextButton(enabled = !disabled, onClick = {
+                            command(activityCommand("chess-move") {
+                                put("from", move.first); put("to", move.second); put("promotion", piece)
+                            })
+                            promotion = null
+                        }) { Text(label) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { promotion = null }) { Text("Cancel") } },
+        )
     }
 }
 
@@ -149,13 +181,37 @@ private fun PartyBoard(session: PlayActivitySession, state: JsonObject, disabled
 @Composable
 private fun SharedLinkBoard(state: JsonObject, disabled: Boolean, command: (JsonObject) -> Unit) {
     var url by remember { mutableStateOf("") }
+    var openError by remember { mutableStateOf(false) }
+    val validUrl = safeSharedActivityUrl(url.trim())
     WatchTextField(url, { url = it.take(2048) }, "HTTPS link")
-    WatchPrimaryButton("Share link", { command(activityCommand("navigate") { put("url", url.trim()) }) }, enabled = !disabled && url.startsWith("https://"))
-    val shared = state.text("url")
+    WatchPrimaryButton("Share link", { validUrl?.let { command(activityCommand("navigate") { put("url", it) }) } }, enabled = !disabled && validUrl != null)
+    val rawShared = state.text("url")
+    val shared = rawShared?.let(::safeSharedActivityUrl)
+    if (rawShared != null && shared == null) Text("The shared link is invalid.")
     if (shared != null) {
         val context = androidx.compose.ui.platform.LocalContext.current
         WatchSecondaryButton("Open shared link", {
-            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(shared))) }
+            try {
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(shared)))
+                openError = false
+            } catch (_: android.content.ActivityNotFoundException) {
+                openError = true
+            } catch (_: SecurityException) {
+                openError = true
+            }
         })
+        if (openError) Text("No application could open this link.")
     }
+}
+
+/** Matches the room activity contract's public HTTPS URL restrictions. */
+private fun safeSharedActivityUrl(value: String): String? {
+    if (value.isEmpty() || value.length > 2048 || value.any { it.code < 32 || it.code == 127 }) return null
+    val url = value.toHttpUrlOrNull() ?: return null
+    val host = url.host.lowercase()
+    val numericHost = Regex("(?:0x[0-9a-f]+|[0-9]+)(?:\\.(?:0x[0-9a-f]+|[0-9]+))*", RegexOption.IGNORE_CASE)
+    if (!url.isHttps || url.username.isNotEmpty() || url.password.isNotEmpty() || url.port != 443 ||
+        '.' !in host || ':' in host || numericHost.matches(host) ||
+        listOf(".localhost", ".local", ".internal", ".test", ".invalid").any { host.endsWith(it) }) return null
+    return url.toString()
 }
