@@ -1,5 +1,7 @@
 # Shared-browser request ordering
 
+**Timeout and Chromium verification:** Public HTTPS status requests took 23.6s and 12.2s on the Windows connection. The Web client now allows 45s. The staging Chromium smoke reached video with an audio track and acknowledged navigation input; audible output, the resulting page and filtering remain unverified.
+
 **Staging status release, 2026-12-26:** Status reads now join membership and session in one database snapshot without locking the room. Mutations and credential issuance retain their locks. The API limits status requests to 120 per account per minute. Web keeps availability errors visible and distinguishes timeouts. The previous HTTPS failure remains unproven.
 
 The latest cached staging UI check rendered the panel but showed Check again. No session was started and cleanup was confirmed. The precise status-request failure was not captured. Session start now uses `getRandomValues` for UUID generation on HTTP IP origins. This local change is not deployed and does not explain the HTTPS status failure.

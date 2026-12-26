@@ -2,7 +2,7 @@
 
 **Remote queue lists:** Verify browser cross-origin loading and cancellation. Desktop and Android controls remain open.
 
-**Shared-browser verification:** The status-read and persistent-error release is active on staging. Verify external browser media, navigation, audible output and filtering. The earlier HTTPS status failure remains unproven.
+**Shared-browser verification:** Staging Chromium reached video with an audio track and acknowledged navigation. Audible output, the resulting remote page and effective filtering remain unverified.
 
 **Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Native controls remain open.
 

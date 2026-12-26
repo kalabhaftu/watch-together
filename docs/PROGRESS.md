@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser Chromium smoke:** The staging Web timeout release reached 1280×720 video with one audio track, acknowledged navigation input, and stopped the session. Guest cleanup returned 204. Audible output, the resulting remote page and filtering remain unverified.
+
 **Android word and drawing games:** The word game has a letter keyboard and whole-word submission. Drawing supports brush width, bounded strokes and permission-aware undo and clear controls. Party voting excludes the current player and displays submitted answers and scores. Offline assembly and lint passed. The unit-test task was `NO-SOURCE`. Multiplayer and touch behavior remain unverified.
 
 **Web DASH track selection:** Room and invited-guest players expose available video quality and audio tracks from the loaded Shaka player. Automatic quality remains available. Web typecheck passed. Live switching remains unverified.

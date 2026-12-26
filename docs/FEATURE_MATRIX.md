@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser staging:** Chromium reached 1280×720 video with an audio track and acknowledged navigation input. Session stop and guest cleanup passed. Audible output, the resulting page and filtering remain unverified.
+
 **Web DASH tracks:** Room and invited-guest playback now offers source-advertised video quality and audio selection. Web typecheck passed. Live switching remains unverified.
 
 **Web room and messaging refresh:** Room options now holds guide replay. Compact stage controls, sidebar tabs, content-sized People rows, inline chat sound and timestamp actions, room and DM emoji and delivery controls, grouped image loading, camera warning expiry and stale microphone cleanup are implemented. Shared piano supports sliding input, strike feedback and layered tones. Shared YouTube playback resets queue items and retries a visible stall once. Web and desktop TypeScript checks emitted no diagnostics. Browser, mobile, permissions, network playback and multiplayer behavior remain unverified.

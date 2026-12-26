@@ -12,6 +12,8 @@ import {
 import { createClientUuid } from '../../create-client-uuid';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Public staging requests have exceeded 15 seconds on a slow connection.
+const STATUS_TIMEOUT_MS = 45_000;
 // The API can wait up to 30 seconds for the worker supervisor.
 const MUTATION_TIMEOUT_MS = 45_000;
 
@@ -41,7 +43,7 @@ async function requestJson(
   body?: unknown,
 ): Promise<{ status: number; payload: unknown }> {
   let response: Response;
-  const signal = AbortSignal.timeout(method === 'GET' ? 15_000 : MUTATION_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(method === 'GET' ? STATUS_TIMEOUT_MS : MUTATION_TIMEOUT_MS);
   try {
     response = await fetch(path, {
       method,
