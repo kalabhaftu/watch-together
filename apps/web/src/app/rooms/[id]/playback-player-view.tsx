@@ -39,6 +39,7 @@ import { usePlaybackDucking } from './communication/use-playback-ducking';
 import { PlaybackDuckingSetting } from './playback-ducking-setting';
 import { useDuckedVideoVolume } from './use-ducked-video-volume';
 import { playbackSourceKey } from '../../playback-contracts';
+import { PlaybackCatchUpControl } from './playback-catch-up-control';
 import { getDuckedPlaybackVolume } from '../../../../../../packages/contracts/playback-ducking';
 
 type PlaybackPlayerViewProps = {
@@ -71,6 +72,7 @@ type PlaybackPlayerViewProps = {
   onAddMedia(): void;
   onLoadOnThisDevice(): void;
   onPlayOnThisDevice(): void;
+  onCatchUpLocally(): boolean;
   onUnloadOnThisDevice(): void;
   onTogglePlayback(): void;
   onSeekChange(time: number): void;
@@ -122,6 +124,7 @@ export function PlaybackPlayerView({
   onAddMedia,
   onLoadOnThisDevice,
   onPlayOnThisDevice,
+  onCatchUpLocally,
   onUnloadOnThisDevice,
   onTogglePlayback,
   onSeekChange,
@@ -645,6 +648,15 @@ export function PlaybackPlayerView({
       {(playbackActive || usingHostPlayback) && (
         <div className="playback-heading">
           <h3 id="playback-title" title={title}>{title}</h3>
+          <PlaybackCatchUpControl key={playback ? playbackSourceKey(playback.source) : 'none'}
+            unavailableReason={usingHostPlayback
+              ? 'Catch-up is unavailable for host streams.'
+              : isEmbedFrame
+                ? 'Catch-up is unavailable for embedded sources.'
+                : isYouTubePlayback
+                  ? youtubePlayerReady ? null : 'Load the YouTube player first.'
+                  : localSourceLoaded ? null : 'Load the current video on this device first.'}
+            onCatchUp={onCatchUpLocally} />
           <span
             className={connection === 'connected' ? 'visually-hidden' : `sync-state sync-${connection}`}
             role="status"

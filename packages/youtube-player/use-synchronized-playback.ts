@@ -101,6 +101,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const programmaticRatesRef = useRef(new Set<number>());
     const programmaticSeekTargetRef = useRef<number | null>(null);
     const pendingLocalPlaybackRef = useRef<{ isPlaying: boolean; expiresAt: number } | null>(null);
+    const localCatchUpUntilRef = useRef(0);
     const lastObservedPositionRef = useRef<number | null>(null);
     const lastObservedAtRef = useRef(0);
     const lastObservedPlayingRef = useRef(false);
@@ -144,6 +145,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       hasSynchronizedRef.current = false;
       pendingNativeSeekRef.current = null;
       pendingLocalPlaybackRef.current = null;
+      localCatchUpUntilRef.current = 0;
       waitingForPlaybackSinceRef.current = null;
     }, []);
 
@@ -232,7 +234,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         observedPosition !== null &&
         isNativePositionJump(observedPosition, previousPosition, lastObservedAtRef.current,
           lastObservedPlayingRef.current, snapshot?.playbackRate ?? 1) &&
-        options.isOwner &&
+        options.isOwner && Date.now() >= localCatchUpUntilRef.current &&
         snapshot?.source.kind === 'url' &&
         videoId &&
         youtubeVideoIdFromUrl(snapshot.source.url) === videoId
@@ -259,7 +261,21 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         lastEndedRevisionRef.current = null;
         setAutoplayBlocked(false);
       }
-      if (!options.isOwner || !snapshot || snapshot.source.kind !== 'url' || !videoId || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
+      if (!options.isOwner || !snapshot ||
+        snapshot.source.kind !== 'url' || !videoId || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
+      if (Date.now() < localCatchUpUntilRef.current) {
+        // A local seek near the end can coincide with the room actually ending.
+        if (state === 0 && snapshot.isPlaying && !snapshot.loop && snapshot.currentQueueItemId) {
+          const duration = player.getDuration();
+          const roomPosition = options.getExpectedPositionSeconds();
+          if (Number.isFinite(duration) && duration > 0 && roomPosition !== null && roomPosition >= duration - 0.1 &&
+            lastEndedRevisionRef.current !== snapshot.revision) {
+            lastEndedRevisionRef.current = snapshot.revision;
+            options.onOwnerEnded();
+          }
+        }
+        return;
+      }
       if (
         hasSynchronizedRef.current && programmaticTarget === null && !suppressOwnerPlaybackCommand &&
         !(state === 2 && waitingForPlaybackSinceRef.current !== null) &&
@@ -311,7 +327,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         const programmaticTarget = programmaticSeekTargetRef.current;
         if (
           !pendingNativeSeekRef.current &&
-          latestRef.current.isOwner &&
+          latestRef.current.isOwner && Date.now() >= localCatchUpUntilRef.current &&
           hasSynchronizedRef.current && programmaticTarget === null &&
           isNativePositionJump(playerPosition, previousPosition, lastObservedAtRef.current,
             lastObservedPlayingRef.current, snapshot.playbackRate)
@@ -444,7 +460,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
             if (programmaticRatesRef.current.delete(rate)) return;
             const options = latestRef.current;
             const snapshot = options.getPlaybackSnapshot();
-            if (options.isOwner && Number.isFinite(rate) && snapshot?.playbackRate !== rate) {
+            if (options.isOwner && Date.now() >= localCatchUpUntilRef.current &&
+              Number.isFinite(rate) && snapshot?.playbackRate !== rate) {
               options.onOwnerCommand({ command: 'rate', playbackRate: rate });
             }
           },
@@ -610,6 +627,43 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       synchronize();
     }, [synchronize]);
 
+    const catchUpLocally = useCallback((): boolean => {
+      const player = playerRef.current;
+      const snapshot = latestRef.current.getPlaybackSnapshot();
+      if (!player || phase !== 'ready' || !videoId || loadedVideoId !== videoId ||
+        !snapshot || snapshot.source.kind !== 'url' || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return false;
+      try {
+        let target = latestRef.current.getExpectedPositionSeconds() ?? snapshot.positionMs / 1_000;
+        if (!Number.isFinite(target)) return false;
+        target = Math.max(0, target);
+        const duration = player.getDuration();
+        const state = player.getPlayerState();
+        // The iframe API does not expose seekable ranges. Wait for a loaded
+        // timeline before requesting a seek, including for live streams.
+        if (!Number.isFinite(duration) || duration <= 0 || ![0, 1, 2, 5].includes(state)) return false;
+        if (snapshot.loop) target %= duration;
+        target = Math.min(target, Math.max(0, duration - 0.05));
+        // Provider events caused by this local correction must not become room commands.
+        localCatchUpUntilRef.current = Date.now() + 2_500;
+        pendingNativeSeekRef.current = null;
+        programmaticSeekTargetRef.current = target;
+        setCurrentTime(target);
+        player.seekTo(target, true);
+        if (snapshot.isPlaying) {
+          autoplayBlockedRef.current = false;
+          setAutoplayBlocked(false);
+          player.playVideo();
+        } else {
+          player.pauseVideo();
+        }
+        setError('');
+        return true;
+      } catch {
+        setError('The YouTube player could not catch up to the room position.');
+        return false;
+      }
+    }, [loadedVideoId, phase, videoId]);
+
     useEffect(() => {
       generationRef.current += 1;
       dispose();
@@ -708,6 +762,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       toggleVolumeMute,
       setPlaybackVolumeMultiplier,
       retrySynchronization,
+      catchUpLocally,
       reload,
       unload,
     };

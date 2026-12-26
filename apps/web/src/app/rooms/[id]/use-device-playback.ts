@@ -7,6 +7,21 @@ import { useAutoDismiss } from './use-auto-dismiss';
 
 const REMEMBERED_SOURCE_PREFIX = 'watch:room-media:';
 
+function seekableTarget(video: HTMLVideoElement, target: number): number | null {
+  if (!Number.isFinite(target)) return null;
+  try {
+    const ranges = video.seekable;
+    for (let index = 0; index < ranges.length; index += 1) {
+      const start = ranges.start(index);
+      const end = ranges.end(index);
+      if (target >= start - 0.05 && target <= end + 0.05) return Math.max(start, Math.min(end, target));
+    }
+  } catch {
+    // The media timeline may have changed while it was being inspected.
+  }
+  return null;
+}
+
 function readRememberedSource(roomId: string): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -87,7 +102,7 @@ export function useDevicePlayback({
     if (changed) setLocalMessage('');
   }, [isLocalFileSource, mediaUrl, roomId, sourceKey]);
 
-  const synchronizeLocalPlayer = useCallback(() => {
+  const synchronizeLocalPlayer = useCallback((forceSeek = false): boolean => {
     const video = videoRef.current;
     const snapshot = getPlaybackSnapshot();
     const snapshotKey = snapshot ? playbackSourceKey(snapshot.source) : null;
@@ -100,15 +115,32 @@ export function useDevicePlayback({
       !localSourceLoaded || !video || !snapshot || !snapshotMediaUrl ||
       localSourceKey !== snapshotKey || localSourceUrl !== snapshotMediaUrl ||
       video.readyState < HTMLMediaElement.HAVE_METADATA
-    ) return;
+    ) {
+      if (forceSeek) setLocalMessage('Load the current video and wait for it to be ready before catching up.');
+      return false;
+    }
 
     let target = expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), Date.now());
     if (snapshot.loop && Number.isFinite(video.duration) && video.duration > 0) target %= video.duration;
     if (Number.isFinite(video.duration) && video.duration > 0) target = Math.min(target, Math.max(0, video.duration - 0.05));
+    if (forceSeek) {
+      const seekable = seekableTarget(video, target);
+      if (seekable === null) {
+        setLocalMessage('The room position is outside this video’s current seekable range. Try again when more media is available.');
+        return false;
+      }
+      target = seekable;
+      setLocalMessage('');
+    }
 
     const drift = target - video.currentTime;
-    if (Math.abs(drift) > 1.25) {
-      try { video.currentTime = target; } catch { /* Browser metadata may be changing. */ }
+    if (forceSeek || Math.abs(drift) > 1.25) {
+      try { video.currentTime = target; } catch {
+        if (forceSeek) {
+          setLocalMessage('This video cannot seek to the room position right now.');
+          return false;
+        }
+      }
       video.playbackRate = snapshot.playbackRate;
     } else if (Math.abs(drift) > 0.15) {
       const correction = Math.sign(drift) * Math.min(0.08, Math.abs(drift) * 0.04);
@@ -125,6 +157,7 @@ export function useDevicePlayback({
     } else if (!snapshot.isPlaying && !video.paused) {
       video.pause();
     }
+    return true;
   }, [getPlaybackSnapshot, getServerOffsetMs, localSourceKey, localSourceLoaded, localSourceUrl, mediaUrl, sourceKey]);
 
   useEffect(() => {
@@ -220,6 +253,7 @@ export function useDevicePlayback({
     setCurrentPosition,
     onTimeUpdate: onVideoTimeUpdate,
     onLoadedMetadata,
+    catchUpLocally: () => synchronizeLocalPlayer(true),
     onVideoError: () => setLocalMessage(isLocalFileSource
       ? 'This browser could not play the selected local video format.'
       : 'This browser could not play the media URL or format.'),

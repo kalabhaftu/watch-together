@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import { getDuckedPlaybackVolume } from '../../../packages/contracts/playback-ducking';
+import { playbackSourceKey } from '../../../packages/contracts/room-playback';
 
 function expectedPositionSeconds(playback: PlaybackSnapshot, serverOffsetMs: number, nowMs: number): number {
   if (!playback.isPlaying) return playback.positionMs / 1_000;
@@ -48,11 +49,7 @@ export function useDesktopLocalMedia({
     : playback?.source.kind === 'local-file'
       ? localFileUrl
       : null;
-  const mediaSourceKey = playback?.source.kind === 'url'
-    ? `url:${playback.source.url}`
-    : playback?.source.kind === 'local-file'
-      ? `local-file:${playback.source.fingerprint.digestHex}`
-      : null;
+  const mediaSourceKey = playback ? playbackSourceKey(playback.source) : null;
   const localPlayerReady = Boolean(mediaUrl);
 
   useEffect(() => {

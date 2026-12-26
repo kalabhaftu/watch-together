@@ -25,6 +25,7 @@ import { useDesktopYouTubePlayback } from './useDesktopYouTubePlayback';
 import { openDesktopYouTubeExternal } from './desktop-youtube-external-links';
 import { useDesktopPlaybackDucking } from './useDesktopPlaybackDucking';
 import { DesktopPlaybackDuckingControl } from './DesktopPlaybackDuckingControl';
+import { DesktopPlaybackCatchUp } from './DesktopPlaybackCatchUp';
 import { getDuckedPlaybackVolume } from '../../../packages/contracts/playback-ducking';
 
 export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voiceConnected, remoteSpeaking }: {
@@ -196,6 +197,16 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
           } else void actions.commitSeek();
         }}
         subtitles={subtitles}
+      /> : null}
+
+      {room.playback && !isWatchingHostStream ? <DesktopPlaybackCatchUp
+        videoRef={media.videoRef}
+        localReady={media.localPlayerReady}
+        mediaSourceKey={media.mediaSourceKey}
+        youtubeId={youtubeVideoId}
+        youtube={youtubePlayback}
+        getPlaybackSnapshot={room.getPlaybackSnapshot}
+        getExpectedPositionSeconds={room.getExpectedPositionSeconds}
       /> : null}
 
       {room.playback?.source.kind === 'local-file' ? (

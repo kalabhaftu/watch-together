@@ -354,6 +354,7 @@ export function PlaybackPanel({
         onVideoError={device.onVideoError}
         onLoadOnThisDevice={device.loadOnThisDevice}
         onPlayOnThisDevice={() => void device.startLocalPlayback()}
+        onCatchUpLocally={() => youtubeVideoId ? youtubePlayback.catchUpLocally() : device.catchUpLocally()}
         onUnloadOnThisDevice={device.unloadOnThisDevice}
         onTogglePlayback={() => {
           if (youtubeVideoId) {
