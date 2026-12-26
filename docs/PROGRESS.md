@@ -1,5 +1,7 @@
 # Progress
 
+**Android PiP bounds:** The Media3 video stage supplies its visible window bounds to Android's picture-in-picture transition and enables seamless resizing on supported versions. Offline debug assembly and lint passed. The unit-test task was `NO-SOURCE`. Transition behavior remains unverified on hardware.
+
 **Shared-browser status release:** Staging now uses a nonlocking membership-and-session status read, a per-account status limit and persistent Web availability errors. API readiness and Web readiness passed after activation. The isolated releases retain rollback configuration. Full browser verification is in progress.
 
 **Android YouTube synchronization and dependency locks:** The IFrame player periodically corrects drift, suppresses callbacks caused by synchronization, and releases its bridge on disposal. Navigation outside the embedded player is restricted. Gradle now records resolved debug and settings dependencies in lockfiles. Offline debug assembly and lint passed with 0 errors and 64 warnings. The unit-test task was `NO-SOURCE`. Provider behavior and device playback remain unverified.

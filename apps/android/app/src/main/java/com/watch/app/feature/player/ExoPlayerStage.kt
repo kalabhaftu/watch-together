@@ -101,6 +101,7 @@ fun ExoPlayerStage(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (isPipMode) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
+                .pipSourceBounds(!isPipMode && state.userLoadedCurrentSource && state.youTubeVideoId == null)
                 .clip(RoundedCornerShape(if (isPipMode) 0.dp else 12.dp))
                 .background(Color(0xFF050505)),
             contentAlignment = Alignment.Center,
