@@ -1,5 +1,7 @@
 # Remaining work
 
+**Private room links:** Apply migration 0076 and verify authorization, concurrent claims, rename and Web navigation. Desktop and Android link management remains open.
+
 **Room playback activity:** Apply migration 0075 and verify live authorization, event retention, coalescing and Web timeline behavior. Desktop and Android do not yet render the timeline.
 
 **Room chat timestamps:** Apply migration 0074 and verify live capture, authorization, offline delivery and deletion. No deployment was performed.

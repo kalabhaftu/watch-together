@@ -31,4 +31,5 @@ export * from './admin-feature-flags.schema.js';
 export * from './admin-room-suspensions.schema.js';
 export * from './room-message-playback-times.schema.js';
 export * from './room-playback-activity.schema.js';
+export * from './room-slugs.schema.js';
 export { schema } from './drizzle-schema.js';

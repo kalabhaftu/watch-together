@@ -1,5 +1,7 @@
 # Next steps
 
+**Private room link verification:** Apply migration 0076 before starting the updated API. Verify ownership, uniqueness, membership, login return and clipboard behavior.
+
 **Room playback activity verification:** Apply migration 0075 before starting the updated API. Verify room authorization, event ordering, coalescing and Web timeline pagination and scrolling.
 
 **Room chat timestamp verification:** Apply migration 0074 before starting the updated API. Verify opt-in, offline retries, visibility and deletion against the target environment.

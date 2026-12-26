@@ -24,6 +24,7 @@ import { RoomAccessPanel } from './room-access-panel';
 import { RoomOwnershipTransferPanel } from './room-ownership-transfer-panel';
 import { RoomCapacityPanel } from './room-capacity-panel';
 import { RoomPasswordPanel } from './room-password-panel';
+import { RoomSlugPanel } from './room-slug-panel';
 import { RoomPlaybackPermissionsPanel } from './room-playback-permissions-panel';
 import { RoomChatPermissionsPanel } from './room-chat-permissions-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
@@ -309,6 +310,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                       onUpdated={roomUpdates.updatePasswordProtection}
                     />
                   ) : null}
+                  {isOwner ? <RoomSlugPanel key={`slug:${details.room.id}`} roomId={details.room.id} /> : null}
                   {isOwner ? (
                     <RoomOwnershipTransferPanel
                       key={`transfer:${details.room.id}`}

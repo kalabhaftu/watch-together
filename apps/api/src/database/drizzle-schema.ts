@@ -37,6 +37,7 @@ import { adminFeatureFlagEvents, adminFeatureFlags } from './admin-feature-flags
 import { adminRoomSuspensionEvents, adminRoomSuspensions } from './admin-room-suspensions.schema.js';
 import { roomMessagePlaybackTimes } from './room-message-playback-times.schema.js';
 import { roomPlaybackActivities } from './room-playback-activity.schema.js';
+import { roomSlugs } from './room-slugs.schema.js';
 
 export const schema = {
   users,
@@ -98,4 +99,5 @@ export const schema = {
   adminRoomSuspensionEvents,
   roomMessagePlaybackTimes,
   roomPlaybackActivities,
+  roomSlugs,
 };

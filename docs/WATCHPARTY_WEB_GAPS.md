@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Private room links:** Owner-managed custom slugs and member-only Web resolution are implemented under [ADR 0118](decisions/0118-private-room-slugs.md). Slugs do not grant access. Room-specific media suggestions remain open.
+
 **Playback and queue events:** Web/API source now interleaves bounded playback and queue events with chat under [ADR 0117](decisions/0117-room-playback-activity-timeline.md). Live verification remains open.
 
 **Room chat timestamps:** Web now supports opt-in playback times alongside messages under [ADR 0116](decisions/0116-room-chat-playback-times.md). Playback and queue events in the chat timeline remain open.

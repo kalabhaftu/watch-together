@@ -9,6 +9,7 @@ import { ResendVerification } from '../verify/resend-verification';
 import { PasswordInput } from './password-input';
 import { GuestEntry } from './guest-entry';
 import { AuthRequestError, authRequest } from '../auth-client';
+import { normalizeRoomSlug } from '../../../../../packages/contracts/room-slug';
 
 const returnPages = new Set([
   '/home',
@@ -34,7 +35,9 @@ function safeNextPath(): string {
     const next = new URL(requested, window.location.origin);
     if (
       next.origin === window.location.origin &&
-      (returnPages.has(next.pathname) || /^\/(?:rooms|media-library\/playback)\/[\w-]+$/.test(next.pathname) ||
+      (returnPages.has(next.pathname) ||
+        (next.pathname.startsWith('/r/') && normalizeRoomSlug(next.pathname.slice(3)) === next.pathname.slice(3)) ||
+        /^\/(?:rooms|media-library\/playback)\/[\w-]+$/.test(next.pathname) ||
         /^\/rooms\/[\w-]+\/(?:screenings|queue-suggestions)$/.test(next.pathname))
     ) {
       return `${next.pathname}${next.search}`;
