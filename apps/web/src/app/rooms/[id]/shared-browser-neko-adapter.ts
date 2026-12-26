@@ -122,6 +122,15 @@ export async function mountSharedBrowserNeko(
   let detachStream: (() => void) | undefined;
   let stopControlSync: (() => void) | undefined;
   let mediaElement: HTMLVideoElement | null = null;
+  let startingPlayback = false;
+  // The SDK waits for canplaythrough before autoplaying. Live streams may never emit it.
+  const startPlayback = () => {
+    if (disposed || startingPlayback || !mediaElement?.srcObject || !mediaElement.paused) return;
+    startingPlayback = true;
+    void client.play().catch(() => {
+      // The SDK retries muted when autoplay is blocked; a later media event can retry other failures.
+    }).finally(() => { startingPlayback = false; });
+  };
   let disposed = false;
   const pressedKeys = new Set<number>();
   const releaseKeys = () => {
@@ -140,6 +149,8 @@ export async function mountSharedBrowserNeko(
     disposed = true;
     options.signal?.removeEventListener('abort', cleanUp);
     stopControlSync?.();
+    mediaElement?.removeEventListener('loadedmetadata', startPlayback);
+    mediaElement?.removeEventListener('loadeddata', startPlayback);
     stopTransportStatus();
     client.disconnect();
     detachStream?.();
@@ -151,7 +162,11 @@ export async function mountSharedBrowserNeko(
     client.setUrl(gatewayUrl);
     detachStream = client.transport.attach(frame);
     mediaElement = frame.querySelector('video');
-    if (mediaElement) mediaElement.style.objectFit = 'contain';
+    if (mediaElement) {
+      mediaElement.style.objectFit = 'contain';
+      mediaElement.addEventListener('loadedmetadata', startPlayback);
+      mediaElement.addEventListener('loadeddata', startPlayback);
+    }
     await authenticateNekoClient((signal) => client.authenticate(undefined, { signal }), options.signal);
     if (disposed) throw new DOMException('Mount aborted.', 'AbortError');
     client.connect();
