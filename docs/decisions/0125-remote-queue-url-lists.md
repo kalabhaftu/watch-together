@@ -6,4 +6,4 @@ Web can load a user-selected HTTPS text list directly from the user's browser. T
 
 Loading replaces the local preview. The existing queue validation and owner-authorized import action still apply, and nothing is added until the user confirms the import. The browser rejects IP literals and known local names, but cannot verify DNS resolution. This helper is not a server-side network security boundary. The destination receives the device's request.
 
-Desktop and Android do not yet expose URL-list loading. Cross-origin and interactive behavior remain unverified.
+Android also supports user-selected HTTPS text lists. It uses a separate HTTP client without Watch credentials, rejects redirects, and bounds response size and time. DNS results must be public when resolved by the client. Desktop does not yet expose URL-list loading. Interactive behavior remains unverified.

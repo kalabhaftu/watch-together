@@ -8,6 +8,6 @@ Use Java 17 and the Android SDK with platform 36 and the installed build tools. 
 
 From `apps/android` run `.\gradlew.bat --offline assembleDebug lintDebug testDebugUnitTest` after the required dependencies are cached. Remove `--offline` only when dependencies need downloading. Install with `adb install -r app\build\outputs\apk\debug\app-debug.apk` when a device is connected.
 
-For release, set `RELEASE_API_ORIGIN` to the HTTPS API origin and `WEB_LINK_HOST` to the public Web host. When Web and API use different origins, set `WEB_ORIGIN` to the server's allowlisted Web origin for protected mutations. App Links also require the corresponding Digital Asset Links file on that host. Release signing and hosting are configured separately.
+For release, set `RELEASE_API_ORIGIN` to the HTTPS API origin, `WEB_LINK_HOST` to the public Web host, and `WEB_ORIGIN` to the server's allowlisted Web origin for protected media mutations. The debug emulator default uses `http://localhost:3000` for that origin. App Links also require the corresponding Digital Asset Links file on that host. Release signing and hosting are configured separately.
 
 The Neko viewer bundle is checked in. Regenerate it from the repository root with `node apps/android/tools/neko/build.mjs` when the pinned Web dependencies are installed.

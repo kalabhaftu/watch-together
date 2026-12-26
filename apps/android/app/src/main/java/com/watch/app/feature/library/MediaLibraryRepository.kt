@@ -28,6 +28,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.io.FileOutputStream
@@ -171,14 +173,21 @@ class MediaLibraryRepository(private val http: WatchHttpClient) {
     suspend fun listSubtitles(assetId: String): List<SharedSubtitleTrackItem> =
         http.get<SharedSubtitlesListResponse>("/media-library/$assetId/subtitles").items
 
-    suspend fun createSubtitle(assetId: String, language: String, label: String, content: String): SharedSubtitleTrackItem =
-        http.postJson<CreateSharedSubtitleRequest, SharedSubtitleItemResponse>(
-            "/media-library/$assetId/subtitles",
-            CreateSharedSubtitleRequest(language.trim().lowercase(), label.trim(), content),
-        ).item
+    suspend fun createSubtitle(assetId: String, language: String, label: String, content: String): SharedSubtitleTrackItem {
+        val origin = http.serverConfig.browserOrigin()
+        val input = CreateSharedSubtitleRequest(language.trim().lowercase(), label.trim(), content)
+        val body = http.json.encodeToString(input).toRequestBody("application/json".toMediaType())
+        return http.executeRaw("POST", "/media-library/$assetId/subtitles", body, mapOf("Origin" to origin)) { response ->
+            if (!response.isSuccessful) throw http.toApiException(response)
+            http.json.decodeFromString<SharedSubtitleItemResponse>(response.body?.string().orEmpty()).item
+        }
+    }
 
     suspend fun deleteSubtitle(assetId: String, subtitleId: String) {
-        http.deleteNoContent("/media-library/$assetId/subtitles/$subtitleId")
+        val origin = http.serverConfig.browserOrigin()
+        http.executeRaw("DELETE", "/media-library/$assetId/subtitles/$subtitleId", null, mapOf("Origin" to origin)) { response ->
+            if (!response.isSuccessful) throw http.toApiException(response)
+        }
     }
 
     suspend fun assetPlaybackUrl(assetId: String): String =

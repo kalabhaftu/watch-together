@@ -1,5 +1,7 @@
 # Progress
 
+**Android queue-list import and protected media changes:** Owners can preview pasted links or load a user-selected HTTPS text list before a revision-checked queue import. The isolated client omits Watch credentials, rejects redirects and bounds response size and time. Library subtitle changes now use the configured allowlisted Web origin. Protected media changes require that origin to be configured when the debug emulator default does not apply. Offline assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Network and device behavior remain unverified. See [ADR 0125](decisions/0125-remote-queue-url-lists.md).
+
 **Android room title colors:** Room headers display the owner-selected color with a contrast adjustment. Owners can edit RGB or hex values and restore the default. Foreground refresh picks up changes from other clients. Offline assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live updates and device appearance remain unverified. See [ADR 0123](decisions/0123-room-title-colors.md).
 
 **Activity entry:** Web and desktop create or join the selected activity automatically. Multiplayer starts after a short join window once at least two players are present. Activity management moves to the toolbar. The supplied Peacock, Tubi and Max artwork is used in both catalogs. Live multiplayer and visual verification remain open.

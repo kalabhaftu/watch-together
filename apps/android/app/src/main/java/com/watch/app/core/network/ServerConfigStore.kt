@@ -25,7 +25,8 @@ class ServerConfigStore(private val context: Context) {
         val configured = normalizeApiOrigin(BuildConfig.WEB_ORIGIN)
         if (configured != null && (BuildConfig.DEBUG || configured.startsWith("https://"))) return configured
         val api = currentOrigin()
-        return if (BuildConfig.DEBUG && api.startsWith("http://10.0.2.2:")) "http://localhost:3000" else api
+        if (BuildConfig.DEBUG && api.startsWith("http://10.0.2.2:")) return "http://localhost:3000"
+        throw ApiException(null, "web_origin_required", "Configure the server's allowlisted WEB_ORIGIN for protected media changes.")
     }
 
     suspend fun setOrigin(raw: String): Result<String> {

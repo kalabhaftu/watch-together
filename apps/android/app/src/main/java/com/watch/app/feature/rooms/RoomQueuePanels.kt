@@ -98,7 +98,6 @@ fun RoomQueueSection(
     val scope = rememberCoroutineScope()
     var urlDraft by remember { mutableStateOf("") }
     var titleDraft by remember { mutableStateOf("") }
-    var pasteBatch by remember { mutableStateOf("") }
     var showBulkImport by remember { mutableStateOf(false) }
     var ytQuery by remember { mutableStateOf("") }
     var ytPlaylist by remember { mutableStateOf("") }
@@ -206,36 +205,7 @@ fun RoomQueueSection(
                         )
                     }
                     if (showBulkImport) {
-                        WatchTextField(
-                            value = pasteBatch,
-                            onValueChange = { pasteBatch = it },
-                            label = "Paste up to 20 links (one per line)",
-                            singleLine = false,
-                            maxLines = 5,
-                        )
-                        WatchPrimaryButton(
-                            text = "Import links",
-                            onClick = {
-                                val parsed = pasteBatch.lines()
-                                    .map { it.trim() }
-                                    .filter { it.startsWith("https://") || it.startsWith("http://") }
-                                    .take(20)
-                                    .map { AddQueueItemRequest(sourceUrl = it) }
-                                if (parsed.isNotEmpty()) {
-                                    scope.launch {
-                                        runCatching { repository.importQueue(roomId, queue.revision, parsed) }
-                                            .onSuccess {
-                                                pasteBatch = ""
-                                                showBulkImport = false
-                                                onQueueUpdated()
-                                                feedback = "Imported ${parsed.size} items."
-                                            }
-                                            .onFailure { feedback = it.message ?: "Import failed." }
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        QueueUrlImportPanel(roomId, queue.revision, repository, onQueueUpdated)
                     }
                 }
             }
