@@ -109,6 +109,7 @@ fun RoomDetailScreen(
     outboxStore: MessageOutboxStore,
     roomsRepository: RoomsRepository,
     roomQueueRepository: RoomQueueRepository,
+    queueSuggestionsRepository: QueueSuggestionsRepository,
     roomChatRepository: RoomChatRepository,
     serverConfig: ServerConfigStore,
     onPipEligibleChanged: (Boolean) -> Unit,
@@ -501,6 +502,7 @@ fun RoomDetailScreen(
                             currentUserId = currentUser.id,
                             queue = queue,
                             repository = roomQueueRepository,
+                            suggestionsRepository = queueSuggestionsRepository,
                             onPlayNowUrl = { url, title ->
                                 scope.launch {
                                     playbackController.sendLoadUrlCommand(url, title)

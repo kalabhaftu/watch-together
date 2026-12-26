@@ -14,9 +14,16 @@ sealed interface WatchRoute : NavKey {
 
     @Serializable data object Home : WatchRoute
     @Serializable data object Discover : WatchRoute
-    @Serializable data class Rooms(val openCreate: Boolean = false, val prefillTitle: String? = null, val prefillUrl: String? = null) : WatchRoute
+    @Serializable data class Rooms(
+        val openCreate: Boolean = false,
+        val prefillTitle: String? = null,
+        val prefillUrl: String? = null,
+        val scheduleInitially: Boolean = false,
+    ) : WatchRoute
     @Serializable data class RoomDetail(val roomId: String) : WatchRoute
     @Serializable data class GuestRoom(val roomId: String) : WatchRoute
+    @Serializable data class QueueSuggestions(val roomId: String? = null) : WatchRoute
+    @Serializable data class Screenings(val roomId: String? = null) : WatchRoute
 
     @Serializable data object Friends : WatchRoute
     @Serializable data class Messages(val initialUserId: String? = null) : WatchRoute

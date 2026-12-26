@@ -103,6 +103,8 @@ fun WatchAppShell(
             NavItem("Home", WatchIcons.Home01, WatchRoute.Home),
             NavItem("Discover", WatchIcons.Compass, WatchRoute.Discover),
             NavItem("Rooms", WatchIcons.MeetingRoom, WatchRoute.Rooms()),
+            NavItem("Queue suggestions", WatchIcons.Message01, WatchRoute.QueueSuggestions()),
+            NavItem("Screenings", WatchIcons.TimeQuarter, WatchRoute.Screenings()),
         ),
         "Community" to listOf(
             NavItem("Friends", WatchIcons.UserGroup, WatchRoute.Friends),

@@ -51,6 +51,7 @@ import java.time.ZoneId
 fun RoomsListScreen(
     repository: RoomsRepository,
     openCreateInitially: Boolean = false,
+    scheduleInitially: Boolean = false,
     prefillTitle: String? = null,
     prefillUrl: String? = null,
     onOpenRoom: (String) -> Unit,
@@ -234,6 +235,7 @@ fun RoomsListScreen(
 
     if (showCreateDialog) {
         CreateRoomDialog(
+            scheduleInitially = scheduleInitially,
             initialTitle = prefillTitle.orEmpty(),
             initialUrl = prefillUrl.orEmpty(),
             created = createdRoomId != null,

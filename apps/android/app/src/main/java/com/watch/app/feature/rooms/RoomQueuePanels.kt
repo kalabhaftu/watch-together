@@ -23,14 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.AddQueueItemRequest
-import com.watch.app.core.contracts.ExternalQueueSource
 import com.watch.app.core.contracts.QueueImportRequest
 import com.watch.app.core.contracts.QueueItem
 import com.watch.app.core.contracts.QueueMoveRequest
 import com.watch.app.core.contracts.QueueNextRequest
 import com.watch.app.core.contracts.QueueRemoveRequest
-import com.watch.app.core.contracts.QueueSuggestion
-import com.watch.app.core.contracts.QueueSuggestionsResponse
 import com.watch.app.core.contracts.RoomQueueResponse
 import com.watch.app.core.contracts.YouTubePlaylistResponse
 import com.watch.app.core.contracts.YouTubeSearchResponse
@@ -50,7 +47,7 @@ import java.net.URLEncoder
 class RoomQueueRepository(private val http: WatchHttpClient) {
     suspend fun getQueue(roomId: String): RoomQueueResponse = http.get("/rooms/$roomId/queue")
 
-    suspend fun addQueueItem(roomId: String, sourceUrl: String, title: String) {
+    suspend fun addQueueItem(roomId: String, sourceUrl: String, title: String?) {
         http.postJson<AddQueueItemRequest, Unit>(
             "/rooms/$roomId/queue",
             AddQueueItemRequest(sourceUrl = sourceUrl, title = title),
@@ -73,22 +70,6 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
     suspend fun moveQueueItem(roomId: String, itemId: String, direction: String, expectedRevision: Int): RoomQueueResponse =
         http.postJson("/rooms/$roomId/queue/$itemId/move", QueueMoveRequest(expectedRevision, direction))
 
-    suspend fun listSuggestions(roomId: String): List<QueueSuggestion> =
-        http.get<QueueSuggestionsResponse>("/rooms/$roomId/queue-suggestions").suggestions
-
-    suspend fun addSuggestion(roomId: String, sourceUrl: String, title: String) {
-        http.postJson<ExternalQueueSource, Unit>(
-            "/rooms/$roomId/queue-suggestions",
-            ExternalQueueSource(sourceUrl = sourceUrl, title = title.takeIf { it.isNotBlank() }),
-        )
-    }
-
-    suspend fun removeSuggestion(roomId: String, suggestionId: String) =
-        http.deleteNoContent("/rooms/$roomId/queue-suggestions/$suggestionId")
-
-    suspend fun approveSuggestion(roomId: String, suggestionId: String) =
-        http.postNoContent("/rooms/$roomId/queue-suggestions/$suggestionId/approve")
-
     suspend fun searchYouTube(roomId: String, query: String): YouTubeSearchResponse {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         return http.get("/rooms/$roomId/queue/youtube-search?q=$q")
@@ -107,6 +88,7 @@ fun RoomQueueSection(
     currentUserId: String,
     queue: RoomQueueResponse,
     repository: RoomQueueRepository,
+    suggestionsRepository: QueueSuggestionsRepository,
     onPlayNowUrl: (url: String, title: String) -> Unit,
     onPickLocalFile: () -> Unit,
     onQueueUpdated: () -> Unit,
@@ -119,14 +101,37 @@ fun RoomQueueSection(
     var ytQuery by remember { mutableStateOf("") }
     var ytPlaylist by remember { mutableStateOf("") }
     var ytResults by remember { mutableStateOf<List<YouTubeVideoCandidate>>(emptyList()) }
-    var suggestions by remember { mutableStateOf<List<QueueSuggestion>>(emptyList()) }
+    var suggestions by remember(roomId) { mutableStateOf<List<RoomQueueSuggestion>>(emptyList()) }
     var suggestUrl by remember { mutableStateOf("") }
     var suggestTitle by remember { mutableStateOf("") }
+    var suggestionBusy by remember(roomId) { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
-    fun refreshSuggestions() {
+    suspend fun refreshSuggestions() {
+        try {
+            suggestions = suggestionsRepository.list(roomId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is com.watch.app.core.network.ApiException && e.status in setOf(401, 403, 404)) suggestions = emptyList()
+            feedback = e.message ?: "Could not load suggestions."
+        }
+    }
+
+    fun updateSuggestions(action: suspend () -> Unit) {
+        if (suggestionBusy) return
+        suggestionBusy = true
         scope.launch {
-            suggestions = runCatching { repository.listSuggestions(roomId) }.getOrDefault(emptyList())
+            try {
+                action()
+                refreshSuggestions()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                feedback = e.message ?: "Could not update suggestions."
+            } finally {
+                suggestionBusy = false
+            }
         }
     }
 
@@ -167,19 +172,20 @@ fun RoomQueueSection(
                             text = "Add to queue",
                             enabled = urlDraft.isNotBlank(),
                             onClick = {
+                                val sourceUrl = urlDraft.trim()
+                                val sourceTitle = titleDraft.trim().takeIf { it.isNotEmpty() }
                                 scope.launch {
-                                    runCatching {
-                                        repository.addQueueItem(
-                                            roomId,
-                                            urlDraft.trim(),
-                                            titleDraft.trim().ifEmpty { urlDraft.trim() },
-                                        )
-                                    }.onSuccess {
+                                    try {
+                                        repository.addQueueItem(roomId, sourceUrl, sourceTitle)
                                         urlDraft = ""
                                         titleDraft = ""
                                         onQueueUpdated()
                                         feedback = "Added to queue."
-                                    }.onFailure { feedback = it.message ?: "Failed to queue." }
+                                    } catch (e: kotlinx.coroutines.CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        feedback = e.message ?: "Failed to queue."
+                                    }
                                 }
                             },
                             modifier = Modifier.weight(1f),
@@ -212,7 +218,7 @@ fun RoomQueueSection(
                                     .map { it.trim() }
                                     .filter { it.startsWith("https://") || it.startsWith("http://") }
                                     .take(20)
-                                    .map { AddQueueItemRequest(sourceUrl = it, title = it) }
+                                    .map { AddQueueItemRequest(sourceUrl = it) }
                                 if (parsed.isNotEmpty()) {
                                     scope.launch {
                                         runCatching { repository.importQueue(roomId, queue.revision, parsed) }
@@ -308,17 +314,13 @@ fun RoomQueueSection(
                     WatchTextField(value = suggestTitle, onValueChange = { suggestTitle = it }, label = "Title (optional)")
                     WatchPrimaryButton(
                         text = "Send suggestion",
-                        enabled = suggestUrl.isNotBlank(),
+                        enabled = suggestUrl.isNotBlank() && !suggestionBusy,
                         onClick = {
-                            scope.launch {
-                                runCatching { repository.addSuggestion(roomId, suggestUrl.trim(), suggestTitle.trim()) }
-                                    .onSuccess {
-                                        suggestUrl = ""
-                                        suggestTitle = ""
-                                        refreshSuggestions()
-                                        feedback = "Suggestion sent to the room owner."
-                                    }
-                                    .onFailure { feedback = it.message ?: "Suggestion failed." }
+                            updateSuggestions {
+                                suggestionsRepository.create(roomId, suggestUrl.trim(), suggestTitle.trim().takeIf { it.isNotEmpty() })
+                                suggestUrl = ""
+                                suggestTitle = ""
+                                feedback = "Suggestion sent to the room owner."
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -330,31 +332,14 @@ fun RoomQueueSection(
         if (suggestions.isNotEmpty()) {
             Text("Queue suggestions (${suggestions.size})", style = MaterialTheme.typography.titleMedium)
             suggestions.forEach { s ->
-                WatchSurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(s.title, fontWeight = FontWeight.Medium)
-                        Text(s.sourceUrl, style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (isOwner) {
-                                WatchPrimaryButton(text = "Approve", onClick = {
-                                    scope.launch {
-                                        runCatching { repository.approveSuggestion(roomId, s.id) }
-                                            .onSuccess { refreshSuggestions(); onQueueUpdated() }
-                                            .onFailure { feedback = it.message }
-                                    }
-                                })
-                            }
-                            if (isOwner || s.suggestedByUserId.equals(currentUserId, ignoreCase = true)) {
-                                WatchSecondaryButton(text = "Remove", onClick = {
-                                    scope.launch {
-                                        runCatching { repository.removeSuggestion(roomId, s.id) }
-                                            .onSuccess { refreshSuggestions() }
-                                    }
-                                })
-                            }
-                        }
-                    }
-                }
+                QueueSuggestionCard(
+                    suggestion = s,
+                    author = null,
+                    busy = suggestionBusy,
+                    onApprove = if (isOwner) ({ updateSuggestions { suggestionsRepository.approve(roomId, s.id); onQueueUpdated() } }) else null,
+                    onRemove = if (isOwner || s.addedByUserId.equals(currentUserId, ignoreCase = true))
+                        ({ updateSuggestions { suggestionsRepository.remove(roomId, s.id) } }) else null,
+                )
             }
         }
 

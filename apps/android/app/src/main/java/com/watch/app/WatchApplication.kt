@@ -16,6 +16,7 @@ import com.watch.app.feature.home.HomeRepository
 import com.watch.app.feature.library.MediaLibraryRepository
 import com.watch.app.feature.notifications.NotificationsRepository
 import com.watch.app.feature.rooms.RoomQueueRepository
+import com.watch.app.feature.rooms.QueueSuggestionsRepository
 import com.watch.app.feature.rooms.RoomsRepository
 import com.watch.app.feature.social.DirectMessagesRepository
 import com.watch.app.feature.social.FriendsRepository
@@ -49,6 +50,7 @@ class AppGraph(app: Application) {
     val discoverRepository = DiscoverRepository(httpClient)
     val roomsRepository = RoomsRepository(httpClient)
     val roomQueueRepository = RoomQueueRepository(httpClient)
+    val queueSuggestionsRepository = QueueSuggestionsRepository(httpClient)
     val roomChatRepository = RoomChatRepository(httpClient)
     val friendsRepository = FriendsRepository(httpClient)
     val directMessagesRepository = DirectMessagesRepository(httpClient, sseClient)

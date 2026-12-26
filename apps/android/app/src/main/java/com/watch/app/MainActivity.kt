@@ -68,6 +68,8 @@ import com.watch.app.feature.player.PipHelper
 import com.watch.app.feature.rooms.GuestRoomScreen
 import com.watch.app.feature.rooms.RoomDetailScreen
 import com.watch.app.feature.rooms.RoomsListScreen
+import com.watch.app.feature.rooms.QueueSuggestionsScreen
+import com.watch.app.feature.rooms.RoomScreeningsScreen
 import com.watch.app.feature.shell.CommandSearchSheet
 import com.watch.app.feature.shell.ConnectionDiagnosticsScreen
 import com.watch.app.feature.shell.HelpScreen
@@ -435,6 +437,7 @@ private fun WatchRootApp(
                             RoomsListScreen(
                                 repository = graph.roomsRepository,
                                 openCreateInitially = key.openCreate,
+                                scheduleInitially = key.scheduleInitially,
                                 prefillTitle = key.prefillTitle,
                                 prefillUrl = key.prefillUrl,
                                 onOpenRoom = { roomId -> navigateTo(WatchRoute.RoomDetail(roomId)) },
@@ -457,6 +460,7 @@ private fun WatchRootApp(
                                 outboxStore = graph.outboxStore,
                                 roomsRepository = graph.roomsRepository,
                                 roomQueueRepository = graph.roomQueueRepository,
+                                queueSuggestionsRepository = graph.queueSuggestionsRepository,
                                 roomChatRepository = graph.roomChatRepository,
                                 serverConfig = graph.serverConfig,
                                 onPipEligibleChanged = onPipEligibleChanged,
@@ -468,6 +472,32 @@ private fun WatchRootApp(
                                 onOpenConnection = { navigateTo(WatchRoute.Connection) },
                             )
                             }
+                        }
+                    }
+                    entry<WatchRoute.QueueSuggestions> { key ->
+                        if (signedInUser != null) {
+                            QueueSuggestionsScreen(
+                                roomId = key.roomId,
+                                roomsRepository = graph.roomsRepository,
+                                repository = graph.queueSuggestionsRepository,
+                                currentUserId = signedInUser.id,
+                                onSelectRoom = { id -> navigateTo(WatchRoute.QueueSuggestions(id)) },
+                                onOpenRoom = { id -> navigateTo(WatchRoute.RoomDetail(id)) },
+                                onBrowseRooms = { navigateTo(WatchRoute.Rooms()) },
+                                onBack = { popBack() },
+                            )
+                        }
+                    }
+                    entry<WatchRoute.Screenings> { key ->
+                        if (signedInUser != null) {
+                            RoomScreeningsScreen(
+                                roomId = key.roomId,
+                                repository = graph.roomsRepository,
+                                onSelectRoom = { id -> navigateTo(WatchRoute.Screenings(id)) },
+                                onOpenRoom = { id -> navigateTo(WatchRoute.RoomDetail(id)) },
+                                onCreateRoom = { navigateTo(WatchRoute.Rooms(openCreate = true, scheduleInitially = true)) },
+                                onBack = { popBack() },
+                            )
                         }
                     }
                     entry<WatchRoute.Friends> {

@@ -43,6 +43,8 @@ private val commandDestinations = listOf(
     CommandDestination("home", "Open home", "dashboard rooms start", WatchIcons.Home01, WatchRoute.Home),
     CommandDestination("discover", "Discover movies and shows", "search trending catalog tmdb", WatchIcons.Compass, WatchRoute.Discover),
     CommandDestination("rooms", "Browse watch rooms", "watch party create join", WatchIcons.MeetingRoom, WatchRoute.Rooms()),
+    CommandDestination("queue-suggestions", "Queue suggestions", "suggest video room queue", WatchIcons.Message01, WatchRoute.QueueSuggestions()),
+    CommandDestination("screenings", "Room screenings", "schedule calendar upcoming rsvp", WatchIcons.TimeQuarter, WatchRoute.Screenings()),
     CommandDestination("create", "Create a room", "new room video url watch party", WatchIcons.PlusSign, WatchRoute.Rooms(openCreate = true)),
     CommandDestination("join", "Join a room", "paste invite invitation link", WatchIcons.Link01, WatchRoute.JoinInvite()),
     CommandDestination("friends", "Open friends", "people requests presence social", WatchIcons.UserGroup, WatchRoute.Friends),

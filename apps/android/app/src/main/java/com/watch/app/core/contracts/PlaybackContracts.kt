@@ -68,7 +68,7 @@ data class RoomQueueResponse(
 @Serializable
 data class AddQueueItemRequest(
     val sourceUrl: String,
-    val title: String,
+    val title: String? = null,
 )
 
 @Serializable
@@ -92,22 +92,6 @@ data class QueueMoveRequest(
 data class QueueNextRequest(
     val expectedRevision: Int,
     val itemId: String? = null,
-)
-
-@Serializable
-data class QueueSuggestion(
-    val id: String,
-    val roomId: String,
-    val sourceUrl: String,
-    val title: String,
-    val suggestedByUserId: String,
-    val suggestedByDisplayName: String = "",
-    val createdAt: String,
-)
-
-@Serializable
-data class QueueSuggestionsResponse(
-    val suggestions: List<QueueSuggestion>,
 )
 
 @Serializable

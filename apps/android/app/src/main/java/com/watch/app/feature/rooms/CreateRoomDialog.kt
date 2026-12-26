@@ -37,6 +37,7 @@ internal data class RoomCreationInput(
 internal fun CreateRoomDialog(
     initialTitle: String,
     initialUrl: String,
+    scheduleInitially: Boolean,
     created: Boolean,
     busy: Boolean,
     error: String?,
@@ -46,7 +47,7 @@ internal fun CreateRoomDialog(
     var name by remember(initialTitle) { mutableStateOf(initialTitle) }
     var sourceUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
     var sourceTitle by remember { mutableStateOf("") }
-    var schedule by remember { mutableStateOf(false) }
+    var schedule by remember { mutableStateOf(scheduleInitially) }
     var screeningTitle by remember { mutableStateOf("") }
     var startsAt by remember { mutableStateOf(LocalDateTime.now().plusHours(1).withSecond(0).withNano(0)) }
     val validScreening = !schedule || (

@@ -1,5 +1,9 @@
 # Progress
 
+**Android queue suggestions and screenings:** Added standalone room selection and management screens, including scheduling during room creation. Corrected the suggestion author field to match the API and validate responses against the selected room. In-room and standalone controls share the suggestion repository. Live authorization and device interaction remain unverified.
+
+The final offline debug build and lint passed with 0 errors and 64 warnings. The unit-test task was `NO-SOURCE`.
+
 **Room chat playback timestamps:** Web users can opt in to server-captured room playback times. Authorized batch reads, deletion cleanup and outbox preservation are implemented. API/Web typechecks and builds and Drizzle consistency passed. Migration 0074 and live verification remain pending. See [ADR 0116](decisions/0116-room-chat-playback-times.md).
 
 **Android audio and projection lifecycle:** Calls now respond to audio-focus loss and ducking, request Bluetooth permission for explicit routing, and react to device changes. Playback LiveKit connections no longer change call routing. Host-stream listening uses media focus, and screen sharing waits for foreground-service promotion. Offline debug build and lint passed with 0 errors and 63 warnings. Unit tests remain `NO-SOURCE`; device behavior remains unverified.
