@@ -1,5 +1,7 @@
 # Next steps
 
+**Local catch-up and chat sounds:** Verify seekability, provider event ordering, autoplay and background audio activation on Web and desktop. See [ADR 0098](decisions/0098-local-playback-catch-up.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
+
 **Active invitation details:** Verify owner authorization, expiry, revocation and legacy fallback in the target runtime. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
 
 **Desktop room details:** Verify invitation limits, queue reorder conflicts and screening room selection in the native app. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).

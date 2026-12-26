@@ -1,5 +1,7 @@
 # Progress
 
+**Local catch-up and chat sounds:** Web and desktop source includes local player catch-up and opt-in background room chat tones. Production builds and typechecks passed before the final shared-player guard adjustment. Browser and native audio and seeking remain unverified. See [ADR 0098](decisions/0098-local-playback-catch-up.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
+
 **Active invitation details:** Web/API and desktop source show whether an active link permits guest viewing. Older API responses fall back to an unknown setting. Native and live authorization behavior remain unverified. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
 
 **Desktop room details:** Source adds configurable invitation expiry and use limits, owner-only queue reordering with revision conflict recovery, and a room picker for screenings. TypeScript, Vite production build and offline locked Cargo check passed. Native behavior remains unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).

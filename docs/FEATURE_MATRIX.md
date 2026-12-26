@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Local catch-up and chat sounds:** Web and desktop source supports local catch-up for native video and YouTube and opt-in background chat tones. Runtime behavior remains unverified. See [ADR 0098](decisions/0098-local-playback-catch-up.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
+
 **Active invitation details:** Web and desktop source display guest-viewing permission for owners, with a legacy fallback. Runtime verification remains open. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
 
 **Desktop room details:** Invitation limits, queue reordering and screening room selection are in source. Desktop build and Cargo check passed. Native interaction remains unverified. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).

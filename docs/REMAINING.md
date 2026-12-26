@@ -1,5 +1,7 @@
 # Remaining work
 
+**Local catch-up and chat sounds:** Interactive browser and native verification remains, including background throttling and reconnect behavior. See [ADR 0098](decisions/0098-local-playback-catch-up.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
+
 **Active invitation details:** Runtime verification remains for owner-only metadata and older API fallback. See [ADR 0097](decisions/0097-active-invite-guest-details.md).
 
 **Desktop room details:** Native verification remains for configurable invitations, queue reordering and the screening room picker. See [ADR 0096](decisions/0096-desktop-guest-and-queue-parity.md).
