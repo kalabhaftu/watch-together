@@ -1,10 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type shaka from 'shaka-player';
 import { isDashMediaSourceUrl } from '../../../../../packages/contracts/dash-playback';
+import { DashTrackSelection, EMPTY_DASH_TRACK_CHOICES, type DashTrackChoices } from './dash-track-selection';
 
 export type DashMediaSourceStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
+export type DashMediaSource = DashTrackChoices & {
+  status: DashMediaSourceStatus;
+  selectQuality(id: number | null): void;
+  selectAudio(id: number): void;
+};
+
+type DashState = DashTrackChoices & { sourceUrl: string | null; status: DashMediaSourceStatus };
 
 // A player can take time to release its media element. Wait before reusing it for another DASH source.
 const pendingTeardowns = new WeakMap<HTMLVideoElement, Promise<void>>();
@@ -14,23 +22,27 @@ export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackErr
   enabled: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
   onPlaybackError(): void;
-}): DashMediaSourceStatus {
+}): DashMediaSource {
   const errorCallback = useRef(onPlaybackError);
   errorCallback.current = onPlaybackError;
-  const [status, setStatus] = useState<DashMediaSourceStatus>('idle');
+  const selectionRef = useRef<DashTrackSelection | null>(null);
+  const [state, setState] = useState<DashState>({ sourceUrl: null, status: 'idle', ...EMPTY_DASH_TRACK_CHOICES });
+  const selectQuality = useCallback((id: number | null) => selectionRef.current?.selectQuality(id), []);
+  const selectAudio = useCallback((id: number) => selectionRef.current?.selectAudio(id), []);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!enabled || !sourceUrl || !video || !isDashMediaSourceUrl(sourceUrl)) {
-      setStatus('idle');
+      setState({ sourceUrl: null, status: 'idle', ...EMPTY_DASH_TRACK_CHOICES });
       return;
     }
 
     let cancelled = false;
     let failed = false;
     let player: shaka.Player | null = null;
+    let selection: DashTrackSelection | null = null;
     let disposal: Promise<void> | null = null;
-    setStatus('loading');
+    setState({ sourceUrl, status: 'loading', ...EMPTY_DASH_TRACK_CHOICES });
 
     const onError = (event: Event) => {
       const severity = (event as CustomEvent<{ severity?: number }>).detail?.severity;
@@ -41,6 +53,9 @@ export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackErr
     function dispose(): Promise<void> {
       if (disposal) return disposal;
       if (!player) return Promise.resolve();
+      selection?.dispose();
+      if (selectionRef.current === selection) selectionRef.current = null;
+      selection = null;
       const current = player;
       player = null;
       current.removeEventListener('error', onError);
@@ -57,7 +72,7 @@ export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackErr
     function fail() {
       if (cancelled || failed) return;
       failed = true;
-      setStatus('unavailable');
+      setState({ sourceUrl, status: 'unavailable', ...EMPTY_DASH_TRACK_CHOICES });
       void dispose();
       errorCallback.current();
     }
@@ -76,7 +91,12 @@ export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackErr
         await active.attach(video!);
         if (cancelled || failed) return;
         await active.load(sourceUrl!);
-        if (!cancelled && !failed) setStatus('ready');
+        if (cancelled || failed) return;
+        selection = new DashTrackSelection(active, (choices) => {
+          if (!cancelled && !failed) setState({ sourceUrl, status: 'ready', ...choices });
+        });
+        selectionRef.current = selection;
+        selection.start();
       } catch {
         fail();
       }
@@ -89,5 +109,10 @@ export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackErr
     };
   }, [enabled, sourceUrl, videoRef]);
 
-  return status;
+  const active = enabled && sourceUrl !== null && isDashMediaSourceUrl(sourceUrl);
+  const visible = active && state.sourceUrl === sourceUrl ? state : {
+    status: active ? 'loading' as const : 'idle' as const, ...EMPTY_DASH_TRACK_CHOICES,
+  };
+  return { status: visible.status, qualityLevels: visible.qualityLevels, selectedQualityId: visible.selectedQualityId,
+    audioTracks: visible.audioTracks, selectedAudioId: visible.selectedAudioId, selectQuality, selectAudio };
 }

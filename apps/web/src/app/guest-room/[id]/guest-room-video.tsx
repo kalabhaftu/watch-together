@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { isDashMediaSourceUrl } from '../../../../../../packages/contracts/dash-playback';
 import { isHlsMediaSourceUrl } from '../../../../../../packages/contracts/hls-playback';
 import { useDashMediaSource } from '../../media-playback/use-dash-media-source';
+import { DashTrackControls } from '../../media-playback/dash-track-controls';
 import { useHlsMediaSource } from '../../media-playback/use-hls-media-source';
 import { expectedPlaybackPositionSeconds } from '../../rooms/[id]/playback-sync-clock';
 import { GuestPlaybackControls, type GuestControlIntent } from './guest-playback-controls';
@@ -15,6 +16,7 @@ export function GuestRoomVideo({ snapshot, url, offset, canControl, busy, onComm
   onCommand(command: GuestControlIntent): void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const controlId = useId();
   const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -27,7 +29,7 @@ export function GuestRoomVideo({ snapshot, url, offset, canControl, busy, onComm
     accountQualityMode: 'auto',
     onPlaybackError: () => setError(true),
   });
-  useDashMediaSource({
+  const dash = useDashMediaSource({
     sourceUrl: isDash ? url : null,
     enabled: isDash,
     videoRef: video,
@@ -81,6 +83,7 @@ export function GuestRoomVideo({ snapshot, url, offset, canControl, busy, onComm
           onChange={(event) => { if (video.current) video.current.volume = Number(event.target.value); }} /></label>
         <button className="button-secondary" type="button" onClick={() => void video.current?.requestFullscreen?.()}>Fullscreen</button>
       </div>
+      <DashTrackControls id={controlId} selection={dash} />
       {error && <p role="alert">This video could not play on your device.</p>}
       {blocked && !error && (
         <button

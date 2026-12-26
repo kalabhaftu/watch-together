@@ -23,6 +23,7 @@ import { SubtitleControls } from './subtitle-controls';
 import { QueueSubtitleManager } from './queue-subtitle-manager';
 import { isHlsMediaSourceUrl, useHlsMediaSource } from '../../media-playback/use-hls-media-source';
 import { useDashMediaSource } from '../../media-playback/use-dash-media-source';
+import { DashTrackControls } from '../../media-playback/dash-track-controls';
 import { isDashMediaSourceUrl } from '../../../../../../packages/contracts/dash-playback';
 import {
   canFallbackFromVideoToEmbedFrame,
@@ -257,7 +258,7 @@ export function PlaybackPlayerView({
     accountQualityMode: accountQuality.mode,
     onPlaybackError: onVideoError,
   });
-  useDashMediaSource({
+  const dash = useDashMediaSource({
     sourceUrl: playback?.source.kind === 'url' ? playback.source.url : null,
     enabled: localSourceLoaded && dashMediaSource && !usingHostPlayback,
     videoRef,
@@ -609,6 +610,7 @@ export function PlaybackPlayerView({
               </>
             ) : (
               <>
+                <DashTrackControls id={roomId} selection={dash} />
                 <HlsQualityControl
                   id={roomId}
                   isHlsMediaSource={hlsMediaSource}
