@@ -43,7 +43,9 @@ export class DockerPolicyVolumeManager {
       if (created.status !== 201 || !isRecord(created.body)) throw workerUnavailable();
       volume = created.body;
     }
-    if (volume.Driver !== 'local' || !this.validVolumeLabels(sessionId, labelsOf(volume))) throw workerUnavailable();
+    if (!this.validManagedVolume(volume, sessionId) || labelsOf(volume)?.[WORKER_LABEL.policyHash] !== wantedHash) {
+      throw workerUnavailable();
+    }
   }
 
   async seed(sessionId: string): Promise<void> {
@@ -51,8 +53,7 @@ export class DockerPolicyVolumeManager {
     const name = policySeederName(sessionId);
     const existing = await this.inspectByName(name);
     if (existing) {
-      if (!this.validSeeder(existing, sessionId)) throw workerUnavailable();
-      await this.removeSeederContainer(existing);
+      await this.removeSeederContainer(existing, sessionId);
     }
 
     const created = await this.docker.request('POST', `${API}/containers/create?name=${encodeURIComponent(name)}`, {
@@ -104,7 +105,7 @@ export class DockerPolicyVolumeManager {
       if (archived.status !== 200) throw workerUnavailable();
     } finally {
       const inspect = await this.inspectById(id).catch(() => null);
-      if (inspect) await this.removeSeederContainer(inspect);
+      if (inspect) await this.removeSeederContainer(inspect, sessionId);
     }
   }
 
@@ -118,13 +119,12 @@ export class DockerPolicyVolumeManager {
   async remove(sessionId: string): Promise<void> {
     const seeder = await this.inspectByName(policySeederName(sessionId));
     if (seeder) {
-      if (!this.validSeeder(seeder, sessionId)) throw workerUnavailable();
-      await this.removeSeederContainer(seeder);
+      await this.removeSeederContainer(seeder, sessionId);
     }
     const name = policyVolumeName(sessionId);
     const volume = await this.inspectVolume(name);
     if (!volume) return;
-    if (!this.validVolumeLabels(sessionId, labelsOf(volume))) throw workerUnavailable();
+    if (!this.validManagedVolume(volume, sessionId)) throw workerUnavailable();
     const removed = await this.docker.request('DELETE', `${API}/volumes/${encodeURIComponent(name)}`);
     if (removed.status !== 204 && removed.status !== 404) throw workerUnavailable();
   }
@@ -133,20 +133,29 @@ export class DockerPolicyVolumeManager {
     return createHash('sha256').update(archiveChromeProxyPolicy(this.configuration.egressProxyUrl)).digest('hex');
   }
 
-  private validVolumeLabels(sessionId: string, labels: DockerRecord | null): boolean {
-    return !!labels && labels[WORKER_LABEL.managed] === 'v1' && labels[WORKER_LABEL.kind] === 'policy-volume' &&
-      labels[WORKER_LABEL.session] === sessionId.toLowerCase() && labels[WORKER_LABEL.policyHash] === this.policyDigest();
+  private validManagedVolume(volume: DockerRecord, sessionId: string): boolean {
+    const labels = labelsOf(volume);
+    const digest = labels?.[WORKER_LABEL.policyHash];
+    return volume.Name === policyVolumeName(sessionId) && volume.Driver === 'local' && !!labels &&
+      labels[WORKER_LABEL.managed] === 'v1' && labels[WORKER_LABEL.kind] === 'policy-volume' &&
+      labels[WORKER_LABEL.session] === sessionId.toLowerCase() &&
+      typeof digest === 'string' && /^[a-f0-9]{64}$/u.test(digest);
   }
 
   private validSeeder(inspect: DockerRecord, sessionId: string): boolean {
     const config = isRecord(inspect.Config) ? inspect.Config : null;
     const labels = config && isRecord(config.Labels) ? config.Labels : null;
+    const mounts = Array.isArray(inspect.Mounts) ? inspect.Mounts : [];
+    const mount = mounts.length === 1 && isRecord(mounts[0]) ? mounts[0] : null;
     return inspect.Name === `/${policySeederName(sessionId)}` && !!labels &&
       labels[WORKER_LABEL.managed] === 'v1' && labels[WORKER_LABEL.kind] === 'policy-seeder' &&
-      labels[WORKER_LABEL.session] === sessionId.toLowerCase() && !!config && config.Image === NEKO_IMAGE;
+      labels[WORKER_LABEL.session] === sessionId.toLowerCase() && !!config && config.Image === NEKO_IMAGE &&
+      !!mount && mount.Type === 'volume' && mount.Name === policyVolumeName(sessionId) &&
+      mount.Destination === '/policy' && mount.RW === true;
   }
 
-  private async removeSeederContainer(inspect: DockerRecord): Promise<void> {
+  private async removeSeederContainer(inspect: DockerRecord, sessionId: string): Promise<void> {
+    if (!this.validSeeder(inspect, sessionId)) throw workerUnavailable();
     const id = isContainerId(inspect.Id) ? inspect.Id : null;
     if (!id) throw workerUnavailable();
     if (isRecord(inspect.State) && inspect.State.Running === true) {

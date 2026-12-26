@@ -33,6 +33,8 @@ export const POLICY_DIRECTORY = '/etc/chromium/policies/managed';
 const COOKIE_TTL_SECONDS = 90_000;
 const TURN_GRACE_SECONDS = 3_600;
 const MAX_WORKERS = 3;
+const DEFAULT_WORKER_CPUS = 2;
+const MAX_WORKER_CPUS = 6;
 
 export type NekoDockerWorkerConfiguration = Readonly<{
   socketPath: string;
@@ -45,6 +47,7 @@ export type NekoDockerWorkerConfiguration = Readonly<{
   turnBackendUrls: readonly string[];
   turnStaticAuthSecret: Buffer;
   maxWorkers: number;
+  workerCpus: number;
 }>;
 
 export type DockerRecord = Record<string, unknown>;
@@ -71,6 +74,13 @@ function parseCapacity(raw: string | undefined): number {
   if (raw === undefined || raw.trim() === '') return 1;
   if (!/^[1-3]$/u.test(raw.trim())) throw invalidConfiguration();
   return Number(raw.trim());
+}
+
+function parseWorkerCpus(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return DEFAULT_WORKER_CPUS;
+  const value = raw.trim();
+  if (!/^[1-6]$/u.test(value)) throw invalidConfiguration();
+  return Number(value);
 }
 
 export function safeDockerName(name: string): boolean {
@@ -161,6 +171,7 @@ export function loadNekoDockerWorkerConfiguration(): NekoDockerWorkerConfigurati
     turnBackendUrls: Object.freeze(parseTurnUrls(readRequired('SHARED_BROWSER_TURN_BACKEND_URLS'), 'private')),
     turnStaticAuthSecret: readTurnSecret(secretPath),
     maxWorkers: parseCapacity(process.env.SHARED_BROWSER_MAX_WORKERS),
+    workerCpus: parseWorkerCpus(process.env.SHARED_BROWSER_WORKER_CPUS),
   });
   validateNekoDockerWorkerConfiguration(configuration);
   return configuration;
@@ -180,6 +191,7 @@ export function validateNekoDockerWorkerConfiguration(configuration: NekoDockerW
     configuration.turnStaticAuthSecret.length > 512 || configuration.turnStaticAuthSecret.includes(10) ||
     configuration.turnStaticAuthSecret.includes(13) ||
     !Number.isInteger(configuration.maxWorkers) || configuration.maxWorkers < 1 || configuration.maxWorkers > MAX_WORKERS ||
+    !Number.isInteger(configuration.workerCpus) || configuration.workerCpus < 1 || configuration.workerCpus > MAX_WORKER_CPUS ||
     !Array.isArray(configuration.turnFrontendUrls) || !Array.isArray(configuration.turnBackendUrls) ||
     configuration.turnFrontendUrls.length < 1 || configuration.turnFrontendUrls.length > 4 ||
     configuration.turnBackendUrls.length < 1 || configuration.turnBackendUrls.length > 4 ||

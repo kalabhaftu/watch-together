@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+For the shared-browser VPS state reported after this handoff, follow the [worker recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md). Keep normal access disabled until the worker and media checks pass.
+
 ## Goal and limits
 
 Prepare one Linux VPS for initial public Web/API staging by public IP. A domain is not required. This is a staging host, not a production-ready deployment. Do not enable the shared browser or media-processing worker; their runtime boundaries are not implemented and verified.

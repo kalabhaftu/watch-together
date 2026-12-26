@@ -67,7 +67,12 @@ export class DockerSessionNetworkManager {
     return { gateway, egress, turn };
   }
 
-  async ensureSessionNetwork(sessionId: string, services: TrustedServices, workerId?: string): Promise<SessionNetwork> {
+  async ensureSessionNetwork(
+    sessionId: string,
+    services: TrustedServices,
+    workerId?: string,
+    allowStoppedWorker = false,
+  ): Promise<SessionNetwork> {
     const name = sessionNetworkName(this.configuration, sessionId);
     if (!safeDockerName(name) || name.length > 63) throw workerUnavailable();
     const expectedIds = new Set([containerId(services.gateway), containerId(services.egress), containerId(services.turn)]);
@@ -90,6 +95,7 @@ export class DockerSessionNetworkManager {
       inspect = await this.inspectNetwork(name);
     }
     if (!inspect || !this.validNetworkIdentity(inspect, name, sessionId)) throw workerUnavailable();
+    const networkId = dockerObjectId(inspect.Id);
     for (const [service, alias] of [
       [services.gateway, GATEWAY_NETWORK_ALIAS],
       [services.egress, EGRESS_NETWORK_ALIAS],
@@ -98,18 +104,31 @@ export class DockerSessionNetworkManager {
       const id = containerId(service);
       const endpoint = networkEndpoint(inspect, id);
       if (!endpoint) {
-        const connected = await this.docker.request('POST', `${API}/networks/${encodeURIComponent(name)}/connect`, {
+        const connected = await this.docker.request('POST', `${API}/networks/${networkId}/connect`, {
           Container: id,
           EndpointConfig: { Aliases: [alias] },
         });
         if (connected.status !== 200) throw workerUnavailable();
-        inspect = await this.inspectNetwork(name);
-      } else if (!networkHasAlias(endpoint, alias)) {
+        inspect = await this.inspectNetwork(networkId);
+      }
+      if (!inspect || !this.validNetworkIdentity(inspect, name, sessionId) || !networkEndpoint(inspect, id)) {
         throw workerUnavailable();
       }
-      if (!inspect) throw workerUnavailable();
+      // Network inspect's Containers entries omit aliases. They are exposed on the
+      // container's NetworkSettings.Networks endpoint instead.
+      const current = await this.inspectByName(id);
+      const networks = current && isRecord(current.NetworkSettings) && isRecord(current.NetworkSettings.Networks)
+        ? current.NetworkSettings.Networks : null;
+      const serviceEndpoint = networks?.[name];
+      if (
+        !current || optionalContainerId(current) !== id || !isRecord(serviceEndpoint) ||
+        serviceEndpoint.NetworkID !== networkId || !networkHasAlias(serviceEndpoint, alias)
+      ) throw workerUnavailable();
     }
-    if (!networkHasExactMembers(inspect, expectedIds, workerId)) throw workerUnavailable();
+    if (
+      !networkHasExactMembers(inspect, expectedIds, workerId) &&
+      !(allowStoppedWorker && workerId && networkHasExactMembers(inspect, expectedIds))
+    ) throw workerUnavailable();
     return { name, inspect, expectedIds };
   }
 
@@ -118,25 +137,51 @@ export class DockerSessionNetworkManager {
     const inspect = await this.inspectNetwork(name);
     if (!inspect) return;
     if (!this.validNetworkIdentity(inspect, name, sessionId)) throw workerUnavailable();
-    const memberIds = isRecord(inspect.Containers) ? Object.keys(inspect.Containers) : [];
-    const configuredServices = [
+    const networkId = dockerObjectId(inspect.Id);
+    const memberIds = networkMemberIds(inspect);
+    const roles = new Map<string, string>([
       [this.configuration.gatewayContainerName, 'gateway'],
       [this.configuration.egressProxyContainerName, 'egress-proxy'],
       [this.configuration.turnContainerName, 'turn'],
-    ] as const;
-    const allowedIds = new Set<string>();
-    for (const [nameValue, role] of configuredServices) {
-      const service = await this.inspectByName(nameValue);
-      if (!service) continue;
-      const labels = containerLabels(service);
-      const id = optionalContainerId(service);
-      if (!labels || !id || labels[WORKER_LABEL.managed] !== 'trusted-v1' || labels[WORKER_LABEL.role] !== role) {
+    ]);
+    if (memberIds.length > roles.size) throw workerUnavailable();
+
+    // Verify every endpoint before disconnecting any of them. A worker must have
+    // been removed by the runtime first, and unknown containers stay untouched.
+    for (const id of memberIds) {
+      const service = await this.inspectByName(id);
+      const labels = service ? containerLabels(service) : null;
+      const serviceName = typeof service?.Name === 'string' && service.Name.startsWith('/')
+        ? service.Name.slice(1) : '';
+      const role = roles.get(serviceName);
+      if (
+        !service || optionalContainerId(service) !== id || !labels || !role ||
+        labels[WORKER_LABEL.managed] !== 'trusted-v1' || labels[WORKER_LABEL.role] !== role
+      ) {
         throw workerUnavailable();
       }
-      allowedIds.add(id);
     }
-    if (memberIds.length > 3 || memberIds.some((id) => !allowedIds.has(id))) throw workerUnavailable();
-    const removed = await this.docker.request('DELETE', `${API}/networks/${encodeURIComponent(name)}`);
+
+    // Docker refuses to delete a bridge with attached endpoints, including an
+    // internal bridge. Disconnect only the verified service IDs from this network.
+    for (const id of memberIds) {
+      const disconnected = await this.docker.request('POST', `${API}/networks/${networkId}/disconnect`, {
+        Container: id,
+        Force: false,
+      });
+      if (disconnected.status === 200) continue;
+      const current = await this.inspectNetwork(networkId);
+      if (!current) return;
+      if (!this.validNetworkIdentity(current, name, sessionId) || networkMemberIds(current).includes(id)) {
+        throw workerUnavailable();
+      }
+    }
+    const current = await this.inspectNetwork(networkId);
+    if (!current) return;
+    if (!this.validNetworkIdentity(current, name, sessionId) || networkMemberIds(current).length !== 0) {
+      throw workerUnavailable();
+    }
+    const removed = await this.docker.request('DELETE', `${API}/networks/${networkId}`);
     if (removed.status !== 204 && removed.status !== 404) throw workerUnavailable();
   }
 
@@ -190,6 +235,17 @@ function networkEndpoint(network: DockerRecord, id: string): DockerRecord | null
   const containers = isRecord(network.Containers) ? network.Containers : null;
   const endpoint = containers?.[id];
   return isRecord(endpoint) ? endpoint : null;
+}
+
+function dockerObjectId(value: unknown): string {
+  if (!isContainerId(value) || value.length !== 64) throw workerUnavailable();
+  return value;
+}
+
+function networkMemberIds(network: DockerRecord): string[] {
+  if (network.Containers === null || network.Containers === undefined) return [];
+  if (!isRecord(network.Containers)) throw workerUnavailable();
+  return Object.keys(network.Containers).map(dockerObjectId);
 }
 
 function containerLabels(inspect: DockerContainerInspect): DockerRecord | null {

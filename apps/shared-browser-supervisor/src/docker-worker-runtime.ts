@@ -38,6 +38,7 @@ const PREFLIGHT_BUDGET_MS = 25_000;
 const HEALTH_TIMEOUT_MS = 18_000;
 const HEALTH_POLL_MS = 1_000;
 const GIB = 1024 ** 3;
+const NANO_CPUS_PER_CPU = 1_000_000_000;
 const WORKER_TMPFS = Object.freeze({
   '/home/neko': 'rw,nosuid,nodev,size=1g,mode=0700',
   '/tmp': 'rw,nosuid,nodev,size=512m,mode=1777',
@@ -99,7 +100,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       const inspect = await this.inspectById(reference.containerId);
       if (!inspect) return false;
       const labels = containerLabels(inspect);
-      if (!labels || labels[WORKER_LABEL.session] !== session.sessionId.toLowerCase()) return false;
+      if (!labels || labels[WORKER_LABEL.session] !== session.sessionId.toLowerCase() || !isRunningWorker(inspect)) return false;
       const services = await this.networks.resolveTrustedServices();
       const network = await this.networks.ensureSessionNetwork(session.sessionId, services, reference.containerId);
       await this.policyVolumes.ensure(session.sessionId);
@@ -138,18 +139,21 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     const env = workerEnvironment(this.configuration, input);
     await this.preflight();
     let inspect = await this.inspectByName(workerName(input.sessionId));
+    const stopped = inspect !== null && isStoppedWorker(inspect);
+    if (inspect && !stopped && !isRunningWorker(inspect)) throw workerUnavailable();
     const services = await this.networks.resolveTrustedServices();
     let network = await this.networks.ensureSessionNetwork(
       input.sessionId,
       services,
       inspect ? containerId(inspect) : undefined,
+      stopped,
     );
     await this.policyVolumes.ensure(input.sessionId);
 
     if (inspect) {
-      const id = this.validateWorker(inspect, input, network);
+      const id = this.validateWorker(inspect, input, network, stopped);
       if (!id) throw workerUnavailable();
-      if (!isRecord(inspect.State) || inspect.State.Running !== true) {
+      if (stopped) {
         const started = await this.request('POST', `${API}/containers/${id}/start`);
         if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
         network = await this.refreshNetwork(input.sessionId, services, id);
@@ -168,10 +172,14 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       const raced = await this.inspectByName(workerName(input.sessionId));
       if (!raced) throw workerUnavailable();
       const id = containerId(raced);
-      network = await this.networks.ensureSessionNetwork(input.sessionId, services, id);
-      if (!this.validateWorker(raced, input, network)) throw workerUnavailable();
-      const started = await this.request('POST', `${API}/containers/${id}/start`);
-      if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
+      const racedStopped = isStoppedWorker(raced);
+      if (!racedStopped && !isRunningWorker(raced)) throw workerUnavailable();
+      network = await this.networks.ensureSessionNetwork(input.sessionId, services, id, racedStopped);
+      if (!this.validateWorker(raced, input, network, racedStopped)) throw workerUnavailable();
+      if (racedStopped) {
+        const started = await this.request('POST', `${API}/containers/${id}/start`);
+        if (started.status !== 204 && started.status !== 304) throw workerUnavailable();
+      }
       network = await this.refreshNetwork(input.sessionId, services, id);
       await this.waitUntilHealthy(id, input, network);
       return { containerId: id };
@@ -213,7 +221,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
         PidsLimit: 512,
         Memory: 4 * GIB,
         MemorySwap: 4 * GIB,
-        NanoCpus: 6_000_000_000,
+        NanoCpus: this.configuration.workerCpus * NANO_CPUS_PER_CPU,
         ShmSize: 2 * GIB,
         IpcMode: 'private',
         PidMode: '',
@@ -229,7 +237,12 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     };
   }
 
-  private validateWorker(inspect: DockerInspect, input: SupervisorWorkerStart, network: SessionNetwork): string | null {
+  private validateWorker(
+    inspect: DockerInspect,
+    input: SupervisorWorkerStart,
+    network: SessionNetwork,
+    allowStoppedWorker = false,
+  ): string | null {
     const id = isContainerId(inspect.Id) ? inspect.Id : null;
     const config = inspect.Config;
     const host = inspect.HostConfig;
@@ -237,6 +250,13 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     const settings = inspect.NetworkSettings;
     const attachedNetworks = isRecord(settings) && isRecord(settings.Networks) ? settings.Networks : null;
     const workerEndpoint = attachedNetworks?.[network.name];
+    const stopped = allowStoppedWorker && isStoppedWorker(inspect);
+    const workerNetworkMatches = isRecord(workerEndpoint) && (
+      workerEndpoint.NetworkID === network.inspect.Id ||
+      (stopped && (workerEndpoint.NetworkID === '' || workerEndpoint.NetworkID === null || workerEndpoint.NetworkID === undefined))
+    );
+    const membersMatch = networkHasExactMembers(network.inspect, network.expectedIds, id ?? undefined) ||
+      (stopped && networkHasExactMembers(network.inspect, network.expectedIds));
     const networkPorts = isRecord(settings) ? settings.Ports : null;
     const imageConfig = this.pinnedImageConfig;
     if (
@@ -250,7 +270,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       labels[WORKER_LABEL.image] !== NEKO_IMAGE || host.Runtime !== DOCKER_RUNTIME ||
       host.NetworkMode !== network.name || host.Privileged !== false || host.ReadonlyRootfs !== true ||
       host.PublishAllPorts !== false || host.Memory !== 4 * GIB || host.MemorySwap !== 4 * GIB ||
-      host.NanoCpus !== 6_000_000_000 || host.PidsLimit !== 512 || host.ShmSize !== 2 * GIB ||
+      host.NanoCpus !== this.configuration.workerCpus * NANO_CPUS_PER_CPU || host.PidsLimit !== 512 || host.ShmSize !== 2 * GIB ||
       host.IpcMode !== 'private' || host.PidMode !== '' || host.UTSMode !== '' ||
       !isRecord(host.RestartPolicy) || host.RestartPolicy.Name !== 'no' ||
       !sameJson(host.Tmpfs, WORKER_TMPFS) ||
@@ -262,7 +282,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       !emptyOrNull(host.Dns) || !emptyOrNull(host.DnsSearch) || !emptyOrNull(host.Sysctls) ||
       hasPublishedHostPorts(networkPorts) || !this.policyVolumes.hasExpectedMount(inspect, input.sessionId) ||
       !attachedNetworks || Object.keys(attachedNetworks).length !== 1 || !isRecord(workerEndpoint) ||
-      !networkHasExactMembers(network.inspect, network.expectedIds, id) ||
+      !workerNetworkMatches || !membersMatch ||
       !networkHasAlias(workerEndpoint, `neko-${input.sessionId.toLowerCase()}.shared-browser.internal`)
     ) return null;
     return id;
@@ -373,6 +393,18 @@ function containerLabels(inspect: DockerInspect): DockerRecord | null {
 function isHealthy(inspect: DockerInspect): boolean {
   return isRecord(inspect.State) && inspect.State.Running === true &&
     isRecord(inspect.State.Health) && inspect.State.Health.Status === 'healthy';
+}
+
+function isStoppedWorker(inspect: DockerInspect): boolean {
+  const state = inspect.State;
+  return isRecord(state) && state.Running === false && (state.Status === 'created' || state.Status === 'exited') &&
+    state.Dead !== true && state.Restarting !== true && state.Paused !== true;
+}
+
+function isRunningWorker(inspect: DockerInspect): boolean {
+  const state = inspect.State;
+  return isRecord(state) && state.Running === true && state.Status === 'running' &&
+    state.Dead !== true && state.Restarting !== true && state.Paused !== true;
 }
 
 function isSharedSessionId(value: string): boolean {

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared browser runtime:** The VPS handoff reported healthy trusted services and a failed worker start caused by the six-CPU request on a four-CPU host. The supervisor source now supports a CPU setting and repairs managed network and policy-volume cleanup. The [recovery runbook](../deploy/shared-browser/VPS_RECOVERY.md) covers the next staging checks. A successful worker, signaling, TURN media, egress, extension filtering and cleanup still require VPS verification.
+
 **Public landing and invite entry:** The landing page is public. The dashboard and the other app routes require an account session. Join and recovery pages use a standalone layout. Guests can access invited rooms through opt-in links. The Web production build passed.
 
 Web guest sessions support direct HTTPS media, supported public HLS and eligible YouTube embeds. Player eligibility is checked against the active room source and current guest grant. Exhausted links remain revocable while guests are connected. Local migration 0053 applied. Signed-out browser and provider behavior remain open.
