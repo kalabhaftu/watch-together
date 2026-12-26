@@ -45,7 +45,7 @@ export function validateRoomProxyQueryBeforeWriteChecks(
   if (route.kind === 'message-pins-list' || route.kind === 'message-pin' || route.kind === 'message-unpin') {
     return { ok: false, message: 'Message pin routes do not accept query parameters.' };
   }
-  if (route.kind === 'invite-list' || route.kind === 'invite-revoke') {
+  if (route.kind === 'invite-list' || route.kind === 'invite-details' || route.kind === 'invite-revoke') {
     return { ok: false, message: 'Room invitation management routes do not accept query parameters.' };
   }
   return { ok: true, value: null };

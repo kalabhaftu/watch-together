@@ -57,6 +57,7 @@ export type RoomRouteKind =
   | 'favorite-update'
   | 'ownership-transfer'
   | 'invite-list'
+  | 'invite-details'
   | 'invite-revoke';
 
 export type RoomRoute = {

@@ -62,6 +62,7 @@ export function DesktopRoomInviteManagement({
                 <strong>Created {formatDate(invite.createdAt)}</strong>
                 <span>Expires {formatDate(invite.expiresAt)}</span>
                 <span>{invite.uses} of {invite.maxUses} uses</span>
+                <span>{invite.allowGuests === undefined ? 'Guest access unknown' : invite.allowGuests ? 'Guest viewing allowed' : 'Account required'}</span>
               </div>
               {confirmingId === invite.id ? (
                 <div className="room-invite-management-confirmation" role="group" aria-label="Confirm invitation revocation">

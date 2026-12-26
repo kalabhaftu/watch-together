@@ -14,14 +14,29 @@ pub(super) async fn desktop_list_active_room_invites(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&room_id)?;
-    let response = request_json(
-        &current_config(&state)?,
+    let config = current_config(&state)?;
+    let result = request_json(
+        &config,
         Method::GET,
-        &format!("rooms/{room_id}/invites"),
+        &format!("rooms/{room_id}/invites/details"),
         None,
     )
-    .await?;
-    validate_active_invites(&response)?;
+    .await;
+    let (response, has_guest_access) = match result {
+        Ok(response) => (response, true),
+        Err(error) if error.status == Some(404) => (
+            request_json(
+                &config,
+                Method::GET,
+                &format!("rooms/{room_id}/invites"),
+                None,
+            )
+            .await?,
+            false,
+        ),
+        Err(error) => return Err(error),
+    };
+    validate_active_invites(&response, has_guest_access)?;
     Ok(response)
 }
 
@@ -43,7 +58,7 @@ pub(super) async fn desktop_revoke_room_invite(
     Ok(Value::Null)
 }
 
-fn validate_active_invites(value: &Value) -> Result<(), ApiError> {
+fn validate_active_invites(value: &Value, has_guest_access: bool) -> Result<(), ApiError> {
     let response = value.as_object().ok_or_else(ApiError::response)?;
     let invites = response
         .get("invites")
@@ -76,7 +91,8 @@ fn validate_active_invites(value: &Value) -> Result<(), ApiError> {
             .get("uses")
             .and_then(Value::as_u64)
             .ok_or_else(ApiError::response)?;
-        if item.len() != 5
+        if item.len() != if has_guest_access { 6 } else { 5 }
+            || (has_guest_access && !item.get("allowGuests").is_some_and(Value::is_boolean))
             || validate_room_id(id).is_err()
             || !seen_ids.insert(id.to_ascii_lowercase())
             || !valid_utc_timestamp(created_at)

@@ -1,12 +1,10 @@
+import { readRoomInviteDetails, type RoomInviteDetails } from '../../../packages/contracts/room-invite-details';
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_ACTIVE_INVITES = 50;
 
-export type ActiveDesktopRoomInvite = {
-  id: string;
-  createdAt: string;
-  expiresAt: string;
-  maxUses: number;
-  uses: number;
+export type ActiveDesktopRoomInvite = Omit<RoomInviteDetails, 'allowGuests'> & {
+  allowGuests?: boolean;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -40,6 +38,8 @@ function readInvite(value: unknown): ActiveDesktopRoomInvite | null {
 }
 
 export function readActiveDesktopRoomInvites(value: unknown): ActiveDesktopRoomInvite[] | null {
+  const details = readRoomInviteDetails(value);
+  if (details) return details;
   if (!isRecord(value) || !hasExactKeys(value, ['invites']) || !Array.isArray(value.invites) ||
     value.invites.length > MAX_ACTIVE_INVITES) return null;
   const invites = value.invites.map(readInvite);

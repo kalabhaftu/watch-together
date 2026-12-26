@@ -10,7 +10,7 @@ import { readRoomLockResponse } from './room-lock-proxy';
 import { readRoomOwnershipResponse } from './room-ownership-proxy';
 import { readRoomCapacityResponse } from './room-capacity-proxy';
 import { readRoomPasswordResponse } from './room-password-proxy';
-import { readRoomInviteManagementList } from './room-invite-management-proxy';
+import { readRoomInviteManagementDetails, readRoomInviteManagementList } from './room-invite-management-proxy';
 import { readRoomActivityResponse } from './room-activity-proxy';
 import { readRoomFavoriteResponse } from './room-favorites-proxy';
 import { readRoomReactionMutationResult, readRoomReactionsResponse } from './room-reactions-proxy';
@@ -63,6 +63,7 @@ export function readRoomJsonResponse(
       : null;
   }
   if (route.kind === 'invite-list') return readRoomInviteManagementList(payload);
+  if (route.kind === 'invite-details') return readRoomInviteManagementDetails(payload);
   if (route.kind === 'ban-list' && banPagination) {
     return readRoomBanResponse(payload, banPagination.limit, banPagination.cursor);
   }

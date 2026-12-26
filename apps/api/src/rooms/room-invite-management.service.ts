@@ -43,6 +43,11 @@ export class RoomInviteManagementService {
   constructor(private readonly database: DatabaseService) {}
 
   async list(roomId: string, userId: string): Promise<RoomInviteView[]> {
+    const invites = await this.listDetails(roomId, userId);
+    return invites.map(({ allowGuests: _allowGuests, ...invite }) => invite);
+  }
+
+  async listDetails(roomId: string, userId: string): Promise<(RoomInviteView & { allowGuests: boolean })[]> {
     return this.database.db.transaction(async (tx) => {
       await lockAndAuthorizeOwner(tx, roomId, userId, 'share');
       const now = new Date();
@@ -53,6 +58,7 @@ export class RoomInviteManagementService {
           expiresAt: roomInvites.expiresAt,
           maxUses: roomInvites.maxUses,
           uses: roomInvites.uses,
+          allowGuests: roomInvites.allowGuests,
         })
         .from(roomInvites)
         .where(and(
@@ -61,7 +67,8 @@ export class RoomInviteManagementService {
           gt(roomInvites.expiresAt, now),
           or(lt(roomInvites.uses, roomInvites.maxUses), hasActiveInviteGuests(now)),
         ))
-        .orderBy(desc(roomInvites.createdAt), desc(roomInvites.id));
+        .orderBy(desc(roomInvites.createdAt), desc(roomInvites.id))
+        .limit(50);
     });
   }
 

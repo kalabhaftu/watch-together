@@ -1,3 +1,6 @@
+import type { RoomInviteDetails } from '../../../../packages/contracts/room-invite-details';
+export { readRoomInviteDetails, type RoomInviteDetails } from '../../../../packages/contracts/room-invite-details';
+
 export type ActiveRoomInvite = {
   id: string;
   createdAt: string;
@@ -5,6 +8,8 @@ export type ActiveRoomInvite = {
   maxUses: number;
   uses: number;
 };
+
+export type RoomInviteListItem = ActiveRoomInvite | RoomInviteDetails;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

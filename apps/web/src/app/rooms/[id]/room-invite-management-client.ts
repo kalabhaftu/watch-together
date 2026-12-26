@@ -1,12 +1,18 @@
-import { readActiveRoomInvites, type ActiveRoomInvite } from '../../room-invite-management-contract';
+import { readActiveRoomInvites, readRoomInviteDetails, type RoomInviteListItem } from '../../room-invite-management-contract';
 import { roomRequest, RoomRequestError } from '../../room-request';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function loadActiveRoomInvites(roomId: string): Promise<ActiveRoomInvite[]> {
+export async function loadActiveRoomInvites(roomId: string): Promise<RoomInviteListItem[]> {
   if (!UUID_PATTERN.test(roomId)) throw new RoomRequestError('This room could not be identified.', 400);
-  const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/invites`, 'GET');
-  const invites = readActiveRoomInvites(result);
+  const path = `/api/rooms/${encodeURIComponent(roomId)}/invites`;
+  let invites: RoomInviteListItem[] | null;
+  try {
+    invites = readRoomInviteDetails(await roomRequest(`${path}/details`, 'GET'));
+  } catch (cause) {
+    if (!(cause instanceof RoomRequestError) || cause.status !== 404) throw cause;
+    invites = readActiveRoomInvites(await roomRequest(path, 'GET'));
+  }
   if (!invites) throw new RoomRequestError('The room service returned unexpected invitation data.', 502);
   return invites;
 }

@@ -1,9 +1,9 @@
-import { readActiveRoomInvites } from '../../room-invite-management-contract';
+import { readActiveRoomInvites, readRoomInviteDetails } from '../../room-invite-management-contract';
 import { ID_PATTERN } from './room-proxy-utils';
 
 export type RoomInviteManagementRoute = {
   path: string;
-  kind: 'invite-list' | 'invite-revoke';
+  kind: 'invite-list' | 'invite-details' | 'invite-revoke';
   roomId: string;
   inviteId?: string;
 };
@@ -12,6 +12,11 @@ export function matchRoomInviteManagementRoute(method: string, segments: string[
   if (segments.length === 2 && ID_PATTERN.test(segments[0] ?? '') && segments[1] === 'invites' && method === 'GET') {
     const roomId = segments[0]!.toLowerCase();
     return { path: `/rooms/${roomId}/invites`, kind: 'invite-list', roomId };
+  }
+  if (segments.length === 3 && ID_PATTERN.test(segments[0] ?? '') && segments[1] === 'invites' &&
+    segments[2] === 'details' && method === 'GET') {
+    const roomId = segments[0]!.toLowerCase();
+    return { path: `/rooms/${roomId}/invites/details`, kind: 'invite-details', roomId };
   }
   if (
     segments.length === 3 && ID_PATTERN.test(segments[0] ?? '') && segments[1] === 'invites' &&
@@ -26,6 +31,11 @@ export function matchRoomInviteManagementRoute(method: string, segments: string[
 
 export function readRoomInviteManagementList(value: unknown) {
   const invites = readActiveRoomInvites(value);
+  return invites ? { invites } : null;
+}
+
+export function readRoomInviteManagementDetails(value: unknown) {
+  const invites = readRoomInviteDetails(value);
   return invites ? { invites } : null;
 }
 

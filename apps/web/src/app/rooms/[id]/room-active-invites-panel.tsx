@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { ActiveRoomInvite } from '../../room-invite-management-contract';
+import type { RoomInviteListItem } from '../../room-invite-management-contract';
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -16,7 +16,7 @@ export function RoomActiveInvitesPanel({
   onRevoke,
   onRevoked,
 }: {
-  invites: ActiveRoomInvite[];
+  invites: RoomInviteListItem[];
   loading: boolean;
   error: string;
   revokingId: string | null;
@@ -56,6 +56,9 @@ export function RoomActiveInvitesPanel({
                 <strong>Created {formatDate(invite.createdAt)}</strong>
                 <span>Expires {formatDate(invite.expiresAt)}</span>
                 <span>{invite.uses} of {invite.maxUses} uses</span>
+                <span>{'allowGuests' in invite
+                  ? invite.allowGuests ? 'Guest viewing enabled' : 'Account required'
+                  : 'Guest access setting unknown'}</span>
               </div>
               {confirmingId === invite.id ? (
                 <div className="room-active-invite-confirmation" role="group" aria-label="Confirm invitation revocation">

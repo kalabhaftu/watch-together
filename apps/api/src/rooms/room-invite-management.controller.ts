@@ -39,6 +39,14 @@ export class RoomInviteManagementController {
     return { invites: await this.invites.list(roomId(id), user.id) };
   }
 
+  @Get(':id/invites/details')
+  async listDetails(@Param('id') id: string, @Req() request: SessionRequest) {
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return { invites: await this.invites.listDetails(roomId(id), user.id) };
+  }
+
   @Delete(':id/invites/:inviteId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async revoke(
