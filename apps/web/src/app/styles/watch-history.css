@@ -14,7 +14,7 @@
 .watch-history-copy { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; min-width: 0; flex: 1; gap: 5px; }
 .watch-history-copy > strong { overflow-wrap: anywhere; color: var(--watch-color-text-primary); font-size: 1rem; font-weight: 560; line-height: 1.4; }
 .watch-history-copy > span { overflow-wrap: anywhere; color: var(--watch-color-text-muted); font-size: 0.8125rem; line-height: 1.5; }
-.watch-history-copy > .watch-history-meta { font-size: 12px; }
+.watch-history-copy > .watch-history-meta { font-size: var(--watch-font-caption); }
 .watch-history-actions { display: flex; flex-wrap: wrap; max-width: 100%; flex: 0 0 auto; align-items: center; gap: 12px; }
 .watch-history-actions .button-secondary { min-height: 34px; padding-inline: 10px; font-size: var(--watch-font-small); }
 .watch-history-actions .text-action { font-size: var(--watch-font-small); }
@@ -76,9 +76,9 @@
 }
 
 .home-recent-history-copy { min-width: 0; }
-.home-recent-history-source { color: var(--watch-color-text-muted); font-size: 12px; }
+.home-recent-history-source { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .home-recent-history-copy h3 { display: -webkit-box; overflow: hidden; margin: 10px 0 7px; color: var(--watch-color-text-primary); font-size: 13px; font-weight: 560; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.home-recent-history-copy p { margin: 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.6; }
+.home-recent-history-copy p { margin: 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-small); line-height: 1.6; }
 .home-recent-history-progress { height: 3px; overflow: hidden; border-radius: 99px; background: var(--watch-color-border); }
 .home-recent-history-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--watch-color-text-secondary); }
 .home-recent-history-action { justify-self: start; min-height: 37px; padding-inline: 11px; font-size: var(--watch-font-small); }

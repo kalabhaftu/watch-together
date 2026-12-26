@@ -110,7 +110,7 @@ a { touch-action: manipulation; }
   .room-header-actions .viewer-link > span:last-child:not(.viewer-avatar) { display: none; }
   .room-workspace .room-toolbar { align-items: center; gap: 8px 6px; }
   .room-workspace .room-stage-switch { margin-inline-start: 0; flex: 1 1 auto; justify-content: space-around; }
-  .room-stage-switch button { padding-inline: 6px; gap: 4px; min-height: 40px; font-size: 12px; }
+  .room-stage-switch button { padding-inline: 6px; gap: 4px; min-height: 40px; font-size: var(--watch-font-caption); }
   .stage-browser-label { display: none; }
   .stage-browser-short { display: inline; }
   .room-fullscreen-toggle { width: 40px; height: 40px; }

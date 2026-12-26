@@ -4,13 +4,13 @@
   .friend-row { gap: 7px; padding: 8px; }
   .friend-row { flex-wrap: wrap; }
   .friend-avatar { width: 29px; height: 29px; font-size: 12px; }
-  .friend-presence { gap: 4px; font-size: 12px; }
-  .friend-row-action { padding: 0 6px; font-size: 12px; }
+  .friend-presence { gap: 4px; font-size: var(--watch-font-caption); }
+  .friend-row-action { padding: 0 6px; font-size: var(--watch-font-small); }
   .direct-messages-panel { grid-template-columns: minmax(0, 1fr); }
   .direct-message-list { max-height: 230px; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
   .direct-message-thread { min-height: 360px; padding: 10px; }
   .direct-message-history { max-height: 330px; }
-  .room-member-presence { min-width: 50px; font-size: 12px; }
+  .room-member-presence { min-width: 50px; font-size: var(--watch-font-caption); }
   .playback-panel { padding: 13px; }
   .room-chat { padding: 13px; }
   .room-chat > .room-section-heading { align-items: flex-start; }

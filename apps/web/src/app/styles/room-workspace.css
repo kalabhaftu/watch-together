@@ -5,8 +5,8 @@
 .room-back { display:grid; place-items:center; width:44px; height:44px; border-radius:8px; background:var(--watch-color-surface); flex-shrink:0; }
 .room-header-title { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1 1 auto; overflow:hidden; }
 .room-header-title h2 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.room-header-meta { margin:0; color:var(--watch-color-text-secondary); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; }
-.room-header-chat { display:none; align-items:center; justify-content:center; gap:6px; min-width:44px; height:36px; padding-inline:10px; flex:0 0 auto; border-radius:8px; color:var(--watch-color-text-secondary); font-size:12px; font-weight:550; }
+.room-header-meta { margin:0; color:var(--watch-color-text-secondary); font-size:var(--watch-font-caption); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; }
+.room-header-chat { display:none; align-items:center; justify-content:center; gap:6px; min-width:44px; height:36px; padding-inline:10px; flex:0 0 auto; border-radius:8px; color:var(--watch-color-text-secondary); font-size:var(--watch-font-small); font-weight:550; }
 .room-header-actions { display:flex; align-items:center; gap:2px; flex:0 0 auto; margin-inline-start:auto; }
 .room-header-actions .viewer-link { padding-inline:8px; }
 @media (hover:hover) {
@@ -24,7 +24,7 @@
 .room-stage-view { display:block; min-width:0; }
 .room-stage-view[hidden] { display:none; }
 .room-stage-switch { display:inline-flex; flex:0 0 auto; align-items:center; gap:2px; margin-inline-start:auto; padding:2px; border:1px solid var(--watch-color-border); border-radius:var(--watch-radius-medium); background:var(--watch-color-surface); }
-.room-stage-switch button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:0 10px; border:0; border-radius:6px; background:transparent; color:var(--watch-color-text-secondary); font-size:12px; font-weight:550; }
+.room-stage-switch button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:0 10px; border:0; border-radius:6px; background:transparent; color:var(--watch-color-text-secondary); font-size:var(--watch-font-small); font-weight:550; }
 .room-stage-switch button[aria-pressed='true'] { background:var(--watch-color-elevated); color:var(--watch-color-text-primary); }
 .room-fullscreen-toggle { display:grid; place-items:center; width:36px; height:36px; flex:0 0 auto; border:1px solid var(--watch-color-border); border-radius:var(--watch-radius-medium); background:var(--watch-color-surface); color:var(--watch-color-text-primary); }
 .room-fullscreen-toggle[aria-pressed='true'] { background:var(--watch-color-elevated); }

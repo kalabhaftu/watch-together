@@ -49,6 +49,6 @@
 .room-favorite-error {
   max-width: 150px;
   color: var(--watch-color-error);
-  font-size: 12px;
+  font-size: var(--watch-font-small);
   line-height: 1.4;
 }

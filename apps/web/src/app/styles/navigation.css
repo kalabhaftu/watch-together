@@ -46,7 +46,7 @@
 .watch-nav-section-title {
   margin: 0 12px 6px;
   font-weight: 550;
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   color: var(--watch-color-text-muted);
 }
 .watch-nav-link, .viewer-link, .top-action {
@@ -110,7 +110,7 @@
     align-content:center;
     gap:4px;
     min-height:54px;
-    font-size:12px;
+    font-size:var(--watch-font-caption);
     color:#a3a3a3;
   }
   .mobile-dock [aria-current] { color:white; font-weight:600; }
@@ -122,5 +122,5 @@
 .nav-legal a { display:block; padding:10px 12px 10px 44px; color:var(--watch-color-text-secondary); }
 .nav-legal a:hover { color:white; }
 @media(width > 860px) {
-  .is-collapsed .nav-legal a { font-size:12px; padding-inline:0; text-align:center; }
+  .is-collapsed .nav-legal a { font-size:var(--watch-font-caption); padding-inline:0; text-align:center; }
 }

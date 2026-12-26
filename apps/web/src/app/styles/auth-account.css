@@ -40,7 +40,7 @@
 
 .field-hint, .fine-print {
   color: var(--watch-color-text-muted);
-  font-size: 12px;
+  font-size: var(--watch-font-caption);
   line-height: 1.6;
 }
 
