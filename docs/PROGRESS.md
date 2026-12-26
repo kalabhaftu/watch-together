@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser worker readiness:** Worker inspection now compares Docker JSON objects independently of key order. The worker retains the pinned health command with a faster startup polling cadence. Supervisor typecheck and build passed. VPS SSH authentication still fails, so deployment and live worker, media and filtering verification remain pending.
+
 **Room screenings:** Web and API source now supports scheduling in an existing room, member RSVPs, cancellation, calendar downloads, and reminders for going or maybe members. The Web notification feed opts into the new reminder kind while older clients retain their existing response shape. Updated Web and Desktop account exports use v3 to include current memberships' RSVPs and owned-room screenings. Migration 0059 is required. API typecheck, production build and Drizzle consistency, Web and Desktop TypeScript checks, Rust formatting and offline Rust check passed. See [ADR 0078](decisions/0078-room-screenings.md). Database, browser, reminder delivery and calendar import behavior remain unverified.
 
 **Room controls follow-up:** The Web call provider now disconnects and clears its saved session when a member loses room access, including manually joined calls. Stacked layouts expose a chat shortcut that selects Chat, and the player volume slider remains available in narrow containers. Web TypeScript checking passed. Real-device and LiveKit behavior remain unverified.

@@ -36,7 +36,7 @@ const DOCKER_RUNTIME = 'runsc';
 const MAX_DOCKER_REQUEST_MS = 15_000;
 const START_BUDGET_MS = 29_000;
 const PREFLIGHT_BUDGET_MS = 25_000;
-const HEALTH_TIMEOUT_MS = 18_000;
+const HEALTH_TIMEOUT_MS = 22_000;
 const HEALTH_POLL_MS = 1_000;
 const GIB = 1024 ** 3;
 const NANO_CPUS_PER_CPU = 1_000_000_000;
@@ -210,6 +210,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       Hostname: `neko-${sessionId}`,
       User: '0:0',
       Cmd: [...NEKO_WORKER_COMMAND],
+      Healthcheck: this.workerHealthcheck(),
       Env: env,
       Labels: {
         [WORKER_LABEL.managed]: 'v1', [WORKER_LABEL.kind]: 'neko-worker',
@@ -271,7 +272,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       config.Image !== NEKO_IMAGE || config.User !== '0:0' ||
       config.Hostname !== `neko-${input.sessionId.toLowerCase()}` || !imageConfig ||
       !sameJson(config.Entrypoint, imageConfig.Entrypoint) || !sameJson(config.Cmd, NEKO_WORKER_COMMAND) ||
-      !sameJson(config.Healthcheck, imageConfig.Healthcheck) || !environmentMatches(config.Env, imageConfig.Env, workerEnvironment(this.configuration, input)) ||
+      !sameJson(config.Healthcheck, this.workerHealthcheck()) || !environmentMatches(config.Env, imageConfig.Env, workerEnvironment(this.configuration, input)) ||
       labels[WORKER_LABEL.managed] !== 'v1' || labels[WORKER_LABEL.kind] !== 'neko-worker' ||
       labels[WORKER_LABEL.session] !== input.sessionId.toLowerCase() || labels[WORKER_LABEL.room] !== input.roomId.toLowerCase() ||
       labels[WORKER_LABEL.image] !== NEKO_IMAGE || host.Runtime !== DOCKER_RUNTIME ||
@@ -308,6 +309,20 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       await new Promise((resolve) => setTimeout(resolve, Math.min(HEALTH_POLL_MS, this.remainingBudget())));
     }
     throw workerUnavailable();
+  }
+
+  private workerHealthcheck(): DockerRecord {
+    const healthcheck = this.pinnedImageConfig?.Healthcheck;
+    if (!isRecord(healthcheck) || !Array.isArray(healthcheck.Test)) throw workerUnavailable();
+    // Keep the pinned image's health command, but poll within the startup budget.
+    return {
+      ...healthcheck,
+      Interval: 1_000_000_000,
+      StartInterval: 1_000_000_000,
+      Timeout: 3_000_000_000,
+      StartPeriod: 15_000_000_000,
+      Retries: 5,
+    };
   }
 
   private async refreshNetwork(sessionId: string, services: TrustedServices, workerId: string): Promise<SessionNetwork> {
@@ -460,5 +475,13 @@ function hasPublishedHostPorts(value: unknown): boolean {
 }
 
 function sameJson(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+  if (left === right) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
+      left.every((value, index) => sameJson(value, right[index]));
+  }
+  if (!isRecord(left) || !isRecord(right)) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every((key) =>
+    Object.hasOwn(right, key) && sameJson(left[key], right[key]));
 }

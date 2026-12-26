@@ -1,5 +1,7 @@
 # Shared-browser VPS recovery
 
+The current supervisor also adjusts worker health polling within the startup budget and compares Docker inspection objects without relying on key order. Rebuild and stage the supervisor before retrying the smoke procedure.
+
 The VPS handoff reported a worker creation failure on a four-CPU host. The supervisor requested six CPUs, and Docker rejected the request. Cleanup also tried to remove a bridge while trusted containers were attached. The source now defaults to two CPUs and disconnects verified trusted endpoints before removing the bridge. It can also remove an older managed policy volume after a policy change.
 
 The VPS changes and media path still need verification. Keep the feature disabled for normal users until the checks below pass.

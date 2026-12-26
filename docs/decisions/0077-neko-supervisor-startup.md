@@ -1,5 +1,7 @@
 # ADR 0077 Neko supervisor startup
 
+Worker health checks retain the pinned image command and use a shorter startup interval within the supervisor budget. Docker inspection compares object keys without relying on serialization order. These changes require verification on the target daemon.
+
 The pinned Neko Chromium image starts supervisord as root and drops privileges to UID 1000 for the desktop processes. Running the image as UID 1000 prevents its supervisor from managing those processes. The worker now starts supervisord as container root with all capabilities dropped except CHOWN, SETUID, SETGID and KILL. The rootless Docker daemon, runsc runtime, read-only root filesystem, private namespaces and resource limits remain required. No host mounts or host capabilities are granted to the worker.
 
 Neko's Chromium configuration includes the `--bwsi` guest-session flag. Chromium documents this flag as disabling extensions. The fixed startup command copies the pinned configuration into private tmpfs, removes the single expected flag and starts the original supervisord. It fails if the expected configuration is absent. The managed policy still limits installation to the explicitly approved extensions.
