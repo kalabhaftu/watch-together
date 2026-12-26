@@ -12,6 +12,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,8 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -51,6 +54,9 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
     var entryAttempted by remember(roomId, initialKind) { mutableStateOf(false) }
     var joinedAttempt by remember(roomId, initialKind) { mutableStateOf<String?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val pianoSessionId = session?.id
+    val pianoNotes = remember(roomId, pianoSessionId) { Channel<JsonObject>(16, BufferOverflow.DROP_OLDEST) }
+    DisposableEffect(pianoNotes) { onDispose { pianoNotes.close() } }
     fun revokeAccess(error: Exception): Boolean {
         if (error !is ApiException || error.status !in setOf(401, 403, 404)) return false
         session = null
@@ -71,6 +77,43 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
     fun accept(next: PlayActivitySession?) {
         val old = session
         if (next == null || old == null || next.id != old.id || next.revision >= old.revision) session = next
+    }
+    LaunchedEffect(pianoNotes, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            for (note in pianoNotes) {
+                val sessionId = pianoSessionId ?: continue
+                var attempts = 0
+                while (attempts < 3) {
+                    val active = session?.takeIf { it.id == sessionId && it.kind == "piano" } ?: break
+                    generation++
+                    try {
+                        val next = repository.command(active, note)
+                        if (session?.id == sessionId) accept(next)
+                        break
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: ApiException) {
+                        if (e.status != 409 || ++attempts >= 3) {
+                            actionFailure(e, "Piano note was not shared.")
+                            break
+                        }
+                        try {
+                            val refreshed = repository.current()
+                            if (refreshed?.id != sessionId || session?.id != sessionId) break
+                            accept(refreshed)
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (refreshError: Exception) {
+                            actionFailure(refreshError, "Could not refresh the piano.")
+                            break
+                        }
+                    } catch (e: Exception) {
+                        actionFailure(e, "Piano note was not shared.")
+                        break
+                    }
+                }
+            }
+        }
     }
     LaunchedEffect(repository, lifecycle, retrySignal, accessRevoked) {
         if (accessRevoked) return@LaunchedEffect
@@ -110,6 +153,10 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
     fun command(value: JsonObject) {
         val active = session ?: return
         if (busy || accessRevoked) return
+        if (active.kind == "piano" && value.text("type") == "note") {
+            pianoNotes.trySend(value)
+            return
+        }
         busy = true; generation++; error = null
         scope.launch {
             try { accept(repository.command(active, value)) }

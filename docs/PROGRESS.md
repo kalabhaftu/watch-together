@@ -1,5 +1,7 @@
 # Progress
 
+**Android shared piano:** The activity presents a touch and slide keyboard across the supported pitch range, with octave selection on narrow screens. Local tones can overlap and shared notes are sent in a bounded, revision-aware queue. Offline assembly and lint passed with no errors. The unit-test task was `NO-SOURCE`. Audio output and multiplayer timing remain unverified on devices.
+
 **Web room and messaging refresh:** Room options now holds guide replay. Compact stage controls, sidebar tabs, content-sized People rows, inline chat sound and timestamp actions, room and DM emoji and delivery controls, grouped image loading, camera warning expiry and stale microphone cleanup are implemented. Shared piano supports sliding input, strike feedback and layered tones. Shared YouTube playback resets queue items and retries a visible stall once. Web and desktop TypeScript checks emitted no diagnostics. Browser, mobile, permissions, network playback and multiplayer behavior remain unverified.
 
 **Android PiP bounds:** The Media3 video stage supplies its visible window bounds to Android's picture-in-picture transition and enables seamless resizing on supported versions. Offline debug assembly and lint passed. The unit-test task was `NO-SOURCE`. Transition behavior remains unverified on hardware.
