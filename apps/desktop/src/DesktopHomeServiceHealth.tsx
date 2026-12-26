@@ -1,19 +1,10 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { readDesktopApiHealth } from './desktop-api-health';
 
-type ApiHealth = { live: boolean; ready: boolean };
 type HealthState = 'checking' | 'ready' | 'live' | 'unavailable';
 
 const REFRESH_INTERVAL_MS = 30_000;
-
-function readApiHealth(value: unknown): ApiHealth | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const record = value as Record<string, unknown>;
-  if (Object.keys(record).length !== 2 || !Object.hasOwn(record, 'live') || !Object.hasOwn(record, 'ready')) return null;
-  return typeof record.live === 'boolean' && typeof record.ready === 'boolean'
-    ? { live: record.live, ready: record.ready }
-    : null;
-}
 
 function apiLabel(apiOrigin: string): string {
   try {
@@ -49,7 +40,7 @@ export function DesktopHomeServiceHealth({ apiOrigin }: { apiOrigin: string }) {
 
     try {
       const result: unknown = await invoke('desktop_check_api');
-      const health = readApiHealth(result);
+      const health = readDesktopApiHealth(result);
       if (!health) throw new Error('Unexpected API health response.');
       if (mountedRef.current && requestVersion === requestVersionRef.current) {
         setHealthState(health.live ? (health.ready ? 'ready' : 'live') : 'unavailable');

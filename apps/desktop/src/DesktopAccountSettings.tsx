@@ -13,6 +13,8 @@ import { DesktopAccountDeletion } from './DesktopAccountDeletion';
 import { DesktopAccountEmailChange } from './DesktopAccountEmailChange';
 import { DesktopAccountExport } from './DesktopAccountExport';
 import { DesktopGuestAccountPanel } from './DesktopGuestAccountPanel';
+import { DesktopConnectionDiagnostics } from './DesktopConnectionDiagnostics';
+import { DesktopHelpTopics } from './DesktopHelpTopics';
 
 type DesktopAccountSettingsProps = {
   user: DesktopUser;
@@ -54,6 +56,8 @@ const accountSections = [
   ['desktop-account-deletion-title', Delete02Icon, 'Delete account'],
   ['desktop-playback-settings-title', Video01Icon, 'Playback'],
   ['account-api-title', ComputerIcon, 'Connection'],
+  ['desktop-connection-diagnostics-title', ComputerIcon, 'Diagnostics'],
+  ['desktop-help-title', Message01Icon, 'Help'],
 ] as const;
 
 export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
@@ -113,6 +117,8 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
         onSessionExpired={props.onSessionExpired}
       />
       {!props.user.isGuest && props.user.emailVerifiedAt && <DesktopAccountDeletion accountId={props.user.id} onDeleted={props.onAccountDeleted} />}
+      <DesktopConnectionDiagnostics />
+      <DesktopHelpTopics />
     </>
   );
 }
