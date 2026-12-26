@@ -37,6 +37,7 @@ export function AdminOverviewPanel() {
         <div><dt>Tracked media-library storage</dt><dd>{formatBytes(overview.storedMediaBytes)} ({overview.storedMediaBytes.toLocaleString()} bytes)</dd></div>
       </dl>
       <button className="button-secondary" type="button" onClick={state.refresh}>Refresh overview</button>
+      <Link className="button-secondary" href="/admin/report-escalations">Review report escalations</Link>
     </section>
   );
 }

@@ -16,7 +16,7 @@ export function RoomMessageReportReviews({ roomId }: { roomId: string }) {
       {state.busy && !state.loaded && <p role="status">Loading reports…</p>}
       {state.loaded && !state.reports.length && <p role="status">No open reports on this page.</p>}
       {!!state.reports.length && <ul aria-label="Open reports">{state.reports.map((report) =>
-        <RoomMessageReportReviewItem key={report.id} report={report} busy={state.busy} onDecide={state.decide} />)}</ul>}
+        <RoomMessageReportReviewItem key={report.id} roomId={roomId} report={report} busy={state.busy} onDecide={state.decide} />)}</ul>}
       {state.cursor && <button className="button-secondary" type="button" disabled={state.busy}
         onClick={() => void state.loadMore()}>Load more</button>}
     </section>

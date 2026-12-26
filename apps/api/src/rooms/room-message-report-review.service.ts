@@ -1,29 +1,20 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type {
   RoomMessageReportDecision, RoomMessageReportReviewPage, RoomMessageReportReviewResult,
 } from '../../../../packages/contracts/room-message-report-review.js';
-import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
-import { roomMembers, roomMessageReports, roomMessages, rooms, users } from '../database/schema.js';
+import { DatabaseService } from '../database/database.service.js';
+import { roomMessageReports, roomMessages } from '../database/schema.js';
 import { roomMessageVisibleToUser } from './room-message-visibility.js';
+import { assertRoomReportOwner, lockRoomReportActor } from './room-message-report-owner-access.js';
 
 @Injectable()
 export class RoomMessageReportReviewService {
   constructor(private readonly database: DatabaseService) {}
 
-  private async assertOwner(query: Pick<ApplicationDatabase, 'select'>, roomId: string, userId: string): Promise<void> {
-    const [room] = await query.select({ ownerId: rooms.ownerId }).from(rooms)
-      .where(eq(rooms.id, roomId)).for('share').limit(1);
-    if (!room) throw new NotFoundException('Room not found.');
-    const [member] = await query.select({ role: roomMembers.role }).from(roomMembers)
-      .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId))).limit(1);
-    if (!member) throw new NotFoundException('Room not found.');
-    if (room.ownerId !== userId || member.role !== 'owner') throw new ForbiddenException('Only the room owner can review reports.');
-  }
-
   async list(roomId: string, ownerId: string, input: { limit: number; cursor: string | null }): Promise<RoomMessageReportReviewPage> {
     return this.database.db.transaction(async (tx) => {
-      await this.assertOwner(tx, roomId, ownerId);
+      await assertRoomReportOwner(tx, roomId, ownerId);
       const conditions = [eq(roomMessageReports.roomId, roomId), eq(roomMessageReports.status, 'open')];
       if (input.cursor) conditions.push(gt(roomMessageReports.id, input.cursor));
       const rows = await tx.select({
@@ -45,12 +36,8 @@ export class RoomMessageReportReviewService {
 
   async review(roomId: string, ownerId: string, id: string, status: RoomMessageReportDecision): Promise<RoomMessageReportReviewResult> {
     return this.database.db.transaction(async (tx) => {
-      await this.assertOwner(tx, roomId, ownerId);
-      // Account deletion locks the user before the room. Avoid waiting on that
-      // lock while holding the room lock, including the reviewedBy foreign key.
-      const [actor] = await tx.select({ id: users.id, deletedAt: users.deletedAt }).from(users)
-        .where(eq(users.id, ownerId)).for('share', { skipLocked: true }).limit(1);
-      if (!actor || actor.deletedAt) throw new ConflictException('The account is changing. Try again.');
+      await assertRoomReportOwner(tx, roomId, ownerId);
+      await lockRoomReportActor(tx, ownerId);
       const [report] = await tx.select({ status: roomMessageReports.status }).from(roomMessageReports)
         .where(and(eq(roomMessageReports.roomId, roomId), eq(roomMessageReports.id, id))).for('update').limit(1);
       if (!report) throw new NotFoundException('Report not found.');

@@ -11,6 +11,7 @@ import {
 import { roomTargetedInvitations } from './room-targeted-invitations.schema.js';
 import { roomMessageReactions } from './room-reactions.schema.js';
 import { roomMessageReports } from './room-message-reports.schema.js';
+import { roomReportEscalations } from './room-report-escalations.schema.js';
 import { profilePhotos, profiles, users } from './identity.schema.js';
 import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
 import { roomPresenceSessions } from './room-presence.schema.js';
@@ -56,6 +57,7 @@ export const schema = {
   roomMessages,
   roomMessageReactions,
   roomMessageReports,
+  roomReportEscalations,
   roomInvites,
   roomTargetedInvitations,
   roomQueueItems,

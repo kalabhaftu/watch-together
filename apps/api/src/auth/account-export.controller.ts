@@ -56,4 +56,14 @@ export class AccountExportController {
     const sessionToken = sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName());
     return this.accountExport.create(sessionToken, 5);
   }
+
+  @Get('v6')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Content-Disposition', 'attachment; filename="watch-account-export-v6.json"')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async downloadV6(@Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const sessionToken = sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName());
+    return this.accountExport.create(sessionToken, 6);
+  }
 }
