@@ -12,7 +12,7 @@ export function useRoomPianoSender(base: string, session: RoomActivitySession | 
   if (!session) latest.current = null;
   useEffect(() => {
     return () => { generation.current++; queue.current = []; running.current = false; };
-  }, [base, visible]);
+  }, [base, visible, session?.id]);
 
   async function send(pitch: number) {
     if (!visible || !latest.current || queue.current.length >= 32) return;
@@ -36,13 +36,15 @@ export function useRoomPianoSender(base: string, session: RoomActivitySession | 
             const refresh = await fetch(base + '/current', { cache: 'no-store' });
             if (!refresh.ok) throw new Error('Could not sync the piano.');
             const data = readRoomPlayActivityResponse(await refresh.json());
+            if (currentGeneration !== generation.current) return;
             if (!data || data.session?.id !== current.id) throw new Error('The piano session ended.');
             latest.current = data.session; accept(data);
             continue;
           }
           if (!response.ok) throw new Error('Could not share the piano note.');
           const data = readRoomPlayActivityResponse(await response.json());
-          if (!data?.session) throw new Error('Invalid piano response.');
+          if (currentGeneration !== generation.current) return;
+          if (!data?.session || data.session.id !== current.id) throw new Error('Invalid piano response.');
           latest.current = data.session; accept(data);
           sent = true;
           break;
