@@ -122,9 +122,7 @@ export function DiscoveryExperience() {
   return (
     <div className="discovery-experience">
       <section className="discovery-search-panel" aria-labelledby="discovery-search-title">
-        <h2 className="visually-hidden" id="discovery-search-title">
-          Search movies and TV
-        </h2>
+        <h2 className="visually-hidden" id="discovery-search-title">Catalog search</h2>
         <form className="discovery-search-form" onSubmit={submitSearch}>
           <label className="visually-hidden" htmlFor="discovery-query">
             Search movies and TV shows
@@ -188,11 +186,6 @@ export function DiscoveryExperience() {
           <div>
             <h2 id="discovery-results-title">{heading}</h2>
           </div>
-          {listState === 'ready' && totalPages > 0 ? (
-            <span className="discovery-page-label">
-              Page {page} of {totalPages}
-            </span>
-          ) : null}
         </div>
 
         {listState === 'loading' ? (
@@ -202,8 +195,7 @@ export function DiscoveryExperience() {
         ) : null}
         {listState === 'disabled' ? (
           <div className="discovery-state discovery-state-panel" role="status">
-            <h3>Discovery is unavailable</h3>
-            <p>TMDB is unavailable. You can still use rooms and watchlists.</p>
+            <p>Discovery is unavailable.</p>
           </div>
         ) : null}
         {listState === 'error' ? (

@@ -62,8 +62,6 @@ export function DirectMessageSearchPanel({ search, peerId }: { search: SearchSta
           </button>
         ) : null}
       </form>
-      <p className={styles.hint}>Search covers messages you can both see.</p>
-
       {search.error ? (
         <p className={styles.error} role="alert">
           {search.error}

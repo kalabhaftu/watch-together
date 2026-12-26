@@ -9,6 +9,7 @@ import { MEDIA_UPLOAD_EXPIRY_HOURS, type MediaUploadSession } from './media-libr
 import { formatMediaBytes } from './media-library-format';
 import { MediaAssetList, MediaUploadList } from './media-library-item-list';
 import { useMediaLibrary } from './use-media-library';
+import { ContentSkeleton } from '../ui/content-skeleton';
 import styles from './media-library.module.css';
 
 function friendlyPanelError(error: string, state: string): string {
@@ -35,11 +36,7 @@ export function MediaLibraryPanel() {
   }
 
   if (library.state === 'loading') {
-    return (
-      <p className={styles.status} role="status">
-        Loading your private library…
-      </p>
-    );
+    return <ContentSkeleton layout="list" label="Loading private library" />;
   }
   if (library.state === 'signed-out') {
     return (

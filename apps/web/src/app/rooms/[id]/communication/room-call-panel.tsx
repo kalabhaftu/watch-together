@@ -20,11 +20,6 @@ export function RoomCallPanel() {
   if (!isActive) {
     return (
       <section className={styles.callPanel} aria-label="Call details">
-        {audio.error ? (
-          <p className={styles.error} role="alert">
-            {audio.error}
-          </p>
-        ) : null}
         <p className={styles.callStatus} role="status">
           {isJoining ? 'Joining call…' : 'Not in the call.'}
         </p>
@@ -34,15 +29,7 @@ export function RoomCallPanel() {
 
   return (
     <section className={styles.callPanel} aria-label="Call details">
-      {audio.error ? (
-        <p className={styles.error} role="alert">
-          {audio.error}
-        </p>
-      ) : null}
-      <p className={styles.callStatus} role="status">
-        {reconnecting ? 'Reconnecting…' : audio.muted ? 'Connected · Mic muted' : 'Connected · Mic on'}
-        {connected && !connected.accountQualityReady ? ' · Loading video settings…' : ''}
-      </p>
+      {reconnecting && <p className={styles.callStatus} role="status">Reconnecting…</p>}
       {audio.muted && audio.microphoneError ? (
         <p className={styles.microphonePrompt} role="alert">
           <span>{audio.microphoneError}</span>

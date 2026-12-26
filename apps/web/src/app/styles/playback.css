@@ -1,7 +1,6 @@
 .playback-panel { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-background); }
 .playback-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .playback-section-heading h3 { margin: 7px 0 0; font-size: 15px; font-weight: 570; letter-spacing: -0.035em; }
-.playback-section-heading .status-kicker { font-size: 12px; }
 .sync-state { display: inline-flex; align-items: center; gap: 7px; color: var(--watch-color-text-muted); font-size: 12px; white-space: nowrap; }
 .sync-connected { color: var(--watch-color-success); }
 .sync-connected .badge-dot { background: var(--watch-color-success); }
@@ -114,7 +113,7 @@
 .playback-queue-list { display: grid; max-height: 280px; gap: 6px; overflow: auto; margin: 0; padding: 0; list-style: none; }
 .playback-queue-list > li { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 5px 6px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); }
 .playback-queue-list > li.queue-current { border-color: var(--watch-color-success); }
-.queue-select { display: flex; min-width: 0; flex: 1; align-items: center; gap: 9px; padding: 4px; border: 0; background: transparent; color: var(--watch-color-text-primary); cursor: pointer; text-align: left; }
+.queue-select { display: flex; min-width: 0; flex: 1; align-items: center; gap: 9px; padding: 4px; border: 0; background: transparent; color: var(--watch-color-text-primary); text-align: left; }
 .queue-index { display: grid; width: 24px; height: 24px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-muted); font-size: 12px; }
 .queue-item-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .queue-item-copy strong, .queue-item-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

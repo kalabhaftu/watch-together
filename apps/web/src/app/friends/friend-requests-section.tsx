@@ -28,7 +28,6 @@ export function FriendRequestsSection({
           <div>
             <h2 id="incoming-title">Incoming requests</h2>
           </div>
-          {incomingRequests.length > 0 && <span className={styles.count}>{incomingRequests.length}</span>}
         </div>
         {incomingRequests.length ? (
           <ul className={styles.friendList}>
@@ -54,7 +53,6 @@ export function FriendRequestsSection({
           <div>
             <h2 id="outgoing-title">Sent requests</h2>
           </div>
-          {outgoingRequests.length > 0 && <span className={styles.count}>{outgoingRequests.length}</span>}
         </div>
         {outgoingRequests.length ? (
           <ul className={styles.friendList}>

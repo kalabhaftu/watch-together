@@ -77,11 +77,6 @@ export default async function LandingPage() {
                 <img src="/mark.svg" alt="" width={128} height={128} />
               </div>
             </div>
-            <div className={styles.filmMarks}>
-              <span />
-              <span />
-              <span />
-            </div>
           </div>
         </section>
 

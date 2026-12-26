@@ -104,22 +104,19 @@ export function PlaybackQueuePanel({
       ) : null}
 
       {view === 'queue' && (
-        <section className="playback-queue" aria-labelledby={`queue-title-${roomId}`}>
-          <div className="room-section-heading">
-            <div>
-              <h4 id={`queue-title-${roomId}`}>Up next · {queue.items.length}</h4>
-            </div>
-            {isOwner ? (
+        <section className="playback-queue" aria-label="Queued videos">
+          {isOwner && queue.items.length > 0 ? (
+            <div className="room-section-heading">
               <button
                 className="button-secondary"
                 type="button"
                 onClick={onNextItem}
-                disabled={busy || queue.items.length === 0}
+                disabled={busy}
               >
-                Next
+                Play next
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
           {queue.items.length === 0 ? (
             <p className="room-empty">No videos queued.</p>
           ) : (

@@ -27,17 +27,10 @@ export function FriendsDirectory({
         !normalized || friend.username.includes(normalized) || friend.displayName.toLowerCase().includes(normalized),
     );
   }, [friends, search]);
-  const onlineCount = friends.filter((friend) => friend.presence.status === 'online').length;
-
   return (
     <section className={styles.section} aria-labelledby="friend-list-title">
       <div className={styles.sectionHeading}>
-        <div>
-          <h2 id="friend-list-title">Friends</h2>
-          <p>
-            {friends.length} {friends.length === 1 ? 'friend' : 'friends'}, {onlineCount} online
-          </p>
-        </div>
+        <h2 id="friend-list-title">Friends</h2>
         <button className="text-action" type="button" onClick={onRefresh}>
           Refresh
         </button>

@@ -1,0 +1,56 @@
+.root {
+  min-width: 0;
+}
+
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(332px, 27vw, 400px);
+  gap: 20px;
+}
+
+.stage,
+.sidebar,
+.row,
+.line {
+  background: var(--watch-color-surface);
+  border-radius: var(--watch-radius-medium);
+}
+
+.stage {
+  aspect-ratio: 16 / 9;
+}
+
+.sidebar {
+  min-height: clamp(220px, 50dvh, 600px);
+  padding: 16px;
+}
+
+.line {
+  width: 55%;
+  height: 14px;
+  background: var(--watch-color-elevated);
+}
+
+.line + .line {
+  width: 75%;
+  margin-top: 12px;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.row {
+  min-height: 64px;
+}
+
+@media (max-width: 1099px) {
+  .room {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    min-height: 160px;
+  }
+}

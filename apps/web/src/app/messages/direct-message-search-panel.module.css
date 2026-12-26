@@ -39,7 +39,6 @@
   outline-offset: 2px;
 }
 
-.hint,
 .status,
 .empty,
 .error {
@@ -48,7 +47,6 @@
   line-height: 1.45;
 }
 
-.hint,
 .status,
 .empty {
   color: var(--watch-color-text-muted);

@@ -32,6 +32,7 @@ export function useCommandPalette(onNavigate: (command: NavigationCommand) => vo
   const selectedIndex = commands.length > 0 ? Math.min(activeIndex, commands.length - 1) : -1;
 
   const openPalette = useCallback((restoreTarget: HTMLElement | null) => {
+    if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
     previousFocusRef.current = restoreTarget;
     setQuery('');
     setActiveIndex(0);
@@ -57,6 +58,7 @@ export function useCommandPalette(onNavigate: (command: NavigationCommand) => vo
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       const opensPalette = (event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === 'k';
       if (opensPalette) {
+        if (!isOpen && document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
         event.preventDefault();
         if (isOpen) {
           closePalette();

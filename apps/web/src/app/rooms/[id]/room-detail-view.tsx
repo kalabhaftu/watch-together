@@ -35,6 +35,7 @@ import { useRoomInviteLinks } from './use-room-invite-links';
 import { useRoomActiveInvites } from './use-room-active-invites';
 import { useRoomLeave } from './use-room-leave';
 import { useAutoDismiss } from './use-auto-dismiss';
+import { ContentSkeleton } from '../../ui/content-skeleton';
 
 export function RoomDetailView({ roomId }: { roomId: string }) {
   const router = useRouter();
@@ -91,9 +92,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     return (
       <div className="room-detail">
         {header}
-        <p className="auth-status" role="status" aria-live="polite">
-          Loading room…
-        </p>
+        <ContentSkeleton layout="room" label="Loading room" />
       </div>
     );
   if (state === 'signed-out') {

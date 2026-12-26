@@ -418,9 +418,13 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
   .room-workspace:fullscreen .room-toolbar,
   .room-workspace:-webkit-full-screen .room-toolbar,
   .room-workspace.is-theater .room-toolbar {
-    align-items:flex-start;
-    flex-direction:column;
-    max-height:min(42dvh,260px);
+    align-items:center;
+    flex-flow:row wrap;
+    max-height:min(32dvh,200px);
     overflow:auto;
+    overscroll-behavior:contain;
   }
+  .room-workspace:fullscreen .room-stage-switch,
+  .room-workspace:-webkit-full-screen .room-stage-switch,
+  .room-workspace.is-theater .room-stage-switch { margin-inline-start:0; }
 }

@@ -14,6 +14,10 @@
   font-synthesis:none;
   -webkit-font-smoothing:antialiased;
   accent-color:white;
+  scrollbar-color:var(--watch-color-border) var(--watch-color-background);
+}
+@media (forced-colors:active) {
+  :root { scrollbar-color:auto; }
 }
 * { box-sizing:border-box; }
 html, body { min-height:100%; margin:0; }

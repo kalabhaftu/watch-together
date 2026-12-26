@@ -91,12 +91,6 @@
   font-weight: 600;
 }
 
-.watch-command-eyebrow {
-  margin: 0 0 var(--watch-space-1);
-  color: var(--watch-color-text-muted);
-  font-size: 11px;
-}
-
 .watch-command-close {
   display: grid;
   width: 36px;

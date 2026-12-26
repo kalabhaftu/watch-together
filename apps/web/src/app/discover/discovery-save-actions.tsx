@@ -8,7 +8,7 @@ export function DiscoverySaveActions({ media }: { media: DiscoveryDetail }) {
     <section className="discovery-save" aria-labelledby="discovery-save-title">
       <div>
         <h3 id="discovery-save-title">Save to a watchlist</h3>
-        <p>Watchlists save the TMDB listing. Video playback and queues require a media source.</p>
+        <p>Watchlists save title details. Add a video link in a room to play it.</p>
       </div>
       <div className="discovery-save-buttons">
         <DiscoveryPersonalSave catalogUrl={catalogUrl} title={media.title} />

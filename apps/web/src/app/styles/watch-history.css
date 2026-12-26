@@ -76,7 +76,7 @@
 }
 
 .home-recent-history-copy { min-width: 0; }
-.home-recent-history-source { color: var(--watch-color-text-muted); font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; }
+.home-recent-history-source { color: var(--watch-color-text-muted); font-size: 12px; }
 .home-recent-history-copy h3 { display: -webkit-box; overflow: hidden; margin: 10px 0 7px; color: var(--watch-color-text-primary); font-size: 13px; font-weight: 560; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .home-recent-history-copy p { margin: 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.6; }
 .home-recent-history-progress { height: 3px; overflow: hidden; border-radius: 99px; background: var(--watch-color-border); }

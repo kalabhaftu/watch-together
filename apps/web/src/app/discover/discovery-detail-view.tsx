@@ -68,7 +68,7 @@ export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
             </p>
           </div>
         </div>
-        <p className="discovery-detail-overview">{media.overview || 'No description is available.'}</p>
+        {media.overview ? <p className="discovery-detail-overview">{media.overview}</p> : null}
 
         {media.genres.length ? (
           <section className="discovery-detail-section" aria-labelledby="discovery-genres-title">
@@ -113,12 +113,9 @@ export function DiscoveryDetailView({ media }: { media: DiscoveryDetail }) {
           >
             Watch trailer on YouTube <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden />
           </a>
-        ) : (
-          <p className="discovery-no-trailer">No official trailer available.</p>
-        )}
+        ) : null}
 
         <DiscoverySaveActions media={media} />
-        <p className="discovery-nonplayable-note">TMDB lists titles without streaming them.</p>
       </div>
     </section>
   );
