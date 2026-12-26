@@ -1,5 +1,7 @@
 # Progress
 
+**Android word and drawing games:** The word game has a letter keyboard and whole-word submission. Drawing supports brush width, bounded strokes and permission-aware undo and clear controls. Party voting excludes the current player and displays submitted answers and scores. Offline assembly and lint passed. The unit-test task was `NO-SOURCE`. Multiplayer and touch behavior remain unverified.
+
 **Web DASH track selection:** Room and invited-guest players expose available video quality and audio tracks from the loaded Shaka player. Automatic quality remains available. Web typecheck passed. Live switching remains unverified.
 
 **Android shared piano:** The activity presents a touch and slide keyboard across the supported pitch range, with octave selection on narrow screens. Local tones can overlap and shared notes are sent in a bounded, revision-aware queue. Offline assembly and lint passed with no errors. The unit-test task was `NO-SOURCE`. Audio output and multiplayer timing remain unverified on devices.

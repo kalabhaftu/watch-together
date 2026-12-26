@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,15 +41,25 @@ private fun normalizedPoint(point: Offset, size: IntSize): Offset = Offset(
 )
 
 @Composable
-internal fun ActivityDrawing(state: JsonObject, disabled: Boolean, command: (JsonObject) -> Unit) {
+internal fun ActivityDrawing(
+    state: JsonObject,
+    disabled: Boolean,
+    canClear: Boolean,
+    canUndo: Boolean,
+    command: (JsonObject) -> Unit,
+) {
     val colors = listOf("#e44747", "#397ce8", "#24985b", "#171717", "#aa51dc")
     var ink by remember { mutableStateOf(colors.first()) }
+    var brushWidth by remember { mutableStateOf(5f) }
     var draft by remember { mutableStateOf<List<Offset>>(emptyList()) }
     val latestCommand by rememberUpdatedState(command)
     val latestInk by rememberUpdatedState(ink)
+    val latestWidth by rememberUpdatedState(brushWidth)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         colors.forEach { color -> FilterChip(selected = ink == color, onClick = { ink = color }, label = { Text(color) }) }
     }
+    Text("Brush width ${brushWidth.toInt()}")
+    Slider(brushWidth, { brushWidth = it }, valueRange = 1f..24f, enabled = !disabled)
     Canvas(
         Modifier.fillMaxWidth().aspectRatio(5f / 3f).pointerInput(disabled) {
             if (disabled) return@pointerInput
@@ -56,21 +67,27 @@ internal fun ActivityDrawing(state: JsonObject, disabled: Boolean, command: (Jso
                 val down = awaitFirstDown()
                 down.consume()
                 val strokeColor = latestInk
+                val strokeWidth = latestWidth
                 draft = listOf(normalizedPoint(down.position, size))
-                do {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (draft.size < 128) draft = draft + normalizedPoint(change.position, size)
-                    change.consume()
-                } while (event.changes.any { it.pressed })
-                val points = draft
-                if (points.isNotEmpty()) latestCommand(activityCommand("stroke") {
-                    put("stroke", buildJsonObject {
-                        put("id", UUID.randomUUID().toString()); put("color", strokeColor); put("width", 5)
-                        put("points", buildJsonArray { points.forEach { p -> add(buildJsonObject { put("x", p.x); put("y", p.y) }) } })
+                try {
+                    do {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        val point = normalizedPoint(change.position, size)
+                        if (draft.size >= 128) draft = draft.filterIndexed { index, _ -> index % 2 == 0 }
+                        if (draft.lastOrNull() != point) draft = draft + point
+                        change.consume()
+                    } while (event.changes.any { it.pressed })
+                    val points = draft
+                    if (points.isNotEmpty()) latestCommand(activityCommand("stroke") {
+                        put("stroke", buildJsonObject {
+                            put("id", UUID.randomUUID().toString()); put("color", strokeColor); put("width", strokeWidth)
+                            put("points", buildJsonArray {
+                                points.forEach { p -> add(buildJsonObject { put("x", p.x); put("y", p.y) }) }
+                            })
+                        })
                     })
-                })
-                draft = emptyList()
+                } finally { draft = emptyList() }
             }
         },
     ) {
@@ -90,10 +107,10 @@ internal fun ActivityDrawing(state: JsonObject, disabled: Boolean, command: (Jso
             drawStroke(stroke.objects("points").map { it.point() }, color, (stroke.number("width") ?: 5f) * size.width / 1000f)
         }
         val color = runCatching { Color(android.graphics.Color.parseColor(ink)) }.getOrDefault(Color.Black)
-        drawStroke(draft, color, 5f * size.width / 1000f)
+        drawStroke(draft, color, brushWidth * size.width / 1000f)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        WatchSecondaryButton("Undo", { command(activityCommand("undo")) }, enabled = !disabled)
-        WatchSecondaryButton("Clear", { command(activityCommand("clear")) }, enabled = !disabled)
+        WatchSecondaryButton("Undo", { command(activityCommand("undo")) }, enabled = canUndo)
+        WatchSecondaryButton("Clear", { command(activityCommand("clear")) }, enabled = canClear)
     }
 }
