@@ -31,10 +31,10 @@ export function DesktopAccountProfile({
   onSessionExpired,
 }: DesktopAccountProfileProps) {
   return (
-    <>
+    <section className="desktop-account-profile" aria-labelledby="desktop-account-profile-title">
       <div className="profile-identity">
         <DesktopProfileAvatar viewerId={user.id} targetId={user.id} initials={initials} className="avatar avatar-large" />
-        <div><h2>{user.profile.displayName}</h2><p>@{user.profile.username}</p></div>
+        <div><h2 id="desktop-account-profile-title">{user.profile.displayName}</h2><p>@{user.profile.username}</p></div>
       </div>
       <DesktopProfilePhotoSettings
         accountId={user.id}
@@ -49,27 +49,33 @@ export function DesktopAccountProfile({
       </dl>
       <form className="profile-edit-form" onSubmit={onSave}>
         <h3>Edit profile</h3>
-        <label className="field-label" htmlFor="desktop-profile-name">Display name</label>
-        <input
-          id="desktop-profile-name"
-          autoComplete="name"
-          maxLength={50}
-          required
-          value={displayName}
-          onChange={(event) => onDisplayNameChange(event.target.value)}
-        />
-        <label className="field-label" htmlFor="desktop-profile-username">Username</label>
-        <input
-          id="desktop-profile-username"
-          autoComplete="username"
-          minLength={3}
-          maxLength={24}
-          pattern="[A-Za-z0-9_]{3,24}"
-          required
-          value={username}
-          onChange={(event) => onUsernameChange(event.target.value)}
-        />
-        <p className="field-hint">3–24 letters, numbers, or underscores. Usernames are case-insensitive.</p>
+        <div className="profile-edit-fields">
+          <div className="profile-edit-field">
+            <label className="field-label" htmlFor="desktop-profile-name">Display name</label>
+            <input
+              id="desktop-profile-name"
+              autoComplete="name"
+              maxLength={50}
+              required
+              value={displayName}
+              onChange={(event) => onDisplayNameChange(event.target.value)}
+            />
+          </div>
+          <div className="profile-edit-field">
+            <label className="field-label" htmlFor="desktop-profile-username">Username</label>
+            <input
+              id="desktop-profile-username"
+              autoComplete="username"
+              minLength={3}
+              maxLength={24}
+              pattern="[A-Za-z0-9_]{3,24}"
+              required
+              value={username}
+              onChange={(event) => onUsernameChange(event.target.value)}
+            />
+            <p className="field-hint">3–24 letters, numbers, or underscores. Usernames are case-insensitive.</p>
+          </div>
+        </div>
         <button
           className="secondary-button"
           type="submit"
@@ -81,6 +87,6 @@ export function DesktopAccountProfile({
           {saving ? 'Saving…' : 'Save profile'}
         </button>
       </form>
-    </>
+    </section>
   );
 }

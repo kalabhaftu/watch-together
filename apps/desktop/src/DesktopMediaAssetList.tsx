@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon, Video01Icon } from '@hugeicons/core-free-icons';
 import type { MediaAsset } from './desktop-media-library-contracts';
 import { formatMediaBytes, formatMediaDate } from './desktop-media-library-format';
 
@@ -28,13 +30,16 @@ export function DesktopMediaAssetList({
       <div className="desktop-media-library-search">
         <label>
           <span>Search stored videos</span>
-          <input
-            type="search"
-            value={search}
-            maxLength={180}
-            autoComplete="off"
-            onChange={(event) => setSearch(event.currentTarget.value)}
-          />
+          <span className="desktop-media-search-input">
+            <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />
+            <input
+              type="search"
+              value={search}
+              maxLength={180}
+              autoComplete="off"
+              onChange={(event) => setSearch(event.currentTarget.value)}
+            />
+          </span>
         </label>
         {search ? (
           <button className="text-button" type="button" onClick={() => setSearch('')}>
@@ -48,7 +53,7 @@ export function DesktopMediaAssetList({
         <ul className="desktop-media-library-list">
           {filteredItems.map((item) => (
             <li className="desktop-media-library-item" key={item.id}>
-              <div className="desktop-media-library-file-icon" aria-hidden="true">▶</div>
+              <div className="desktop-media-library-file-icon" aria-hidden="true"><HugeiconsIcon icon={Video01Icon} size={22} /></div>
               <div className="desktop-media-library-file-copy">
                 <strong title={item.fileName}>{item.fileName}</strong>
                 <span>{formatMediaBytes(item.fileSizeBytes)} · Added {formatMediaDate(item.createdAt)}</span>

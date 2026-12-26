@@ -1,4 +1,9 @@
 import type { FormEventHandler } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ComputerIcon, Delete02Icon, Download01Icon, LockIcon, Mail01Icon, Message01Icon,
+  Settings01Icon, UserCircleIcon, Video01Icon,
+} from '@hugeicons/core-free-icons';
 import type { DesktopUser } from './desktop-contracts';
 import { DesktopAccountProfile } from './DesktopAccountProfile';
 import { DesktopAccountSessionsPanel } from './DesktopAccountSessionsPanel';
@@ -36,9 +41,28 @@ type DesktopAccountSettingsProps = {
   onAccountDeleted(localDataCleared: boolean): void;
 };
 
+const accountSections = [
+  ['desktop-account-profile-title', UserCircleIcon, 'Profile'],
+  ['desktop-account-email-change-title', Mail01Icon, 'Email'],
+  ['custom-status-title', Message01Icon, 'Status'],
+  ['presence-visibility-title', Settings01Icon, 'Privacy'],
+  ['desktop-account-sessions-title', LockIcon, 'Sessions'],
+  ['desktop-account-export-title', Download01Icon, 'Data'],
+  ['desktop-account-deletion-title', Delete02Icon, 'Delete account'],
+  ['desktop-playback-settings-title', Video01Icon, 'Playback'],
+  ['account-api-title', ComputerIcon, 'Connection'],
+] as const;
+
 export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
   return (
     <>
+      <nav className="desktop-account-navigation" aria-label="Account sections">
+        {accountSections.map(([id, icon, label]) => (
+          <a key={id} href={`#${id}`}>
+            <HugeiconsIcon icon={icon} size={17} aria-hidden /> {label}
+          </a>
+        ))}
+      </nav>
       <DesktopAccountProfile
         user={props.user}
         initials={props.initials}

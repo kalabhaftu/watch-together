@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import {
   MAX_DIRECT_MESSAGE_SEARCH_QUERY_LENGTH,
 } from '../../../packages/contracts/direct-message-search';
@@ -49,14 +51,16 @@ export function DesktopDirectMessageSearch({ search, peerId, accountId }: {
   return (
     <section className="desktop-dm-search">
       <button
-        className="text-button desktop-dm-search-toggle"
+        className="desktop-dm-icon-button desktop-dm-search-toggle"
         type="button"
         aria-expanded={open}
         aria-controls="desktop-dm-search-panel"
         disabled={search.disabled}
         onClick={toggle}
+        aria-label={open ? 'Close search' : 'Search conversation'}
+        title={open ? 'Close search' : 'Search conversation'}
       >
-        {open ? 'Close search' : 'Search conversation'}
+        <HugeiconsIcon icon={open ? Cancel01Icon : Search01Icon} size={19} aria-hidden />
       </button>
       {open ? (
         <div id="desktop-dm-search-panel">

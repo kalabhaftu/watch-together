@@ -1,6 +1,10 @@
 # Feature matrix
 
-**Room message reports:** Web/API source includes member submission and owner review. Desktop transport and standalone UI are in source, awaiting UI integration. Migration 0066 and runtime verification remain pending. Platform-wide administration is still open. See [ADR 0089](decisions/0089-room-message-reports.md).
+**Administration overview:** Read-only Web/API source is in place with a fail-closed account allowlist. Runtime verification and management actions remain open. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
+
+**Desktop interface:** The Tauri/React client has a refreshed shell, navigation, account, library, social and room layouts. TypeScript and Vite production build passed. Native runtime and visual review remain open. Android is deferred.
+
+**Room message reports:** Web and desktop source include member submission and owner review. Migration 0066 and runtime verification remain pending. Platform-wide administration is still open. See [ADR 0089](decisions/0089-room-message-reports.md).
 
 **Subtitle display preferences:** Web remembers subtitle visibility, text size and contrast on the device. Subtitle files and URLs remain transient. Browser text-track behavior remains unverified.
 

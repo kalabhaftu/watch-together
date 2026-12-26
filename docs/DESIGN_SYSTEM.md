@@ -1,5 +1,9 @@
 # Watch design system
 
+## Desktop layout
+
+The independent Tauri/React client follows the Web palette, typography and spacing using shared tokens and a locally hosted Instrument Sans font. Its [navigation](../apps/desktop/src/DesktopNavigation.tsx) groups destinations by task and collapses to icons in narrower windows. Very narrow windows use a navigation drawer. The [room workspace](../apps/desktop/src/DesktopRoomWorkspace.tsx) places playback and call controls beside a persistent chat, people, room and settings panel. The panel stacks below the stage when the available content width is limited. Native window and device behavior still require review.
+
 The web interface gives playback and conversation the most space. Keep the player, the current room and the next useful action easy to find. Show counts, progress, availability and names from real data. When a list is empty, name what belongs there and offer an action the user can take.
 
 ## Web layout

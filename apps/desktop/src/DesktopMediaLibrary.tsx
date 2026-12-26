@@ -17,7 +17,7 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
     <article className="desktop-media-library-card" aria-labelledby="desktop-media-library-heading">
       <header className="desktop-media-library-header">
         <div>
-          <h2 id="desktop-media-library-heading">Media library <span>{library.items.length}</span></h2>
+          <h2 id="desktop-media-library-heading">Stored videos <span>{library.items.length}</span></h2>
         </div>
         {library.state === 'ready' ? (
           <button className="text-button" type="button" onClick={() => void library.refresh()} disabled={library.refreshing || library.busyActionId !== null || download.progress !== null}>
@@ -26,7 +26,7 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
         ) : null}
       </header>
 
-      <p className="desktop-media-library-description">Review and manage videos saved to your private Watch library. Drop a video here to upload or resume it, or download an original to use with the desktop local-file player.</p>
+      <p className="desktop-media-library-description">Videos in this library are private to your account.</p>
       {library.state === 'ready' ? <div className="desktop-media-library-storage">
         <div className="desktop-media-library-storage-label"><span>Storage reserved</span><span>{formatMediaBytes(reservedBytes)} / {formatMediaBytes(MAX_MEDIA_LIBRARY_BYTES)}</span></div>
         <div className="desktop-media-library-storage-track" role="progressbar" aria-label="Media library storage used" aria-valuemin={0} aria-valuemax={MAX_MEDIA_LIBRARY_BYTES} aria-valuenow={Math.min(reservedBytes, MAX_MEDIA_LIBRARY_BYTES)}>

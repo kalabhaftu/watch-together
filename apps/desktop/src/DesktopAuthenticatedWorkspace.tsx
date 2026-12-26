@@ -1,8 +1,10 @@
-import { lazy, Suspense, type ComponentProps, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentProps, type FormEvent } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Menu01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import type { ApiStatus, DesktopAction, DesktopMainView, DesktopUser } from './desktop-contracts';
 import type { DesktopAccountSettings as DesktopAccountSettingsComponent } from './DesktopAccountSettings';
 import { DesktopCommandPalette } from './DesktopCommandPalette';
-import { DesktopNotificationNavItem } from './DesktopNotificationNavItem';
+import { DesktopNavigation } from './DesktopNavigation';
 import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { DesktopRooms } from './DesktopRooms';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
@@ -78,79 +80,56 @@ export function DesktopAuthenticatedWorkspace({
 }: DesktopAuthenticatedWorkspaceProps) {
   const playbackSettings = useDesktopPlaybackSettings({ apiOrigin: apiConnection.origin, userId: user.id });
 
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 1050px)').matches);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1050px)');
+    const update = () => { setCollapsed(media.matches); setNavigationOpen(false); };
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (!navigationOpen) return;
+    const toggle = document.querySelector<HTMLButtonElement>('.desktop-mobile-toggle');
+    const sidebar = document.querySelector<HTMLElement>('.desktop-shell .sidebar');
+    document.getElementById('desktop-navigation-close')?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNavigationOpen(false);
+      if (event.key !== 'Tab' || !sidebar) return;
+      const items = [...sidebar.querySelectorAll<HTMLElement>('button:not(:disabled)')].filter((item) => item.getClientRects().length > 0);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    window.addEventListener('keydown', close);
+    return () => { window.removeEventListener('keydown', close); toggle?.focus(); };
+  }, [navigationOpen]);
+  const navigate = (next: DesktopMainView) => { setNavigationOpen(false); onNavigate(next); };
+
+
   return (
-    <div className="desktop-shell">
-      <aside className="sidebar" aria-label="Main navigation">
-        <button className="brand" onClick={onHome} type="button" aria-label="Watch home">
-          <img className="brand-mark" src="/mark.svg" alt="" width="30" height="30" />
-          <span>Watch</span>
-        </button>
-
-        <DesktopCommandPalette onNavigate={onNavigate} />
-
-        <p className="nav-label">Workspace</p>
-        <nav className="navigation" aria-label="Workspace">
-          <button aria-current={view === 'home' ? 'page' : undefined} className={`nav-item${view === 'home' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('home')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Home
+    <div className="desktop-shell" data-collapsed={collapsed} data-nav-open={navigationOpen}>
+      {navigationOpen && <button className="desktop-nav-backdrop" aria-label="Close navigation" tabIndex={-1} type="button" onClick={() => setNavigationOpen(false)} />}
+      <DesktopNavigation view={view} rooms={rooms} collapsed={collapsed}
+        onCollapse={() => setCollapsed(!collapsed)}
+        onClose={() => setNavigationOpen(false)}
+        onHome={() => { setNavigationOpen(false); onHome(); }}
+        onNavigate={navigate} onOpenRoom={(id) => { setNavigationOpen(false); rooms.onOpenRoom(id); }}
+        getInitials={getInitials} />
+      <main className="main-content" inert={navigationOpen}>
+        <header className="desktop-topbar">
+          <button className="icon-button desktop-mobile-toggle" type="button" aria-label={navigationOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={navigationOpen} onClick={() => setNavigationOpen(!navigationOpen)}>
+            <HugeiconsIcon icon={navigationOpen ? Cancel01Icon : Menu01Icon} size={22} aria-hidden />
           </button>
-          <button aria-current={view === 'rooms' ? 'page' : undefined} className={`nav-item${view === 'rooms' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('rooms')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Rooms
+          <div className="desktop-topbar-spacer" />
+          <DesktopCommandPalette onNavigate={navigate} />
+          <button className="desktop-profile-link" type="button" onClick={() => navigate('account')} aria-label="Open account settings">
+            <DesktopProfileAvatar viewerId={user.id} targetId={user.id} initials={getInitials(user.profile.displayName)} className="avatar" />
+            <span>{user.profile.displayName}</span>
           </button>
-          <button aria-current={view === 'friends' ? 'page' : undefined} className={`nav-item${view === 'friends' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('friends')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Friends
-          </button>
-          <DesktopNotificationNavItem active={view === 'notifications'} onClick={() => onNavigate('notifications')} />
-          <button aria-current={view === 'watchlist' ? 'page' : undefined} className={`nav-item${view === 'watchlist' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('watchlist')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />My watchlist
-          </button>
-          <button aria-current={view === 'discover' ? 'page' : undefined} className={`nav-item${view === 'discover' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('discover')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Discover
-          </button>
-          <button aria-current={view === 'history' ? 'page' : undefined} className={`nav-item${view === 'history' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('history')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />History
-          </button>
-          <button aria-current={view === 'media-library' ? 'page' : undefined} className={`nav-item${view === 'media-library' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('media-library')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Media library
-          </button>
-          <button aria-current={view === 'messages' ? 'page' : undefined} className={`nav-item${view === 'messages' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('messages')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Messages
-          </button>
-          <button aria-current={view === 'account' ? 'page' : undefined} className={`nav-item${view === 'account' ? ' nav-item-active' : ''}`} onClick={() => onNavigate('account')} type="button">
-            <span className="nav-indicator" aria-hidden="true" />Account
-          </button>
-        </nav>
-
-        {view === 'rooms' && (
-          <section className="room-nav-section" aria-labelledby="room-nav-title">
-            <div className="room-nav-heading">
-              <p id="room-nav-title" className="nav-label">Your rooms</p>
-              <button className="icon-button" aria-label="Refresh room list" title="Refresh room list" type="button" onClick={rooms.onLoadRooms} disabled={rooms.roomsLoading}>
-                <span aria-hidden="true">↻</span>
-              </button>
-            </div>
-            {rooms.roomsLoading ? <p className="sidebar-muted" role="status">Loading rooms…</p> : rooms.rooms.length > 0 ? (
-              <div className="room-nav-list">
-                {rooms.rooms.map((room) => (
-                  <button className={`room-nav-item${rooms.selectedRoom?.id === room.id ? ' room-nav-item-active' : ''}`} type="button" key={room.id} onClick={() => rooms.onOpenRoom(room.id)} aria-current={rooms.selectedRoom?.id === room.id ? 'page' : undefined}>
-                    <span className="room-nav-symbol" aria-hidden="true">{getInitials(room.name)}</span>
-                    <span className="room-nav-name">{room.name}</span>
-                    <span className="room-nav-count" aria-label={`${room.memberCount} of ${room.maxMembers} members`}>{room.memberCount}/{room.maxMembers}</span>
-                  </button>
-                ))}
-              </div>
-            ) : <p className="sidebar-muted">No rooms yet</p>}
-          </section>
-        )}
-
-        <div className="sidebar-account">
-          <DesktopProfileAvatar viewerId={user.id} targetId={user.id} initials={getInitials(user.profile.displayName)} className="avatar" />
-          <span className="sidebar-account-copy"><strong>{user.profile.displayName}</strong><small>@{user.profile.username}</small></span>
-          <button className="icon-button signout-button" type="button" onClick={onSignOut} disabled={action === 'logout'} aria-label="Sign out" title="Sign out">↗</button>
-        </div>
-      </aside>
-
-      <main className="main-content">
-        <section className="content-column" aria-live="off">
+        </header>
+        <section className="content-column" data-view={view} aria-live="off">
           {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
           {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
 

@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowUpRight01Icon, Delete02Icon, Clock01Icon } from '@hugeicons/core-free-icons';
 import {
   DESKTOP_WATCH_HISTORY_LIMIT,
   isDesktopWatchHistoryResponse,
@@ -196,6 +198,7 @@ export function DesktopWatchHistory() {
             const progress = item.durationMs > 0 ? Math.min(100, Math.round(item.positionMs / item.durationMs * 100)) : 0;
             return (
               <li key={item.id}>
+                <span className="desktop-history-item-mark" aria-hidden="true"><HugeiconsIcon icon={Clock01Icon} size={20} /></span>
                 <div className="desktop-history-copy">
                   <strong>{item.title}</strong>
                   <small>{hostLabel(item.sourceUrl)} · {watchedLabel(item.lastWatchedAt)}</small>
@@ -204,9 +207,9 @@ export function DesktopWatchHistory() {
                     <span>{timeLabel(item.positionMs)}{item.durationMs > 0 ? ` / ${timeLabel(item.durationMs)}` : ''}</span>
                   </div>
                 </div>
-                <button className="secondary-button desktop-history-action" type="button" onClick={() => void openSource(item)} disabled={busyAction !== null} aria-label={`Open source for ${item.title} in your default browser`}>Open source</button>
-                <button className="text-button desktop-history-action" type="button" onClick={() => void removeItem(item)} disabled={busyAction !== null} aria-label={`Remove ${item.title} from watch history`}>
-                  {busyAction === `remove:${item.id}` ? 'Removing…' : 'Remove'}
+                <button className="desktop-list-icon-action" type="button" onClick={() => void openSource(item)} disabled={busyAction !== null} title="Open source" aria-label={`Open source for ${item.title} in your default browser`}><HugeiconsIcon icon={ArrowUpRight01Icon} size={19} aria-hidden /></button>
+                <button className="desktop-list-icon-action" type="button" onClick={() => void removeItem(item)} disabled={busyAction !== null} title="Remove from history" aria-label={`Remove ${item.title} from watch history`}>
+                  {busyAction === `remove:${item.id}` ? '…' : <HugeiconsIcon icon={Delete02Icon} size={19} aria-hidden />}
                 </button>
               </li>
             );

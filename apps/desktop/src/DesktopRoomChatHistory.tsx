@@ -5,6 +5,7 @@ import type { RoomMessage, SyncState } from './useDesktopRoomChat';
 
 export function DesktopRoomChatHistory({
   messages,
+  roomId,
   accountId,
   mutations,
   onReply,
@@ -15,6 +16,7 @@ export function DesktopRoomChatHistory({
   renderReactions,
 }: {
   messages: readonly RoomMessage[];
+  roomId: string;
   accountId: string;
   mutations: ReturnType<typeof useDesktopRoomMessageMutations>;
   onReply(message: RoomMessage): void;
@@ -22,7 +24,7 @@ export function DesktopRoomChatHistory({
   renderPinAction(message: RoomMessage): ReactNode;
   syncState: SyncState;
   listRef: Ref<HTMLDivElement>;
-  renderReactions(messageId: string): ReactNode;
+  renderReactions(messageId: string, picker?: boolean): ReactNode;
 }) {
   return (
     <div
@@ -37,6 +39,7 @@ export function DesktopRoomChatHistory({
         <DesktopRoomMessage
           key={message.sequence}
           message={message}
+          roomId={roomId}
           accountId={accountId}
           actions={mutations}
           onReply={onReply}

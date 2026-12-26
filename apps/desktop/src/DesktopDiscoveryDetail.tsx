@@ -105,12 +105,7 @@ export function DesktopDiscoveryDetail({
   }
 
   if (!selected) {
-    return (
-      <aside className="desktop-discovery-detail-panel desktop-discovery-detail-placeholder" aria-label="Title details">
-        <span aria-hidden="true">◌</span>
-        <p>Select a title to see details, cast, and its official trailer.</p>
-      </aside>
-    );
+    return null;
   }
 
   const date = formatDate(detail?.releaseDate ?? selected.releaseDate);

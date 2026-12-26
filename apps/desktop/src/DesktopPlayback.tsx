@@ -1,3 +1,5 @@
+import { AddCircleIcon, Playlist01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { DesktopPlaybackPlayer } from './DesktopPlaybackPlayer';
 import { DesktopPlaybackQueue } from './DesktopPlaybackQueue';
 import { DesktopRoomQueueSuggestions } from './DesktopRoomQueueSuggestions';
@@ -229,36 +231,44 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
         <div className="desktop-playback-error-row" role="alert"><span>{room.refreshError}</span><button className="text-button" type="button" onClick={() => void room.refresh(true)}>Retry</button></div>
       ) : null}
 
-      <DesktopLocalFileSourcePicker
-        isOwner={room.isOwner}
-        busy={room.busy}
-        currentSource={room.playback?.source ?? null}
-        selectedSource={localFile.source}
-        fileName={localFile.fileName}
-        fingerprinting={localFile.fingerprinting}
-        error={localFile.error}
-        isMatchingFile={localFile.isMatchingFile}
-        onFileSelected={(file) => void localFile.selectFile(file)}
-        onClear={localFile.clear}
-        onShare={(source, title) => {
-          sourceForm.clearValidationError();
-          void actions.shareLocalFile(source, title);
-        }}
-      />
+      {(room.isOwner || room.playback?.source.kind === 'local-file') && (
+        <details className="desktop-playback-disclosure" open={!room.isOwner}>
+          <summary><HugeiconsIcon icon={AddCircleIcon} size={19} aria-hidden />{room.isOwner ? 'Add media' : 'Local file'}</summary>
+          <DesktopLocalFileSourcePicker
+            isOwner={room.isOwner}
+            busy={room.busy}
+            currentSource={room.playback?.source ?? null}
+            selectedSource={localFile.source}
+            fileName={localFile.fileName}
+            fingerprinting={localFile.fingerprinting}
+            error={localFile.error}
+            isMatchingFile={localFile.isMatchingFile}
+            onFileSelected={(file) => void localFile.selectFile(file)}
+            onClear={localFile.clear}
+            onShare={(source, title) => {
+              sourceForm.clearValidationError();
+              void actions.shareLocalFile(source, title);
+            }}
+          />
 
-      {room.isOwner ? (
-        <DesktopPlaybackSourceForm
-          busy={room.busy}
-          queue={room.queue}
-          sourceUrlInput={sourceForm.sourceUrlInput}
-          titleInput={sourceForm.titleInput}
-          onSourceUrlChange={sourceForm.setSourceUrlInput}
-          onTitleChange={sourceForm.setTitleInput}
-          onSubmit={sourceForm.onSubmit}
-          onAddToQueue={sourceForm.onAddQueueItem}
-        />
-      ) : null}
+          {room.isOwner ? (
+            <DesktopPlaybackSourceForm
+              busy={room.busy}
+              queue={room.queue}
+              sourceUrlInput={sourceForm.sourceUrlInput}
+              titleInput={sourceForm.titleInput}
+              onSourceUrlChange={sourceForm.setSourceUrlInput}
+              onTitleChange={sourceForm.setTitleInput}
+              onSubmit={sourceForm.onSubmit}
+              onAddToQueue={sourceForm.onAddQueueItem}
+            />
+          ) : null}
 
+        </details>
+      )}
+
+      <details className="desktop-playback-disclosure">
+        <summary><HugeiconsIcon icon={Playlist01Icon} size={19} aria-hidden />Queue {room.queue ? `· ${room.queue.items.length}` : ''}</summary>
       {room.queue ? (
         <DesktopPlaybackQueue
           queue={room.queue}
@@ -277,6 +287,8 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
         isOwner={room.isOwner}
         onApproved={() => void room.refresh(true, true)}
       />
+
+      </details>
 
       {media.localMessage ? <p className="desktop-playback-local-note" role="status" aria-live="polite">{media.localMessage}</p> : null}
       <p className="desktop-playback-sync-note">Playback syncs while this room is open and the desktop app is visible. Updates pause when the app is hidden.</p>

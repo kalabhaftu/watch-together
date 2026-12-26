@@ -1,6 +1,10 @@
 # Progress
 
-**Room message reports:** Web/API source supports member reports and owner review with bounded details, idempotent submission and explicit decisions. Desktop transport and standalone UI are in source; desktop UI integration remains pending. Account export v5 includes the requester’s reports. Migration 0066 and runtime verification remain pending. See [ADR 0089](decisions/0089-room-message-reports.md).
+**Administration overview:** Web/API source includes a read-only, server-allowlisted overview of room counts, running browser-session records and tracked media-library bytes. Runtime authorization and totals remain unverified. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
+
+**Desktop interface refresh:** The independent Tauri/React client now uses grouped icon navigation, a collapsible sidebar, a compact top bar and locally hosted Instrument Sans. Home, account, library, social and room screens use the refreshed layouts. Room chat, people, details and settings share a persistent side panel on wider windows. Desktop TypeScript and the Vite production build passed. Native window, device and visual behavior remain unverified. Shared-browser embedding remains open. Android was deferred.
+
+**Room message reports:** Web/API source supports member reports and owner review with bounded details, idempotent submission and explicit decisions. Desktop mounts the report form in the message menu and owner review in room settings. Account export v5 includes the requester’s reports. Migration 0066 and runtime verification remain pending. See [ADR 0089](decisions/0089-room-message-reports.md).
 
 **VPS shared-browser staging:** The supervisor and gateway were deployed with rollback retained. Direct API session and WebSocket signaling succeeded, and the updated Web release fixed empty join/stop requests. Chromium joined the session, but WebRTC did not establish media. General access was disabled and the API restarted. TURN diagnosis, isolation and filtering verification remain open. The VPS is on an isolated Web release based on 39622bd, not the full current local branch. See the [handoff](VPS_STAGING_HANDOFF.md).
 

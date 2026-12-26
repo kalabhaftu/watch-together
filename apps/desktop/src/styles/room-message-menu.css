@@ -1,0 +1,61 @@
+.chat-message { position: relative; padding-inline-end: 25px; }
+.desktop-room-message-menu-trigger {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--watch-radius-medium);
+  background: transparent;
+  color: var(--watch-color-text-secondary);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .desktop-room-message-menu-trigger { opacity: 0; }
+  .chat-message:hover .desktop-room-message-menu-trigger,
+  .chat-message:focus-within .desktop-room-message-menu-trigger,
+  .desktop-room-message-menu-trigger[aria-expanded='true'] { opacity: 1; }
+  .desktop-room-message-menu-trigger:hover { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+}
+.desktop-room-message-menu {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  min-width: 165px;
+  max-width: min(260px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-large);
+  background: var(--watch-color-elevated);
+  box-shadow: var(--watch-shadow-elevated);
+  overscroll-behavior: contain;
+}
+.desktop-room-message-menu > .text-button,
+.desktop-room-message-menu .desktop-room-message-action-buttons .text-button {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-text-primary);
+  text-align: start;
+  text-decoration: none;
+}
+.desktop-room-message-menu .desktop-room-message-actions { margin: 0; }
+.desktop-room-message-menu .desktop-room-message-action-buttons { display: grid; gap: 2px; }
+.desktop-room-message-menu .desktop-room-message-reactions {
+  max-width: 220px;
+  margin: 4px 0 0;
+  padding: 6px 2px 2px;
+  border-top: 1px solid var(--watch-color-border);
+}
+@media (hover: hover) {
+  .desktop-room-message-menu .text-button:hover { background: var(--watch-color-hover); }
+}

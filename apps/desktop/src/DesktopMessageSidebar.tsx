@@ -1,4 +1,6 @@
-import type { FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { MessageAdd01Icon, Refresh01Icon, Message01Icon } from '@hugeicons/core-free-icons';
 import { DesktopBlockedAccounts } from './DesktopBlockedAccounts';
 import type { BlockedAccount } from './desktop-social-contracts';
 import type { DirectMessageSummary } from '../../../packages/contracts/direct-messages';
@@ -46,14 +48,19 @@ export function DesktopMessageSidebar({
   onUnblock,
 }: DesktopMessageSidebarProps) {
   const selectedFriend = friends.find((friend) => friend.id === friendId) ?? null;
+  const [composing, setComposing] = useState(false);
+  useEffect(() => { setComposing(false); }, [selectedId]);
 
   return (
     <aside className="desktop-conversation-sidebar" aria-label="Direct messages">
       <div className="desktop-dm-heading">
         <div><h2>Messages</h2></div>
-        <button className="text-button" type="button" onClick={onRefresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+        <div className="desktop-dm-heading-actions">
+          <button className="desktop-dm-icon-button" type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh conversations" title="Refresh conversations"><HugeiconsIcon icon={Refresh01Icon} size={18} aria-hidden /></button>
+          <button className="desktop-dm-icon-button" type="button" onClick={() => setComposing(!composing)} aria-expanded={composing} aria-controls="desktop-dm-start" aria-label="New message" title="New message"><HugeiconsIcon icon={MessageAdd01Icon} size={20} aria-hidden /></button>
+        </div>
       </div>
-      <form className="desktop-dm-start-form" onSubmit={onStartConversation}>
+      {composing ? <form id="desktop-dm-start" className="desktop-dm-start-form" onSubmit={(event) => { onStartConversation(event); }}>
         <label htmlFor="desktop-message-friend">Message a friend</label>
         <select id="desktop-message-friend" value={friendId} onChange={(event) => onFriendChange(event.currentTarget.value)} disabled={friends.length === 0 || starting}>
           <option value="">{friends.length ? 'Choose a friend' : 'No friends yet'}</option>
@@ -67,8 +74,8 @@ export function DesktopMessageSidebar({
             {blockActionId === selectedFriend.id ? 'Blocking…' : `Block @${selectedFriend.username}`}
           </button>
         ) : null}
-        {friends.length === 0 ? <p className="field-hint">Only mutual friends can message. Add friends from the web friends page first.</p> : null}
-      </form>
+        {friends.length === 0 ? <p className="field-hint">Add a friend in Friends to start a conversation.</p> : null}
+      </form> : null}
       {workspaceError ? <p className="desktop-dm-feedback" role="status">{workspaceError}</p> : null}
       {blockFeedback ? <p className="desktop-dm-feedback desktop-block-feedback" role="status" aria-live="polite">{blockFeedback}</p> : null}
       <div className="desktop-conversation-list-heading"><h3>Conversations</h3><span>{conversations.length}</span></div>
@@ -111,7 +118,7 @@ export function DesktopMessageSidebar({
           })}
         </ul>
       ) : (
-        <div className="desktop-message-empty"><p>No conversations yet.</p><span>Choose a friend above to start one.</span></div>
+        <div className="desktop-message-empty"><span className="message-empty-mark" aria-hidden="true"><HugeiconsIcon icon={Message01Icon} size={21} /></span><p>No conversations yet.</p><button className="secondary-button" type="button" onClick={() => setComposing(true)}>New message</button></div>
       )}
       <DesktopBlockedAccounts
         viewerId={accountId}

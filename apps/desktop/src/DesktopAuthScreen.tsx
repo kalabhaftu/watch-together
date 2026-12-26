@@ -66,24 +66,9 @@ export function DesktopAuthScreen({
         <div className="auth-panel">
         <button className="brand auth-brand" type="button" onClick={() => { setRequestingPasswordReset(false); onBrandClick(); }}>
           <img className="brand-mark" src="/mark.svg" alt="" width="30" height="30" />
-          <span>Watch</span>
+          <span>watch</span>
         </button>
-          <h2 id="auth-title">{showingPasswordReset ? 'Reset your password' : authMode === 'login' ? 'Sign in' : 'Create your account'}</h2>
-          <section className="api-setup" aria-labelledby="api-setup-title">
-            <div className="api-setup-heading">
-              <h3 id="api-setup-title">Server connection</h3>
-              <span className={`api-status api-status-${apiStatus}`}><span aria-hidden="true" />{apiStatus === 'ready' ? 'Ready' : apiStatus === 'checking' ? 'Checking' : apiStatus === 'unavailable' ? 'Unavailable' : 'Set up'}</span>
-            </div>
-            <form className="api-form" onSubmit={onApplyApiOrigin}>
-              <label className="field-label" htmlFor="auth-api-origin">API origin</label>
-              <div className="api-input-row">
-                <input id="auth-api-origin" type="url" inputMode="url" placeholder={import.meta.env.DEV ? 'http://127.0.0.1:3001' : 'https://api.example.com'} required value={apiOriginDraft} onChange={(event) => onApiOriginDraftChange(event.target.value)} />
-                <button className="secondary-button" type="submit" disabled={action === 'configure-api'}>{action === 'configure-api' ? 'Checking…' : 'Connect'}</button>
-              </div>
-              <p className="api-hint">{import.meta.env.DEV ? 'Local HTTP is allowed for development. Use an HTTPS origin for deployed APIs.' : 'Use your Watch API HTTPS origin.'}</p>
-            </form>
-            {apiMessage && <p className={`api-message${apiStatus === 'unavailable' ? ' api-message-error' : ''}`} role="status">{apiMessage}</p>}
-          </section>
+          <h1 id="auth-title">{showingPasswordReset ? 'Reset your password' : authMode === 'login' ? 'Sign in' : 'Create account'}</h1>
           {sessionError && (
             <div className="inline-alert" role="alert">
               <span>{sessionError}</span>
@@ -137,6 +122,21 @@ export function DesktopAuthScreen({
               </p>
             </>
           )}
+          <details className="api-setup" open={apiStatus !== 'ready'}>
+            <summary className="api-setup-heading">
+              <span>Server connection</span>
+              <span className={`api-status api-status-${apiStatus}`}><span aria-hidden="true" />{apiStatus === 'ready' ? 'Ready' : apiStatus === 'checking' ? 'Checking' : apiStatus === 'unavailable' ? 'Unavailable' : 'Set up'}</span>
+            </summary>
+            <form className="api-form" onSubmit={onApplyApiOrigin}>
+              <label className="field-label" htmlFor="auth-api-origin">API origin</label>
+              <div className="api-input-row">
+                <input id="auth-api-origin" type="url" inputMode="url" placeholder={import.meta.env.DEV ? 'http://127.0.0.1:3001' : 'https://api.example.com'} required value={apiOriginDraft} onChange={(event) => onApiOriginDraftChange(event.target.value)} />
+                <button className="secondary-button" type="submit" disabled={action === 'configure-api'}>{action === 'configure-api' ? 'Checking…' : 'Connect'}</button>
+              </div>
+              <p className="api-hint">{import.meta.env.DEV ? 'Local HTTP is allowed for development. Use an HTTPS origin for deployed APIs.' : 'Use your Watch API HTTPS origin.'}</p>
+            </form>
+            {apiMessage && <p className={`api-message${apiStatus === 'unavailable' ? ' api-message-error' : ''}`} role="status">{apiMessage}</p>}
+          </details>
           <p className="sr-only" role="status">{notice}</p>
         </div>
       </section>

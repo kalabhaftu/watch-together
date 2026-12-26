@@ -124,7 +124,10 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
       </div>
       {chatError ? <p className="chat-error" role="alert">{chatError}</p> : null}
       {reactions.error ? <p className="chat-error" role="status">{reactions.error}</p> : null}
-      <DesktopRoomMessagePinsPanel state={pins} isOwner={isOwner} accountId={accountId} />
+      <details className="desktop-room-chat-pins">
+        <summary>Pinned messages{pins.pins.length ? ` · ${pins.pins.length}` : ''}</summary>
+        <DesktopRoomMessagePinsPanel state={pins} isOwner={isOwner} accountId={accountId} />
+      </details>
       <DesktopRoomPendingMessages
         items={chat.items}
         sendingIds={chat.sendingIds}
@@ -144,6 +147,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
       </div>
       <DesktopRoomChatHistory
         messages={messages}
+        roomId={roomId}
         accountId={accountId}
         mutations={mutations}
         canReply={canSend && syncState !== 'unavailable'}
@@ -151,13 +155,14 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         renderPinAction={(message) => <DesktopRoomMessagePinButton message={message} state={pins} isOwner={isOwner} />}
         syncState={syncState}
         listRef={messageListRef}
-        renderReactions={(messageId) => (
+        renderReactions={(messageId, picker) => (
           <DesktopRoomMessageReactions
             messageId={messageId}
             reactions={reactions.reactionsByMessage[messageId] ?? []}
             pendingReactions={reactions.pendingReactions}
             disabled={syncState === 'unavailable'}
             loading={!Object.hasOwn(reactions.reactionsByMessage, messageId)}
+            picker={picker}
             onToggle={(emoji) => void reactions.toggleReaction(messageId, emoji)}
           />
         )}

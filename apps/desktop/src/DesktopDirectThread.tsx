@@ -1,4 +1,6 @@
 import type { FormEvent, RefObject } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Message01Icon, SentIcon } from '@hugeicons/core-free-icons';
 import type { DirectMessage, DirectMessagePeer, DirectMessageSummary, DirectMessageTypingEvent } from '../../../packages/contracts/direct-messages';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
 import { DesktopDirectMessagePendingList } from './DesktopDirectMessagePendingList';
@@ -110,7 +112,7 @@ export function DesktopDirectThread({
               <h2>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</h2>
               {conversation.peer.isDeleted
                 ? <p>This account was deleted. This conversation is read-only.</p>
-                : <p>@{conversation.peer.username} · Direct messages are available to mutual friends.</p>}
+                : <p>@{conversation.peer.username}</p>}
             </div>
             {!conversation.peer.isDeleted ? (
               <button className="quiet-danger-button desktop-thread-block" type="button" onClick={() => onBlock(conversation.peer)} disabled={blockActionId !== null}>
@@ -120,8 +122,8 @@ export function DesktopDirectThread({
             <span className={`dm-sync-state${syncing ? ' is-syncing' : ''}`} role="status" aria-live="polite">
               {loadingMessages ? 'Loading' : syncing ? 'Refreshing' : lastUpdated ? `Updated ${formatDirectMessageTime(lastUpdated)}` : 'Waiting'}
             </span>
+            <DesktopDirectMessageSearch search={search} peerId={conversation.peer.id} accountId={accountId} />
           </header>
-          <DesktopDirectMessageSearch search={search} peerId={conversation.peer.id} accountId={accountId} />
           {historyUnavailable ? <button className="text-button desktop-dm-load-older" type="button" onClick={onRetryHistory}>Try loading conversation again</button> : null}
           {olderCursor ? <button className="text-button desktop-dm-load-older" type="button" onClick={onLoadOlder} disabled={loadingOlder || syncing}>{loadingOlder ? 'Loading earlier…' : 'Load earlier messages'}</button> : null}
           <div className="desktop-dm-history" ref={messageListRef} role="log" aria-live="polite" aria-relevant="additions" aria-busy={loadingMessages} aria-label="Direct messages">
@@ -169,16 +171,17 @@ export function DesktopDirectThread({
               status={attachments.status}
               onFilesSelected={attachments.onFilesSelected}
               onRemove={attachments.remove}
+              compact
             />
             <div className="desktop-dm-compose-footer">
               <span>{Array.from(draft).length}/2,000 · {attachments.items.length}/5 files</span>
-              <button className="primary-button" type="submit" disabled={sending || loadingMessages || conversation.peer.isDeleted}>{sending ? attachments.uploading ? 'Uploading…' : 'Queueing…' : 'Send'}</button>
+              <button className="primary-button desktop-dm-send" type="submit" aria-label="Send message" title="Send message" disabled={sending || loadingMessages || conversation.peer.isDeleted}>{sending ? attachments.uploading ? 'Uploading…' : 'Queueing…' : <HugeiconsIcon icon={SentIcon} size={20} aria-hidden />}</button>
             </div>
           </form>
         </>
       ) : (
         <div className="desktop-message-empty desktop-message-prompt">
-          <span className="message-empty-mark" aria-hidden="true">✉</span>
+          <span className="message-empty-mark" aria-hidden="true"><HugeiconsIcon icon={Message01Icon} size={24} /></span>
           <h2>Your conversations</h2>
           <p>Select a conversation or choose a friend to start a private chat.</p>
         </div>

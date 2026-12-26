@@ -4,6 +4,7 @@ import { DesktopFriendRequests } from './DesktopFriendRequests';
 import { useDesktopFriends } from './useDesktopFriends';
 
 export function DesktopFriends({ accountId }: { accountId: string }) {
+  const [view, setView] = useState<'all' | 'online' | 'requests' | 'add'>('all');
   const {
     state,
     book,
@@ -45,7 +46,20 @@ export function DesktopFriends({ accountId }: { accountId: string }) {
 
   return (
     <div className="desktop-friends">
-      <DesktopFriendSearch
+      <nav className="desktop-friends-tabs" aria-label="Friends views">
+        {([
+          ['all', 'All', UserGroupIcon],
+          ['online', 'Online', UserCheck01Icon],
+          ['requests', 'Requests', UserMultiple02Icon],
+          ['add', 'Add friend', UserAdd01Icon],
+        ] as const).map(([key, label, icon]) => (
+          <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>
+            <HugeiconsIcon icon={icon} size={19} aria-hidden />{label}
+            {key === 'requests' && book.incomingRequests.length > 0 ? <span>{book.incomingRequests.length}</span> : null}
+          </button>
+        ))}
+      </nav>
+      {view === 'add' ? <DesktopFriendSearch
         accountId={accountId}
         busy={busy}
         sending={busyAction === 'send'}
@@ -54,18 +68,19 @@ export function DesktopFriends({ accountId }: { accountId: string }) {
         onRefresh={() => { void loadFriends(false); }}
         onSend={sendRequest}
         onUnauthorized={markSignedOut}
-      />
+      /> : null}
 
       {error ? <p className="desktop-friends-error" role="alert">{error}</p> : null}
       {feedback ? <p className="desktop-friends-feedback" role="status" aria-live="polite">{feedback}</p> : null}
 
-      <DesktopFriendsDirectory
+      {view === 'all' || view === 'online' ? <DesktopFriendsDirectory
         accountId={accountId}
         friends={book.friends}
+        onlineOnly={view === 'online'}
         busy={busy}
         onRemove={(friend) => { void removeFriend(friend); }}
-      />
-      <DesktopFriendRequests
+      /> : null}
+      {view === 'requests' ? <DesktopFriendRequests
         accountId={accountId}
         incomingRequests={book.incomingRequests}
         outgoingRequests={book.outgoingRequests}
@@ -74,7 +89,10 @@ export function DesktopFriends({ accountId }: { accountId: string }) {
         onAccept={(request) => { void acceptRequest(request); }}
         onDecline={(request) => { void removeRequest(request, 'incoming'); }}
         onCancel={(request) => { void removeRequest(request, 'outgoing'); }}
-      />
+      /> : null}
     </div>
   );
 }
+import { useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { UserAdd01Icon, UserCheck01Icon, UserGroupIcon, UserMultiple02Icon } from '@hugeicons/core-free-icons';

@@ -4,6 +4,8 @@ import { DesktopRoomNetworkQualityStatus } from './DesktopRoomNetworkQualityStat
 import { useDesktopRoomAudio } from './useDesktopRoomAudio';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import type { DataSaverMode } from '../../../packages/contracts/account-settings';
+import { CallEnd01Icon, Mic01Icon, MicOff01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 
 function stateLabel(state: ReturnType<typeof useDesktopRoomAudio>['state']): string {
   if (state === 'joining') return 'Connecting to room voice…';
@@ -31,7 +33,6 @@ export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accoun
       <header className="desktop-room-voice-heading">
         <div>
           <h2 id="desktop-room-voice-title">Room voice</h2>
-          <p>Joining voice requests your microphone. It stays off until you choose Join voice.</p>
         </div>
         <span className={`desktop-room-voice-state is-${voice.state}`} role="status" aria-live="polite">
           {stateLabel(voice.state)}
@@ -42,14 +43,19 @@ export function DesktopRoomVoice({ roomId, accountId, accountQualityMode, accoun
 
       <div className="desktop-room-voice-actions">
         {canJoin ? (
-          <button className="primary-button" type="button" onClick={() => void voice.join()}>Join voice</button>
+          <button className="primary-button" type="button" onClick={() => void voice.join()}>
+            <HugeiconsIcon icon={Mic01Icon} size={18} aria-hidden /> Join voice
+          </button>
         ) : null}
         {canControlMicrophone ? (
           <>
             <button className="secondary-button" type="button" onClick={voice.toggleMute}>
-              {voice.muted ? 'Unmute microphone' : 'Mute microphone'}
+              <HugeiconsIcon icon={voice.muted ? MicOff01Icon : Mic01Icon} size={18} aria-hidden />
+              {voice.muted ? 'Unmute' : 'Mute'}
             </button>
-            <button className="quiet-danger-button" type="button" onClick={voice.leave}>Leave voice</button>
+            <button className="quiet-danger-button" type="button" onClick={voice.leave}>
+              <HugeiconsIcon icon={CallEnd01Icon} size={18} aria-hidden /> Leave call
+            </button>
           </>
         ) : null}
         {voice.audioPlaybackBlocked ? (

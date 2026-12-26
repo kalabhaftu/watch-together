@@ -1,4 +1,9 @@
-.desktop-friends { display: grid; gap: 13px; min-width: 0; }
+.desktop-friends { display: grid; gap: 16px; min-width: 0; }
+.desktop-friends-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; border-bottom: 1px solid var(--watch-color-border); padding-bottom: 9px; }
+.desktop-friends-tabs button { display: inline-flex; min-height: 38px; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid transparent; border-radius: var(--watch-radius-medium); background: transparent; color: var(--watch-color-text-secondary); cursor: pointer; font-size: var(--watch-font-small); }
+.desktop-friends-tabs button:hover { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+.desktop-friends-tabs button[aria-pressed="true"] { border-color: var(--watch-color-border); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); }
+.desktop-friends-tabs button span { min-width: 19px; padding: 2px 5px; border-radius: var(--watch-radius-pill); background: var(--watch-color-action); color: var(--watch-color-action-text); font-size: var(--watch-font-caption); font-variant-numeric: tabular-nums; }
 .desktop-friends-card { display: grid; min-width: 0; gap: 12px; padding: 18px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
 .desktop-friends-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .desktop-friends-heading h2 { margin: 5px 0 0; font-size: var(--watch-font-subheading); font-weight: 560; letter-spacing: -0.035em; }
@@ -17,7 +22,7 @@
 .desktop-friends-search { display: grid; max-width: 420px; gap: 6px; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); }
 .desktop-friends-search input { min-height: 35px; font-size: 1rem; }
 .desktop-friends-list { display: grid; max-height: 460px; overflow: auto; margin: 0; padding: 0; list-style: none; }
-.desktop-friend-row { display: flex; min-width: 0; align-items: center; gap: 11px; padding: 10px 2px; border-top: 1px solid #202020; }
+.desktop-friend-row { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--watch-color-border); }
 .desktop-friend-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 1px solid #343434; border-radius: 50%; background: #171717; color: var(--watch-color-text-secondary); font-size: 12px; }
 .desktop-friend-copy { display: grid; min-width: 0; flex: 1; gap: 3px; }
 .desktop-friend-copy strong, .desktop-friend-copy span, .desktop-friend-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

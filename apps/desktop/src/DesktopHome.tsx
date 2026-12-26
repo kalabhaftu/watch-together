@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon, CompassIcon, FolderVideoIcon, MeetingRoomIcon, PlusSignIcon, Refresh01Icon, UserGroupIcon } from '@hugeicons/core-free-icons';
 import type { DesktopMainView, RoomSummary } from './desktop-contracts';
 import { DesktopHomeOnlineFriends } from './DesktopHomeOnlineFriends';
 import { DesktopHomeRecentHistory } from './DesktopHomeRecentHistory';
@@ -13,98 +15,82 @@ type DesktopHomeProps = {
   onNavigate(view: DesktopMainView): void;
 };
 
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  return words.slice(0, 2).map((word) => Array.from(word)[0]?.toUpperCase() ?? '').join('') || 'W';
-}
+const shortcuts = [
+  ['discover', CompassIcon, 'Discover', 'Browse movies and TV'],
+  ['media-library', FolderVideoIcon, 'Media library', 'Manage private videos'],
+  ['friends', UserGroupIcon, 'Friends', 'Find people by username'],
+] as const;
 
-export function DesktopHome({
-  apiOrigin,
-  rooms,
-  roomsLoading,
-  roomsError,
-  onLoadRooms,
-  onOpenRoom,
-  onNavigate,
-}: DesktopHomeProps) {
+export function DesktopHome({ apiOrigin, rooms, roomsLoading, roomsError, onLoadRooms, onOpenRoom, onNavigate }: DesktopHomeProps) {
   const previewRooms = rooms.slice(0, 4);
-
   return (
     <section className="desktop-home" aria-labelledby="desktop-home-title">
       <header className="desktop-home-hero">
-        <div className="desktop-home-hero-copy">
-          <h1 id="desktop-home-title" className="desktop-home-title">Home</h1>
-        </div>
-        <div className="desktop-home-actions" role="group" aria-label="Quick actions">
-          <button className="primary-button desktop-home-action-primary" type="button" onClick={() => onNavigate('rooms')}>
-            <span aria-hidden="true">＋</span> Create or join a room
-          </button>
-          <button className="secondary-button desktop-home-action-secondary" type="button" onClick={() => onNavigate('discover')}>
-            Browse movies and TV <span aria-hidden="true">↗</span>
+        <h1 id="desktop-home-title" className="desktop-home-title">Home</h1>
+        <div className="desktop-home-actions">
+          <button className="primary-button" type="button" onClick={() => onNavigate('rooms')}>
+            <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden /> Create or join a room
           </button>
         </div>
       </header>
 
-      <div className="desktop-home-grid">
-        <section className="desktop-home-rooms" aria-labelledby="desktop-home-rooms-title">
-          <div className="desktop-home-section-heading">
-            <div>
-              <h2 id="desktop-home-rooms-title">Your rooms <span>{rooms.length}</span></h2>
-            </div>
-            <div className="desktop-home-room-tools">
-              <button className="secondary-button desktop-home-refresh" type="button" onClick={onLoadRooms} disabled={roomsLoading}>
-                <span aria-hidden="true">↻</span> {roomsLoading ? 'Refreshing…' : 'Refresh'}
-              </button>
-              <button className="text-button desktop-home-view-all" type="button" onClick={() => onNavigate('rooms')}>All rooms <span aria-hidden="true">→</span></button>
-            </div>
-          </div>
-
-          {roomsError && (
-            <div className="desktop-home-room-error" role="alert">
-              <p>{roomsError}</p>
-              <button className="text-button" type="button" onClick={onLoadRooms} disabled={roomsLoading}>Try again</button>
-            </div>
-          )}
-
-          {roomsLoading && rooms.length === 0 ? (
-            <p className="desktop-home-state" role="status">Loading your rooms…</p>
-          ) : rooms.length > 0 ? (
-            <div className="desktop-home-room-list">
-              {previewRooms.map((room) => (
-                <button className="desktop-home-room" type="button" key={room.id} onClick={() => onOpenRoom(room.id)}>
-                  <span className="desktop-home-room-avatar" aria-hidden="true">{initials(room.name)}</span>
-                  <span className="desktop-home-room-copy">
-                    <strong>{room.name}</strong>
-                    <small>{room.memberCount} of {room.maxMembers} in the room</small>
-                  </span>
-                  <span className="desktop-home-room-arrow" aria-hidden="true">→</span>
-                </button>
-              ))}
-            </div>
-          ) : roomsLoading ? null : roomsError ? null : (
-            <div className="desktop-home-empty-rooms">
-              <span className="desktop-home-empty-symbol" aria-hidden="true">◌</span>
-              <div>
-                <h3>Your first room is waiting</h3>
-                <p>Create a private space or join a room with an invite.</p>
-              </div>
-              <button className="secondary-button" type="button" onClick={() => onNavigate('rooms')}>Open rooms</button>
-            </div>
-          )}
-
-          {rooms.length > previewRooms.length && (
-            <button className="desktop-home-more-rooms" type="button" onClick={() => onNavigate('rooms')}>
-              See all {rooms.length} rooms <span aria-hidden="true">→</span>
+      <section className="desktop-home-rooms" aria-labelledby="desktop-home-rooms-title">
+        <div className="desktop-home-section-heading">
+          <h2 id="desktop-home-rooms-title">Your rooms <span>{rooms.length}</span></h2>
+          <div className="desktop-home-room-tools">
+            <button className="icon-button" type="button" onClick={onLoadRooms} disabled={roomsLoading} aria-label="Refresh rooms" title="Refresh rooms">
+              <HugeiconsIcon icon={Refresh01Icon} size={18} aria-hidden />
             </button>
-          )}
-        </section>
+            <button className="text-button" type="button" onClick={() => onNavigate('rooms')}>
+              All rooms <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden />
+            </button>
+          </div>
+        </div>
+        {roomsError && (
+          <div className="desktop-home-room-error" role="alert">
+            <p>{roomsError}</p>
+            <button className="text-button" type="button" onClick={onLoadRooms} disabled={roomsLoading}>Try again</button>
+          </div>
+        )}
+        {roomsLoading && rooms.length === 0 ? <p className="desktop-home-state" role="status">Loading rooms…</p> : rooms.length > 0 ? (
+          <div className="desktop-home-room-list">
+            {previewRooms.map((room) => (
+              <button className="desktop-home-room" type="button" key={room.id} onClick={() => onOpenRoom(room.id)}>
+                <span className="desktop-home-room-avatar" aria-hidden="true"><HugeiconsIcon icon={MeetingRoomIcon} size={23} /></span>
+                <span className="desktop-home-room-copy">
+                  <strong>{room.name}</strong>
+                  <small>{room.memberCount} of {room.maxMembers} members</small>
+                </span>
+                <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
+              </button>
+            ))}
+          </div>
+        ) : !roomsError ? (
+          <div className="desktop-home-empty-rooms">
+            <HugeiconsIcon icon={MeetingRoomIcon} size={24} aria-hidden />
+            <div><h3>No rooms yet</h3><p>Create a room or join with an invite.</p></div>
+            <button className="secondary-button" type="button" onClick={() => onNavigate('rooms')}>Open rooms</button>
+          </div>
+        ) : null}
+      </section>
 
-        <aside className="desktop-home-aside" aria-label="Account and activity">
-          <DesktopHomeServiceHealth apiOrigin={apiOrigin} />
-          <DesktopHomeOnlineFriends onOpenFriends={() => onNavigate('friends')} />
-          <DesktopHomeRecentHistory onOpenHistory={() => onNavigate('history')} />
-        </aside>
+      <div className="desktop-home-grid">
+        <DesktopHomeRecentHistory onOpenHistory={() => onNavigate('history')} />
+        <DesktopHomeOnlineFriends onOpenFriends={() => onNavigate('friends')} />
       </div>
+      <section aria-labelledby="desktop-home-shortcuts-title">
+        <h2 id="desktop-home-shortcuts-title">Quick access</h2>
+        <div className="desktop-home-shortcuts">
+          {shortcuts.map(([view, icon, label, detail]) => (
+            <button key={view} type="button" onClick={() => onNavigate(view)}>
+              <HugeiconsIcon icon={icon} size={24} aria-hidden />
+              <span><strong>{label}</strong><small>{detail}</small></span>
+              <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden />
+            </button>
+          ))}
+        </div>
+      </section>
+      <DesktopHomeServiceHealth apiOrigin={apiOrigin} />
     </section>
   );
 }

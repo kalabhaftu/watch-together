@@ -1,4 +1,6 @@
-import type { DesktopNotificationItem, DesktopNotificationKind, DesktopNotificationPage } from './desktop-notification-contracts';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { MeetingRoomIcon, Message01Icon, Notification02Icon, UserAdd01Icon } from '@hugeicons/core-free-icons';
+import type { DesktopNotificationItem, DesktopNotificationPage } from './desktop-notification-contracts';
 
 function formatTime(value: string): string {
   const date = new Date(value);
@@ -7,16 +9,15 @@ function formatTime(value: string): string {
     : 'Recently';
 }
 
-function NotificationGroup({ title, kind, items, action, onMarkRead, onOpen }: {
+function NotificationGroup({ title, items, action, onMarkRead, onOpen }: {
   title: string;
-  kind: DesktopNotificationKind;
   items: DesktopNotificationItem[];
   action: string | null;
   onMarkRead(item: DesktopNotificationItem): void;
   onOpen(item: DesktopNotificationItem): void;
 }) {
   if (!items.length) return null;
-  const headingId = `desktop-notification-group-${kind}-${title.replace(/\W+/gu, '-').toLowerCase()}`;
+  const headingId = `desktop-notification-group-${title.replace(/\W+/gu, '-').toLowerCase()}`;
   return (
     <section className="desktop-notification-group" aria-labelledby={headingId}>
       <header className="desktop-notification-group-heading"><h3 id={headingId}>{title}</h3><span>{items.length}</span></header>
@@ -38,7 +39,7 @@ function NotificationGroup({ title, kind, items, action, onMarkRead, onOpen }: {
             : item.kind === 'direct_message' ? 'Open messages' : item.kind === 'room_mention' ? 'Open room' : 'Review invitations';
           return (
             <li key={item.id} className={item.readAt === null ? 'is-unread' : 'is-read'}>
-              <span className="desktop-notification-kind" aria-hidden="true">{item.kind === 'friend_request' ? 'F' : item.kind === 'direct_message' ? 'M' : item.kind === 'room_mention' ? '@' : 'I'}</span>
+              <span className="desktop-notification-kind" aria-hidden="true"><HugeiconsIcon icon={item.kind === 'friend_request' ? UserAdd01Icon : item.kind === 'direct_message' ? Message01Icon : item.kind === 'room_invitation' ? MeetingRoomIcon : Notification02Icon} size={20} /></span>
               <span className="desktop-notification-copy">
                 <strong>{titleText}</strong>
                 <small>{category} · {formatTime(item.updatedAt)}</small>
@@ -85,14 +86,8 @@ export function DesktopNotificationFeed({
   onPage(page: number): void;
   onOpen(item: DesktopNotificationItem): void;
 }) {
-  const unreadFriendRequests = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt === null);
-  const unreadDirectMessages = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt === null);
-  const readFriendRequests = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt !== null);
-  const readDirectMessages = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt !== null);
-  const unreadRoomMentions = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt === null);
-  const readRoomMentions = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt !== null);
-  const unreadRoomInvitations = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt === null);
-  const readRoomInvitations = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt !== null);
+  const unread = feed.items.filter((item) => item.readAt === null);
+  const earlier = feed.items.filter((item) => item.readAt !== null);
 
   return (
     <section className="desktop-notification-card" aria-labelledby="desktop-notification-feed-title" aria-busy={refreshing}>
@@ -108,14 +103,8 @@ export function DesktopNotificationFeed({
       {feed.items.length === 0 ? <p className="desktop-notification-empty">{feed.totalPages > 1 ? 'No notifications on this page.' : 'No notifications yet.'}</p> : null}
       {feed.items.length > 0 ? (
         <div className="desktop-notification-groups">
-          <NotificationGroup title="Unread friend requests" kind="friend_request" items={unreadFriendRequests} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
-          <NotificationGroup title="Unread direct messages" kind="direct_message" items={unreadDirectMessages} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
-          <NotificationGroup title="Unread room mentions" kind="room_mention" items={unreadRoomMentions} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
-          <NotificationGroup title="Unread room invitations" kind="room_invitation" items={unreadRoomInvitations} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
-          <NotificationGroup title="Read friend requests" kind="friend_request" items={readFriendRequests} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
-          <NotificationGroup title="Read direct messages" kind="direct_message" items={readDirectMessages} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
-          <NotificationGroup title="Read room mentions" kind="room_mention" items={readRoomMentions} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
-          <NotificationGroup title="Read room invitations" kind="room_invitation" items={readRoomInvitations} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
+          <NotificationGroup title="Unread" items={unread} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
+          <NotificationGroup title="Earlier" items={earlier} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />
         </div>
       ) : null}
       {feed.totalPages > 1 ? (

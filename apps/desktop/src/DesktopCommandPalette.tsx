@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import type { DesktopMainView } from './desktop-contracts';
 
 type DesktopCommand = {
@@ -121,6 +123,8 @@ export function DesktopCommandPalette({ onNavigate }: { onNavigate(view: Desktop
         aria-expanded={isOpen}
         aria-controls="desktop-command-palette"
         aria-keyshortcuts="Control+K Meta+K"
+        aria-label="Search screens"
+        title="Search screens (Ctrl+K)"
         onClick={(event) => {
           previousFocusRef.current = event.currentTarget;
           setQuery('');
@@ -128,7 +132,8 @@ export function DesktopCommandPalette({ onNavigate }: { onNavigate(view: Desktop
           setIsOpen(true);
         }}
       >
-        <span>Go to anything</span>
+        <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden />
+        <span>Search</span>
         <kbd aria-hidden="true">Ctrl K</kbd>
       </button>
 
@@ -149,7 +154,7 @@ export function DesktopCommandPalette({ onNavigate }: { onNavigate(view: Desktop
               <div>
                 <h2 id="desktop-command-palette-title">Command palette</h2>
               </div>
-              <button className="icon-button" type="button" aria-label="Close command palette" onClick={() => setIsOpen(false)}>×</button>
+              <button className="icon-button" type="button" aria-label="Close command palette" onClick={() => setIsOpen(false)}><HugeiconsIcon icon={Cancel01Icon} size={20} aria-hidden /></button>
             </header>
             <label className="desktop-command-palette-search-label" htmlFor="desktop-command-search">Search screens</label>
             <input

@@ -1,20 +1,17 @@
 .desktop-command-palette-trigger {
-  display: flex;
-  min-height: 38px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 16px 0 0;
-  padding: 0 9px;
-  border: 1px solid var(--watch-color-border);
-  border-radius: var(--watch-radius-small);
-  background: var(--watch-color-surface);
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--watch-radius-medium);
+  background: transparent;
   color: var(--watch-color-text-secondary);
   cursor: pointer;
-  font-size: var(--watch-font-caption);
-  text-align: left;
 }
-.desktop-command-palette-trigger:hover { border-color: var(--watch-color-focus); color: var(--watch-color-text-primary); }
+.desktop-command-palette-trigger > span, .desktop-command-palette-trigger > kbd { display: none; }
+.desktop-command-palette-trigger:hover { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
 .desktop-command-palette-trigger kbd,
 .desktop-command-palette-option kbd {
   padding: 3px 5px;

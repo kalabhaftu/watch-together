@@ -1,4 +1,6 @@
 import type { ChangeEventHandler } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PaperclipIcon } from '@hugeicons/core-free-icons';
 import { MAX_MESSAGE_ATTACHMENTS } from '../../../packages/contracts/message-attachments';
 import type { DesktopMessageAttachmentDraft } from './useDesktopMessageAttachments';
 import './styles/desktop-message-attachments.css';
@@ -17,6 +19,7 @@ export function DesktopMessageAttachmentPicker({
   status,
   onFilesSelected,
   onRemove,
+  compact = false,
 }: {
   inputId: string;
   items: readonly DesktopMessageAttachmentDraft[];
@@ -25,10 +28,11 @@ export function DesktopMessageAttachmentPicker({
   status: string;
   onFilesSelected: ChangeEventHandler<HTMLInputElement>;
   onRemove(key: string): void;
+  compact?: boolean;
 }) {
   return (
-    <div className="desktop-message-attachment-picker">
-      <label htmlFor={inputId}>Attach files</label>
+    <div className={`desktop-message-attachment-picker${compact ? ' is-compact' : ''}`}>
+      <label htmlFor={inputId} title="Attach files">{compact ? <><HugeiconsIcon icon={PaperclipIcon} size={20} aria-hidden /><span className="sr-only">Attach files</span></> : 'Attach files'}</label>
       <input
         id={inputId}
         name="message-attachments"

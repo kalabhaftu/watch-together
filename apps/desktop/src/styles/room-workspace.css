@@ -1,0 +1,90 @@
+.desktop-room-workspace {
+  container-type: inline-size;
+  min-width: 0;
+}
+.desktop-room-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.desktop-room-back { width: 42px; height: 42px; border-color: var(--watch-color-border); background: var(--watch-color-surface); }
+.desktop-room-header-copy { min-width: 0; flex: 1; }
+.desktop-room-header-copy h1 { margin: 0; overflow: hidden; color: var(--watch-color-text-primary); font-size: clamp(22px, 3cqi, 30px); font-weight: var(--watch-font-weight-strong); letter-spacing: -.035em; line-height: var(--watch-font-line-heading); text-overflow: ellipsis; white-space: nowrap; }
+.desktop-room-header-copy p { margin: 3px 0 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); }
+.desktop-room-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.desktop-room-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 35%); gap: 16px; align-items: start; }
+.desktop-room-stage, .desktop-room-panel, .desktop-room-panel-body { min-width: 0; }
+.desktop-room-stage { display: grid; align-content: start; gap: 14px; }
+.desktop-room-panel { position: sticky; top: 80px; display: flex; height: clamp(460px, 72vh, 790px); flex-direction: column; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); overflow: hidden; }
+.desktop-room-panel-nav { display: flex; flex: 0 0 auto; gap: 3px; padding: 7px; border-bottom: 1px solid var(--watch-color-border); }
+.desktop-room-panel-nav button { display: inline-flex; min-width: 0; min-height: 36px; flex: 1; align-items: center; justify-content: center; gap: 5px; padding: 0 5px; border: 0; border-radius: var(--watch-radius-medium); background: transparent; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); font-weight: var(--watch-font-weight-medium); cursor: pointer; }
+.desktop-room-panel-nav button[aria-pressed='true'] { background: var(--watch-color-hover); color: var(--watch-color-text-primary); }
+@media (hover: hover) {
+  .desktop-room-panel-nav button:hover { background: var(--watch-color-elevated); color: var(--watch-color-text-primary); }
+}
+.desktop-room-panel-body { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
+.desktop-room-panel-body[hidden] { display: none; }
+.desktop-room-panel-stack, .room-options-stack { display: grid; align-content: start; gap: 12px; }
+.desktop-room-panel-stack { padding: 12px; }
+.desktop-room-panel .room-chat-card, .desktop-room-panel .members-card { border: 0; border-radius: 0; background: transparent; }
+.desktop-room-panel .room-chat-card { display: flex; height: 100%; min-height: 0; flex-direction: column; gap: 8px; padding: 12px; }
+.desktop-room-panel .chat-card-heading h2, .desktop-room-panel .card-heading h2 { margin: 0; font-size: var(--watch-font-body); }
+.desktop-room-panel .chat-card-heading { min-height: 26px; flex: 0 0 auto; }
+.desktop-room-panel .chat-sync-state { font-size: var(--watch-font-caption); }
+.desktop-room-panel .chat-history-toolbar { min-height: 24px; margin: 0; }
+.desktop-room-panel .desktop-room-chat-pins { flex: 0 0 auto; }
+.desktop-room-chat-pins > summary { padding: 4px 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-caption); cursor: pointer; }
+.desktop-room-chat-pins[open] > summary { margin-bottom: 5px; }
+.desktop-room-panel .desktop-room-chat-pins[open] { max-height: 35%; overflow: auto; }
+.desktop-room-panel .chat-message-list { min-height: 65px; max-height: none; flex: 1 1 auto; border: 0; border-radius: 0; background: transparent; padding: 8px 0; }
+.desktop-room-panel .chat-compose-form { flex: 0 0 auto; gap: 7px; margin: 0; padding-top: 9px; border-top: 1px solid var(--watch-color-border); }
+.desktop-room-panel .chat-compose-form textarea { min-height: 42px; max-height: 125px; resize: vertical; border-radius: var(--watch-radius-medium); background: var(--watch-color-elevated); }
+.desktop-room-panel .chat-mention-hint { display: none; }
+.desktop-room-panel .chat-compose-footer .primary-button { min-height: 34px; padding-inline: 12px; }
+.desktop-room-panel .chat-character-count { font-size: 12px; }
+.desktop-room-panel .chat-message-meta { flex-wrap: wrap; gap: 3px 6px; }
+.desktop-room-panel .chat-message-meta time { margin-left: 0; }
+.desktop-room-panel .chat-message-meta strong { max-width: 100%; }
+.desktop-room-panel .members-card { padding: 14px; }
+.desktop-room-panel .member-row { flex-wrap: wrap; }
+.desktop-room-panel .room-member-actions { width: 100%; }
+.desktop-room-panel-stack :is(.room-info-card, .members-card) { padding: 14px; }
+.desktop-room-panel-stack :is(h2, h3) { overflow-wrap: anywhere; }
+.desktop-room-stage .desktop-playback-card { gap: 10px; padding: 14px; border-radius: var(--watch-radius-large); }
+.desktop-room-stage .desktop-playback-heading h2 { margin: 0; font-size: var(--watch-font-body); font-weight: var(--watch-font-weight-strong); }
+.desktop-room-stage .desktop-playback-status { border: 0; padding: 3px 0; }
+.desktop-room-stage .desktop-playback-video { max-height: none; }
+.desktop-room-stage .desktop-playback-empty { min-height: clamp(180px, 27cqi, 320px); }
+.desktop-room-stage .desktop-playback-unloaded { min-height: clamp(160px, 25cqi, 300px); }
+.desktop-room-stage .desktop-room-voice { padding: 14px; }
+.desktop-room-stage .desktop-room-voice-actions,
+.desktop-room-stage .desktop-room-media-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.desktop-room-stage :is(.desktop-room-voice-actions, .desktop-room-media-actions) button { display: inline-flex; align-items: center; gap: 7px; }
+.desktop-room-capture-settings > summary { padding: 5px 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); cursor: pointer; }
+.desktop-room-capture-settings[open] { display: grid; gap: 10px; }
+.desktop-room-stage .desktop-room-video-grid { gap: 10px; }
+.desktop-room-video { position: relative; }
+.desktop-room-video.is-screen, .desktop-room-video.is-focused { grid-column: 1 / -1; }
+.desktop-room-video-grid:has(.is-focused) > :not(.is-focused) { display: none; }
+.desktop-room-video .desktop-room-video-frame { max-height: none; border-radius: var(--watch-radius-medium); background: #050505; }
+.desktop-room-video-actions { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; display: flex; gap: 4px; }
+.desktop-room-video-actions .icon-button { width: 32px; height: 32px; border-color: var(--watch-color-border); background: var(--watch-color-elevated); color: var(--watch-color-text-primary); }
+.desktop-room-video:fullscreen { display: grid; width: 100%; height: 100%; grid-template-rows: minmax(0, 1fr) auto; padding: 14px; background: #050505; }
+.desktop-room-video:fullscreen .desktop-room-video-frame { height: 100%; aspect-ratio: auto; object-fit: contain; }
+.desktop-room-loading { margin: 0; padding: 20px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); color: var(--watch-color-text-secondary); }
+.desktop-room-stage .desktop-playback-disclosure { border-top: 1px solid var(--watch-color-border); }
+.desktop-playback-disclosure > summary { display: flex; min-height: 40px; align-items: center; gap: 8px; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); font-weight: var(--watch-font-weight-medium); cursor: pointer; list-style: none; }
+.desktop-playback-disclosure > summary::-webkit-details-marker { display: none; }
+.desktop-playback-disclosure > summary::after { content: '+'; margin-inline-start: auto; color: var(--watch-color-text-muted); font-size: 19px; }
+.desktop-playback-disclosure[open] > summary::after { content: '−'; }
+.desktop-playback-disclosure > :not(summary) { margin-bottom: 10px; }
+@container (max-width: 740px) {
+  .desktop-room-layout { grid-template-columns: minmax(0, 1fr); }
+  .desktop-room-panel { position: static; height: clamp(370px, 55vh, 600px); }
+}
+@container (max-width: 450px) {
+  .desktop-room-header { flex-wrap: wrap; }
+  .desktop-room-header-actions { width: 100%; }
+  .desktop-room-panel-nav button { gap: 3px; }
+}

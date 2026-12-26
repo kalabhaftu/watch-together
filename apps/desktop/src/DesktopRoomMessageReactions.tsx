@@ -10,6 +10,7 @@ export function DesktopRoomMessageReactions({
   pendingReactions,
   disabled,
   loading,
+  picker = false,
   onToggle,
 }: {
   messageId: string;
@@ -17,11 +18,16 @@ export function DesktopRoomMessageReactions({
   pendingReactions: Readonly<Record<string, boolean>>;
   disabled: boolean;
   loading: boolean;
+  picker?: boolean;
   onToggle(emoji: RoomReactionEmoji): void;
 }) {
+  const visibleEmojis = picker ? ROOM_REACTION_EMOJIS : ROOM_REACTION_EMOJIS.filter(
+    (emoji) => reactions.some((item) => item.emoji === emoji && item.count > 0),
+  );
+  if (!visibleEmojis.length) return null;
   return (
     <div className="desktop-room-message-reactions" role="group" aria-label={loading ? 'Loading message reactions' : 'Message reactions'}>
-      {ROOM_REACTION_EMOJIS.map((emoji) => {
+      {visibleEmojis.map((emoji) => {
         const reaction = reactions.find((item) => item.emoji === emoji);
         const reactedByMe = reaction?.reactedByMe ?? false;
         const count = reaction?.count ?? 0;

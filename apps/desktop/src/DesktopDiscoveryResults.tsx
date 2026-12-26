@@ -1,4 +1,6 @@
 import type { DiscoveryItem } from '../../../packages/contracts/discovery';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Film01Icon, StarIcon } from '@hugeicons/core-free-icons';
 
 type DesktopDiscoveryResultsProps = {
   mode: 'trending' | 'search';
@@ -46,14 +48,14 @@ function DiscoveryCard({ item, selected, onSelect }: {
           {item.posterUrl ? (
             <img src={item.posterUrl} alt="" loading="lazy" decoding="async" />
           ) : (
-            <span className="desktop-discovery-poster-placeholder">No poster</span>
+            <span className="desktop-discovery-poster-placeholder"><HugeiconsIcon icon={Film01Icon} size={30} /></span>
           )}
         </span>
         <span className="desktop-discovery-result-copy">
           <strong>{item.title}</strong>
           <small>{[year, item.mediaType === 'movie' ? 'Movie' : 'TV show'].filter(Boolean).join(' · ')}</small>
         </span>
-        {item.rating !== null ? <span className="desktop-discovery-rating" aria-label={`TMDB rating ${item.rating.toFixed(1)} out of 10`}>{item.rating.toFixed(1)}</span> : null}
+        {item.rating !== null ? <span className="desktop-discovery-rating" aria-label={`TMDB rating ${item.rating.toFixed(1)} out of 10`}><HugeiconsIcon icon={StarIcon} size={13} aria-hidden />{item.rating.toFixed(1)}</span> : null}
       </button>
     </li>
   );

@@ -1,39 +1,17 @@
-import { lazy, Suspense } from 'react';
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
-import { DesktopRoomSettings } from './DesktopRoomSettings';
 import { DesktopCreateRoomForm } from './DesktopCreateRoomForm';
-import { DesktopRoomPermissionSettings } from './DesktopRoomPermissionSettings';
-import { DesktopRoomScreenings } from './DesktopRoomScreenings';
-import { DesktopRoomMembers } from './DesktopRoomMembers';
-import { DesktopRoomAccess } from './DesktopRoomAccess';
-import { DesktopRoomCapacity } from './DesktopRoomCapacity';
-import { DesktopRoomPassword } from './DesktopRoomPassword';
-import { DesktopRoomOwnershipTransfer } from './DesktopRoomOwnershipTransfer';
 import { DesktopRoomJoinCard } from './DesktopRoomJoinCard';
-import { DesktopRoomInviteCreation } from './DesktopRoomInviteCreation';
-import { DesktopRoomInviteManagement } from './DesktopRoomInviteManagement';
-import { useDesktopRoomInviteManagement } from './useDesktopRoomInviteManagement';
 import type { RoomMetadataUpdate } from './desktop-room-metadata';
 import { DesktopRoomInvitations } from './DesktopRoomInvitations';
-import { DesktopWatchlist } from './DesktopWatchlist';
-import { RoomChat } from './RoomChat';
-import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 import { DesktopRoomFavoriteButton } from './DesktopRoomFavoriteButton';
-import { DesktopRoomBansPanel } from './DesktopRoomBansPanel';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
-
-const DesktopPlayback = lazy(() =>
-  import('./DesktopPlayback').then(({ DesktopPlayback: Component }) => ({ default: Component })),
-);
-const DesktopRoomVoice = lazy(() =>
-  import('./DesktopRoomVoice').then(({ DesktopRoomVoice: Component }) => ({ default: Component })),
-);
+import { DesktopRoomWorkspace } from './DesktopRoomWorkspace';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
-type DesktopRoomsProps = {
+export type DesktopRoomsProps = {
   playbackSettings: DesktopPlaybackSettingsState;
   rooms: RoomSummary[];
   roomsLoading: boolean;
@@ -65,13 +43,8 @@ type DesktopRoomsProps = {
   onBackToRooms: () => void;
 };
 
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Unknown date';
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
-}
-
-export function DesktopRooms({
+export function DesktopRooms(props: DesktopRoomsProps) {
+  const {
   playbackSettings,
   rooms,
   roomsLoading,
@@ -101,136 +74,9 @@ export function DesktopRooms({
   onTransferRoomOwnership,
   onInviteRevoked,
   onBackToRooms,
-}: DesktopRoomsProps) {
-  const inviteManagement = useDesktopRoomInviteManagement(
-    selectedRoom?.id ?? null,
-    selectedRoom?.role === 'owner',
-  );
-
+} = props;
   if (selectedRoom) {
-    const memberCountLabel = `${selectedRoom.memberCount} of ${selectedRoom.maxMembers} members`;
-
-    return (
-      <section aria-labelledby="room-title">
-        <div className="section-heading room-detail-heading">
-          <div>
-            <button className="back-link" type="button" onClick={onBackToRooms}><HugeiconsIcon icon={ArrowLeft01Icon} size={16} aria-hidden /> All rooms</button>
-            <h1 id="room-title" className="section-title">{selectedRoom.name}</h1>
-            <p className="section-description">{memberCountLabel}</p>
-          </div>
-          <div className="room-heading-actions">
-            <button className="secondary-button" type="button" onClick={() => onOpenRoom(selectedRoom.id)} disabled={roomLoading}>{roomLoading ? 'Refreshing…' : 'Refresh'}</button>
-            {selectedRoom.role === 'member' && <button className="quiet-danger-button" type="button" onClick={onLeaveRoom} disabled={action === 'leave-room'}>{action === 'leave-room' ? 'Leaving…' : 'Leave room'}</button>}
-          </div>
-        </div>
-
-        <div className="room-grid">
-          <div className="room-main-column">
-            <Suspense fallback={<p className="section-description" role="status">Loading playback controls…</p>}>
-              <DesktopPlayback key={selectedRoom.id} roomId={selectedRoom.id} role={selectedRoom.role} accountId={userId} playbackSettings={playbackSettings} />
-            </Suspense>
-            <Suspense fallback={<p className="section-description" role="status">Loading voice controls…</p>}>
-              <DesktopRoomVoice
-                key={`voice-${selectedRoom.id}`}
-                roomId={selectedRoom.id}
-                accountId={userId}
-                accountQualityMode={playbackSettings.dataSaverMode}
-                accountQualityLoading={playbackSettings.loading}
-              />
-            </Suspense>
-            <DesktopRoomScreenings key={`screenings-${selectedRoom.id}`} roomId={selectedRoom.id} owner={selectedRoom.role === 'owner'} />
-            <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
-            <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} ownerId={selectedRoom.ownerId} />
-            <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />
-
-            <DesktopRoomMembers
-              room={selectedRoom}
-              viewerId={userId}
-              getInitials={getInitials}
-              moderationPending={action === 'remove-room-member' || action === 'ban-room-member'}
-              onRemoveMember={onRemoveRoomMember}
-              onBanMember={onBanRoomMember}
-            />
-          </div>
-
-          <aside className="room-side-column" aria-label="Room options">
-            <DesktopRoomAccess
-              room={selectedRoom}
-              pending={action === 'lock-room'}
-              onSetLocked={onSetRoomLocked}
-            />
-            {selectedRoom.role === 'owner' && (
-              <DesktopRoomCapacity
-                room={selectedRoom}
-                saving={action === 'update-room-capacity'}
-                onSave={onSetRoomCapacity}
-              />
-            )}
-            {selectedRoom.role === 'owner' && (
-              <DesktopRoomPassword
-                key={`password-${selectedRoom.id}`}
-                room={selectedRoom}
-                disabled={action !== null}
-                onSave={onSetRoomPassword}
-              />
-            )}
-            {selectedRoom.role === 'owner' && (
-              <DesktopRoomOwnershipTransfer
-                key={selectedRoom.id}
-                room={selectedRoom}
-                userId={userId}
-                pending={action === 'transfer-room-ownership'}
-                disabled={action !== null}
-                onTransfer={onTransferRoomOwnership}
-              />
-            )}
-            {selectedRoom.role === 'owner' && (
-              <DesktopRoomInviteCreation
-                room={selectedRoom}
-                action={action}
-                disabled={action !== null || inviteManagement.refreshing || inviteManagement.revokingId !== null}
-                createdInvite={createdInvite}
-                copyState={copyState}
-                onCreateInvite={onCreateInvite}
-                onCopyInvite={onCopyInvite}
-              />
-            )}
-            {selectedRoom.role === 'owner' && (
-              <DesktopRoomInviteManagement
-                key={selectedRoom.id}
-                invites={inviteManagement.invites}
-                refreshing={inviteManagement.refreshing}
-                revokingId={inviteManagement.revokingId}
-                error={inviteManagement.error}
-                notice={inviteManagement.notice}
-                disabled={action !== null}
-                onRefresh={() => void inviteManagement.refresh()}
-                onRevoke={inviteManagement.revoke}
-                onInviteRevoked={onInviteRevoked}
-              />
-            )}
-            {selectedRoom.role === 'owner' && <DesktopRoomBansPanel key={`bans-${selectedRoom.id}`} roomId={selectedRoom.id} />}
-            <article className="room-info-card">
-              <h2>Room details</h2>
-              {selectedRoom.description ? <p className="room-description">{selectedRoom.description}</p> : <p className="room-description room-description-empty">No description yet.</p>}
-              <dl className="compact-details">
-                <div><dt>Created</dt><dd>{formatDate(selectedRoom.createdAt)}</dd></div>
-                <div><dt>Your role</dt><dd>{selectedRoom.role === 'owner' ? 'Owner' : 'Member'}</dd></div>
-                <div><dt>Access</dt><dd>{selectedRoom.passwordProtected ? 'Password protected' : 'Private to room members'}</dd></div>
-              </dl>
-            </article>
-            {selectedRoom.role === 'owner' && <DesktopRoomPermissionSettings key={`permissions-${selectedRoom.id}`} roomId={selectedRoom.id} />}
-            {selectedRoom.role === 'owner' && (
-              <DesktopRoomSettings
-                key={selectedRoom.id}
-                room={selectedRoom}
-                onSaved={onRoomMetadataSaved}
-              />
-            )}
-          </aside>
-        </div>
-      </section>
-    );
+    return <DesktopRoomWorkspace key={selectedRoom.id} {...props} selectedRoom={selectedRoom} />;
   }
 
   return (

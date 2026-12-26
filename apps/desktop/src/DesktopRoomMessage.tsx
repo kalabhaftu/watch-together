@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { RoomMessage } from '../../../packages/contracts/room-messages';
 import type { useDesktopRoomMessageMutations } from './useDesktopRoomMessageMutations';
 import { DesktopRoomMessageActions } from './DesktopRoomMessageActions';
@@ -9,11 +9,14 @@ import {
 import { formatDesktopRoomChatTime } from './desktop-room-message-utils';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopMessageAttachmentList } from './DesktopMessageAttachmentList';
+import { DesktopRoomMessageMenu, useDesktopRoomMessageMenu } from './DesktopRoomMessageMenu';
+import { DesktopRoomMessageReportForm } from './DesktopRoomMessageReportForm';
 
 type MessageActions = ReturnType<typeof useDesktopRoomMessageMutations>;
 
 export function DesktopRoomMessage({
   message,
+  roomId,
   accountId,
   actions,
   onReply,
@@ -22,15 +25,20 @@ export function DesktopRoomMessage({
   renderReactions,
 }: {
   message: RoomMessage;
+  roomId: string;
   accountId: string;
   actions: MessageActions;
   onReply(message: RoomMessage): void;
   canReply: boolean;
   renderPinAction(message: RoomMessage): ReactNode;
-  renderReactions(messageId: string): ReactNode;
+  renderReactions(messageId: string, picker?: boolean): ReactNode;
 }) {
+  const menu = useDesktopRoomMessageMenu();
+  const [reporting, setReporting] = useState(false);
+  const editing = actions.editingMessageId === message.id || actions.confirmingDeleteId === message.id;
   return (
-    <div className="chat-message" data-reaction-message-id={message.deletedAt ? undefined : message.id}>
+    <div className="chat-message" data-reaction-message-id={message.deletedAt ? undefined : message.id}
+      onContextMenu={message.deletedAt || editing ? undefined : menu.openAt}>
       <DesktopProfileAvatar viewerId={accountId} targetId={message.sender.userId} initials={message.sender.displayName.slice(0, 1).toUpperCase()} className="chat-avatar" />
       <div className="chat-message-content">
         <div className="chat-message-meta">
@@ -46,11 +54,19 @@ export function DesktopRoomMessage({
           </p>
         ) : null}
         {message.deletedAt ? null : <DesktopMessageAttachmentList attachments={message.attachments} accountId={accountId} />}
-        {canReply ? <DesktopRoomMessageReplyButton message={message} onReply={onReply} /> : null}
-        {renderPinAction(message)}
         {message.deletedAt ? null : renderReactions(message.id)}
-        <DesktopRoomMessageActions message={message} actions={actions} />
+        {editing || actions.error?.messageId === message.id ? <DesktopRoomMessageActions message={message} actions={actions} /> : null}
+        {reporting && !message.deletedAt && <DesktopRoomMessageReportForm roomId={roomId} messageId={message.id} onClose={() => setReporting(false)} />}
       </div>
+      {!message.deletedAt && !editing && (
+        <DesktopRoomMessageMenu menu={menu}>
+          {canReply && <DesktopRoomMessageReplyButton message={message} onReply={onReply} />}
+          {renderPinAction(message)}
+          {message.sender.userId !== accountId && <button className="text-button" type="button" onClick={() => setReporting(true)}>Report message</button>}
+          {<DesktopRoomMessageActions message={message} actions={actions} />}
+          {renderReactions(message.id, true)}
+        </DesktopRoomMessageMenu>
+      )}
     </div>
   );
 }

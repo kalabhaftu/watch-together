@@ -1,6 +1,8 @@
 import type { DirectMessage } from '../../../packages/contracts/direct-messages';
 import type { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
 import { formatDirectMessageTime } from './desktop-direct-message-utils';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ReplyIcon } from '@hugeicons/core-free-icons';
 import { DesktopDirectMessageActions } from './DesktopDirectMessageActions';
 import { DesktopDirectMessageReplyPreview } from './DesktopDirectMessageReplyPreview';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
@@ -66,7 +68,7 @@ export function DesktopDirectMessageItem({
           {isRead ? 'Read' : 'Sent'}
         </span>
       ) : null}
-      {canReply ? <button className="text-button desktop-dm-reply-button" type="button" onClick={() => onReplyTo(message)}>Reply</button> : null}
+      {canReply ? <button className="desktop-dm-icon-button desktop-dm-reply-button" type="button" onClick={() => onReplyTo(message)} aria-label="Reply to message" title="Reply"><HugeiconsIcon icon={ReplyIcon} size={17} aria-hidden /></button> : null}
       {canMutate ? (
         <DesktopDirectMessageActions
           messageId={message.id}

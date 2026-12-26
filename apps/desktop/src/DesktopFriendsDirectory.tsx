@@ -16,24 +16,26 @@ function avatarLetter(displayName: string): string {
 export function DesktopFriendsDirectory({
   accountId,
   friends,
+  onlineOnly = false,
   busy,
   onRemove,
 }: {
   accountId: string;
   friends: Friend[];
+  onlineOnly?: boolean;
   busy: boolean;
   onRemove(friend: Friend): void;
 }) {
   const [search, setSearch] = useState('');
   const normalized = search.trim().replace(/^@/, '').toLowerCase();
-  const visibleFriends = useMemo(() => friends.filter((friend) => !normalized ||
-    friend.username.includes(normalized) || friend.displayName.toLowerCase().includes(normalized)), [friends, normalized]);
+  const visibleFriends = useMemo(() => friends.filter((friend) => (!onlineOnly || friend.presence.status === 'online') && (!normalized ||
+    friend.username.includes(normalized) || friend.displayName.toLowerCase().includes(normalized))), [friends, normalized, onlineOnly]);
   const onlineCount = friends.filter((friend) => friend.presence.status === 'online').length;
 
   return (
     <section className="desktop-friends-card" aria-labelledby="desktop-friends-list-title">
       <header className="desktop-friends-heading">
-        <div><h2 id="desktop-friends-list-title">Friends <span>{friends.length}</span></h2><p>{onlineCount} online</p></div>
+        <div><h2 id="desktop-friends-list-title">{onlineOnly ? 'Online friends' : 'All friends'} <span>{onlineOnly ? onlineCount : friends.length}</span></h2><p>{onlineCount} online</p></div>
       </header>
       {friends.length > 0 ? (
         <>
@@ -46,7 +48,7 @@ export function DesktopFriendsDirectory({
                 }} />
               ))}
             </ul>
-          ) : <p className="desktop-friends-empty">No friends match that filter.</p>}
+          ) : <p className="desktop-friends-empty">{onlineOnly && !normalized ? 'No friends are online right now.' : 'No friends match that filter.'}</p>}
         </>
       ) : <p className="desktop-friends-empty">No friends yet. Search for a username to send a request.</p>}
     </section>

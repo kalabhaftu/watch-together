@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Delete02Icon, MoreHorizontalIcon, PencilEdit01Icon } from '@hugeicons/core-free-icons';
 import { isValidDirectMessageContent, MAX_DIRECT_MESSAGE_LENGTH } from '../../../packages/contracts/direct-messages';
 
 export function DesktopDirectMessageActions({
@@ -59,11 +61,12 @@ export function DesktopDirectMessageActions({
   }
 
   return (
-    <div className="desktop-dm-message-actions">
-      <button className="text-button" type="button" onClick={() => setEditing(true)} disabled={disabled || busy} aria-label="Edit message">Edit</button>
-      <button className="text-button" type="button" onClick={confirmDelete} disabled={disabled || busy} aria-label="Delete message">
-        {busy ? 'Deleting…' : 'Delete'}
-      </button>
-    </div>
+    <details className="desktop-dm-action-menu">
+      <summary aria-label="Message actions" title="Message actions"><HugeiconsIcon icon={MoreHorizontalIcon} size={19} aria-hidden /></summary>
+      <div className="desktop-dm-menu-items">
+        <button type="button" onClick={() => setEditing(true)} disabled={disabled || busy}><HugeiconsIcon icon={PencilEdit01Icon} size={17} aria-hidden /> Edit</button>
+        <button type="button" onClick={confirmDelete} disabled={disabled || busy}><HugeiconsIcon icon={Delete02Icon} size={17} aria-hidden /> {busy ? 'Deleting…' : 'Delete'}</button>
+      </div>
+    </details>
   );
 }
