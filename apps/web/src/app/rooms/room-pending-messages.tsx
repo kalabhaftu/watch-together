@@ -23,13 +23,14 @@ export function RoomPendingMessages({
   if (items.length === 0) return null;
   return (
     <section className="chat-pending" aria-label="Pending messages">
-      <h4>Pending messages ({items.length})</h4>
-      <p className="field-hint">Stored only in this browser until the server confirms delivery.</p>
       <ol className="chat-pending-list">
         {items.map((item) => (
-          <li key={item.clientMessageId}>
+          <li key={item.clientMessageId} data-compact={
+                canRetry && (sendingIds.has(item.clientMessageId) ||
+                  (item.state !== 'failed' && !item.lastError && item.nextAttemptAt <= Date.now()))
+              }>
             {item.replyToMessageId ? <p className="field-hint">Reply queued</p> : null}
-            {item.includePlaybackTime ? <p className="field-hint">Room playback time requested on delivery</p> : null}
+            {item.includePlaybackTime ? <p className="field-hint">With playback time</p> : null}
             {item.content ? <p>{item.content}</p> : null}
             {item.attachments.length > 0 ? (
               <ul aria-label="Attached files">
@@ -48,7 +49,7 @@ export function RoomPendingMessages({
                   : !canRetry ? 'Sending paused until chat is available'
                   : item.nextAttemptAt > Date.now()
                     ? retryLabel(item.nextAttemptAt)
-                    : 'Waiting to send'}
+                    : 'Queued'}
             </div>
             <div className="chat-pending-actions">
               {item.state === 'failed' && !sendingIds.has(item.clientMessageId) ? (

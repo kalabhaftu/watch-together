@@ -57,8 +57,10 @@
     position:sticky;
     top:12px;
     display:flex;
-    height:clamp(360px,calc(100dvh - 190px),1000px);
-    max-height:calc(100dvh - 190px);
+    height:auto;
+    contain:size;
+    min-height:min(400px,70dvh);
+    max-height:calc(100dvh - 80px);
     flex-direction:column;
     overflow:hidden;
   }

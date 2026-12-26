@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { useYouTubePlayback } from '../../rooms/[id]/use-youtube-playback';
 import { YouTubePlaybackSurface } from '../../rooms/[id]/youtube-playback-surface';
@@ -16,7 +16,6 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset, canControl
   busy: boolean;
   onCommand(command: GuestControlIntent): void;
 }) {
-  const autoLoadedVideoIdRef = useRef<string | null>(null);
   const checkEligibility = useCallback(
     () => roomRequest(`/api/room-guest/${roomId}/youtube/${videoId}`, 'GET'),
     [roomId, videoId],
@@ -34,8 +33,7 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset, canControl
   });
 
   useEffect(() => {
-    if (!player.controlsReady || player.phase !== 'idle' || autoLoadedVideoIdRef.current === videoId) return;
-    autoLoadedVideoIdRef.current = videoId;
+    if (!player.controlsReady || player.phase !== 'idle') return;
     void player.load();
   }, [player.controlsReady, player.load, player.phase, videoId]);
 
@@ -44,17 +42,14 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset, canControl
     <YouTubePlaybackSurface
       videoId={videoId}
       phase={player.phase}
-      showIdleAction={autoLoadedVideoIdRef.current === videoId}
+      showIdleAction={false}
       hostRef={player.hostRef}
       error={player.error}
       autoplayBlocked={player.autoplayBlocked}
       onLoad={() => void player.load()}
       onStartPlayback={player.startPlayback}
       onRetrySynchronization={player.retrySynchronization}
-      onReloadPlayer={() => {
-        autoLoadedVideoIdRef.current = null;
-        player.reload();
-      }}
+      onReloadPlayer={player.reload}
     />
     {player.controlsMode !== 'youtube' && player.phase === 'ready' && (
       <GuestPlaybackControls snapshot={snapshot} offset={offset} duration={player.duration}

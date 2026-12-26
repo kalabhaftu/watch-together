@@ -15,7 +15,6 @@ import {
   BrowserIcon,
   Call02Icon,
   GameController01Icon,
-  InformationCircleIcon,
   Message01Icon,
   MoreHorizontalIcon,
   Maximize01Icon,
@@ -289,14 +288,14 @@ function RoomWorkspaceLayout({
           <div className="room-stage-switch" role="group" aria-label="Stage view">
             <button
               type="button"
-              aria-pressed={stageView === 'player'}
+              aria-label="Player" title="Player" aria-pressed={stageView === 'player'}
               onClick={() => selectStage('player')}
             >
               <HugeiconsIcon icon={PlayIcon} size={16} aria-hidden />
               Player
             </button>
             {(activitySelection || availableActivity) && (
-              <button type="button" aria-pressed={stageView === 'activity'}
+              <button type="button" aria-label={availableActivity?.replaceAll('-', ' ') ?? 'Activity'} aria-pressed={stageView === 'activity'}
                 onClick={() => {
                   if (stageView !== 'activity' && availableActivity) openActivity();
                   else selectStage('activity');
@@ -306,14 +305,14 @@ function RoomWorkspaceLayout({
               </button>
             )}
             {streamingService && (
-              <button type="button" aria-pressed={stageView === 'guide'} onClick={() => selectStage('guide')}>
+              <button type="button" aria-label="Sharing guide" aria-pressed={stageView === 'guide'} onClick={() => selectStage('guide')}>
                 <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
                 Sharing guide
               </button>
             )}
             <button
               type="button"
-              aria-pressed={stageView === 'call'}
+              aria-label={`Call media (${callMediaCount})`} title="Call media" aria-pressed={stageView === 'call'}
               onClick={() => selectStage('call')}
             >
               <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
@@ -331,16 +330,9 @@ function RoomWorkspaceLayout({
             </button>
           </div>
           {stageView === 'activity' && <div ref={setActivityControlsTarget} />}
+
           <button
-            className="room-fullscreen-toggle"
-            type="button"
-            aria-label="Room guide"
-            title="Room guide"
-            onClick={() => window.dispatchEvent(new Event('watch:replay-room-tour'))}
-          >
-            <HugeiconsIcon icon={InformationCircleIcon} size={18} aria-hidden />
-          </button>
-          <button
+            hidden={stageView === 'player' && playbackAvailable}
             className="room-fullscreen-toggle"
             type="button"
             aria-label={cinemaMode ? 'Exit fullscreen' : 'Fullscreen with chat'}

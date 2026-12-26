@@ -69,6 +69,7 @@
 }
 .dm-icon:focus-visible, .dm-actions > summary:focus-visible { outline: 2px solid var(--watch-color-focus); outline-offset: 1px; }
 .dm-input-bar {
+  position: relative;
   display: flex;
   align-items: end;
   min-width: 0;

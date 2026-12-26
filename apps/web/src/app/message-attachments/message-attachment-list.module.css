@@ -1,16 +1,22 @@
 .list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  width: min(100%, 32rem);
   gap: 8px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
+.list:has(.imageLink) { width: 22rem; max-width: 100%; }
+.list:has(.item:nth-child(2)) { width: 32rem; max-width: 100%; }
+
 .item {
   min-width: 0;
   max-width: min(100%, 22rem);
 }
+
+.item:only-child { grid-column: 1 / -1; }
 
 .figure {
   display: grid;
@@ -22,6 +28,8 @@
 .imageLink {
   display: block;
   overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 3;
   max-width: 22rem;
   max-height: 18rem;
   border: 1px solid var(--watch-color-border);
@@ -35,9 +43,14 @@
   outline-offset: var(--watch-state-focus-offset);
 }
 
+.image:not([data-ready]) { opacity: 0; }
+.imageLink:has(.image:not([data-ready])) {
+  background: linear-gradient(110deg, var(--watch-color-background), var(--watch-color-elevated));
+}
 .image {
   display: block;
-  width: auto;
+  height: 100%;
+  width: 100%;
   max-width: 100%;
   max-height: 18rem;
   object-fit: contain;
@@ -55,7 +68,7 @@
 
 .downloadLink {
   display: flex;
-  min-width: 10rem;
+  min-width: 0;
   min-height: 42px;
   align-items: center;
   gap: 9px;

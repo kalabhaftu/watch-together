@@ -1,21 +1,29 @@
-.picker {
-  position: relative;
-  flex: none;
-}
-
+.picker { flex: none; grid-row: 1; grid-column: 4; }
 .trigger {
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--watch-color-border, #555);
-  border-radius: 0.5rem;
-  color: inherit;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--watch-color-text-secondary);
   background: transparent;
-  font: inherit;
   cursor: pointer;
 }
-
+.trigger[aria-expanded=true] { background: var(--watch-color-hover); }
+@media (any-pointer: coarse) {
+  .trigger { width: 44px; height: 44px; }
+}
 .panel {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
   width: min(17rem, 100%);
-  margin-top: 0.4rem;
+  max-height: min(16rem, 38dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 0.6rem;
   border: 1px solid var(--watch-color-border, #555);
   border-radius: 0.65rem;
@@ -25,6 +33,7 @@
 }
 
 .panel input {
+  font-size: 16px;
   width: 100%;
 }
 

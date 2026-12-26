@@ -97,6 +97,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const autoplayBlockedRef = useRef(false);
     const lastLoopRef = useRef(false);
     const waitingForPlaybackSinceRef = useRef<number | null>(null);
+    const retriedStallRef = useRef(false);
     const lastEndedRevisionRef = useRef<number | null>(null);
     const programmaticRatesRef = useRef(new Set<number>());
     const programmaticSeekTargetRef = useRef<number | null>(null);
@@ -137,6 +138,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       handleRef.current?.destroy();
       handleRef.current = null;
       playerRef.current = null;
+      autoplayBlockedRef.current = false;
+      lastTimePaintRef.current = 0;
       hostRef.current?.replaceChildren();
       programmaticSeekTargetRef.current = null;
       lastObservedPositionRef.current = null;
@@ -378,6 +381,12 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           return;
         }
         if (!snapshot.isPlaying && currentState === 1) player.pauseVideo();
+        // A moving seek target can restart buffering on every sync tick.
+        // Apply the latest room position once YouTube has decoded a frame.
+        if (currentState === 3 && snapshot.isPlaying) {
+          setSynchronizedRevision(null);
+          return;
+        }
         if (Math.abs(drift) > 1.25) {
           setSynchronizedRevision(null);
           if (!snapshot.isPlaying) player.pauseVideo();
@@ -414,7 +423,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
 
     const load = useCallback(async () => {
       const currentPlayerReady = phase === 'ready' && loadedVideoId === videoId;
-      if (!videoId || !hostRef.current || phase === 'checking' || phase === 'loading' || currentPlayerReady) return;
+      if (!videoId || !hostRef.current || abortRef.current || phase === 'checking' || phase === 'loading' || currentPlayerReady) return;
       if (loadedVideoId !== null && loadedVideoId !== videoId) dispose();
       const generation = ++generationRef.current;
       const abortController = new AbortController();
@@ -430,6 +439,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         const eligibility = readYouTubeEmbedEligibility(result);
         if (!eligibility) throw new Error('The YouTube eligibility response was unexpected.');
         if (eligibility.status !== 'allowed') {
+          abortRef.current = null;
           setPhase(eligibility.status === 'blocked' ? 'blocked' : 'error');
           setError(eligibilityMessage(eligibility.reason));
           return;
@@ -451,7 +461,9 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           onReady: (player) => {
             if (generationRef.current !== generation || abortController.signal.aborted) return;
             playerRef.current = player;
-            refreshPlayerReadouts(player);
+            // Some embeds signal ready before timeline/volume methods work.
+            // The synchronization interval reads them again once available.
+            try { refreshPlayerReadouts(player); } catch { /* Still initializing. */ }
           },
           onStateChange: (player, state) => onStateChange(player, state, generation),
           onPlaybackRateChange: (player, rate) => {
@@ -667,6 +679,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     useEffect(() => {
       generationRef.current += 1;
       dispose();
+      retriedStallRef.current = false;
       lastEndedRevisionRef.current = null;
       programmaticRatesRef.current.clear();
       waitingForPlaybackSinceRef.current = null;
@@ -690,13 +703,39 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         generationRef.current += 1;
         dispose();
       };
-    }, [dispose, nativeControls, videoId]);
+    }, [dispose, nativeControls, playback?.currentQueueItemId, videoId]);
 
     useEffect(() => {
-      if (!error) return;
-      const timer = window.setTimeout(() => setError(''), 8_000);
-      return () => window.clearTimeout(timer);
-    }, [error]);
+      if (phase !== 'ready' || !playback?.isPlaying || autoplayBlocked) return;
+      const generation = generationRef.current;
+      let previous = -1;
+      let stalledSince = performance.now();
+      const timer = window.setInterval(() => {
+        const player = playerRef.current;
+        if (generation !== generationRef.current || !player) return;
+        const now = performance.now();
+        if (!visibleRef.current || document.hidden || autoplayBlockedRef.current || pendingLocalPlaybackRef.current) {
+          stalledSince = now;
+          return;
+        }
+        try {
+          const position = player.getCurrentTime();
+          const state = player.getPlayerState();
+          if (state === 0 || (state === 1 && Number.isFinite(position) && position !== previous)) {
+            stalledSince = now;
+          }
+          previous = position;
+        } catch { /* A nonresponsive iframe also needs recovery. */ }
+        if (now - stalledSince < 12_000) return;
+        if (retriedStallRef.current) {
+          failPlayer('YouTube stopped responding. Try again or open this video on YouTube.');
+        } else {
+          retriedStallRef.current = true;
+          reload();
+        }
+      }, 2_000);
+      return () => window.clearInterval(timer);
+    }, [autoplayBlocked, failPlayer, phase, playback?.isPlaying, reload]);
 
     useEffect(() => {
       if (!rateWarning) return;

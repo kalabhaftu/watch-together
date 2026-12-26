@@ -1,3 +1,5 @@
+'use client';
+
 import {
   isMessageAttachmentMediaType,
   type MessageAttachment,
@@ -35,6 +37,11 @@ export function MessageAttachmentList({ attachments }: { attachments: readonly M
                   aria-label={`View image attachment ${attachment.fileName} in a new tab`}
                 >
                   <img
+                    onLoad={(event) => { event.currentTarget.dataset.ready = 'true'; }}
+                    onError={(event) => { event.currentTarget.dataset.ready = 'true'; }}
+                    ref={(image) => {
+                      if (image?.complete) image.dataset.ready = 'true';
+                    }}
                     className={styles.image}
                     src={href}
                     alt={`Image attachment: ${attachment.fileName}`}

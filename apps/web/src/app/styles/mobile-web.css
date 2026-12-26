@@ -25,8 +25,10 @@ a { touch-action: manipulation; }
     top: 12px;
     display: flex;
     flex-direction: column;
-    height: clamp(360px, calc(100dvh - 190px), 1000px);
-    max-height: calc(100dvh - 190px);
+    height: auto;
+    contain: size;
+    min-height: min(400px, 70dvh);
+    max-height: calc(100dvh - 80px);
     overflow: hidden;
   }
   .watch-app-shell.is-collapsed .room-workspace:not(:is(.is-theater, :fullscreen, :-webkit-full-screen)) .room-side > .section-switcher,
@@ -151,3 +153,53 @@ a { touch-action: manipulation; }
     min-height: 44px;
   }
 }
+
+html { scrollbar-gutter: stable; }
+.room-screen { container: stage / inline-size; grid-template-rows: auto minmax(0, 1fr); }
+.room-workspace .room-toolbar { align-items: center; }
+.room-tools-dialog > header .button-secondary { margin-inline-start:auto; width:auto; padding-inline:10px; }
+.room-side { container: conversation / inline-size; }
+.room-side > .section-switcher > .section-options { flex-wrap:nowrap; align-items:center; }
+.room-side > .section-switcher > .section-options button { gap:5px; padding-inline:8px; white-space:nowrap; }
+.room-side .member-list { align-content:start; grid-auto-rows:max-content; }
+.room-side .member-list li { min-width:0; overflow-wrap:anywhere; }
+.room-workspace .room-fullscreen-toggle[hidden] { display:none; }
+@container conversation (max-width: 365px) {
+  .room-side > .section-switcher > .section-options button { flex:1; padding-inline:3px; font-size:13px; }
+  .room-side > .section-switcher > .section-options button svg { display:none; }
+}
+@container stage (max-width: 890px) {
+  .room-workspace .room-stage-switch { flex:0 1 auto; flex-wrap:nowrap; margin-inline-start:auto; overflow:auto; }
+  .room-stage-switch button[aria-label] { font-size:0; gap:0; min-width:42px; min-height:40px; padding:0; }
+  .room-stage-switch button svg { width:19px; height:19px; }
+  .room-toolbar [aria-label="Call controls"] button[aria-label]:has(svg) { font-size:0; gap:0; min-width:44px; padding-inline:8px; }
+}
+@container stage (max-width: 490px) {
+  .room-workspace .room-toolbar { gap:4px; }
+  .room-toolbar [aria-label="Room call"]:has([aria-label="Call controls"]) { flex-basis:100%; }
+  .room-toolbar [aria-label="Call controls"] { width:100%; justify-content:space-between; }
+  .room-toolbar [aria-label="Join the room call"] button { min-width:44px; padding-inline:8px; }
+  .room-stage-switch button[aria-label] { min-width:40px; }
+}
+
+/* Keep the tool switcher inside the conversation surface. */
+.room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .room-side {
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-large);
+  background:var(--watch-color-surface);
+}
+.room-side > .section-switcher > .section-options {
+  padding-block:4px;
+  padding-inline-start:4px;
+  border-bottom:1px solid var(--watch-color-border);
+}
+.room-side > .room-more { top:4px; right:4px; }
+.room-side > .section-switcher > .section-content:not([hidden]) { padding-block:0; }
+.room-workspace .room-side :is(.room-chat,.room-people) {
+  border:0;
+  padding:8px 12px 12px;
+  gap:8px;
+}
+.room-side .chat-bar #chat-title { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.room-side .chat-bar { flex-wrap:nowrap; }
+.room-side .chat-connection { min-width:0; flex-shrink:1; white-space:normal; }

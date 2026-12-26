@@ -80,8 +80,6 @@ export function DirectMessageComposer({
         </ul>
       ) : null}
 
-      <MessageEmojiPicker draft={draft} draftRef={draftRef} maxCodePoints={MAX_DIRECT_MESSAGE_LENGTH}
-        disabled={queueing || disabled} onChange={onDraftChange} />
       <div className="dm-input-bar">
         <input ref={fileInput} type="file" hidden multiple onChange={onFilesSelected} disabled={!canAttach} />
         <button
@@ -122,6 +120,8 @@ export function DirectMessageComposer({
             if (canSend && !event.repeat) event.currentTarget.form?.requestSubmit();
           }}
         />
+        <MessageEmojiPicker draft={draft} draftRef={draftRef} maxCodePoints={MAX_DIRECT_MESSAGE_LENGTH}
+          disabled={queueing || disabled} onChange={onDraftChange} />
         <button
           className="dm-icon dm-send"
           type="submit"

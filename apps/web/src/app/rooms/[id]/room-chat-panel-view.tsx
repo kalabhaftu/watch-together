@@ -1,7 +1,7 @@
 'use client';
 
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Search01Icon, PinIcon } from '@hugeicons/core-free-icons';
+import { Search01Icon, PinIcon, VolumeHighIcon, VolumeMuteIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import {
   useCallback,
@@ -34,6 +34,7 @@ import type { useRoomPlaybackActivity } from './use-room-playback-activity';
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
 type ChatPanelViewProps = {
+  sound: { enabled: boolean; changeEnabled(value: boolean): void };
   roomId: string;
   search: ReturnType<typeof useRoomMessageSearch>;
   pinsState: ReturnType<typeof useRoomMessagePins>;
@@ -98,6 +99,7 @@ function connectionLabel(loading: boolean, connected: boolean, streamState: Chat
 }
 
 export function ChatPanelView({
+  sound,
   roomId,
   search,
   pinsState,
@@ -175,6 +177,11 @@ export function ChatPanelView({
           </span>
         )}
         <div className="chat-buttons">
+          <button type="button" title={sound.enabled ? 'Mute background chat sounds' : 'Enable background chat sounds'}
+            aria-label="Background chat sounds" aria-pressed={sound.enabled}
+            onClick={() => sound.changeEnabled(!sound.enabled)}>
+            <HugeiconsIcon icon={sound.enabled ? VolumeHighIcon : VolumeMuteIcon} size={18} aria-hidden />
+          </button>
           {!signedOut && !accessRevoked && (
             <button
               type="button"

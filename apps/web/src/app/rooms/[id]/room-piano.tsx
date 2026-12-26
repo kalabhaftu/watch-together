@@ -1,23 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useEffect } from 'react';
 import styles from './room-piano.module.css';
 
-let audio: AudioContext | undefined;
-export function playRoomPianoNote(pitch: number) {
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') void audio.resume().catch(() => {});
-    const osc = audio.createOscillator(), gain = audio.createGain(), now = audio.currentTime;
-    osc.type = 'triangle';
-    osc.frequency.value = 440 * Math.pow(2, (pitch - 69) / 12);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-    osc.connect(gain); gain.connect(audio.destination); osc.start(now); osc.stop(now + 0.67);
-    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-  } catch {}
-}
+import { observePiano, playRoomPianoNote } from './room-piano-audio';
+export { playRoomPianoNote } from './room-piano-audio';
 
 const notes = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const black = (pitch: number) => [1, 3, 6, 8, 10].includes(pitch % 12);
@@ -28,6 +15,12 @@ const shortcuts: Record<string, number> = {
 
 export function RoomPiano({ disabled, onNote }: { disabled: boolean; onNote(pitch: number): void }) {
   const held = useRef(new Set<string>());
+  const keyboard = useRef<HTMLDivElement>(null);
+  const fingers = useRef(new Map<number, number>());
+  useEffect(() => observePiano(pitch => {
+    const key = keyboard.current?.querySelector<HTMLButtonElement>('[data-pitch="' + pitch + '"]');
+    key?.animate?.([{ background: '#62c79b', transform: 'translateY(3px)' }, { transform: 'translateY(0)' }], 300);
+  }), []);
   const whites = keys.filter(p => !black(p));
   let whiteIndex = 0;
   function play(pitch: number) {
@@ -36,12 +29,21 @@ export function RoomPiano({ disabled, onNote }: { disabled: boolean; onNote(pitc
     onNote(pitch);
   }
   return <section className={styles.piano} aria-label="Shared piano">
-    <p>Play the keys with your pointer or keyboard. Focus the piano and use A–L and W, E, T, Y, U, O, P.</p>
-    <div className={styles.keys} tabIndex={0} aria-label="Piano keyboard" onBlur={() => held.current.clear()}
+    <p>Tap or slide across the keys. For keyboard shortcuts, select the piano first.</p>
+    <div ref={keyboard} className={styles.keys}
+      onPointerMove={event => {
+        if (!fingers.current.has(event.pointerId)) return;
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('button');
+        const pitch = Number(target?.dataset.pitch);
+        if (!target || !event.currentTarget.contains(target) || !Number.isFinite(pitch) || fingers.current.get(event.pointerId) === pitch) return;
+        fingers.current.set(event.pointerId, pitch);
+        play(pitch);
+      }}
+      onLostPointerCapture={event => fingers.current.delete(event.pointerId)} tabIndex={0} aria-label="Piano keyboard" onBlur={() => held.current.clear()}
       onKeyDown={e => {
         const key = e.key.toLowerCase(), pitch = shortcuts[key];
         if (pitch === undefined || e.ctrlKey || e.metaKey || e.altKey || e.target !== e.currentTarget) return;
-        e.preventDefault();
+        e.preventDefault(); e.stopPropagation();
         if (!held.current.has(key)) { held.current.add(key); play(pitch); }
       }} onKeyUp={e => held.current.delete(e.key.toLowerCase())}>
       {keys.map(pitch => {
@@ -51,8 +53,17 @@ export function RoomPiano({ disabled, onNote }: { disabled: boolean; onNote(pitc
           className={isBlack ? styles.blackKey : styles.whiteKey}
           style={{ left: left + '%', width: (isBlack ? 0.64 : 1) / whites.length * 100 + '%' }}
           aria-label={notes[pitch % 12] + (Math.floor(pitch / 12) - 1)}
-          onPointerDown={e => { e.preventDefault(); play(pitch); }}
+          data-pitch={pitch}
+          onPointerDown={e => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            keyboard.current?.focus({ preventScroll: true });
+            e.currentTarget.setPointerCapture(e.pointerId);
+            fingers.current.set(e.pointerId, pitch);
+            play(pitch);
+          }}
           onClick={e => { if (e.detail === 0) play(pitch); }}>
+          <kbd>{Object.keys(shortcuts).find(key => shortcuts[key] === pitch)?.toUpperCase()}</kbd>
           {!isBlack && pitch % 12 === 0 && <span>{notes[0]}{Math.floor(pitch / 12) - 1}</span>}
         </button>;
       })}

@@ -1,5 +1,7 @@
 'use client';
 
+import { SmileIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { insertMessageEmoji, searchMessageEmoji } from '../../../../../packages/contracts/message-emoji';
 import styles from './message-emoji-picker.module.css';
@@ -18,8 +20,20 @@ export function MessageEmojiPicker({ draft, draftRef, maxCodePoints, disabled, o
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (open) searchRef.current?.focus();
-  }, [open]);
+    if (!open) return;
+    if (disabled) return close();
+    const root = triggerRef.current?.parentElement;
+    function dismiss(event: Event) {
+      if (!root?.contains(event.target as Node)) close();
+    }
+    if (window.matchMedia('(pointer: fine)').matches) searchRef.current?.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [open, disabled]);
 
   function close() {
     setOpen(false);
@@ -55,7 +69,9 @@ export function MessageEmojiPicker({ draft, draftRef, maxCodePoints, disabled, o
       }
     }}>
       <button ref={triggerRef} type="button" className={styles.trigger} disabled={disabled} aria-expanded={open}
-        onClick={() => open ? close() : setOpen(true)}>Emoji</button>
+        title="Insert emoji" aria-label="Insert emoji" onClick={() => open ? close() : setOpen(true)}>
+        <HugeiconsIcon icon={SmileIcon} size={20} aria-hidden />
+      </button>
       {open && !disabled && (
         <div className={styles.panel} role="group" aria-label="Emoji picker">
           <input ref={searchRef} type="search" aria-label="Search emoji" placeholder="Search emoji"

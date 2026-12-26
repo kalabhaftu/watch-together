@@ -25,17 +25,15 @@ export function DirectMessagePendingList({
   if (items.length === 0 && !storageMessage) return null;
   return (
     <section className="chat-pending direct-message-pending" aria-label="Pending direct messages">
-      <h4>Pending messages ({items.length})</h4>
-      <p className="field-hint">
-        {readOnly
-          ? 'These drafts stay in this browser. They can’t be sent to a deleted account.'
-          : 'Saved in this browser until delivery is confirmed.'}
-      </p>
+      {readOnly && <p className="field-hint">Drafts stay on this device while this conversation is read-only.</p>}
       {storageMessage ? <p role="status">{storageMessage}</p> : null}
       {items.length ? (
         <ol className="chat-pending-list">
           {items.map((item) => (
-            <li key={item.clientMessageId}>
+            <li key={item.clientMessageId} data-compact={
+                !readOnly && (sendingIds.has(item.clientMessageId) ||
+                  (item.state !== 'failed' && !item.lastError && item.nextAttemptAt <= Date.now()))
+              }>
               {item.replyToMessageId ? <p className="field-hint">Reply queued</p> : null}
               {item.content ? <p>{item.content}</p> : null}
               {item.attachments.length > 0 ? (
@@ -54,7 +52,7 @@ export function DirectMessagePendingList({
                         ? `Will retry automatically · ${item.lastError}`
                         : item.nextAttemptAt > Date.now()
                           ? retryLabel(item.nextAttemptAt)
-                          : 'Waiting to send'}
+                          : 'Queued'}
               </div>
               <div className="chat-pending-actions">
                 {!readOnly && item.state === 'failed' && !sendingIds.has(item.clientMessageId) ? (

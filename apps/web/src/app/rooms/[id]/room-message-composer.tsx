@@ -1,6 +1,6 @@
 'use client';
 
-import { SentIcon } from '@hugeicons/core-free-icons';
+import { Clock01Icon, SentIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 
 import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
@@ -66,15 +66,6 @@ export function RoomMessageComposer({
         </p>
       ) : null}
       <RoomMessageReplyComposer target={replyTarget} onCancel={onCancelReply} />
-      <label className="field-label">
-        <input type="checkbox" checked={includePlaybackTime} disabled={unavailable || !playbackAvailable}
-          onChange={(event) => onIncludePlaybackTimeChange(event.currentTarget.checked)} />
-        Include room playback time
-      </label>
-      <p className="field-hint">The server records the room time when it accepts the message, including after an offline retry.
-        {!playbackAvailable ? ' Load room playback to use this option.' : ''}</p>
-      <MessageEmojiPicker draft={draft} draftRef={draftRef} maxCodePoints={MAX_ROOM_MESSAGE_LENGTH}
-        disabled={unavailable} onChange={onDraftChange} />
       <div className="chat-input-row">
         <RoomChatAttachmentPicker
           items={attachments}
@@ -102,6 +93,16 @@ export function RoomMessageComposer({
           disabled={signedOut || accessRevoked || !permissionCanSend}
           readOnly={sending}
         />
+        {playbackAvailable && (
+          <button type="button" className="chat-timestamp" aria-pressed={includePlaybackTime}
+            aria-label="Include room playback time"
+            title="Include playback time when delivered, including after a retry"
+            disabled={unavailable} onClick={() => onIncludePlaybackTimeChange(!includePlaybackTime)}>
+            <HugeiconsIcon icon={Clock01Icon} size={18} aria-hidden />
+          </button>
+        )}
+        <MessageEmojiPicker draft={draft} draftRef={draftRef} maxCodePoints={MAX_ROOM_MESSAGE_LENGTH}
+          disabled={unavailable} onChange={onDraftChange} />
         <button
           type="submit"
           className="chat-send"

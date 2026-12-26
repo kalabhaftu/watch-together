@@ -108,10 +108,8 @@ export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string;
   }
 
   return (
-    <>
-    <label className="field-label"><input type="checkbox" checked={sound.enabled}
-      onChange={(event) => sound.changeEnabled(event.currentTarget.checked)} /> Play chat sounds in background</label>
     <ChatPanelView
+      sound={sound}
       roomId={roomId}
       search={search}
       pinsState={pins}
@@ -165,6 +163,5 @@ export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string;
       onRetry={() => void history.refresh()}
       onToggleReaction={(messageId, emoji) => reactions.toggleReaction(messageId, emoji)}
     />
-    </>
   );
 }

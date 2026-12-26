@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web room and messaging refresh:** Room options now holds guide replay. Compact stage controls, sidebar tabs, content-sized People rows, inline chat sound and timestamp actions, room and DM emoji and delivery controls, grouped image loading, camera warning expiry and stale microphone cleanup are implemented. Shared piano supports sliding input, strike feedback and layered tones. Shared YouTube playback resets queue items and retries a visible stall once. Web and desktop TypeScript checks emitted no diagnostics. Browser, mobile, permissions, network playback and multiplayer behavior remain unverified.
+
 **Web DASH playback:** Room and invited-guest `.mpd` playback is implemented with a pinned, lazy-loaded Shaka adapter. Web typecheck and build passed. Live playback and native support remain open.
 
 **Activity entry:** Web and desktop open selected activities without a separate create or start action. The API starts multiplayer after a six-second join window with at least two players. End, leave and replay controls are in the toolbar. Live verification remains open.

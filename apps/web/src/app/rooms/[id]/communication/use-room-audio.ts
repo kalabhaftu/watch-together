@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Room, RoomEvent } from 'livekit-client';
+import { Room, RoomEvent, Track } from 'livekit-client';
 import { requestRoomLiveKitSession } from './room-livekit-client';
 import { roomAudioErrorMessage } from './room-audio-errors';
 import { useAutoDismiss } from '../use-auto-dismiss';
@@ -261,6 +261,14 @@ export function useRoomAudio(roomId: string) {
           if (stateRef.current !== 'connected' && stateRef.current !== 'reconnecting') return false;
           const targetMuted = microphoneMuteIntentRef.current;
           try {
+            if (!targetMuted) {
+              const stale = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
+              if (stale?.mediaStreamTrack.readyState === 'ended') {
+                await room.localParticipant.unpublishTrack(stale);
+                if (roomRef.current !== room) return false;
+                if (microphoneMuteIntentRef.current) continue;
+              }
+            }
             await room.localParticipant.setMicrophoneEnabled(!targetMuted);
           } catch (cause) {
             if (roomRef.current !== room) return false;

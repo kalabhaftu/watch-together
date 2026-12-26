@@ -118,6 +118,7 @@ export function RoomChatMessageItem({
           <strong>{isMine ? 'You' : message.sender.displayName}</strong>
           {!isMine ? <span>@{message.sender.username}</span> : null}
           <time dateTime={message.createdAt}>{messageTime(message.createdAt)}</time>
+          {isMine && !message.deletedAt && <span>Sent</span>}
           {!message.deletedAt && playbackTimeMs !== null ? (
             <span title="Room playback time when the server accepted this message">Playback {playbackTimeLabel(playbackTimeMs)}</span>
           ) : null}

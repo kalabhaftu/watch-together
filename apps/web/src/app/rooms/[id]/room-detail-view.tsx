@@ -167,6 +167,10 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
       <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title">
         <header>
           <h2 id="room-tools-title">Room options</h2>
+          <button type="button" className="button-secondary" onClick={() => {
+            toolsDialog.current?.close();
+            window.dispatchEvent(new Event('watch:replay-room-tour'));
+          }}>Room guide</button>
           <button type="button" aria-label="Close room options" onClick={() => toolsDialog.current?.close()}>
             <HugeiconsIcon icon={Cancel01Icon} size={22} aria-hidden />
           </button>

@@ -1,3 +1,4 @@
+import { useAutoDismiss } from '../use-auto-dismiss';
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ export function useRoomCamera(room: Room, runOperation: RoomCameraOperationRunne
   const [localCameraTrack, setLocalCameraTrack] = useState<LocalVideoTrack | null>(null);
   const [switchingCamera, setSwitchingCamera] = useState(false);
   const [error, setError] = useState('');
+  useAutoDismiss(error, () => setError(''), 10_000);
   const mountedRef = useRef(false);
   const resetCameraRef = useRef<() => Promise<boolean | undefined>>(() => Promise.resolve(false));
 
