@@ -1,5 +1,7 @@
 # Next steps
 
+**Remote queue list verification:** Verify CORS, timeout, redirect rejection, size limits and preview confirmation with a controlled HTTPS text endpoint.
+
 **Shared-browser follow-up:** Verify the request-ordering change in the staging release, including the Join control, media, navigation, audio and filtering.
 
 **Room title color verification:** Apply migration 0079 before starting the updated API. Verify owner permissions, reset, contrast and cross-member updates.

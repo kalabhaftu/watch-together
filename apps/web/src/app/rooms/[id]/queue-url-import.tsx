@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { MAX_ROOM_QUEUE_IMPORT_ITEMS, type RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
 import { RoomRequestError } from '../../room-request';
 import { queueUrlImportPreview } from './queue-url-import-preview';
+import { QueueUrlListInput } from './queue-url-list-input';
 
 export function QueueUrlImport({
   revision,
@@ -48,6 +49,7 @@ export function QueueUrlImport({
     <details className="media-queue-add">
       <summary>Import video links</summary>
       <p>Paste up to {MAX_ROOM_QUEUE_IMPORT_ITEMS} video links, one per line. All links are added together.</p>
+      <QueueUrlListInput disabled={busy} onLoaded={(value) => { setText(value); setStatus(''); }} />
       <label htmlFor={inputId}>Video links</label>
       <textarea
         id={inputId}

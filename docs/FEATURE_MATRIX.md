@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Remote queue lists:** Web source supports user-selected HTTPS text lists for preview. Native controls and live cross-origin verification remain open. See [ADR 0125](decisions/0125-remote-queue-url-lists.md).
+
 **Activity presentation:** Web has dedicated play controls for chess, cards, table games, words, party games and piano. Web and desktop use supplied catalog artwork and open selected activities in the media area. Desktop retains its existing individual game controls. Live multiplayer and visual verification remain open.
 
 **Room title colors:** Web owners can set or reset the room header color. Dark colors are lightened for readability. Migration 0079 and live verification remain pending. See [ADR 0123](decisions/0123-room-title-colors.md).

@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Remote queue lists:** Web source supports bounded HTTPS text-list loading into the import preview under [ADR 0125](decisions/0125-remote-queue-url-lists.md). Native controls and live verification remain open.
+
 **Room title colors:** Web/API source supports owner-managed colors under [ADR 0123](decisions/0123-room-title-colors.md). Native controls and live verification remain open.
 
 **Viewer playheads:** Web/API source now supports opt-in position reporting and a median group estimate under [ADR 0122](decisions/0122-room-viewer-playheads.md). Live verification remains pending.

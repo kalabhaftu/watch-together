@@ -1,5 +1,7 @@
 # Progress
 
+**Remote queue lists:** Web can load a bounded HTTPS text list into the existing import preview. Import still requires confirmation and owner authorization. Web typecheck and production build passed. Cross-origin behavior remains unverified. See [ADR 0125](decisions/0125-remote-queue-url-lists.md).
+
 **Shared-browser request ordering:** Web source now prevents stale status reads from overriding session actions. The VPS smoke confirmed start, signaling and stop. Headless media and navigation remain unverified. See [ADR 0124](decisions/0124-shared-browser-request-ordering.md).
 
 **Room activity presentation:** Web and desktop catalogs use the supplied artwork where available. Desktop opens activities in the player area. Web now has dedicated chess, card, table, word, party and piano controls, with drawing brush controls. Live multiplayer and visual behavior remain unverified.
