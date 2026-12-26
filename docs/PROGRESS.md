@@ -1,5 +1,7 @@
 # Progress
 
+**Supervisor readiness staged:** The VPS now runs the extension-manifest readiness guard. The authenticated private worker smoke passed, including stopped state and absence of session-labeled Docker resources. Public access remains disabled. Effective filtering and authorized gateway/media verification remain open.
+
 **Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.
 
 **Room chat clearing:** Web/API source supports owner-confirmed deletion by author or for the entire room in batches of 500. Authorization and persistence runtime checks remain open. The supervisor now checks required extension manifests before accepting a worker; live Docker exec compatibility remains unverified. See ADR 0108 and 0109.

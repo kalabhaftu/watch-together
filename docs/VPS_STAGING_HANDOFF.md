@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Supervisor readiness staged:** The VPS now runs the extension-manifest readiness guard. The authenticated private worker smoke passed, including stopped state and absence of session-labeled Docker resources. Public access remains disabled. Effective filtering and authorized gateway/media verification remain open.
+
 **Supervisor staging:** The reviewed supervisor release with mounted-policy verification was staged on the VPS using the rollback script. Public shared-browser access remains disabled. An authenticated private worker start and stop returned HTTP 200. Public end-to-end, media and filtering gates still require verification.
 
 ## Current shared-browser staging state

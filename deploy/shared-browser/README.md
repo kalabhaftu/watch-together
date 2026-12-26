@@ -1,5 +1,7 @@
 # Shared-browser VPS handoff
 
+The supervisor deployment runs the authenticated private worker smoke before accepting the release. A failed smoke triggers the supervisor rollback. The smoke requires Python 3 and access to the staging environment, state and rootless Docker daemon.
+
 The latest VPS handoff reported a failed worker start and pending cleanup. Follow the [worker recovery runbook](VPS_RECOVERY.md) for the source fixes, release staging, and remaining verification.
 
 This directory records the deployment contract for the shared-browser runtime. It is a handoff, not a runnable Compose stack yet. Keep `SHARED_BROWSER_ENABLED=false` and do not publish a partially configured service.

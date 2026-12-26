@@ -4,6 +4,7 @@ umask 022
 
 archive=${1:?Release archive required}
 expected_sha=${2:?Archive checksum required}
+private_smoke=${3:-}
 service=watch-shared-browser-supervisor
 base=/opt/watch-shared-browser
 active=$base/supervisor-dist
@@ -103,6 +104,10 @@ for _ in $(seq 1 60); do
 done
 if [ "$ready" != true ]; then
   exit 1
+fi
+if [ -n "$private_smoke" ]; then
+  [ -f "$private_smoke" ] || fail 'Private worker smoke script is missing.'
+  python3 "$private_smoke"
 fi
 rollback_required=false
 printf 'Supervisor release active at %s\n' "$release"

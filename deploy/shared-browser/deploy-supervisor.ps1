@@ -86,7 +86,9 @@ try {
     }
     & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$gatewayChecksum' '$remoteDir/gateway-manifest.json' '$manifestChecksum' '$remoteDir/gateway-release-guard.cjs' --check-only"
     if ($LASTEXITCODE -ne 0) { throw 'Gateway release guard failed. Rebuild and recreate the gateway image from the reviewed release before retrying.' }
-    & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-supervisor.sh' '$remoteDir/release.tar.gz' '$checksum'"
+    & scp @sshOptions (Join-Path $PSScriptRoot 'private-worker-smoke.py') "${Target}:$remoteDir/private-worker-smoke.py"
+    if ($LASTEXITCODE -ne 0) { throw 'Private smoke script upload failed.' }
+    & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-supervisor.sh' '$remoteDir/release.tar.gz' '$checksum' '$remoteDir/private-worker-smoke.py'"
     if ($LASTEXITCODE -ne 0) { throw 'Remote deployment failed. Review the supervisor service and rollback state.' }
     & ssh @sshOptions $Target "${privilege}bash '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$gatewayChecksum' '$remoteDir/gateway-manifest.json' '$manifestChecksum' '$remoteDir/gateway-release-guard.cjs'"
     if ($LASTEXITCODE -ne 0) { throw 'Gateway update failed. Review the gateway container and rollback state.' }
@@ -102,7 +104,7 @@ try {
     Write-Output 'TURN media, isolation and extension filtering still require external verification.'
   } finally {
     if ($remoteDir) {
-      & ssh @sshOptions $Target "rm -f -- '$remoteDir/release.tar.gz' '$remoteDir/stage-supervisor.sh' '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$remoteDir/gateway-manifest.json' '$remoteDir/gateway-release-guard.cjs' '$remoteDir/smoke-session.sh' '$remoteDir/disable-staging-browser.sh'; rmdir -- '$remoteDir'" | Out-Null
+      & ssh @sshOptions $Target "rm -f -- '$remoteDir/release.tar.gz' '$remoteDir/stage-supervisor.sh' '$remoteDir/stage-gateway-client.sh' '$remoteDir/neko-admin-client.js' '$remoteDir/gateway-manifest.json' '$remoteDir/gateway-release-guard.cjs' '$remoteDir/smoke-session.sh' '$remoteDir/disable-staging-browser.sh' '$remoteDir/private-worker-smoke.py'; rmdir -- '$remoteDir'" | Out-Null
     }
     if (Test-Path -LiteralPath $buildDir) {
       $resolvedBuild = (Resolve-Path -LiteralPath $buildDir).Path
