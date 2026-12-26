@@ -129,6 +129,7 @@ fun ExoPlayerStage(
                     YouTubePlayerStage(
                         videoId = state.youTubeVideoId!!,
                         eligibility = state.youTubeEligibility,
+                        onRetryEligibility = controller::retryYouTubeEligibility,
                         snapshot = snap,
                         serverOffsetMs = state.serverOffsetMs,
                         canControlPlayback = canControlPlayback,

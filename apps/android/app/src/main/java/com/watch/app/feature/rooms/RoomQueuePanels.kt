@@ -28,6 +28,7 @@ import com.watch.app.core.contracts.QueueItem
 import com.watch.app.core.contracts.QueueMoveRequest
 import com.watch.app.core.contracts.QueueNextRequest
 import com.watch.app.core.contracts.QueueRemoveRequest
+import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.contracts.RoomQueueResponse
 import com.watch.app.core.contracts.YouTubePlaylistResponse
 import com.watch.app.core.contracts.YouTubeSearchResponse
@@ -57,12 +58,11 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
     suspend fun importQueue(roomId: String, expectedRevision: Int, items: List<AddQueueItemRequest>): RoomQueueResponse =
         http.postJson("/rooms/$roomId/queue/import", QueueImportRequest(expectedRevision, items))
 
-    suspend fun playQueueItem(roomId: String, expectedRevision: Int, itemId: String? = null) {
-        http.postJson<QueueNextRequest, Unit>(
+    suspend fun playQueueItem(roomId: String, expectedRevision: Int, itemId: String? = null): PlaybackResponse =
+        http.postJson(
             "/rooms/$roomId/queue/next",
             QueueNextRequest(expectedRevision = expectedRevision, itemId = itemId),
         )
-    }
 
     suspend fun removeQueueItem(roomId: String, itemId: String, expectedRevision: Int): RoomQueueResponse =
         http.postJson("/rooms/$roomId/queue/$itemId/remove", QueueRemoveRequest(expectedRevision))
@@ -87,9 +87,11 @@ fun RoomQueueSection(
     isOwner: Boolean,
     currentUserId: String,
     queue: RoomQueueResponse,
+    playbackRevision: Int,
     repository: RoomQueueRepository,
     suggestionsRepository: QueueSuggestionsRepository,
     onPlayNowUrl: (url: String, title: String) -> Unit,
+    onQueueSelected: suspend (PlaybackResponse) -> Unit,
     onPickLocalFile: () -> Unit,
     onQueueUpdated: () -> Unit,
 ) {
@@ -357,8 +359,11 @@ fun RoomQueueSection(
                     canMoveDown = index < queue.items.lastIndex,
                     onPlay = {
                         scope.launch {
-                            runCatching { repository.playQueueItem(roomId, queue.revision, item.id) }
-                                .onSuccess { onQueueUpdated() }
+                            runCatching {
+                                val response = repository.playQueueItem(roomId, playbackRevision, item.id)
+                                onQueueSelected(response)
+                                onQueueUpdated()
+                            }
                                 .onFailure { feedback = it.message }
                         }
                     },

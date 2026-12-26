@@ -73,6 +73,7 @@ import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.player.ExoPlayerStage
 import com.watch.app.feature.player.LocalFileFingerprinter
 import com.watch.app.feature.player.RoomPlaybackController
+import com.watch.app.feature.player.RoomViewerPlayheadsPanel
 import com.watch.app.feature.player.SharedBrowserStage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -423,17 +424,20 @@ fun RoomDetailScreen(
             }
 
             when (stageMode) {
-                RoomStageMode.PLAYER -> ExoPlayerStage(
-                    controller = playbackController,
-                    isOwner = isOwner,
-                    canControlPlayback = canControlPlayback,
-                    youTubeControlsMode = youTubeControlsMode,
-                    onYouTubeControlsChanged = onYouTubeControlsChanged,
-                    isPipMode = false,
-                    onEnterPip = onEnterPip,
-                    onToggleFullscreen = { isFullscreen = true },
-                    modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
-                )
+                RoomStageMode.PLAYER -> {
+                    ExoPlayerStage(
+                        controller = playbackController,
+                        isOwner = isOwner,
+                        canControlPlayback = canControlPlayback,
+                        youTubeControlsMode = youTubeControlsMode,
+                        onYouTubeControlsChanged = onYouTubeControlsChanged,
+                        isPipMode = false,
+                        onEnterPip = onEnterPip,
+                        onToggleFullscreen = { isFullscreen = true },
+                        modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
+                    )
+                    RoomViewerPlayheadsPanel(roomId, playerState, httpClient)
+                }
                 RoomStageMode.CATALOG -> RoomMediaCatalogScreen(
                     roomId = roomId,
                     owner = isOwner,
@@ -526,13 +530,21 @@ fun RoomDetailScreen(
                             isOwner = isOwner,
                             currentUserId = currentUser.id,
                             queue = queue,
+                            playbackRevision = playerState.snapshot?.revision ?: 0,
                             repository = roomQueueRepository,
                             suggestionsRepository = queueSuggestionsRepository,
                             onPlayNowUrl = { url, title ->
                                 scope.launch {
-                                    playbackController.sendLoadUrlCommand(url, title)
-                                    stageMode = RoomStageMode.PLAYER
+                                    runCatching {
+                                        val response = playbackController.sendLoadUrlCommand(url, title)
+                                        stageMode = RoomStageMode.PLAYER
+                                        playbackController.playChosenMedia(response)
+                                    }.onFailure { playbackController.reportFileSelectionError(it.message ?: "Could not play this source.") }
                                 }
+                            },
+                            onQueueSelected = { response ->
+                                stageMode = RoomStageMode.PLAYER
+                                playbackController.playChosenMedia(response)
                             },
                             onPickLocalFile = { localFileLauncher.launch(arrayOf("video/*")) },
                             onQueueUpdated = { refreshRoomData() },

@@ -1,5 +1,7 @@
 # Progress
 
+**Android viewer playheads and playback selection:** The player supports opt-in, foreground-scoped playhead reporting and viewing with revision validation and best-effort cleanup. Queue selection now uses the playback revision and starts the selected source when available on the device. YouTube embeds require an allowed eligibility response, with retry for unavailable checks. Guest checks run on video changes or explicit retry. Offline debug assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Live playback and multi-user behavior remain unverified. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
+
 **Remote queue lists:** Web can load a bounded HTTPS text list into the existing import preview. Import still requires confirmation and owner authorization. Web typecheck and production build passed. Cross-origin behavior remains unverified. See [ADR 0125](decisions/0125-remote-queue-url-lists.md).
 
 **Shared-browser request ordering:** Web source now prevents stale status reads from overriding session actions. The VPS smoke confirmed start, signaling and stop. Headless media and navigation remain unverified. See [ADR 0124](decisions/0124-shared-browser-request-ordering.md).

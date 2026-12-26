@@ -83,7 +83,8 @@ fun GuestRoomScreen(
     var guestView by remember(roomId) { mutableStateOf<GuestRoomViewResponse?>(null) }
     var serverOffsetMs by remember(roomId) { mutableLongStateOf(0L) }
     var approvedUrl by remember(roomId) { mutableStateOf<String?>(null) }
-    var ytEligibility by remember(roomId) { mutableStateOf<YouTubeEligibilityResponse?>(null) }
+    var ytEligibility by remember(roomId, guestView?.youTubeVideoId) { mutableStateOf<YouTubeEligibilityResponse?>(null) }
+    var eligibilityRetry by remember(roomId) { mutableStateOf(0) }
     var failure by remember(roomId) { mutableStateOf<String?>(null) }
     var showPromoteDialog by remember { mutableStateOf(false) }
     var promoting by remember { mutableStateOf(false) }
@@ -106,12 +107,6 @@ fun GuestRoomScreen(
                 serverOffsetMs = PlaybackSyncClock.parseServerOffsetMs(res.serverTime)
                 guestView = res
                 failure = null
-                val ytId = res.youTubeVideoId
-                if (ytId != null) {
-                    ytEligibility = runCatching {
-                        httpClient.get<YouTubeEligibilityResponse>("/room-guest/$roomId/youtube/$ytId")
-                    }.getOrNull()
-                }
                 val snap = res.playback
                 val url = if (snap?.source?.kind == "url") snap.source.url else null
                 if (snap != null && url != null && approvedUrl == url && res.youTubeVideoId == null) {
@@ -132,6 +127,18 @@ fun GuestRoomScreen(
                 }
             }
             delay(2_500L)
+        }
+    }
+
+    LaunchedEffect(roomId, guestView?.youTubeVideoId, eligibilityRetry) {
+        ytEligibility = null
+        val videoId = guestView?.youTubeVideoId ?: return@LaunchedEffect
+        ytEligibility = try {
+            httpClient.get<YouTubeEligibilityResponse>("/room-guest/$roomId/youtube/$videoId")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            YouTubeEligibilityResponse(status = "unavailable", reason = "request-failed")
         }
     }
 
@@ -183,6 +190,7 @@ fun GuestRoomScreen(
                         YouTubePlayerStage(
                             videoId = ytId,
                             eligibility = ytEligibility,
+                            onRetryEligibility = { eligibilityRetry++ },
                             snapshot = snap,
                             serverOffsetMs = serverOffsetMs,
                             canControlPlayback = false,

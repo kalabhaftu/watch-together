@@ -46,6 +46,7 @@ import kotlin.math.abs
 fun YouTubePlayerStage(
     videoId: String,
     eligibility: YouTubeEligibilityResponse?,
+    onRetryEligibility: () -> Unit,
     snapshot: PlaybackSnapshot,
     serverOffsetMs: Long,
     canControlPlayback: Boolean,
@@ -73,14 +74,17 @@ fun YouTubePlayerStage(
                 Text("Checking YouTube availability…", color = WatchColors.textSecondary)
             }
         }
-        eligibility.status == "blocked" -> {
+        eligibility.status != "allowed" -> {
             Column(
                 modifier = Modifier.fillMaxSize().padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
                 WatchIcon(WatchIcons.Unavailable, null, size = 32.dp, tint = WatchTokens.colorWarning)
-                Text("Video cannot be embedded (${eligibility.reason ?: "restricted"})", style = MaterialTheme.typography.titleSmall)
+                Text("YouTube embedding is unavailable (${eligibility.reason ?: "restricted"})", style = MaterialTheme.typography.titleSmall)
+                if (eligibility.status != "blocked") {
+                    WatchSecondaryButton(text = "Retry availability check", onClick = onRetryEligibility)
+                }
                 WatchSecondaryButton(
                     text = "Open on YouTube",
                     onClick = {

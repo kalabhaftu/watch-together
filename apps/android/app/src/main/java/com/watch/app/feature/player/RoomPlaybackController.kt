@@ -112,6 +112,7 @@ class RoomPlaybackController(
 
     private var loadedSourceKey: String? = null
     private var syncJob: Job? = null
+    private var eligibilityJob: Job? = null
 
     private val listener = object : Player.Listener {
         override fun onTracksChanged(tracks: Tracks) {
@@ -136,6 +137,7 @@ class RoomPlaybackController(
     fun applySnapshotResponse(response: PlaybackResponse) {
         val offset = PlaybackSyncClock.parseServerOffsetMs(response.serverTime)
         val snap = response.playback
+        if (snap != null && (_state.value.snapshot?.revision ?: 0) > snap.revision) return
         hostStream.updateSnapshot(snap)
         hostPublisher.update(snap, offset)
         val prevKey = loadedSourceKey
@@ -161,21 +163,38 @@ class RoomPlaybackController(
         )
 
         if (changed) {
+            eligibilityJob?.cancel()
             loadedSourceKey = nextKey
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
             RoomMediaSessionBinding.stop(appContext, mediaBinding)
             if (ytId != null) {
-                scope.launch {
-                    val elig = runCatching {
-                        http.get<YouTubeEligibilityResponse>("/rooms/$roomId/playback/youtube/$ytId/eligibility")
-                    }.getOrNull()
-                    _state.value = _state.value.copy(youTubeEligibility = elig)
-                }
+                checkYouTubeEligibility(ytId)
             }
         }
         if (_state.value.userLoadedCurrentSource && ytId == null) {
             syncExoToSnapshot(forceSeek = false)
+        }
+    }
+
+    fun retryYouTubeEligibility() {
+        _state.value.youTubeVideoId?.let(::checkYouTubeEligibility)
+    }
+
+    private fun checkYouTubeEligibility(videoId: String) {
+        eligibilityJob?.cancel()
+        _state.value = _state.value.copy(youTubeEligibility = null)
+        eligibilityJob = scope.launch {
+            val result = try {
+                http.get<YouTubeEligibilityResponse>("/rooms/$roomId/playback/youtube/$videoId/eligibility")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                YouTubeEligibilityResponse(status = "unavailable", reason = "request-failed")
+            }
+            if (_state.value.youTubeVideoId == videoId) {
+                _state.value = _state.value.copy(youTubeEligibility = result)
+            }
         }
     }
 
@@ -196,6 +215,7 @@ class RoomPlaybackController(
         val snap = _state.value.snapshot ?: return
         scope.launch {
             val resolved = resolveMediaUrl(snap.source)
+            if (_state.value.snapshot?.source != snap.source) return@launch
             _state.value = _state.value.copy(
                 resolvedUrl = resolved,
                 userLoadedCurrentSource = true,
@@ -238,7 +258,7 @@ class RoomPlaybackController(
         syncExoToSnapshot(forceSeek = true)
     }
 
-    suspend fun sendLoadUrlCommand(url: String, title: String) {
+    suspend fun sendLoadUrlCommand(url: String, title: String): PlaybackResponse {
         val rev = _state.value.snapshot?.revision ?: 0
         val request = PlaybackCommandRequest(
             expectedRevision = rev,
@@ -246,8 +266,24 @@ class RoomPlaybackController(
             source = PlaybackSource(kind = "url", url = url),
             title = title.ifBlank { url },
         )
-        val res: PlaybackResponse = http.postJson("/rooms/$roomId/playback/command", request)
-        applySnapshotResponse(res)
+        return http.postJson("/rooms/$roomId/playback/command", request)
+    }
+
+    /** Start a selected source only when this device can use it. */
+    suspend fun playChosenMedia(response: PlaybackResponse) {
+        applySnapshotResponse(response)
+        val selected = response.playback ?: return
+        if (_state.value.snapshot?.revision != selected.revision) return
+        if (selected.source.kind == "local-file") {
+            val current = _state.value
+            val uri = current.matchedLocalFileUri ?: return
+            val digest = current.matchedLocalFileDigest ?: return
+            if (digest != selected.source.fingerprint?.digestHex) return
+            attachMatchedLocalFile(uri, current.matchedLocalFileName ?: "Local video", digest)
+        } else if (selected.source.kind == "url" && _state.value.youTubeVideoId == null) {
+            loadCurrentSourceOnDevice()
+        }
+        if (!selected.isPlaying) sendPlayPause(true)
     }
 
     suspend fun sendLocalFingerprintCommand(digestHex: String, title: String) {
