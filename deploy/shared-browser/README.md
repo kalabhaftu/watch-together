@@ -2,9 +2,9 @@
 
 The supervisor deployment runs the authenticated private worker smoke before accepting the release. A failed smoke triggers the supervisor rollback. The smoke requires Python 3 and access to the staging environment, state and rootless Docker daemon.
 
-The latest VPS handoff reported a failed worker start and pending cleanup. Follow the [worker recovery runbook](VPS_RECOVERY.md) for the source fixes, release staging, and remaining verification.
+The latest staging deployment on 2026-12-26 passed the private worker smoke, public shared-browser signaling, live `runsc` worker isolation, TURN UDP/TCP allocation, egress policy denials, and cleanup. Effective extension filtering, browser permission/revocation flows, and full external-browser playback remain unverified. Follow the [worker recovery runbook](VPS_RECOVERY.md) for staging and verification details.
 
-This directory records the deployment contract for the shared-browser runtime. It is a handoff, not a runnable Compose stack yet. Keep `SHARED_BROWSER_ENABLED=false` and do not publish a partially configured service.
+This directory records the deployment contract for the shared-browser runtime. The staging VPS currently enables it for a small Web-only test group; keep `SHARED_BROWSER_ENABLED=false` for production/general access until the remaining gates pass, and do not publish a partially configured service.
 
 ## Current implementation
 
@@ -20,12 +20,12 @@ The official Coturn 4.19.2-r0 image has a pinned multi-platform digest: `coturn/
 
 The currently available source does not support an accurate, runnable bundle without a Linux staging check:
 
-1. The gateway and egress packages have runtime Dockerfiles, but both expect their already-built `dist` output and neither has been built or run against Docker here. The supervisor is configured as a private host process and has no container image in the repository.
+1. The gateway and egress packages have runtime Dockerfiles and are built and run on the staging VPS, but no reviewed Compose bundle is included. The supervisor is configured as a private host process and has no container image in the repository.
 2. The supervisor dynamically attaches trusted containers to each new, isolated session network. A Compose file can define the stable networks and containers, but cannot prove the exact four-member membership, aliases, health checks, or cleanup behavior after the supervisor mutates those networks.
-3. Coturn needs a configured relay address that can be reached from both the per-session Neko network and public browsers. The service is expected to have a stable public-side container address, map that to the VPS public IP, and also join dynamic session networks. Rootless Docker port-forwarding and Coturn's advertised relay candidates for this multi-network setup have not been exercised. A syntactically valid Compose file would not establish that media can flow or that the internal relay address stays private.
-4. The server's control-network subnet/IP, rootless Docker socket owner, filesystem permissions, mTLS identities, Coturn secret/config, host firewall, and available public IP are environment-specific and are not available in this checkout.
+3. Coturn needs a configured relay address that can be reached from both the per-session Neko network and public browsers. The staging VPS pins the public-side container address, maps it to the VPS public IP, and exercises TURN UDP/TCP allocations and the bounded UDP `49160`–`49200` relay range. Any new host still needs its own TURN address mapping and validation.
+4. The server's control-network subnet/IP, rootless Docker socket owner, filesystem permissions, mTLS identities, Coturn secret/config, host firewall, and available public IP are environment-specific. Use the staging host's owner-only configuration; never commit those values.
 
-These are real deployment inputs and verification gates, not values to fill with example defaults. Add the Compose bundle after the host and TURN address mapping have been confirmed. Do not replace these items with a floating image tag or a health check that only reports a process as alive.
+These are real deployment inputs and verification gates, not values to fill with example defaults. The staging host uses the pinned Coturn image and verified TURN mapping; validate them on any new host.
 
 ## Stable network and process contract
 
@@ -78,7 +78,7 @@ Keep worker capacity at one until memory/CPU and relay bandwidth are measured. T
 
 Use the existing names in the root `.env.example`; do not pass the full root `.env` file into every container. Each service should receive only its own variables.
 
-- API: `SHARED_BROWSER_ENABLED=false` until every gate above passes. Set `SHARED_BROWSER_SUPERVISOR_URL=https://supervisor.internal:3140`, the supervisor CA, the API client certificate/key, and `SHARED_BROWSER_SUPERVISOR_TIMEOUT_MS=30000`. This API identity's SHA-256 fingerprint must match `SHARED_BROWSER_SUPERVISOR_API_CLIENT_SHA256` in the supervisor.
+- API: the staging VPS sets `SHARED_BROWSER_ENABLED=true` for a small test group; keep it `false` for production/general access until every gate above passes. Set `SHARED_BROWSER_SUPERVISOR_URL=https://supervisor.internal:3140`, the supervisor CA, the API client certificate/key, and `SHARED_BROWSER_SUPERVISOR_TIMEOUT_MS=30000`. This API identity's SHA-256 fingerprint must match `SHARED_BROWSER_SUPERVISOR_API_CLIENT_SHA256` in the supervisor.
 - Gateway: set `SHARED_BROWSER_GATEWAY_BIND_MODE=container`, `SHARED_BROWSER_GATEWAY_BIND_HOST=0.0.0.0`, port 3102, the public HTTPS origin, private API/supervisor URLs and CAs, its gateway client certificate/key, 32-byte identity secret, and its API grant-inspection token. Only its listener gets the loopback host mapping above. Its certificate fingerprint must match `SHARED_BROWSER_SUPERVISOR_GATEWAY_CLIENT_SHA256`.
 - Supervisor: set its private bind IP and port 3140, server certificate/key and CA, API/gateway client certificate fingerprints, `SHARED_BROWSER_SUPERVISOR_STATE_FILE`, the rootless Docker socket path, `SHARED_BROWSER_WORKER_NETWORK_PREFIX`, trusted container names, proxy URL, TURN URL lists, and capacity. Mount only the required CA/certificate/key/secret files read-only, except the state directory and Docker socket.
 - Egress: keep the package defaults of 96 global and 32 per worker source concurrent connections unless a reviewed resource limit requires changes. Bind only inside the container and set no host ports. Do not let it inherit API or supervisor environment variables.
@@ -92,4 +92,4 @@ A raw public IP can serve the site. Browsers treat ordinary HTTP sites as insecu
 
 ## Verification status
 
-This handoff has not been run on Linux, Docker, rootless Docker, `runsc`, Neko, Coturn, Nginx, or a VPS. No container was built or pulled. Do not treat the source, label list, or this handoff as a deployed or runtime-verified shared-browser feature. The current supervisor and gateway package READMEs and `docs/VPS_STAGING_HANDOFF.md` remain authoritative for their detailed API contracts.
+The shared-browser stack was deployed on the staging VPS on 2026-12-26 from commit `8a67dc0` with migrations `0058`–`0068` applied. On that release, the private worker smoke, public session start/stop, public gateway `whoami`, public WebSocket signaling (`101`), `runsc` worker isolation with a read-only root and no published ports, internal session-network membership, TURN UDP/TCP allocations, egress policy denials, and cleanup passed. An earlier isolated Chromium/Neko smoke reached TURN with audio/video, and the uBlock Origin Lite manifest and rulesets were present under UID 1000. Effective extension filtering, real-browser controller/viewer permission and revocation flows, full live navigation/keyboard/audio/video from an external browser, and comprehensive isolation hardening remain unverified. Keep the feature limited to the small staging test group and off for production/general access until those gates pass. The current supervisor and gateway package READMEs and `docs/VPS_STAGING_HANDOFF.md` remain authoritative for their detailed API contracts.
