@@ -6,11 +6,11 @@ import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.feature.call.CallVideoTile
 import io.livekit.android.ConnectOptions
-import io.livekit.android.LiveKit
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -33,6 +33,7 @@ data class PlaybackStreamUiState(
     val connecting: Boolean = false,
     val room: Room? = null,
     val video: CallVideoTile? = null,
+    val audioInterrupted: Boolean = false,
     val error: String? = null,
 )
 
@@ -49,6 +50,12 @@ class RoomPlaybackStreamSubscriber(
     private var connection: Room? = null
     private var connectionJob: Job? = null
     private var eventsJob: Job? = null
+    private var audioVolume = 1f
+    private val audioFocus = PlaybackStreamAudioFocus(context.applicationContext) { volume ->
+        audioVolume = volume
+        mutableState.value = mutableState.value.copy(audioInterrupted = volume == 0f)
+        connection?.let(::applyAudioVolume)
+    }
 
     fun updateSnapshot(snapshot: PlaybackSnapshot?) {
         val next = if (snapshot?.source?.kind == "local-file" && snapshot.streamSessionId != null) {
@@ -73,7 +80,8 @@ class RoomPlaybackStreamSubscriber(
                 )
                 validateSession(session, fingerprint, sessionId)
                 if (sourceKey != key) return@launch
-                val room = LiveKit.create(context.applicationContext)
+                check(audioFocus.acquire()) { "Android could not grant stream audio focus. Try again in the foreground." }
+                val room = createPlaybackLiveKit(context.applicationContext)
                 connection = room
                 eventsJob = scope.launch {
                     room.events.collect { event ->
@@ -86,7 +94,7 @@ class RoomPlaybackStreamSubscriber(
                 }
                 room.connect(session.serverUrl, session.token, ConnectOptions())
                 if (connection === room && sourceKey == key) {
-                    mutableState.value = PlaybackStreamUiState(room = room)
+                    mutableState.value = PlaybackStreamUiState(room = room, audioInterrupted = audioVolume == 0f)
                     updateVideo(room)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -113,6 +121,7 @@ class RoomPlaybackStreamSubscriber(
     }
 
     private fun updateVideo(room: Room) {
+        applyAudioVolume(room)
         val tile = room.remoteParticipants.values.asSequence().flatMap { participant ->
             participant.videoTrackPublications.asSequence().mapNotNull { (publication, track) ->
                 val video = track as? VideoTrack ?: return@mapNotNull null
@@ -124,7 +133,16 @@ class RoomPlaybackStreamSubscriber(
         mutableState.value = mutableState.value.copy(room = room, video = tile)
     }
 
+    private fun applyAudioVolume(room: Room) {
+        room.remoteParticipants.values.forEach { participant ->
+            participant.audioTrackPublications.forEach { (_, track) ->
+                (track as? RemoteAudioTrack)?.setVolume(audioVolume.toDouble())
+            }
+        }
+    }
+
     private fun disconnectRoom() {
+        audioFocus.release()
         eventsJob?.cancel()
         eventsJob = null
         val room = connection

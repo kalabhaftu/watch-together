@@ -7,8 +7,11 @@ import com.watch.app.core.contracts.RoomLiveKitSession
 import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.WatchHttpClient
 import io.livekit.android.ConnectOptions
+import io.livekit.android.AudioOptions
 import io.livekit.android.LiveKit
+import io.livekit.android.LiveKitOverrides
 import io.livekit.android.RoomOptions
+import io.livekit.android.audio.NoAudioHandler
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
@@ -29,6 +32,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 enum class CallConnectionStatus {
     IDLE,
@@ -82,6 +87,7 @@ data class CallUiState(
     val pushToTalkEnabled: Boolean = false,
     val pushToTalkActive: Boolean = false,
     val audioOutput: CallAudioOutput = CallAudioOutput.AUTO,
+    val audioFocus: CallAudioFocus = CallAudioFocus.GAINED,
     val autoJoinWhenHostCalls: Boolean = false,
     val autoShutOffPoorCamera: Boolean = true,
     val participants: List<CallParticipantUi> = emptyList(),
@@ -98,7 +104,8 @@ class LiveKitCallManager(
     private val scope: CoroutineScope,
 ) {
     private val appContext = context.applicationContext
-    private val audioRouter = CallAudioRouter(appContext)
+    private val audioRouter = CallAudioRouter(appContext, ::onAudioFocusChanged)
+    private val microphoneLock = Mutex()
     private var liveKitRoom: Room? = null
     private var eventsJob: Job? = null
     private var pollJob: Job? = null
@@ -164,6 +171,8 @@ class LiveKitCallManager(
                         adaptiveStream = true,
                         dynacast = true,
                     ),
+                    // Watch owns focus and communication-device routing for calls.
+                    overrides = LiveKitOverrides(audioOptions = AudioOptions(audioHandler = NoAudioHandler())),
                 )
                 liveKitRoom = room
                 audioRouter.acquireCallAudio(_state.value.audioOutput)
@@ -171,7 +180,7 @@ class LiveKitCallManager(
 
                 room.connect(session.serverUrl, session.token, ConnectOptions())
                 val enableMic = !joinMuted && !_state.value.pushToTalkEnabled
-                runCatching { room.localParticipant.setMicrophoneEnabled(enableMic) }
+                runCatching { setLocalMicrophone(room, enableMic) }
 
                 _state.value = _state.value.copy(
                     status = CallConnectionStatus.CONNECTED,
@@ -215,10 +224,10 @@ class LiveKitCallManager(
 
     fun toggleMic() {
         val room = liveKitRoom ?: return
-        if (_state.value.pushToTalkEnabled) return
+        if (_state.value.pushToTalkEnabled || _state.value.audioFocus == CallAudioFocus.LOST) return
         scope.launch {
             val next = !_state.value.micEnabled
-            runCatching { room.localParticipant.setMicrophoneEnabled(next) }
+            runCatching { setLocalMicrophone(room, next) }
                 .onSuccess {
                     _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled)
                     rebuildParticipantSnapshot()
@@ -234,7 +243,7 @@ class LiveKitCallManager(
         _state.value = _state.value.copy(pushToTalkEnabled = enabled, pushToTalkActive = false)
         if (enabled && room != null) {
             scope.launch {
-                runCatching { room.localParticipant.setMicrophoneEnabled(false) }
+                runCatching { setLocalMicrophone(room, false) }
                 _state.value = _state.value.copy(micEnabled = false)
                 rebuildParticipantSnapshot()
             }
@@ -244,11 +253,35 @@ class LiveKitCallManager(
     fun setPushToTalkPressed(pressed: Boolean) {
         val room = liveKitRoom ?: return
         if (!_state.value.pushToTalkEnabled) return
-        _state.value = _state.value.copy(pushToTalkActive = pressed)
+        val active = pressed && _state.value.audioFocus != CallAudioFocus.LOST
+        _state.value = _state.value.copy(pushToTalkActive = active)
         scope.launch {
-            runCatching { room.localParticipant.setMicrophoneEnabled(pressed) }
+            runCatching { setLocalMicrophone(room, active) }
             _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled)
             rebuildParticipantSnapshot()
+        }
+    }
+
+    private suspend fun setLocalMicrophone(room: Room, enabled: Boolean): Unit = microphoneLock.withLock {
+        if (liveKitRoom !== room) return@withLock
+        room.localParticipant.setMicrophoneEnabled(enabled && _state.value.audioFocus != CallAudioFocus.LOST)
+        Unit
+    }
+
+    private fun onAudioFocusChanged(focus: CallAudioFocus) {
+        val room = liveKitRoom ?: return
+        val previous = _state.value.audioFocus
+        val notice = when (focus) {
+            CallAudioFocus.LOST -> "Call audio paused while another app uses audio. Your microphone will stay muted."
+            CallAudioFocus.DUCKED -> "Call audio volume was lowered by Android."
+            CallAudioFocus.GAINED -> if (previous != CallAudioFocus.GAINED) "Call audio resumed. Check your microphone before speaking." else _state.value.notice
+        }
+        _state.value = _state.value.copy(audioFocus = focus, notice = notice,
+            pushToTalkActive = if (focus == CallAudioFocus.LOST) false else _state.value.pushToTalkActive)
+        applyRemoteVolumes()
+        if (focus == CallAudioFocus.LOST) scope.launch {
+            runCatching { setLocalMicrophone(room, false) }
+            if (liveKitRoom === room) rebuildParticipantSnapshot()
         }
     }
 
@@ -308,8 +341,9 @@ class LiveKitCallManager(
     fun startScreenShare(permissionIntent: Intent) {
         val room = liveKitRoom ?: return
         scope.launch {
-            ScreenShareService.start(appContext)
             runCatching {
+                ScreenShareService.start(appContext)
+                check(liveKitRoom === room) { "The call has ended." }
                 room.localParticipant.setScreenShareEnabled(
                     enabled = true,
                     screenCaptureParams = io.livekit.android.room.track.screencapture.ScreenCaptureParams(
@@ -369,12 +403,22 @@ class LiveKitCallManager(
     fun setParticipantVolume(identity: String, volume: Float) {
         val clamped = volume.coerceIn(0f, 1f)
         participantVolumes[identity] = clamped
-        val remote = liveKitRoom?.remoteParticipants?.values
-            ?.firstOrNull { (it.identity?.value ?: it.sid.value) == identity }
-        remote?.audioTrackPublications?.forEach { (_, track) ->
-            (track as? RemoteAudioTrack)?.setVolume(clamped.toDouble())
-        }
         rebuildParticipantSnapshot()
+    }
+
+    private fun applyRemoteVolumes() {
+        val multiplier = when (_state.value.audioFocus) {
+            CallAudioFocus.GAINED -> 1f
+            CallAudioFocus.DUCKED -> 0.2f
+            CallAudioFocus.LOST -> 0f
+        }
+        liveKitRoom?.remoteParticipants?.values?.forEach { remote ->
+            val identity = remote.identity?.value ?: remote.sid.value
+            val volume = (participantVolumes[identity] ?: 1f) * multiplier
+            remote.audioTrackPublications.forEach { (_, track) ->
+                (track as? RemoteAudioTrack)?.setVolume(volume.toDouble())
+            }
+        }
     }
 
     private fun observeRoomEvents(room: Room) {
@@ -443,6 +487,7 @@ class LiveKitCallManager(
 
     private fun rebuildParticipantSnapshot() {
         val room = liveKitRoom ?: return
+        applyRemoteVolumes()
         val local = room.localParticipant
         val localIdentity = local.identity?.value ?: "me"
         val list = mutableListOf<CallParticipantUi>()
@@ -454,9 +499,6 @@ class LiveKitCallManager(
         room.remoteParticipants.values.forEach { remote ->
             val identity = remote.identity?.value ?: remote.sid.value
             val vol = participantVolumes[identity] ?: 1f
-            remote.audioTrackPublications.forEach { (_, track) ->
-                (track as? RemoteAudioTrack)?.setVolume(vol.toDouble())
-            }
             list.add(remote.toUi(identity = identity, isLocal = false, volume = vol))
             collectVideoTiles(remote, identity, isLocal = false, out = tiles)
         }
@@ -519,6 +561,7 @@ class LiveKitCallManager(
         poorNetworkJob = null
         ScreenShareService.stop(appContext)
         audioRouter.release()
+        _state.value = _state.value.copy(audioFocus = CallAudioFocus.GAINED)
         liveKitRoom?.let { room ->
             runCatching { room.disconnect() }
             runCatching { room.release() }

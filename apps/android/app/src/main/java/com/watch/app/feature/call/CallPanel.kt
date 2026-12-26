@@ -7,6 +7,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -63,6 +64,28 @@ fun CallPanel(
     val context = LocalContext.current
     val state by callManager.state.collectAsState()
     var showScreenSharePreview by remember { mutableStateOf(false) }
+    var pendingBluetoothOutput by remember { mutableStateOf<CallAudioOutput?>(null) }
+    var bluetoothDenied by remember { mutableStateOf(false) }
+
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        bluetoothDenied = !granted
+        pendingBluetoothOutput?.let { callManager.setAudioOutput(it) }
+        pendingBluetoothOutput = null
+    }
+
+    fun selectAudioOutput(output: CallAudioOutput) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && output != CallAudioOutput.SPEAKER &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingBluetoothOutput = output
+            bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            bluetoothDenied = false
+            callManager.setAudioOutput(output)
+        }
+    }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -260,7 +283,7 @@ fun CallPanel(
                         ).forEach { (mode, label) ->
                             FilterChip(
                                 selected = state.audioOutput == mode,
-                                onClick = { callManager.setAudioOutput(mode) },
+                                onClick = { selectAudioOutput(mode) },
                                 label = { Text(label) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = WatchTokens.colorAction,
@@ -269,6 +292,7 @@ fun CallPanel(
                             )
                         }
                     }
+                    if (bluetoothDenied) Text("Bluetooth permission was denied. Watch will use a built-in or wired output.")
 
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -326,13 +350,13 @@ fun CallPanel(
                                     text = "${p.displayName}${if (p.isLocal) " (you)" else ""}",
                                     fontWeight = FontWeight.Medium,
                                 )
-                                val flags = buildList {
-                                    if (p.speaking) add("Speaking")
-                                    add(if (p.micEnabled) "Mic on" else "Muted")
-                                    if (p.cameraEnabled) add("Camera")
-                                    if (p.screenShareEnabled) add("Screen")
-                                    if (p.connectionQuality == ConnectionQuality.POOR) add("Poor network")
-                                }.joinToString(" · ")
+                                val flags = listOfNotNull(
+                                    "Speaking".takeIf { p.speaking },
+                                    if (p.micEnabled) "Mic on" else "Muted",
+                                    "Camera".takeIf { p.cameraEnabled },
+                                    "Screen".takeIf { p.screenShareEnabled },
+                                    "Poor network".takeIf { p.connectionQuality == ConnectionQuality.POOR },
+                                ).joinToString(" · ")
                                 Text(flags, style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                             }
                             if (p.cameraEnabled || p.screenShareEnabled) {

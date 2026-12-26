@@ -13,6 +13,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.watch.app.MainActivity
 import com.watch.app.R
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 
 class ScreenShareService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -23,23 +26,29 @@ class ScreenShareService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
+        try {
+            val notification = buildNotification()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            readiness.value = Readiness.READY
+        } catch (e: RuntimeException) {
+            readiness.value = Readiness.FAILED
             stopSelf()
-            return START_NOT_STICKY
-        }
-
-        val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
         }
         return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        if (readiness.value != Readiness.FAILED) readiness.value = Readiness.IDLE
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
     }
 
     private fun ensureChannel() {
@@ -75,16 +84,28 @@ class ScreenShareService : Service() {
     companion object {
         private const val CHANNEL_ID = "watch_screen_share"
         private const val NOTIFICATION_ID = 4102
-        private const val ACTION_STOP = "com.watch.app.STOP_SCREEN_SHARE"
+        private enum class Readiness { IDLE, STARTING, READY, FAILED }
+        private val readiness = MutableStateFlow(Readiness.IDLE)
 
-        fun start(context: Context) {
-            val intent = Intent(context, ScreenShareService::class.java)
-            context.startForegroundService(intent)
+        /** Wait for foreground promotion before LiveKit obtains the projection token. */
+        suspend fun start(context: Context) {
+            if (readiness.value == Readiness.READY) return
+            if (readiness.value != Readiness.STARTING) {
+                readiness.value = Readiness.STARTING
+                try {
+                    context.startForegroundService(Intent(context, ScreenShareService::class.java))
+                } catch (e: RuntimeException) {
+                    readiness.value = Readiness.FAILED
+                    throw e
+                }
+            }
+            val result = withTimeout(5_000) {
+                readiness.first { it == Readiness.READY || it == Readiness.FAILED }
+            }
+            check(result == Readiness.READY) { "Could not start screen-sharing foreground service." }
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, ScreenShareService::class.java).apply { action = ACTION_STOP }
-            runCatching { context.startService(intent) }
             context.stopService(Intent(context, ScreenShareService::class.java))
         }
     }

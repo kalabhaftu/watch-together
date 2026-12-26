@@ -31,6 +31,11 @@ internal fun HostPlaybackStreamStage(
     if (room != null && video != null) {
         Box(Modifier.fillMaxSize()) {
             LiveKitVideoTileView(room, video, Modifier.fillMaxSize())
+            if (state.audioInterrupted) {
+                Box(Modifier.align(Alignment.BottomCenter)) {
+                    WatchBanner(message = "Stream audio is paused while another app uses audio.")
+                }
+            }
             Box(Modifier.align(Alignment.TopEnd)) {
                 WatchSecondaryButton(text = "Disconnect", onClick = subscriber::disconnect)
             }

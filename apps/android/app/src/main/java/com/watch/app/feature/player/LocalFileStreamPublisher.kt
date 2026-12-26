@@ -6,7 +6,6 @@ import com.watch.app.BuildConfig
 import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.network.WatchHttpClient
 import io.livekit.android.ConnectOptions
-import io.livekit.android.LiveKit
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
@@ -92,7 +91,7 @@ class LocalFileStreamPublisher(
                     return@launch
                 }
                 session = response
-                val connectedRoom = LiveKit.create(appContext)
+                val connectedRoom = createPlaybackLiveKit(appContext)
                 room = connectedRoom
                 connectedRoom.connect(response.serverUrl, response.token, ConnectOptions())
                 if (operation != generation) return@launch

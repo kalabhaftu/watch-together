@@ -10,6 +10,8 @@ The shared-browser viewer bundles the pinned Neko client into a checked-in Andro
 
 The Android client uses the room media catalog and server-authoritative activity commands, with compact native presentations. Home and room tours can be skipped and replayed. URL queue subtitles use the same bounded upload and selection APIs as the Web client. YouTube controls follow the account's Watch-only, hybrid or YouTube-only preference.
 
+Watch owns call audio focus and communication-device routing. Bluetooth selection requests the Android runtime permission when required. Playback-only LiveKit connections do not change call routing, and host-stream listening uses media audio focus. Screen sharing waits for foreground-service promotion before passing the consent result to LiveKit.
+
 ## Limitations
 
 The local-file host publisher uses a second muted decoder and sends video only. Screen-share audio, immediate push delivery and physical-device verification remain open. Android polls notifications through WorkManager when permitted, subject to system scheduling. The Android subscriber uses a separate LiveKit connection for an advertised host stream. Media projection requires explicit system consent. App Links, WebRTC, audio routing and PiP need device verification. No provider secrets are embedded in the app.

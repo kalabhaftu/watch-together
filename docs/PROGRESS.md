@@ -1,5 +1,7 @@
 # Progress
 
+**Android audio and projection lifecycle:** Calls now respond to audio-focus loss and ducking, request Bluetooth permission for explicit routing, and react to device changes. Playback LiveKit connections no longer change call routing. Host-stream listening uses media focus, and screen sharing waits for foreground-service promotion. Offline debug build and lint passed with 0 errors and 63 warnings. Unit tests remain `NO-SOURCE`; device behavior remains unverified.
+
 **Web user, room and flag administration:** Restricted Web/API source now supports audited sign-in session revocation, platform suspension of new room joins, and revision-checked flags for new room creation and media-library upload sessions. API/Web typechecks and builds and Drizzle consistency passed. Migration 0073 and live verification remain pending. See [ADR 0115](decisions/0115-admin-users-rooms-and-flags.md).
 
 **Web administration health and storage:** Web/API source exposes restricted service health and audited storage-limit changes. API writers and the media worker enforce the same database policy under a shared lock. Shared-browser starts are rate limited per account. API, Web and worker typechecks/builds and Drizzle consistency passed. Migration 0072 and live verification remain pending. See [ADR 0114](decisions/0114-admin-health-and-storage-limits.md).
