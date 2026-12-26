@@ -1,8 +1,11 @@
 import {
   readDiscoveryDetailResponse,
+  readDiscoveryGenres,
   readDiscoveryPage,
   type DiscoveryDetailResponse,
   type DiscoveryFilter,
+  type DiscoveryGenresResponse,
+  type DiscoveryMediaType,
   type DiscoveryPage,
 } from '../../../../../packages/contracts/discovery';
 
@@ -53,6 +56,21 @@ export async function loadTrendingDiscovery(page = 1, window: 'day' | 'week' = '
 export async function searchDiscovery(query: string, mediaType: DiscoveryFilter, page = 1): Promise<DiscoveryPage> {
   const params = new URLSearchParams({ query, mediaType, page: String(page) });
   const value = await request(`/api/discovery/search?${params.toString()}`);
+  const result = readDiscoveryPage(value);
+  if (!result) throw new DiscoveryRequestError('The discovery service returned an unexpected response.', 502);
+  return result;
+}
+
+export async function loadDiscoveryGenres(mediaType: DiscoveryMediaType): Promise<DiscoveryGenresResponse> {
+  const value = await request(`/api/discovery/genres?mediaType=${mediaType}`);
+  const result = readDiscoveryGenres(value);
+  if (!result) throw new DiscoveryRequestError('The discovery service returned an unexpected response.', 502);
+  return result;
+}
+
+export async function browseDiscovery(mediaType: DiscoveryMediaType, genreId: number, page = 1): Promise<DiscoveryPage> {
+  const params = new URLSearchParams({ mediaType, genreId: String(genreId), page: String(page) });
+  const value = await request(`/api/discovery/browse?${params.toString()}`);
   const result = readDiscoveryPage(value);
   if (!result) throw new DiscoveryRequestError('The discovery service returned an unexpected response.', 502);
   return result;

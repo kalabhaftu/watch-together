@@ -49,6 +49,27 @@ export class DiscoveryController {
     return this.discovery.search(user.id, searchText, mediaType, parsePage(input.page));
   }
 
+  @Get('genres')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  async genres(@Query() query: unknown, @Req() request: SessionRequest) {
+    const user = await this.currentUser(request);
+    const input = parseQuery(query, ['mediaType']);
+    return this.discovery.genres(user.id, parseMediaType(input.mediaType));
+  }
+
+  @Get('browse')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  async browse(@Query() query: unknown, @Req() request: SessionRequest) {
+    const user = await this.currentUser(request);
+    const input = parseQuery(query, ['mediaType', 'genreId', 'page']);
+    const mediaType = parseMediaType(input.mediaType);
+    const genreId = input.genreId && /^[1-9]\d{0,9}$/.test(input.genreId) ? Number(input.genreId) : 0;
+    if (!Number.isSafeInteger(genreId) || genreId < 1 || genreId > 2_147_483_647) {
+      throw new BadRequestException('Genre identifier is invalid.');
+    }
+    return this.discovery.byGenre(user.id, mediaType, genreId, parsePage(input.page));
+  }
+
   @Get(':mediaType/:id')
   @Header('Cache-Control', 'private, no-store, max-age=0')
   async details(
@@ -77,6 +98,11 @@ export class DiscoveryController {
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
   }
+}
+
+function parseMediaType(value: string | undefined): 'movie' | 'tv' {
+  if (value !== 'movie' && value !== 'tv') throw new BadRequestException('Media type must be movie or tv.');
+  return value;
 }
 
 function parseQuery(value: unknown, allowedKeys: string[]): Record<string, string | undefined> {

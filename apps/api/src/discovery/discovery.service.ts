@@ -6,6 +6,8 @@ import {
   type DiscoveryPage,
 } from './discovery.contracts.js';
 import { mapDetail, mapPage } from './discovery.mapper.js';
+import { mapDiscoveryGenres } from './discovery-genres.js';
+import type { DiscoveryGenresResponse } from '../../../../packages/contracts/discovery.js';
 import { TmdbClient } from './tmdb.client.js';
 
 const USER_REQUESTS_PER_MINUTE = 60;
@@ -42,6 +44,22 @@ export class DiscoveryService {
     this.consumeLimits(userId);
     const [payload, images] = await Promise.all([
       this.tmdb.search(query, mediaType, page),
+      this.tmdb.getImageConfiguration(),
+    ]);
+    return mapPage(payload, page, mediaType, images);
+  }
+
+  async genres(userId: string, mediaType: DiscoveryMediaType): Promise<DiscoveryGenresResponse> {
+    if (!this.tmdb.isAvailable()) return { available: false, genres: [] };
+    this.consumeLimits(userId);
+    return mapDiscoveryGenres(await this.tmdb.genres(mediaType));
+  }
+
+  async byGenre(userId: string, mediaType: DiscoveryMediaType, genreId: number, page: number): Promise<DiscoveryPage> {
+    if (!this.tmdb.isAvailable()) return unavailablePage(page);
+    this.consumeLimits(userId);
+    const [payload, images] = await Promise.all([
+      this.tmdb.byGenre(mediaType, genreId, page),
       this.tmdb.getImageConfiguration(),
     ]);
     return mapPage(payload, page, mediaType, images);

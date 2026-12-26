@@ -38,6 +38,25 @@ export class TmdbClient {
     return result.value;
   }
 
+  async genres(mediaType: 'movie' | 'tv'): Promise<JsonObject> {
+    const result = await this.request(`/genre/${mediaType}/list`, { language: 'en-US' });
+    if (!result.value) throw new ServiceUnavailableException(PROVIDER_UNAVAILABLE);
+    return result.value;
+  }
+
+  async byGenre(mediaType: 'movie' | 'tv', genreId: number, page: number): Promise<JsonObject> {
+    const result = await this.request(`/discover/${mediaType}`, {
+      include_adult: 'false',
+      language: 'en-US',
+      page: String(page),
+      sort_by: 'popularity.desc',
+      with_genres: String(genreId),
+      ...(mediaType === 'movie' ? { include_video: 'false' } : {}),
+    });
+    if (!result.value) throw new ServiceUnavailableException(PROVIDER_UNAVAILABLE);
+    return result.value;
+  }
+
   async details(mediaType: 'movie' | 'tv', id: number): Promise<JsonObject | null> {
     const result = await this.request(`/${mediaType}/${id}`, {
       append_to_response: 'credits,videos',

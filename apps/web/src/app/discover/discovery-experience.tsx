@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   DiscoveryRequestError,
+  browseDiscovery,
   loadDiscoveryDetails,
   loadTrendingDiscovery,
   searchDiscovery,
@@ -14,6 +15,7 @@ import {
 import type { DiscoveryDetail, DiscoveryFilter, DiscoveryItem } from '../../../../../packages/contracts/discovery';
 import { DiscoveryDetailView } from './discovery-detail-view';
 import { DiscoveryResultCard } from './discovery-result-card';
+import { DiscoveryGenreBrowser, type DiscoveryGenreSelection } from './discovery-genre-browser';
 
 type ListState = 'loading' | 'ready' | 'disabled' | 'error';
 type DetailState = 'loading' | 'ready' | 'disabled' | 'error';
@@ -22,7 +24,8 @@ export function DiscoveryExperience() {
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<DiscoveryFilter>('all');
-  const [mode, setMode] = useState<'trending' | 'search'>('trending');
+  const [mode, setMode] = useState<'trending' | 'search' | 'genre'>('trending');
+  const [genreSelection, setGenreSelection] = useState<DiscoveryGenreSelection | null>(null);
   const [window, setWindow] = useState<'day' | 'week'>('week');
   const [page, setPage] = useState(1);
   const [reloadVersion, setReloadVersion] = useState(0);
@@ -44,7 +47,10 @@ export function DiscoveryExperience() {
     setListNeedsSignIn(false);
     setItems([]);
     setTotalPages(0);
-    void (mode === 'trending' ? loadTrendingDiscovery(page, window) : searchDiscovery(query, filter, page))
+    const request = mode === 'trending' ? loadTrendingDiscovery(page, window)
+      : mode === 'genre' && genreSelection ? browseDiscovery(genreSelection.mediaType, genreSelection.genre.id, page)
+        : searchDiscovery(query, filter, page);
+    void request
       .then((result) => {
         if (!current) return;
         setItems(result.available ? result.results : []);
@@ -62,7 +68,7 @@ export function DiscoveryExperience() {
     return () => {
       current = false;
     };
-  }, [filter, mode, page, query, reloadVersion, window]);
+  }, [filter, genreSelection, mode, page, query, reloadVersion, window]);
 
   useEffect(() => {
     if (!selected) {
@@ -117,7 +123,16 @@ export function DiscoveryExperience() {
     setSelected(null);
   }
 
-  const heading = mode === 'trending' ? `Trending this ${window}` : `Search results for “${query}”`;
+  function openGenre(selection: DiscoveryGenreSelection) {
+    setGenreSelection(selection);
+    setMode('genre');
+    setPage(1);
+    setSelected(null);
+  }
+
+  const heading = mode === 'trending' ? `Trending this ${window}`
+    : mode === 'genre' && genreSelection ? `${genreSelection.genre.name} ${genreSelection.mediaType === 'movie' ? 'movies' : 'TV shows'}`
+      : `Search results for “${query}”`;
 
   return (
     <div className="discovery-experience">
@@ -175,6 +190,7 @@ export function DiscoveryExperience() {
             Today
           </button>
         </div>
+        <DiscoveryGenreBrowser onBrowse={openGenre} />
       </section>
 
       <section
@@ -209,7 +225,8 @@ export function DiscoveryExperience() {
         ) : null}
         {listState === 'ready' && items.length === 0 ? (
           <p className="discovery-state">
-            {mode === 'search' ? 'No matches. Try another title.' : 'No trending titles for this period.'}
+            {mode === 'search' ? 'No matches. Try another title.' : mode === 'genre'
+              ? 'No titles found for this genre.' : 'No trending titles for this period.'}
           </p>
         ) : null}
         {listState === 'ready' && items.length > 0 ? (

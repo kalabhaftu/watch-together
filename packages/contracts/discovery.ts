@@ -1,6 +1,9 @@
 export type DiscoveryMediaType = 'movie' | 'tv';
 export type DiscoveryFilter = 'all' | DiscoveryMediaType;
 
+export type DiscoveryGenre = { id: number; name: string };
+export type DiscoveryGenresResponse = { available: boolean; genres: DiscoveryGenre[] };
+
 export type DiscoveryItem = {
   id: number;
   mediaType: DiscoveryMediaType;
@@ -124,6 +127,16 @@ function readGenre(value: unknown): DiscoveryDetail['genres'][number] | null {
   return isPositiveId(value.id) && typeof value.name === 'string' && value.name.length > 0 && value.name.length <= 80
     ? { id: value.id, name: value.name }
     : null;
+}
+
+export function readDiscoveryGenres(value: unknown): DiscoveryGenresResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['available', 'genres']) ||
+    typeof value.available !== 'boolean' || !Array.isArray(value.genres) || value.genres.length > 30) return null;
+  const genres = value.genres.map(readGenre);
+  if (!genres.every((genre): genre is DiscoveryGenre => genre !== null && genre.name.trim() === genre.name &&
+    !/[\u0000-\u001f\u007f-\u009f]/u.test(genre.name)) ||
+    new Set(genres.map((genre) => genre.id)).size !== genres.length || (!value.available && genres.length > 0)) return null;
+  return { available: value.available, genres };
 }
 
 function readCastMember(value: unknown): DiscoveryDetail['cast'][number] | null {

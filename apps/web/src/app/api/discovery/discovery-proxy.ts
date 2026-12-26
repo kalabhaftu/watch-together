@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
-import { readDiscoveryDetailResponse, readDiscoveryPage } from '../../../../../../packages/contracts/discovery';
+import { readDiscoveryDetailResponse, readDiscoveryGenres, readDiscoveryPage } from '../../../../../../packages/contracts/discovery';
 import { buildApiUrl, proxyJson, readSessionCookie } from '../proxy-http';
 
-type DiscoveryRoute = { path: string; responseType: 'page' | 'detail' };
+type DiscoveryRoute = { path: string; responseType: 'page' | 'detail' | 'genres' };
 
 function positivePage(value: string | null): number | null {
   if (value === null || !/^[1-9]\d{0,2}$/.test(value)) return null;
@@ -19,6 +19,18 @@ function hasUniqueAllowedParams(params: URLSearchParams, allowed: readonly strin
 
 function matchRoute(request: NextRequest, segments: string[]): DiscoveryRoute | null {
   const params = request.nextUrl.searchParams;
+  if (segments.length === 1 && (segments[0] === 'genres' || segments[0] === 'browse')) {
+    const browsing = segments[0] === 'browse';
+    if (!hasUniqueAllowedParams(params, browsing ? ['mediaType', 'genreId', 'page'] : ['mediaType'])) return null;
+    const mediaType = params.get('mediaType');
+    if (mediaType !== 'movie' && mediaType !== 'tv') return null;
+    if (!browsing) return { path: `/discovery/genres?mediaType=${mediaType}`, responseType: 'genres' };
+    const page = positivePage(params.get('page') ?? '1');
+    const rawGenre = params.get('genreId') ?? '';
+    const genreId = /^[1-9]\d{0,9}$/.test(rawGenre) ? Number(rawGenre) : 0;
+    if (page === null || !Number.isSafeInteger(genreId) || genreId < 1 || genreId > 2_147_483_647) return null;
+    return { path: `/discovery/browse?mediaType=${mediaType}&genreId=${genreId}&page=${page}`, responseType: 'page' };
+  }
   if (segments.length === 1 && segments[0] === 'trending') {
     if (!hasUniqueAllowedParams(params, ['page', 'window'])) return null;
     const page = positivePage(params.get('page') ?? '1');
@@ -94,6 +106,7 @@ export async function proxyDiscoveryGet(request: NextRequest, rawSegments: strin
   } catch {
     return errorResponse(502);
   }
-  const valid = route.responseType === 'page' ? readDiscoveryPage(payload) : readDiscoveryDetailResponse(payload);
+  const valid = route.responseType === 'page' ? readDiscoveryPage(payload)
+    : route.responseType === 'genres' ? readDiscoveryGenres(payload) : readDiscoveryDetailResponse(payload);
   return valid ? proxyJson(valid, upstream.status) : errorResponse(502);
 }

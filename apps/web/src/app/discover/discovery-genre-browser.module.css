@@ -1,0 +1,39 @@
+.browser {
+  color: var(--watch-color-text-secondary);
+  font-size: var(--watch-font-small);
+}
+
+.browser summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.form label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.form select {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-background);
+  color: var(--watch-color-text-primary);
+  font: inherit;
+}
+
+.form button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
