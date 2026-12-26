@@ -75,15 +75,21 @@ pub(super) async fn desktop_remove_queue_item(
 pub(super) async fn desktop_next_queue_item(
     room_id: String,
     expected_revision: u64,
+    item_id: Option<String>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&room_id)?;
     validate_api_revision(expected_revision)?;
+    let mut body = json!({ "expectedRevision": expected_revision });
+    if let Some(item_id) = item_id {
+        validate_room_id(&item_id)?;
+        body["itemId"] = Value::String(item_id);
+    }
     let result = request_json(
         &current_config(&state)?,
         Method::POST,
         &format!("rooms/{room_id}/queue/next"),
-        Some(json!({ "expectedRevision": expected_revision })),
+        Some(body),
     )
     .await?;
     validate_playback_response(result, &room_id)

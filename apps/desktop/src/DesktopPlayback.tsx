@@ -91,6 +91,19 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
     onPlaybackError: media.onVideoError,
   });
   const actions = useDesktopPlaybackActions({ room, media });
+  async function playSelectedQueueItem(itemId: string) {
+    const result = await room.playNext(itemId);
+    if (result !== 'success') return;
+    const selected = room.getPlaybackSnapshot();
+    if (!selected || selected.currentQueueItemId !== itemId) return;
+    if (selected.source.kind === 'local-file') {
+      if (localFile.source?.kind !== 'local-file' ||
+        localFile.source.fingerprint.digestHex !== selected.source.fingerprint.digestHex) return;
+    } else if (!youtubeVideoIdFromUrl(selected.source.url)) {
+      media.loadOnThisDevice(selected.source.url);
+    }
+    if (!selected.isPlaying) await room.sendCommand('play');
+  }
   const sourceForm = useDesktopPlaybackSourceForm({
     onLoadSource: room.loadSource,
     onAddToQueue: room.addQueueItem,
@@ -294,6 +307,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
           busy={room.busy}
           canPlayNext={canPlayNext}
           onPlayNext={() => void actions.playNext()}
+          onPlayItem={(itemId) => void playSelectedQueueItem(itemId)}
           onRemoveItem={(itemId) => void room.removeQueueItem(itemId)}
         />
       ) : null}

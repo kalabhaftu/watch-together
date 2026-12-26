@@ -131,7 +131,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
 
   async function sendCommand(command: PlaybackCommand, fields: PlaybackCommandFields = {}): Promise<PlaybackActionResult> {
     if (command === 'load' ? !isOwner : !canControlPlayback) return 'ignored';
-    if (!playback && command !== 'load') {
+    if (!playbackRef.current && command !== 'load') {
       setActionError('Load a source into the room before controlling playback.');
       return 'ignored';
     }
@@ -200,14 +200,19 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     }
   }
 
-  async function playNext(): Promise<PlaybackActionResult> {
-    if (!isOwner || !playback || !queue || busy) return 'ignored';
-    const currentIndex = queue.items.findIndex((item) => item.id === playback.currentQueueItemId);
-    if (!queue.items[currentIndex + 1]) return 'ignored';
+  async function playNext(itemId?: string): Promise<PlaybackActionResult> {
+    if (!isOwner || !queue || busy) return 'ignored';
+    if (itemId) {
+      if (!UUID_PATTERN.test(itemId) || !queue.items.some((item) => item.id === itemId)) return 'ignored';
+    } else {
+      if (!playback) return 'ignored';
+      const currentIndex = queue.items.findIndex((item) => item.id === playback.currentQueueItemId);
+      if (!queue.items[currentIndex + 1]) return 'ignored';
+    }
     setBusy(true);
     setActionError('');
     try {
-      const response = await advanceDesktopPlaybackQueue(roomId, playback.revision);
+      const response = await advanceDesktopPlaybackQueue(roomId, playback?.revision ?? 0, itemId);
       acceptPlayback(response, Date.now(), Date.now());
       await loadQueue();
       return 'success';
