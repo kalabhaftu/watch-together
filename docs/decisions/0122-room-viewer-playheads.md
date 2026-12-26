@@ -8,6 +8,8 @@ Members may explicitly opt in on Web to share their local playback position with
 
 The API bounds its in-process cache to 200 rooms and the room membership limit. Reports are local to one API process, so multiple replicas do not share a complete view. A member has one report per room, and clients using the same account can replace or clear each other's report. Failed cleanup is covered by expiry. Live browser and multi-user verification remain pending.
 
+Reads and reports share a per-account process-local limit of 180 requests per minute. Clearing uses a separate limit of 60 per minute.
+
 ## Android implementation
 
 Android now offers an opt-in player panel. It reports only loaded finite media while the panel is in the foreground, excludes host streams, and clears reports on exit when possible. Device and multi-user verification remain pending.

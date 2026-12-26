@@ -4,6 +4,7 @@ import {
   MAX_ROOM_VIEWER_PLAYHEADS, ROOM_VIEWER_PLAYHEAD_TTL_MS,
   type RoomViewerPlayheadInput, type RoomViewerPlayheads,
 } from '../../../../packages/contracts/room-viewer-playheads.js';
+import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, roomPlayback } from '../database/schema.js';
 import { lockRoomForPlayback } from './playback-room-access.js';
@@ -18,7 +19,7 @@ export class RoomViewerPlayheadsService implements OnModuleInit, OnModuleDestroy
   private readonly rooms = new Map<string, RoomReports>();
   private timer?: ReturnType<typeof setInterval>;
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly limiter: AuthRateLimiter) {}
 
   onModuleInit() {
     this.timer = setInterval(() => this.prune(Date.now()), ROOM_VIEWER_PLAYHEAD_TTL_MS);
@@ -90,12 +91,14 @@ export class RoomViewerPlayheadsService implements OnModuleInit, OnModuleDestroy
   }
 
   async get(roomId: string, userId: string): Promise<RoomViewerPlayheads> {
+    this.limiter.consume('room-viewer-playheads', userId, 180, 60_000);
     const { playback, members } = await this.access(roomId, userId);
     const revision = this.requireRevision(playback);
     return this.snapshot(roomId, revision, this.currentReports(roomId, revision, members, Date.now()));
   }
 
   async put(roomId: string, userId: string, input: RoomViewerPlayheadInput): Promise<RoomViewerPlayheads> {
+    this.limiter.consume('room-viewer-playheads', userId, 180, 60_000);
     const { playback, members } = await this.access(roomId, userId);
     const revision = this.requireRevision(playback);
     const now = Date.now();
@@ -117,6 +120,7 @@ export class RoomViewerPlayheadsService implements OnModuleInit, OnModuleDestroy
   }
 
   async clear(roomId: string, userId: string): Promise<void> {
+    this.limiter.consume('room-viewer-playheads-clear', userId, 60, 60_000);
     await this.access(roomId, userId);
     const room = this.rooms.get(roomId);
     if (!room) return;
