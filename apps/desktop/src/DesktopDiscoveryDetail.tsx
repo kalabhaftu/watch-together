@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DiscoveryDetail, DiscoveryItem } from '../../../packages/contracts/discovery';
+import { catalogRoomName } from '../../../packages/contracts/discovery';
 import type { RoomDetail } from './desktop-contracts';
 import {
   openDiscoveryCatalog,
@@ -17,6 +18,7 @@ type DesktopDiscoveryDetailProps = {
   onRetry(): void;
   onBack(): void;
   onOpenRooms(): void;
+  onCreateRoom(name: string): void;
 };
 
 function formatDate(value: string | null): string | null {
@@ -49,6 +51,7 @@ export function DesktopDiscoveryDetail({
   onRetry,
   onBack,
   onOpenRooms,
+  onCreateRoom,
 }: DesktopDiscoveryDetailProps) {
   const [busyAction, setBusyAction] = useState<'personal' | 'room' | 'catalog' | 'trailer' | null>(null);
   const [savedPersonal, setSavedPersonal] = useState(false);
@@ -163,6 +166,8 @@ export function DesktopDiscoveryDetail({
       ) : null}
 
       <div className="desktop-discovery-actions">
+        <button className="secondary-button" type="button" disabled={busyAction !== null}
+          onClick={() => onCreateRoom(catalogRoomName(selected.title))}>Create a room for this title</button>
         <button className="primary-button" type="button" onClick={() => void runAction('personal')} disabled={busyAction !== null || savedPersonal}>
           {savedPersonal ? 'Saved to my watchlist' : busyAction === 'personal' ? 'Saving…' : 'Save to my watchlist'}
         </button>
@@ -182,6 +187,7 @@ export function DesktopDiscoveryDetail({
           </button>
         ) : null}
       </div>
+      <p className="desktop-discovery-room-hint">Add your own playable video link when creating the room.</p>
       {!selectedRoom ? <p className="desktop-discovery-room-hint">Select a room first to add this catalog link to a shared watchlist.</p> : null}
       {actionError ? <p className="desktop-discovery-error" role="alert">{actionError}</p> : null}
       {feedback ? <p className="desktop-discovery-feedback" role="status" aria-live="polite">{feedback}</p> : null}

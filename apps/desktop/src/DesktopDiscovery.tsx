@@ -8,9 +8,10 @@ import { useDesktopDiscovery } from './useDesktopDiscovery';
 type DesktopDiscoveryProps = {
   selectedRoom: RoomDetail | null;
   onOpenRooms(): void;
+  onCreateRoom(name: string): void;
 };
 
-export function DesktopDiscovery({ selectedRoom, onOpenRooms }: DesktopDiscoveryProps) {
+export function DesktopDiscovery({ selectedRoom, onOpenRooms, onCreateRoom }: DesktopDiscoveryProps) {
   const discovery = useDesktopDiscovery();
 
   return (
@@ -53,6 +54,7 @@ export function DesktopDiscovery({ selectedRoom, onOpenRooms }: DesktopDiscovery
           onRetry={discovery.retryDetails}
           onBack={discovery.back}
           onOpenRooms={onOpenRooms}
+          onCreateRoom={onCreateRoom}
         />
       </div>
       <footer className="desktop-discovery-attribution">

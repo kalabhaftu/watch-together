@@ -79,6 +79,7 @@ export function DesktopAuthenticatedWorkspace({
   onSignOut,
 }: DesktopAuthenticatedWorkspaceProps) {
   const playbackSettings = useDesktopPlaybackSettings({ apiOrigin: apiConnection.origin, userId: user.id });
+  const [catalogRoomName, setCatalogRoomName] = useState<string | null>(null);
 
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 1050px)').matches);
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -181,7 +182,12 @@ export function DesktopAuthenticatedWorkspace({
                 <h1 id="desktop-discovery-title" className="section-title">Discover</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading discovery…</p>}>
-                <DesktopDiscovery selectedRoom={rooms.selectedRoom} onOpenRooms={() => onNavigate('rooms')} />
+                <DesktopDiscovery selectedRoom={rooms.selectedRoom} onOpenRooms={() => onNavigate('rooms')}
+                  onCreateRoom={(name) => {
+                    setCatalogRoomName(name);
+                    rooms.onBackToRooms();
+                    navigate('rooms');
+                  }} />
               </Suspense>
             </section>
           ) : view === 'history' ? (
@@ -242,7 +248,8 @@ export function DesktopAuthenticatedWorkspace({
               </article>
             </section>
           ) : (
-            <DesktopRooms {...rooms} playbackSettings={playbackSettings} />
+            <DesktopRooms {...rooms} playbackSettings={playbackSettings} catalogRoomName={catalogRoomName}
+              onCatalogRoomNameUsed={() => setCatalogRoomName(null)} />
           )}
         </section>
       </main>

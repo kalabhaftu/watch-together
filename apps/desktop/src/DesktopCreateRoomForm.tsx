@@ -1,13 +1,19 @@
+import { useEffect } from 'react';
 import { DesktopCreateRoomScheduleFields } from './DesktopCreateRoomScheduleFields';
 import { useDesktopCreateRoomFromVideo } from './useDesktopCreateRoomFromVideo';
 
-export function DesktopCreateRoomForm({ disabled, onOpenRoom, onRefreshRooms, onBusyChange }: {
+export function DesktopCreateRoomForm({ disabled, initialName, onInitialNameUsed, onOpenRoom, onRefreshRooms, onBusyChange }: {
   disabled: boolean;
+  initialName?: string | null;
+  onInitialNameUsed?(): void;
   onOpenRoom(roomId: string): void;
   onRefreshRooms(): void;
   onBusyChange(busy: boolean): void;
 }) {
-  const form = useDesktopCreateRoomFromVideo({ onOpenRoom, onRefreshRooms, onBusyChange });
+  const form = useDesktopCreateRoomFromVideo({ initialName, onOpenRoom, onRefreshRooms, onBusyChange });
+  useEffect(() => {
+    if (initialName) onInitialNameUsed?.();
+  }, [initialName, onInitialNameUsed]);
   const locked = disabled || form.busy || form.uncertainRoom || !!form.pendingScreening || form.completed;
   return (
     <form className="room-form" onSubmit={(event) => void form.submit(event)} noValidate>

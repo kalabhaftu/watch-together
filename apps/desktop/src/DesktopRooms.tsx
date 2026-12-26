@@ -12,6 +12,8 @@ import { DesktopRoomWorkspace } from './DesktopRoomWorkspace';
 type CopyState = 'idle' | 'copied' | 'failed';
 
 export type DesktopRoomsProps = {
+  catalogRoomName?: string | null;
+  onCatalogRoomNameUsed?(): void;
   playbackSettings: DesktopPlaybackSettingsState;
   rooms: RoomSummary[];
   roomsLoading: boolean;
@@ -45,6 +47,8 @@ export type DesktopRoomsProps = {
 
 export function DesktopRooms(props: DesktopRoomsProps) {
   const {
+  catalogRoomName,
+  onCatalogRoomNameUsed,
   playbackSettings,
   rooms,
   roomsLoading,
@@ -91,7 +95,7 @@ export function DesktopRooms(props: DesktopRoomsProps) {
       <div className="room-actions-grid">
         <article className="action-card create-room-card">
           <h2>Create a room</h2>
-          <DesktopCreateRoomForm disabled={action !== null} onOpenRoom={onOpenRoom}
+          <DesktopCreateRoomForm disabled={action !== null} initialName={catalogRoomName} onInitialNameUsed={onCatalogRoomNameUsed} onOpenRoom={onOpenRoom}
             onRefreshRooms={onLoadRooms} onBusyChange={onCreationBusyChange} />
         </article>
         <DesktopRoomJoinCard disabled={action !== null} onJoined={onInviteJoined} />

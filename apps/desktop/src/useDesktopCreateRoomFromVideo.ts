@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { catalogRoomName } from '../../../packages/contracts/discovery';
 import { readCreateRoomRequest } from '../../../packages/contracts/room-create';
 import { readExternalQueueSource } from '../../../packages/contracts/external-queue-source';
 import type { CreateScreeningRequest } from '../../../packages/contracts/scheduled-screenings';
@@ -6,12 +7,13 @@ import { ALLOW_LOCAL_VIDEO, createDesktopRoom, isUncertainRoomCreation, roomCrea
 import { createDesktopRoomScreening, listDesktopRoomScreenings } from './desktop-room-screenings-client';
 import { desktopScreeningScheduleInput } from './desktop-screening-schedule-input';
 
-export function useDesktopCreateRoomFromVideo({ onOpenRoom, onRefreshRooms, onBusyChange }: {
+export function useDesktopCreateRoomFromVideo({ initialName, onOpenRoom, onRefreshRooms, onBusyChange }: {
+  initialName?: string | null;
   onOpenRoom(roomId: string): void;
   onRefreshRooms(): void;
   onBusyChange(busy: boolean): void;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => initialName ? catalogRoomName(initialName) : '');
   const [video, setVideo] = useState('');
   const [videoTitle, setVideoTitle] = useState('');
   const [schedule, setSchedule] = useState(false);
