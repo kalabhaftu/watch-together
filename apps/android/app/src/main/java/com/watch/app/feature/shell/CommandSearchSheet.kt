@@ -52,7 +52,6 @@ private val commandDestinations = listOf(
     CommandDestination("account", "Open account settings", "profile preferences password data saver", WatchIcons.Settings01, WatchRoute.Account),
     CommandDestination("help", "Open help", "support faq guide", WatchIcons.InformationCircle, WatchRoute.Help),
     CommandDestination("connection", "Connection status", "diagnostics health network", WatchIcons.Wifi01, WatchRoute.Connection),
-    CommandDestination("admin", "Admin overview", "moderation reports overview", WatchIcons.SecurityCheck, WatchRoute.Admin),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

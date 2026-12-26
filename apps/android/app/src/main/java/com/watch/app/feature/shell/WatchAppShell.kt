@@ -118,7 +118,6 @@ fun WatchAppShell(
             NavItem("Connection", WatchIcons.Wifi01, WatchRoute.Connection),
             NavItem("Terms", WatchIcons.InformationCircle, WatchRoute.Terms),
             NavItem("Privacy", WatchIcons.SecurityCheck, WatchRoute.Privacy),
-            NavItem("Admin", WatchIcons.SecurityCheck, WatchRoute.Admin),
         ),
     )
 

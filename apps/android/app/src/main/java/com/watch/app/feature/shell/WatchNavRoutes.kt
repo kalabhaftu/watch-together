@@ -30,5 +30,4 @@ sealed interface WatchRoute : NavKey {
     @Serializable data object Connection : WatchRoute
     @Serializable data object Terms : WatchRoute
     @Serializable data object Privacy : WatchRoute
-    @Serializable data object Admin : WatchRoute
 }

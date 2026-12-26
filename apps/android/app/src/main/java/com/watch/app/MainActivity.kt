@@ -44,7 +44,6 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTheme
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.feature.account.AccountSettingsScreen
-import com.watch.app.feature.account.AdminScreen
 import com.watch.app.feature.auth.AuthViewModel
 import com.watch.app.feature.auth.JoinInviteScreen
 import com.watch.app.feature.auth.LandingScreen
@@ -544,7 +543,6 @@ private fun WatchRootApp(
                                 onSignedOut = { authViewModel.refreshSession() },
                                 onOpenHelp = { navigateTo(WatchRoute.Help) },
                                 onOpenDiagnostics = { navigateTo(WatchRoute.Connection) },
-                                onOpenAdmin = { navigateTo(WatchRoute.Admin) },
                             )
                         }
                     }
@@ -574,14 +572,6 @@ private fun WatchRootApp(
                             isPrivacy = true,
                             onBack = { popBack() },
                         )
-                    }
-                    entry<WatchRoute.Admin> {
-                        if (signedInUser != null) {
-                            AdminScreen(
-                                repository = graph.accountRepository,
-                                onBack = { popBack() },
-                            )
-                        }
                     }
                 },
             )

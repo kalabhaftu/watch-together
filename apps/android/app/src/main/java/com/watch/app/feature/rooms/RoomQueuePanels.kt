@@ -342,7 +342,7 @@ fun RoomQueueSection(
                                     }
                                 })
                             }
-                            if (isOwner || s.addedByUserId.equals(currentUserId, ignoreCase = true)) {
+                            if (isOwner || s.suggestedByUserId.equals(currentUserId, ignoreCase = true)) {
                                 WatchSecondaryButton(text = "Remove", onClick = {
                                     scope.launch {
                                         runCatching { repository.removeSuggestion(roomId, s.id) }

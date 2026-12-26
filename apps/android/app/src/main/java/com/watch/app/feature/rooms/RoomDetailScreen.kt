@@ -147,7 +147,7 @@ fun RoomDetailScreen(
     }
 
     var details by remember(roomId) { mutableStateOf<RoomDetailsResponse?>(null) }
-    var queue by remember(roomId) { mutableStateOf(RoomQueueResponse()) }
+    var queue by remember(roomId) { mutableStateOf(RoomQueueResponse(items = emptyList(), revision = 0)) }
     var presence by remember(roomId) { mutableStateOf<List<RoomPresenceMember>>(emptyList()) }
     var playbackPerms by remember(roomId) { mutableStateOf(RoomPlaybackPermissions()) }
     var chatPerms by remember(roomId) { mutableStateOf(RoomChatPermissions()) }

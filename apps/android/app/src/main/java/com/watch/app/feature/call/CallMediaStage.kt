@@ -158,7 +158,7 @@ fun LiveKitVideoTileView(
     Surface(
         modifier = modifier,
         color = Color(0xFF0B0B0B),
-        border = BorderStroke(1.dp, WatchTokens.colorBorderSubtle),
+        border = BorderStroke(1.dp, WatchTokens.colorBorder),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             val rendererHolder = androidx.compose.runtime.remember(tile.key) {

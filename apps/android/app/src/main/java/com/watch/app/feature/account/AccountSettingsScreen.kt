@@ -49,7 +49,6 @@ fun AccountSettingsScreen(
     onSignedOut: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenDiagnostics: () -> Unit,
-    onOpenAdmin: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -268,7 +267,6 @@ fun AccountSettingsScreen(
                 onOpenServerDialog = { showServerDialog = true },
                 onOpenHelp = onOpenHelp,
                 onOpenDiagnostics = onOpenDiagnostics,
-                onOpenAdmin = onOpenAdmin,
             )
         }
     }

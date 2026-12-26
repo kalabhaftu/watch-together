@@ -177,8 +177,9 @@ fun GuestRoomScreen(
                 when {
                     view == null -> Text("Connecting to room…", color = WatchTokens.colorTextSecondary)
                     snap != null && view.youTubeVideoId != null -> {
+                        val ytId = view.youTubeVideoId
                         YouTubePlayerStage(
-                            videoId = view.youTubeVideoId!!,
+                            videoId = ytId,
                             eligibility = ytEligibility,
                             snapshot = snap,
                             serverOffsetMs = serverOffsetMs,

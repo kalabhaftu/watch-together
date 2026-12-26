@@ -57,39 +57,6 @@ private data class PhotoRemovedResponse(
     val removed: Boolean = true,
 )
 
-@Serializable
-data class AdminOverviewData(
-    val roomCount: Long = 0,
-    val runningBrowserSessions: Long = 0,
-    val storedMediaBytes: Long = 0,
-)
-
-@Serializable
-data class ReportEscalationItem(
-    val reportId: String,
-    val roomId: String,
-    val reason: String,
-    val note: String,
-    val createdAt: String,
-)
-
-@Serializable
-data class ReportEscalationPageData(
-    val items: List<ReportEscalationItem> = emptyList(),
-    val nextCursor: String? = null,
-)
-
-@Serializable
-private data class EscalationDecisionBody(
-    val status: String,
-)
-
-@Serializable
-data class ReportEscalationResultData(
-    val reportId: String,
-    val status: String,
-)
-
 class AccountRepository(
     private val http: WatchHttpClient,
     private val outboxStore: MessageOutboxStore,
@@ -202,27 +169,6 @@ class AccountRepository(
         http.cookieJar.clearAll()
         outboxStore.clearForAccount(accountId.lowercase())
     }
-
-    suspend fun getAdminOverview(): AdminOverviewData =
-        http.get("/admin/overview")
-
-    suspend fun listReportEscalations(
-        cursor: String? = null,
-        limit: Int = 20,
-    ): ReportEscalationPageData {
-        val bounded = limit.coerceIn(1, 50)
-        val qs = buildString {
-            append("?limit=").append(bounded)
-            if (!cursor.isNullOrBlank()) append("&cursor=").append(cursor.lowercase())
-        }
-        return http.get("/admin/report-escalations$qs")
-    }
-
-    suspend fun reviewReportEscalation(reportId: String, status: String): ReportEscalationResultData =
-        http.patchJson(
-            "/admin/report-escalations/${reportId.lowercase()}",
-            EscalationDecisionBody(status = status),
-        )
 
     private suspend fun encodeScaledStaticPng(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {
         val decoded = decodeBitmap(context, uri)

@@ -97,16 +97,11 @@ fun YouTubePlayerStage(
             }
         }
         else -> {
-            val bridge = remember(videoId, canControlPlayback) {
-                object {
-                    @JavascriptInterface
-                    fun onReady() {
-                        playerReady = true
-                    }
-
-                    @JavascriptInterface
-                    fun onStateChange(stateCode: Int, currentSec: Double) {
-                        if (!canControlPlayback) return
+            val bridge: YouTubeJsBridge = remember<YouTubeJsBridge>(videoId, canControlPlayback) {
+                YouTubeJsBridge(
+                    onReadyCallback = { playerReady = true },
+                    onStateChangeCallback = { stateCode, currentSec ->
+                        if (!canControlPlayback) return@YouTubeJsBridge
                         when (stateCode) {
                             1 -> if (!snapshot.isPlaying) onPlay()
                             2 -> if (snapshot.isPlaying) onPause()
@@ -115,8 +110,8 @@ fun YouTubePlayerStage(
                         if (abs(currentSec - expectedSec) > 2.0 && stateCode in listOf(1, 2, 3)) {
                             onSeek((currentSec * 1000.0).toLong())
                         }
-                    }
-                }
+                    },
+                )
             }
 
             LaunchedEffect(playerReady, snapshot.revision, snapshot.isPlaying, snapshot.playbackRate) {
@@ -160,7 +155,7 @@ fun YouTubePlayerStage(
                             }
                         }
                         addJavascriptInterface(bridge, "WatchBridge")
-                        val html = buildYouTubeEmbedHtml(videoId, nativeControls)
+                        val html = buildYouTubeEmbedHtml(videoId)
                         loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "utf-8", null)
                         webViewRef = this
                     }
@@ -171,8 +166,22 @@ fun YouTubePlayerStage(
     }
 }
 
-private fun buildYouTubeEmbedHtml(videoId: String, nativeControls: Boolean): String {
-    val controlsFlag = if (nativeControls) 1 else 1
+internal class YouTubeJsBridge(
+    private val onReadyCallback: () -> Unit,
+    private val onStateChangeCallback: (Int, Double) -> Unit,
+) {
+    @JavascriptInterface
+    fun onReady() {
+        onReadyCallback()
+    }
+
+    @JavascriptInterface
+    fun onStateChange(stateCode: Int, currentSec: Double) {
+        onStateChangeCallback(stateCode, currentSec)
+    }
+}
+
+private fun buildYouTubeEmbedHtml(videoId: String): String {
     return """
         <!DOCTYPE html>
         <html>
@@ -188,7 +197,7 @@ private fun buildYouTubeEmbedHtml(videoId: String, nativeControls: Boolean): Str
               window.watchPlayer = new YT.Player('player', {
                 videoId: '$videoId',
                 host: 'https://www.youtube-nocookie.com',
-                playerVars: { playsinline: 1, rel: 0, controls: $controlsFlag, origin: 'https://www.youtube-nocookie.com' },
+                playerVars: { playsinline: 1, rel: 0, controls: 1, origin: 'https://www.youtube-nocookie.com' },
                 events: {
                   onReady: function() { WatchBridge.onReady(); },
                   onStateChange: function(e) {

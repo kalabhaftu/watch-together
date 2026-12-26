@@ -222,7 +222,8 @@ internal suspend fun readUriAttachmentBytes(context: Context, uri: Uri): Pair<St
                 if (sizeIdx >= 0 && !c.isNull(sizeIdx)) declaredSize = c.getLong(sizeIdx)
             }
         }
-        if (declaredSize != null && declaredSize!! > MAX_DM_ATTACHMENT_BYTES) {
+        val sizeLimit = declaredSize
+        if (sizeLimit != null && sizeLimit > MAX_DM_ATTACHMENT_BYTES) {
             return@withContext fileName to null
         }
         val bytes = resolver.openInputStream(uri)?.use { input ->

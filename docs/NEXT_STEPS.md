@@ -1,5 +1,7 @@
 # Next steps
 
+Verify the native Android debug build and lint, then install on a physical device for UI, playback, calls, screen sharing and account flows. Platform administration remains Web-only.
+
 **Room chat clearing and browser readiness:** Verify owner-only bulk clearing, attachment cleanup and concurrent writes. Verify the supervisor extension manifest check on the VPS and confirm actual filtering before public enablement.
 
 **Current verification:** Verify emoji insertion and low-memory mode interactively on Web and desktop where applicable. Stage the shared-browser supervisor policy verification and exercise worker startup, media, policy enforcement and cleanup before enabling public access. Platform administration stays Web-only.

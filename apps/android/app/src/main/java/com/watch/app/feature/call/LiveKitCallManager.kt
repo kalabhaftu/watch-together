@@ -175,9 +175,9 @@ class LiveKitCallManager(
 
                 _state.value = _state.value.copy(
                     status = CallConnectionStatus.CONNECTED,
-                    micEnabled = room.localParticipant.isMicrophoneEnabled(),
-                    cameraEnabled = room.localParticipant.isCameraEnabled(),
-                    screenShareEnabled = room.localParticipant.isScreenShareEnabled(),
+                    micEnabled = room.localParticipant.isMicrophoneEnabled,
+                    cameraEnabled = room.localParticipant.isCameraEnabled,
+                    screenShareEnabled = room.localParticipant.isScreenShareEnabled,
                     error = null,
                 )
                 rebuildParticipantSnapshot()
@@ -220,7 +220,7 @@ class LiveKitCallManager(
             val next = !_state.value.micEnabled
             runCatching { room.localParticipant.setMicrophoneEnabled(next) }
                 .onSuccess {
-                    _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled())
+                    _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled)
                     rebuildParticipantSnapshot()
                 }
                 .onFailure { err ->
@@ -247,7 +247,7 @@ class LiveKitCallManager(
         _state.value = _state.value.copy(pushToTalkActive = pressed)
         scope.launch {
             runCatching { room.localParticipant.setMicrophoneEnabled(pressed) }
-            _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled())
+            _state.value = _state.value.copy(micEnabled = room.localParticipant.isMicrophoneEnabled)
             rebuildParticipantSnapshot()
         }
     }
@@ -259,7 +259,7 @@ class LiveKitCallManager(
             runCatching { room.localParticipant.setCameraEnabled(next) }
                 .onSuccess {
                     _state.value = _state.value.copy(
-                        cameraEnabled = room.localParticipant.isCameraEnabled(),
+                        cameraEnabled = room.localParticipant.isCameraEnabled,
                         notice = null,
                     )
                     applyCameraOptionsIfActive()
@@ -323,7 +323,7 @@ class LiveKitCallManager(
                 )
             }.onSuccess {
                 _state.value = _state.value.copy(
-                    screenShareEnabled = room.localParticipant.isScreenShareEnabled(),
+                    screenShareEnabled = room.localParticipant.isScreenShareEnabled,
                     error = null,
                 )
                 rebuildParticipantSnapshot()
@@ -370,7 +370,7 @@ class LiveKitCallManager(
         val clamped = volume.coerceIn(0f, 1f)
         participantVolumes[identity] = clamped
         val remote = liveKitRoom?.remoteParticipants?.values
-            ?.firstOrNull { (it.identity?.value ?: it.sid ?: "") == identity }
+            ?.firstOrNull { (it.identity?.value ?: it.sid.value) == identity }
         remote?.audioTrackPublications?.forEach { (_, track) ->
             (track as? RemoteAudioTrack)?.setVolume(clamped.toDouble())
         }
@@ -452,7 +452,7 @@ class LiveKitCallManager(
         collectVideoTiles(local, localIdentity, isLocal = true, out = tiles)
 
         room.remoteParticipants.values.forEach { remote ->
-            val identity = remote.identity?.value ?: remote.sid ?: return@forEach
+            val identity = remote.identity?.value ?: remote.sid.value
             val vol = participantVolumes[identity] ?: 1f
             remote.audioTrackPublications.forEach { (_, track) ->
                 (track as? RemoteAudioTrack)?.setVolume(vol.toDouble())
@@ -462,9 +462,9 @@ class LiveKitCallManager(
         }
 
         _state.value = _state.value.copy(
-            micEnabled = local.isMicrophoneEnabled(),
-            cameraEnabled = local.isCameraEnabled(),
-            screenShareEnabled = local.isScreenShareEnabled(),
+            micEnabled = local.isMicrophoneEnabled,
+            cameraEnabled = local.isCameraEnabled,
+            screenShareEnabled = local.isScreenShareEnabled,
             participants = list,
             videoTiles = tiles.sortedByDescending { it.isScreenShare },
         )
@@ -478,9 +478,9 @@ class LiveKitCallManager(
         identity = identity,
         displayName = name?.takeIf { it.isNotBlank() } ?: identity,
         isLocal = isLocal,
-        micEnabled = isMicrophoneEnabled(),
-        cameraEnabled = isCameraEnabled(),
-        screenShareEnabled = isScreenShareEnabled(),
+        micEnabled = isMicrophoneEnabled,
+        cameraEnabled = isCameraEnabled,
+        screenShareEnabled = isScreenShareEnabled,
         speaking = activeSpeakerIdentities.contains(identity) || isSpeaking,
         connectionQuality = connectionQuality,
         localVolume = volume,

@@ -291,7 +291,6 @@ internal fun SupportToolsCard(
     onOpenServerDialog: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenDiagnostics: () -> Unit,
-    onOpenAdmin: () -> Unit,
 ) {
     WatchSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -314,12 +313,6 @@ internal fun SupportToolsCard(
                 text = "Connection diagnostics",
                 leadingIcon = WatchIcons.Wifi01,
                 onClick = onOpenDiagnostics,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            WatchSecondaryButton(
-                text = "Admin console",
-                leadingIcon = WatchIcons.SecurityCheck,
-                onClick = onOpenAdmin,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
