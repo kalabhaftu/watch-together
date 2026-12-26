@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,9 +44,11 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
-import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.offline.OutboxMessageEntry
+import com.watch.app.feature.chat.MessageEmojiPicker
+import com.watch.app.feature.chat.MessageDraftField
+import com.watch.app.feature.chat.rememberMessageDraftEditor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -62,6 +68,14 @@ internal fun DmComposerBar(
     onRemoveAttachment: (MessageAttachment) -> Unit,
     onSend: () -> Unit,
 ) {
+    var showEmojiPicker by remember { mutableStateOf(false) }
+    val draftEditor = rememberMessageDraftEditor(draft)
+    if (showEmojiPicker) {
+        MessageEmojiPicker(
+            onSelect = { emoji -> draftEditor.insert(emoji, onDraftChange) },
+            onDismiss = { showEmojiPicker = false },
+        )
+    }
     Surface(color = WatchTokens.colorSurface) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
@@ -154,11 +168,13 @@ internal fun DmComposerBar(
                         WatchIcon(WatchIcons.Paperclip, contentDescription = "Attach files (max 5 × 4 MiB)")
                     }
                 }
-                WatchTextField(
-                    value = draft,
-                    onValueChange = onDraftChange,
+                IconButton(onClick = { showEmojiPicker = true }) {
+                    Text("☺", fontSize = 18.sp)
+                }
+                MessageDraftField(
+                    editor = draftEditor,
+                    onChange = onDraftChange,
                     label = "Message $peerDisplayName",
-                    singleLine = false,
                     maxLines = 4,
                     modifier = Modifier.weight(1f),
                 )

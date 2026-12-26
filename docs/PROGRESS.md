@@ -1,6 +1,12 @@
 # Progress
 
+The latest offline Android debug assembly and lint passed with 0 errors and 65 warnings. The unit-test task was `NO-SOURCE`. Device verification remains open.
+
+**Android room deletion:** Owner settings now require typing DELETE before requesting permanent room deletion. Only a 204 response confirms deletion. Uncertain results direct the owner to check the room list. Live deletion and external cleanup remain unverified. See [ADR 0120](decisions/0120-explicit-room-deletion.md).
+
 **Web activity stage:** The media catalog now selects games, shared activities and streaming guides into the main room stage. The video remains mounted when switching views. Activity polling pauses while the stage is hidden. Live multiplayer and visual verification remain pending.
+
+**Android room picks and chat tools:** Native room tools now support viewing and managing curated media picks with revision checks, and queueing or suggesting supported items. Room and direct-message composers include searchable emoji with caret-aware insertion. An opt-in device-local background chat sound uses room events and excludes initial history and the current user. Android may suspend background networking; delivery and audio remain unverified. See [ADR 0119](decisions/0119-room-media-picks.md) and [ADR 0099](decisions/0099-background-room-chat-sound.md).
 
 **Explicit room deletion:** Web owners can confirm permanent room deletion. The API locks and authorizes the room, removes dependent records and requests external cleanup after commit. Typechecks and builds passed. Live behavior remains unverified. See [ADR 0120](decisions/0120-explicit-room-deletion.md).
 

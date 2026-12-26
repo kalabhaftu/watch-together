@@ -66,6 +66,7 @@ import com.watch.app.feature.catalog.RoomMediaCatalogScreen
 import com.watch.app.feature.tours.TourTarget
 import com.watch.app.feature.tours.tourTarget
 import com.watch.app.feature.chat.RoomChatPanel
+import com.watch.app.feature.chat.rememberRoomChatSoundCoordinator
 import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.player.ExoPlayerStage
 import com.watch.app.feature.player.LocalFileFingerprinter
@@ -178,6 +179,7 @@ fun RoomDetailScreen(
     var typingLabel by remember(roomId) { mutableStateOf<String?>(null) }
 
     val playerState by playbackController.state.collectAsState()
+    val chatSound = rememberRoomChatSoundCoordinator(roomId, currentUser.id, roomChatRepository)
     val callState by callManager.state.collectAsState()
 
     val isOwner = details?.room?.role.equals("owner", ignoreCase = true)
@@ -268,7 +270,12 @@ fun RoomDetailScreen(
         val job = sseClient.subscribe(
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
             path = "/rooms/$roomId/playback/events",
-            onState = { sseState = it },
+            onState = { state ->
+                scope.launch(Dispatchers.Main.immediate) {
+                    sseState = state
+                    chatSound.onConnectionChanged(state == SseConnectionState.CONNECTED)
+                }
+            },
             onEvent = { ev ->
                 when (ev.event) {
                     "snapshot" -> {
@@ -286,7 +293,10 @@ fun RoomDetailScreen(
                             }
                     }
                     "messages", "message-change", "message-reactions" -> {
-                        scope.launch(Dispatchers.Main.immediate) { chatRefreshSignal += 1 }
+                        scope.launch(Dispatchers.Main.immediate) {
+                            chatRefreshSignal += 1
+                            if (ev.event == "messages") chatSound.onMessagesChanged()
+                        }
                     }
                     "members" -> refreshRoomData()
                     "typing" -> {
@@ -582,6 +592,8 @@ fun RoomDetailScreen(
             currentUserId = currentUser.id,
             repository = roomsRepository,
             httpClient = httpClient,
+            queueRepository = roomQueueRepository,
+            suggestionsRepository = queueSuggestionsRepository,
             onRefreshRoom = ::refreshRoomData,
             onLeftRoom = {
                 showToolsSheet = false

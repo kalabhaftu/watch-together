@@ -62,6 +62,8 @@ fun RoomToolsSheet(
     currentUserId: String,
     repository: RoomsRepository,
     httpClient: WatchHttpClient,
+    queueRepository: RoomQueueRepository,
+    suggestionsRepository: QueueSuggestionsRepository,
     onRefreshRoom: () -> Unit,
     onLeftRoom: () -> Unit,
     onAddWatchlistItemToQueue: (url: String, title: String) -> Unit,
@@ -72,6 +74,7 @@ fun RoomToolsSheet(
         buildList {
             add("Invites")
             add("Watchlist")
+            add("Media picks")
             add("Screenings")
             add("Activity")
             if (isOwner) {
@@ -136,6 +139,13 @@ fun RoomToolsSheet(
                     onQueueItem = onAddWatchlistItemToQueue,
                     onFeedback = { m, err -> statusMsg = m; isError = err },
                 )
+                "Media picks" -> RoomMediaPicksPanel(
+                    roomId = details.room.id,
+                    httpClient = httpClient,
+                    roomsRepository = repository,
+                    queueRepository = queueRepository,
+                    suggestionsRepository = suggestionsRepository,
+                )
                 "Screenings" -> RoomScreeningsToolPanel(
                     roomId = details.room.id,
                     roomName = details.room.name,
@@ -163,6 +173,7 @@ fun RoomToolsSheet(
                 }
                 "Settings" -> RoomSettingsToolPanel(
                     details = details,
+                    httpClient = httpClient,
                     currentUserId = currentUserId,
                     isOwner = isOwner,
                     repository = repository,
@@ -343,9 +354,17 @@ private fun RoomWatchlistToolPanel(
                         text = "Add to room watchlist",
                         onClick = {
                             scope.launch {
-                                runCatching { repository.addRoomWatchlistItem(roomId, url.trim(), title.trim()) }
-                                    .onSuccess { url = ""; title = ""; load(); onFeedback("Added to watchlist.", false) }
-                                    .onFailure { onFeedback(it.message ?: "Could not add item.", true) }
+                                try {
+                                    repository.addRoomWatchlistItem(roomId, url.trim(), title.trim())
+                                    url = ""
+                                    title = ""
+                                    load()
+                                    onFeedback("Added to watchlist.", false)
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    onFeedback(e.message ?: "Could not add item.", true)
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -563,6 +582,7 @@ private fun RoomReportsToolPanel(
 @Composable
 private fun RoomSettingsToolPanel(
     details: RoomDetailsResponse,
+    httpClient: WatchHttpClient,
     currentUserId: String,
     isOwner: Boolean,
     repository: RoomsRepository,
@@ -588,6 +608,16 @@ private fun RoomSettingsToolPanel(
 
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (isOwner) {
+            item {
+                WatchSurfaceCard {
+                    RoomDeletionPanel(
+                        roomId = details.room.id,
+                        httpClient = httpClient,
+                        onDeleted = onLeftRoom,
+                        onCheckRooms = onLeftRoom,
+                    )
+                }
+            }
             item {
                 WatchSurfaceCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

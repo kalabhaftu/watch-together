@@ -84,7 +84,6 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private val QUICK_REACTION_EMOJIS = listOf("👍", "❤️", "😂", "🎉", "😮", "👀")
-private val QUICK_COMPOSER_EMOJIS = listOf("😀", "😂", "🥹", "😍", "🔥", "👏", "🍿", "🎬", "❤️", "👍", "👀", "🎉")
 private const val MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
 
 @Composable
@@ -120,6 +119,7 @@ fun RoomChatPanel(
     var reactions by remember(roomId) { mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap()) }
     var pins by remember(roomId) { mutableStateOf<List<RoomMessagePin>>(emptyList()) }
     var draft by remember(roomId) { mutableStateOf("") }
+    val draftEditor = rememberMessageDraftEditor(draft)
     var typingSent by remember(roomId) { mutableStateOf(false) }
     var replyTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
     var editingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
@@ -299,6 +299,7 @@ fun RoomChatPanel(
         if (feedback != null) {
             WatchBanner(message = feedback!!, isError = true)
         }
+        RoomChatSoundToggle()
 
         if (showPins) {
             WatchSurfaceCard {
@@ -496,14 +497,10 @@ fun RoomChatPanel(
         }
 
         if (showEmojiBar) {
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                QUICK_COMPOSER_EMOJIS.forEach { emoji ->
-                    TextButton(onClick = { draft += emoji }) { Text(emoji, fontSize = 18.sp) }
-                }
-            }
+            MessageEmojiPicker(
+                onSelect = { emoji -> draftEditor.insert(emoji) { draft = it } },
+                onDismiss = { showEmojiBar = false },
+            )
         }
 
         if (!chatEnabled) {
@@ -527,13 +524,10 @@ fun RoomChatPanel(
                 IconButton(onClick = { showEmojiBar = !showEmojiBar }) {
                     Text("☺", fontSize = 18.sp, color = WatchColors.textSecondary)
                 }
-                WatchTextField(
-                    value = draft,
-                    onValueChange = { next ->
-                        draft = next.take(2_000)
-                    },
+                MessageDraftField(
+                    editor = draftEditor,
+                    onChange = { draft = it },
                     label = "Message room…",
-                    singleLine = false,
                     maxLines = 3,
                     modifier = Modifier.weight(1f),
                 )

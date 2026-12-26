@@ -1,0 +1,76 @@
+package com.watch.app.feature.chat
+
+// Generated from packages/contracts/message-emoji.ts by tools/sync-message-emoji.mjs.
+data class MessageEmoji(val emoji: String, val keywords: List<String>)
+
+val messageEmojiCatalog = listOf(
+    MessageEmoji("😀", listOf("grin", "happy", "smile")),
+    MessageEmoji("😃", listOf("smile", "happy", "joy")),
+    MessageEmoji("😄", listOf("smile", "happy", "laugh")),
+    MessageEmoji("😁", listOf("grin", "happy", "teeth")),
+    MessageEmoji("😂", listOf("laugh", "cry", "tears", "funny")),
+    MessageEmoji("🤣", listOf("laugh", "rolling", "funny")),
+    MessageEmoji("😊", listOf("smile", "blush", "happy")),
+    MessageEmoji("🙂", listOf("smile", "slight", "happy")),
+    MessageEmoji("😉", listOf("wink", "playful")),
+    MessageEmoji("😍", listOf("love", "heart eyes", "adore")),
+    MessageEmoji("🥰", listOf("love", "hearts", "happy")),
+    MessageEmoji("😘", listOf("kiss", "love")),
+    MessageEmoji("😎", listOf("cool", "sunglasses")),
+    MessageEmoji("🤔", listOf("think", "hmm", "question")),
+    MessageEmoji("😮", listOf("surprise", "wow", "open mouth")),
+    MessageEmoji("😱", listOf("shock", "scream", "fear")),
+    MessageEmoji("😢", listOf("sad", "cry", "tear")),
+    MessageEmoji("😭", listOf("cry", "sad", "sob")),
+    MessageEmoji("😡", listOf("angry", "mad")),
+    MessageEmoji("😴", listOf("sleep", "tired")),
+    MessageEmoji("🙃", listOf("upside down", "silly")),
+    MessageEmoji("🤩", listOf("star eyes", "excited")),
+    MessageEmoji("🥳", listOf("party", "celebrate")),
+    MessageEmoji("🤗", listOf("hug", "happy")),
+    MessageEmoji("👍", listOf("thumbs up", "yes", "like", "approve")),
+    MessageEmoji("👎", listOf("thumbs down", "no", "dislike")),
+    MessageEmoji("👏", listOf("clap", "applause", "well done")),
+    MessageEmoji("🙌", listOf("hooray", "hands", "celebrate")),
+    MessageEmoji("🙏", listOf("please", "thanks", "pray")),
+    MessageEmoji("👋", listOf("wave", "hello", "bye")),
+    MessageEmoji("✌️", listOf("peace", "victory", "two")),
+    MessageEmoji("👌", listOf("okay", "ok", "perfect")),
+    MessageEmoji("🤝", listOf("handshake", "agree")),
+    MessageEmoji("💪", listOf("strong", "muscle")),
+    MessageEmoji("❤️", listOf("red heart", "love")),
+    MessageEmoji("🧡", listOf("orange heart", "love")),
+    MessageEmoji("💛", listOf("yellow heart", "love")),
+    MessageEmoji("💚", listOf("green heart", "love")),
+    MessageEmoji("💙", listOf("blue heart", "love")),
+    MessageEmoji("💜", listOf("purple heart", "love")),
+    MessageEmoji("🖤", listOf("black heart", "love")),
+    MessageEmoji("💔", listOf("broken heart", "sad")),
+    MessageEmoji("💕", listOf("hearts", "love")),
+    MessageEmoji("🔥", listOf("fire", "hot", "lit")),
+    MessageEmoji("✨", listOf("sparkles", "magic", "shine")),
+    MessageEmoji("⭐", listOf("star", "favorite")),
+    MessageEmoji("🎉", listOf("party", "celebrate", "confetti")),
+    MessageEmoji("🎊", listOf("confetti", "celebrate")),
+    MessageEmoji("🎬", listOf("movie", "film", "clapper")),
+    MessageEmoji("🍿", listOf("popcorn", "movie", "watch")),
+    MessageEmoji("🎥", listOf("camera", "movie", "film")),
+    MessageEmoji("🎮", listOf("game", "controller")),
+    MessageEmoji("🎵", listOf("music", "note")),
+    MessageEmoji("☕", listOf("coffee", "drink")),
+    MessageEmoji("🍕", listOf("pizza", "food")),
+    MessageEmoji("🐶", listOf("dog", "puppy")),
+    MessageEmoji("🐱", listOf("cat", "kitten")),
+    MessageEmoji("🚀", listOf("rocket", "launch", "space")),
+    MessageEmoji("✅", listOf("check", "done", "yes")),
+    MessageEmoji("❌", listOf("cross", "no", "cancel")),
+    MessageEmoji("❓", listOf("question", "help")),
+    MessageEmoji("👀", listOf("eyes", "look", "watch")),
+)
+
+fun searchMessageEmoji(query: String): List<MessageEmoji> {
+    val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return messageEmojiCatalog.filter { item ->
+        terms.all { term -> item.emoji.contains(term) || item.keywords.any { it.contains(term) } }
+    }
+}
