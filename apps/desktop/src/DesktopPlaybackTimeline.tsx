@@ -1,5 +1,5 @@
 type DesktopPlaybackTimelineProps = {
-  isOwner: boolean;
+  canControlPlayback: boolean;
   busy: boolean;
   currentTime: number;
   duration: number;
@@ -19,7 +19,7 @@ function timeLabel(seconds: number): string {
 }
 
 export function DesktopPlaybackTimeline({
-  isOwner,
+  canControlPlayback,
   busy,
   currentTime,
   duration,
@@ -31,7 +31,7 @@ export function DesktopPlaybackTimeline({
   return (
     <div className="desktop-playback-timeline">
       <span>{timeLabel(timelineValue)}</span>
-      {isOwner ? (
+      {canControlPlayback ? (
         <>
           <input aria-label="Shared playback position" type="range" min="0" max={Math.floor(duration)} step="1" value={Math.min(timelineValue, duration)} onChange={(event) => onSeekDraftChange(Number(event.currentTarget.value))} disabled={busy} />
           {seekDraft !== null ? <button className="text-button" type="button" onClick={onCommitSeek} disabled={busy}>Seek room</button> : null}

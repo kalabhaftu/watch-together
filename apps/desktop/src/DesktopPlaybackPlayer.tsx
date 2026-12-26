@@ -12,7 +12,7 @@ import type { DesktopYouTubeExternalDestination } from './desktop-youtube-extern
 type DesktopPlaybackPlayerProps = {
   roomId: string;
   playback: PlaybackSnapshot | null;
-  isOwner: boolean;
+  canControlPlayback: boolean;
   busy: boolean;
   localPlayerReady: boolean;
   youtubeVideoId: string | null;
@@ -46,7 +46,7 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
   const youtubePlayerReady = props.youtubeVideoId !== null &&
     props.youtubePlayback.phase === 'ready' && props.youtubePlayback.loadedVideoId === props.youtubeVideoId;
   const handleKeyDownCapture = useDesktopPlaybackKeyboardShortcuts({
-    isOwner: props.isOwner,
+    isOwner: props.canControlPlayback,
     busy: props.busy,
     hasPlayback: Boolean(props.playback),
     canToggleFullscreen: props.localPlayerReady || youtubePlayerReady || cinemaMode.isFullscreen,
@@ -57,7 +57,7 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
     onToggleFullscreen: cinemaMode.toggleCinemaMode,
   });
   const shortcutHelp = [
-    ...(props.isOwner && props.playback ? ['Space or K toggles room playback; Left/Right seeks five seconds.'] : []),
+    ...(props.canControlPlayback && props.playback ? ['Space or K toggles room playback; Left/Right seeks five seconds.'] : []),
     ...(props.localPlayerReady || youtubePlayerReady || cinemaMode.isFullscreen ? ['F toggles fullscreen for loaded media.'] : []),
   ];
   const shortcutHelpId = `desktop-playback-shortcuts-${roomId}`;

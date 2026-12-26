@@ -11,12 +11,18 @@ export function useDesktopRoomMessageMutations({
   accountId,
   roomId,
   disabled,
+  canSend,
+  canModerate,
+  onPermissionRefresh,
   onMessageChanged,
   onMessageDeleted,
 }: {
   accountId: string;
   roomId: string;
   disabled: boolean;
+  canSend: boolean;
+  canModerate: boolean;
+  onPermissionRefresh(): void | Promise<void>;
   onMessageChanged(message: RoomMessage): void;
   onMessageDeleted(): void;
 }) {
@@ -28,12 +34,14 @@ export function useDesktopRoomMessageMutations({
   const accountIdRef = useRef(accountId);
   const roomIdRef = useRef(roomId);
   const disabledRef = useRef(disabled);
+  const permissionsRef = useRef({ canSend, canModerate });
   const revisionRef = useRef(0);
-  const callbacksRef = useRef({ onMessageChanged, onMessageDeleted });
+  const callbacksRef = useRef({ onMessageChanged, onMessageDeleted, onPermissionRefresh });
   accountIdRef.current = accountId;
   roomIdRef.current = roomId;
   disabledRef.current = disabled;
-  callbacksRef.current = { onMessageChanged, onMessageDeleted };
+  permissionsRef.current = { canSend, canModerate };
+  callbacksRef.current = { onMessageChanged, onMessageDeleted, onPermissionRefresh };
 
   useEffect(() => {
     revisionRef.current += 1;
@@ -44,12 +52,25 @@ export function useDesktopRoomMessageMutations({
     setError(null);
   }, [accountId, disabled, roomId]);
 
-  const canManage = useCallback((message: RoomMessage) =>
+  const canAccess = useCallback((message: RoomMessage) =>
     !disabledRef.current && isRoomMessageClientId(accountIdRef.current) &&
-    message.roomId.toLowerCase() === roomIdRef.current.toLowerCase() &&
-    message.sender.userId.toLowerCase() === accountIdRef.current.toLowerCase() &&
-    message.deletedAt === null,
+    message.roomId.toLowerCase() === roomIdRef.current.toLowerCase() && message.deletedAt === null,
   []);
+  const canEdit = useCallback((message: RoomMessage) =>
+    canAccess(message) && permissionsRef.current.canSend &&
+    message.sender.userId.toLowerCase() === accountIdRef.current.toLowerCase(),
+  [canAccess]);
+  const canDelete = useCallback((message: RoomMessage) =>
+    canAccess(message) && (permissionsRef.current.canModerate ||
+      message.sender.userId.toLowerCase() === accountIdRef.current.toLowerCase()),
+  [canAccess]);
+
+  useEffect(() => {
+    if (!canSend) {
+      setEditingMessageId(null);
+      setEditDraft('');
+    }
+  }, [canSend]);
 
   const changeEditDraft = useCallback((value: string) => {
     const characters = Array.from(value);
@@ -59,12 +80,12 @@ export function useDesktopRoomMessageMutations({
   }, []);
 
   const startEditing = useCallback((message: RoomMessage) => {
-    if (!canManage(message)) return;
+    if (!canEdit(message)) return;
     setEditingMessageId(message.id);
     setEditDraft(message.content);
     setConfirmingDeleteId(null);
     setError(null);
-  }, [canManage]);
+  }, [canEdit]);
 
   const cancelEditing = useCallback(() => {
     setEditingMessageId(null);
@@ -73,12 +94,12 @@ export function useDesktopRoomMessageMutations({
   }, []);
 
   const requestDelete = useCallback((message: RoomMessage) => {
-    if (!canManage(message)) return;
+    if (!canDelete(message)) return;
     setEditingMessageId(null);
     setEditDraft('');
     setConfirmingDeleteId(message.id);
     setError(null);
-  }, [canManage]);
+  }, [canDelete]);
 
   const cancelDelete = useCallback(() => {
     setConfirmingDeleteId(null);
@@ -86,7 +107,7 @@ export function useDesktopRoomMessageMutations({
   }, []);
 
   const saveEdit = useCallback(async (message: RoomMessage) => {
-    if (!canManage(message) || editingMessageId !== message.id || pendingMessageId) return;
+    if (!canEdit(message) || editingMessageId !== message.id || pendingMessageId) return;
     const content = editDraft.trim();
     if (!content) {
       setError({ messageId: message.id, message: 'A message cannot be empty.' });
@@ -106,15 +127,16 @@ export function useDesktopRoomMessageMutations({
       setEditDraft('');
     } catch (cause) {
       if (revisionRef.current === revision && roomIdRef.current.toLowerCase() === requestRoomId.toLowerCase()) {
+        void callbacksRef.current.onPermissionRefresh();
         setError({ messageId: message.id, message: readableRoomMessageError(cause) });
       }
     } finally {
       if (revisionRef.current === revision) setPendingMessageId(null);
     }
-  }, [canManage, editDraft, editingMessageId, pendingMessageId]);
+  }, [canEdit, editDraft, editingMessageId, pendingMessageId]);
 
   const deleteMessage = useCallback(async (message: RoomMessage) => {
-    if (!canManage(message) || confirmingDeleteId !== message.id || pendingMessageId) return;
+    if (!canDelete(message) || confirmingDeleteId !== message.id || pendingMessageId) return;
     const requestRoomId = roomIdRef.current;
     const requestAccountId = accountIdRef.current;
     const revision = ++revisionRef.current;
@@ -127,18 +149,20 @@ export function useDesktopRoomMessageMutations({
       callbacksRef.current.onMessageChanged({
         ...message,
         content: '',
+        attachments: [],
         deletedAt: new Date().toISOString(),
       });
       callbacksRef.current.onMessageDeleted();
       setConfirmingDeleteId(null);
     } catch (cause) {
       if (revisionRef.current === revision && roomIdRef.current.toLowerCase() === requestRoomId.toLowerCase()) {
+        void callbacksRef.current.onPermissionRefresh();
         setError({ messageId: message.id, message: readableRoomMessageError(cause) });
       }
     } finally {
       if (revisionRef.current === revision) setPendingMessageId(null);
     }
-  }, [canManage, confirmingDeleteId, pendingMessageId]);
+  }, [canDelete, confirmingDeleteId, pendingMessageId]);
 
   return {
     editingMessageId,
@@ -146,7 +170,8 @@ export function useDesktopRoomMessageMutations({
     confirmingDeleteId,
     pendingMessageId,
     error,
-    canManage,
+    canEdit,
+    canDelete,
     changeEditDraft,
     startEditing,
     cancelEditing,

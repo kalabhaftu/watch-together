@@ -28,6 +28,8 @@ export function useDesktopRoomChatSend({
   const requestRevisionRef = useRef(0);
   const currentRoomIdRef = useRef(roomId);
   const currentAccountIdRef = useRef(accountId);
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
   currentRoomIdRef.current = roomId;
   currentAccountIdRef.current = accountId;
 
@@ -59,6 +61,7 @@ export function useDesktopRoomChatSend({
     setError('');
     try {
       const attachments = await uploadAttachments();
+      if (disabledRef.current || currentRoomIdRef.current !== targetRoomId || currentAccountIdRef.current !== targetAccountId) return false;
       if (!content.trim() && attachments.length === 0) {
         setError('Write a message or attach at least one file.');
         return false;

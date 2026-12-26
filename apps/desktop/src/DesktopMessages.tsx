@@ -48,6 +48,7 @@ export function DesktopMessages({ accountId }: { accountId: string }) {
         messages={messages.messages}
         peerReadSequence={messages.peerReadSequence}
         mutations={messages.mutations}
+        reactions={messages.reactions}
         search={messages.search}
         pendingMessages={messages.pendingMessages}
         sendingMessageIds={messages.sendingMessageIds}

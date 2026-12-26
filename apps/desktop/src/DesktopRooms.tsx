@@ -1,8 +1,11 @@
-import { lazy, Suspense, type FormEvent } from 'react';
+import { lazy, Suspense } from 'react';
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { DesktopAction, Invite, RoomDetail, RoomSummary } from './desktop-contracts';
 import { DesktopRoomSettings } from './DesktopRoomSettings';
+import { DesktopCreateRoomForm } from './DesktopCreateRoomForm';
+import { DesktopRoomPermissionSettings } from './DesktopRoomPermissionSettings';
+import { DesktopRoomScreenings } from './DesktopRoomScreenings';
 import { DesktopRoomMembers } from './DesktopRoomMembers';
 import { DesktopRoomAccess } from './DesktopRoomAccess';
 import { DesktopRoomCapacity } from './DesktopRoomCapacity';
@@ -37,16 +40,14 @@ type DesktopRoomsProps = {
   roomsError: string;
   selectedRoom: RoomDetail | null;
   roomLoading: boolean;
-  roomName: string;
   createdInvite: Invite | null;
   copyState: CopyState;
   action: DesktopAction;
   userId: string;
   getInitials: (value: string) => string;
-  onRoomNameChange: (value: string) => void;
   onLoadRooms: () => void;
+  onCreationBusyChange: (busy: boolean) => void;
   onOpenRoom: (roomId: string) => void;
-  onCreateRoom: (event: FormEvent<HTMLFormElement>) => void;
   onInviteJoined: (room: RoomSummary) => void | Promise<void>;
   onLeaveRoom: () => void;
   onCreateInvite: () => void;
@@ -77,16 +78,14 @@ export function DesktopRooms({
   roomsError,
   selectedRoom,
   roomLoading,
-  roomName,
   createdInvite,
   copyState,
   action,
   userId,
   getInitials,
-  onRoomNameChange,
   onLoadRooms,
+  onCreationBusyChange,
   onOpenRoom,
-  onCreateRoom,
   onInviteJoined,
   onLeaveRoom,
   onCreateInvite,
@@ -139,6 +138,7 @@ export function DesktopRooms({
                 accountQualityLoading={playbackSettings.loading}
               />
             </Suspense>
+            <DesktopRoomScreenings key={`screenings-${selectedRoom.id}`} roomId={selectedRoom.id} owner={selectedRoom.role === 'owner'} />
             <DesktopWatchlist key={`watchlist-${selectedRoom.id}`} roomId={selectedRoom.id} role={selectedRoom.role} userId={userId} />
             <RoomChat key={selectedRoom.id} roomId={selectedRoom.id} accountId={userId} ownerId={selectedRoom.ownerId} />
             <DesktopRoomActivityPanel key={`activity-${selectedRoom.id}`} roomId={selectedRoom.id} />
@@ -219,6 +219,7 @@ export function DesktopRooms({
                 <div><dt>Access</dt><dd>{selectedRoom.passwordProtected ? 'Password protected' : 'Private to room members'}</dd></div>
               </dl>
             </article>
+            {selectedRoom.role === 'owner' && <DesktopRoomPermissionSettings key={`permissions-${selectedRoom.id}`} roomId={selectedRoom.id} />}
             {selectedRoom.role === 'owner' && (
               <DesktopRoomSettings
                 key={selectedRoom.id}
@@ -244,11 +245,8 @@ export function DesktopRooms({
       <div className="room-actions-grid">
         <article className="action-card create-room-card">
           <h2>Create a room</h2>
-          <form className="room-form" onSubmit={onCreateRoom}>
-            <label className="field-label" htmlFor="new-room-name">Room name</label>
-                <input id="new-room-name" maxLength={160} required placeholder="Friday film night" value={roomName} onChange={(event) => onRoomNameChange(Array.from(event.currentTarget.value).slice(0, 80).join(''))} />
-            <button className="primary-button full-width" type="submit" disabled={action === 'create-room'}>{action === 'create-room' ? 'Creating room…' : 'Create room'}</button>
-          </form>
+          <DesktopCreateRoomForm disabled={action !== null} onOpenRoom={onOpenRoom}
+            onRefreshRooms={onLoadRooms} onBusyChange={onCreationBusyChange} />
         </article>
         <DesktopRoomJoinCard disabled={action !== null} onJoined={onInviteJoined} />
       </div>

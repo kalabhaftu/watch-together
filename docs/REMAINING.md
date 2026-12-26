@@ -1,14 +1,14 @@
 # Remaining work
 
-**Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migrations 0064-0065 and verify authorization, live updates, cleanup and export. Desktop controls remain open.
+**Direct-message reactions:** Web/API source is in place under [ADR 0086](decisions/0086-direct-message-reactions.md). Apply migrations 0064-0065 and verify authorization, live updates, cleanup and export. Desktop controls are in source; native behavior remains unverified.
 
-**Account email changes:** Web/API source is in place under [ADR 0085](decisions/0085-account-email-change.md). Apply migration 0063 and verify delivery, confirmation, revocation and cleanup. Desktop account email changes remain open.
+**Account email changes:** Web/API source is in place under [ADR 0085](decisions/0085-account-email-change.md). Apply migration 0063 and verify delivery, confirmation, revocation and cleanup. Desktop can request a change; confirmation uses the emailed Web link. Native behavior remains unverified.
 
 **Create from a link:** Web/API source is in place under [ADR 0080](decisions/0080-room-creation-from-link.md). Runtime verification and the reference Discord command remain open.
 
-**Room queue suggestions:** Web/API source is in place under [ADR 0079](decisions/0079-room-queue-suggestions.md). Migration 0060 and runtime verification remain pending. Desktop management remains open. Web/API playback rights are implemented under [ADR 0081](decisions/0081-room-playback-permissions.md), with migration 0061 and runtime verification pending.
+**Room queue suggestions:** Web/API source is in place under [ADR 0079](decisions/0079-room-queue-suggestions.md). Migration 0060 and runtime verification remain pending. Desktop management is in source; native behavior remains unverified. Web/API playback rights are implemented under [ADR 0081](decisions/0081-room-playback-permissions.md), with migration 0061 and runtime verification pending.
 
-**Room screenings:** Web/API source is in place under [ADR 0078](decisions/0078-room-screenings.md). Apply migration 0059 and verify authorization, reminder delivery, calendar imports and account exports on the target runtime. Desktop screening management remains future parity work.
+**Room screenings:** Web/API source is in place under [ADR 0078](decisions/0078-room-screenings.md). Apply migration 0059 and verify authorization, reminder delivery, calendar imports and account exports on the target runtime. Desktop screening management is in source; native calendar download and interaction remain unverified.
 
 Guest viewing of direct HTTPS video, supported HLS and eligible YouTube is implemented in source. The [guest invite scope](development/GUEST_INVITES.md) tracks verification and the room capabilities still reserved for signed-in members.
 

@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import { useDesktopRoomChatPermissions } from './useDesktopRoomChatPermissions';
 import { useDesktopRoomChat } from './useDesktopRoomChat';
 import { useDesktopRoomReactions } from './useDesktopRoomReactions';
 import { useDesktopVisibleRoomMessages } from './useDesktopVisibleRoomMessages';
@@ -18,7 +19,9 @@ import { useDesktopRoomMessagePins } from './useDesktopRoomMessagePins';
 import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker';
 
 export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accountId: string; ownerId: string }) {
-  const chat = useDesktopRoomChat(roomId, accountId);
+  const permission = useDesktopRoomChatPermissions(roomId);
+  const canSend = permission.permissions?.canSend === true;
+  const chat = useDesktopRoomChat(roomId, accountId, canSend);
   const {
     messages,
     draft,
@@ -53,6 +56,9 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
     accountId,
     roomId,
     disabled: syncState === 'unavailable',
+    canSend,
+    canModerate: isOwner && permission.permissions?.canManage === true,
+    onPermissionRefresh: permission.refresh,
     onMessageChanged: (message) => {
       chat.replaceMessage(message);
       void search.refreshActiveSearch();
@@ -63,7 +69,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
       void search.refreshActiveSearch();
     },
   });
-  const typing = useDesktopRoomChatTyping({ roomId, disabled: syncState === 'unavailable' });
+  const typing = useDesktopRoomChatTyping({ roomId, disabled: syncState === 'unavailable' || !canSend });
   useDesktopRoomChatEventsStream({
     roomId,
     enabled: syncState !== 'unavailable',
@@ -123,7 +129,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         items={chat.items}
         sendingIds={chat.sendingIds}
         storageMessage={chat.storageMessage}
-        disabled={syncState === 'unavailable'}
+        disabled={syncState === 'unavailable' || !canSend}
         onRetry={chat.retry}
         onRemove={chat.remove}
       />
@@ -140,6 +146,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         messages={messages}
         accountId={accountId}
         mutations={mutations}
+        canReply={canSend && syncState !== 'unavailable'}
         onReply={reply.startReply}
         renderPinAction={(message) => <DesktopRoomMessagePinButton message={message} state={pins} isOwner={isOwner} />}
         syncState={syncState}
@@ -156,6 +163,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         )}
       />
       <DesktopRoomTypingIndicator users={typing.typingUsers} />
+      {permission.permissions?.chatEnabled === false ? <p className="field-hint" role="status">The room owner has paused chat. Existing messages remain available.</p> : null}
       <form className="chat-compose-form" onSubmit={submitMessage}>
         {reply.replyTo ? (
           <DesktopRoomMessageReplyComposerContext target={reply.replyTo} onCancel={reply.cancelReply} />
@@ -166,15 +174,15 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
           value={draft}
           onChange={(event) => updateDraft(event.currentTarget.value)}
           onBlur={typing.stopTyping}
-          placeholder="Write a message…"
+          placeholder={canSend ? "Write a message…" : "Chat is unavailable"}
           maxLength={4_000}
           rows={3}
-          disabled={syncState === 'unavailable'}
+          disabled={syncState === 'unavailable' || !canSend}
         />
         <DesktopMessageAttachmentPicker
           inputId={`desktop-room-attachments-${roomId}`}
           items={chat.attachments.items}
-          disabled={syncState === 'unavailable' || queueing}
+          disabled={syncState === 'unavailable' || !canSend || queueing}
           uploading={chat.attachments.uploading}
           status={chat.attachments.status}
           onFilesSelected={chat.attachments.onFilesSelected}
@@ -183,7 +191,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
         <p className="chat-mention-hint">Use @username to mention a room member.</p>
         <div className="chat-compose-footer">
           <span className={count > 2_000 ? 'chat-character-count chat-character-count-error' : 'chat-character-count'}>{count.toLocaleString()} / 2,000 · {chat.attachments.items.length}/5 files</span>
-          <button className="primary-button" type="submit" disabled={queueing || syncState === 'unavailable'}>
+          <button className="primary-button" type="submit" disabled={queueing || syncState === 'unavailable' || !canSend}>
             {queueing ? chat.attachments.uploading ? 'Uploading…' : 'Queueing…' : 'Send message'}
           </button>
         </div>

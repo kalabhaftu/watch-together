@@ -1,9 +1,11 @@
 mod account;
 mod account_deletion;
+mod account_email_change;
 mod account_export;
 mod account_sessions;
 mod api_config;
 mod api_transport;
+mod direct_message_reactions;
 mod discovery;
 mod media_library;
 mod media_library_download;
@@ -11,6 +13,7 @@ mod media_library_response;
 mod media_upload_file;
 mod media_uploads;
 mod message_attachments;
+mod message_reaction_contract;
 mod notifications;
 mod password_recovery;
 mod personal_watchlist;
@@ -27,6 +30,7 @@ mod room_capacity;
 mod room_chat;
 mod room_chat_events;
 mod room_chat_message_contract;
+mod room_chat_permissions;
 mod room_chat_typing;
 mod room_chat_typing_contract;
 mod room_favorites;
@@ -40,9 +44,13 @@ mod room_message_search;
 mod room_metadata;
 mod room_ownership;
 mod room_password;
+mod room_playback_permissions;
+mod room_queue_suggestions;
 mod room_reactions;
+mod room_screenings;
 mod room_targeted_invitations;
 mod rooms;
+mod screening_response;
 mod social;
 mod sse;
 mod system_tray;
@@ -116,6 +124,7 @@ pub fn run() {
             account::desktop_update_custom_status,
             account::desktop_logout,
             account_deletion::desktop_delete_account,
+            account_email_change::desktop_request_account_email_change,
             account_export::desktop_export_account_data,
             profile_photos::desktop_get_profile_photo,
             profile_photos::desktop_get_visible_profile_photo,
@@ -187,7 +196,21 @@ pub fn run() {
             room_bans::desktop_ban_room_member,
             room_bans::desktop_unban_room_member,
             room_access::desktop_set_room_locked,
+            direct_message_reactions::desktop_list_direct_message_reactions,
+            direct_message_reactions::desktop_set_direct_message_reaction,
+            room_screenings::desktop_list_room_screenings,
+            room_screenings::desktop_create_room_screening,
+            room_screenings::desktop_respond_room_screening,
+            room_screenings::desktop_cancel_room_screening,
+            room_queue_suggestions::desktop_list_room_queue_suggestions,
+            room_queue_suggestions::desktop_create_room_queue_suggestion,
+            room_queue_suggestions::desktop_remove_room_queue_suggestion,
+            room_queue_suggestions::desktop_approve_room_queue_suggestion,
             room_capacity::desktop_set_room_capacity,
+            room_chat_permissions::desktop_get_room_chat_permissions,
+            room_chat_permissions::desktop_set_room_chat_permissions,
+            room_playback_permissions::desktop_get_room_playback_permissions,
+            room_playback_permissions::desktop_set_room_playback_permissions,
             room_favorites::desktop_set_room_favorite,
             room_ownership::desktop_transfer_room_ownership,
             social::friends::desktop_list_friends,

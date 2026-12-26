@@ -8,7 +8,9 @@ export function DesktopRoomMessageActions({ message, actions }: {
   message: RoomMessage;
   actions: MessageActions;
 }) {
-  if (!actions.canManage(message)) return null;
+  const canEdit = actions.canEdit(message);
+  const canDelete = actions.canDelete(message);
+  if (!canEdit && !canDelete) return null;
 
   const editing = actions.editingMessageId === message.id;
   const confirmingDelete = actions.confirmingDeleteId === message.id;
@@ -45,8 +47,8 @@ export function DesktopRoomMessageActions({ message, actions }: {
         </div>
       ) : (
         <div className="desktop-room-message-action-buttons">
-          <button className="text-button" type="button" onClick={() => actions.startEditing(message)} disabled={pending} aria-label="Edit message">Edit</button>
-          <button className="text-button" type="button" onClick={() => actions.requestDelete(message)} disabled={pending} aria-label="Delete message">Delete</button>
+          {canEdit ? <button className="text-button" type="button" onClick={() => actions.startEditing(message)} disabled={pending} aria-label="Edit message">Edit</button> : null}
+          {canDelete ? <button className="text-button" type="button" onClick={() => actions.requestDelete(message)} disabled={pending} aria-label="Delete message">Delete</button> : null}
         </div>
       )}
       {actions.error?.messageId === message.id ? <p className="desktop-room-message-action-error" role="alert">{actions.error.message}</p> : null}

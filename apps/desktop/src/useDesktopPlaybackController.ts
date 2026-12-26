@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { useDesktopRoomPlaybackPermissions } from './useDesktopRoomPlaybackPermissions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   PlaybackCommand,
@@ -37,6 +38,12 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
   const [busy, setBusy] = useState(false);
   const [seekDraft, setSeekDraft] = useState<number | null>(null);
   const isOwner = role === 'owner';
+  const permission = useDesktopRoomPlaybackPermissions(roomId);
+  const canControlPlayback = isOwner || permission.permissions?.canControl === true;
+
+  useEffect(() => {
+    if (!canControlPlayback) setSeekDraft(null);
+  }, [canControlPlayback]);
 
   const getPlaybackSnapshot = useCallback(() => playbackRef.current, []);
   const getServerOffsetMs = useCallback(() => serverOffsetMsRef.current, []);
@@ -123,6 +130,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
   }, [refresh]);
 
   async function sendCommand(command: PlaybackCommand, fields: PlaybackCommandFields = {}): Promise<PlaybackActionResult> {
+    if (command === 'load' ? !isOwner : !canControlPlayback) return 'ignored';
     if (!playback && command !== 'load') {
       setActionError('Load a source into the room before controlling playback.');
       return 'ignored';
@@ -146,6 +154,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
       return 'success';
     } catch (error) {
       setActionError(readableError(error));
+      void permission.refresh();
       void refresh(true, true);
       return 'failed';
     } finally {
@@ -204,6 +213,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
       return 'success';
     } catch (error) {
       setActionError(readableError(error));
+      void permission.refresh();
       void refresh(true, true);
       return 'failed';
     } finally {
@@ -219,6 +229,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     actionError,
     busy,
     isOwner,
+    canControlPlayback,
     seekDraft,
     setSeekDraft,
     getPlaybackSnapshot,

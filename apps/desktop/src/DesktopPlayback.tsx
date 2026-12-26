@@ -1,5 +1,6 @@
 import { DesktopPlaybackPlayer } from './DesktopPlaybackPlayer';
 import { DesktopPlaybackQueue } from './DesktopPlaybackQueue';
+import { DesktopRoomQueueSuggestions } from './DesktopRoomQueueSuggestions';
 import { DesktopPlaybackSourceForm } from './DesktopPlaybackSourceForm';
 import { DesktopLocalFileSourcePicker } from './DesktopLocalFileSourcePicker';
 import { useDesktopLocalMedia } from './useDesktopLocalMedia';
@@ -32,12 +33,12 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
     playback: room.playback,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getExpectedPositionSeconds: room.getExpectedPositionSeconds,
-    isOwner: room.isOwner,
+    isOwner: room.canControlPlayback,
     onOwnerCommand: (command) => {
       if (command.command === 'rate') void room.sendCommand('rate', { playbackRate: command.playbackRate });
       else void room.sendCommand(command.command);
     },
-    onOwnerEnded: () => { void room.playNext(); },
+    onOwnerEnded: () => { if (room.isOwner) void room.playNext(); },
   });
   const subtitleMediaKey = room.playback?.source.kind === 'url' && !youtubeVideoId
     ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.url}`
@@ -116,7 +117,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
       {!isWatchingHostStream ? <DesktopPlaybackPlayer
         roomId={roomId}
         playback={room.playback}
-        isOwner={room.isOwner}
+        canControlPlayback={room.canControlPlayback}
         busy={room.busy}
         localPlayerReady={media.localPlayerReady}
         youtubeVideoId={youtubeVideoId}
@@ -203,7 +204,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
 
       {room.playback ? (
         <div className="desktop-playback-controls">
-          {room.isOwner ? (
+          {room.canControlPlayback ? (
             <>
               <button className="primary-button" type="button" onClick={() => void (room.playback!.isPlaying ? actions.onSharedPause() : actions.onSharedPlay())} disabled={room.busy}>
                 {room.busy ? 'Updating…' : room.playback.isPlaying ? 'Pause room' : 'Play room'}
@@ -217,7 +218,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
               <label className="desktop-playback-loop"><input type="checkbox" checked={room.playback.loop} onChange={(event) => void room.sendCommand('loop', { loopValue: event.currentTarget.checked })} disabled={room.busy} /> Loop room media</label>
             </>
           ) : (
-            <p className="desktop-playback-member-note">The room owner controls shared playback. {room.playback.source.kind === 'local-file' ? 'Choose the matching local video below to watch on this device.' : 'You can load the URL and adjust volume on this device.'}</p>
+            <p className="desktop-playback-member-note">Shared playback is controlled by the room owner. {room.playback.source.kind === 'local-file' ? 'Choose the matching local video below to watch on this device.' : 'You can load the URL and adjust volume on this device.'}</p>
           )}
         </div>
       ) : null}
@@ -269,6 +270,13 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings }: {
           onRemoveItem={(itemId) => void room.removeQueueItem(itemId)}
         />
       ) : null}
+
+      <DesktopRoomQueueSuggestions
+        roomId={roomId}
+        accountId={accountId}
+        isOwner={room.isOwner}
+        onApproved={() => void room.refresh(true, true)}
+      />
 
       {media.localMessage ? <p className="desktop-playback-local-note" role="status" aria-live="polite">{media.localMessage}</p> : null}
       <p className="desktop-playback-sync-note">Playback syncs while this room is open and the desktop app is visible. Updates pause when the app is hidden.</p>

@@ -1,4 +1,4 @@
-import type { RefObject, SyntheticEvent } from 'react';
+import { useCallback, type RefObject, type SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import { DesktopPlaybackTimeline } from './DesktopPlaybackTimeline';
@@ -9,7 +9,7 @@ import type { DesktopYouTubeExternalDestination } from './desktop-youtube-extern
 
 type DesktopPlaybackMediaSurfaceProps = {
   playback: PlaybackSnapshot | null;
-  isOwner: boolean;
+  canControlPlayback: boolean;
   busy: boolean;
   localPlayerReady: boolean;
   mediaUrl: string | null;
@@ -42,7 +42,7 @@ function hostLabel(sourceUrl: string): string {
 
 export function DesktopPlaybackMediaSurface({
   playback,
-  isOwner,
+  canControlPlayback,
   busy,
   localPlayerReady,
   mediaUrl,
@@ -67,6 +67,9 @@ export function DesktopPlaybackMediaSurface({
   onCommitSeek,
   subtitles,
 }: DesktopPlaybackMediaSurfaceProps) {
+  const attachSubtitleTrack = useCallback((element: HTMLTrackElement | null) => {
+    if (element) subtitles.setTextTrack(element.track);
+  }, [subtitles.setTextTrack]);
   const hasLocalPlayer = localPlayerReady && mediaUrl !== null;
   const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
   const youtubePlayerReady = isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
@@ -97,6 +100,7 @@ export function DesktopPlaybackMediaSurface({
           srcLang="und"
           label={subtitles.fileName || 'Subtitles'}
           default={subtitles.enabled}
+          ref={attachSubtitleTrack}
           onLoad={(event) => subtitles.setTextTrack(event.currentTarget.track)}
         />
       ) : null}
@@ -148,7 +152,7 @@ export function DesktopPlaybackMediaSurface({
           ) : null}
           {hasActivePlayer && duration > 0 ? (
             <DesktopPlaybackTimeline
-              isOwner={isOwner}
+              canControlPlayback={canControlPlayback}
               busy={busy}
               currentTime={currentTime}
               duration={duration}
@@ -158,7 +162,7 @@ export function DesktopPlaybackMediaSurface({
             />
           ) : null}
           {isYouTubePlayback ? (
-            <p className="desktop-media-note">Use the official YouTube player for captions and quality. Use the room timeline and owner controls for synchronized playback.</p>
+            <p className="desktop-media-note">Use the official YouTube player for captions and quality. Use the room timeline and shared controls for synchronized playback.</p>
           ) : <p className="desktop-media-note">{playback.source.kind === 'url'
             ? 'Media loads directly from its shared URL on this device. Format and codec support depend on the source and device; protected content keeps its platform restrictions.'
             : 'Each device reads its own matching local copy. Video bytes are never uploaded; the room synchronizes controls and the sampled fingerprint only.'}</p>}

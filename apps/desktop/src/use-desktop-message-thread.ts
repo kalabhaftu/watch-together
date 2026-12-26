@@ -9,6 +9,7 @@ import { useDesktopDirectMessageTyping } from './use-desktop-direct-message-typi
 import { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutations';
 import { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
 import { useDesktopDirectMessageReply } from './use-desktop-direct-message-reply';
+import { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
 
 export function useDesktopMessageThread({
   state,
@@ -34,6 +35,11 @@ export function useDesktopMessageThread({
     selectedId,
     setThreadFeedback,
     onHistoryLoaded: markConversationRead,
+  });
+  const reactions = useDesktopDirectMessageReactions({
+    conversationId: selectedId,
+    messages: history.messages,
+    enabled: state === 'ready' && !history.loadingMessages && !peerDeleted,
   });
   const onMessageChanged = useCallback((message: DirectMessage) => {
     history.replaceMessage(message);
@@ -133,6 +139,7 @@ export function useDesktopMessageThread({
     messages: history.messages,
     peerReadSequence: history.peerReadSequence,
     mutations,
+    reactions,
     search,
     refreshDirectMessageSearch: search.refreshActiveSearch,
     pendingMessages: outbox.items,

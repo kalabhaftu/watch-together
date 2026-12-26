@@ -5,6 +5,8 @@ import { DesktopDirectMessageActions } from './DesktopDirectMessageActions';
 import { DesktopDirectMessageReplyPreview } from './DesktopDirectMessageReplyPreview';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopMessageAttachmentList } from './DesktopMessageAttachmentList';
+import { DesktopDirectMessageReactions } from './DesktopDirectMessageReactions';
+import type { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
 
 type Mutations = ReturnType<typeof useDesktopDirectMessageMutations>;
 
@@ -15,6 +17,7 @@ export function DesktopDirectMessageItem({
   peerReadSequence,
   readOnly,
   mutations,
+  reactions,
   onReplyTo,
 }: {
   accountId: string;
@@ -23,6 +26,7 @@ export function DesktopDirectMessageItem({
   peerReadSequence: number | null;
   readOnly: boolean;
   mutations: Mutations;
+  reactions: ReturnType<typeof useDesktopDirectMessageReactions>;
   onReplyTo(message: DirectMessage): void;
 }) {
   const isMine = message.sender.userId.toLowerCase() === accountId.toLowerCase();
@@ -48,6 +52,15 @@ export function DesktopDirectMessageItem({
       {message.replyTo ? <DesktopDirectMessageReplyPreview preview={message.replyTo} /> : null}
       {message.deletedAt || message.content ? <p>{message.deletedAt ? 'Message deleted' : message.content}</p> : null}
       {message.deletedAt ? null : <DesktopMessageAttachmentList attachments={message.attachments} accountId={accountId} />}
+      {!message.deletedAt && !readOnly ? (
+        <DesktopDirectMessageReactions
+          messageId={message.id}
+          reactions={reactions.reactionsByMessage[message.id.toLowerCase()] ?? []}
+          pending={reactions.pending}
+          disabled={mutations.disabled || !reactions.reactionsByMessage[message.id.toLowerCase()]}
+          onToggle={(emoji) => void reactions.toggle(message.id, emoji)}
+        />
+      ) : null}
       {isMine && message.deletedAt === null ? (
         <span className="desktop-dm-message-status" aria-label={isRead ? 'Read' : 'Sent'}>
           {isRead ? 'Read' : 'Sent'}

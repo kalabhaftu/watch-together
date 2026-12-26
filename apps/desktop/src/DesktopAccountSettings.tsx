@@ -5,6 +5,7 @@ import { DesktopAccountSessionsPanel } from './DesktopAccountSessionsPanel';
 import { DesktopCustomStatusSettings } from './DesktopCustomStatusSettings';
 import { DesktopPresencePrivacySettings } from './DesktopPresencePrivacySettings';
 import { DesktopAccountDeletion } from './DesktopAccountDeletion';
+import { DesktopAccountEmailChange } from './DesktopAccountEmailChange';
 import { DesktopAccountExport } from './DesktopAccountExport';
 
 type DesktopAccountSettingsProps = {
@@ -51,6 +52,7 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
         onSave={props.onSaveProfile}
         onSessionExpired={props.onSessionExpired}
       />
+      <DesktopAccountEmailChange key={props.user.id} currentEmail={props.user.email} verified={Boolean(props.user.emailVerifiedAt)} />
       <DesktopCustomStatusSettings
         value={props.customStatus}
         savedValue={props.savedCustomStatus}

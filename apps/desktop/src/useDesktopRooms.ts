@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { DesktopAction, RoomDetail, RoomSummary } from './desktop-contracts';
 import { useDesktopRoomCapacity } from './useDesktopRoomCapacity';
@@ -33,7 +33,6 @@ export function useDesktopRooms({
   const [roomsError, setRoomsError] = useState('');
   const [selectedRoom, setSelectedRoom] = useState<RoomDetail | null>(null);
   const [roomLoading, setRoomLoading] = useState(false);
-  const [roomName, setRoomName] = useState('');
   const roomListRequest = useRef(0);
   const roomDetailRequest = useRef(0);
   const roomInvites = useDesktopRoomInviteCreation({ selectedRoom, setAction, setError, setNotice, readableError });
@@ -141,24 +140,6 @@ export function useDesktopRooms({
     void loadRooms();
   }, [loadRooms, resetRooms, userId]);
 
-  const createRoom = useCallback(async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setAction('create-room');
-    setError('');
-    setNotice('');
-    try {
-      const result = await invoke<{ room: RoomSummary }>('desktop_create_room', { name: roomName.trim() });
-      setRoomName('');
-      await loadRooms();
-      await openRoom(result.room.id);
-      setNotice('Room created.');
-    } catch (cause) {
-      setError(readableError(cause));
-    } finally {
-      setAction(null);
-    }
-  }, [loadRooms, openRoom, readableError, roomName, setAction, setError, setNotice]);
-
   const leaveRoom = useCallback(async () => {
     if (!selectedRoom || selectedRoom.role === 'owner') return;
     setAction('leave-room');
@@ -202,13 +183,10 @@ export function useDesktopRooms({
     roomsError,
     selectedRoom,
     roomLoading,
-    roomName,
     createdInvite: roomInvites.createdInvite,
     copyState: roomInvites.copyState,
-    setRoomName,
     loadRooms,
     openRoom,
-    createRoom,
     createInvite: roomInvites.createInvite,
     copyInvite: roomInvites.copyInvite,
     leaveRoom,

@@ -1,0 +1,19 @@
+.desktop-queue-suggestions-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.desktop-queue-suggestions-list li {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: 10px;
+}
+
+.desktop-queue-suggestion-url {
+  overflow-wrap: anywhere;
+  color: var(--watch-color-text-secondary);
+}

@@ -2,21 +2,24 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   convertSubtitleToWebVtt,
   MAX_SUBTITLE_FILE_BYTES,
-  type SubtitleAppearance,
-  type SubtitleFontSize,
 } from '../../../packages/contracts/subtitles';
+import { useDesktopSubtitleDisplayPreferences } from './useDesktopSubtitleDisplayPreferences';
 
 export function useDesktopLocalSubtitleTrack(mediaKey: string | null) {
   const [trackUrl, setTrackUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [enabled, setEnabledState] = useState(true);
-  const [fontSize, setFontSize] = useState<SubtitleFontSize>('medium');
-  const [appearance, setAppearance] = useState<SubtitleAppearance>('standard');
+  const display = useDesktopSubtitleDisplayPreferences();
+  const { enabled, fontSize, appearance, setFontSize, setAppearance } = display;
   const textTrackRef = useRef<TextTrack | null>(null);
   const readVersionRef = useRef(0);
-  const enabledRef = useRef(true);
+  const enabledRef = useRef(enabled);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
+    if (textTrackRef.current) textTrackRef.current.mode = enabled ? 'showing' : 'disabled';
+  }, [enabled]);
 
   useEffect(() => {
     if (!trackUrl) return;
@@ -33,8 +36,6 @@ export function useDesktopLocalSubtitleTrack(mediaKey: string | null) {
     setError('');
     setTrackUrl(null);
     setFileName('');
-    enabledRef.current = true;
-    setEnabledState(true);
     textTrackRef.current = null;
   }, []);
 
@@ -58,8 +59,6 @@ export function useDesktopLocalSubtitleTrack(mediaKey: string | null) {
       const blob = new Blob([webVtt], { type: 'text/vtt;charset=utf-8' });
       setTrackUrl(URL.createObjectURL(blob));
       setFileName(file.name);
-      enabledRef.current = true;
-      setEnabledState(true);
     } catch (selectionError) {
       if (readVersion !== readVersionRef.current) return;
       setError(selectionError instanceof Error ? selectionError.message : 'The subtitle file could not be read.');
@@ -70,9 +69,9 @@ export function useDesktopLocalSubtitleTrack(mediaKey: string | null) {
 
   const setEnabled = useCallback((value: boolean) => {
     enabledRef.current = value;
-    setEnabledState(value);
+    display.setEnabled(value);
     if (textTrackRef.current) textTrackRef.current.mode = value ? 'showing' : 'disabled';
-  }, []);
+  }, [display.setEnabled]);
 
   const setTextTrack = useCallback((track: TextTrack) => {
     textTrackRef.current = track;

@@ -11,6 +11,7 @@ import { DesktopDirectMessageReplyContext } from './DesktopDirectMessageReplyPre
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker';
 import type { useDesktopMessageAttachments } from './useDesktopMessageAttachments';
+import type { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -20,6 +21,7 @@ type DesktopDirectThreadProps = {
   messages: DirectMessage[];
   peerReadSequence: number | null;
   mutations: ReturnType<typeof useDesktopDirectMessageMutations>;
+  reactions: ReturnType<typeof useDesktopDirectMessageReactions>;
   search: ReturnType<typeof useDesktopDirectMessageSearch>;
   pendingMessages: readonly DesktopDirectMessageOutboxItem[];
   sendingMessageIds: ReadonlySet<string>;
@@ -60,6 +62,7 @@ export function DesktopDirectThread({
   messages,
   peerReadSequence,
   mutations,
+  reactions,
   search,
   pendingMessages,
   sendingMessageIds,
@@ -133,10 +136,12 @@ export function DesktopDirectThread({
                 peerReadSequence={peerReadSequence}
                 readOnly={conversation.peer.isDeleted}
                 mutations={mutations}
+                reactions={reactions}
                 onReplyTo={onReplyTo}
               />
             ))}
           </div>
+          {reactions.error ? <p className="desktop-dm-feedback" role="status">{reactions.error}</p> : null}
           <DesktopDirectMessagePendingList
             items={pendingMessages}
             sendingIds={sendingMessageIds}

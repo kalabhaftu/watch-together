@@ -2,15 +2,15 @@
 
 **Subtitle display preferences:** Web remembers subtitle visibility, text size and contrast on the device. Subtitle files and URLs remain transient. Browser text-track behavior remains unverified.
 
-**Direct-message reactions:** Web/API source supports authorized emoji reactions and account export v4. Migrations 0064-0065 and live verification remain pending. Desktop reaction controls remain open. See [ADR 0086](decisions/0086-direct-message-reactions.md).
+**Direct-message reactions:** Web/API source supports authorized emoji reactions and account export v4. Migrations 0064-0065 and live verification remain pending. Desktop reaction controls are in source; native runtime remains unverified. See [ADR 0086](decisions/0086-direct-message-reactions.md).
 
-**Desktop build:** The standalone client TypeScript and Vite production build passed. Native packaging and runtime remain unverified. Shared browser, screening management and recent room moderation/permission features still need desktop parity.
+**Desktop build:** The standalone client TypeScript and Vite production build passed. Native packaging and runtime remain unverified. Desktop source now includes screening, queue suggestions, room permissions, chat moderation, DM reactions, email-change requests and subtitle preferences. Shared-browser embedding remains open. See [ADR 0087](decisions/0087-desktop-feature-parity.md).
 
-**Account email changes:** Web/API source supports password-confirmed requests and verification of the new address. Desktop management and live delivery verification remain open. Migration 0063 is required. See [ADR 0085](decisions/0085-account-email-change.md).
+**Account email changes:** Web/API source supports password-confirmed requests and verification of the new address. Desktop requests use the emailed Web confirmation link. Live delivery verification remains open. Migration 0063 is required. See [ADR 0085](decisions/0085-account-email-change.md).
 
 **Create a room with a screening:** Web source supports optional scheduling during room creation using existing APIs. Separate requests require partial-failure recovery. Interactive verification remains pending. See [ADR 0084](decisions/0084-create-room-with-screening.md).
 
-**Room chat moderation:** Web/API source supports owner-managed chat availability and deletion of other members' messages. Migration 0062 and runtime verification remain pending. Desktop moderation controls are not implemented. See [ADR 0083](decisions/0083-room-chat-moderation.md).
+**Room chat moderation:** Web/API source supports owner-managed chat availability and deletion of other members' messages. Migration 0062 and runtime verification remain pending. Desktop moderation controls are in source and await native verification. See [ADR 0083](decisions/0083-room-chat-moderation.md).
 
 **Shared-browser screen presets:** Supervisor source supports an operator-selected screen preset for new workers. Per-session user quality selection and regional placement remain open. Live capture and bandwidth are unverified.
 
@@ -28,7 +28,7 @@
 
 **Interface writing and typography:** Web and desktop copy and selected API messages use clearer actions and recovery guidance. Shared typography tokens now cover captions, subheadings, line heights and weights. Web touch inputs and desktop text inputs use 16px sizing. TypeScript and token generation checks passed; rendered layouts remain unverified.
 
-**Room screenings:** Web/API source includes room-owner scheduling and cancellation, current-member RSVPs, calendar downloads and durable reminder processing. The Web command palette opens the room selector. Migration 0059 and runtime verification remain pending. Desktop screening management is not implemented. See [ADR 0078](decisions/0078-room-screenings.md).
+**Room screenings:** Web/API source includes room-owner scheduling and cancellation, current-member RSVPs, calendar downloads and durable reminder processing. The Web command palette opens the room selector. Migration 0059 and runtime verification remain pending. Desktop screening management is in source and awaits native verification. See [ADR 0078](decisions/0078-room-screenings.md).
 
 **Room controls follow-up:** Room-access denial clears the Web call session. The compact chat shortcut selects Chat, and narrow player layouts retain volume adjustment. Web TypeScript checking passed. Touch and LiveKit runtime behavior still require manual review.
 

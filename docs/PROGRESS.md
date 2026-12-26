@@ -4,7 +4,7 @@
 
 **Direct-message reactions:** Web/API source supports six emoji reactions with authorized, idempotent updates and live refresh. Account export v4 includes the requester’s reactions. Migrations 0064-0065 and runtime verification remain pending. See [ADR 0086](decisions/0086-direct-message-reactions.md).
 
-**Desktop status:** The standalone Tauri/React client has source for rooms, playback, chat, DMs, friends, discovery, account settings, notifications and media library. The current desktop TypeScript and Vite production build passed, with large-chunk warnings. Native packaging and runtime remain unverified. Recent Web/API features still need desktop parity.
+**Desktop status:** The standalone Tauri/React client has source for rooms, playback, chat, DMs, friends, discovery, account settings, notifications and media library. Desktop source now includes playback and chat permissions, owner moderation, DM reactions, screening and queue-suggestion management, email-change requests, room creation with scheduling, and local subtitle preferences. TypeScript, Vite production build and offline Cargo check passed. Vite reports large media chunks. Native packaging and runtime remain unverified. Shared-browser embedding remains open.
 
 **Account email changes:** Web/API source supports changing a verified email after password reauthentication and confirmation at the new address. Confirmation revokes all sessions. Migration 0063, configured email delivery and runtime verification remain pending. See [ADR 0085](decisions/0085-account-email-change.md).
 
