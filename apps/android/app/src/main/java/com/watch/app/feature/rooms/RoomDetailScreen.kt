@@ -454,6 +454,7 @@ fun RoomDetailScreen(
                         }
                     },
                     onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
+                    onOpenBrowser = { stageMode = RoomStageMode.SHARED_BROWSER },
                     onClose = { stageMode = RoomStageMode.PLAYER },
                 )
                 RoomStageMode.ACTIVITY -> RoomPlayActivityScreen(

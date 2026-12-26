@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTextField
@@ -36,6 +37,7 @@ fun RoomMediaCatalogScreen(
     http: WatchHttpClient,
     onSource: (CatalogSource) -> Unit,
     onOpenCall: () -> Unit,
+    onOpenBrowser: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -96,14 +98,34 @@ fun RoomMediaCatalogScreen(
             if (category == "Discover" || category == "Streaming") {
                 val sites = streamingSites.filter { it.name.lowercase().contains(query) }
                 if (sites.isNotEmpty()) Text("Streaming services", style = MaterialTheme.typography.titleMedium)
-                sites.forEach { item -> WatchSecondaryButton(item.name, { site = item }, Modifier.fillMaxWidth()) }
-                if (owner && query.isEmpty()) WatchSecondaryButton("YouTube or video link", { onSource(CatalogSource.LINK) })
+                sites.forEach { item ->
+                    CatalogArtworkCard(item.name, "Open the official site", onClick = { site = item })
+                }
+                if (owner && "youtube / video link".contains(query)) {
+                    CatalogArtworkCard("YouTube", "Play a supported video link", onClick = { onSource(CatalogSource.LINK) })
+                }
+                if (owner && category == "Streaming" && query.isEmpty()) {
+                    CatalogArtworkCard("IPTV or direct stream link", "Enter a supported stream URL", fallbackIcon = WatchIcons.Link01,
+                        onClick = { onSource(CatalogSource.LINK) })
+                }
             }
             val activities = catalogActivities.filter {
                 (category == "Discover" || category == it.category) && it.name.lowercase().contains(query)
             }
             if (activities.isNotEmpty()) Text("Games and activities", style = MaterialTheme.typography.titleMedium)
-            activities.forEach { item -> WatchSecondaryButton(item.name, { activity = item.kind }, Modifier.fillMaxWidth()) }
+            activities.forEach { item ->
+                CatalogArtworkCard(item.name, if (item.category == "Games") "Room game" else "Shared activity", item.kind,
+                    fallbackIcon = if (item.kind == "web-view") WatchIcons.Browser else WatchIcons.PlayCircle,
+                    onClick = { activity = item.kind })
+            }
+            if (category in setOf("Discover", "Activities") && "virtual browser".contains(query)) {
+                CatalogArtworkCard("Virtual browser", "Open the shared browser stage", fallbackIcon = WatchIcons.Browser,
+                    onClick = onOpenBrowser)
+            }
+            if (category in setOf("Discover", "Activities", "Streaming") && "camera and screen share".contains(query)) {
+                CatalogArtworkCard("Camera and screen share", "Open call media controls", fallbackIcon = WatchIcons.Browser,
+                    onClick = onOpenCall)
+            }
             if (category == "Web search") {
                 WatchTextField(webQuery, { webQuery = it.take(200) }, "Search the web")
                 WatchSecondaryButton("Open search guide", {
@@ -112,7 +134,7 @@ fun RoomMediaCatalogScreen(
                     site = CatalogSite("Web search", url)
                 }, enabled = webQuery.isNotBlank())
                 newsSites.filter { it.name.lowercase().contains(query) }.forEach { item ->
-                    WatchSecondaryButton(item.name, { site = item }, Modifier.fillMaxWidth())
+                    CatalogArtworkCard(item.name, "Open the official news site", onClick = { site = item })
                 }
             }
             WatchSecondaryButton("Close catalog", onClose)

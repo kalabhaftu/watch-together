@@ -48,6 +48,8 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
     var retrySignal by remember(roomId) { mutableStateOf(0) }
     var accessRevoked by remember(roomId) { mutableStateOf(false) }
     var pollError by remember(roomId) { mutableStateOf<String?>(null) }
+    var entryAttempted by remember(roomId, initialKind) { mutableStateOf(false) }
+    var joinedAttempt by remember(roomId, initialKind) { mutableStateOf<String?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     fun revokeAccess(error: Exception): Boolean {
         if (error !is ApiException || error.status !in setOf(401, 403, 404)) return false
@@ -114,6 +116,24 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { actionFailure(e, "Activity action was not accepted.") }
             finally { busy = false }
+        }
+    }
+    LaunchedEffect(hasLoaded, busy, session?.id, session?.revision, initialKind) {
+        if (!hasLoaded || busy || accessRevoked || pollError != null) return@LaunchedEffect
+        val active = session
+        if (!entryAttempted) {
+            entryAttempted = true
+            if (active == null && initialKind != "current") {
+                create()
+                return@LaunchedEffect
+            }
+        }
+        if (active == null || initialKind != "current" && initialKind != active.kind || joinedAttempt == active.id) return@LaunchedEffect
+        val joined = active.players.any { it.id == active.viewerId }
+        val joinable = active.status == "lobby" || active.kind in setOf("whiteboard", "piano", "web-view")
+        if (joined || joinable) {
+            joinedAttempt = active.id
+            if (!joined) command(activityCommand("join"))
         }
     }
     Column(
