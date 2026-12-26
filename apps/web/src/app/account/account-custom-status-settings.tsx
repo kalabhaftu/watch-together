@@ -62,7 +62,7 @@ export function AccountCustomStatusSettings({
           onChange={(event) => editStatus(event.currentTarget.value)}
         />
         <span className="field-hint" id="customStatusHint">
-          Up to 80 characters. Friends and room members can see your status when presence is on.
+          Friends and room members can see your status when presence is on.
         </span>
         <span className="field-hint" id="customStatusCount" aria-live="polite">
           {Array.from(customStatus).length} / 80

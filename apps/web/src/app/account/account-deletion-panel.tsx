@@ -36,7 +36,7 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
       </p>
       <div className="account-deletion-history-note">
         <strong>Shared history stays in surviving rooms.</strong> Direct messages and messages in rooms you no longer
-        own remain under “Deleted account.” Friendships and blocks remain. Private account data is removed.
+        own remain under “Deleted account.” Friendships and blocks remain.
       </div>
       <div className="account-deletion-room-guidance">
         <p className="account-deletion-room-note">
@@ -47,7 +47,6 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
           Manage rooms and transfer ownership
         </Link>
       </div>
-      <p className="account-deletion-room-note">Unsent drafts stay on other devices. They won’t send after deletion.</p>
       <form className="account-deletion-form" onSubmit={submit}>
         <div className="form-field">
           <label htmlFor="delete-account-password">Current password</label>
@@ -72,12 +71,8 @@ export function AccountDeletionPanel({ accountId, onSessionExpired, onDeleted }:
             maxLength={6}
             value={confirmation}
             onChange={(event) => setConfirmation(event.currentTarget.value)}
-            aria-describedby="delete-account-confirmation-hint"
             required
           />
-          <span className="field-hint" id="delete-account-confirmation-hint">
-            Use capital letters.
-          </span>
         </div>
         {deletion.error ? (
           <p className="form-message form-message-error" role="alert">

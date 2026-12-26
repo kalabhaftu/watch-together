@@ -51,7 +51,6 @@ export function FriendSearchForm({
   return (
     <section className={styles.addForm} aria-labelledby="friend-search-title" aria-busy={search.state === 'searching'}>
       <h2 id="friend-search-title">Find people</h2>
-      <p>Enter their exact username.</p>
       <form onSubmit={(event) => void submit(event)}>
         <label className={styles.searchLabel} htmlFor="friendSearchUsername">
           Username
@@ -63,7 +62,7 @@ export function FriendSearchForm({
               id="friendSearchUsername"
               name="username"
               autoComplete="off"
-              maxLength={25}
+              maxLength={24}
               value={query}
               onChange={(event) => updateQuery(event.currentTarget.value)}
               placeholder="username"
@@ -77,7 +76,7 @@ export function FriendSearchForm({
         </div>
       </form>
       <span id="friend-username-hint" className={`field-hint ${styles.usernameHint}`}>
-        Exact match · 3–24 lowercase letters, numbers, or underscores.
+        Exact match. 3–24 lowercase letters, numbers, or underscores.
       </span>
       {validationError ? (
         <p className={styles.searchFeedback} role="alert">

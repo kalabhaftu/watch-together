@@ -150,21 +150,12 @@ export function DesktopAuthenticatedWorkspace({
       </aside>
 
       <main className="main-content">
-        <header className="page-header">
-          <div>
-            <p className="eyebrow">Watch for Windows</p>
-            <p className="header-context">Private rooms and shared stories</p>
-          </div>
-          <span className="version-chip">Early development</span>
-        </header>
-
         <section className="content-column" aria-live="off">
           {error && <p className="alert alert-error page-alert" role="alert">{error}</p>}
           {notice && <p className="alert alert-success page-alert" role="status">{notice}</p>}
 
           {view === 'home' ? (
             <DesktopHome
-              user={user}
               apiOrigin={apiConnection.origin}
               rooms={rooms.rooms}
               roomsLoading={rooms.roomsLoading}
@@ -176,7 +167,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'friends' ? (
             <section aria-labelledby="friends-page-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Your social circle</p><h1 id="friends-page-title" className="section-title">Friends</h1></div>
+                <h1 id="friends-page-title" className="section-title">Friends</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading friends…</p>}>
                 <DesktopFriends accountId={user.id} />
@@ -185,7 +176,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'notifications' ? (
             <section aria-labelledby="notifications-page-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Stay in the loop</p><h1 id="notifications-page-title" className="section-title">Notifications</h1></div>
+                <h1 id="notifications-page-title" className="section-title">Notifications</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading notifications…</p>}>
                 <DesktopNotifications
@@ -199,7 +190,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'watchlist' ? (
             <section aria-labelledby="personal-watchlist-page-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Your saved media</p><h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1></div>
+                <h1 id="personal-watchlist-page-title" className="section-title">Personal watchlist</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading watchlist…</p>}>
                 <DesktopPersonalWatchlist />
@@ -208,7 +199,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'discover' ? (
             <section aria-labelledby="desktop-discovery-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Movies and television</p><h1 id="desktop-discovery-title" className="section-title">Discover</h1></div>
+                <h1 id="desktop-discovery-title" className="section-title">Discover</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading discovery…</p>}>
                 <DesktopDiscovery selectedRoom={rooms.selectedRoom} onOpenRooms={() => onNavigate('rooms')} />
@@ -217,7 +208,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'history' ? (
             <section aria-labelledby="watch-history-page-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Your recent media</p><h1 id="watch-history-page-title" className="section-title">History</h1></div>
+                <h1 id="watch-history-page-title" className="section-title">History</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading history…</p>}>
                 <DesktopWatchHistory />
@@ -226,7 +217,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'media-library' ? (
             <section aria-labelledby="media-library-page-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Your stored videos</p><h1 id="media-library-page-title" className="section-title">Media library</h1></div>
+                <h1 id="media-library-page-title" className="section-title">Media library</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading media library…</p>}>
                 <DesktopMediaLibrary key={user.id} accountId={user.id} />
@@ -235,7 +226,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'messages' ? (
             <section aria-labelledby="messages-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Stay in touch</p><h1 id="messages-title" className="section-title">Messages</h1></div>
+                <h1 id="messages-title" className="section-title">Messages</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading messages…</p>}>
                 <DesktopMessages accountId={user.id} />
@@ -244,7 +235,7 @@ export function DesktopAuthenticatedWorkspace({
           ) : view === 'account' ? (
             <section aria-labelledby="account-title">
               <div className="section-heading">
-                <div><p className="eyebrow">Your Watch profile</p><h1 id="account-title" className="section-title">Account</h1></div>
+                <h1 id="account-title" className="section-title">Account</h1>
               </div>
               <article className="profile-card">
                 <Suspense fallback={<p className="section-description" role="status">Loading account settings…</p>}>
@@ -253,7 +244,7 @@ export function DesktopAuthenticatedWorkspace({
                 </Suspense>
                 <section className="account-api-settings" aria-labelledby="account-api-title">
                   <div className="api-setup-heading">
-                    <div><p className="eyebrow">Service address</p><h3 id="account-api-title">Shared API</h3></div>
+                    <h3 id="account-api-title">Shared API</h3>
                     <span className={`api-status api-status-${apiConnection.status}`}><span aria-hidden="true" />{apiConnection.status === 'ready' ? 'Ready' : apiConnection.status === 'checking' ? 'Checking' : apiConnection.status === 'unavailable' ? 'Unavailable' : 'Set up'}</span>
                   </div>
                   <form className="api-form" onSubmit={apiConnection.onApply}>

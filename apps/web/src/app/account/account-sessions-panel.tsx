@@ -49,8 +49,6 @@ export function AccountSessionsPanel({ onSessionExpired }: AccountSessionsPanelP
           {sessions.loading ? 'Loading…' : 'Refresh'}
         </button>
       </header>
-      <p className="account-sessions-description">Sign out of sessions you no longer use.</p>
-
       {sessions.loading ? (
         <p className="auth-status" role="status">
           Loading active sessions…
@@ -78,7 +76,6 @@ export function AccountSessionsPanel({ onSessionExpired }: AccountSessionsPanelP
               <div className="account-session-copy">
                 <div className="account-session-title">
                   <strong>{session.isCurrent ? 'This browser' : 'Another sign-in'}</strong>
-                  {session.isCurrent ? <span className="account-session-current">Current</span> : null}
                 </div>
                 <p>Signed in {formatSessionTime(session.createdAt)}</p>
                 <p>Expires {formatSessionTime(session.expiresAt)}</p>

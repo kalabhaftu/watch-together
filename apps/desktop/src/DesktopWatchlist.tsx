@@ -160,7 +160,7 @@ export function DesktopWatchlist({ roomId, role, userId }: { roomId: string; rol
   return (
     <article className="desktop-watchlist-card" aria-labelledby="desktop-watchlist-title">
       <header className="desktop-watchlist-heading">
-        <div><p className="eyebrow">Room collection</p><h2 id="desktop-watchlist-title">Shared watchlist <span>{items.length}/100</span></h2></div>
+        <h2 id="desktop-watchlist-title">Shared watchlist <span>{items.length}/100</span></h2>
         <button className="text-button" type="button" onClick={() => void loadWatchlist()} disabled={loading || refreshing}>
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
@@ -193,7 +193,6 @@ export function DesktopWatchlist({ roomId, role, userId }: { roomId: string; rol
           ))}
         </ol>
       ) : !error ? <p className="desktop-watchlist-empty">The room watchlist is empty. Add a media URL for everyone to consider.</p> : null}
-      <p className="desktop-watchlist-note">Media stays at its original host. Codec support and access depend on the source and device; protected content keeps its platform restrictions.</p>
     </article>
   );
 }

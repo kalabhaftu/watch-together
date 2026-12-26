@@ -1,7 +1,5 @@
 'use client';
 
-import { UserCircleIcon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { AuthRequestError, authRequest, readPublicUser, readVerificationUrl, type PublicUser } from '../auth-client';
@@ -92,7 +90,6 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
   return (
     <>
       <section className="auth-result" aria-labelledby="guest-account-upgrade-title">
-        <HugeiconsIcon icon={UserCircleIcon} size={32} aria-hidden />
         <h2 id="guest-account-upgrade-title">Guest account</h2>
         <p>
           You&apos;re using a temporary guest account. Add an email and password to keep your rooms, memberships,

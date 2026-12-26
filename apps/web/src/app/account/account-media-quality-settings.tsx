@@ -65,8 +65,7 @@ export function AccountMediaQualitySettings({
           ))}
         </select>
         <span className="field-hint">
-          Sets the default for HLS video, camera and screen sharing. You can change camera and sharing quality in each
-          room. HLS uses the closest available quality unless your browser manages it.
+          Applies to HLS video, camera and screen sharing. Camera and screen quality can be changed in each room.
         </span>
       </div>
       {message ? (

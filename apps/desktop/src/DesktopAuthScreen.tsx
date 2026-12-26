@@ -62,33 +62,16 @@ export function DesktopAuthScreen({
 
   return (
     <main className="auth-screen">
-      <section className="auth-aside" aria-label="About Watch">
+      <section className="auth-main" aria-labelledby="auth-title">
+        <div className="auth-panel">
         <button className="brand auth-brand" type="button" onClick={() => { setRequestingPasswordReset(false); onBrandClick(); }}>
           <img className="brand-mark" src="/mark.svg" alt="" width="30" height="30" />
           <span>Watch</span>
         </button>
-        <div className="auth-intro">
-          <p className="eyebrow">Watch for Windows</p>
-          <h1>Good stories are better together.</h1>
-          <p>Sign in to find your private rooms, invite your people, and make movie night feel closer.</p>
-        </div>
-        <p className="auth-footnote">Independent desktop app · shared Watch account</p>
-      </section>
-
-      <section className="auth-main" aria-labelledby="auth-title">
-        <div className="auth-panel">
-          <p className="eyebrow">Your Watch account</p>
-          <h2 id="auth-title">{showingPasswordReset ? 'Reset your password' : authMode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
-          {!showingPasswordReset ? (
-            <p className="auth-subtitle">
-              {authMode === 'login'
-                ? 'Use the account you share with Watch on the web.'
-                : 'Your account works across Watch clients.'}
-            </p>
-          ) : null}
+          <h2 id="auth-title">{showingPasswordReset ? 'Reset your password' : authMode === 'login' ? 'Sign in' : 'Create your account'}</h2>
           <section className="api-setup" aria-labelledby="api-setup-title">
             <div className="api-setup-heading">
-              <div><p className="eyebrow">Connection</p><h3 id="api-setup-title">Shared API</h3></div>
+              <h3 id="api-setup-title">Server connection</h3>
               <span className={`api-status api-status-${apiStatus}`}><span aria-hidden="true" />{apiStatus === 'ready' ? 'Ready' : apiStatus === 'checking' ? 'Checking' : apiStatus === 'unavailable' ? 'Unavailable' : 'Set up'}</span>
             </div>
             <form className="api-form" onSubmit={onApplyApiOrigin}>
@@ -156,7 +139,6 @@ export function DesktopAuthScreen({
           )}
           <p className="sr-only" role="status">{notice}</p>
         </div>
-        <p className="auth-legal">By continuing, your account is protected by the shared Watch API.</p>
       </section>
     </main>
   );

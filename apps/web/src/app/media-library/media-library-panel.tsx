@@ -72,9 +72,7 @@ export function MediaLibraryPanel() {
     <section className={styles.panel} aria-labelledby="media-library-title">
       <div className={styles.header}>
         <div>
-          <h2 id="media-library-title">
-            Videos <span>{library.items.length}</span>
-          </h2>
+          <h2 id="media-library-title">Videos</h2>
         </div>
         <div className={styles.headerActions}>
           <button
@@ -107,7 +105,7 @@ export function MediaLibraryPanel() {
       />
 
       <p className={styles.uploadHint}>
-        Private until shared · MP4 and WebM play here; other accepted files are download-only.
+        Private until shared. MP4 and WebM play here. Other accepted files are download-only.
       </p>
 
       <div className={styles.quota}>
@@ -127,7 +125,7 @@ export function MediaLibraryPanel() {
         >
           <span style={{ width: `${percentUsed}%` }} />
         </div>
-        <p>Up to 2 GiB per file · {MEDIA_UPLOAD_EXPIRY_HOURS} hours to resume</p>
+        <p>Up to 2 GiB per file. Resume within {MEDIA_UPLOAD_EXPIRY_HOURS} hours.</p>
       </div>
 
       {library.error ? (

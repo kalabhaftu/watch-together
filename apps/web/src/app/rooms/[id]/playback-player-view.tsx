@@ -608,13 +608,18 @@ export function PlaybackPlayerView({
           </div>
         ) : null}
       </div>
-      <div className="playback-heading">
-        <h3 id="playback-title" title={title}>{title}</h3>
-        <span className={`sync-state sync-${connection}`} role="status" aria-live="polite">
-          <span className="badge-dot" aria-hidden="true" />
-          {connectionLabel}
-        </span>
-      </div>
+      {(playbackActive || usingHostPlayback) && (
+        <div className="playback-heading">
+          <h3 id="playback-title" title={title}>{title}</h3>
+          <span
+            className={connection === 'connected' ? 'visually-hidden' : `sync-state sync-${connection}`}
+            role="status"
+            aria-live="polite"
+          >
+            {connectionLabel}
+          </span>
+        </div>
+      )}
       {playbackActive || usingHostPlayback ? (
         <>
           {fullscreen.cinemaError ? (

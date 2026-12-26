@@ -34,9 +34,7 @@ export function MediaUploadList({
     <section className={styles.section} aria-labelledby="media-uploads-title">
       <div className={styles.sectionHeading}>
         <div>
-          <h3 id="media-uploads-title">
-            Active uploads <span>{uploads.length}</span>
-          </h3>
+          <h3 id="media-uploads-title">Active uploads</h3>
         </div>
       </div>
       <ul className={styles.list}>
@@ -120,9 +118,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
     <section className={styles.section} aria-labelledby="media-assets-title">
       <div className={styles.sectionHeading}>
         <div>
-          <h3 id="media-assets-title">
-            Stored videos <span>{items.length}</span>
-          </h3>
+          <h3 id="media-assets-title">Stored videos</h3>
         </div>
       </div>
       {items.length === 0 ? (

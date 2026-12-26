@@ -148,14 +148,11 @@ export function ChatPanelView({
     <section className="room-chat" aria-labelledby="chat-title">
       <div className="chat-bar">
         <h3 id="chat-title">Chat</h3>
-        <span
-          className={'chat-connection' + (connected && streamState === 'live' ? ' chat-connected' : '')}
-          role="status"
-          title={status}
-        >
-          <span className="badge-dot" aria-hidden="true" />
-          <span className={connected && streamState === 'live' ? 'visually-hidden' : undefined}>{status}</span>
-        </span>
+        {!signedOut && !accessRevoked && (
+          <span className={connected && streamState === 'live' ? 'visually-hidden' : 'chat-connection'} role="status">
+            {status}
+          </span>
+        )}
         <div className="chat-buttons">
           {!signedOut && !accessRevoked && (
             <button
@@ -169,15 +166,17 @@ export function ChatPanelView({
               {pinsState.pins.length > 0 && <span>{pinsState.pins.length}</span>}
             </button>
           )}
-          <button
-            type="button"
-            title="Search messages"
-            aria-label="Search messages"
-            aria-expanded={tool === 'search'}
-            onClick={() => setTool(tool === 'search' ? null : 'search')}
-          >
-            <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />
-          </button>
+          {!signedOut && !accessRevoked && (
+            <button
+              type="button"
+              title="Search messages"
+              aria-label="Search messages"
+              aria-expanded={tool === 'search'}
+              onClick={() => setTool(tool === 'search' ? null : 'search')}
+            >
+              <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />
+            </button>
+          )}
         </div>
       </div>
       {tool === 'pins' && !signedOut && !accessRevoked && (
@@ -185,7 +184,7 @@ export function ChatPanelView({
           <RoomMessagePinsPanel pins={pinsState.pins} isOwner={isOwner} state={pinsState} />
         </div>
       )}
-      {tool === 'search' && (
+      {tool === 'search' && !signedOut && !accessRevoked && (
         <div className="chat-drawer">
           <RoomMessageSearchPanel search={search} />
         </div>
@@ -211,7 +210,9 @@ export function ChatPanelView({
         </p>
       ) : null}
       <div className="chat-history" ref={scrollRef} onScroll={onScroll} role="region" aria-label="Room messages">
-        {!loading && messages.length === 0 ? <p className="chat-empty">No messages yet</p> : null}
+        {!loading && connected && !signedOut && !accessRevoked && messages.length === 0 ? (
+          <p className="chat-empty">No messages yet</p>
+        ) : null}
         <VirtualizedMessageList
           items={messages}
           scrollElementRef={scrollRef}
@@ -246,29 +247,31 @@ export function ChatPanelView({
         ) : null}
       </div>
 
-      <p className="form-message" role="status" aria-live="polite">
-        {message}
-        {message && signedOut ? (
-          <>
-            {' '}
-            <Link href={'/login?next=' + encodeURIComponent('/rooms/' + roomId)}>Sign in</Link>
-          </>
-        ) : null}
-        {message && accessRevoked ? (
-          <>
-            {' '}
-            <Link href="/rooms">Back to rooms</Link>
-          </>
-        ) : null}
-        {message && !connected && !signedOut && !accessRevoked ? (
-          <>
-            {' '}
-            <button className="text-button" type="button" onClick={() => void onRetry()}>
-              Retry
-            </button>
-          </>
-        ) : null}
-      </p>
+      {message && (
+        <p className="form-message" role="status" aria-live="polite">
+          {message}
+          {signedOut ? (
+            <>
+              {' '}
+              <Link href={'/login?next=' + encodeURIComponent('/rooms/' + roomId)}>Sign in</Link>
+            </>
+          ) : null}
+          {accessRevoked ? (
+            <>
+              {' '}
+              <Link href="/rooms">Back to rooms</Link>
+            </>
+          ) : null}
+          {!connected && !signedOut && !accessRevoked ? (
+            <>
+              {' '}
+              <button className="text-button" type="button" onClick={() => void onRetry()}>
+                Retry
+              </button>
+            </>
+          ) : null}
+        </p>
+      )}
 
       <RoomPendingMessages
         items={pendingMessages}

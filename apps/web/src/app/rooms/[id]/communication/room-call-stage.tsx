@@ -119,24 +119,14 @@ export function RoomCallStage({ ownerId, onShowPlayer }: { ownerId: string; onSh
 
   return (
     <section className={styles.stage} aria-label="Call media">
-      <header className={styles.header}>
-        <div>
-          <strong>Call media</strong>
-          <span>
-            {!connected
-              ? 'Call not joined'
-              : sortedTiles.length > 0
-                ? `${sortedTiles.length} media tile${sortedTiles.length === 1 ? '' : 's'}`
-                : 'No camera or screen'}
-          </span>
-        </div>
-        {focusedTile ? (
+      {focusedTile ? (
+        <header className={styles.header}>
           <button type="button" className={styles.showAll} onClick={() => setFocusedKey(null)}>
             <HugeiconsIcon icon={Minimize01Icon} size={16} aria-hidden />
             Show all
           </button>
-        ) : null}
-      </header>
+        </header>
+      ) : null}
       {localScreenPreview || localScreenPublishing ? (
         <div className={styles.previewStatus} role="status" aria-live="polite">
           <span>
@@ -173,12 +163,11 @@ export function RoomCallStage({ ownerId, onShowPlayer }: { ownerId: string; onSh
       {!connected ? (
         <div className={styles.empty}>
           <strong>No call media yet</strong>
-          <span>Join the call or share a camera or screen to see it here.</span>
+          <span>Join the call to share your camera or screen.</span>
         </div>
       ) : sortedTiles.length === 0 ? (
         <div className={styles.empty}>
           <strong>Nothing is being shared</strong>
-          <span>Cameras and shared screens from the call appear here.</span>
         </div>
       ) : (
         <div

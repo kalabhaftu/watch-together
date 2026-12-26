@@ -8,18 +8,16 @@ export function DiscoverySaveActions({ media }: { media: DiscoveryDetail }) {
     <section className="discovery-save" aria-labelledby="discovery-save-title">
       <div>
         <h3 id="discovery-save-title">Save to a watchlist</h3>
-        <p>This saves a TMDB link. You can’t play it or add it to a queue.</p>
+        <p>Watchlists save the TMDB listing. Video playback and queues require a media source.</p>
       </div>
       <div className="discovery-save-buttons">
         <DiscoveryPersonalSave catalogUrl={catalogUrl} title={media.title} />
         <DiscoveryRoomSave catalogUrl={catalogUrl} title={media.title} />
       </div>
       <p className="discovery-save-catalog-label">
-        Catalog link:{' '}
         <a href={catalogUrl} target="_blank" rel="noopener noreferrer">
-          themoviedb.org/{media.mediaType}/{media.id}
-        </a>{' '}
-        · metadata only
+          Open on TMDB
+        </a>
       </p>
     </section>
   );

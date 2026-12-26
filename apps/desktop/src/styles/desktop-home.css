@@ -7,17 +7,14 @@
 .desktop-home-hero {
   position: relative;
   display: flex;
-  min-height: 188px;
   align-items: center;
   justify-content: space-between;
   gap: 28px;
   overflow: hidden;
   padding: 26px 28px;
-  border: 1px solid #34332e;
+  border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-large);
-  background:
-    radial-gradient(ellipse at 90% 8%, rgb(177 137 63 / 14%), transparent 36%),
-    linear-gradient(125deg, #151411 0%, #10100f 65%, #11100d 100%);
+  background: var(--watch-color-surface);
 }
 
 .desktop-home-hero-copy {
@@ -27,10 +24,9 @@
   max-width: 570px;
 }
 
-.desktop-home-hero .eyebrow { color: var(--watch-color-accent); }
 .desktop-home-title {
   max-width: 680px;
-  margin: 12px 0 9px;
+  margin: 0;
   color: var(--watch-color-text-primary);
   font-size: clamp(29px, 3.6vw, 42px);
   font-weight: 540;
@@ -38,28 +34,11 @@
   line-height: 1.05;
   overflow-wrap: anywhere;
 }
-.desktop-home-intro { max-width: 410px; margin: 0; color: var(--watch-color-text-secondary); font-size: 11px; line-height: 1.65; }
 .desktop-home-actions { position: relative; z-index: 1; display: grid; flex: 0 0 auto; justify-items: start; gap: 8px; }
 .desktop-home-actions button { min-height: 44px; padding-inline: 12px; font-size: 10px; }
 .desktop-home-action-primary { border-color: #806a3e; background: #211c11; color: #f0d49a; }
 .desktop-home-action-primary > span { margin-inline-end: 4px; font-size: 14px; line-height: 0; }
 .desktop-home-action-secondary > span { margin-inline-start: 7px; color: var(--watch-color-text-muted); }
-.desktop-home-hero-mark {
-  position: absolute;
-  inset-inline-end: 23px;
-  bottom: -42px;
-  display: grid;
-  width: 150px;
-  height: 150px;
-  place-items: center;
-  border: 1px solid rgb(212 176 106 / 12%);
-  border-radius: 50%;
-  color: rgb(212 176 106 / 12%);
-  font-size: 58px;
-  font-weight: 650;
-  letter-spacing: -0.08em;
-  pointer-events: none;
-}
 
 .desktop-home-grid { display: grid; min-width: 0; grid-template-columns: minmax(0, 1.25fr) minmax(250px, .75fr); align-items: start; gap: 14px; }
 .desktop-home-rooms { min-width: 0; padding: 17px; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-large); background: var(--watch-color-surface); }
@@ -123,7 +102,6 @@
 
 @media (max-width: 620px) {
   .desktop-home-hero { align-items: flex-start; flex-direction: column; gap: 14px; padding: 20px; }
-  .desktop-home-hero-mark { inset-inline-end: -35px; bottom: -48px; }
   .desktop-home-title { font-size: 31px; }
   .desktop-home-actions { display: flex; flex-wrap: wrap; }
   .desktop-home-room-list { grid-template-columns: minmax(0, 1fr); }

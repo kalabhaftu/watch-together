@@ -3,7 +3,7 @@
 .desktop-watchlist-heading h2 { margin: 5px 0 0; font-size: 14px; font-weight: 560; letter-spacing: -0.025em; }
 .desktop-watchlist-heading h2 span { margin-left: 5px; color: var(--watch-color-text-muted); font-size: 9px; font-weight: 450; }
 .desktop-watchlist-heading .text-button { flex: 0 0 auto; }
-.desktop-watchlist-description, .desktop-watchlist-note { margin: 0; color: var(--watch-color-text-muted); font-size: 9px; line-height: 1.55; }
+.desktop-watchlist-description, .desktop-watchlist-note { margin: 0; color: var(--watch-color-text-muted); font-size: 12px; line-height: 1.55; }
 .desktop-watchlist-form { display: grid; gap: 9px; padding: 11px; border: 1px solid #242424; border-radius: var(--watch-radius-medium); background: #090909; }
 .desktop-watchlist-form label { display: grid; gap: 5px; color: var(--watch-color-text-secondary); font-size: 9px; font-weight: 550; }
 .desktop-watchlist-form label span { color: var(--watch-color-text-muted); font-weight: 400; }

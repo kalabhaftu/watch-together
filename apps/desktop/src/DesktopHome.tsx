@@ -1,10 +1,9 @@
-import type { DesktopMainView, DesktopUser, RoomSummary } from './desktop-contracts';
+import type { DesktopMainView, RoomSummary } from './desktop-contracts';
 import { DesktopHomeOnlineFriends } from './DesktopHomeOnlineFriends';
 import { DesktopHomeRecentHistory } from './DesktopHomeRecentHistory';
 import { DesktopHomeServiceHealth } from './DesktopHomeServiceHealth';
 
 type DesktopHomeProps = {
-  user: DesktopUser;
   apiOrigin: string;
   rooms: RoomSummary[];
   roomsLoading: boolean;
@@ -20,7 +19,6 @@ function initials(name: string): string {
 }
 
 export function DesktopHome({
-  user,
   apiOrigin,
   rooms,
   roomsLoading,
@@ -35,9 +33,7 @@ export function DesktopHome({
     <section className="desktop-home" aria-labelledby="desktop-home-title">
       <header className="desktop-home-hero">
         <div className="desktop-home-hero-copy">
-          <p className="eyebrow">Your watch space</p>
-          <h1 id="desktop-home-title" className="desktop-home-title">Welcome back, {user.profile.displayName}</h1>
-          <p className="desktop-home-intro">Pick a room, find something new, and make your next watch a shared one.</p>
+          <h1 id="desktop-home-title" className="desktop-home-title">Home</h1>
         </div>
         <div className="desktop-home-actions" role="group" aria-label="Quick actions">
           <button className="primary-button desktop-home-action-primary" type="button" onClick={() => onNavigate('rooms')}>
@@ -47,14 +43,12 @@ export function DesktopHome({
             Browse movies and TV <span aria-hidden="true">↗</span>
           </button>
         </div>
-        <span className="desktop-home-hero-mark" aria-hidden="true">{initials(user.profile.displayName)}</span>
       </header>
 
       <div className="desktop-home-grid">
         <section className="desktop-home-rooms" aria-labelledby="desktop-home-rooms-title">
           <div className="desktop-home-section-heading">
             <div>
-              <p className="eyebrow">Ready when you are</p>
               <h2 id="desktop-home-rooms-title">Your rooms <span>{rooms.length}</span></h2>
             </div>
             <div className="desktop-home-room-tools">

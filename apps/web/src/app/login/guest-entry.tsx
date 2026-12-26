@@ -44,7 +44,7 @@ export function GuestEntry({
     <div className={primary ? `${styles.entry} ${styles.primary}` : styles.entry}>
       <button className={primary ? 'button-primary' : undefined} type="button" onClick={() => void start()} disabled={disabled || pending}>
         <HugeiconsIcon icon={UserGroupIcon} size={18} aria-hidden />
-        {pending ? 'Starting guest account.' : label}
+        {pending ? 'Starting guest account…' : label}
       </button>
       {error && (
         <p className="form-message form-message-error" role="alert">

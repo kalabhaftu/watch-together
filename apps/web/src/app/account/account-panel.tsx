@@ -112,7 +112,6 @@ export function AccountPanel() {
   if (state === 'signed-out') {
     return (
       <div className="auth-result">
-        <h2>Account settings</h2>
         <p>Sign in to manage your profile and sessions.</p>
         <Link className="button-primary auth-action-link" href="/login">
           Sign in

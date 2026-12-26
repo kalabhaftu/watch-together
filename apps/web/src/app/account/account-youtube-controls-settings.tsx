@@ -64,9 +64,7 @@ export function AccountYouTubeControlsSettings({
           ))}
         </select>
         <span className="field-hint">
-          Watch controls use only the room's synchronized buttons. Native YouTube controls add YouTube's own control
-          bar so you can choose quality and captions in the player. Your choice applies to every YouTube video in
-          every room until you change it.
+          Native controls let you choose quality and captions in the YouTube player. This setting applies to all rooms.
         </span>
       </div>
       {message ? (

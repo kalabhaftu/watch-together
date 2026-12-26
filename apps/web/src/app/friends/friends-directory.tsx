@@ -35,7 +35,7 @@ export function FriendsDirectory({
         <div>
           <h2 id="friend-list-title">Friends</h2>
           <p>
-            {friends.length} {friends.length === 1 ? 'person' : 'people'} in your circle · {onlineCount} online
+            {friends.length} {friends.length === 1 ? 'friend' : 'friends'}, {onlineCount} online
           </p>
         </div>
         <button className="text-action" type="button" onClick={onRefresh}>

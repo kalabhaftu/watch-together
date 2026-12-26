@@ -32,10 +32,6 @@ export function HomeOnlineFriendsPreview() {
               <strong title={friend.displayName}>{friend.displayName}</strong>
               <span>@{friend.username}</span>
             </span>
-            <span className={styles.presence}>
-              <span aria-hidden="true" />
-              Online
-            </span>
             <Link
               className={styles.messageAction}
               href={`/messages?userId=${encodeURIComponent(friend.id)}`}

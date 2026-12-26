@@ -11,15 +11,6 @@
   margin-bottom: 14px;
 }
 
-.eyebrow {
-  margin: 0;
-  color: var(--watch-color-text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .header h2 {
   margin: 8px 0 0;
   color: var(--watch-color-text-primary);
@@ -90,27 +81,10 @@
   font-size: 13px;
 }
 
-.presence {
-  display: inline-flex;
-  grid-column: 2;
-  align-items: center;
-  gap: 6px;
-  color: var(--watch-color-success);
-  font-size: 13px;
-}
-
-.presence > span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--watch-color-success);
-}
-
 .messageAction {
   display: inline-flex;
   min-height: 34px;
   grid-column: 3;
-  grid-row: 1 / span 2;
   align-items: center;
   justify-content: center;
   padding: 0 9px;

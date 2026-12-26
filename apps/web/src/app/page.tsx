@@ -25,7 +25,7 @@ const features = [
   {
     icon: Video01Icon,
     title: 'Share your screen',
-    copy: 'Choose a tab or window to share. Your browser shows what’s being shared.',
+    copy: 'Share a browser tab or window with the room.',
   },
 ];
 
@@ -51,11 +51,7 @@ export default async function LandingPage() {
       <main className={styles.main}>
         <section className={styles.hero} aria-labelledby="landing-title">
           <div className={styles.heroCopy}>
-            <h1 id="landing-title">
-              Movie night,
-              <br />
-              wherever you are.
-            </h1>
+            <h1 id="landing-title">Watch together</h1>
             <p>Start a private room for synced video, live chat, and calls with the people you invite.</p>
             <div className={styles.actions}>
               {hasSession ? (
@@ -71,7 +67,7 @@ export default async function LandingPage() {
             </div>
             {!hasSession && (
               <p className={styles.alternate}>
-                <Link href="/register">Create account</Link> or <Link href="/login">Sign in</Link>
+                <Link href="/register">Create account</Link>
               </p>
             )}
           </div>
