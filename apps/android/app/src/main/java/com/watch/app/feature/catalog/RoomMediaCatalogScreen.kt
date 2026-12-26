@@ -50,6 +50,7 @@ fun RoomMediaCatalogScreen(
     var siteOpened by remember(roomId, site) { mutableStateOf(false) }
     var activity by remember(roomId) { mutableStateOf<String?>(null) }
     var directory by remember(roomId) { mutableStateOf<VideoDirectoryProvider?>(null) }
+    var youtubeSearchOpen by remember(roomId) { mutableStateOf(false) }
     var error by remember(roomId) { mutableStateOf<String?>(null) }
     val currentActivity = activity
     if (currentActivity != null) {
@@ -58,6 +59,11 @@ fun RoomMediaCatalogScreen(
     }
     directory?.let { provider ->
         VideoDirectoryScreen(provider, onBack = { directory = null }, onPick = onPick)
+        return
+    }
+    if (youtubeSearchOpen) {
+        YouTubeCatalogSearch(roomId, http, onBack = { youtubeSearchOpen = false },
+            onLink = { onSource(CatalogSource.LINK) }, onPick = onPick)
         return
     }
     val currentSite = site
@@ -114,7 +120,7 @@ fun RoomMediaCatalogScreen(
                         onClick = { directory = VideoDirectoryProvider.IPTV })
                 }
                 if (owner && "youtube / video link".contains(query)) {
-                    CatalogArtworkCard("YouTube", "Play a supported video link", onClick = { onSource(CatalogSource.LINK) })
+                    CatalogArtworkCard("YouTube", "Search videos or paste a link", onClick = { youtubeSearchOpen = true })
                 }
                 if (owner && category == "Streaming" && query.isEmpty()) {
                     CatalogArtworkCard("IPTV or direct stream link", "Enter a supported stream URL", fallbackIcon = WatchIcons.Link01,

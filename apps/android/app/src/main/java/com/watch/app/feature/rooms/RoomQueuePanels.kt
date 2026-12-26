@@ -32,7 +32,6 @@ import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.contracts.RoomQueueResponse
 import com.watch.app.core.contracts.YouTubePlaylistResponse
 import com.watch.app.core.contracts.YouTubeSearchResponse
-import com.watch.app.core.contracts.YouTubeVideoCandidate
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
@@ -71,13 +70,23 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
         http.postJson("/rooms/$roomId/queue/$itemId/move", QueueMoveRequest(expectedRevision, direction))
 
     suspend fun searchYouTube(roomId: String, query: String): YouTubeSearchResponse {
+        require(validYouTubeQuery(query)) { "Enter 2 to 100 characters to search YouTube." }
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        return http.get("/rooms/$roomId/queue/youtube-search?q=$q")
+        return http.get<YouTubeSearchResponse>("/rooms/$roomId/queue/youtube-search?q=$q").also {
+            require(it.status in setOf("available", "unavailable"))
+            validateYouTubeVideos(it.items, 15, unique = true)
+        }
     }
 
     suspend fun browseYouTubePlaylist(roomId: String, playlistId: String, pageToken: String? = null): YouTubePlaylistResponse {
+        require(youtubePlaylistId(playlistId) == playlistId && (pageToken == null || validPlaylistToken(pageToken)))
         val qs = if (pageToken != null) "?pageToken=${URLEncoder.encode(pageToken, "UTF-8")}" else ""
-        return http.get("/rooms/$roomId/queue/youtube-playlist/$playlistId$qs")
+        return http.get<YouTubePlaylistResponse>("/rooms/$roomId/queue/youtube-playlist/$playlistId$qs").also {
+            require(it.status in setOf("available", "unavailable"))
+            if (it.status == "available") require(it.playlistId == playlistId &&
+                (it.nextPageToken == null || validPlaylistToken(it.nextPageToken)))
+            validateYouTubeVideos(it.items, 20, unique = false)
+        }
     }
 }
 
@@ -101,9 +110,6 @@ fun RoomQueueSection(
     var urlDraft by remember { mutableStateOf("") }
     var titleDraft by remember { mutableStateOf("") }
     var showBulkImport by remember { mutableStateOf(false) }
-    var ytQuery by remember { mutableStateOf("") }
-    var ytPlaylist by remember { mutableStateOf("") }
-    var ytResults by remember { mutableStateOf<List<YouTubeVideoCandidate>>(emptyList()) }
     var suggestions by remember(roomId) { mutableStateOf<List<RoomQueueSuggestion>>(emptyList()) }
     var suggestUrl by remember { mutableStateOf("") }
     var suggestTitle by remember { mutableStateOf("") }
@@ -220,74 +226,7 @@ fun RoomQueueSection(
                 }
             }
 
-            WatchSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("YouTube search & playlist", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        WatchTextField(
-                            value = ytQuery,
-                            onValueChange = { ytQuery = it },
-                            label = "Search YouTube",
-                            modifier = Modifier.weight(1f),
-                        )
-                        WatchSecondaryButton(
-                            text = "Search",
-                            onClick = {
-                                scope.launch {
-                                    runCatching { repository.searchYouTube(roomId, ytQuery) }
-                                        .onSuccess { res ->
-                                            if (res.status == "available") ytResults = res.items
-                                            else feedback = "YouTube search unavailable (${res.reason ?: "disabled"})."
-                                        }
-                                        .onFailure { feedback = it.message ?: "Search failed." }
-                                }
-                            },
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        WatchTextField(
-                            value = ytPlaylist,
-                            onValueChange = { ytPlaylist = it },
-                            label = "Playlist ID or URL",
-                            modifier = Modifier.weight(1f),
-                        )
-                        WatchSecondaryButton(
-                            text = "Load",
-                            onClick = {
-                                val id = extractPlaylistId(ytPlaylist)
-                                if (id == null) {
-                                    feedback = "Enter a valid YouTube playlist ID or URL."
-                                } else {
-                                    scope.launch {
-                                        runCatching { repository.browseYouTubePlaylist(roomId, id) }
-                                            .onSuccess { res ->
-                                                if (res.status == "available") ytResults = res.items
-                                                else feedback = "Playlist unavailable (${res.reason ?: "error"})."
-                                            }
-                                            .onFailure { feedback = it.message ?: "Load failed." }
-                                    }
-                                }
-                            },
-                        )
-                    }
-                    ytResults.forEach { video ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(video.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            WatchSecondaryButton(text = "Queue", onClick = {
-                                scope.launch {
-                                    runCatching { repository.addQueueItem(roomId, video.watchUrl, video.title) }
-                                        .onSuccess { onQueueUpdated(); feedback = "Queued ${video.title}" }
-                                        .onFailure { feedback = it.message ?: "Queue failed." }
-                                }
-                            })
-                        }
-                    }
-                }
-            }
+            YouTubeQueueImportPanel(roomId, queue.revision, queue.items.size, repository, onQueueUpdated)
         } else {
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -406,11 +345,4 @@ private fun QueueRowCard(
             }
         }
     }
-}
-
-private fun extractPlaylistId(raw: String): String? {
-    val trimmed = raw.trim()
-    if (Regex("^[A-Za-z0-9_-]{10,128}$").matches(trimmed)) return trimmed
-    val match = Regex("[?&]list=([A-Za-z0-9_-]{10,128})").find(trimmed)
-    return match?.groupValues?.getOrNull(1)
 }

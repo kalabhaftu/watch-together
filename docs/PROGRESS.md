@@ -1,5 +1,9 @@
 # Progress
 
+**Android YouTube browsing and import (2026-12-27)**
+
+Catalog search now opens YouTube results for source review. Queue search and paginated playlists support multi-selection and one revision-checked import. Responses and query bounds are validated. PiP eligibility also updates when room loading or errors change. Offline assembly and lint passed. Unit tests were `NO-SOURCE`; live provider and device interaction remain unverified.
+
 **Shared-browser connection timeout:** The Web adapter reports a failed connection after 30 seconds without a WebRTC peer, and can recover if the peer subsequently connects. Web typecheck passed. A staging filtering check was inconclusive because a remote click did not produce a visible result; a retry did not reach video within 25 seconds. Both sessions stopped and guest cleanup returned 204.
 
 **Shared-browser supervisor operations:** Startup failures now log an allowlisted stage and optional numeric Docker status. Reconciliation skips terminal records and prunes token-free, worker-free terminal records after 24 hours. Supervisor typecheck and build passed. The new behavior is local and awaits staging verification.

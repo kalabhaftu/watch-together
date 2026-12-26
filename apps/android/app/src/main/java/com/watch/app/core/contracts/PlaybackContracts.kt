@@ -104,6 +104,7 @@ data class YouTubeEligibilityResponse(
 data class YouTubeVideoCandidate(
     val videoId: String,
     val title: String,
+    val channelTitle: String? = null,
 ) {
     val watchUrl: String get() = "https://www.youtube.com/watch?v=$videoId"
 }
