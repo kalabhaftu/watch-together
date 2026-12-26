@@ -1,5 +1,7 @@
 # Progress
 
+**Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.
+
 **Room chat clearing:** Web/API source supports owner-confirmed deletion by author or for the entire room in batches of 500. Authorization and persistence runtime checks remain open. The supervisor now checks required extension manifests before accepting a worker; live Docker exec compatibility remains unverified. See ADR 0108 and 0109.
 
 **Private browser diagnostics:** On the VPS, a disposable worker ran under runsc with a read-only root, no published ports and one network. Proxy public access returned 200, loopback returned 403, and direct public access failed. Gateway rejection checks returned the expected statuses. A subsequent lookup as UID 1000 found both required extension manifests. The earlier root lookup could not access the private profile. Effective filtering remains unverified. Public access stays disabled.

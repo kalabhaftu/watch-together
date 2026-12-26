@@ -34,6 +34,7 @@ mod room_chat;
 mod room_chat_events;
 mod room_chat_message_contract;
 mod room_chat_permissions;
+mod room_chat_clear;
 mod room_chat_typing;
 mod room_chat_typing_contract;
 mod room_favorites;
@@ -239,6 +240,7 @@ pub fn run() {
             room_capacity::desktop_set_room_capacity,
             room_chat_permissions::desktop_get_room_chat_permissions,
             room_chat_permissions::desktop_set_room_chat_permissions,
+            room_chat_clear::desktop_clear_room_chat,
             room_playback_permissions::desktop_get_room_playback_permissions,
             room_playback_permissions::desktop_set_room_playback_permissions,
             room_favorites::desktop_set_room_favorite,

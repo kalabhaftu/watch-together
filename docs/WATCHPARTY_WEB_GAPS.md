@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.
+
 **Room chat clearing:** Web/API source now supports owner-confirmed clearing by author or entire room, in batches of 500. Runtime verification remains open. See ADR 0108.
 
 **Recent port work:** Searchable emoji insertion is in Web and desktop chat composers. Web low-memory mode reduces chat overscan and defers optional discovery artwork. Runtime verification remains open. Platform administration is Web-only.

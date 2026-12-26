@@ -1,3 +1,4 @@
+import { DesktopRoomChatClearControls } from './DesktopRoomChatClearControls';
 import { useState } from 'react';
 import { useDesktopRoomChatPermissions } from './useDesktopRoomChatPermissions';
 import { useDesktopRoomPlaybackPermissions } from './useDesktopRoomPlaybackPermissions';
@@ -58,6 +59,7 @@ export function DesktopRoomPermissionSettings({ roomId }: { roomId: string }) {
       <PermissionSetting title="Room chat" description="Disabling chat pauses new messages and edits. Deletion and moderation remain available."
         label="Enable room chat" enabled={chat.permissions?.chatEnabled ?? null}
         canManage={chat.permissions?.canManage === true} onUpdate={chat.update} />
+      {chat.permissions?.canManage ? <DesktopRoomChatClearControls roomId={roomId} /> : null}
     </article>
   );
 }

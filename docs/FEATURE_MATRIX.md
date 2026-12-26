@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.
+
 **Room chat clearing:** Web/API source supports owner-confirmed, bounded bulk deletion by username or for the whole room. Runtime verification remains open. Shared-browser extension manifest readiness is checked in source and awaits staging verification.
 
 **Chat emoji and low-memory mode:** Web and desktop provide searchable emoji insertion in room and direct messages. Web provides device-local low-memory mode for chat overscan and discovery artwork. Interactive verification remains open. Shared-browser policy-file verification is implemented in the supervisor and awaits staging verification.

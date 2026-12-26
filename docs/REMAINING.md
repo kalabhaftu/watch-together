@@ -1,5 +1,7 @@
 # Remaining work
 
+**Desktop room chat clearing:** Desktop now includes owner-confirmed bulk clearing through the typed Tauri command. Desktop TypeScript and offline locked Cargo checks passed. Native runtime verification remains open.
+
 **Room chat clearing:** Web/API source is implemented. Desktop parity and runtime verification remain open. Shared-browser extension readiness needs staging verification.
 
 **Chat and performance:** Emoji insertion and Web low-memory controls are implemented in source. Interactive verification remains open. Shared-browser mounted-policy verification needs a live Docker archive and worker smoke check.
