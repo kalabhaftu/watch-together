@@ -13,7 +13,7 @@ function updateInput(value: unknown): UpdateRoomMetadataInput {
   const name = body.name.trim();
   const description = body.description.trim();
   if (!name || /[\u0000-\u001f\u007f-\u009f]/u.test(name) || Array.from(name).length > 80) {
-    throw new BadRequestException('Room name must contain 1–80 characters.');
+    throw new BadRequestException('Enter a room name with 1–80 characters.');
   }
   if (description.includes('\u0000') || Array.from(description).length > 500) {
     throw new BadRequestException('Room description must not exceed 500 characters.');

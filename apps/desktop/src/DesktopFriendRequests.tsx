@@ -37,7 +37,7 @@ export function DesktopFriendRequests({
         title="Incoming requests"
         description="People who would like to add you."
         requests={incomingRequests}
-        emptyMessage="No incoming requests right now."
+        emptyMessage="No incoming requests."
         busy={busy}
         action={(request, kind) => kind === 'accept' && busyAction === `accept:${request.id}` ? 'Accepting…' : kind === 'remove' && busyAction === `decline:${request.id}` ? 'Declining…' : null}
         onAccept={onAccept}
@@ -48,7 +48,7 @@ export function DesktopFriendRequests({
         title="Sent requests"
         description="Requests waiting for a response."
         requests={outgoingRequests}
-        emptyMessage="You have no pending requests."
+        emptyMessage="No pending requests."
         busy={busy}
         action={(request, kind) => kind === 'remove' && busyAction === `cancel:${request.id}` ? 'Cancelling…' : null}
         onRemove={onCancel}

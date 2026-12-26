@@ -15,10 +15,10 @@ export function normalizeEmail(value: string): string {
 
 export function validatePassword(password: string): void {
   if (Array.from(password).length < PASSWORD_MIN_CHARACTERS) {
-    throw new BadRequestException(`Password must be at least ${PASSWORD_MIN_CHARACTERS} characters.`);
+    throw new BadRequestException(`Use at least ${PASSWORD_MIN_CHARACTERS} characters for your password.`);
   }
   if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
-    throw new BadRequestException(`Password must not exceed ${PASSWORD_MAX_BYTES} UTF-8 bytes.`);
+    throw new BadRequestException(`Use a password of at most ${PASSWORD_MAX_BYTES} UTF-8 bytes.`);
   }
 }
 

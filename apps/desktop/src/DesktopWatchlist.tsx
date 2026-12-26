@@ -192,7 +192,7 @@ export function DesktopWatchlist({ roomId, role, userId }: { roomId: string; rol
             </li>
           ))}
         </ol>
-      ) : !error ? <p className="desktop-watchlist-empty">The room watchlist is empty. Add a media URL for everyone to consider.</p> : null}
+      ) : !error ? <p className="desktop-watchlist-empty">No titles yet. Add a media URL to share it with the room.</p> : null}
     </article>
   );
 }

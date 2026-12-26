@@ -105,7 +105,7 @@ export function DesktopNotificationFeed({
       </header>
       {error ? <p className="desktop-notification-error" role="alert">{error}</p> : null}
       {feedback ? <p className="desktop-notification-feedback" role="status" aria-live="polite">{feedback}</p> : null}
-      {feed.items.length === 0 ? <p className="desktop-notification-empty">{feed.totalPages > 1 ? 'There are no notifications on this page.' : 'You do not have any notifications yet.'}</p> : null}
+      {feed.items.length === 0 ? <p className="desktop-notification-empty">{feed.totalPages > 1 ? 'No notifications on this page.' : 'No notifications yet.'}</p> : null}
       {feed.items.length > 0 ? (
         <div className="desktop-notification-groups">
           <NotificationGroup title="Unread friend requests" kind="friend_request" items={unreadFriendRequests} action={action} onMarkRead={onMarkRead} onOpen={onOpen} />

@@ -20,13 +20,13 @@ export function DesktopFriends({ accountId }: { accountId: string }) {
   } = useDesktopFriends();
 
   if (state === 'loading') {
-    return <article className="desktop-friends-card" role="status" aria-live="polite"><p className="desktop-friends-state">Loading your friends and requests…</p></article>;
+    return <article className="desktop-friends-card" role="status" aria-live="polite"><p className="desktop-friends-state">Loading friends and requests…</p></article>;
   }
   if (state === 'signed-out') {
     return (
       <article className="desktop-friends-card" role="status">
         <h2>Sign in to see your friends</h2>
-        <p className="desktop-friends-state">Your friends and requests are private to your account. Sign out from Account and sign back in to continue.</p>
+        <p className="desktop-friends-state">In Account, sign out and sign back in to view your friends and requests.</p>
       </article>
     );
   }
@@ -34,7 +34,7 @@ export function DesktopFriends({ accountId }: { accountId: string }) {
     return (
       <article className="desktop-friends-card" role="status">
         <h2>Friends are unavailable</h2>
-        <p className="desktop-friends-state">{error || 'The friends service could not load your account data.'}</p>
+        <p className="desktop-friends-state">{error || 'Unable to load friends and requests. Try again.'}</p>
         <button className="secondary-button" type="button" onClick={() => void loadFriends(true)} disabled={refreshing}>Try again</button>
       </article>
     );

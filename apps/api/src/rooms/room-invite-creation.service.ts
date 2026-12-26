@@ -54,10 +54,10 @@ export class RoomInviteCreationService {
     const expiresInMinutes = input.expiresInMinutes ?? DEFAULT_INVITE_EXPIRY_MINUTES;
     const maxUses = input.maxUses ?? DEFAULT_INVITE_MAX_USES;
     if (!Number.isInteger(expiresInMinutes) || expiresInMinutes < 1 || expiresInMinutes > 7 * 24 * 60) {
-      throw new BadRequestException('Invite expiry must be from 1 minute to 7 days.');
+      throw new BadRequestException('Choose an invite expiry between 1 minute and 7 days.');
     }
     if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 50) {
-      throw new BadRequestException('Invite use limit must be from 1 to 50.');
+      throw new BadRequestException('Choose an invite use limit from 1 to 50.');
     }
     const invite = await this.database.db.transaction(async (tx) => {
       const [room] = await tx

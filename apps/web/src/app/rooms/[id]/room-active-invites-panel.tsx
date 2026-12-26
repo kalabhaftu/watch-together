@@ -47,7 +47,7 @@ export function RoomActiveInvitesPanel({
       </div>
       {error ? <p className="room-active-invites-error" role="alert">{error}</p> : null}
       {loading && invites.length === 0 ? <p className="room-active-invites-state" role="status">Loading active invitation links…</p> : null}
-      {!loading && invites.length === 0 && !error ? <p className="room-active-invites-state">No active invitation links.</p> : null}
+      {!loading && invites.length === 0 && !error ? <p className="room-active-invites-state">No active invitation links yet.</p> : null}
       {invites.length > 0 ? (
         <ul className="room-active-invites-list">
           {invites.map((invite) => (
@@ -61,7 +61,7 @@ export function RoomActiveInvitesPanel({
                 <div className="room-active-invite-confirmation" role="group" aria-label="Confirm invitation revocation">
                   <span>Anyone holding this link will no longer be able to join.</span>
                   <button className="room-invite-revoke-confirm" type="button" onClick={() => void confirmRevoke(invite.id)} disabled={revokingId !== null}>
-                    {revokingId === invite.id ? 'Revoking…' : 'Confirm revoke'}
+                    {revokingId === invite.id ? 'Revoking…' : 'Revoke link'}
                   </button>
                   <button className="text-button" type="button" onClick={() => setConfirmingId(null)} disabled={revokingId !== null}>Cancel</button>
                 </div>

@@ -33,7 +33,7 @@ export function RoomWatchlistAddForm({
       return;
     }
     if (normalizedTitle && !validTitle(normalizedTitle)) {
-      onInvalid('Title must be 120 characters or fewer and contain plain text.');
+      onInvalid('Enter a plain-text title of 120 characters or fewer.');
       return;
     }
     if (isFull) {
@@ -51,7 +51,7 @@ export function RoomWatchlistAddForm({
     <form className="room-watchlist-form" onSubmit={submit}>
       <div>
         <h4>Add to the room watchlist</h4>
-        <p>Links are shared with room members. Only playable media suggestions can enter the queue; TMDB catalog links are metadata only and cannot be played.</p>
+        <p>Room members can see this link. Catalog links can be saved, but only playable links can be added to the queue.</p>
       </div>
       <label htmlFor="watchlist-url">HTTPS media URL</label>
       <input
@@ -71,7 +71,7 @@ export function RoomWatchlistAddForm({
         value={title}
         onChange={(event) => setTitle(event.currentTarget.value)}
         maxLength={240}
-        placeholder="A title for everyone"
+        placeholder="e.g. Friday film"
         autoComplete="off"
         disabled={adding || isFull}
       />

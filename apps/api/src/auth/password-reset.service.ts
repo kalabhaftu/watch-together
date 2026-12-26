@@ -20,7 +20,7 @@ import { AuthRateLimiter } from './rate-limiter.js';
 
 const RESET_CHALLENGE_LIFETIME_MS = 30 * 60 * 1_000;
 const GENERIC_RESET_MESSAGE = 'If an account matches that email, we will send a password reset link.';
-const INVALID_RESET_MESSAGE = 'This password reset link is invalid or expired.';
+const INVALID_RESET_MESSAGE = 'This password reset link is invalid or expired. Request a new link.';
 
 type PasswordResetRequestResult = { message: string; resetUrl?: string };
 

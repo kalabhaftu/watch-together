@@ -48,7 +48,7 @@ export function WatchlistPanel({ roomId, role, members }: { roomId: string; role
               onClick={() => setEditing(!editing)}
             >
               <HugeiconsIcon icon={editing ? Cancel01Icon : PlusSignIcon} size={17} aria-hidden />{' '}
-              {editing ? 'Close' : 'Suggest'}
+              {editing ? 'Close' : 'Add suggestion'}
             </button>
           ) : null}
         </div>
@@ -56,7 +56,7 @@ export function WatchlistPanel({ roomId, role, members }: { roomId: string; role
 
       {watchlist.state === 'loading' ? (
         <p className="room-watchlist-empty" role="status">
-          Loading the room watchlist…
+          Loading watchlist…
         </p>
       ) : null}
       {watchlist.state === 'unavailable' ? (
@@ -104,7 +104,7 @@ export function WatchlistPanel({ roomId, role, members }: { roomId: string; role
               onAddToQueue={watchlist.addToQueue}
             />
           ) : (
-            <p className="room-watchlist-empty">No suggestions yet.</p>
+            <p className="room-watchlist-empty">No suggestions yet. Add a link to suggest something to watch.</p>
           )}
         </>
       ) : null}

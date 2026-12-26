@@ -28,7 +28,7 @@ export class AccountSettingsService {
       ...(input.username === undefined ? {} : { username: normalizeUsername(input.username) }),
       ...(input.displayName === undefined ? {} : { displayName: normalizeDisplayName(input.displayName) }),
     };
-    if (!Object.keys(changes).length) throw new BadRequestException('Provide a username or display name to update.');
+    if (!Object.keys(changes).length) throw new BadRequestException('Enter a username or display name to update.');
 
     try {
       await this.database.db.transaction(async (tx) => {
@@ -47,7 +47,7 @@ export class AccountSettingsService {
       });
     } catch (error) {
       if (isUniqueViolation(error, 'profiles_username_lower_unique')) {
-        throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable.' });
+        throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable. Choose another username.' });
       }
       throw error;
     }

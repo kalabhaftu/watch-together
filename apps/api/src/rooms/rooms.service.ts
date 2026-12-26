@@ -58,7 +58,7 @@ export class RoomsService {
   async create(userId: string, input: CreateRoomInput): Promise<RoomSummary> {
     const name = input.name.trim();
     if (!name || Array.from(name).length > 80 || Buffer.byteLength(name, 'utf8') > 320 || /[\u0000-\u001f\u007f-\u009f]/u.test(name)) {
-      throw new BadRequestException('Room name must be 1–80 characters.');
+      throw new BadRequestException('Enter a room name with 1–80 characters.');
     }
     return this.database.db.transaction(async (tx) => {
       const [owner] = await tx

@@ -12,8 +12,8 @@ export function readableDesktopError(error: unknown): string {
       return error.message;
     }
     if (typeof error.status === 'number' && Number.isInteger(error.status)) {
-      return `The API returned HTTP ${error.status}. Check the account details and API connection, then try again.`;
+      return `Request failed (HTTP ${error.status}). Check the connection and try again.`;
     }
   }
-  return 'Something went wrong. Please try again.';
+  return 'Unable to complete the request. Try again.';
 }

@@ -91,7 +91,7 @@ export class AccountRegistrationService {
         return withPublicEmailResponseTiming(startedAt, { message: GENERIC_REGISTRATION_MESSAGE });
       }
       if (isUniqueViolation(error, 'profiles_username_lower_unique')) {
-        throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable.' });
+        throw new ConflictException({ code: 'USERNAME_UNAVAILABLE', message: 'That username is unavailable. Choose another username.' });
       }
       throw error;
     }
@@ -133,7 +133,7 @@ export class AccountRegistrationService {
     try {
       tokenHash = hashOpaqueToken(token);
     } catch {
-      throw new UnauthorizedException('This verification link is invalid or expired.');
+      throw new UnauthorizedException('This verification link is invalid or expired. Request a new link.');
     }
 
     const now = new Date();
@@ -149,7 +149,7 @@ export class AccountRegistrationService {
         ),
       )
       .limit(1);
-    if (!target) throw new UnauthorizedException('This verification link is invalid or expired.');
+    if (!target) throw new UnauthorizedException('This verification link is invalid or expired. Request a new link.');
 
     const sessionToken = createOpaqueToken();
     const sessionHash = hashOpaqueToken(sessionToken);
@@ -206,7 +206,7 @@ export class AccountRegistrationService {
       return getPublicUserWith(tx, target.userId);
     });
 
-    if (!result) throw new UnauthorizedException('This verification link is invalid or expired.');
+    if (!result) throw new UnauthorizedException('This verification link is invalid or expired. Request a new link.');
     return { user: result, sessionToken };
   }
 

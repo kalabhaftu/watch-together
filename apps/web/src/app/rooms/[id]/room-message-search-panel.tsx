@@ -56,12 +56,11 @@ export function RoomMessageSearchPanel({ search }: { search: SearchState }) {
           </button>
         ) : null}
       </form>
-      <p className={styles.hint}>Searches visible, undeleted messages in this room.</p>
 
       {search.error ? <p className={styles.error} role="alert">{search.error}</p> : null}
       {search.searching ? <p className={styles.status} role="status">Searching room history…</p> : null}
       {submitted && !search.searching && !hasResults && !search.error ? (
-        <p className={styles.empty} role="status">No messages matched “{search.query}”.</p>
+        <p className={styles.empty} role="status">No messages matched “{search.query}”. Try another word or phrase.</p>
       ) : null}
       {hasResults ? (
         <>

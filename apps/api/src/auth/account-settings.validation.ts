@@ -18,7 +18,7 @@ export function profileInput(value: unknown): UpdateProfileInput {
     ...(body.displayName === undefined ? {} : { displayName: requiredString(body, 'displayName', 200) }),
   };
   if (input.username === undefined && input.displayName === undefined) {
-    throw new BadRequestException('Provide a username or display name to update.');
+    throw new BadRequestException('Enter a username or display name to update.');
   }
   return input;
 }
@@ -45,10 +45,10 @@ export function settingsInput(value: unknown): UpdateSettingsInput {
       if (!customStatus) {
         customStatus = null;
       } else if (!isAccountCustomStatus(customStatus)) {
-        throw new BadRequestException('Custom status must be plain text up to 80 characters.');
+        throw new BadRequestException('Enter a plain-text status of up to 80 characters.');
       }
     } else {
-      throw new BadRequestException('Custom status must be text or null.');
+      throw new BadRequestException('Enter a text status or clear it.');
     }
   }
 

@@ -128,7 +128,7 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
             </p>
           ) : null}
           <button className="button-primary" type="submit" disabled={upgrading}>
-            {upgrading ? 'Saving.' : 'Upgrade guest account'}
+            {upgrading ? 'Saving…' : 'Upgrade guest account'}
           </button>
         </form>
       </section>
@@ -136,12 +136,12 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
         <h2 id="guest-account-title">Clear guest account</h2>
         <p>
           Guest accounts expire 30 days after creation, or sooner if you clear browser cookies. They can&apos;t be
-          recovered. Clearing removes this account and its private data. Transfer ownership first to keep a room
-          available. Any rooms you still own will be deleted with their room data, and members will be disconnected.
+          recovered. Clearing removes this account and its private data. Rooms you still own will be deleted and
+          their members disconnected. Transfer ownership first to keep a room available.
         </p>
         <Link className="button-secondary" href="/rooms">Manage rooms</Link>
         <button className="button-secondary" type="button" disabled={clearing} onClick={() => void clear()}>
-          {clearing ? 'Clearing account.' : 'Clear account and switch to sign-in'}
+          {clearing ? 'Clearing account…' : 'Clear guest account'}
         </button>
         {clearError && (
           <p className="form-message form-message-error" role="alert">

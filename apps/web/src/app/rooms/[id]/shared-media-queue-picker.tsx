@@ -88,7 +88,7 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMod
         <HugeiconsIcon icon={FolderVideoIcon} size={20} aria-hidden />
         <div>
           <h3 id={`shared-media-title-${roomId}`}>Media library</h3>
-          <p>Play now or add to the queue. The upload stays in your library.</p>
+          <p>Play an upload now or add it to the queue.</p>
         </div>
         {state === 'ready' ? (
           <button className={styles.refresh} type="button" disabled={busy || adding !== null} onClick={() => void load()} aria-label="Refresh uploads" title="Refresh uploads">

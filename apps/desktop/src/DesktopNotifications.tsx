@@ -18,20 +18,20 @@ export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom
     return (
       <article className="desktop-notification-status-card" role="status">
         <h2>Sign in to see notifications</h2>
-        <p>Your notification feed and settings are private to your account. Sign out from Account and sign back in to continue.</p>
+        <p>In Account, sign out and sign back in to view notifications and settings.</p>
       </article>
     );
   }
 
   if (feed.state === 'loading' && !feed.feed) {
-    return <article className="desktop-notification-status-card" role="status" aria-live="polite"><p>Loading your notifications…</p></article>;
+    return <article className="desktop-notification-status-card" role="status" aria-live="polite"><p>Loading notifications…</p></article>;
   }
 
   if (feed.state === 'unavailable' && !feed.feed) {
     return (
       <article className="desktop-notification-status-card" role="status">
         <h2>Notifications are unavailable</h2>
-        <p>{feed.error || 'The notifications service could not load your account activity.'}</p>
+        <p>{feed.error || 'Unable to load notifications. Try again.'}</p>
         <button className="secondary-button" type="button" onClick={() => void feed.loadNotifications(true)} disabled={feed.refreshing}>Try again</button>
       </article>
     );

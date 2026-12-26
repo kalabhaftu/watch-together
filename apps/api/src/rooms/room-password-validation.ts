@@ -11,7 +11,7 @@ export function passwordForUpdate(value: unknown): string | null {
   }
   const length = Array.from(value).length;
   if (length < MIN_PASSWORD_CODE_POINTS || length > MAX_PASSWORD_CODE_POINTS || Buffer.byteLength(value, 'utf8') > MAX_PASSWORD_BYTES) {
-    throw new BadRequestException('Room password must contain 8 to 128 characters.');
+    throw new BadRequestException('Use 8–128 characters for the room password.');
   }
   return value;
 }
@@ -24,7 +24,7 @@ export function optionalRoomPassword(value: unknown): string | undefined {
     Array.from(value).length > MAX_PASSWORD_CODE_POINTS ||
     Buffer.byteLength(value, 'utf8') > MAX_PASSWORD_BYTES
   ) {
-    throw new BadRequestException('Password must not exceed 128 characters.');
+    throw new BadRequestException('Enter a password of 1–128 characters.');
   }
   return value;
 }

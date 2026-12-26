@@ -48,7 +48,7 @@ export function DesktopFriendsDirectory({
             </ul>
           ) : <p className="desktop-friends-empty">No friends match that filter.</p>}
         </>
-      ) : <p className="desktop-friends-empty">Your friend list is empty. Send a request to get started.</p>}
+      ) : <p className="desktop-friends-empty">No friends yet. Search for a username to send a request.</p>}
     </section>
   );
 }

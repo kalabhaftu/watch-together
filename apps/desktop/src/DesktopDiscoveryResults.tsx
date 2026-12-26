@@ -89,18 +89,18 @@ export function DesktopDiscoveryResults({
       {listState === 'disabled' ? (
         <div className="desktop-discovery-state-card" role="status">
           <h3>Discovery is unavailable</h3>
-          <p>The metadata provider is not configured or is temporarily unavailable. Rooms, watchlists, and playback remain available.</p>
+          <p>Catalog browsing is unavailable. You can still use rooms, watchlists, and playback.</p>
         </div>
       ) : null}
       {listState === 'error' ? (
         <div className="desktop-discovery-state-card" role="alert">
-          <p>{listError || 'The catalog could not be loaded.'}</p>
-          {listNeedsSignIn ? <p>Sign out from Account, then sign back in to refresh your session.</p> : null}
+          <p>{listError || 'Unable to load the catalog. Try again.'}</p>
+          {listNeedsSignIn ? <p>In Account, sign out and sign back in to refresh your session.</p> : null}
           <button className="secondary-button" type="button" onClick={onRetry}>Try again</button>
         </div>
       ) : null}
       {listState === 'ready' && items.length === 0 ? (
-        <p className="desktop-discovery-state">{mode === 'search' ? 'No matching titles were found.' : 'No trending titles are available right now.'}</p>
+        <p className="desktop-discovery-state">{mode === 'search' ? 'No matching titles. Try a different search.' : 'No trending titles yet. Check back later.'}</p>
       ) : null}
       {listState === 'ready' && items.length > 0 ? (
         <ul className="desktop-discovery-results-grid" aria-label="Catalog results">
