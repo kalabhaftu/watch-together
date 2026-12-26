@@ -102,3 +102,5 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 | PostgreSQL readiness | Displayed through same-origin status route | Native liveness/readiness view in source | Not started | Readiness returns 503 when DB is missing/unreachable | Status paths implemented; database runtime unverified |
 | API liveness | Not applicable | Native client checks it in source | Not started | `GET /health/live` | Earlier API tests and loopback request passed; this only indicates process liveness |
 | Web service status | Liveness and DB readiness view | Not applicable | Not applicable | Health endpoints | Web typecheck/build passed; browser behavior unverified |
+
+**Interface cleanup:** Web and Desktop copy, hierarchy and interaction states were refined. Web room and library loading use shared skeletons, and the command palette respects open dialogs. TypeScript checks passed for Web, API and Desktop. Runtime visual review remains unverified.
