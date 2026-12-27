@@ -10,6 +10,8 @@ import { useHlsMediaSource } from '../media-playback/use-hls-media-source';
 import { useAccountDataSaverPreference } from '../media-playback/use-account-data-saver-preference';
 import { HlsQualityControl } from '../media-playback/hls-quality-control';
 import { LocalVideoStage } from '../media-playback/local-video-stage';
+import { usePrivateLibrarySubtitles } from './use-private-library-subtitles';
+import { activatePrivateSubtitleTrack, PrivateLibrarySubtitleControl } from './private-library-subtitle-control';
 import styles from './media-library-player.module.css';
 
 type MediaLibraryPlayerProps = { assetId: string; initialPositionMs: number | null };
@@ -23,6 +25,7 @@ function readHistoryTitle(fileName: string | undefined): string {
 
 export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const subtitles = usePrivateLibrarySubtitles(assetId);
   const resumeAppliedRef = useRef<string | null>(null);
   const [error, setError] = useState('');
   const [historyInfo, setHistoryInfo] = useState<{ assetId: string; title: string } | null>(null);
@@ -184,9 +187,14 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
           setIsLoaded(true);
         }}
       >
+        {subtitles.trackUrl ? <track key={subtitles.trackUrl} ref={activatePrivateSubtitleTrack} kind="subtitles"
+          src={subtitles.trackUrl} srcLang={subtitles.tracks.find((track) => track.id === subtitles.selectedId)?.language}
+          label={subtitles.tracks.find((track) => track.id === subtitles.selectedId)?.label} default onError={subtitles.trackFailed} /> : null}
         Your browser does not support video playback.
       </video>
       </LocalVideoStage>
+      <PrivateLibrarySubtitleControl tracks={subtitles.tracks} selectedId={subtitles.selectedId} loading={subtitles.loading}
+        error={subtitles.error} onSelect={subtitles.select} onRetry={subtitles.retry} />
       <HlsQualityControl
         id={assetId}
         isHlsMediaSource={useHls}

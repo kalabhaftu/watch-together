@@ -161,6 +161,11 @@ export function readSharedSubtitleTrackResponse(value: unknown): { item: SharedS
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function mediaLibrarySubtitleTrackPath(assetId: string, subtitleId: string): string {
+  if (!UUID_PATTERN.test(assetId) || !UUID_PATTERN.test(subtitleId)) throw new TypeError('Media and subtitle identifiers must be UUIDs.');
+  return `/api/media-library/${assetId.toLowerCase()}/subtitles/${subtitleId.toLowerCase()}`;
+}
+
 export function roomMediaSubtitlesPath(roomId: string, assetId: string): string {
   if (!UUID_PATTERN.test(roomId) || !UUID_PATTERN.test(assetId)) throw new TypeError('Room and asset identifiers must be UUIDs.');
   return `/api/room-media/${roomId.toLowerCase()}/${assetId.toLowerCase()}/subtitles`;

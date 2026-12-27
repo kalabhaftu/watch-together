@@ -64,6 +64,18 @@ export class MediaSubtitlesService {
     return { items: rows.map(trackView) };
   }
 
+  async content(ownerId: string, assetId: string, subtitleId: string): Promise<string> {
+    await this.rateLimiter.consumeShared('media-subtitle-read', ownerId, 600, 3_600_000);
+    const [track] = await this.database.db.select({ content: mediaAssetSubtitles.content })
+      .from(mediaAssetSubtitles)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, mediaAssetSubtitles.assetId))
+      .innerJoin(users, and(eq(users.id, mediaAssets.ownerId), isNull(users.deletedAt)))
+      .where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.ownerId, ownerId), eq(mediaAssetSubtitles.id, subtitleId)))
+      .limit(1);
+    if (!track) throw new NotFoundException('Subtitle track not found.');
+    return track.content;
+  }
+
   async create(ownerId: string, assetId: string, input: SharedSubtitleInput) {
     this.rateLimiter.consume('media-subtitle-create', ownerId, SUBTITLE_WRITES_PER_HOUR, 60 * 60 * 1_000);
     const sizeBytes = Buffer.byteLength(input.content, 'utf8');

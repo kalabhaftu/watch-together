@@ -270,8 +270,8 @@ export async function retryMediaProcessing(assetId: string): Promise<MediaProces
   return mediaProcessingResponse(await request('POST', `/${encodeURIComponent(assetId)}/processing/retry`));
 }
 
-export async function loadMediaAssetSubtitles(assetId: string): Promise<SharedSubtitleTrack[]> {
-  const result = readSharedSubtitleTracksResponse(await request('GET', `/${encodeURIComponent(assetId)}/subtitles`));
+export async function loadMediaAssetSubtitles(assetId: string, signal?: AbortSignal): Promise<SharedSubtitleTrack[]> {
+  const result = readSharedSubtitleTracksResponse(await request('GET', `/${encodeURIComponent(assetId)}/subtitles`, undefined, signal));
   if (!result) throw new MediaLibraryError('The saved subtitle list returned an unexpected response.', 502);
   return result.items;
 }

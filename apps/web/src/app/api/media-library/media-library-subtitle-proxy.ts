@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   readSharedSubtitleInput,
+  readSafeSharedWebVtt,
   readSharedSubtitleTrackResponse,
   readSharedSubtitleTracksResponse,
 } from '../../../../../../packages/contracts/subtitles';
@@ -22,6 +23,7 @@ const JSON_BODY_LIMIT = MAX_SHARED_SUBTITLE_BYTES * 2 + 4 * 1024;
 
 type SubtitleRoute =
   | { method: 'GET' | 'POST'; path: string; kind: 'list' | 'add' }
+  | { method: 'GET'; path: string; kind: 'track' }
   | { method: 'DELETE'; path: string; kind: 'delete' };
 
 function matchRoute(method: string, segments: string[]): SubtitleRoute | null {
@@ -35,8 +37,11 @@ function matchRoute(method: string, segments: string[]): SubtitleRoute | null {
     UUID_PATTERN.test(segments[0] ?? '') &&
     segments[1] === 'subtitles' &&
     UUID_PATTERN.test(segments[2] ?? '') &&
-    method === 'DELETE'
+    (method === 'DELETE' || method === 'GET')
   ) {
+    if (method === 'GET') return {
+      method, path: `/media-library/${segments[0]!.toLowerCase()}/subtitles/${segments[2]!.toLowerCase()}`, kind: 'track',
+    };
     return {
       method: 'DELETE',
       path: `/media-library/${segments[0]!.toLowerCase()}/subtitles/${segments[2]!.toLowerCase()}`,
@@ -104,6 +109,7 @@ export async function proxyMediaLibrarySubtitle(request: NextRequest, segments: 
   const endpoint = buildApiUrl(route.path);
   if (!endpoint) return responseError(503);
   const headers = new Headers({ accept: 'application/json' });
+  if (route.kind === 'track') headers.set('accept', 'text/vtt');
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
   const origin = request.headers.get('origin');
@@ -128,6 +134,8 @@ export async function proxyMediaLibrarySubtitle(request: NextRequest, segments: 
     return responseError(upstream.status);
   }
 
+  if (route.kind === 'track') return readSubtitleStream(upstream);
+
   let payload: unknown;
   try {
     payload = await upstream.json();
@@ -144,4 +152,38 @@ export async function proxyMediaLibrarySubtitle(request: NextRequest, segments: 
   }
   const parsed = readMediaActionResponse(payload, 'deleted');
   return parsed ? proxyJson(parsed) : responseError(502);
+}
+
+async function readSubtitleStream(response: Response): Promise<Response> {
+  if (!response.body || !/^text\/vtt(?:\s*;\s*charset=utf-8)?$/i.test(response.headers.get('content-type') ?? '')) {
+    await response.body?.cancel().catch(() => undefined);
+    return responseError(502);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const chunks: string[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_SHARED_SUBTITLE_BYTES) {
+        await reader.cancel();
+        return responseError(502);
+      }
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+    chunks.push(decoder.decode());
+    const content = readSafeSharedWebVtt(chunks.join(''));
+    if (!content) return responseError(502);
+    return new Response(content, { headers: {
+      'Content-Type': 'text/vtt; charset=utf-8', 'Cache-Control': 'private, no-store',
+      Pragma: 'no-cache', Vary: 'Cookie', 'X-Content-Type-Options': 'nosniff',
+    } });
+  } catch {
+    return responseError(502);
+  } finally {
+    reader.releaseLock();
+  }
 }
