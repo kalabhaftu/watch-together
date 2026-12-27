@@ -459,6 +459,14 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
 .chat-mention-trigger { flex:0 0 32px; height:32px; border:0; border-radius:8px; background:transparent; color:var(--watch-color-text-secondary); font:inherit; cursor:pointer; }
 .chat-mention-trigger:hover, .chat-mention-trigger:focus-visible { color:white; background:var(--watch-color-elevated); }
 
+.room-side > .section-switcher > .section-content > [aria-label='Call details'] {
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  align-content:start;
+}
+
 /* Keep the conversation visible while the room stage scrolls. */
 @media (min-width:1100px) {
   .room-workspace .room-side {
