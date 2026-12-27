@@ -1,5 +1,9 @@
 # Blockers
 
+**Shared room media limits**
+
+Room token issuance and call-state reads use shared limits when Redis is configured. LiveKit and Redis runtime verification remains open. See [ADR 0141](decisions/0141-shared-room-media-limits.md).
+
 **Shared chat limits**
 
 Redis-backed chat limits are in source. Runtime expiry, outage behavior and concurrent enforcement remain unverified. See [ADR 0140](decisions/0140-shared-chat-limits.md).

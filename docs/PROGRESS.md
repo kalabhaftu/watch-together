@@ -1,5 +1,9 @@
 # Progress
 
+**Shared room media limits**
+
+Room call tokens, local-playback stream tokens and call-state reads use Redis-backed limits when configured. Membership is checked before limiting and rechecked inside token transactions. API typecheck and build passed. LiveKit and Redis runtime behavior remain unverified. See [ADR 0141](decisions/0141-shared-room-media-limits.md).
+
 **Shared chat rate limits**
 
 Room and direct-message posts, edits, deletions, reactions and typing now use Redis-backed limits when configured. API typecheck and build passed. Redis runtime behavior remains unverified. See [ADR 0140](decisions/0140-shared-chat-limits.md).

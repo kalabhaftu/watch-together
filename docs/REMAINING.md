@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared room media limits**
+
+Verify cross-replica token limits and LiveKit behavior. Token stop and revocation remain independent of the limiter. See [ADR 0141](decisions/0141-shared-room-media-limits.md).
+
 **Shared chat limits**
 
 Verify cross-replica chat rate limits and Redis failures. Other room and social write limits still use process-local buckets. See [ADR 0140](decisions/0140-shared-chat-limits.md).

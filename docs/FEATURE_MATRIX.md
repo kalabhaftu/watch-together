@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared room media limits**
+
+Room call and local-playback token limits use Redis when configured, with membership rechecked inside the token transaction. Live media remains unverified. See [ADR 0141](decisions/0141-shared-room-media-limits.md).
+
 **Shared chat limits**
 
 Room and direct-message writes, reactions and typing use shared limits when Redis is configured. Redis runtime verification remains open. See [ADR 0140](decisions/0140-shared-chat-limits.md).

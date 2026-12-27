@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared room media limits**
+
+Verify token limits, membership changes and Redis failure behavior against LiveKit and multiple API replicas. Confirm stream stop remains available during Redis failures. See [ADR 0141](decisions/0141-shared-room-media-limits.md).
+
 **Shared chat limits**
 
 Verify Redis expiry, outage handling and concurrent message limits across API replicas. See [ADR 0140](decisions/0140-shared-chat-limits.md).
