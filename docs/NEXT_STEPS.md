@@ -2,7 +2,7 @@
 
 **Shared-browser credential renewal**
 
-Verify control assignment and revocation, grant expiry renewal, and media recovery with two accounts. Check same-account tabs because issuing a grant replaces the previous grant. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
+Verify control assignment and revocation, grant expiry renewal, and media recovery on Web and Android with two accounts. Check same-account tabs because issuing a grant replaces the previous grant. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
 
 **Playback request replay**
 

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android shared-browser credential renewal**
+
+Role-change and expiry renewal are in source. Verify media recovery and permission changes on a physical device with a second account. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
+
 **Playback request replay verification**
 
 Apply migration 0090 in the verification environment and check lost responses, conflicting IDs, revoked access, concurrent commands and receipt expiry. Web, Android and desktop use identified playback requests with a single retry. Live replay remains unverified. See [ADR 0175](decisions/0175-playback-request-replay.md).

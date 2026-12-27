@@ -16,6 +16,10 @@ Desktop playback commands and queue advancement now send stable request IDs and 
 
 Room chat retains loaded pages, scroll position and drafts across tabs. New messages are fetched incrementally, with a jump-to-latest control while reading older messages. Edits and visibility changes reconcile loaded messages. Device interaction remains unverified.
 
+**Android shared-browser credential renewal**
+
+Android renews the gateway grant after a control-role change and before renewable expiry. The viewer is recreated with the new grant, and input stays disabled until a controller grant is installed. Live reconnection remains unverified. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
+
 **Shared-browser Web credential renewal**
 
 Web reissues its gateway grant on an observed control-role change and before a renewable grant expires. Typechecking passed. Live reconnection and multiple-tab behavior remain unverified. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
