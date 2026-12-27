@@ -1,5 +1,9 @@
 # VPS staging handoff
 
+**Web shared-browser control verification**
+
+The deployed Web room UI started, joined and stopped a session in headless Chromium. It decoded 15 frames over UDP TURN at 1280 pixels wide. HTTPS requests used a loopback SSH tunnel because direct asset loading was slow. Audio, effective filtering and two-account control remain unverified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
+
 **Shared-browser WebRTC diagnostics release, 2026-12-27**
 
 Web release `/opt/watch-web-releases/shared-browser-webrtc-ZPqBiXLl` is active through `zzzzzzzz-shared-browser-webrtc.conf`. The prior release remains at `/opt/watch-web-releases/shared-browser-input-7757jYjG`. Web readiness returned 204, public signaling returned 101, and session cleanup passed. An isolated Brave/Chromium probe using the Web adapter decoded 1280-pixel-wide video through a UDP relay. The probe uses a locally served diagnostic page at the staging origin. Full Web UI playback, audible output and effective filtering remain unverified. See [ADR 0139](decisions/0139-shared-browser-external-media.md).

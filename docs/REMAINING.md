@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web shared-browser follow-up**
+
+Web start, join, video and stop passed in staging through a loopback SSH tunnel. Audible output, filtering, multi-account control and ordinary client networking remain to be verified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
+
 **Social limits and desktop title colors**
 
 Verify shared social and message search limits against Redis and check desktop title colors in the native WebView with a second client. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).

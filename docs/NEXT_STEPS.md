@@ -1,5 +1,9 @@
 # Next steps
 
+**Web shared-browser follow-up**
+
+Verify audible output, effective filtering and controller assignment with two accounts. Check the selected relay under ordinary client networking without the diagnostic SSH tunnel. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
+
 **Social limits and desktop title colors**
 
 Verify Redis expiry, outage behavior and concurrent search and friend requests across API replicas. Verify title color rendering and updates between Web and desktop. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).

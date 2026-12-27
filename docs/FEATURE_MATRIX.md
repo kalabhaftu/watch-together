@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web shared-browser playback**
+
+Staging Web controls started, joined and stopped a session with decoded video over UDP TURN in headless Chromium. Audio, filtering and two-account control remain unverified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
+
 **Shared social search and desktop title colors**
 
 Friend requests and user and message searches use Redis-backed limits when configured. Desktop members can view room title colors and owners can save or reset them. Compilation passed. Redis runtime behavior and native WebView rendering remain unverified. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).

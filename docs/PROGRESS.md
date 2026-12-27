@@ -1,5 +1,9 @@
 # Progress
 
+**Web shared-browser controls verified on staging**
+
+The deployed room UI started, joined and stopped a browser session in headless Chromium. Video decoded over a UDP TURN relay at 1280 pixels wide. The check used a loopback SSH tunnel for HTTPS asset loading. Audio, filtering and two-account control remain unverified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
+
 **Shared social search and desktop title colors**
 
 Friend requests and username, room-message and direct-message searches use shared limits when Redis is configured. API typechecking and compilation passed. Desktop room title color display and owner controls are implemented with shared contract validation. Desktop TypeScript and offline Rust checks passed. Runtime verification remains open. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).

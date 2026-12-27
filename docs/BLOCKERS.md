@@ -1,5 +1,9 @@
 # Blockers
 
+**Web shared-browser follow-up**
+
+Staging Web start, join, playback and stop passed through a loopback SSH tunnel. Audible output, effective filtering and two-account control remain unverified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
+
 **Social limits and desktop title colors**
 
 Redis enforcement across replicas and native desktop title color rendering remain unverified. TypeScript, API build and offline Rust checks passed. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).
