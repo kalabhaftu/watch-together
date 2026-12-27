@@ -1,5 +1,9 @@
 # Next steps
 
+**HTTP metrics verification**
+
+Verify admin authorization, instance and Redis cluster metrics, and the page at /admin/http-metrics. Add the overview navigation link when integrating Web navigation. See [ADR 0165](decisions/0165-web-http-metrics.md).
+
 **Subtitle search integration**
 
 Configure the optional provider and signing keys in the API environment and verify search, downloads and authorized imports against OpenSubtitles. Connect the Web subtitle interface to the typed search and import client. See [ADR 0164](decisions/0164-subtitle-search.md).

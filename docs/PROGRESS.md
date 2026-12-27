@@ -1,5 +1,9 @@
 # Progress
 
+**Restricted Web HTTP metrics**
+
+The admin metrics page and authenticated proxy are in Web source. Instance and best-effort cluster snapshots use a validated shared contract. API build and Web typecheck passed. Live authorization, Redis and browser rendering remain unverified. See [ADR 0165](decisions/0165-web-http-metrics.md).
+
 **Android native status bar**
 
 The app and splash themes explicitly keep the standard Android status bar visible. No custom status bar is drawn. Offline debug assembly and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno and the system icons were visible during startup.

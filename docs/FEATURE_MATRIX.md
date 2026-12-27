@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Restricted Web HTTP metrics:**
+
+The Web admin page at /admin/http-metrics exposes instance and cluster snapshots through the restricted API. It includes one-minute intervals and instance route templates. API build and Web typecheck passed. Live authorization, Redis and rendering remain unverified. See [ADR 0165](decisions/0165-web-http-metrics.md).
+
 **Android native status bar visibility**
 
 The app and splash themes explicitly keep the system status bar visible. Offline assembly and lint passed. The installed Tecno build displayed the system icons during startup.
