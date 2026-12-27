@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android room browsing and notifications**
+
+The native client shows the standard status bar and respects system cutout insets. Narrow room panels fill the available height. Queue previews, roster refresh, YouTube live discovery with curated fallback, and search, playlist and link import views are in source. Foreground alerts use message events and periodic refresh for other notification types. Offline assembly, 11 unit checks and lint passed. The default bar was observed on the Tecno. Live multi-user delivery, media and provider behavior remain unverified.
+
 **Administrative audit history and desktop room picks**
 
 Web-only administration includes read-only audit history for flags, room suspension, session revocation, storage limits and browser termination. Desktop owners can manage published room picks and members can suggest them. Source checks passed. Runtime verification remains open. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).

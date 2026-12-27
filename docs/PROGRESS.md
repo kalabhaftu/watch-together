@@ -1,5 +1,11 @@
 # Progress
 
+**Android room browsing and system status bar**
+
+Android uses the visible system status bar with Android-reported cutout insets. YouTube discovery loads the live feed with a curated fallback, and search, playlist and link imports have separate views. Room queue imports use selectable tabs. The room panel fills the available narrow-screen height, queue previews show YouTube thumbnails, and membership changes refresh the roster. Foreground notifications use the message event stream and periodic notification refresh for other kinds.
+
+Offline debug assembly, 11 Kotlin unit checks and lint passed with 0 errors, 50 warnings and 9 hints. The latest APK installed on the Tecno device, where the default status bar was visible. Discovery pagination and the full-height chat panel were inspected on an earlier build in the same session. Live multi-user media, notification delivery and provider-dependent behavior remain unverified.
+
 **Administrative audit history and desktop room picks**
 
 Web administration now provides a restricted, paginated view of five existing audit sources. Migration 0084 adds chronological indexes. API and Web typechecks, API compilation and Drizzle consistency passed. Desktop room owners can publish and reorder picks, and members can suggest them to the queue. Desktop TypeScript and offline Rust checks passed. Runtime verification remains open. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).

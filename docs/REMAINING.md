@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android live verification**
+
+The latest APK installed on the Tecno and the standard status bar was visible. Offline assembly, 11 unit checks and lint passed. Live multi-user playback, foreground notification delivery, provider-backed YouTube browsing, calls, screen sharing, PiP and additional cutout configurations still require runtime verification.
+
 **Administrative audit and desktop room picks**
 
 Audit history needs live authorization and pagination verification after migration 0084. Desktop room picks need native and live API verification. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).

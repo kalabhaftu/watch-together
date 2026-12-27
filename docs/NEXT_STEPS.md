@@ -1,5 +1,9 @@
 # Next steps
 
+**Android live verification**
+
+Verify the latest YouTube browse and queue import flows against the configured provider, including failures and revision conflicts. Exercise foreground alerts with a second account, then verify calls, screen sharing, playback and PiP with device consent. Check system insets on additional cutout configurations.
+
 **Administrative audit and desktop room picks**
 
 Apply migration 0084 before staging the new indexes and verify audit authorization and pagination in PostgreSQL and Web. Verify desktop pick editing, revision conflicts and queue suggestions in the native client. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).
