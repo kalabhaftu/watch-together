@@ -33,6 +33,9 @@ export class DirectCallController {
   private lifetime: AbortController | null = null;
   private connection: AbortController | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private events: EventSource | null = null;
+  private eventsConnected = false;
+  private wakePending = false;
   private epoch = 0;
   private refreshing = false;
   private autoJoinId: string | null = null;
@@ -48,6 +51,13 @@ export class DirectCallController {
   startPolling() {
     if (this.lifetime) return;
     this.lifetime = new AbortController();
+    if (typeof EventSource !== 'undefined') {
+      this.events = new EventSource('/api/direct-messages/events');
+      this.events.addEventListener('call-changed', this.wake);
+      this.events.addEventListener('open', this.onEventsOpen);
+      this.events.addEventListener('error', this.onEventsError);
+    }
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     void this.poll(this.lifetime);
   }
 
@@ -55,6 +65,11 @@ export class DirectCallController {
     this.epoch += 1;
     this.lifetime?.abort();
     this.lifetime = null;
+    this.events?.close();
+    this.events = null;
+    this.eventsConnected = false;
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.wakePending = false;
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
     this.autoJoinId = null;
@@ -90,7 +105,7 @@ export class DirectCallController {
     const call = this.snapshot.call;
     if (!call || call.status !== 'active' || this.snapshot.media || this.snapshot.connecting) return;
     this.autoJoinId = call.id;
-    void this.connect(call);
+    void this.connect(call, false);
   }
 
   async setMicrophoneEnabled(enabled: boolean) {
@@ -128,9 +143,40 @@ export class DirectCallController {
     } catch (error) {
       if (!lifetime.signal.aborted) this.publish({ error: callError(error) });
     } finally {
-      if (this.lifetime === lifetime) this.publish({ busy: false });
+      if (this.lifetime === lifetime) {
+        this.publish({ busy: false });
+        if (this.wakePending) this.wake();
+      }
     }
   }
+
+  private onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') this.wake();
+  };
+
+  private onEventsOpen = () => {
+    this.eventsConnected = true;
+    this.wake();
+  };
+
+  private onEventsError = () => {
+    if (!this.eventsConnected) return;
+    this.eventsConnected = false;
+    this.wake();
+  };
+
+  private wake = () => {
+    const lifetime = this.lifetime;
+    if (!lifetime) return;
+    if (this.refreshing || this.snapshot.busy) {
+      this.wakePending = true;
+      return;
+    }
+    this.wakePending = false;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = undefined;
+    void this.poll(lifetime);
+  };
 
   private async poll(lifetime: AbortController) {
     if (this.lifetime !== lifetime) return;
@@ -156,7 +202,9 @@ export class DirectCallController {
       }
     }
     if (this.lifetime === lifetime) {
-      this.timer = setTimeout(() => { void this.poll(lifetime); }, 5_000);
+      const delay = this.wakePending && !this.snapshot.busy ? 0 : this.eventsConnected ? 15_000 : 5_000;
+      this.wakePending = false;
+      this.timer = setTimeout(() => { void this.poll(lifetime); }, delay);
     }
   }
 
@@ -167,11 +215,11 @@ export class DirectCallController {
     if (!open) this.autoJoinId = null;
     this.publish({ call: open, incoming: !!open && open.status === 'ringing' && open.calleeId === this.userId });
     if (open?.status === 'active' && this.autoJoinId === open.id && !this.snapshot.media && !this.snapshot.connecting) {
-      void this.connect(open);
+      void this.connect(open, true);
     }
   }
 
-  private async connect(call: DirectCall) {
+  private async connect(call: DirectCall, enableCamera: boolean) {
     if (!this.lifetime || this.connection) return;
     const connection = new AbortController();
     this.connection = connection;
@@ -196,9 +244,9 @@ export class DirectCallController {
         return;
       }
       this.publish({ media, connecting: false });
-      // Joining was explicitly requested by starting, accepting or rejoining.
+      // Rejoining starts audio only. Camera capture requires a video-call action.
       await media.setMicrophoneEnabled(true);
-      if (call.kind === 'video') await media.setCameraEnabled(true);
+      if (enableCamera && call.kind === 'video' && this.snapshot.media === media) await media.setCameraEnabled(true);
     } catch (error) {
       if (this.connection === connection && !connection.signal.aborted) {
         this.autoJoinId = null;

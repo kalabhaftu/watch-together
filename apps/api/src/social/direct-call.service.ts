@@ -13,6 +13,7 @@ import {
   isOpenDirectCall, serializeDirectCall, type DirectCallRow,
 } from './direct-call-record.js';
 import { DirectCallTokenService } from './direct-call-token.service.js';
+import { DirectMessageEventsHub } from './direct-message-events-hub.js';
 
 // Literal statuses let PostgreSQL use the partial participant indexes with generic plans.
 const OPEN_CALL = sql`${directCalls.status} IN ('ringing', 'active')`;
@@ -24,6 +25,7 @@ export class DirectCallService {
     private readonly access: DirectMessageConversationAccessService,
     private readonly tokens: DirectCallTokenService,
     private readonly limits: AuthRateLimiter,
+    private readonly events: DirectMessageEventsHub,
   ) {}
 
   async openForUser(userId: string) {
@@ -60,7 +62,7 @@ export class DirectCallService {
   async start(conversationId: string, userId: string, input: DirectCallStart) {
     await this.limits.consumeShared('direct-call-start', userId, 15, 60_000);
     this.tokens.requireConfiguration();
-    return this.database.db.transaction(async (tx) => {
+    const result = await this.database.db.transaction(async (tx) => {
       // Start takes exclusive locks before any shared locks. This serializes starts
       // involving either participant, including starts in different conversations.
       const [conversation] = await tx.select({
@@ -101,6 +103,8 @@ export class DirectCallService {
       if (!created) throw new ConflictException('Call request identifier is already in use.');
       return { call: serializeDirectCall(created) };
     });
+    this.publishChange(result.call);
+    return result;
   }
 
   async read(id: string, userId: string) {
@@ -111,7 +115,7 @@ export class DirectCallService {
   }
 
   async act(id: string, userId: string, action: 'accept' | 'decline' | 'end') {
-    return this.database.db.transaction(async (tx) => {
+    const result = await this.database.db.transaction(async (tx) => {
       const row = await this.lockAuthorized(tx, id, userId);
       const now = new Date();
       const current = await expireDirectCall(tx, row, now);
@@ -138,6 +142,13 @@ export class DirectCallService {
         tx, current, current.status === 'ringing' ? 'cancelled' : 'ended', now,
       )) };
     });
+    this.publishChange(result.call);
+    return result;
+  }
+
+  private publishChange(call: { conversationId: string; callerId: string; calleeId: string }) {
+    this.events.publishAccountCallChanged(call.callerId, call.conversationId);
+    this.events.publishAccountCallChanged(call.calleeId, call.conversationId);
   }
 
   async token(id: string, userId: string) {

@@ -35,6 +35,10 @@ function readRelay(value: unknown): DirectMessageRelay | null {
     const parsed = readDirectMessageTypingEvent(payload);
     if (!parsed || value.route !== 'conversation') return null;
     event = { type, payload: parsed };
+  } else if (type === 'call-changed') {
+    const parsed = readDirectMessageMessagesChangedEvent(payload);
+    if (!parsed || parsed.conversationId !== value.conversationId.toLowerCase() || value.route !== 'account') return null;
+    event = { type, payload: parsed };
   } else if (type === 'messages-changed') {
     const parsed = readDirectMessageMessagesChangedEvent(payload);
     if (!parsed || parsed.conversationId !== value.conversationId.toLowerCase()) return null;

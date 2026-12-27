@@ -10,6 +10,7 @@ import type {
 
 export type DirectMessageRealtimeEvent =
   | { type: 'typing'; payload: DirectMessageTypingEvent }
+  | { type: 'call-changed'; payload: { conversationId: string } }
   | { type: 'messages-changed'; payload: DirectMessageMessagesChangedEvent }
   | { type: 'read-position-changed'; payload: DirectMessageReadPositionChangedEvent }
   | { type: 'message-change'; payload: DirectMessageMessageChangeEvent };
@@ -19,7 +20,7 @@ type Subscriber = {
   listener(event: DirectMessageRealtimeEvent): void;
 };
 
-type DirectMessageAccountEvent = Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' | 'read-position-changed' }>;
+type DirectMessageAccountEvent = Extract<DirectMessageRealtimeEvent, { type: 'messages-changed' | 'read-position-changed' | 'call-changed' }>;
 
 type AccountSubscriber = {
   userId: string;
@@ -127,6 +128,11 @@ export class DirectMessageEventsHub implements OnModuleInit, OnModuleDestroy {
       event: { type: 'messages-changed', payload: { conversationId } } });
   }
 
+  publishAccountCallChanged(recipientId: string, conversationId: string): void {
+    this.emit({ route: 'account', conversationId, recipientId,
+      event: { type: 'call-changed', payload: { conversationId } } });
+  }
+
   publishReadPositionChanged(conversationId: string, recipientId: string): void {
     this.emit({ route: 'both', conversationId, recipientId,
       event: { type: 'read-position-changed', payload: { conversationId } } });
@@ -172,7 +178,7 @@ export class DirectMessageEventsHub implements OnModuleInit, OnModuleDestroy {
       const subscribers = this.subscribersByConversation.get(conversationId);
       for (const subscriber of subscribers ?? []) if (subscriber.userId === recipientId) subscriber.listener(event);
     }
-    if (route !== 'conversation' && (event.type === 'messages-changed' || event.type === 'read-position-changed')) {
+    if (route !== 'conversation' && (event.type === 'messages-changed' || event.type === 'read-position-changed' || event.type === 'call-changed')) {
       for (const subscriber of this.accountSubscribersByUser.get(recipientId) ?? []) subscriber.listener(event);
     }
   }
