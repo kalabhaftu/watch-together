@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Playback command handling**
+
+Authorized current-revision commands that already hold preserve the playback clock and revision. Loads and active seeks still advance the revision. Stale commands return a conflict. Live concurrency remains unverified. See [ADR 0174](decisions/0174-playback-command-no-ops.md).
+
 **Room chat read positions**
 
 The API exposes visible unread counts and author-only receipt counts. Web marks the latest message when chat is focused and scrolled to the bottom. Room events invalidate receipt counts across instances, with a polling fallback in the Web hook. Migration 0089 and live verification are required. Receipt count presentation remains to be integrated. See [ADR 0173](decisions/0173-room-message-read-positions.md).

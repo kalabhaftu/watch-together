@@ -33,6 +33,7 @@ import { playbackPositionAt } from './playback-position.js';
 import { lockRoomForGuestPlayback } from './room-guest-playback-access.js';
 import { readGuestPlaybackCommand } from '../../../../packages/contracts/room-guest-playback.js';
 import { recordRoomPlaybackActivity } from './room-playback-activity-writer.js';
+import { isPlaybackCommandSatisfied } from './playback-command-state.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -123,7 +124,7 @@ export class PlaybackService {
       throw new BadRequestException('playbackRate must be from 0.25 to 2.');
     }
 
-    const playback = await this.database.db.transaction(async (tx) => {
+    const result = await this.database.db.transaction(async (tx) => {
       if (actor.kind === 'member') {
         const room = await lockRoomForPlayback(tx, roomId, actor.userId, 'update');
         assertPlaybackCommandAllowed(room, actor.userId, command.command);
@@ -140,6 +141,8 @@ export class PlaybackService {
       if (command.command !== 'load' && !current) {
         throw new ConflictException({ code: 'PLAYBACK_NOT_INITIALIZED', message: 'Load a source before controlling playback.' });
       }
+      // Keep the clock and revision stable when a current-revision command already holds.
+      if (current && isPlaybackCommandSatisfied(current, command)) return { playback: current, changed: false };
       const revision = nextRevision(current?.revision ?? 0);
       const updatedAt = new Date();
       const [previousSource] = command.command === 'load'
@@ -225,12 +228,12 @@ export class PlaybackService {
       }
       const snapshot = await readPlayback(tx, roomId);
       if (!snapshot) throw new Error('Playback update did not return a snapshot');
-      return snapshot;
+      return { playback: snapshot, changed: true };
     });
 
     const serverTime = new Date();
-    this.events.publishSnapshot(roomId, playback, serverTime);
-    return { playback, serverTime };
+    if (result.changed) this.events.publishSnapshot(roomId, result.playback, serverTime);
+    return { playback: result.playback, serverTime };
   }
 
   async nextQueueItem(roomId: string, userId: string, expectedRevision: number, itemId?: string) {

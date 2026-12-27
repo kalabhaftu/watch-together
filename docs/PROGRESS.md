@@ -1,5 +1,9 @@
 # Progress
 
+**Playback command no-ops**
+
+The API keeps the playback revision and clock unchanged for already-satisfied commands after authorization and revision checks. Source loads and active seeks still write a new revision. See [ADR 0174](decisions/0174-playback-command-no-ops.md).
+
 **Live room read invalidations**
 
 Committed read advances now notify room streams and Redis without exposing reader identities or counts. The Web receipt hook coalesces refreshes and retains polling for missed events. API build and Web typecheck passed. Receipt presentation and live Redis verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).
