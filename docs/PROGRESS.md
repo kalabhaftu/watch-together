@@ -1,5 +1,9 @@
 # Progress
 
+**Room chat read positions**
+
+The API stores monotonic membership read positions and exposes visible unread counts and author-only receipt counts. Web advances the position when chat is focused and at the latest message. Migration 0089 initializes existing members without claiming historical reads. Receipt display and live verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).
+
 **Android room tools and subtitle imports**
 
 Android adds direct subtitle imports to library and queue management, delegated moderator controls and private room cover management. Moderator actions require migration 0087 and covers require 0088. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. Live provider, permission and image upload behavior remain unverified.

@@ -13,6 +13,7 @@ import { RoomEventHub } from './room-event-hub.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limits.js';
 import { roomCoverRevision, roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
+import { roomUnreadCount } from './room-unread-count.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import type { CreateRoomRequest } from '../../../../packages/contracts/room-create.js';
 import { TEMPORARY_ROOM_LIFETIME_MS } from '../../../../packages/contracts/room-lifecycle.js';
@@ -56,6 +57,7 @@ export class RoomsService {
         memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
         role: roomMembers.role,
         isModerator: roomMembers.isModerator,
+        unreadCount: roomUnreadCount(userId),
       })
       .from(roomMembers)
       .innerJoin(rooms, eq(rooms.id, roomMembers.roomId))

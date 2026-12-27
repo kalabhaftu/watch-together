@@ -16,6 +16,7 @@ import { countOccupiedRoomSeats } from './room-seat-count.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
 import { roomCoverRevision, roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { guestRoomAccess } from './room-guest-access-predicate.js';
+import { newRoomMembership } from './room-membership-insert.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
 import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
@@ -207,7 +208,7 @@ export class RoomGuestAccessService {
           }
           const [membership] = await tx
             .insert(roomMembers)
-            .values({ roomId, userId: viewer.id, role: 'member' })
+            .values(newRoomMembership(roomId, viewer.id))
             .onConflictDoNothing()
             .returning({ userId: roomMembers.userId });
           if (membership) {

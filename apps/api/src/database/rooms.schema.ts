@@ -117,11 +117,15 @@ export const roomMembers = pgTable(
     role: roomMemberRole('role').notNull().default('member'),
     isModerator: boolean('is_moderator').notNull().default(false),
     isFavorite: boolean('is_favorite').notNull().default(false),
+    joinedSequence: bigint('joined_sequence', { mode: 'number' }).notNull().default(0),
+    lastReadSequence: bigint('last_read_sequence', { mode: 'number' }).notNull().default(0),
+    lastReadAt: timestamp('last_read_at', { withTimezone: true, mode: 'date' }),
     joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({
     membershipPrimaryKey: primaryKey({ columns: [table.roomId, table.userId] }),
     ownerIsNotModerator: check('room_members_owner_not_moderator_check', sql`${table.role} <> 'owner' OR NOT ${table.isModerator}`),
+    readSequenceNonNegative: check('room_members_read_sequence_non_negative_check', sql`${table.joinedSequence} >= 0 AND ${table.lastReadSequence} >= ${table.joinedSequence}`),
     userJoined: index('room_members_user_joined_idx').on(table.userId, table.joinedAt),
     roomJoined: index('room_members_room_joined_idx').on(table.roomId, table.joinedAt),
     oneOwnerPerRoom: uniqueIndex('room_members_one_owner_unique')

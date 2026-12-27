@@ -624,6 +624,13 @@
       "when": 1798400259895,
       "tag": "0088_room_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798401877057,
+      "tag": "0089_room_message_reads",
+      "breakpoints": true
     }
   ]
 }

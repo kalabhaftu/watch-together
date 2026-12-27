@@ -18,6 +18,7 @@ import { useRoomChatPermissions } from './use-room-chat-permissions';
 import { useRoomMessagePlaybackTimes } from './use-room-message-playback-times';
 import { useRoomPlaybackActivity } from './use-room-playback-activity';
 import { useRoomChatAttention } from './use-room-chat-attention';
+import { useRoomMessageReadPosition } from './use-room-message-read-position';
 import { useRoomConversationVisible } from './use-room-conversation-visible';
 
 export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers, viewingChat, onUnreadCountChange }: {
@@ -94,6 +95,8 @@ export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers, vie
   const conversationVisible = useRoomConversationVisible();
   useRoomChatSound(roomId, history.messages, outbox.accountId, streamState === 'live', sound, viewingChat && conversationVisible);
   useRoomChatAttention(roomId, history.messages, outbox.accountId, history.loading, viewingChat && conversationVisible, onUnreadCountChange);
+  useRoomMessageReadPosition(roomId, outbox.accountId, history.messages,
+    viewingChat && conversationVisible && !history.loading && !history.signedOut && !history.accessRevoked && !outbox.signedOut, history.scrollRef);
   const composer = useRoomChatSend({
     roomId,
     disabled: history.signedOut || outbox.signedOut || history.accessRevoked || !canSend,

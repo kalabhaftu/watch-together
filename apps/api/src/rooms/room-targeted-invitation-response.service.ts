@@ -172,7 +172,7 @@ export class RoomTargetedInvitationResponseService {
 
       const [membership] = await tx
         .insert(roomMembers)
-        .values({ roomId: invitation.roomId, userId: inviteeId, role: 'member' })
+          .values(newRoomMembership(invitation.roomId, inviteeId))
         .onConflictDoNothing()
         .returning({ userId: roomMembers.userId });
       if (!membership) throw new ConflictException('You already joined this room.');
@@ -241,3 +241,4 @@ export class RoomTargetedInvitationResponseService {
     await deleteRoomInvitationNotification(tx, inviteeId, invitationId);
   }
 }
+import { newRoomMembership } from './room-membership-insert.js';

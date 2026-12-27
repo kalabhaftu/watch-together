@@ -13,6 +13,7 @@ import { assertRoomJoinNotBanned } from './room-ban-access.js';
 import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
 import { assertRoomFriendJoin } from './room-friends-join-access.js';
 import { RoomEventHub } from './room-event-hub.js';
+import { newRoomMembership } from './room-membership-insert.js';
 
 @Injectable()
 export class RoomInviteRedemptionService {
@@ -142,7 +143,7 @@ export class RoomInviteRedemptionService {
 
       const [membership] = await tx
         .insert(roomMembers)
-        .values({ roomId: invite.roomId, userId, role: 'member' })
+        .values(newRoomMembership(invite.roomId, userId))
         .onConflictDoNothing()
         .returning({ userId: roomMembers.userId });
 

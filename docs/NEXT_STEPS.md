@@ -1,5 +1,9 @@
 # Next steps
 
+**Room chat read receipts**
+
+Apply migration 0089 in the verification environment. Verify read ordering, unread counts and block filtering across accounts and devices. Connect the author receipt counts to the current Web message design. See [ADR 0173](decisions/0173-room-message-read-positions.md).
+
 **Room covers**
 
 Integrate the Web cover settings link and image into the current room workspace design. Apply migration 0088 in the verification environment and check owner changes, member access, nonmember denial and quota accounting. See [ADR 0171](decisions/0171-room-cover-images.md).

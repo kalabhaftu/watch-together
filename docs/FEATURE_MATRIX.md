@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Room chat read positions**
+
+The API exposes visible unread counts and author-only receipt counts. Web marks the latest message when chat is focused and scrolled to the bottom. Migration 0089 and live verification are required. Receipt count presentation remains to be integrated. See [ADR 0173](decisions/0173-room-message-read-positions.md).
+
 **Android destination subtitle imports**
 
 Library and room queue subtitle management can search and explicitly import a single-part provider result. The API checks destination authorization before consuming the download. Offline assembly, unit checks and lint passed. Live provider and quota behavior remain unverified.
