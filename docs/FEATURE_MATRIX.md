@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android screen-share preview**
+
+The native client has a local projection preview and explicit publication confirmation in source. Offline assembly, unit checks and lint passed. Device consent, preview and remote delivery remain unverified.
+
 **Android player selectors**
 
 Native playback speed, YouTube-reported speed choices, quality caps and audio tracks use compact menus. Offline assembly, unit checks and lint passed. Device and provider interaction remain unverified.

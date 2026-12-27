@@ -1,5 +1,9 @@
 # Progress
 
+**Android screen-share preview**
+
+After Android projection consent, Watch renders the captured screen or app locally. Publication requires a separate confirmation and is disabled until a video frame arrives. Cancel, timeout, projection stop and call cleanup release the capture. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 9 hints. Projection consent, rendering, audio and remote delivery remain unverified on a device.
+
 **Android player selectors**
 
 Playback speed is available in the player toolbar when space permits and in settings. Native playback uses Web speed choices, while YouTube reports supported rates through the player bridge. Quality and audio-track settings use compact menus. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 9 hints. Device interaction remains unverified.
