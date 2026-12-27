@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser external media**
+
+The Web-only staging release now reports missing WebRTC support and gives network recovery guidance. Public signaling returned 101 and session cleanup passed. An isolated Brave/Chromium probe using the Web adapter received a UDP TURN relay and decoded 1280-pixel-wide video after activation. The in-app browser failed before deployment, and its cause remains unconfirmed. Audible output, effective filtering and external multi-user controls remain unverified. See [ADR 0139](decisions/0139-shared-browser-external-media.md).
+
 **Web interface review**
 
 Reviewed shared web controls and page families. Updated selection and date controls, search sizing, discovery artwork, narrow forms, home room rows, administration, and media-library and watchlist actions. Public and signed-out Chrome checks covered 320, 768 and 1280 pixels. Protected populated views still require an authorized visual pass. See [Web interface review](WEB_UI_AUDIT.md).

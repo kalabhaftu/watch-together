@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared-browser runtime verification**
+
+External Chromium-based video decoding and signaling passed on staging. Audible output, effective filtering and external multi-user controls remain open. The in-app browser failure is unexplained. See [ADR 0139](decisions/0139-shared-browser-external-media.md).
+
 **Shared-browser administration health:** Verify the restricted Web view and API-to-supervisor mTLS preflight against the matching deployed releases. Live media and filtering require separate verification. See [ADR 0138](decisions/0138-admin-shared-browser-health.md).
 
 **Android runtime verification**

@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared-browser follow-up**
+
+Verify audible output, effective filtering and multi-user controls in an external browser. The isolated Web adapter probe decoded video over a UDP relay on the VPS. Investigate the in-app browser failure if it reproduces in a WebRTC-enabled client. See [ADR 0139](decisions/0139-shared-browser-external-media.md).
+
 **Shared-browser administration health:** Verify the restricted Web view and supervisor preflight after a coordinated API and supervisor release. See [ADR 0138](decisions/0138-admin-shared-browser-health.md).
 
 **Private subtitle playback verification**

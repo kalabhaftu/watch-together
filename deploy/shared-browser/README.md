@@ -1,5 +1,9 @@
 # Shared-browser VPS handoff
 
+**External media diagnostic**
+
+The [WebRTC diagnostic](webrtc-diagnostic.mjs) uses the installed Web adapter and Neko SDK with an isolated browser profile. It creates and removes a disposable guest, room and session on the configured staging host. Set \`WEB_ORIGIN\`, \`API_ORIGIN\` and \`BROWSER_EXECUTABLE\` in PowerShell before running \`node deploy/shared-browser/webrtc-diagnostic.mjs\`. Use a trusted HTTPS origin and an installed Chromium-based executable. The diagnostic reports decoded frames and candidate types without printing credentials or addresses. It uses a local diagnostic page at the staging origin, so a pass does not establish full Web UI behavior. See [ADR 0139](../../docs/decisions/0139-shared-browser-external-media.md).
+
 **Shared-browser access:** When enabled, the API allows authenticated current room members to join a session. The room owner starts and stops sessions and assigns a member controller. There is no client-IP or account allowlist. The staging configuration uses one worker, so capacity is limited. The public IP is not a security boundary. Staging Chromium displayed the requested remote page with video and an audio track. Audible output and effective filtering remain unverified.
 
 The supervisor deployment runs the authenticated private worker smoke before accepting the release. A failed smoke triggers the supervisor rollback. The smoke requires Python 3 and access to the staging environment, state and rootless Docker daemon.

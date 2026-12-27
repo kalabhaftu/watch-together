@@ -1,5 +1,9 @@
 # Blockers
 
+**Shared-browser external verification**
+
+The staged Web adapter decoded video through a UDP TURN relay in an isolated Brave/Chromium probe. The in-app browser failed to play media before the Web release. Audible output, effective filtering and external multi-user controls still need verification. See [ADR 0139](decisions/0139-shared-browser-external-media.md).
+
 **Android device verification**
 
 The latest debug APK was installed on the connected device. Room navigation, the chat composer and compact controls were visually inspected. Multi-user playback, calls, screen sharing and external providers still require live verification.
