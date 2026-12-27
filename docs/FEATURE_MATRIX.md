@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Conditional Web queues:** Authorized proxy responses support content-hash revalidation without sending unchanged queue bodies. Web typechecking passed. Live verification remains open. See [ADR 0182](decisions/0182-conditional-web-queue-requests.md).
+
 **Web build asset cache:** Requested public immutable Next.js assets are cached within size and entry limits. Private data is excluded. Browser cache and offline behavior remain unverified. See [ADR 0181](decisions/0181-public-build-asset-cache.md).
 
 **Desktop playback replay:** Playback commands and queue advancement support identified retries in source. TypeScript and offline Rust checks passed. Live replay remains unverified. See [ADR 0175](decisions/0175-playback-request-replay.md).

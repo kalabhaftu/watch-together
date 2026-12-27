@@ -13,6 +13,7 @@ import { useRoomPlaybackEvents } from './use-room-playback-events';
 import { useRoomPlaybackOwnerActions } from './use-room-playback-owner-actions';
 import { useRoomPlaybackPermissions } from './use-room-playback-permissions';
 import { useAutoDismiss } from './use-auto-dismiss';
+import { loadRoomQueueSnapshot } from './room-queue-snapshot-client';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -24,6 +25,9 @@ function messageFor(error: unknown, fallback: string): string {
 export function useRoomPlaybackController({ roomId, role }: { roomId: string; role: string }) {
   const playbackRef = useRef<PlaybackSnapshot | null>(null);
   const queueRef = useRef<RoomQueue | null>(null);
+  const queueTagRef = useRef<{ roomId: string; tag: string } | null>(null);
+  const activeRoomRef = useRef(roomId);
+  activeRoomRef.current = roomId;
   const serverOffsetRef = useRef(0);
   const selectedItemRef = useRef('');
   const streamDisabledRef = useRef(false);
@@ -134,10 +138,11 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   }, [acceptPlayback, roomId]);
 
   const loadQueue = useCallback(async () => {
-    const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue`, 'GET');
-    const parsed = readRoomQueue(result, roomId);
-    if (!parsed) throw new RoomRequestError('The queue service returned an unexpected response.', 502);
-    acceptQueue(parsed);
+    const previous = queueTagRef.current?.roomId === roomId ? queueTagRef.current.tag : undefined;
+    const result = await loadRoomQueueSnapshot(roomId, previous);
+    if (activeRoomRef.current !== roomId) return;
+    queueTagRef.current = result.tag ? { roomId, tag: result.tag } : null;
+    if (result.queue) acceptQueue(result.queue);
   }, [acceptQueue, roomId]);
 
   const refresh = useCallback(async () => {

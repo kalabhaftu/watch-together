@@ -10,6 +10,7 @@ import { matchRoomPlayActivityRoute, proxyRoomPlayActivity } from '../room-play-
 import { hasRoomInviteRevocationBody, hasRoomJsonBody, hasRoomLeaveBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
+import { queueConditionalResponse } from '../queue-conditional-response';
 import {
   parseRoomProxyQueryAfterOrigin,
   parseRoomProxyQueryBeforeOrigin,
@@ -270,5 +271,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     playbackStreamTokenRequest,
     playbackStreamStopRequest,
   );
-  return normalizedPayload ? json(normalizedPayload, upstream.status) : genericError(502);
+  if (!normalizedPayload) return genericError(502);
+  if (route.kind === 'queue') return queueConditionalResponse(request, normalizedPayload, upstream.status);
+  return json(normalizedPayload, upstream.status);
 }

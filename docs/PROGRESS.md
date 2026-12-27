@@ -1,5 +1,9 @@
 # Progress
 
+**Conditional Web queue requests**
+
+The Web client can reuse a queue snapshot after the authorized proxy confirms its content hash. Typechecking passed. Live browser and authorization checks remain open. See [ADR 0182](decisions/0182-conditional-web-queue-requests.md).
+
 **Public Web build asset cache**
 
 The production worker now caches requested public immutable build assets within a bounded cache. Private responses remain excluded. JavaScript syntax checks passed. Browser behavior remains unverified. See [ADR 0181](decisions/0181-public-build-asset-cache.md).
