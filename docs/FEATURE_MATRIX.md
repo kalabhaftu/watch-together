@@ -6,11 +6,11 @@ Pending socket and HTTP stream errors are handled locally. Repeated public DNS a
 
 **Queue playback replay**
 
-Web queue selection and advancement use the same bounded request receipts as direct playback commands. Ownership is checked before replay. Migration 0090 and live verification remain required. See [ADR 0175](decisions/0175-playback-request-replay.md).
+Web and Android queue selection and advancement use the same bounded request receipts as direct playback commands. Ownership is checked before replay. Migration 0090 and live verification remain required. See [ADR 0175](decisions/0175-playback-request-replay.md).
 
 **Playback request replay**
 
-Web member and guest commands carry request IDs for one transport retry. The API rechecks permissions and returns the current snapshot for a matching receipt. Migration 0090 and live database verification are required. Older clients retain revision checks. See [ADR 0175](decisions/0175-playback-request-replay.md).
+Web and Android member and guest commands carry request IDs for one transport retry. The API rechecks permissions and returns the current snapshot for a matching receipt. Migration 0090 and live database verification are required. Older clients retain revision checks. See [ADR 0175](decisions/0175-playback-request-replay.md).
 
 **Playback command handling**
 
