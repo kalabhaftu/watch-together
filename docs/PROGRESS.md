@@ -1,5 +1,9 @@
 # Progress
 
+**Android native status bar**
+
+The app and splash themes explicitly keep the standard Android status bar visible. No custom status bar is drawn. Offline debug assembly and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno and the system icons were visible during startup.
+
 **Android playback audio selection**
 
 Room and private playback share a Media3 audio selector with automatic selection and supported alternate tracks. Adaptive formats for the same language and label stay grouped. Source changes clear the previous override. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live multi-track playback remains unverified.

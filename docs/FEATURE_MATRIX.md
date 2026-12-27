@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android native status bar visibility**
+
+The app and splash themes explicitly keep the system status bar visible. Offline assembly and lint passed. The installed Tecno build displayed the system icons during startup.
+
 **Android playback audio selection**
 
 Room and private players expose supported alternate audio tracks and automatic selection. Media3 formats are grouped by language and label. Offline assembly, unit checks and lint passed. Live switching with processed multi-audio HLS remains unverified.
