@@ -1,5 +1,13 @@
 # Remaining work
 
+**Deferred product ideas**
+
+The [Stitch inventory](STITCH_WEB_GAPS.md) is a record of optional ideas for review after the master brief is built. Only overlapping master requirements belong in the current implementation roadmap.
+
+**Web subtitle search integration**
+
+Standalone search and import pages are in source. Workspace links, live provider access and database import verification remain open. Multi-part imports remain unsupported. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
+
 **Friends-only room integration**
 
 The API and Web settings page are implemented under [ADR 0168](decisions/0168-friends-only-room-joins.md). Workspace navigation, migration application and live authorization checks remain open. Existing room members retain access when the setting changes.

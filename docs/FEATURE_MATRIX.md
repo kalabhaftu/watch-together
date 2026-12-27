@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web subtitle import screens**
+
+Search and import pages are available for private media and room queue items. The user explicitly saves a single-part result. Web typechecking passed. Workspace links and live provider verification remain open. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
+
 **Android friends-only room joining**
 
 Native room settings support owner-managed friends-only joining and warn before ending anonymous guest access. Invitation creation follows the current policy. Offline assembly, unit checks and lint passed. Live behavior requires migration 0086 and verification. See [ADR 0168](decisions/0168-friends-only-room-joins.md).

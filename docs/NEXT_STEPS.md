@@ -1,5 +1,13 @@
 # Next steps
 
+**Scope**
+
+Keep Stitch-only ideas deferred for the owner's later decision. Continue master-brief requirements and the agreed WatchParty port. See the [Stitch inventory](STITCH_WEB_GAPS.md).
+
+**Web subtitle import navigation**
+
+Link the subtitle search pages from the current media-library and room queue interfaces. Verify provider configuration, explicit imports, quota failures and destination authorization in staging. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
+
 **Friends-only room settings**
 
 Link `/rooms/{id}/join-settings` from the current room workspace settings. Apply migration 0086 in the verification environment and verify both invitation paths, guest revocation and ownership transfer.

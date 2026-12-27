@@ -1,5 +1,13 @@
 # Progress
 
+**Stitch ideas deferred**
+
+The owner has deferred decisions on Stitch-only ideas until the master brief is built. The [Stitch inventory](STITCH_WEB_GAPS.md) remains available for review. Overlapping master requirements continue on the main roadmap.
+
+**Web subtitle import screens**
+
+Separate Web pages search and explicitly import single-part subtitles into private media or room queue items. Web typechecking passed. Workspace links and live provider verification remain open. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
+
 **Android friends-only room joining**
 
 Room owners can change join policy from native room settings. Enabling friends-only joining asks for confirmation because anonymous guest access ends. Invitation creation respects the loaded policy and disables anonymous guest links when required. The client validates the shared response shape. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live authorization and guest revocation remain unverified. See [ADR 0168](decisions/0168-friends-only-room-joins.md).

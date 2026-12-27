@@ -1,5 +1,9 @@
 # Stitch ideas for Watch on the web
 
+**Deferred for product review.** Stitch-only ideas are recorded here for the owner to choose after the master development brief is built. Do not schedule implementation solely from this inventory. Requirements that also appear in the master brief remain on the main roadmap. Work already implemented stays in place.
+
+The inventory below records ideas from the design export and earlier source reviews. Its historical implementation notes may lag the [feature matrix](FEATURE_MATRIX.md). The ideas include screening schedules and reminders, short room codes and live room summaries, participant buffering and recovery indicators, playback ducking and caption preferences, shareable screening cards and friend watchlists, room permissions, discovery collections, richer friend activity, additional media providers, account sign-in and security options, onboarding device checks, and notification preferences. Some of these already have independent implementations.
+
 Source review on 2026-12-20. Screen names refer to the [Stitch export](../design_rewrite/stitch_cinemasync_desktop_web/), including the corresponding `_mobile` layouts. These are product ideas for the same responsive web client. The [feature matrix](FEATURE_MATRIX.md) tracks implementation and verification.
 
 ## Highest-value additions
