@@ -6,6 +6,6 @@ Login, registration, verification, password reset, email changes and account set
 
 Configured Redis failures return 503 before the protected operation. Connection and command waits are bounded. Without Redis, these operations use the existing process-local limiter.
 
-Shared-browser start and status requests also use the shared limiter. Other limits, including guest creation and upgrade, room actions, invitations and presence, remain process-local. They need separate migration before multiple API instances can enforce those limits globally.
+Shared-browser start and status requests also use the shared limiter. Account deletion and guest clearing also use it. Other limits, including guest creation and upgrade, room actions, invitations and presence, remain process-local. They need separate migration before multiple API instances can enforce those limits globally.
 
 API typecheck and build passed. Redis failure, expiry and multi-instance behavior remain runtime-unverified.
