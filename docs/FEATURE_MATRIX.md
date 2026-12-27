@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android mobile room chat layout**
+
+Phone chat uses a bounded history height with the composer directly below it. Expanded layouts retain the full-height side panel. Offline assembly, 11 unit checks and lint passed. The installed APK was inspected on the connected phone. Keyboard interaction remains unverified.
+
 **Processed audio, desktop account binding and cluster metrics**
 
 Newly processed HLS can expose up to four AAC audio tracks through the owner and room playback routes. Migration 0085 is required. Existing assets retain their original audio. Source checks passed; FFmpeg processing and live switching remain unverified. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md).

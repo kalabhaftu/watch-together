@@ -1,5 +1,9 @@
 # Progress
 
+**Android mobile room chat layout**
+
+Phone room chat now uses the Web's bounded history height of 34% of the viewport, from 210 to 460 dp. The composer follows the history. Expanded layouts retain the full-height side panel. Offline assembly, 11 unit checks and lint passed with 0 errors, 49 warnings and 8 hints. The debug APK was installed on the connected phone and the room and composer were inspected. Keyboard behavior remains unverified.
+
 **Processed HLS audio, desktop account binding and cluster metrics**
 
 The media processor now preserves up to four source audio streams as separate AAC playlists for newly processed assets. Worker validation, API authorization and Web proxy support are in source. Migration 0085 is required. Existing assets need reprocessing for alternate tracks. API, processor, worker and Web typechecks, API build and Drizzle checks passed. Live processing and playback remain unverified. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md).
