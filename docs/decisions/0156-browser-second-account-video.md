@@ -17,3 +17,7 @@ Five subsequent HTTPS requests through the egress container's loopback proxy ret
 An automatic-reconnect diagnostic attempt stopped before the browser control became ready. It did not reach controller assignment and does not establish automatic recovery.
 
 The private worker smoke also reached the public HTTPS destination through the egress proxy from inside a disposable worker. The worker stopped and its labeled Docker resources were removed. This confirms curl reachability through the worker network, with Chromium policy and page rendering still unverified.
+
+## Latest isolated staging check
+
+The worker ran under runsc with no published ports. Chromium selected a relay candidate and decoded 16 video frames. The probe received 159 audio bytes, which does not establish audible output. The worker stop returned 200 and its container, network and policy volume were removed. The subsequent policy inspection could not open an SSH channel, so effective filtering remains unverified. This probe used a private gateway tunnel and does not verify the ordinary Web UI or destination navigation.

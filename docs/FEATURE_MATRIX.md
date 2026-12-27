@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser isolated media check:**
+
+Staging Chromium decoded 16 video frames over a relay and the disposable worker resources were removed. Audible output, ordinary Web UI networking, destination navigation and effective filtering remain unverified. The policy inspection lost its SSH channel. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Android subtitle search**
 
 Room and private playback include paginated subtitle search and confirmed local loading. Multi-part results cannot be downloaded. Download requires the API provider and signing configuration and consumes the provider allowance. Offline assembly, unit checks and lint passed. Live provider behavior remains unverified.

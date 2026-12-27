@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser isolated media check**
+
+Staging Chromium decoded 16 video frames over a relay and the disposable worker resources were removed. Audible output, ordinary Web UI networking, destination navigation and effective filtering remain unverified. The policy inspection lost its SSH channel. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Android subtitle search**
 
 Room and private playback can search OpenSubtitles through the Watch API and explicitly download a selected single-part track for local playback. The client validates the response and WebVTT before loading. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Provider configuration and live search/download remain unverified.
