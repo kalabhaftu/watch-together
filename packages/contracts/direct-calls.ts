@@ -34,6 +34,10 @@ function record(value: unknown): value is Record<string, unknown> {
 function identifier(value: unknown): value is string {
   return typeof value === 'string' && UUID.test(value);
 }
+
+export function isDirectCallId(value: unknown): value is string {
+  return identifier(value);
+}
 function date(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 }
@@ -68,13 +72,12 @@ export function readDirectCallResponse(value: unknown): DirectCallResponse | nul
   return call ? { call } : null;
 }
 
-export function readDirectCallList(value: unknown): DirectCallList | null {
+export function readDirectCallList(value: unknown): { calls: DirectCall[] } | null {
   if (!record(value) || !Array.isArray(value.calls) || value.calls.length > 50) return null;
   const calls = value.calls.map(readDirectCall);
-  if (!calls.every((call): call is DirectCall => call !== null && (call.status === 'ringing' || call.status === 'active'))) {
-    return null;
-  }
-  return new Set(calls.map((call) => call.id)).size === calls.length ? { calls } : null;
+  if (!calls.every((call): call is DirectCall => call !== null && (call.status === 'ringing' || call.status === 'active')) ||
+      new Set(calls.map((call) => call.id.toLowerCase())).size !== calls.length) return null;
+  return { calls };
 }
 
 export function readDirectCallToken(value: unknown): DirectCallToken | null {
