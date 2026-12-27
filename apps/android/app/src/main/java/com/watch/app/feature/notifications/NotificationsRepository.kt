@@ -62,6 +62,9 @@ data class ApiNotificationPreferencesPatch(
     val roomInvitations: Boolean? = null,
 )
 
+@Serializable
+data class MediaProcessingNotificationPreference(val enabled: Boolean)
+
 class NotificationsRepository(private val http: WatchHttpClient) {
 
     suspend fun listNotifications(
@@ -70,7 +73,13 @@ class NotificationsRepository(private val http: WatchHttpClient) {
     ): ApiNotificationsPage {
         val boundedPage = page.coerceIn(1, 100)
         val suffix = (if (includeScreenings) "&includeScreenings=1" else "") + "&includeCalls=1"
-        return http.get("/notifications?page=$boundedPage$suffix")
+        return try {
+            http.get("/notifications?page=$boundedPage$suffix&includeMedia=1")
+        } catch (e: com.watch.app.core.network.ApiException) {
+            // Older servers reject the new opt-in parameter.
+            if (e.status != 400) throw e
+            http.get("/notifications?page=$boundedPage$suffix")
+        }
     }
 
     suspend fun markRead(notificationId: String): ApiNotificationItem =
@@ -78,7 +87,12 @@ class NotificationsRepository(private val http: WatchHttpClient) {
 
     suspend fun markAllRead(includeScreenings: Boolean = true): Int {
         val suffix = if (includeScreenings) "?includeScreenings=1&includeCalls=1" else "?includeCalls=1"
-        return http.postEmpty<ApiMarkAllReadResponse>("/notifications/read-all$suffix").updatedCount
+        return try {
+            http.postEmpty<ApiMarkAllReadResponse>("/notifications/read-all$suffix&includeMedia=1").updatedCount
+        } catch (e: com.watch.app.core.network.ApiException) {
+            if (e.status != 400) throw e
+            http.postEmpty<ApiMarkAllReadResponse>("/notifications/read-all$suffix").updatedCount
+        }
     }
 
     suspend fun getPreferences(): ApiNotificationPreferences =
@@ -89,4 +103,10 @@ class NotificationsRepository(private val http: WatchHttpClient) {
             "/notifications/preferences",
             patch,
         ).preferences
+
+    suspend fun getMediaProcessingPreference(): MediaProcessingNotificationPreference =
+        http.get("/notifications/media-processing-preference")
+
+    suspend fun updateMediaProcessingPreference(enabled: Boolean): MediaProcessingNotificationPreference =
+        http.patchJson("/notifications/media-processing-preference", MediaProcessingNotificationPreference(enabled))
 }

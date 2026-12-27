@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android media-processing notifications and export**
+
+The native feed, preference and version 8 export are in source. Live processing delivery and export require verification against an updated API.
+
 **Media processing notifications**
 
 Verify migration 0092 and completion notifications with a real processing job, including disabled preferences, push delivery and asset deletion. Staging transcoding remains disabled. See [ADR 0202](decisions/0202-media-processing-notifications.md).

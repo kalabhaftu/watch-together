@@ -69,6 +69,7 @@ import com.watch.app.feature.discover.DiscoverScreen
 import com.watch.app.feature.home.HomeScreen
 import com.watch.app.feature.library.PrivateMediaPlayerScreen
 import com.watch.app.feature.library.MediaLibraryScreen
+import com.watch.app.feature.library.MediaProcessingScreen
 import com.watch.app.feature.library.WatchHistoryScreen
 import com.watch.app.feature.library.WatchlistScreen
 import com.watch.app.feature.notifications.NotificationPollWorker
@@ -345,7 +346,9 @@ private fun WatchRootApp(
 
     fun openNotification(item: ApiNotificationItem) {
         val route = NotificationNavigation.route(item.kind, item.resourceId) ?: return
-        if (route is WatchRoute.RoomDetail || route is WatchRoute.Screenings) navigateTo(route) else navigateTab(route)
+        if (route is WatchRoute.RoomDetail || route is WatchRoute.Screenings || route is WatchRoute.MediaProcessing) {
+            navigateTo(route)
+        } else navigateTab(route)
     }
 
     val navDisplayContent: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -627,6 +630,11 @@ private fun WatchRootApp(
                                 onOpenNotification = ::openNotification,
                                 onUnreadCountChanged = { unreadNotifications = it },
                             )
+                        }
+                    }
+                    entry<WatchRoute.MediaProcessing> { key ->
+                        if (signedInUser != null) {
+                            MediaProcessingScreen(key.assetId, graph.mediaLibraryRepository) { popBack() }
                         }
                     }
                     entry<WatchRoute.MediaLibrary> {

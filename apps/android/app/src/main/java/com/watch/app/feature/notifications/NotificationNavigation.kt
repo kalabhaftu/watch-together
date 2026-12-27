@@ -23,6 +23,7 @@ internal object NotificationNavigation {
         "room_invitation" -> WatchRoute.Rooms()
         "room_mention" -> resourceId.takeIf(idPattern::matches)?.let { WatchRoute.RoomDetail(it) }
         "screening_reminder" -> resourceId.takeIf(idPattern::matches)?.let { WatchRoute.Screenings(it) }
+        "media_processing_complete" -> resourceId.takeIf(idPattern::matches)?.let { WatchRoute.MediaProcessing(it) }
         else -> null
     }
 

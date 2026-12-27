@@ -218,6 +218,7 @@ fun NotificationsScreen(
 
         if (showPreferences) {
             WatchSurfaceCard { NotificationSoundToggle() }
+            MediaProcessingNotificationSetting(repository)
         }
         if (showPreferences && preferences != null) {
             val prefs = preferences!!
@@ -272,6 +273,7 @@ fun NotificationsScreen(
                         "missed_call" -> WatchIcons.ComputerVideo
                         "room_invitation" -> WatchIcons.MeetingRoom
                         "screening_reminder" -> WatchIcons.TimeQuarter
+                        "media_processing_complete" -> WatchIcons.FolderVideo
                         else -> WatchIcons.Notification02
                     }
                     WatchSurfaceCard(
@@ -401,7 +403,7 @@ private fun NotificationPreferencesCard(
 }
 
 @Composable
-private fun PreferenceToggleRow(
+internal fun PreferenceToggleRow(
     label: String,
     checked: Boolean,
     enabled: Boolean,

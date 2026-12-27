@@ -257,7 +257,7 @@ fun AccountSettingsScreen(
                 onExportJson = {
                     runAction {
                         pendingExportJson = repository.exportAccountJson()
-                        exportDocumentLauncher.launch("watch-account-export-v7.json")
+                        exportDocumentLauncher.launch("watch-account-export-v8.json")
                     }
                 },
                 onSignOut = onSignedOut,

@@ -135,6 +135,9 @@ class WatchNotificationManager(private val context: Context) {
                 "room_mention" -> "Mentioned in $roomLabel" to "$actorName mentioned you."
                 "room_invitation" -> "Room invitation" to "$actorName invited you to $roomLabel."
                 "screening_reminder" -> "Screening starting soon" to "$roomLabel screening reminder."
+                "media_processing_complete" -> "Media processing complete" to
+                    (item.resourceName?.takeIf { it.isNotBlank() }?.let { "$it is ready in your media library." }
+                        ?: "Your video is ready in your media library.")
                 else -> "Watch notification" to "$actorName · $roomLabel"
             }
         }

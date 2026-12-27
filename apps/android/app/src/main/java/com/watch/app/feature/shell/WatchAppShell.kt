@@ -438,6 +438,7 @@ private fun isRouteSelected(current: WatchRoute, candidate: WatchRoute): Boolean
     current is WatchRoute.Friends && candidate is WatchRoute.Friends -> true
     current is WatchRoute.Notifications && candidate is WatchRoute.Notifications -> true
     current is WatchRoute.MediaLibrary && candidate is WatchRoute.MediaLibrary -> true
+    current is WatchRoute.MediaProcessing && candidate is WatchRoute.MediaLibrary -> true
     current is WatchRoute.Watchlist && candidate is WatchRoute.Watchlist -> true
     current is WatchRoute.WatchHistory && candidate is WatchRoute.WatchHistory -> true
     current is WatchRoute.Account && candidate is WatchRoute.Account -> true

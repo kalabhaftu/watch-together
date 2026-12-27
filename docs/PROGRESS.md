@@ -1,5 +1,9 @@
 # Progress
 
+**Android media-processing notifications and export**
+
+Android includes media completion alerts in the feed and background polling, offers the account preference, and opens the owned asset's processing details. Account export now requests and validates version 8, including the media preference and notification records. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Live delivery and export remain unverified.
+
 **Media processing notifications**
 
 The worker creates an owner-scoped notification when a video reaches ready state. Web displays it in the inbox and offers a preference. Account export v8 includes the preference and notification; older exports omit the new kind. API, worker and Web builds and Drizzle consistency passed. Migration 0092 and live processing remain unverified on staging. See [ADR 0202](decisions/0202-media-processing-notifications.md).

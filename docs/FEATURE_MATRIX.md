@@ -434,6 +434,7 @@ API and shared contract support audio and video call lifecycle and capability-ga
 
 | Area | Source status | Verification and limitations |
 | --- | --- | --- |
+| Media notifications and export | Media completion alerts open the owned asset's processing details. The native client exposes the preference and validates account export version 8. | Offline assembly, unit checks and lint passed. Live delivery and export remain unverified. |
 | Shared-browser navigation | Android waits for the WebRTC input channel, paces remote shortcuts and address entry, and rejects custom ports. | Offline assembly, unit checks, lint and bundle syntax checks passed. Live navigation remains unverified. |
 | System status bar | Visible Android system bar with platform-default color and icon styling, including startup. | Offline assembly, unit checks and lint passed. APK installed on the Tecno; the locked device prevented a visual check of the latest styling. |
 | Account and guest access | Sign-in, registration, verification, recovery, guest upgrade, settings, sessions, export and deletion; link handling for account and room invitations | App Links require a configured host and hosted Digital Asset Links. Device and email delivery remain unverified. |

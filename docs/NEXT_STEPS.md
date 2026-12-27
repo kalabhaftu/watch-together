@@ -1,5 +1,9 @@
 # Next steps
 
+**Android media-processing notifications and export**
+
+Verify the media preference, completion notification navigation and version 8 export against an updated API.
+
 **Media processing notifications**
 
 When the isolated processor can be built within the download budget, verify completion, preference changes, push delivery and deletion on staging. Apply migration 0092 before activating the new worker. See [ADR 0202](decisions/0202-media-processing-notifications.md).
