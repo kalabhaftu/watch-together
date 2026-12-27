@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android notification navigation**
+
+Account-scoped notification tap routing is in source. Device delivery and account-switch behavior remain unverified.
+
 **Android host-stream joining**
 
 Automatic joining is in source. Live multi-account playback and audio switching remain unverified.

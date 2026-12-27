@@ -1,5 +1,9 @@
 # Next steps
 
+**Android notification navigation**
+
+Verify background notification delivery, tap destinations, read state and account switching on a signed-in device.
+
 **Android host-stream joining**
 
 Verify automatic joining, manual disconnect and switching between matching local playback and host playback with a second account.

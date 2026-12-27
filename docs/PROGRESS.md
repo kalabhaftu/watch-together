@@ -1,5 +1,9 @@
 # Progress
 
+**Android notification navigation**
+
+Background notification taps open the corresponding in-app destination and mark the notification read. Navigation waits for a verified matching account. Polling checks the active session and sign-out clears Watch activity alerts. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Notification delivery and taps remain unverified on a signed-in device.
+
 **Android host-stream joining**
 
 Non-owners now join each advertised host stream automatically. A loaded matching local file remains the active playback source until the viewer switches. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Live multi-account switching remains unverified.

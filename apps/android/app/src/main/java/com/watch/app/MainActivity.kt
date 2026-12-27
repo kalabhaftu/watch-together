@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -75,6 +76,8 @@ import com.watch.app.feature.social.AccountPresenceHeartbeat
 import com.watch.app.feature.notifications.NotificationsScreen
 import com.watch.app.feature.notifications.ForegroundNotificationHost
 import com.watch.app.feature.notifications.ApiNotificationItem
+import com.watch.app.feature.notifications.NotificationDestination
+import com.watch.app.feature.notifications.NotificationNavigation
 import com.watch.app.feature.player.PipHelper
 import com.watch.app.feature.rooms.GuestRoomScreen
 import com.watch.app.feature.rooms.RoomDetailScreen
@@ -94,17 +97,20 @@ import com.watch.app.feature.shell.LocalWatchTabDataCache
 import com.watch.app.feature.shell.tabStateKey
 import com.watch.app.feature.social.DirectMessagesScreen
 import com.watch.app.feature.social.FriendsScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val inPipMode = mutableStateOf(false)
     private val pipEligible = mutableStateOf(false)
     private val pendingDeepLinkRoute = mutableStateOf<WatchRoute?>(null)
+    private val pendingNotification = mutableStateOf<NotificationDestination?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
         pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
+        pendingNotification.value = NotificationNavigation.parse(intent)
 
         setContent {
             val app = application as WatchApplication
@@ -135,6 +141,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 pendingDeepLinkRoute = pendingDeepLinkRoute.value,
                                 onConsumeDeepLink = { pendingDeepLinkRoute.value = null },
+                                pendingNotification = pendingNotification.value,
+                                onConsumeNotification = { pendingNotification.value = null },
                             )
                         }
                     }
@@ -147,6 +155,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
+        pendingNotification.value = NotificationNavigation.parse(intent)
     }
 
     override fun onUserLeaveHint() {
@@ -176,6 +185,8 @@ private fun WatchRootApp(
     onPipEligibleChanged: (Boolean) -> Unit,
     pendingDeepLinkRoute: WatchRoute?,
     onConsumeDeepLink: () -> Unit,
+    pendingNotification: NotificationDestination?,
+    onConsumeNotification: () -> Unit,
 ) {
     val viewerState by authViewModel.viewerState.collectAsState()
     val apiOrigin = com.watch.app.BuildConfig.DEFAULT_API_ORIGIN
@@ -232,7 +243,7 @@ private fun WatchRootApp(
             is ViewerState.SignedIn -> {
                 if (viewer.verified) {
                     OutboxRetryWorker.schedule(activity, viewer.user.id)
-                    NotificationPollWorker.schedule(activity)
+                    NotificationPollWorker.schedule(activity, viewer.user.id)
                 }
                 val top = backStack.lastOrNull() as? WatchRoute
                 if (top == null || top == WatchRoute.Landing || top == WatchRoute.Login || top == WatchRoute.Register) {
@@ -270,6 +281,23 @@ private fun WatchRootApp(
             else -> navigateTo(target)
         }
         onConsumeDeepLink()
+    }
+
+    val notificationScope = rememberCoroutineScope()
+    LaunchedEffect(pendingNotification, viewerState) {
+        val destination = pendingNotification ?: return@LaunchedEffect
+        when (val viewer = viewerState) {
+            is ViewerState.SignedIn -> {
+                if (!viewer.verified) return@LaunchedEffect
+                if (viewer.user.id.equals(destination.accountId, ignoreCase = true)) {
+                    replaceAll(WatchRoute.Home, destination.route)
+                    notificationScope.launch { runCatching { graph.notificationsRepository.markRead(destination.notificationId) } }
+                }
+                onConsumeNotification()
+            }
+            is ViewerState.SignedOut -> onConsumeNotification()
+            else -> Unit
+        }
     }
 
     LaunchedEffect(currentRoute) {
@@ -316,18 +344,8 @@ private fun WatchRootApp(
     }
 
     fun openNotification(item: ApiNotificationItem) {
-        when (item.kind) {
-            "friend_request" -> navigateTab(WatchRoute.Friends)
-            "direct_message" -> navigateTab(WatchRoute.Messages(conversationId = item.resourceId))
-            "missed_call" -> navigateTab(WatchRoute.Messages())
-            "room_invitation" -> navigateTab(WatchRoute.Rooms())
-            "room_mention" -> {
-                if (item.resourceId.isNotBlank()) navigateTo(WatchRoute.RoomDetail(item.resourceId))
-            }
-            "screening_reminder" -> {
-                if (item.resourceId.isNotBlank()) navigateTo(WatchRoute.Screenings(item.resourceId))
-            }
-        }
+        val route = NotificationNavigation.route(item.kind, item.resourceId) ?: return
+        if (route is WatchRoute.RoomDetail || route is WatchRoute.Screenings) navigateTo(route) else navigateTab(route)
     }
 
     val navDisplayContent: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -604,6 +622,7 @@ private fun WatchRootApp(
                     entry<WatchRoute.Notifications> {
                         if (signedInUser != null) {
                             NotificationsScreen(
+                                accountId = signedInUser.id,
                                 repository = graph.notificationsRepository,
                                 onOpenNotification = ::openNotification,
                                 onUnreadCountChanged = { unreadNotifications = it },

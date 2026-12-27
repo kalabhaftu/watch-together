@@ -64,6 +64,7 @@ private val notificationsCacheKey = TabDataKey<NotificationsSnapshot>()
 
 @Composable
 fun NotificationsScreen(
+    accountId: String,
     repository: NotificationsRepository,
     onOpenNotification: ((ApiNotificationItem) -> Unit)? = null,
     onUnreadCountChanged: ((Int) -> Unit)? = null,
@@ -92,7 +93,7 @@ fun NotificationsScreen(
     ) { granted ->
         hasOsPermission = granted
         if (granted) {
-            NotificationPollWorker.schedule(context)
+            NotificationPollWorker.schedule(context, accountId)
         }
     }
 
@@ -135,7 +136,7 @@ fun NotificationsScreen(
 
     LaunchedEffect(Unit) {
         load(page = 1)
-        if (hasOsPermission) NotificationPollWorker.schedule(context)
+        if (hasOsPermission) NotificationPollWorker.schedule(context, accountId)
     }
 
     Column(

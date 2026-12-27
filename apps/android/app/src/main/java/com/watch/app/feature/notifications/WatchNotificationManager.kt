@@ -48,7 +48,7 @@ class WatchNotificationManager(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    suspend fun notifyNewItems(items: List<ApiNotificationItem>) {
+    suspend fun notifyNewItems(accountId: String, items: List<ApiNotificationItem>) {
         ensureChannel()
         val unread = items.filter { it.readAt == null }
         if (unread.isEmpty()) return
@@ -61,13 +61,13 @@ class WatchNotificationManager(private val context: Context) {
 
         val fresh = unread.filter { item ->
             val version = "${item.updatedAt}|${item.unreadCount}"
-            seen[item.id] != version
+            seen["$accountId:${item.id}"] != version
         }
 
         if (fresh.isEmpty()) return
 
         for (item in unread) {
-            seen[item.id] = "${item.updatedAt}|${item.unreadCount}"
+            seen["$accountId:${item.id}"] = "${item.updatedAt}|${item.unreadCount}"
         }
         val trimmed = if (seen.size > 100) {
             seen.entries.toList().takeLast(100).associate { it.key to it.value }
@@ -80,19 +80,13 @@ class WatchNotificationManager(private val context: Context) {
 
         if (!hasPostNotificationPermission()) return
 
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val pendingIntent = launchIntent?.let {
-            PendingIntent.getActivity(
-                context,
-                0,
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        }
-
         val manager = NotificationManagerCompat.from(context)
         for (item in fresh.take(5)) {
             val (title, body) = formatNotificationCopy(item)
+            val intent = NotificationNavigation.intent(context, accountId, item)
+            val pendingIntent = intent?.let {
+                PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_watch_mark)
                 .setContentTitle(title)
@@ -104,10 +98,17 @@ class WatchNotificationManager(private val context: Context) {
                 builder.setContentIntent(pendingIntent)
             }
             try {
-                manager.notify(item.id.hashCode(), builder.build())
+                manager.notify(CHANNEL_ID, item.id.hashCode(), builder.build())
             } catch (_: SecurityException) {
                 // Permission may have been revoked between check and notify.
             }
+        }
+    }
+
+    fun clearTrayNotifications() {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        manager.activeNotifications.filter { it.notification.channelId == CHANNEL_ID }.forEach {
+            manager.cancel(it.tag, it.id)
         }
     }
 
