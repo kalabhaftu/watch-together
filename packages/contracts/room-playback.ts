@@ -5,6 +5,7 @@ export type PlaybackSource =
   | {
       kind: 'local-file';
       fingerprint: { algorithm: typeof PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM; digestHex: string };
+      fileName?: string;
     };
 
 export type PlaybackSnapshot = {
@@ -88,6 +89,11 @@ function isTitle(value: unknown): value is string {
     Array.from(value).length <= 120 && new TextEncoder().encode(value).byteLength <= 480;
 }
 
+export function readLocalFileName(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 && Array.from(value).length <= 255 &&
+    !/[\\/\u0000-\u001f\u007f]/u.test(value) && value !== '.' && value !== '..' ? value : null;
+}
+
 function isDateString(value: unknown): value is string {
   return isString(value, 40) && Number.isFinite(Date.parse(value));
 }
@@ -109,7 +115,9 @@ export function readPlaybackSource(value: unknown, allowInsecureLocalhost = fals
   if (value.kind === 'url' && hasExactKeys(value, ['kind', 'url']) && isAllowedMediaUrl(value.url, allowInsecureLocalhost)) {
     return { kind: 'url', url: value.url };
   }
-  if (value.kind !== 'local-file' || !hasExactKeys(value, ['kind', 'fingerprint']) || !isRecord(value.fingerprint)) return null;
+  if (value.kind !== 'local-file' || !hasExactKeys(value, Object.hasOwn(value, 'fileName') ? ['kind', 'fingerprint', 'fileName'] : ['kind', 'fingerprint']) || !isRecord(value.fingerprint)) return null;
+  const fileName = Object.hasOwn(value, 'fileName') ? readLocalFileName(value.fileName) : null;
+  if (Object.hasOwn(value, 'fileName') && !fileName) return null;
   if (
     !hasExactKeys(value.fingerprint, ['algorithm', 'digestHex']) ||
     value.fingerprint.algorithm !== PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM ||
@@ -118,6 +126,7 @@ export function readPlaybackSource(value: unknown, allowInsecureLocalhost = fals
   return {
     kind: 'local-file',
     fingerprint: { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex: value.fingerprint.digestHex },
+    ...(fileName ? { fileName } : {}),
   };
 }
 

@@ -7,7 +7,8 @@ import type { PlaybackSnapshot } from './playback-contracts.js';
 
 export function playbackView(row: typeof roomPlayback.$inferSelect): PlaybackSnapshot {
   const descriptor = row.sourceKind === 'local-file'
-    ? { kind: 'local-file', fingerprint: { algorithm: 'sha-256-sampled-v1', digestHex: row.sourceFingerprint } }
+    ? { kind: 'local-file', fingerprint: { algorithm: 'sha-256-sampled-v1', digestHex: row.sourceFingerprint },
+      ...(row.localFileName ? { fileName: row.localFileName } : {}) }
     : row.sourceKind === 'url'
       ? { kind: 'url', url: row.sourceUrl }
       : null;

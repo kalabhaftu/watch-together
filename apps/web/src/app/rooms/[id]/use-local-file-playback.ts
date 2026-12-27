@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
-import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM } from '../../../../../../packages/contracts/room-playback';
+import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, readLocalFileName } from '../../../../../../packages/contracts/room-playback';
 import { fingerprintLocalVideoFile } from '../../../../../../packages/contracts/local-file-fingerprint';
 import { useLocalFilePlaybackSession, type SelectedLocalPlaybackFile } from '../local-file-playback-session';
 import { useAutoDismiss } from './use-auto-dismiss';
@@ -56,7 +56,8 @@ export function useLocalFilePlayback(playback: PlaybackSnapshot | null, roomId: 
       if (generation !== generationRef.current) return;
       const nextSelection: SelectedLocalPlaybackFile = {
         file,
-        source: { kind: 'local-file', fingerprint: { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex } },
+        source: { kind: 'local-file', fingerprint: { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex },
+          ...(readLocalFileName(file.name) ? { fileName: file.name } : {}) },
       };
       session.write(roomId, nextSelection);
     } catch (cause) {

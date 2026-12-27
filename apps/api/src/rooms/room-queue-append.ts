@@ -11,7 +11,7 @@ import { recordRoomPlaybackActivity } from './room-playback-activity-writer.js';
 export async function appendRoomQueueItem(
   tx: Pick<ApplicationDatabase, 'select' | 'insert' | 'update' | 'delete'>,
   room: RoomPlaybackLock,
-  input: { sourceUrl: string; title: string; addedByUserId: string },
+  input: { sourceUrl: string; title: string; addedByUserId: string; localFileName?: string },
 ) {
   const [count] = await tx.select({ value: sql<number>`count(*)::int` })
     .from(roomQueueItems).where(eq(roomQueueItems.roomId, room.id));

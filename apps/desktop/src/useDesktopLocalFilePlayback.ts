@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlaybackSnapshot, PlaybackSource } from './desktop-playback-contracts';
-import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM } from '../../../packages/contracts/room-playback';
+import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, readLocalFileName } from '../../../packages/contracts/room-playback';
 import { fingerprintLocalVideoFile } from '../../../packages/contracts/local-file-fingerprint';
 
 export type DesktopLocalFileSource = Extract<PlaybackSource, { kind: 'local-file' }>;
@@ -52,6 +52,7 @@ export function useDesktopLocalFilePlayback(playback: PlaybackSnapshot | null) {
         source: {
           kind: 'local-file',
           fingerprint: { algorithm: PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM, digestHex },
+          ...(readLocalFileName(file.name) ? { fileName: file.name } : {}),
         },
       });
     } catch (cause) {

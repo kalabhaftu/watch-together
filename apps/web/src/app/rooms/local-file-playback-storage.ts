@@ -1,5 +1,6 @@
 import {
   PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM,
+  readLocalFileName,
   readPlaybackSource,
   type PlaybackSource,
 } from '../../../../../packages/contracts/room-playback';
@@ -92,7 +93,11 @@ function toSelection(record: StoredLocalPlaybackRecord): SelectedLocalPlaybackFi
   const file = record.file instanceof File
     ? record.file
     : new File([record.file], record.fileName, { type: record.fileType, lastModified: record.fileLastModified });
-  return { file, source: record.source };
+  const fileName = readLocalFileName(file.name);
+  const source = record.source.kind === 'local-file' && fileName
+    ? { ...record.source, fileName }
+    : record.source;
+  return { file, source };
 }
 
 export async function readAllStoredLocalFiles(): Promise<StoredLocalPlaybackFile[]> {

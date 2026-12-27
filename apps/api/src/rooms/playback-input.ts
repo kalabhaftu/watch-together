@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { readPlaybackSource } from '../../../../packages/contracts/room-playback.js';
+import { readLocalFileName, readPlaybackSource } from '../../../../packages/contracts/room-playback.js';
 import type { PlaybackCommand } from './playback-contracts.js';
 
 type JsonObject = Record<string, unknown>;
@@ -67,11 +67,14 @@ export function expectedRevision(value: unknown): number {
   return body.expectedRevision as number;
 }
 
-export function queueAddInput(value: unknown): { sourceUrl: string; title?: string } {
+export function queueAddInput(value: unknown): { sourceUrl: string; title?: string; localFileName?: string } {
   const body = asObject(value);
+  const localFileName = body.localFileName === undefined ? undefined : readLocalFileName(body.localFileName);
+  if (localFileName === null) throw new BadRequestException('localFileName must be a valid file name.');
   return {
     sourceUrl: stringField(body, 'sourceUrl', 2_048)!,
     title: stringField(body, 'title', 480, true),
+    ...(localFileName ? { localFileName } : {}),
   };
 }
 

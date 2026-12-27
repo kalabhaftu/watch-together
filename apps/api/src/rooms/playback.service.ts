@@ -40,6 +40,7 @@ type LoadedPlaybackSource = {
   sourceKind: 'url' | 'local-file';
   sourceUrl: string | null;
   sourceFingerprint: string | null;
+  localFileName: string | null;
   title: string;
 };
 
@@ -102,6 +103,7 @@ export class PlaybackService {
           sourceKind: 'url',
           sourceUrl: url.toString(),
           sourceFingerprint: null,
+          localFileName: null,
           title: cleanTitle(command.title, url),
         };
       } else {
@@ -109,6 +111,7 @@ export class PlaybackService {
           sourceKind: 'local-file',
           sourceUrl: null,
           sourceFingerprint: command.source.fingerprint.digestHex,
+          localFileName: command.source.fileName ?? null,
           title: cleanLocalMediaTitle(command.title),
         };
       }
@@ -154,6 +157,7 @@ export class PlaybackService {
             values.sourceKind = loadedSource!.sourceKind;
             values.sourceUrl = loadedSource!.sourceUrl;
             values.sourceFingerprint = loadedSource!.sourceFingerprint;
+            values.localFileName = loadedSource!.localFileName;
             values.streamSessionId = null;
             values.title = loadedSource!.title;
             values.positionMs = 0;
@@ -186,6 +190,7 @@ export class PlaybackService {
           sourceKind: loadedSource!.sourceKind,
           sourceUrl: loadedSource!.sourceUrl,
           sourceFingerprint: loadedSource!.sourceFingerprint,
+          localFileName: loadedSource!.localFileName,
           streamSessionId: null,
           title: loadedSource!.title,
           positionMs: 0,
@@ -286,6 +291,7 @@ export class PlaybackService {
         sourceKind: localFileFingerprint ? 'local-file' : 'url',
         sourceUrl: localFileFingerprint ? null : nextItem.sourceUrl,
         sourceFingerprint: localFileFingerprint?.digestHex ?? null,
+        localFileName: localFileFingerprint ? nextItem.localFileName : null,
         streamSessionId: null,
         title: nextItem.title,
         positionMs: 0,

@@ -620,3 +620,5 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 **Web YouTube search:** Activity, queue and link search now share a curated fallback when global search is unavailable. The production build passed. The local preview returned live search results in both the player and queue. The fallback path was not exercised in the browser.
 
 **Web playback preview:** Selecting a NASA video from in-player discovery reached the YouTube playback surface. The embedded player API failed to load in the preview, which offered retry, device-only playback and an external link. The preview room was restored to its local video.
+
+**Local file names:** The API persists an optional validated filename separately from the room title for direct and queued local sources. Web and desktop send the name, and Web restores it for previously saved selections. The preview showed the original name with a custom title. Two guest members verified direct and queued metadata through the local API. Migration 0083 was applied to the local preview database. Web production build, API and desktop typechecks, Drizzle consistency, and offline Rust check passed.

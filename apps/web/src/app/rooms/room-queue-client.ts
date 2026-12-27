@@ -33,6 +33,7 @@ export async function addLocalFileToRoomQueue(
   const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue`, 'POST', {
     sourceUrl,
     title: title.slice(0, 120),
+    ...(source.fileName ? { localFileName: source.fileName } : {}),
   });
   const added = readQueueItemResponse(result, roomId);
   if (!added) throw new RoomRequestError('The room queue returned an unexpected response.', 502);

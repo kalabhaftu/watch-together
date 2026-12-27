@@ -24,3 +24,7 @@ Sampling keeps client memory and hash work bounded for large files. It detects m
 ## Room title display
 
 The web file picker defaults the room title to the selected filename. The host can edit or clear it before sharing or queueing. This title is visible to room members so they can choose a matching copy. The file path and video bytes remain on the selecting device. The fingerprint still determines whether a local file matches. The player offers a direct action to choose the matching file.
+
+## Filename metadata follow-up
+
+The room may now share an optional validated filename separately from the editable title. This supersedes the earlier restriction on filenames and the URL-only queue restriction for local-file references. File bytes, paths, MIME types and object URLs remain on the device. Migration 0083 adds nullable filename columns to playback and queue entries. Older sources without a filename fall back to the room title. Update clients with strict source validation alongside the API.

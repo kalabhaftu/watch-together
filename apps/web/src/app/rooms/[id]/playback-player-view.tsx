@@ -326,7 +326,7 @@ export function PlaybackPlayerView({
             </span>
           ) : null}
           {playback?.source.kind === 'local-file' && (localSourceLoaded || usingHostPlayback) && (
-            <span className="playback-local-title" title={playback.title}>{playback.title}</span>
+            <span className="playback-local-title" title={playback.source.fileName || playback.title}>{playback.source.fileName || playback.title}</span>
           )}
           {locallyUnloaded ? (
             <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied} onLoadUrl={onLoadUrl}
@@ -400,7 +400,7 @@ export function PlaybackPlayerView({
               <span className="video-empty-mark" aria-hidden="true">
                 <HugeiconsIcon icon={Film01Icon} size={28} />
               </span>
-              <strong id="playback-title">{playback?.title || 'No media loaded'}</strong>
+              <strong id="playback-title">{(playback?.source.kind === 'local-file' && playback.source.fileName) || playback?.title || 'No media loaded'}</strong>
               <span>
                 {playback?.source.kind === 'local-file'
                   ? 'Choose the same local video file on this device to watch the room source.'

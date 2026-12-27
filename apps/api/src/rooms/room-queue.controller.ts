@@ -43,7 +43,7 @@ export class RoomQueueController {
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
     const input = queueAddInput(body);
-    return this.queue.addQueueItem(normalizeRoomId(id), user.id, input.sourceUrl, input.title);
+    return this.queue.addQueueItem(normalizeRoomId(id), user.id, input.sourceUrl, input.title, input.localFileName);
   }
 
   @Post(':id/queue/media-assets/:assetId')

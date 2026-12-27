@@ -40,8 +40,9 @@ export class RoomQueueService {
     });
   }
 
-  async addQueueItem(roomId: string, userId: string, sourceUrlValue: string, titleValue?: string) {
+  async addQueueItem(roomId: string, userId: string, sourceUrlValue: string, titleValue?: string, localFileName?: string) {
     const localFingerprint = readLocalFileQueueReference(sourceUrlValue);
+    if (localFileName && !localFingerprint) throw new BadRequestException('A file name requires a local file source.');
     const url = localFingerprint ? null : new URL(validatePlayableSourceUrl(sourceUrlValue));
     if (url && isRoomMediaPlaybackUrl(url.toString())) {
       throw new BadRequestException('Private media must be shared through the room media endpoint.');
@@ -53,7 +54,7 @@ export class RoomQueueService {
     const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
       assertPlaybackOwner(room, userId);
-      return appendRoomQueueItem(tx, room, { sourceUrl, title, addedByUserId: userId });
+      return appendRoomQueueItem(tx, room, { sourceUrl, title, addedByUserId: userId, localFileName });
     });
 
     this.events.publishQueue(roomId, result.queue);

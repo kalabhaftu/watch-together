@@ -54,14 +54,14 @@ export function LocalFileSourcePicker({
           : isLocalFileRoomSource
             ? 'Choose the same video file used by the host to watch on this device.'
             : selectedSource
-              ? 'Fingerprint ready. The room title is shared with members. The file path and video bytes stay on this device.'
+              ? 'Fingerprint ready. The file name and room title are shared with members. The file path and video bytes stay on this device.'
               : 'Select a local video to share synchronized playback without uploading it.';
 
   return (
     <div className="local-file-source-picker" aria-label="Local video file">
       <div className="local-file-source-copy">
         <strong>{isLocalFileRoomSource ? 'Match this room’s local video' : 'Share a local video file'}</strong>
-        {isLocalFileRoomSource && currentTitle && <span>Room video: {currentTitle}</span>}
+        {isLocalFileRoomSource && (currentSource.fileName || currentTitle) && <span>Room video: {currentSource.fileName || currentTitle}</span>}
         <span role="status" aria-live="polite">{status}</span>
         {fileName ? <small>Selected on this device: {fileName}</small> : null}
       </div>
@@ -117,7 +117,7 @@ export function LocalFileSourcePicker({
         </label>
       ) : null}
       <p className="field-hint">
-        Play this file to replace the current video, or add it to the queue for later. The room title and a sampled fingerprint are shared. Video bytes and the file path stay on this device.
+        Play this file to replace the current video, or add it to the queue for later. The file name, room title and sampled fingerprint are shared. Video bytes and the file path stay on this device.
       </p>
     </div>
   );

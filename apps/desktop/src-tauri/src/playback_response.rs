@@ -103,7 +103,26 @@ pub(super) fn normalize_playback_source(value: &Value) -> Result<Value, ApiError
             let url = validate_media_url(url)?;
             Ok(json!({ "kind": "url", "url": url }))
         }
-        Some("local-file") if source.len() == 2 => {
+        Some("local-file")
+            if source.len() == 2 || (source.len() == 3 && source.contains_key("fileName")) =>
+        {
+            let file_name = match source.get("fileName") {
+                Some(value) => Some(
+                    value
+                        .as_str()
+                        .filter(|name| {
+                            !name.trim().is_empty()
+                                && name.chars().count() <= 255
+                                && *name != "."
+                                && *name != ".."
+                                && !name
+                                    .chars()
+                                    .any(|c| c == '/' || c == '\\' || c.is_control())
+                        })
+                        .ok_or_else(|| ApiError::validation("Playback file name is invalid."))?,
+                ),
+                None => None,
+            };
             let fingerprint = source
                 .get("fingerprint")
                 .and_then(Value::as_object)
@@ -122,10 +141,14 @@ pub(super) fn normalize_playback_source(value: &Value) -> Result<Value, ApiError
                             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
                 })
                 .ok_or_else(|| ApiError::validation("Playback source is invalid."))?;
-            Ok(json!({
+            let mut normalized = json!({
                 "kind": "local-file",
                 "fingerprint": { "algorithm": "sha-256-sampled-v1", "digestHex": digest }
-            }))
+            });
+            if let Some(name) = file_name {
+                normalized["fileName"] = json!(name);
+            }
+            Ok(normalized)
         }
         _ => Err(ApiError::validation("Playback source is invalid.")),
     }

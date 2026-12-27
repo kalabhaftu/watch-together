@@ -44,13 +44,14 @@ export function DesktopLocalFileSourcePicker({
           : isLocalFileRoomSource
             ? 'Choose the same video file used by the host to watch on this device.'
             : selectedSource
-              ? 'Fingerprint ready. The file name, path, and video bytes stay on this device.'
+              ? 'Fingerprint ready. The file name and room title are shared. The path and video bytes stay on this device.'
               : 'Select a local video to share synchronized playback without uploading it.';
 
   return (
     <section className="desktop-local-file-picker" aria-label="Local video file">
       <div className="desktop-local-file-copy">
         <strong>{isLocalFileRoomSource ? 'Match this room’s local video' : 'Share a local video file'}</strong>
+        {isLocalFileRoomSource && currentSource.fileName && <span>Room file: {currentSource.fileName}</span>}
         <span role="status" aria-live="polite">{status}</span>
         {fileName ? <small>Selected on this device: {fileName}</small> : null}
       </div>
@@ -85,7 +86,7 @@ export function DesktopLocalFileSourcePicker({
           <input type="text" maxLength={120} value={title} onChange={(event) => setTitle(event.currentTarget.value)} disabled={busy} />
         </label>
       ) : null}
-      <p className="desktop-local-file-hint">Only a sampled fingerprint and room title are shared. The video file stays on this device; a fingerprint match does not prove the entire files are identical.</p>
+      <p className="desktop-local-file-hint">The file name, room title and sampled fingerprint are shared. The video file stays on this device. A fingerprint match does not prove the entire files are identical.</p>
     </section>
   );
 }
