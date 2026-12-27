@@ -381,3 +381,5 @@ Web HLS quality and audio selectors use themed menus. Production build passed; m
 Web video source entry supports search and direct links in one field. The production build passed. Search failures and limits are surfaced with curated fallback.
 
 Web YouTube search supports five requests per account per rolling hour and retains the global daily cap. Live search and source selection were verified after the local API restart. Redis behavior remains unverified.
+
+Room presence and typed guest mentions were checked in the local preview for the current member. Multi-device synchronized YouTube playback remains unverified in the preview browser.

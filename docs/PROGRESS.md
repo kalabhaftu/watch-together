@@ -672,3 +672,5 @@ HLS quality and room audio-track selectors use the shared themed menu. The web p
 The room video-link field now accepts YouTube keywords or a direct link. The production build passed and the combined field was inspected in the preview. Global search is subject to the existing provider and account quotas.
 
 YouTube search now permits five requests per account per rolling hour, retaining the global limit of 40 per Pacific day. The API build passed and live search and selection were verified in the local room preview.
+
+The room People tab showed the signed-in guest as Here in the running preview. Typing the guest username after @ displayed a matching suggestion without sending a message.
