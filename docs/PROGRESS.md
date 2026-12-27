@@ -30,7 +30,7 @@ The native room player and queue form offer the Web reference examples. Shared-b
 
 **Android HLS and shared-browser media**
 
-Watch-hosted HLS offers local Audio only mode through Media3 video-track selection, with a return to video on failure. The bundled Neko transport now includes the repository's remote audio and video patch. Network savings, audible output and live room synchronization remain unverified. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+Watch-hosted HLS switches to a validated separate audio playlist in Android, preserving local position, rate and pause state. Track changes and return to video are supported, including video fallback on failure or timeout. Offline assembly, unit checks and lint passed, and the APK installed over ADB. The bundled Neko transport includes the repository's remote audio and video patch. Network use, audible output and live room synchronization remain unverified. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
 
 **Web shared-browser start replay**
 

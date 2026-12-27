@@ -34,7 +34,7 @@ Room settings links and cover preview are in source, as are subtitle search link
 
 **HLS audio only**
 
-Verify the manual Web, Android and desktop options on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Android disables video-track selection locally, and its network savings remain unverified. External/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md) and [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
+Verify the manual Web, Android and desktop options on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Verify Android audio-playlist switching and network use. External/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md) and [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
 
 **Shared room and social limits**
 
