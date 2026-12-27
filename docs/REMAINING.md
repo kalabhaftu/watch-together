@@ -8,7 +8,7 @@
 
 **Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Android owner controls are in source. Live updates remain unverified.
 
-**Viewer playheads:** Verify live multi-user reporting and cleanup. Android opt-in controls are in source. Live reporting and shared state across API replicas remain open. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
+**Viewer playheads:** Verify live multi-user reporting, cleanup and Redis sharing across API replicas. Android opt-in controls are in source. See [ADR 0128](decisions/0128-redis-viewer-playheads.md).
 
 **Temporary rooms:** Apply migration 0078 and verify expiry, owner promotion and cleanup. Android creation and promotion controls are in source. Device behavior remains unverified. The current lifetime is fixed from creation.
 

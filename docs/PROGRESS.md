@@ -1,5 +1,9 @@
 # Progress
 
+**Shared viewer positions:** API source now uses Redis when configured, with atomic revision checks, 15-second expiry and a 50-viewer cap. Without Redis it uses a bounded process-local store. Configured Redis failures return 503. API typecheck and build passed. Multi-replica runtime behavior remains unverified. See [ADR 0128](decisions/0128-redis-viewer-playheads.md).
+
+**YouTube responses:** Search, playlist and eligibility requests share bounded JSON parsing and release unused provider response bodies. API typecheck and build passed. Live provider behavior remains unverified.
+
 **Android screen audio and device playback (2026-12-27)**
 
 Added opt-in device audio to screen sharing through the LiveKit microphone mixer on Android 10 and later. Muting the microphone stops the mix. The landing page now follows the Web artwork and feature layout. Offline assembly and lint passed with zero errors, 64 warnings and 8 hints. Unit tests were NO-SOURCE. On the physical device, room creation, local-file queueing, playback and PiP worked. The VPS rejected temporary-room creation and returned 404 for room deletion, leaving the private room named Android device verification on the server. Live audio and multi-user behavior remain unverified.
