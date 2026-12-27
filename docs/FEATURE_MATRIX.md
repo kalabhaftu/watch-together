@@ -321,3 +321,5 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 **Web channel category selector:** IPTV browsing uses the shared themed selector. Web production build passed. Interactive selection remains unverified.
 
 **Web YouTube search:** Player, queue and link search support a curated fallback when global search is unavailable. Live player and queue results were observed in the preview. The fallback remains browser-unverified.
+
+**Web playback preview:** In-player selection reached the YouTube playback surface. The provider API failed to load in the preview, so synchronized YouTube playback remains unverified.
