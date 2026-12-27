@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared access limits**
+
+Guest creation and upgrade, room password attempts and presence heartbeats use the shared limiter when Redis is configured. Successful password checks clear the matching bucket atomically. Short invitation redemption already uses shared limits. API typecheck and build passed. Redis expiry, outages and concurrent enforcement remain unverified. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md).
+
 **Private library subtitles**
 
 Web and Android source supports selecting owner-saved WebVTT tracks during private playback. The API restricts content to the asset owner and sends private, non-cacheable responses. API/Web typechecks and Android offline build and lint passed. Live playback and owner isolation remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).

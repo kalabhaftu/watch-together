@@ -12,7 +12,7 @@ When the physical device reconnects, install the latest debug APK and verify the
 
 Verify Web call controls, incoming-call presentation and missed-call notifications with two accounts. Verify Android on a physical device. Apply migration 0082 and verify authorization, provider cleanup and multi-device calls in the target environment. See [ADR 0132](decisions/0132-direct-calls.md).
 
-**Shared authentication limits:** Verify Redis expiry and failure behavior across replicas. Guest, room, invitation and presence limits remain process-local. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
+**Shared access limits:** Verify Redis expiry, failure behavior and concurrent password attempts across replicas. Guest, password, short invitation and presence limits use Redis when configured. Other room and social write limits remain process-local. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md).
 
 **Realtime verification:** Verify room and direct-message wake-ups across API replicas, membership/block revocation, Redis reconnects, room stream retries and polling recovery. See [ADR 0130](decisions/0130-redis-realtime-events.md).
 

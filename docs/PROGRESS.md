@@ -1,5 +1,9 @@
 # Progress
 
+**Shared access limits**
+
+Guest creation and upgrade, room password attempts and presence heartbeats use the shared limiter when Redis is configured. Successful password checks clear the matching bucket atomically. Short invitation redemption already uses shared limits. API typecheck and build passed. Redis expiry, outages and concurrent enforcement remain unverified. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md).
+
 **Private library subtitles**
 
 Owners can retrieve saved subtitle content through an authenticated API route. Web private playback and Android private playback can select saved tracks. API and Web typechecks and the API build passed. The offline Android debug build and lint passed with zero errors and 49 warnings. Browser and physical-device playback remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
