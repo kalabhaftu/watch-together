@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser administration health**
+
+Restricted Web administration reports the supervisor runtime preflight, including Docker CPU capacity and trusted service health. Supervisor and API typechecks and builds passed. Web typecheck passed. Live mTLS and runtime behavior remain unverified. See [ADR 0138](decisions/0138-admin-shared-browser-health.md).
+
 **Web invitations and activity controls**
 
 Opening Invite requests a link with the default settings when no usable link is held on the device. Link and code have adjacent copy controls, also used for custom member links. Revocation keeps link metadata in place and shows confirmation below it. Activity options match the stage toolbar height. A newly detected activity can switch from the player, while an open call, browser or sharing guide stays selected. Catalog sizing and player search alignment were adjusted. The settings selector scrolls its options into view. The final Web typecheck and an earlier isolated production build passed. Live browser verification remains pending.

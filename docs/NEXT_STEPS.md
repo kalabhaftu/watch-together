@@ -1,5 +1,7 @@
 # Next steps
 
+**Shared-browser administration health:** Verify the restricted Web view and supervisor preflight after a coordinated API and supervisor release. See [ADR 0138](decisions/0138-admin-shared-browser-health.md).
+
 **Private subtitle playback verification**
 
 Verify saved-track selection, switching, unauthorized access and playback on Web, desktop WebView and a physical Android device. Verify desktop range seeking and account switching. See [ADR 0137](decisions/0137-desktop-private-library-playback.md). See [ADR 0133](decisions/0133-private-library-subtitle-content.md).

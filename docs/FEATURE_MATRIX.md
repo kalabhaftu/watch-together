@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser administration health**
+
+The Web-only service-health panel reports supervisor preflight readiness, disabled configuration or unavailability. This does not verify media or filtering. Typechecks and supervisor/API builds passed. See [ADR 0138](decisions/0138-admin-shared-browser-health.md).
+
 **Web room invitations and activity navigation**
 
 Invite links are generated when the owner opens Invite, with configurable additional links and inline copy controls. Revocation uses a stable confirmation row. Activity controls match the toolbar and new activity navigation preserves other open stages. Catalog sizing and selector visibility have source-level fixes. Live responsive and invitation verification remains pending.
