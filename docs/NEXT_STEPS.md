@@ -1,5 +1,9 @@
 # Next steps
 
+**Subtitle search integration**
+
+Configure the optional provider key in the API environment and verify search against OpenSubtitles. Add an authorized download/import workflow and integrate the search with the current Web subtitle interface. See [ADR 0164](decisions/0164-subtitle-search.md).
+
 **Processed audio and operational verification**
 
 Apply migration 0085 in the verification environment before deploying the updated media pipeline. Verify multi-track FFmpeg output, private and room playback, and audio selection. Verify desktop account switching during media operations and Redis cluster metrics during replica and connection changes. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md), [ADR 0162](decisions/0162-desktop-library-account-binding.md) and [ADR 0161](decisions/0161-cluster-http-metrics.md).

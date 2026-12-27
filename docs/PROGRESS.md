@@ -1,5 +1,9 @@
 # Progress
 
+**Subtitle search**
+
+Authenticated OpenSubtitles metadata search is available in API source and through the Web proxy. It requires the optional server-only key. API typecheck/build and Web typecheck passed. Live provider access, download/import and UI integration remain unverified or unimplemented. See [ADR 0164](decisions/0164-subtitle-search.md).
+
 **Android mobile room chat layout**
 
 Phone room chat now uses the Web's bounded history height of 34% of the viewport, from 210 to 460 dp. The composer follows the history. Expanded layouts retain the full-height side panel. Offline assembly, 11 unit checks and lint passed with 0 errors, 49 warnings and 8 hints. The debug APK was installed on the connected phone and the room and composer were inspected. Keyboard behavior remains unverified.

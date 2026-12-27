@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Subtitle search**
+
+The API and Web proxy expose authenticated, bounded OpenSubtitles metadata search. Static checks passed. Provider access, download/import and client UI integration remain open. See [ADR 0164](decisions/0164-subtitle-search.md).
+
 **Android mobile room chat layout**
 
 Phone chat uses a bounded history height with the composer directly below it. Expanded layouts retain the full-height side panel. Offline assembly, 11 unit checks and lint passed. The installed APK was inspected on the connected phone. Keyboard interaction remains unverified.
