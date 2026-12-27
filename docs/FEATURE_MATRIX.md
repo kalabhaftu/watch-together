@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android player selectors**
+
+Native playback speed, YouTube-reported speed choices, quality caps and audio tracks use compact menus. Offline assembly, unit checks and lint passed. Device and provider interaction remain unverified.
+
 **Android catalog controls**
 
 Catalog search and wrapping category controls follow the Web layout. The bundled activity and room-tool artwork matches the current Web artwork. Offline assembly and lint passed. The latest controls have not been inspected on a device.

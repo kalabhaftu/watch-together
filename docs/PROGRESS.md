@@ -1,5 +1,9 @@
 # Progress
 
+**Android player selectors**
+
+Playback speed is available in the player toolbar when space permits and in settings. Native playback uses Web speed choices, while YouTube reports supported rates through the player bridge. Quality and audio-track settings use compact menus. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 9 hints. Device interaction remains unverified.
+
 **Android catalog controls**
 
 Catalog search now uses a leading search icon and inline placeholder. Category controls wrap to the available width like Web. The bundled activity and room-tool artwork was compared with the current Web assets and already matches. Offline debug assembly and lint passed with 0 errors, 50 warnings and 9 hints. Device inspection remains pending.
