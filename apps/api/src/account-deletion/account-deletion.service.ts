@@ -100,8 +100,8 @@ export class AccountDeletionService {
     clientAddress: string,
     credentials: { currentPassword: string } | null,
   ): Promise<void> {
-    this.rateLimiter.consume('delete-account-ip', clientAddress, 10, 15 * 60 * 1_000);
-    this.rateLimiter.consume('delete-account-user', userId, 5, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('delete-account-ip', clientAddress, 10, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('delete-account-user', userId, 5, 60 * 60 * 1_000);
 
     let tokenHash: string;
     try {
@@ -170,7 +170,7 @@ export class AccountDeletionService {
   private async executeRemoval(
     userId: string,
     authorize: RemovalAuthorization,
-    ownership: 'delete' | 'handoff' = 'delete',
+    ownership: 'require-transfer' | 'handoff' = 'require-transfer',
   ): Promise<AccountDeletionCommit | null> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
@@ -186,7 +186,7 @@ export class AccountDeletionService {
   private async removeAccountInTransaction(
     userId: string,
     authorize: RemovalAuthorization,
-    ownership: 'delete' | 'handoff',
+    ownership: 'require-transfer' | 'handoff',
   ): Promise<AccountDeletionCommit | null> {
     return this.database.db.transaction(async (tx) => {
       // Room joins/transfers take room locks before account locks. Keep that order here
@@ -211,6 +211,11 @@ export class AccountDeletionService {
       // account row (which would invert the room then account lock order).
       const currentMemberRoomIds = await this.roomCleanup.currentMemberRoomIds(userId, tx);
       if (!sameIds(memberRoomIds, currentMemberRoomIds)) throw new MembershipChangedDuringDeletion();
+      // A newly created or transferred room must be locked in the preflight too.
+      // Owners are members; retry if the ownership invariant changed while locking.
+      const ownedRoomIds = await this.roomCleanup.currentOwnedRoomIds(userId, tx);
+      const lockedMemberRooms = new Set(memberRoomIds);
+      if (ownedRoomIds.some((roomId) => !lockedMemberRooms.has(roomId))) throw new MembershipChangedDuringDeletion();
 
       const now = new Date();
       const ownedRoomPlan = await this.roomCleanup.prepareOwnedRoomsForDeletion(userId, tx, now, ownership);

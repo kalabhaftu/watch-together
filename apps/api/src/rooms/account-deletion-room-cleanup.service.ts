@@ -1,7 +1,8 @@
 import { deleteLockedRoom } from './room-deletion-transaction.js';
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { and, asc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { AccountDeletionTransaction } from '../account-deletion/account-deletion.types.js';
+import type { AccountDeletionConflict } from '../../../../packages/contracts/account-deletion.js';
 import { GUEST_ACCOUNT_LIFETIME_MS } from '../auth/auth.constants.js';
 import {
   roomBans,
@@ -90,8 +91,14 @@ export class RoomAccountDeletionService {
     return rows.map((row) => row.roomId);
   }
 
+  async currentOwnedRoomIds(userId: string, tx: AccountDeletionTransaction): Promise<string[]> {
+    const rows = await tx.select({ id: rooms.id }).from(rooms)
+      .where(eq(rooms.ownerId, userId)).orderBy(asc(rooms.id));
+    return rows.map((row) => row.id);
+  }
+
   /**
-   * Called after the account row is locked. Explicit deletion removes all still-owned rooms.
+   * Called after the account row is locked. Explicit deletion requires ownership transfer.
    * Expiry may hand rooms to their longest-standing eligible member. The caller removes the
    * deleted account's remaining memberships afterward.
    */
@@ -99,13 +106,21 @@ export class RoomAccountDeletionService {
     userId: string,
     tx: AccountDeletionTransaction,
     now: Date = new Date(),
-    ownership: 'delete' | 'handoff' = 'delete',
+    ownership: 'require-transfer' | 'handoff' = 'require-transfer',
   ): Promise<OwnedRoomDeletionPlan> {
     const ownedRooms = await tx
       .select({ roomId: rooms.id })
       .from(rooms)
       .where(eq(rooms.ownerId, userId))
       .orderBy(asc(rooms.id));
+    if (ownership === 'require-transfer' && ownedRooms.length) {
+      const conflict: AccountDeletionConflict = {
+        code: 'ROOMS_REQUIRE_TRANSFER',
+        message: 'Transfer ownership of your rooms before deleting your account.',
+        roomCount: ownedRooms.length,
+      };
+      throw new ConflictException(conflict);
+    }
     const plan: OwnedRoomDeletionPlan = {
       deletedRoomIds: [],
       deletedRoomSharedBrowserSessions: [],
