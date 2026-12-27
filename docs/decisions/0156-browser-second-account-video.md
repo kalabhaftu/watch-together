@@ -11,3 +11,5 @@ The diagnostic can use a loopback HTTP proxy for both Node and Chromium. An opti
 The staging run through an SSH tunnel received 14 decoded frames on a relay candidate. The viewer lacked navigation controls, assignment and reconnection succeeded, navigation input was acknowledged, and revocation hid the controls. Cleanup completed and no worker containers remained.
 
 The captured frame showed a destination-unavailable page. Navigation acknowledgement and changed pixels do not prove the destination loaded. The cause remains unconfirmed. Audible output, effective filtering, ordinary client networking and automatic reconnection after a permission change remain unverified.
+
+Five subsequent HTTPS requests through the egress container's loopback proxy returned HTTP 200 for the same destination. This checks the proxy's outbound path from its own container and does not establish the worker browser's behavior.
