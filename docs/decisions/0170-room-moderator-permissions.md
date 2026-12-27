@@ -6,7 +6,7 @@ The owner can designate current room members as moderators. A moderator can remo
 
 The moderator flag is stored on the membership. Removing a member removes the flag with the membership. Ownership transfer and account-deletion handoff clear the new owner's moderator flag. Migration 0087 defaults all existing memberships to ordinary members and prevents an owner from also being marked moderator.
 
-The authenticated Web moderation screen at `/rooms/{id}/moderation` provides assignment, member actions and paginated chat review. The existing room workspace does not yet link to it. Native moderator controls remain to be added after the Web workflow is integrated.
+The authenticated Web moderation screen at `/rooms/{id}/moderation` provides assignment, member actions and paginated chat review. The existing room workspace does not yet link to it. Android room tools provide moderator assignment, member actions and paginated message review using the same server permissions.
 
 Room summaries and member details expose `isModerator` for authorized members. Moderator changes publish the existing roster invalidation, allowing clients to refresh these values. Older responses without the field are treated as ordinary membership by the TypeScript reader.
 

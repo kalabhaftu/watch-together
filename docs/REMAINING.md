@@ -2,11 +2,11 @@
 
 **Room covers**
 
-API and standalone Web settings are in source. Workspace display and navigation, native controls, migration application and live access checks remain open. See [ADR 0171](decisions/0171-room-cover-images.md).
+API, standalone Web settings and Android room tools are in source. Web workspace display and navigation, migration application and live access checks remain open. See [ADR 0171](decisions/0171-room-cover-images.md).
 
 **Room moderators**
 
-API permissions and a standalone Web moderation screen are implemented under [ADR 0170](decisions/0170-room-moderator-permissions.md). Workspace navigation, native controls and live verification remain open. Migration 0087 is required.
+API permissions and a standalone Web moderation screen are implemented under [ADR 0170](decisions/0170-room-moderator-permissions.md). Web workspace navigation and live verification remain open. Android moderator controls are in source. Migration 0087 is required.
 
 **Deferred product ideas**
 
@@ -14,7 +14,7 @@ The [Stitch inventory](STITCH_WEB_GAPS.md) is a record of optional ideas for rev
 
 **Web subtitle search integration**
 
-Standalone search and import pages are in source. Workspace links, live provider access and database import verification remain open. Multi-part imports remain unsupported. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
+Standalone Web search and import pages and Android destination imports are in source. Workspace links, live provider access and database import verification remain open. Multi-part imports remain unsupported. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
 
 **Friends-only room integration**
 

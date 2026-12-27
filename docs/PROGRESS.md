@@ -1,12 +1,16 @@
 # Progress
 
+**Android room tools and subtitle imports**
+
+Android adds direct subtitle imports to library and queue management, delegated moderator controls and private room cover management. Moderator actions require migration 0087 and covers require 0088. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. Live provider, permission and image upload behavior remain unverified.
+
 **Shared-browser cleanup diagnostics**
 
 The supervisor now logs bounded cleanup stages and available Docker status codes without raw responses or credentials. Network inspection, identity checks, disconnection and removal are distinguishable. Live cleanup remains unverified. See [ADR 0172](decisions/0172-browser-cleanup-diagnostics.md).
 
 **Room cover images**
 
-The API supports member-only cover viewing and owner-only changes. Migration 0088 stores bounded PNG images and the private media quota includes their bytes. A standalone Web settings page prepares image uploads at `/rooms/{id}/cover`. Workspace integration, native controls and live verification remain open. See [ADR 0171](decisions/0171-room-cover-images.md).
+The API supports member-only cover viewing and owner-only changes. Migration 0088 stores bounded PNG images and the private media quota includes their bytes. A standalone Web settings page prepares image uploads at `/rooms/{id}/cover`. Web workspace integration and live verification remain open. Android now provides member cover viewing and owner upload and removal in room tools. See [ADR 0171](decisions/0171-room-cover-images.md).
 
 Room summaries now expose the cover revision, and a reusable Web image component can display it. Cover changes enter room activity history.
 
@@ -14,7 +18,7 @@ Guest room responses also expose the revision. The private guest cover route rec
 
 **Room moderator permissions**
 
-The API supports owner-assigned moderators for ordinary-member removal, bans and message deletion. Migration 0087 adds the membership flag. A Web moderation screen supports assignment and chat review at `/rooms/{id}/moderation`. API build, Web typecheck and migration consistency passed. Workspace navigation and live authorization remain open. See [ADR 0170](decisions/0170-room-moderator-permissions.md).
+The API supports owner-assigned moderators for ordinary-member removal, bans and message deletion. Migration 0087 adds the membership flag. A Web moderation screen supports assignment and chat review at `/rooms/{id}/moderation`. API build, Web typecheck and migration consistency passed. Android now provides owner assignment, moderator member actions and paginated message review. Web workspace navigation and live authorization remain open. See [ADR 0170](decisions/0170-room-moderator-permissions.md).
 
 Room summaries and member details now include the moderator flag for roster refresh and workspace controls.
 

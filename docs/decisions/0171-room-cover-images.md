@@ -12,4 +12,4 @@ Invited guests can read covers through `/api/room-guest/{id}/cover` while their 
 
 ## Verification
 
-API build, Web typecheck and Drizzle consistency checks are the source checks for this change. Migration application, browser image preparation, authorization and quota behavior still need live verification. Native controls remain a later platform task.
+API build, Web typecheck and Drizzle consistency checks are the source checks for this change. Migration application, browser image preparation, authorization and quota behavior still need live verification. Android room tools now provide private cover viewing and owner upload and removal. The client prepares a bounded static PNG using AndroidX EXIF orientation handling.
