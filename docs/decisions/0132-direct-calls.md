@@ -1,0 +1,20 @@
+# Direct voice and video calls
+
+## Decision
+
+Direct calls are available to two currently eligible friends in an existing direct conversation. The API checks both accounts, friendship and blocks before actions and token issuance. A participant can have one unexpired open call. A call rings for 45 seconds and an accepted call expires after four hours.
+
+LiveKit grants last 120 seconds and permit microphone and, for video calls, camera publication. Tokens are never persisted in the database or exported. Blocking or unfriending ends open calls in the same transaction. Maintenance rechecks authorization and retries provider room deletion through the token grace period. Previously issued provider tokens cannot be revoked instantly.
+
+## API and client integration
+
+- GET /direct-calls/open returns the current user's open calls for incoming-call polling.
+- GET and POST /direct-calls/conversations/:id/call read or start a call. Start takes a requestId UUID and kind of audio or video.
+- GET /direct-calls/:id reads an authorized call. POST /direct-calls/:id/accept, decline or end changes its state.
+- POST /direct-calls/:id/token returns a short-lived media grant for an active call.
+- The shared contract and validators are in packages/contracts/direct-calls.ts.
+- Notification list and read-all requests accept includeCalls=1. Legacy clients omit it and do not receive missed-call records or counts. Missed calls use the direct-message notification preference and generic push delivery.
+
+## Verification and limits
+
+Migration 0082 is required before running the API. API typecheck, build and Drizzle consistency checks passed. LiveKit, PostgreSQL concurrency, browser behavior and multi-instance operation remain unverified. Web and native call interfaces remain to be integrated. Existing account export versions omit missed-call records until a versioned export supports them.

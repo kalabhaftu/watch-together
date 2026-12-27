@@ -1,5 +1,9 @@
 # Remaining work
 
+**Direct calls**
+
+Integrate Web and native call interfaces and verify LiveKit, missed-call notifications, relationship revocation and provider cleanup after migration 0082. See [ADR 0132](decisions/0132-direct-calls.md).
+
 **Shared authentication limits:** Verify Redis expiry and failure behavior across replicas. Guest, room, invitation and presence limits remain process-local. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
 
 **Realtime delivery:** Room and direct-message event relays use Redis when configured. Remote delivery rechecks access. Room streams close on relay failure and retry without reporting lost membership. Room reconciliation runs in staggered batches. Direct-message polling recovers missed wake-ups. API typecheck and build passed. Multi-instance runtime behavior remains unverified. See [ADR 0130](decisions/0130-redis-realtime-events.md).

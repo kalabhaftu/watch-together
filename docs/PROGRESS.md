@@ -1,5 +1,9 @@
 # Progress
 
+**Direct calls**
+
+The API provides a one-to-one call lifecycle, short-lived LiveKit grants and missed-call notifications. Web and native call interfaces remain to be integrated. Migration 0082 is required. API typecheck, build and Drizzle consistency passed. Provider and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).
+
 **Web media browsing and responsive layout:** IPTV discovery now queries a cached server-side catalog with category filters, search, pagination and optional channel artwork. Player browsing uses the viewing area. YouTube discovery offers retry and retains its provider configuration requirement. Stacked chat and fullscreen action sizing were adjusted. Web typecheck passed. Live catalog and visual behavior remain unverified.
 
 **Discovery request limits:** Per-user and global discovery limits use Redis when configured. API typecheck and build passed. Multi-instance behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).

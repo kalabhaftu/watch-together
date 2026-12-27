@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Direct calls**
+
+API and shared contract support audio and video call lifecycle and capability-gated missed-call notifications. Web and native interfaces remain pending. LiveKit and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).
+
 **Web media browsing:** In-player IPTV search, categories, pagination and channel artwork use a cached server-side catalog. YouTube browsing includes discovery retry. Responsive chat and fullscreen action sizing were adjusted. Web typecheck passed; live provider and visual behavior remain unverified.
 
 **Discovery request limits:** Per-user and global discovery limits use Redis when configured. API typecheck and build passed. Multi-instance behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
