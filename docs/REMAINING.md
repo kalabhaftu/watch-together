@@ -1,5 +1,9 @@
 # Remaining work
 
+**Social limits and desktop title colors**
+
+Verify shared social and message search limits against Redis and check desktop title colors in the native WebView with a second client. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).
+
 **Shared room media limits**
 
 Verify cross-replica token limits and LiveKit behavior. Token stop and revocation remain independent of the limiter. See [ADR 0141](decisions/0141-shared-room-media-limits.md).

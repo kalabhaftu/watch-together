@@ -1,5 +1,9 @@
 # Blockers
 
+**Social limits and desktop title colors**
+
+Redis enforcement across replicas and native desktop title color rendering remain unverified. TypeScript, API build and offline Rust checks passed. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).
+
 **Shared room media limits**
 
 Room token issuance and call-state reads use shared limits when Redis is configured. LiveKit and Redis runtime verification remains open. See [ADR 0141](decisions/0141-shared-room-media-limits.md).

@@ -1,5 +1,9 @@
 # Progress
 
+**Shared social search and desktop title colors**
+
+Friend requests and username, room-message and direct-message searches use shared limits when Redis is configured. API typechecking and compilation passed. Desktop room title color display and owner controls are implemented with shared contract validation. Desktop TypeScript and offline Rust checks passed. Runtime verification remains open. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).
+
 **Shared room media limits**
 
 Room call tokens, local-playback stream tokens and call-state reads use Redis-backed limits when configured. Membership is checked before limiting and rechecked inside token transactions. API typecheck and build passed. LiveKit and Redis runtime behavior remain unverified. See [ADR 0141](decisions/0141-shared-room-media-limits.md).

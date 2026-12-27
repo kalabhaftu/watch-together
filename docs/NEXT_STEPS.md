@@ -1,5 +1,9 @@
 # Next steps
 
+**Social limits and desktop title colors**
+
+Verify Redis expiry, outage behavior and concurrent search and friend requests across API replicas. Verify title color rendering and updates between Web and desktop. See [ADR 0142](decisions/0142-shared-social-search-limits.md) and [ADR 0143](decisions/0143-desktop-room-title-colors.md).
+
 **Shared room media limits**
 
 Verify token limits, membership changes and Redis failure behavior against LiveKit and multiple API replicas. Confirm stream stop remains available during Redis failures. See [ADR 0141](decisions/0141-shared-room-media-limits.md).
