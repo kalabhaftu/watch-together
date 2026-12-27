@@ -35,9 +35,9 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
     suspend fun session(): SharedBrowserSession? =
         request("GET", path).session?.also(::validateSession)
 
-    suspend fun start(screen: SharedBrowserScreenPreset? = null): SharedBrowserSession =
+    suspend fun start(screen: SharedBrowserScreenPreset?, requestId: String): SharedBrowserSession =
         requireNotNull(request("PUT", path, jsonBody(
-            http.json.encodeToString(SharedBrowserStartRequest(UUID.randomUUID().toString(), screen)),
+            http.json.encodeToString(SharedBrowserStartRequest(requestId, screen)),
         )).session).also(::validateSession)
 
     suspend fun assign(session: SharedBrowserSession, userId: String?): SharedBrowserSession {

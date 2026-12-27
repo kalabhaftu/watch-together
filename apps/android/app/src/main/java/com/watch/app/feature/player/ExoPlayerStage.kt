@@ -95,8 +95,8 @@ fun ExoPlayerStage(
                         onAddMedia = onAddMedia,
                         onInvite = onInvite,
                         onSearchYouTube = onSearchYouTube,
-                        onLoadUrl = { url ->
-                            val response = controller.sendLoadUrlCommand(url, url)
+                        onLoadUrl = { url, title ->
+                            val response = controller.sendLoadUrlCommand(url, title)
                             controller.playChosenMedia(response)
                         },
                     )

@@ -21,6 +21,7 @@ import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
+import com.watch.app.feature.rooms.RoomExampleSourcePicker
 import kotlinx.coroutines.launch
 import java.net.URI
 
@@ -32,11 +33,12 @@ internal fun RoomEmptyPlayer(
     onChooseFile: () -> Unit,
     onAddMedia: (() -> Unit)?,
     onInvite: (() -> Unit)?,
-    onLoadUrl: suspend (String) -> Unit,
+    onLoadUrl: suspend (String, String) -> Unit,
     onSearchYouTube: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf("") }
+    var selectedTitle by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -60,7 +62,7 @@ internal fun RoomEmptyPlayer(
         if (locallyUnloaded) WatchSecondaryButton("Resume room video", onResume)
         if (isOwner) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RoomVideoLinkField(url, { url = it; error = null },
+                RoomVideoLinkField(url, { url = it; selectedTitle = null; error = null },
                     modifier = Modifier.weight(1f), enabled = !busy)
                 val isLink = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(url.trim())
                 WatchPrimaryButton(if (isLink) "Play" else "Search", leadingIcon = if (isLink) WatchIcons.Play else WatchIcons.Search01, enabled = !busy && url.isNotBlank(), busy = busy, onClick = {
@@ -80,8 +82,9 @@ internal fun RoomEmptyPlayer(
                         busy = true
                         scope.launch {
                             try {
-                                onLoadUrl(link)
+                                onLoadUrl(link, selectedTitle ?: link)
                                 url = ""
+                                selectedTitle = null
                                 error = null
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
@@ -93,6 +96,11 @@ internal fun RoomEmptyPlayer(
                         }
                     }
                 })
+            }
+            RoomExampleSourcePicker(enabled = !busy) { source ->
+                url = source.url
+                selectedTitle = source.title
+                error = null
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WatchSecondaryButton("Stream a file", onChooseFile, modifier = Modifier.weight(1f), leadingIcon = WatchIcons.Film01)

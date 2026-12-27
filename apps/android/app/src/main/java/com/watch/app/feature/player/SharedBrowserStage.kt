@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,7 @@ fun SharedBrowserStage(
 ) {
     val gateway = remember(http, roomId) { SharedBrowserGateway(http, roomId) }
     val requests = remember(gateway) { SharedBrowserRequestCoordinator() }
+    val startRequest = rememberSaveable(roomId, saver = SharedBrowserStartRequest.Saver) { SharedBrowserStartRequest() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     var session by remember(roomId) { mutableStateOf<SharedBrowserSession?>(null) }
@@ -71,7 +73,7 @@ fun SharedBrowserStage(
     var navigationBusy by remember(roomId) { mutableStateOf(false) }
     var actionJob by remember(roomId) { mutableStateOf<Job?>(null) }
     var pickerOpen by remember(roomId) { mutableStateOf(false) }
-    var displayPreset by remember(roomId) { mutableStateOf<SharedBrowserScreenPreset?>(null) }
+    var displayPreset by rememberSaveable(roomId) { mutableStateOf<SharedBrowserScreenPreset?>(null) }
 
     fun disconnect() {
         connection = null
@@ -92,6 +94,7 @@ fun SharedBrowserStage(
                 disconnect()
             }
             session = next
+            if (next != null) startRequest.clear()
             availability = null
         } catch (cancel: CancellationException) {
             throw cancel
@@ -194,7 +197,18 @@ fun SharedBrowserStage(
                     description = if (isOwner) "Start an isolated shared browser session for the room." else "Waiting for the room owner to start a shared browser.",
                     icon = WatchIcons.Browser,
                     actionLabel = if (isOwner) "Start virtual browser" else "Refresh",
-                    onAction = { if (isOwner) action { session = gateway.start(displayPreset) } else scope.launch { refresh() } },
+                    onAction = {
+                        if (isOwner) action {
+                            val started = startRequest.start(gateway, displayPreset)
+                            if (started.status in setOf("failed", "ended")) {
+                                session = null
+                                feedback = "The previous browser start did not complete. You can try starting it again."
+                            } else {
+                                session = started
+                                feedback = if (started.status == "running") "The shared browser is ready to join." else "The shared browser is starting."
+                            }
+                        } else scope.launch { refresh() }
+                    },
                 )
             }
             else -> {

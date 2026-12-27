@@ -176,6 +176,10 @@ fun RoomQueueSection(
                         onValueChange = { titleDraft = it },
                         label = "Title (optional)",
                     )
+                    RoomExampleSourcePicker { source ->
+                        urlDraft = source.url
+                        titleDraft = source.title
+                    }
                     QueueSourceActions(
                         canSubmitUrl = urlDraft.isNotBlank(),
                         onPlay = {
