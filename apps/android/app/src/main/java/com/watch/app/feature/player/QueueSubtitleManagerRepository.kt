@@ -57,6 +57,14 @@ internal class QueueSubtitleManagerRepository(
         return track
     }
 
+    suspend fun importSubtitle(itemId: String, item: SubtitleSearchItem): MediaSubtitleTrack {
+        val body = http.json.encodeToString(item.importSelection()).toRequestBody("application/json".toMediaType())
+        val track = mutate<QueueSubtitleItem>("POST", path(itemId) + "/import", body).item
+        require(validTrack(track)) { "The server returned an invalid subtitle. Refresh before retrying." }
+        changed.value++
+        return track
+    }
+
     suspend fun remove(itemId: String, trackId: String) {
         val result = mutate<QueueSubtitleDeleted>("DELETE", path(itemId, trackId), null)
         require(result.deleted) { "The server did not confirm removal. Refresh before retrying." }

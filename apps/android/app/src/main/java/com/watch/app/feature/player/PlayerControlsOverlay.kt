@@ -206,7 +206,7 @@ fun PlayerSettingsSheet(
             val snapshot = state.snapshot
             val itemId = snapshot?.currentQueueItemId
             if (isOwner && itemId != null && controller.subtitles.sourcePath(snapshot)?.startsWith("/room-queue-subtitles/") == true) {
-                QueueSubtitleManager(controller.queueSubtitles, itemId)
+                QueueSubtitleManager(controller.queueSubtitles, controller.subtitleSearch, itemId, snapshot.title.orEmpty())
             }
         }
     }

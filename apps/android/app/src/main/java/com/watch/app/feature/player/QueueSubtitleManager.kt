@@ -26,15 +26,20 @@ import kotlinx.coroutines.launch
 
 /** Render only for the room owner and an active URL queue item. The API enforces ownership. */
 @Composable
-internal fun QueueSubtitleManager(repository: QueueSubtitleManagerRepository, itemId: String) {
-    key(itemId) { QueueSubtitleManagerForItem(repository, itemId) }
+internal fun QueueSubtitleManager(
+    repository: QueueSubtitleManagerRepository, search: SubtitleSearchRepository, itemId: String, title: String,
+) {
+    key(itemId) { QueueSubtitleManagerForItem(repository, search, itemId, title) }
 }
 
 @Composable
-private fun QueueSubtitleManagerForItem(repository: QueueSubtitleManagerRepository, itemId: String) {
+private fun QueueSubtitleManagerForItem(
+    repository: QueueSubtitleManagerRepository, search: SubtitleSearchRepository, itemId: String, title: String,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var expanded by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var tracks by remember { mutableStateOf<List<MediaSubtitleTrack>>(emptyList()) }
@@ -113,6 +118,8 @@ private fun QueueSubtitleManagerForItem(repository: QueueSubtitleManagerReposito
                     } else WatchSecondaryButton(text = "Remove", enabled = !busy, onClick = { confirmId = track.id })
                 }
             }
+            WatchSecondaryButton(text = "Find subtitles", enabled = !busy && loaded && tracks.size < SharedSubtitleFile.MAX_TRACKS,
+                onClick = { showSearch = true })
             WatchSecondaryButton(text = "Choose SRT or VTT", enabled = !busy && tracks.size < SharedSubtitleFile.MAX_TRACKS,
                 onClick = { picker.launch(arrayOf("*/*")) })
             file?.let { Text("Selected file: ${it.name}", style = MaterialTheme.typography.bodySmall) }
@@ -143,5 +150,18 @@ private fun QueueSubtitleManagerForItem(repository: QueueSubtitleManagerReposito
             error?.let { WatchBanner(message = it, isError = true) }
             notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
+    }
+    if (showSearch) {
+        SubtitleSearchDialog(
+            repository = search,
+            initialQuery = title,
+            onImport = { item ->
+                val track = repository.importSubtitle(itemId, item)
+                tracks = tracks.filterNot { it.id == track.id } + track
+                notice = "Subtitle saved."
+                error = null
+            },
+            onDismiss = { showSearch = false },
+        )
     }
 }

@@ -24,6 +24,7 @@ import com.watch.app.core.contracts.WatchHistoryItem
 import com.watch.app.core.contracts.WatchHistoryResponse
 import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.feature.player.importSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -181,6 +182,24 @@ class MediaLibraryRepository(private val http: WatchHttpClient) {
         return http.executeRaw("POST", "/media-library/$assetId/subtitles", body, mapOf("Origin" to origin)) { response ->
             if (!response.isSuccessful) throw http.toApiException(response)
             http.json.decodeFromString<SharedSubtitleItemResponse>(response.body?.string().orEmpty()).item
+        }
+    }
+
+    internal fun subtitleSearch() = com.watch.app.feature.player.SubtitleSearchRepository(http)
+
+    internal suspend fun importSubtitle(assetId: String, item: com.watch.app.feature.player.SubtitleSearchItem): SharedSubtitleTrackItem {
+        require(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$").matches(assetId)) { "Invalid media identifier." }
+        val origin = http.serverConfig.browserOrigin()
+        val body = http.json.encodeToString(item.importSelection()).toRequestBody("application/json".toMediaType())
+        return http.executeRaw("POST", "/media-library/${assetId.lowercase()}/subtitles/import", body, mapOf("Origin" to origin)) { response ->
+            if (!response.isSuccessful) throw http.toApiException(response)
+            val track = http.json.decodeFromString<SharedSubtitleItemResponse>(response.body?.string().orEmpty()).item
+            require(Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$").matches(track.id) &&
+                track.language == item.language && track.sizeBytes in 1..524288 &&
+                track.label.length in 1..64 && runCatching { java.time.Instant.parse(track.createdAt) }.isSuccess) {
+                "The server returned an invalid subtitle. Refresh before retrying."
+            }
+            track
         }
     }
 

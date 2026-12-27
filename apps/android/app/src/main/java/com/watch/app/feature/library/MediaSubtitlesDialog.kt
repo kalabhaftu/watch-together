@@ -42,6 +42,7 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.player.SubtitleSearchDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +66,8 @@ fun MediaSubtitlesDialog(
     var convertedVtt by remember { mutableStateOf<String?>(null) }
     var message by remember(asset.id) { mutableStateOf<String?>(null) }
     var isError by remember(asset.id) { mutableStateOf(false) }
+    var showSearch by remember(asset.id) { mutableStateOf(false) }
+    val search = remember(repository) { repository.subtitleSearch() }
 
     fun load() {
         scope.launch {
@@ -176,6 +179,11 @@ fun MediaSubtitlesDialog(
                         }
                     }
 
+                    WatchSecondaryButton(
+                        text = "Find subtitles",
+                        enabled = !busy && tracks.size < 8,
+                        onClick = { showSearch = true },
+                    )
                     Text("Add .vtt or .srt track", style = MaterialTheme.typography.titleSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WatchTextField(
@@ -231,4 +239,17 @@ fun MediaSubtitlesDialog(
             TextButton(onClick = onDismiss) { Text("Close", color = WatchColors.textSecondary) }
         },
     )
+    if (showSearch) {
+        SubtitleSearchDialog(
+            repository = search,
+            initialQuery = asset.fileName.substringBeforeLast('.'),
+            onImport = { item ->
+                val created = repository.importSubtitle(asset.id, item)
+                tracks = listOf(created) + tracks.filterNot { it.id == created.id }
+                message = "Subtitle added."
+                isError = false
+            },
+            onDismiss = { showSearch = false },
+        )
+    }
 }

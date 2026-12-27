@@ -36,7 +36,8 @@ import kotlinx.coroutines.launch
 internal fun SubtitleSearchDialog(
     repository: SubtitleSearchRepository,
     initialQuery: String,
-    onLoaded: (DownloadedSubtitle) -> Unit,
+    onLoaded: ((DownloadedSubtitle) -> Unit)? = null,
+    onImport: (suspend (SubtitleSearchItem) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -48,6 +49,7 @@ internal fun SubtitleSearchDialog(
     var submittedLanguage by remember { mutableStateOf("en") }
     var results by remember { mutableStateOf<SubtitleSearchPage?>(null) }
     var selected by remember { mutableStateOf<SubtitleSearchItem?>(null) }
+    var importing by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -112,7 +114,12 @@ internal fun SubtitleSearchDialog(
                             Text(item.language + " · " + item.downloadCount + " downloads" +
                                 if (item.hearingImpaired) " · Hearing impaired" else "", style = MaterialTheme.typography.bodySmall)
                             if (item.downloadToken != null) {
-                                TextButton(onClick = { selected = item }, enabled = !busy) { Text("Download and load") }
+                                if (onLoaded != null) {
+                                    TextButton(onClick = { importing = false; selected = item }, enabled = !busy) { Text("Download and load") }
+                                }
+                                if (onImport != null) {
+                                    TextButton(onClick = { importing = true; selected = item }, enabled = !busy) { Text("Save subtitle") }
+                                }
                             } else {
                                 Text("Download unavailable", style = MaterialTheme.typography.bodySmall)
                             }
@@ -135,16 +142,21 @@ internal fun SubtitleSearchDialog(
     selected?.let { item ->
         AlertDialog(
             onDismissRequest = { if (!busy) selected = null },
-            title = { Text("Download subtitle?") },
-            text = { Text("Download " + item.release + " for local playback? This uses one download from the available allowance.") },
+            title = { Text(if (importing) "Save subtitle?" else "Download subtitle?") },
+            text = { Text((if (importing) "Save " else "Download ") + item.release +
+                "? This uses one download from the available allowance.") },
             confirmButton = {
                 TextButton(enabled = !busy, onClick = {
                     busy = true
                     error = null
                     scope.launch {
                         try {
-                            val subtitle = repository.download(item)
-                            onLoaded(subtitle)
+                            if (importing) {
+                                requireNotNull(onImport)(item)
+                            } else {
+                                val subtitle = repository.download(item)
+                                requireNotNull(onLoaded)(subtitle)
+                            }
                             onDismiss()
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -156,7 +168,7 @@ internal fun SubtitleSearchDialog(
                             busy = false
                         }
                     }
-                }) { Text("Download") }
+                }) { Text(if (importing) "Save" else "Download") }
             },
             dismissButton = { TextButton(onClick = { selected = null }, enabled = !busy) { Text("Cancel") } },
         )
