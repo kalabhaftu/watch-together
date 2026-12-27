@@ -3,15 +3,12 @@ package com.watch.app.feature.catalog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,12 +89,8 @@ internal fun RoomMediaCatalogScreen(
             Text("Explore media", style = MaterialTheme.typography.titleLarge)
             Text("Choose a source, service or shared activity.", style = MaterialTheme.typography.bodySmall)
             CatalogSourceActions(owner, currentActivity, onSource) { onOpenActivity("current") }
-            WatchTextField(search, { search = it }, "Search media and activities")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Discover", "Streaming", "Games", "Activities", "Web search").forEach { item ->
-                    FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) })
-                }
-            }
+            CatalogSearchField(search) { search = it }
+            CatalogCategoryFilters(category) { category = it }
             val query = search.trim().lowercase()
             if (category == "Discover" || category == "Streaming" || category == "Activities") {
                 val services = buildList {
