@@ -40,7 +40,7 @@ type RoomPlaybackOwnerActionsOptions = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function mediaUrl(value: string): string | null {
+export function mediaUrl(value: string): string | null {
   if (value.length > 2_048) return null;
   try {
     const url = new URL(value.trim());
@@ -59,7 +59,7 @@ function mediaUrl(value: string): string | null {
   }
 }
 
-function inferTitle(sourceUrl: string): string {
+export function inferTitle(sourceUrl: string): string {
   try {
     const url = new URL(sourceUrl);
     const tail = url.pathname.split('/').filter(Boolean).at(-1);
