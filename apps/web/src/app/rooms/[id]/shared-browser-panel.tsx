@@ -27,6 +27,7 @@ import { SharedBrowserAudioControl } from './shared-browser-audio-control';
 import { SharedBrowserScreenPicker, screenPresetForChoice, type SharedBrowserScreenChoice } from './shared-browser-screen-picker';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useSharedBrowserRequestCoordinator } from './use-shared-browser-request-coordinator';
+import { useSharedBrowserCredentialRenewal } from './use-shared-browser-credential-renewal';
 import styles from './shared-browser-panel.module.css';
 import type {
   SharedBrowserJoinResponse,
@@ -79,6 +80,11 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const requests = useSharedBrowserRequestCoordinator();
   const roomGenerationRef = useRef(0);
   const sessionRef = useRef<SharedBrowserSession | null>(null);
+
+  useSharedBrowserCredentialRenewal({
+    roomId, session, userId: currentUserId, credential: joinCredential,
+    setCredential: setJoinCredential, setError,
+  });
 
   const isAssignedController = Boolean(
     session && currentUserId && session.controllerUserId?.toLowerCase() === currentUserId.toLowerCase(),

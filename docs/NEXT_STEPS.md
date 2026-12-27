@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared-browser credential renewal**
+
+Verify control assignment and revocation, grant expiry renewal, and media recovery with two accounts. Check same-account tabs because issuing a grant replaces the previous grant. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
+
 **Playback request replay**
 
 Apply migration 0090 in the verification environment and check lost responses, permission revocation, conflicting IDs and concurrent requests. See [ADR 0175](decisions/0175-playback-request-replay.md).

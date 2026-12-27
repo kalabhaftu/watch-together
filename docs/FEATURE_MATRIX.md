@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser credential renewal:** Web source renews grants on observed role changes and before renewable grant expiry. Typechecking passed. Live media recovery and multiple-tab behavior remain unverified. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
+
 **Shared-browser worker health**
 
 The supervisor classifies failed lease and reconciliation gates in rate-limited logs. Live Docker verification remains open. See [ADR 0179](decisions/0179-worker-health-diagnostics.md).

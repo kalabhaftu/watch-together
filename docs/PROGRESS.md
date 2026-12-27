@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser Web credential renewal**
+
+Web reissues its gateway grant on an observed control-role change and before a renewable grant expires. Typechecking passed. Live reconnection and multiple-tab behavior remain unverified. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
+
 **Shared-browser worker health diagnostics**
 
 Lease and reconciliation failures now report bounded health categories without exposing identifiers or secrets. The supervisor retains fail-closed lease behavior. Live Docker verification remains open. See [ADR 0179](decisions/0179-worker-health-diagnostics.md).
