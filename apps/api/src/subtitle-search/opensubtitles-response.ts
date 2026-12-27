@@ -1,6 +1,6 @@
 import {
-  MAX_SUBTITLE_SEARCH_PAGE, MAX_SUBTITLE_SEARCH_RESULTS, readSubtitleSearchResponse,
-  type SubtitleSearchItem, type SubtitleSearchResponse,
+  MAX_SUBTITLE_SEARCH_FILES, MAX_SUBTITLE_SEARCH_PAGE, MAX_SUBTITLE_SEARCH_RESULTS, readSubtitleSearchResponse,
+  type SubtitleSearchFile, type SubtitleSearchItem, type SubtitleSearchResponse,
 } from '../../../../packages/contracts/subtitle-search.js';
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -11,6 +11,25 @@ function displayText(value: unknown): string {
   return typeof value === 'string'
     ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, 160).trim()
     : '';
+}
+
+function readFiles(value: unknown): SubtitleSearchFile[] {
+  if (!Array.isArray(value) || value.length > MAX_SUBTITLE_SEARCH_FILES) return [];
+  const files: SubtitleSearchFile[] = [];
+  const ids = new Set<number>();
+  const parts = new Set<number>();
+  for (const file of value) {
+    if (!object(file) || !Number.isSafeInteger(file.file_id) || (file.file_id as number) < 1 ||
+      (file.file_id as number) > 2_147_483_647 || !Number.isSafeInteger(file.cd_number) ||
+      (file.cd_number as number) < 1 || (file.cd_number as number) > 1000 ||
+      ids.has(file.file_id as number) || parts.has(file.cd_number as number)) return [];
+    const name = displayText(typeof file.file_name === 'string' ? file.file_name.split(/[/\\]/u).pop() : '');
+    if (!name) return [];
+    ids.add(file.file_id as number);
+    parts.add(file.cd_number as number);
+    files.push({ id: file.file_id as number, name, part: file.cd_number as number });
+  }
+  return files.sort((a, b) => a.part - b.part);
 }
 
 export function readOpenSubtitlesSearchResponse(value: unknown, requestedPage: number): SubtitleSearchResponse | null {
@@ -36,7 +55,7 @@ export function readOpenSubtitlesSearchResponse(value: unknown, requestedPage: n
       ? feature.year as number : null;
     seen.add(entry.id);
     items.push({ id: entry.id, language, title, release, year, downloadCount: attributes.download_count as number,
-      hearingImpaired: attributes.hearing_impaired });
+      hearingImpaired: attributes.hearing_impaired, files: readFiles(attributes.files), downloadToken: null });
   }
   return readSubtitleSearchResponse({
     items, page: requestedPage,

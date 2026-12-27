@@ -1,5 +1,12 @@
+import { readSafeSharedWebVtt } from './subtitles';
+
 export const MAX_SUBTITLE_SEARCH_RESULTS = 50;
 export const MAX_SUBTITLE_SEARCH_PAGE = 5;
+export const MAX_SUBTITLE_SEARCH_FILES = 8;
+
+export type SubtitleSearchFile = { id: number; name: string; part: number };
+export type SubtitleSearchDownloadRequest = { fileId: number; token: string };
+export type SubtitleSearchDownloadResponse = { fileId: number; fileName: string; language: string; content: string };
 
 export type SubtitleSearchRequest = { query: string; language: string; page: number };
 export type SubtitleSearchItem = {
@@ -10,6 +17,8 @@ export type SubtitleSearchItem = {
   year: number | null;
   downloadCount: number;
   hearingImpaired: boolean;
+  files: SubtitleSearchFile[];
+  downloadToken: string | null;
 };
 export type SubtitleSearchResponse = { items: SubtitleSearchItem[]; page: number; totalPages: number };
 
@@ -24,6 +33,23 @@ function text(value: unknown, max: number): value is string {
 
 function integer(value: unknown, min: number, max: number): value is number {
   return Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
+}
+
+function token(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 256 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/u.test(value);
+}
+
+export function readSubtitleSearchDownloadRequest(value: unknown): SubtitleSearchDownloadRequest | null {
+  if (!object(value) || Object.keys(value).length !== 2 || !integer(value.fileId, 1, 2_147_483_647) || !token(value.token)) return null;
+  return { fileId: value.fileId, token: value.token };
+}
+
+export function readSubtitleSearchDownloadResponse(value: unknown): SubtitleSearchDownloadResponse | null {
+  if (!object(value) || !integer(value.fileId, 1, 2_147_483_647) || !text(value.fileName, 160) ||
+    !/^[^/\\]+\.vtt$/iu.test(value.fileName) || typeof value.language !== 'string' ||
+    !/^[a-z]{2,3}(?:-[a-z]{2})?$/u.test(value.language)) return null;
+  const content = readSafeSharedWebVtt(value.content);
+  return content ? { fileId: value.fileId, fileName: value.fileName, language: value.language, content } : null;
 }
 
 export function readSubtitleSearchQuery(value: unknown): SubtitleSearchRequest | null {
@@ -49,10 +75,24 @@ export function readSubtitleSearchResponse(value: unknown): SubtitleSearchRespon
       typeof item.language !== 'string' || !/^[a-z]{2,3}(?:-[a-z]{2})?$/u.test(item.language) ||
       !text(item.release, 160) || !text(item.title, 160) ||
       !(item.year === null || integer(item.year, 1800, 2200)) || !integer(item.downloadCount, 0, 2_147_483_647) ||
-      typeof item.hearingImpaired !== 'boolean') return null;
+      typeof item.hearingImpaired !== 'boolean' || !Array.isArray(item.files) ||
+      item.files.length > MAX_SUBTITLE_SEARCH_FILES || !(item.downloadToken === null || token(item.downloadToken)) ||
+      (item.downloadToken !== null && item.files.length !== 1)) return null;
+    const files: SubtitleSearchFile[] = [];
+    const fileIds = new Set<number>();
+    const parts = new Set<number>();
+    for (const file of item.files) {
+      if (!object(file) || !integer(file.id, 1, 2_147_483_647) || !text(file.name, 160) ||
+        /[/\\]/u.test(file.name) || !integer(file.part, 1, 1000) || fileIds.has(file.id) || parts.has(file.part)) return null;
+      fileIds.add(file.id);
+      parts.add(file.part);
+      files.push({ id: file.id, name: file.name, part: file.part });
+    }
+    if (item.downloadToken !== null && files[0]?.part !== 1) return null;
     seen.add(item.id);
     items.push({ id: item.id, language: item.language, release: item.release, title: item.title,
-      year: item.year, downloadCount: item.downloadCount, hearingImpaired: item.hearingImpaired });
+      year: item.year, downloadCount: item.downloadCount, hearingImpaired: item.hearingImpaired,
+      files, downloadToken: item.downloadToken });
   }
   return { items, page: value.page, totalPages: value.totalPages };
 }

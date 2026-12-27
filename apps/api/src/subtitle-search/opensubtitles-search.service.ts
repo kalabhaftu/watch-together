@@ -2,16 +2,15 @@ import { HttpException, HttpStatus, Injectable, ServiceUnavailableException } fr
 import type { SubtitleSearchRequest } from '../../../../packages/contracts/subtitle-search.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { readOpenSubtitlesJson, readOpenSubtitlesSearchResponse } from './opensubtitles-response.js';
+import { openSubtitlesApiKey, openSubtitlesHeaders } from './opensubtitles-config.js';
+import { issueSubtitleDownloadTicket, subtitleSigningKey } from './subtitle-download-ticket.js';
 
 @Injectable()
 export class OpenSubtitlesSearchService {
   constructor(private readonly limiter: AuthRateLimiter) {}
 
   async search(userId: string, input: SubtitleSearchRequest) {
-    const key = process.env.OPENSUBTITLES_API_KEY?.trim();
-    if (!key || key.length > 256 || /[\u0000-\u0020\u007f]/u.test(key)) {
-      throw new ServiceUnavailableException('Subtitle search is not configured.');
-    }
+    const key = openSubtitlesApiKey();
     await this.limiter.consumeShared('subtitle-search-user', userId, 20, 60_000);
     await this.limiter.consumeShared('subtitle-search-provider', 'global', 15, 10_000);
     const url = new URL('https://api.opensubtitles.com/api/v1/subtitles');
@@ -24,7 +23,7 @@ export class OpenSubtitlesSearchService {
     try {
       const response = await fetch(url, {
         method: 'GET', redirect: 'error', cache: 'no-store', signal: controller.signal,
-        headers: { 'Api-Key': key, 'User-Agent': 'WatchParty v1.0', Accept: 'application/json' },
+        headers: openSubtitlesHeaders(key),
       });
       if (!response.ok) {
         await response.body?.cancel();
@@ -33,6 +32,14 @@ export class OpenSubtitlesSearchService {
       }
       const result = readOpenSubtitlesSearchResponse(await readOpenSubtitlesJson(response), input.page);
       if (!result) throw new Error('Invalid provider response.');
+      const signingKey = subtitleSigningKey();
+      if (signingKey) {
+        for (const item of result.items) {
+          if (item.files.length === 1 && item.files[0]!.part === 1) {
+            item.downloadToken = issueSubtitleDownloadTicket(signingKey, userId, item.files[0]!.id, item.language);
+          }
+        }
+      }
       return result;
     } catch (error) {
       if (error instanceof HttpException) throw error;

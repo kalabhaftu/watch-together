@@ -4,8 +4,10 @@
 
 Authenticated clients can search OpenSubtitles metadata through `GET /subtitle-search`. The Web proxy exposes the same operation at `/api/subtitle-search`. The shared contract bounds query length, language, page and returned metadata. The API holds the optional provider key, uses a fixed destination, bounds response size and time, and applies per-account and provider rate limits.
 
-Search is available only when `OPENSUBTITLES_API_KEY` is configured. The endpoint returns no download links and accepts no remote URLs. Downloading and importing subtitles still needs an explicit, authorized workflow. Web UI integration remains open while the Web redesign is underway.
+Search requires `OPENSUBTITLES_API_KEY`. A dedicated `SUBTITLE_SEARCH_SIGNING_KEY` enables short-lived account-bound download tickets for single-part results. The explicit download endpoint validates and consumes the ticket, restricts the provider URL, rejects redirects, and returns validated plain-text WebVTT. Provider URLs never reach clients. The Web proxy enforces same-origin writes.
+
+Application budgets limit download attempts to three per account per hour and twenty globally per day. Provider quota can be lower and is charged when the provider issues the link. Redis is required for shared limits and single-use tickets across API replicas. Failed attempts can consume a ticket and require a new search. Multi-part downloads and client UI/import integration remain open while the Web redesign is underway.
 
 ## Verification
 
-API and Web TypeScript checks passed. Live provider access, quotas and the UI flow remain unverified. See the [module documentation](../../apps/api/src/subtitle-search/README.md) for provider references and configuration.
+API build and API and Web TypeScript checks passed. Live provider access, quotas, downloads and the UI flow remain unverified. See the [module documentation](../../apps/api/src/subtitle-search/README.md) for provider references and configuration.
