@@ -1,5 +1,7 @@
 # Remaining work
 
+**Shared authentication limits:** Verify Redis expiry and failure behavior across replicas. Guest, room, invitation and presence limits remain process-local. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
+
 **Realtime delivery:** Room and direct-message event relays use Redis when configured. Remote delivery rechecks access. Room streams close on relay failure and retry without reporting lost membership. Room reconciliation runs in staggered batches. Direct-message polling recovers missed wake-ups. API typecheck and build passed. Multi-instance runtime behavior remains unverified. See [ADR 0130](decisions/0130-redis-realtime-events.md).
 
 **Android device verification:** Installation, initial navigation and API readiness passed on the connected device. Verify multi-user playback, calls, screen sharing, PiP, notifications and visual parity. Host-stream audio remains open. Screen-share audio is implemented through the active microphone and awaits live verification.

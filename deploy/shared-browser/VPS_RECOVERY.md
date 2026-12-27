@@ -1,6 +1,6 @@
 # Shared-browser VPS recovery
 
-**Shared-browser supervisor staging release:** The active supervisor release has archive SHA-256 `a365d373c27b580d0983a1b9307f7f1dc6e617606720589e02c11339e02a9645`. Private worker start/stop and public session/WebSocket 101 passed. No session-labeled Docker resources remained, and all four services were active. The previous supervisor release is retained for rollback. API and Web were unchanged, so display presets still require migration 0080 and a coordinated release. Audible output and effective filtering remain unverified.
+**Shared-browser supervisor staging release:** The active supervisor archive SHA-256 is `d816a117cf6f146b9127ec859c548540ba1d7dbac607771dcbf5e7858f566b1c`. Managed uBlock Origin Lite controls are locked in policy. Private worker start/stop and public WebSocket 101 passed, with no session resources left. The previous release is retained for rollback. Audible output and effective filtering remain unverified. Display presets still require migration 0080 and a coordinated API/Web release.
 
 **Web playback fallback staged:** The Web client now attempts playback on loaded metadata/data for live Neko streams that may not emit canplaythrough. The VPS Web release was built and activated with a rollback override. Public Web/API health and signaling smoke passed (WebSocket 101), with the disposable session cleaned up. Actual external-browser video, audio and controller behavior remain unverified.
 

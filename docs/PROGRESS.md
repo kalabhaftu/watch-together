@@ -1,12 +1,14 @@
 # Progress
 
+**Shared authentication limits:** Login, registration, verification, password reset and email changes use Redis when configured. Redis failure returns 503 before protected operations. Guest, room, invitation and presence limits remain process-local. API typecheck and build passed. Redis runtime behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
+
 **Realtime delivery:** Room and direct-message event relays use Redis when configured. Remote delivery rechecks access. Room streams close on relay failure and retry without reporting lost membership. Room reconciliation runs in staggered batches. Direct-message polling recovers missed wake-ups. API typecheck and build passed. Multi-instance runtime behavior remains unverified. See [ADR 0130](decisions/0130-redis-realtime-events.md).
 
 **Android network recovery (2026-12-27)**
 
 The header and connection screen now observe the default Android network. Home retries when connectivity returns and offers a manual retry when the API is unavailable. The fixed server address is no longer mentioned as an editable setting. Offline assembly and lint passed with zero errors and 63 warnings. Unit tests were NO-SOURCE. The APK installed on the physical device and the header reported Cellular after launch.
 
-**Shared-browser supervisor staging release:** The active supervisor release has archive SHA-256 `a365d373c27b580d0983a1b9307f7f1dc6e617606720589e02c11339e02a9645`. Private worker start/stop and public session/WebSocket 101 passed. No session-labeled Docker resources remained, and all four services were active. The previous supervisor release is retained for rollback. API and Web were unchanged, so display presets still require migration 0080 and a coordinated release. Audible output and effective filtering remain unverified.
+**Shared-browser supervisor staging release:** The active supervisor archive SHA-256 is `d816a117cf6f146b9127ec859c548540ba1d7dbac607771dcbf5e7858f566b1c`. Managed uBlock Origin Lite controls are locked in policy. Private worker start/stop and public WebSocket 101 passed, with no session resources left. The previous release is retained for rollback. Audible output and effective filtering remain unverified. Display presets still require migration 0080 and a coordinated API/Web release.
 
 **YouTube provider quotas:** Search, playlist and eligibility counters use Redis when configured, with bounded local fallback. Configured Redis failures return 503 before provider requests. API typecheck and build passed. Multi-replica Redis behavior remains unverified. The popular feed retains its per-process cache. See [ADR 0129](decisions/0129-youtube-shared-quotas.md).
 
