@@ -126,3 +126,5 @@ body:has(.create-room-dialog[open]) { overflow:hidden; }
 .create-room-dialog h2 { font-size:22px; font-weight:600; }
 .create-room-dialog header button { display:grid; place-items:center; width:44px; height:44px; border-radius:8px; }
 .create-room-dialog .room-create-form .button-primary { justify-self:start; }
+
+.room-list-item .room-avatar { flex: 0 0 48px; width:48px; height:48px; display:grid; place-items:center; }

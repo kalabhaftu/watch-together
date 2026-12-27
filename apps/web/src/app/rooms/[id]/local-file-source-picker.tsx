@@ -34,7 +34,7 @@ export function LocalFileSourcePicker({
   onShare,
   onQueue,
 }: LocalFileSourcePickerProps) {
-  const [title, setTitle] = useState('Local video');
+  const [title, setTitle] = useState('');
   const [queueing, setQueueing] = useState(false);
   const isLocalFileRoomSource = currentSource?.kind === 'local-file';
   if (!isOwner && !isLocalFileRoomSource) return null;
@@ -50,7 +50,7 @@ export function LocalFileSourcePicker({
           : isLocalFileRoomSource
             ? 'Choose the same video file used by the host to watch on this device.'
             : selectedSource
-              ? 'Fingerprint ready. The file name, path, and video bytes stay on this device.'
+              ? 'Fingerprint ready. The room title is shared with members. The file path and video bytes stay on this device.'
               : 'Select a local video to share synchronized playback without uploading it.';
 
   return (
@@ -68,7 +68,9 @@ export function LocalFileSourcePicker({
             accept="video/*"
             disabled={busy || fingerprinting}
             onChange={(event) => {
-              onFileSelected(event.currentTarget.files?.[0] ?? null);
+              const file = event.currentTarget.files?.[0] ?? null;
+              if (file && isOwner) setTitle(Array.from(file.name).slice(0, 120).join(''));
+              onFileSelected(file);
               event.currentTarget.value = '';
             }}
           />
@@ -102,12 +104,12 @@ export function LocalFileSourcePicker({
       </div>
       {isOwner ? (
         <label className="local-file-title-label" htmlFor="local-playback-title">
-          Room title
+          Room title shown to members
           <input id="local-playback-title" type="text" maxLength={120} value={title} onChange={(event) => setTitle(event.currentTarget.value)} disabled={busy} />
         </label>
       ) : null}
       <p className="field-hint">
-        Play this file to replace the current video, or add it to the queue for later. Only a sampled fingerprint is shared; video bytes and file path stay on this device.
+        Play this file to replace the current video, or add it to the queue for later. The room title and a sampled fingerprint are shared. Video bytes and the file path stay on this device.
       </p>
     </div>
   );

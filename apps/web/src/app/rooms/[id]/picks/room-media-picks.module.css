@@ -1,0 +1,23 @@
+.panel { display:grid; gap:24px; width:100%; max-width:1080px; margin-inline:auto; padding-block:8px 32px; min-width:0; }
+.toolbar, .actions, .footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.card { display:grid; gap:20px; min-width:0; padding:clamp(16px,3vw,28px); border:1px solid var(--watch-color-border); border-radius:16px; background:var(--watch-color-surface); }
+.heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.heading h2, .column h3 { margin:0; color:var(--watch-color-text-primary); font-weight:600; }
+.heading h2 { font-size:22px; }
+.heading p { margin:6px 0 0; color:var(--watch-color-text-secondary); line-height:1.5; }
+.count, .number { flex:none; border-radius:8px; background:var(--watch-color-elevated); padding:6px 10px; font-size:13px; color:var(--watch-color-text-secondary); }
+.columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; }
+.column { display:grid; align-content:start; gap:12px; min-width:0; }
+.column h3 { font-size:17px; }
+.searchLabel { display:grid; gap:6px; color:var(--watch-color-text-secondary); font-size:14px; }
+.searchLabel input { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-background); color:var(--watch-color-text-primary); font:inherit; }
+.items { display:grid; gap:8px; margin:0; padding:0; list-style:none; max-height:480px; overflow:auto; }
+.item { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px; border:1px solid var(--watch-color-border); border-radius:10px; }
+.copy { display:grid; flex:1 1 110px; min-width:0; gap:4px; overflow-wrap:anywhere; }
+.copy small, .footer span { color:var(--watch-color-text-secondary); }
+.actions :global(.button-secondary), .item > :global(.button-secondary) { min-height:34px; padding:6px 10px; }
+.empty, .message { margin:0; padding:14px; border:1px dashed var(--watch-color-border); border-radius:10px; color:var(--watch-color-text-secondary); line-height:1.5; }
+.footer { justify-content:space-between; padding-top:16px; border-top:1px solid var(--watch-color-border); }
+@media(max-width:760px) { .columns { grid-template-columns:minmax(0,1fr); } .heading { flex-wrap:wrap; } }
+
+:global(.auth-layout):has(.panel) { max-width:1080px; margin-inline:auto; }

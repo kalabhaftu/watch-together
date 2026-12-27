@@ -20,3 +20,7 @@ The product needs a local-copy watch mode for media that participants already ha
 ## Consequences and limits
 
 Sampling keeps client memory and hash work bounded for large files. It detects many mismatched copies but is not proof that two entire files are identical; distinct videos with the same size and matching sampled regions can collide. The stable digest is visible to authorized room members and can identify a known file, so local sharing remains explicit. Browser/WebView codec support, object URL cleanup, matching behavior, synchronization drift, Tauri UI/native compilation, and PostgreSQL constraints still need runtime verification. No tests were run for this slice.
+
+## Room title display
+
+The web file picker defaults the room title to the selected filename. The host can edit or clear it before sharing or queueing. This title is visible to room members so they can choose a matching copy. The file path and video bytes remain on the selecting device. The fingerprint still determines whether a local file matches. The player offers a direct action to choose the matching file.

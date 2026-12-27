@@ -1,12 +1,19 @@
 .room-list-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
+  align-items: center;
   gap: 8px;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
 }
 
 .room-list-item {
   min-width: 0;
+  min-height: 54px;
+  padding: 0;
+  border: 0;
 }
 
 .room-favorite-control {
