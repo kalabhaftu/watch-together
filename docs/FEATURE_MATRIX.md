@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android friends-only room joining**
+
+Native room settings support owner-managed friends-only joining and warn before ending anonymous guest access. Invitation creation follows the current policy. Offline assembly, unit checks and lint passed. Live behavior requires migration 0086 and verification. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
+
 **Android cached session startup**
 
 The app restores an encrypted profile bound to the current session cookie and revalidates it with the API. Rejected sessions are cleared and network failures offer retry. Offline assembly, unit checks and lint passed. The APK installed on the Tecno. Signed-in startup remains unverified on the locked device.

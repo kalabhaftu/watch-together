@@ -1,5 +1,9 @@
 # Progress
 
+**Android friends-only room joining**
+
+Room owners can change join policy from native room settings. Enabling friends-only joining asks for confirmation because anonymous guest access ends. Invitation creation respects the loaded policy and disables anonymous guest links when required. The client validates the shared response shape. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live authorization and guest revocation remain unverified. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
+
 **Android cached session startup**
 
 An encrypted profile cache lets existing member and guest sessions enter Home while the API revalidates the matching session cookie. A rejected session is cleared. Connection failures retain the cached shell with a retry action. Presence, call monitoring and notification workers start only after verification. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Signed-in startup was not visually verified because the device was locked.
