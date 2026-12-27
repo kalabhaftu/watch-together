@@ -1,7 +1,7 @@
 export type YouTubeQuotaFeature = 'search' | 'playlist' | 'eligibility';
 
 export const YOUTUBE_QUOTAS = {
-  search: { daily: 40, user: 5, windowMs: 0 },
+  search: { daily: 40, user: 5, windowMs: 3_600_000 },
   playlist: { daily: 1_000, user: 30, windowMs: 3_600_000 },
   eligibility: { daily: 4_000, user: 60, windowMs: 3_600_000 },
 } as const;

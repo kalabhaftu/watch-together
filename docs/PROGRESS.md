@@ -670,3 +670,5 @@ Queue YouTube thumbnails now load immediately and the dialog owns scrolling. The
 HLS quality and room audio-track selectors use the shared themed menu. The web production build and TypeScript check passed. Multi-track HLS playback remains unverified.
 
 The room video-link field now accepts YouTube keywords or a direct link. The production build passed and the combined field was inspected in the preview. Global search is subject to the existing provider and account quotas.
+
+YouTube search now permits five requests per account per rolling hour, retaining the global limit of 40 per Pacific day. The API build passed and live search and selection were verified in the local room preview.

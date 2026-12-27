@@ -379,3 +379,5 @@ Web queue YouTube search and playlist cards load thumbnails immediately. Product
 Web HLS quality and audio selectors use themed menus. Production build passed; multi-track playback requires a suitable stream for runtime verification.
 
 Web video source entry supports search and direct links in one field. The production build passed. Search failures and limits are surfaced with curated fallback.
+
+Web YouTube search supports five requests per account per rolling hour and retains the global daily cap. Live search and source selection were verified after the local API restart. Redis behavior remains unverified.
