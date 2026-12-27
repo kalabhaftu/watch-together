@@ -29,6 +29,7 @@ import com.watch.app.core.design.WatchEmptyState
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.core.network.SseConnectionState
 import com.watch.app.feature.shell.LocalWatchTabDataCache
 import com.watch.app.feature.shell.TabDataKey
 import com.watch.app.core.offline.MessageOutboxStore
@@ -36,6 +37,8 @@ import com.watch.app.feature.chat.WatchNotificationSound
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private data class ConversationSnapshot(
     val conversations: List<DirectMessageSummary>,
@@ -76,40 +79,43 @@ fun DirectMessagesScreen(
     var friends by remember { mutableStateOf<List<Friend>>(emptyList()) }
     var loadingFriends by remember { mutableStateOf(false) }
     var openingFriendId by remember { mutableStateOf<String?>(null) }
+    val refreshMutex = remember(currentUserId) { Mutex() }
 
     fun refreshConversations(silent: Boolean = false, changedConversationId: String? = null) {
         scope.launch {
-            if (!silent) loading = !hasSnapshot
-            try {
-                val refreshed = repository.listConversations()
-                val previous = lastUnreadCounts
-                val changed = refreshed.firstOrNull { it.id.equals(changedConversationId, ignoreCase = true) }
-                val viewingChanged = changed != null && selectedConversationId.equals(changed.id, ignoreCase = true) &&
-                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                if (changed != null && previous != null && changed.unreadCount > (previous[changed.id] ?: 0) && !viewingChanged) {
-                    WatchNotificationSound.play(context)
+            refreshMutex.withLock {
+                if (!silent) loading = !hasSnapshot
+                try {
+                    val refreshed = repository.listConversations()
+                    val previous = lastUnreadCounts
+                    val changed = refreshed.firstOrNull { it.id.equals(changedConversationId, ignoreCase = true) }
+                    val viewingChanged = changed != null && selectedConversationId.equals(changed.id, ignoreCase = true) &&
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                    if (changed != null && previous != null && changed.unreadCount > (previous[changed.id] ?: 0) && !viewingChanged) {
+                        WatchNotificationSound.play(context)
+                    }
+                    lastUnreadCounts = refreshed.associate { it.id to it.unreadCount }
+                    conversations = refreshed
+                    if (photoBaseUrl == null) {
+                        photoBaseUrl = runCatching { repository.photoBaseUrl() }.getOrNull()
+                    }
+                    hasSnapshot = true
+                    cache.write(conversationsCacheKey, ConversationSnapshot(conversations, photoBaseUrl))
+                    if (selectedConversationId != null && conversations.none { it.id == selectedConversationId }) {
+                        selectedConversationId = null
+                    }
+                } catch (e: ApiException) {
+                    if (e.status == 401 || e.status == 403) {
+                        cache.remove(conversationsCacheKey)
+                        conversations = emptyList()
+                        selectedConversationId = null
+                        hasSnapshot = false
+                    }
+                    bannerMessage = e.message
+                    bannerIsError = true
+                } finally {
+                    loading = false
                 }
-                lastUnreadCounts = refreshed.associate { it.id to it.unreadCount }
-                conversations = refreshed
-                if (photoBaseUrl == null) {
-                    photoBaseUrl = runCatching { repository.photoBaseUrl() }.getOrNull()
-                }
-                hasSnapshot = true
-                cache.write(conversationsCacheKey, ConversationSnapshot(conversations, photoBaseUrl))
-                if (selectedConversationId != null && conversations.none { it.id == selectedConversationId }) {
-                    selectedConversationId = null
-                }
-            } catch (e: ApiException) {
-                if (e.status == 401 || e.status == 403) {
-                    cache.remove(conversationsCacheKey)
-                    conversations = emptyList()
-                    selectedConversationId = null
-                    hasSnapshot = false
-                }
-                bannerMessage = e.message
-                bannerIsError = true
-            } finally {
-                loading = false
             }
         }
     }
@@ -150,7 +156,9 @@ fun DirectMessagesScreen(
     DisposableEffect(currentUserId) {
         val job = repository.subscribeAccountEvents(
             scope = scope,
-            onState = {},
+            onState = { state ->
+                if (state == SseConnectionState.CONNECTED) refreshConversations(silent = true)
+            },
             onEvent = { event ->
                 when (event) {
                     is DmAccountEvent.CallChanged -> Unit

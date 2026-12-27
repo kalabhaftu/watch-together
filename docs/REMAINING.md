@@ -1,5 +1,13 @@
 # Remaining work
 
+**Shared contract production builds**
+
+The Next bundler resolution failure is fixed in source and the staged Linux API/Web builds passed. Live release verification remains separate. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
+
+**Android event stream recovery**
+
+Network interruption and authorization-expiry behavior still need device verification.
+
 **Android automatic playback quality**
 
 Verify quality changes and actual data use on devices as network conditions change. Reported link bandwidth is an approximate platform hint.

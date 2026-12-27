@@ -12,7 +12,9 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import android.os.SystemClock
 import kotlin.math.min
+import kotlin.random.Random
 
 data class SseEvent(
     val event: String,
@@ -35,17 +37,18 @@ class WatchSseClient(private val httpClient: WatchHttpClient) {
         onState: (SseConnectionState) -> Unit,
         onEvent: (SseEvent) -> Unit,
     ): Job = scope.launch(Dispatchers.IO) {
-        var backoffMs = 1_500L
+        var backoffMs = 1_000L
         var lastEventId: String? = null
         try {
             while (isActive) {
                 onState(SseConnectionState.CONNECTING)
+                var connectedAt: Long? = null
                 try {
                     val builder = Request.Builder()
                         .url(httpClient.url(path))
                         .header("Accept", "text/event-stream")
                         .header("Cache-Control", "no-cache")
-                    lastEventId?.let { builder.header("Last-Event-ID", it) }
+                    lastEventId?.takeIf { it.isNotEmpty() }?.let { builder.header("Last-Event-ID", it) }
                     val call = httpClient.streamingOkHttp.newCall(builder.build())
                     // Cancel the HTTP call as soon as the owning screen or lifecycle stops.
                     val closed = suspendCancellableCoroutine<Boolean> { continuation ->
@@ -55,7 +58,7 @@ class WatchSseClient(private val httpClient: WatchHttpClient) {
                                 if (response.code in setOf(401, 403, 404)) return@use true
                                 if (!response.isSuccessful) throw ApiException(response.code, null, "SSE connection failed.")
                                 onState(SseConnectionState.CONNECTED)
-                                backoffMs = 1_500L
+                                connectedAt = SystemClock.elapsedRealtime()
                                 readEvents(response, { continuation.isActive }, onEvent) { lastEventId = it }
                                 false
                             }
@@ -70,7 +73,9 @@ class WatchSseClient(private val httpClient: WatchHttpClient) {
                 }
                 if (!isActive) break
                 onState(SseConnectionState.RECONNECTING)
-                delay(backoffMs)
+                if (connectedAt?.let { SystemClock.elapsedRealtime() - it >= 10_000L } == true) backoffMs = 1_000L
+                val jitteredDelay = min((backoffMs * Random.nextDouble(0.75, 1.25)).toLong(), 30_000L)
+                delay(jitteredDelay)
                 backoffMs = min(backoffMs * 2, 30_000L)
             }
         } finally {
@@ -93,6 +98,7 @@ class WatchSseClient(private val httpClient: WatchHttpClient) {
             val line = reader.readLine() ?: break
             if (line.isEmpty()) {
                 if (data.isNotEmpty()) onEvent(SseEvent(event, data.toString().trimEnd('\n'), id))
+                id?.let(onId)
                 event = "message"
                 data.clear()
                 id = null
@@ -110,8 +116,7 @@ class WatchSseClient(private val httpClient: WatchHttpClient) {
                     data.append(value).append('\n')
                 }
                 "id" -> {
-                    id = value.takeIf { it.isNotEmpty() && !it.contains('\u0000') }
-                    id?.let(onId)
+                    if (!value.contains('\u0000')) id = value
                 }
             }
         }
