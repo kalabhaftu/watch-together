@@ -31,7 +31,12 @@ private data class SubtitleDownloadRequest(val fileId: Int, val token: String)
 @Serializable
 private data class SubtitleDownloadResponse(val fileId: Int, val fileName: String, val language: String, val content: String)
 
-internal data class DownloadedSubtitle(val name: String, val language: String, val cues: List<SubtitleCue>)
+internal data class DownloadedSubtitle(
+    val name: String,
+    val language: String,
+    val content: String,
+    val cues: List<SubtitleCue>,
+)
 
 /** Provider access is mediated by the Watch API. Download tickets stay in memory. */
 internal class SubtitleSearchRepository(private val http: WatchHttpClient) {
@@ -84,7 +89,7 @@ internal class SubtitleSearchRepository(private val http: WatchHttpClient) {
         return withContext(Dispatchers.Default) {
             val normalized = response.content.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').trimEnd()
             val content = SharedSubtitleFile.validate(normalized)
-            DownloadedSubtitle(response.fileName, response.language, SubtitleParser.parseToCues(response.fileName, content))
+            DownloadedSubtitle(response.fileName, response.language, content, SubtitleParser.parseToCues(response.fileName, content))
         }
     }
 }

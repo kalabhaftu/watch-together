@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: PlayerUiState) {
+internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: PlayerUiState, isOwner: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val path = if (state.youTubeVideoId == null) controller.subtitles.sourcePath(state.snapshot) else null
@@ -42,6 +42,8 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
     var url by remember(path) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var showSearch by remember(path, state.snapshot?.title) { mutableStateOf(false) }
+    var downloaded by remember(path, state.snapshot?.title) { mutableStateOf<DownloadedSubtitle?>(null) }
+    val queueItemId = state.snapshot?.currentQueueItemId
     LaunchedEffect(path, revision) {
         if (path != null) {
             runCatching { controller.subtitles.list(path) }
@@ -62,7 +64,7 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
                     val bytes = resolver.openInputStream(uri)?.use { readBoundedSubtitle(it) } ?: error("Could not read subtitle file.")
                     name to SubtitleParser.parseToCues(name, bytes.toString(Charsets.UTF_8))
                 }
-            }.onSuccess { (name, cues) -> controller.setLocalSubtitles(name, cues); error = null }
+            }.onSuccess { (name, cues) -> downloaded = null; controller.setLocalSubtitles(name, cues); error = null }
                 .onFailure { error = it.message ?: "Invalid subtitle file." }
             busy = false
         }
@@ -71,13 +73,19 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
         Text("Subtitles", style = MaterialTheme.typography.titleSmall)
         error?.let { WatchBanner(message = it, isError = true) }
         WatchSecondaryButton(text = "Find subtitles", onClick = { showSearch = true })
+        val selectedDownload = downloaded
+        if (isOwner && selectedDownload != null && queueItemId != null && path?.startsWith("/room-queue-subtitles/") == true) {
+            DownloadedSubtitleSave(selectedDownload, "room queue") { subtitle ->
+                controller.queueSubtitles.add(queueItemId, subtitle.language, subtitle.language.uppercase(), subtitle.content)
+            }
+        }
         WatchSecondaryButton(text = "Choose SRT or VTT file", enabled = !busy, onClick = { picker.launch(arrayOf("*/*")) })
         WatchTextField(value = url, onValueChange = { url = it }, label = "HTTPS subtitle URL", singleLine = true)
         WatchSecondaryButton(text = "Load subtitle URL", enabled = !busy && url.isNotBlank(), onClick = {
             scope.launch {
                 busy = true
                 runCatching { SubtitleUrlLoader.load(url) }
-                    .onSuccess { (name, cues) -> controller.setLocalSubtitles(name, cues); error = null; url = "" }
+                    .onSuccess { (name, cues) -> downloaded = null; controller.setLocalSubtitles(name, cues); error = null; url = "" }
                     .onFailure { error = it.message ?: "Could not load subtitles." }
                 busy = false
             }
@@ -89,7 +97,7 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
                     if (path != null) scope.launch {
                         busy = true
                         runCatching { controller.subtitles.load(path, track.id) }
-                            .onSuccess { controller.setSharedSubtitles(track.id, track.label, it); error = null }
+                            .onSuccess { downloaded = null; controller.setSharedSubtitles(track.id, track.label, it); error = null }
                             .onFailure { error = it.message ?: "Could not load shared subtitles." }
                         busy = false
                     }
@@ -120,6 +128,7 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
             repository = controller.subtitleSearch,
             initialQuery = state.snapshot?.title.orEmpty(),
             onLoaded = { subtitle ->
+                downloaded = subtitle
                 controller.setLocalSubtitles(subtitle.name, subtitle.cues)
                 error = null
             },

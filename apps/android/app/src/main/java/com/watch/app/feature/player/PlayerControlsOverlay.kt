@@ -207,7 +207,7 @@ fun PlayerSettingsSheet(
                 )
             }
 
-            SubtitleSettingsPanel(controller, state)
+            SubtitleSettingsPanel(controller, state, isOwner)
             val snapshot = state.snapshot
             val itemId = snapshot?.currentQueueItemId
             if (isOwner && itemId != null && controller.subtitles.sourcePath(snapshot)?.startsWith("/room-queue-subtitles/") == true) {

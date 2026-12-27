@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,6 +54,8 @@ import com.watch.app.feature.player.SubtitleCue
 import com.watch.app.feature.player.SubtitleParser
 import com.watch.app.feature.player.SubtitleSearchDialog
 import com.watch.app.feature.player.SubtitleSearchRepository
+import com.watch.app.feature.player.DownloadedSubtitle
+import com.watch.app.feature.player.DownloadedSubtitleSave
 import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -97,6 +100,7 @@ fun PrivateMediaPlayerScreen(
     var subtitles by remember(assetId) { mutableStateOf<LocalPrivateSubtitles?>(null) }
     var subtitlesEnabled by remember(assetId) { mutableStateOf(true) }
     var showSubtitleSearch by remember(assetId) { mutableStateOf(false) }
+    var downloadedSubtitle by remember(assetId) { mutableStateOf<DownloadedSubtitle?>(null) }
     val subtitleSearch = remember(http) { SubtitleSearchRepository(http) }
     var savedTracks by remember(assetId) { mutableStateOf<List<SharedSubtitleTrackItem>>(emptyList()) }
     var savedTrackId by remember(assetId) { mutableStateOf("") }
@@ -109,7 +113,7 @@ fun PrivateMediaPlayerScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             runCatching { readPrivateSubtitles(context, uri) }
-                .onSuccess { savedTrackId = ""; subtitles = it; subtitlesEnabled = true; error = null }
+                .onSuccess { downloadedSubtitle = null; savedTrackId = ""; subtitles = it; subtitlesEnabled = true; error = null }
                 .onFailure { error = it.message ?: "Unable to load subtitles." }
         }
     }
@@ -216,7 +220,7 @@ fun PrivateMediaPlayerScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TextButton(onClick = onBack) { Text("Back to library") }
@@ -252,8 +256,15 @@ fun PrivateMediaPlayerScreen(
             }
         }
         Text("Subtitles", style = MaterialTheme.typography.titleSmall)
+        downloadedSubtitle?.let { selected ->
+            DownloadedSubtitleSave(selected, "library") { subtitle ->
+                repository.createSubtitle(assetId, subtitle.language, subtitle.language.uppercase(), subtitle.content)
+                savedRevision += 1
+            }
+        }
         PrivateLibrarySubtitlePicker(savedTracks, savedTrackId, savedLoading) { id ->
             if (id != savedTrackId) {
+                downloadedSubtitle = null
                 subtitles = null
                 savedTrackId = id
                 savedError = null
@@ -277,6 +288,7 @@ fun PrivateMediaPlayerScreen(
             repository = subtitleSearch,
             initialQuery = title,
             onLoaded = { subtitle ->
+                downloadedSubtitle = subtitle
                 savedTrackId = ""
                 subtitles = LocalPrivateSubtitles(subtitle.name, subtitle.cues)
                 subtitlesEnabled = true
