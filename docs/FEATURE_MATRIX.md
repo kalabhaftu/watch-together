@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser capacity feedback**
+
+The supervisor reports its session limit through the API to the Web proxy. Web displays a fixed capacity message. Builds and Web typechecking passed. Runtime exhaustion and cleanup remain unverified. See [ADR 0166](decisions/0166-shared-browser-capacity.md).
+
 **Android third-party room embeds**
 
 Room members and guests have an HTTPS embed player and an explicit fallback for eligible links. Direct media stays in Media3. Third-party frame playback is not synchronized. Offline assembly, unit checks and lint passed. The APK installed on the Tecno. Live provider behavior remains unverified.

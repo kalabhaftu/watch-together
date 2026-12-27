@@ -7,12 +7,13 @@ import {
   readSharedBrowserGatewaySessionLeaseResponse,
 } from '../../../packages/contracts/shared-browser-gateway.js';
 import {
+  SHARED_BROWSER_CAPACITY_CODE,
   readSharedBrowserSupervisorControllerRequest,
   readSharedBrowserSupervisorStartRequest,
 } from '../../../packages/contracts/shared-browser-supervisor.js';
 import { isSharedBrowserUuid } from '../../../packages/contracts/shared-browser.js';
 import type { SupervisorServerConfiguration } from './server-config.js';
-import { SupervisorSessionError, SupervisorSessionService } from './supervisor-session-service.js';
+import { SupervisorCapacityError, SupervisorSessionError, SupervisorSessionService } from './supervisor-session-service.js';
 import type { SupervisorHealth } from './supervisor-health.js';
 
 type ClientRole = 'api' | 'gateway';
@@ -221,6 +222,10 @@ async function handleRequest(
     if (response.destroyed || response.writableEnded) return;
     if (error instanceof InvalidRequest) {
       sendEmptyJson(response, 400);
+      return;
+    }
+    if (error instanceof SupervisorCapacityError) {
+      sendJson(response, 503, { code: SHARED_BROWSER_CAPACITY_CODE });
       return;
     }
     if (error instanceof SupervisorSessionError) {

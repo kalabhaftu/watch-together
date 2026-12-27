@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser capacity feedback**
+
+The supervisor, API and Web proxy distinguish a full configured session pool from a generic outage. Authorized users see a fixed retry message. Supervisor and API builds and Web typechecking passed. Live exhaustion and cleanup remain unverified. See [ADR 0166](decisions/0166-shared-browser-capacity.md).
+
 **Android third-party room embeds**
 
 Room members and guests can load recognized HTTPS embeds in a WebView or explicitly try an embedded player for other non-media links. Provider controls remain local and room synchronization is unavailable for embeds. Direct media and manifests retain Media3 playback. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live provider playback remains unverified.

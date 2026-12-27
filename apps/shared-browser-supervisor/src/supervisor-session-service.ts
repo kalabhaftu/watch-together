@@ -32,6 +32,13 @@ export class SupervisorSessionError extends Error {
   }
 }
 
+export class SupervisorCapacityError extends SupervisorSessionError {
+  constructor() {
+    super(503);
+    this.name = 'SupervisorCapacityError';
+  }
+}
+
 function unavailable(): SupervisorSessionError {
   return new SupervisorSessionError(503);
 }
@@ -137,7 +144,7 @@ export class SupervisorSessionService {
         const active = (await this.store.list()).filter((session) =>
           session.status === 'starting' || session.status === 'running' || session.status === 'stopping'
         );
-        if (active.length >= this.maxSessions) throw unavailable();
+        if (active.length >= this.maxSessions) throw new SupervisorCapacityError();
         record = makeRecord(input, randomBytes(32).toString('base64url'), screen);
         await this.store.put(record);
       }

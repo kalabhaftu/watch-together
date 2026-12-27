@@ -18,6 +18,12 @@ export type SharedBrowserSupervisorStartResponse = { ready: true };
 export type SharedBrowserSupervisorControllerResponse = { updated: true };
 export type SharedBrowserSupervisorStopResponse = { stopped: true };
 
+export const SHARED_BROWSER_CAPACITY_CODE = 'SHARED_BROWSER_CAPACITY';
+
+export function isSharedBrowserCapacityResponse(value: unknown): boolean {
+  return isRecord(value) && hasExactKeys(value, ['code']) && value.code === SHARED_BROWSER_CAPACITY_CODE;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

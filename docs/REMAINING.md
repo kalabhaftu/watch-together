@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared-browser capacity**
+
+Configured session-limit feedback is implemented in supervisor, API and Web source. Verify exhaustion, compensating cleanup and retry in staging. Runtime worker-limit failures can still return a generic outage.
+
 **Processed audio, account switching and cluster metrics**
 
 The multi-audio HLS pipeline, desktop account binding and Redis HTTP aggregation are implemented in source. Verify migration 0085, live processing and playback, native account switching, and Redis failure behavior. The Web metrics page is in source under ADR 0165. Live authorization and Redis behavior remain unverified. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md), [ADR 0162](decisions/0162-desktop-library-account-binding.md) and [ADR 0161](decisions/0161-cluster-http-metrics.md).

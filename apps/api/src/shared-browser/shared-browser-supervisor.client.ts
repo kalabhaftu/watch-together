@@ -2,6 +2,7 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { request as httpsRequest } from 'node:https';
 import { isSharedBrowserUuid } from '../../../../packages/contracts/shared-browser.js';
 import {
+  isSharedBrowserCapacityResponse,
   readSharedBrowserSupervisorControllerRequest,
   readSharedBrowserSupervisorControllerResponse,
   readSharedBrowserSupervisorStartRequest,
@@ -14,6 +15,21 @@ import type { SharedBrowserSupervisorConfiguration } from './shared-browser.conf
 
 const UNAVAILABLE_MESSAGE = 'Shared browser is not available.';
 const MAX_ACK_BYTES = 1_024;
+
+export class SharedBrowserCapacityException extends ServiceUnavailableException {
+  constructor() {
+    super({ code: 'SHARED_BROWSER_CAPACITY', message: 'All shared browser slots are in use. Try again after a session ends.' });
+  }
+}
+
+function isCapacityResponse(value: string): boolean {
+  if (!/^\s*\{\s*"code"\s*:\s*"SHARED_BROWSER_CAPACITY"\s*\}\s*$/u.test(value)) return false;
+  try {
+    return isSharedBrowserCapacityResponse(JSON.parse(value) as unknown);
+  } catch {
+    return false;
+  }
+}
 
 function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException(UNAVAILABLE_MESSAGE);
@@ -108,8 +124,9 @@ export class SharedBrowserSupervisorClient {
         },
         timeout: configuration.timeoutMs,
       }, (response) => {
-        // Node's https client does not follow redirects. Reject every non-200 response.
-        if (response.statusCode !== 200 || response.headers.location !== undefined) {
+        // Only a session start may return the bounded capacity response.
+        const capacityCandidate = method === 'POST' && pathname === '/v1/sessions' && response.statusCode === 503;
+        if ((!capacityCandidate && response.statusCode !== 200) || response.headers.location !== undefined) {
           response.destroy();
           fail();
           return;
@@ -132,6 +149,13 @@ export class SharedBrowserSupervisorClient {
           if (settled) return;
           try {
             const responseText = Buffer.concat(chunks).toString('utf8');
+            if (capacityCandidate) {
+              if (isCapacityResponse(responseText)) {
+                settled = true;
+                reject(new SharedBrowserCapacityException());
+              } else fail();
+              return;
+            }
             if (!isExactAcknowledgement(responseText, acknowledgement)) throw unavailable();
             settled = true;
             resolve();

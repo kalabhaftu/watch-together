@@ -6,6 +6,7 @@ import {
   readSharedBrowserSessionResponse,
   readSharedBrowserStartRequest,
 } from '../../../../../../packages/contracts/shared-browser';
+import { SHARED_BROWSER_CAPACITY_CODE } from '../../../../../../packages/contracts/shared-browser-supervisor';
 import {
   buildApiUrl,
   isSameOriginWrite,
@@ -151,6 +152,13 @@ async function forwardSessionResponse(
   const upstream = await callApi(request, path, method, body);
   if (!upstream) return safeError(503);
   if (!upstream.ok) {
+    if (method === 'PUT' && upstream.status === 503) {
+      const failure = await readJsonLimited(upstream);
+      if (typeof failure === 'object' && failure !== null && 'code' in failure && failure.code === SHARED_BROWSER_CAPACITY_CODE) {
+        return proxyJson({ message: 'All shared browser slots are in use. Try again after a session ends.' }, 503);
+      }
+      return safeError(503);
+    }
     await upstream.body?.cancel().catch(() => undefined);
     return safeError(upstream.status, upstream.headers.get('retry-after'));
   }

@@ -25,7 +25,7 @@ import {
   type SharedBrowserSupervisorConfiguration,
 } from './shared-browser.config.service.js';
 import { SharedBrowserPermissionsService, type SharedBrowserJoinCredential } from './shared-browser-permissions.service.js';
-import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+import { SharedBrowserCapacityException, SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
 import { completePendingBrowserTerminations } from './shared-browser-termination-audit.js';
 
 type SharedBrowserTransaction = Pick<ApplicationDatabase, 'select' | 'insert' | 'update'>;
@@ -116,8 +116,9 @@ export class SharedBrowserLifecycleService {
     };
     try {
       await this.supervisor.start(supervisorConfiguration, input);
-    } catch {
+    } catch (error) {
       await this.stopFailedStart(roomId, reservation.row.id, supervisorConfiguration, input.sessionId);
+      if (error instanceof SharedBrowserCapacityException) throw error;
       throw unavailable();
     }
 

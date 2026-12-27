@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared-browser capacity verification**
+
+In staging, fill the configured session pool, confirm the Web capacity message, and verify failed-start cleanup and successful retry after stopping a session. Check runtime worker-limit failures separately.
+
 **HTTP metrics verification**
 
 Verify admin authorization, instance and Redis cluster metrics, and the page at /admin/http-metrics. Add the overview navigation link when integrating Web navigation. See [ADR 0165](decisions/0165-web-http-metrics.md).
