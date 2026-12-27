@@ -21,6 +21,7 @@ import java.net.URLEncoder
 @Serializable private data class RoomReactionPatch(val emoji: String, val active: Boolean)
 
 class RoomChatRepository(private val http: WatchHttpClient) {
+    val messageReads = RoomMessageReads(http)
     private val playbackTimes = RoomChatPlaybackTimes(http)
     private val playbackActivity = RoomPlaybackActivityClient(http)
 

@@ -214,6 +214,7 @@ fun RoomDetailScreen(
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
     var sseState by remember(roomId) { mutableStateOf(SseConnectionState.CONNECTING) }
     var chatRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
+    var readRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
     var moderationRevision by remember(roomId) { mutableIntStateOf(0) }
     val typingUsers = remember(roomId) { mutableStateMapOf<String, Pair<String, Long>>() }
     var typingLabel by remember(roomId) { mutableStateOf<String?>(null) }
@@ -351,6 +352,7 @@ fun RoomDetailScreen(
             onState = { state ->
                 scope.launch(Dispatchers.Main.immediate) {
                     sseState = state
+                    if (state == SseConnectionState.CONNECTED) readRefreshSignal++
                     chatSound.onConnectionChanged(state == SseConnectionState.CONNECTED)
                 }
             },
@@ -375,6 +377,9 @@ fun RoomDetailScreen(
                             chatRefreshSignal += 1
                             if (ev.event == "messages") chatSound.onMessagesChanged()
                         }
+                    }
+                    "message-reads" -> {
+                        scope.launch(Dispatchers.Main.immediate) { readRefreshSignal++ }
                     }
                     "members" -> {
                         scope.launch(Dispatchers.Main.immediate) { moderationRevision++ }
@@ -622,6 +627,8 @@ fun RoomDetailScreen(
                         repository = roomChatRepository,
                         outboxStore = outboxStore,
                         historyHeight = chatHistoryHeight,
+                        viewing = chatInViewport && !isFullscreen && !isPipMode,
+                        readRefreshSignal = readRefreshSignal,
                         modifier = (if (chatHistoryHeight == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).onGloballyPositioned { coordinates ->
                             val visible = coordinates.boundsInWindow().height >= minimumChatHeightPx
                             if (chatInViewport != visible) chatInViewport = visible

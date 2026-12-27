@@ -244,6 +244,14 @@ fun RoomsListScreen(
                                         color = WatchColors.textMuted,
                                     )
                                 }
+                                if (room.unreadCount > 0) {
+                                    Text(
+                                        if (room.unreadCount > 99) "99+" else room.unreadCount.toString(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = WatchTokens.colorAccent,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                                 WatchIcon(WatchIcons.ArrowRight01, null, size = 18.dp, tint = WatchColors.textMuted)
                             }
                         }

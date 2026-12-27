@@ -102,6 +102,8 @@ fun RoomChatPanel(
     outboxStore: MessageOutboxStore,
     modifier: Modifier = Modifier,
     historyHeight: Dp? = null,
+    viewing: Boolean = true,
+    readRefreshSignal: Int = 0,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -143,6 +145,14 @@ fun RoomChatPanel(
     val playbackTimes = rememberRoomChatPlaybackTimes(
         roomId, messages.filter { it.deletedAt == null }.map { it.id }, repository,
     )
+    val readCounts = rememberRoomChatReadCounts(roomId, currentUserId, messages, listState, viewing, readRefreshSignal, repository.messageReads)
+    LaunchedEffect(roomId, messages.isNotEmpty()) {
+        if (messages.isNotEmpty()) {
+            androidx.compose.runtime.withFrameNanos { }
+            val lastIndex = listState.layoutInfo.totalItemsCount - 1
+            if (lastIndex >= 0) listState.scrollToItem(lastIndex)
+        }
+    }
     val historyExhausted = historyLoaded && nextCursor == null
     val activity = rememberRoomPlaybackActivity(
         roomId, messages, historyExhausted, refreshSignal, repository::loadPlaybackActivity,
@@ -393,6 +403,7 @@ fun RoomChatPanel(
                     isOwn = isOwn,
                     isOwner = isOwner,
                     reactions = msgReactions,
+                    readCount = readCounts[msg.id.lowercase()],
                     avatarUrl = photoBaseUrl?.let { "$it/${msg.sender.userId}" },
                     attachmentOrigin = attachmentOrigin,
                     onReact = { emoji, active ->
@@ -601,6 +612,7 @@ private fun RoomChatMessageRow(
     isOwn: Boolean,
     isOwner: Boolean,
     reactions: List<ReactionCount>,
+    readCount: Int?,
     avatarUrl: String?,
     attachmentOrigin: String?,
     onReact: (String, Boolean) -> Unit,
@@ -728,6 +740,13 @@ private fun RoomChatMessageRow(
                                     Text("📎 ${att.fileName}", color = WatchTokens.colorAccent)
                                 }
                             }
+                        }
+                        if (isOwn && readCount != null) {
+                            Text(
+                                if (readCount == 0) "Sent" else "Read by $readCount",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = WatchColors.textMuted,
+                            )
                         }
                         if (reactions.isNotEmpty()) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

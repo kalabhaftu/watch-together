@@ -15,6 +15,7 @@ data class RoomSummary(
     val role: String,
     val coverRevision: Int? = null,
     val isModerator: Boolean = false,
+    val unreadCount: Int = 0,
 )
 
 @Serializable
