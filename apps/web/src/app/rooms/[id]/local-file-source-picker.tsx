@@ -7,6 +7,7 @@ type LocalFileSourcePickerProps = {
   isOwner: boolean;
   busy: boolean;
   currentSource: PlaybackSource | null;
+  currentTitle: string | null;
   selectedSource: PlaybackSource | null;
   fileName: string;
   fingerprinting: boolean;
@@ -15,6 +16,7 @@ type LocalFileSourcePickerProps = {
   queueMode?: boolean;
   onFileSelected(file: File | null): void;
   onClear(): void;
+  onReturnToPlayer(): void;
   onShare(source: PlaybackSource, title: string): void;
   onQueue(source: Extract<PlaybackSource, { kind: 'local-file' }>, title: string): Promise<void>;
 };
@@ -23,6 +25,7 @@ export function LocalFileSourcePicker({
   isOwner,
   busy,
   currentSource,
+  currentTitle,
   selectedSource,
   fileName,
   fingerprinting,
@@ -31,6 +34,7 @@ export function LocalFileSourcePicker({
   queueMode = false,
   onFileSelected,
   onClear,
+  onReturnToPlayer,
   onShare,
   onQueue,
 }: LocalFileSourcePickerProps) {
@@ -57,6 +61,7 @@ export function LocalFileSourcePicker({
     <div className="local-file-source-picker" aria-label="Local video file">
       <div className="local-file-source-copy">
         <strong>{isLocalFileRoomSource ? 'Match this room’s local video' : 'Share a local video file'}</strong>
+        {isLocalFileRoomSource && currentTitle && <span>Room video: {currentTitle}</span>}
         <span role="status" aria-live="polite">{status}</span>
         {fileName ? <small>Selected on this device: {fileName}</small> : null}
       </div>
@@ -76,6 +81,9 @@ export function LocalFileSourcePicker({
           />
         </label>
         {fileName ? <button className="text-button" type="button" onClick={onClear} disabled={busy || fingerprinting}>Clear file</button> : null}
+        {isLocalFileRoomSource && isMatchingFile && (
+          <button className="button-primary" type="button" onClick={onReturnToPlayer}>Return to player</button>
+        )}
         {isOwner && selectedSource?.kind === 'local-file' ? (
           <>
             <button

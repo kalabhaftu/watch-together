@@ -578,6 +578,7 @@ export function PlaybackPanel({
               isOwner={room.isOwner}
               busy={room.busy}
               currentSource={room.playback?.source ?? null}
+              currentTitle={room.playback?.title ?? null}
               selectedSource={localFile.selection?.source ?? null}
               fileName={localFile.fileName}
               fingerprinting={localFile.fingerprinting}
@@ -586,6 +587,7 @@ export function PlaybackPanel({
               queueMode={queueAddMode}
               onFileSelected={(file) => void localFile.selectFile(file)}
               onClear={localFile.clear}
+              onReturnToPlayer={() => setActive(null)}
               onShare={(source, title) => {
                 setActive(null);
                 void room.runCommand({ command: 'load', source, title });
