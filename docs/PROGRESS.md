@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser worker health diagnostics**
+
+Lease and reconciliation failures now report bounded health categories without exposing identifiers or secrets. The supervisor retains fail-closed lease behavior. Live Docker verification remains open. See [ADR 0179](decisions/0179-worker-health-diagnostics.md).
+
 **Shared-browser remote audio tracks**
 
 The pinned Neko transport patch now combines separately signaled or streamless audio and video tracks. The patch applies cleanly and JavaScript syntax checks passed. Live audio and reconnect verification remain open. See [ADR 0178](decisions/0178-neko-remote-media-tracks.md).

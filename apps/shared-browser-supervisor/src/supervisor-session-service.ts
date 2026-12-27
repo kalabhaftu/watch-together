@@ -17,6 +17,7 @@ import type {
   SupervisorWorkerStart,
 } from './model.js';
 import { logWorkerStartFailure, WorkerCapacityError } from './worker-start-error.js';
+import { logWorkerHealthFailure } from './worker-health-error.js';
 
 const MAX_SESSION_LIFETIME_MS = 24 * 60 * 60 * 1_000;
 const MAX_LEASE_LIFETIME_MS = 30_000;
@@ -221,10 +222,12 @@ export class SupervisorSessionService {
 
       try {
         if (!await this.workers.isRunning({ containerId: record.containerId }, workerStartFor(record, this.workerScreen))) {
+          logWorkerHealthFailure(undefined);
           await this.cleanupWorker(record, { containerId: record.containerId });
           return null;
         }
-      } catch {
+      } catch (error) {
+        logWorkerHealthFailure(error);
         return null;
       }
 
@@ -278,9 +281,11 @@ export class SupervisorSessionService {
           if (current.containerId) {
             try {
               workerRunning = await this.workers.isRunning({ containerId: current.containerId }, workerStartFor(current, this.workerScreen));
-            } catch {
+              if (!workerRunning) logWorkerHealthFailure(undefined);
+            } catch (error) {
               // Validation can throw on network drift or an unavailable Docker daemon.
               // Revoke the lease before attempting the runtime's identity-checked stop.
+              logWorkerHealthFailure(error);
               workerRunning = false;
             }
           }

@@ -34,6 +34,7 @@ import type {
 } from './model.js';
 import { atWorkerStartStage, WorkerCapacityError, WorkerStartError } from './worker-start-error.js';
 import { atWorkerStopStage, logWorkerStopFailure, WorkerStopError } from './worker-stop-error.js';
+import { atWorkerHealthStage, requireWorkerHealth } from './worker-health-error.js';
 
 const API = '/v1.45';
 const DOCKER_RUNTIME = 'runsc';
@@ -105,22 +106,25 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
   }
 
   isRunning(reference: SupervisorWorkerReference, session: SupervisorWorkerStart): Promise<boolean> {
-    return this.withBudget(START_BUDGET_MS, async () => {
-      if (!isContainerId(reference.containerId)) return false;
-      await this.assertDaemonReady();
-      await this.assertPinnedImage();
-      const inspect = await this.inspectById(reference.containerId);
-      if (!inspect) return false;
+    return atWorkerHealthStage('runtime', () => this.withBudget(START_BUDGET_MS, async () => {
+      requireWorkerHealth(isContainerId(reference.containerId), 'container');
+      await atWorkerHealthStage('daemon', () => this.assertDaemonReady());
+      await atWorkerHealthStage('image', () => this.assertPinnedImage());
+      const inspect = await atWorkerHealthStage('container', () => this.inspectById(reference.containerId));
+      requireWorkerHealth(inspect, 'container');
       const labels = containerLabels(inspect);
-      if (!labels || labels[WORKER_LABEL.session] !== session.sessionId.toLowerCase() || !isRunningWorker(inspect)) return false;
-      const services = await this.networks.resolveTrustedServices();
-      const network = await this.networks.ensureSessionNetwork(session.sessionId, services, reference.containerId);
-      await this.policyVolumes.ensure(session.sessionId);
-      if (!this.validateWorker(inspect, session, network) || !isHealthy(inspect)) return false;
-      await this.policyVolumes.verifyMountedPolicy(reference.containerId);
-      if (!await hasRequiredBrowserExtensions(this.docker, reference.containerId)) return false;
+      requireWorkerHealth(labels && labels[WORKER_LABEL.session] === session.sessionId.toLowerCase() && isRunningWorker(inspect), 'container');
+      const network = await atWorkerHealthStage('network', async () => {
+        const services = await this.networks.resolveTrustedServices();
+        return this.networks.ensureSessionNetwork(session.sessionId, services, reference.containerId);
+      });
+      await atWorkerHealthStage('policy', () => this.policyVolumes.ensure(session.sessionId));
+      requireWorkerHealth(this.validateWorker(inspect, session, network), 'configuration');
+      requireWorkerHealth(isHealthy(inspect), 'health');
+      await atWorkerHealthStage('policy', () => this.policyVolumes.verifyMountedPolicy(reference.containerId));
+      requireWorkerHealth(await atWorkerHealthStage('extensions', () => hasRequiredBrowserExtensions(this.docker, reference.containerId)), 'extensions');
       return true;
-    });
+    }));
   }
 
   stop(sessionId: string, reference?: SupervisorWorkerReference): Promise<void> {

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser worker health**
+
+The supervisor classifies failed lease and reconciliation gates in rate-limited logs. Live Docker verification remains open. See [ADR 0179](decisions/0179-worker-health-diagnostics.md).
+
 **Shared-browser remote media**
 
 The Web SDK patch combines incoming audio and video tracks even when signaled separately. Live audio delivery and autoplay remain unverified. See [ADR 0178](decisions/0178-neko-remote-media-tracks.md).

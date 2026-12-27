@@ -1,5 +1,9 @@
 # Issues
 
+**Shared-browser worker health**
+
+The supervisor now identifies the failed health gate in logs, including network, policy and extension checks. The underlying VPS failure remains unconfirmed. See [ADR 0179](decisions/0179-worker-health-diagnostics.md).
+
 **Shared-browser cleanup diagnostics**
 
 Cleanup failures now identify the failing stage in supervisor logs. Rootless Docker cleanup and retry still require staging verification. See [ADR 0172](decisions/0172-browser-cleanup-diagnostics.md).
