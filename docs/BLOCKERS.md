@@ -1,8 +1,8 @@
 # Blockers
 
-**Android device availability**
+**Android device verification**
 
-The current APK has not been installed or exercised on the physical device since the latest changes. ADB was disconnected at the user's request. Resume device verification when the user confirms it is available.
+The latest debug APK was installed on the connected device. Room navigation, the chat composer and compact controls were visually inspected. Multi-user playback, calls, screen sharing and external providers still require live verification.
 
 Older feature-specific notes retain their historical status. Current Android source and runtime limits are tracked in the [feature matrix](FEATURE_MATRIX.md#native-android-status).
 

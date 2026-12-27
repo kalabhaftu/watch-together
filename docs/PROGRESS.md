@@ -1,5 +1,11 @@
 # Progress
 
+**Android compact controls and conversation**
+
+Room, catalog, queue, call and tool actions now use compact icons when labels do not fit. Room and direct-message composers share an inline input surface. Message menus, the empty player, watchlist actions and invitation copy fields follow the Web patterns. Activity options use a menu, and newly discovered activities open only from the player. Room details render while supplementary requests load.
+
+Offline debug assembly and lint passed with 0 errors, 49 warnings and 9 hints. The unit-test task was `NO-SOURCE`. The APK was installed on the connected device and the room composer and icon layout were inspected. Live multi-user calls, playback and provider behavior remain unverified.
+
 **Shared-browser administration health**
 
 Restricted Web administration reports the supervisor runtime preflight, including Docker CPU capacity and trusted service health. Supervisor and API typechecks and builds passed. Web typecheck passed. Live mTLS and runtime behavior remain unverified. See [ADR 0138](decisions/0138-admin-shared-browser-health.md).
