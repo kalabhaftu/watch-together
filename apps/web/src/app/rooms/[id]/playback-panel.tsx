@@ -443,6 +443,18 @@ export function PlaybackPanel({
             return;
           }
           const shouldPlay = !room.playback?.isPlaying;
+          const video = device.videoRef.current;
+          if (shouldPlay && video && Number.isFinite(video.duration) && video.duration > 0 &&
+            (video.ended || video.currentTime >= video.duration - 0.1)) {
+            device.setCurrentPosition(0);
+            void device.startLocalPlayback();
+            void (async () => {
+              if (await room.runCommand({ command: 'seek', positionMs: 0 })) {
+                await room.runCommand({ command: 'play' });
+              }
+            })();
+            return;
+          }
           if (shouldPlay) void device.startLocalPlayback();
           else device.videoRef.current?.pause();
           void room.runCommand({ command: shouldPlay ? 'play' : 'pause' });
