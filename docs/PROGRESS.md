@@ -762,3 +762,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Web playback speed selector:** The room speed control now uses the shared viewport-aware themed selector. TypeScript and the production build passed, and the web server was restarted on port 3400. The local room preview displayed the selected file name and accepted a 1.25× speed selection.
 
 **Pasted YouTube links:** Web and API fallback labels now identify the video by its YouTube ID instead of displaying the URL path as the title. Web production build and API compilation passed. The local services were restarted.
+
+**Mobile YouTube recovery:** The player notice now expands to fit its actions on narrow screens. A 390-pixel preview showed the retry and alternate playback links without an inner scrollbar. The web production build passed.

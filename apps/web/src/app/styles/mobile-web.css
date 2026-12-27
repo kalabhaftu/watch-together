@@ -222,6 +222,28 @@ html { scrollbar-gutter: stable; }
   .room-workspace .room-empty-player > .video-empty-mark { width:36px; height:36px; }
   .room-workspace .room-empty-player-invite { margin-top:0; }
 
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .video-frame:has(.youtube-player-notice) {
+    aspect-ratio:auto;
+    min-height:0;
+    overflow:visible;
+  }
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .youtube-playback-surface:has(.youtube-player-notice) {
+    position:relative;
+    inset:auto;
+    width:100%;
+    height:auto;
+  }
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .youtube-player-notice {
+    position:relative;
+    inset:auto;
+    height:auto;
+    overflow:visible;
+    padding:16px 12px;
+    gap:10px;
+  }
+  .room-workspace .youtube-player-notice .youtube-player-poster { width:min(240px, 100%); }
+  .room-workspace .youtube-player-actions { gap:8px; }
+
   /* The panel fits above the dock when scrolled into view. Only history scrolls. */
   .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .room-side {
     height:min(480px, max(220px, calc(100dvh - 88px - env(safe-area-inset-bottom, 0px))));

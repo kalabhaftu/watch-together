@@ -463,3 +463,5 @@ Two local guest sessions confirmed mutual room presence and removal from live pr
 **Web playback speed selector:** Shared themed selector integrated with available playback rates. TypeScript and production build passed. The local room preview showed the file name and accepted a 1.25× speed selection.
 
 **Pasted YouTube links:** Web and API use a YouTube video ID for untitled links. Web production build and API compilation passed. The fallback does not fetch the video title.
+
+**Mobile YouTube recovery:** The notice expands to show its actions on narrow screens. The production build passed and the 390-pixel preview showed the recovery controls.
