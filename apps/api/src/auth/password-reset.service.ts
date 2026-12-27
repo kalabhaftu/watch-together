@@ -34,12 +34,12 @@ export class PasswordResetService {
 
   async requestPasswordReset(emailValue: string, clientAddress: string): Promise<PasswordResetRequestResult> {
     const startedAt = Date.now();
-    this.rateLimiter.consume('password-reset-request-ip', clientAddress, 30, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('password-reset-request-ip', clientAddress, 30, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(emailValue);
     const emailKey = emailRateLimitKey(email);
-    this.rateLimiter.consume('password-reset-request-cooldown', emailKey, 1, 60 * 1_000);
-    this.rateLimiter.consume('password-reset-request-email', emailKey, 5, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('password-reset-request-cooldown', emailKey, 1, 60 * 1_000);
+    await this.rateLimiter.consumeShared('password-reset-request-email', emailKey, 5, 60 * 60 * 1_000);
 
     const [account] = await this.database.db
       .select({ id: users.id, deletedAt: users.deletedAt })
@@ -100,7 +100,7 @@ export class PasswordResetService {
   }
 
   async resetPassword(token: string, password: string, clientAddress: string): Promise<{ message: string }> {
-    this.rateLimiter.consume('password-reset-consume-ip', clientAddress, 20, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('password-reset-consume-ip', clientAddress, 20, 15 * 60 * 1_000);
     validatePassword(password);
 
     let tokenHash: string;

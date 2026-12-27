@@ -27,14 +27,14 @@ export class AccountEmailChangeService {
   ) {}
 
   async requestChange(sessionToken: string | null, emailValue: string, password: string, clientAddress: string) {
-    this.rateLimiter.consume('email-change-request-ip', clientAddress, 30, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('email-change-request-ip', clientAddress, 30, 60 * 60 * 1_000);
     const viewer = await this.auth.currentUser(sessionToken);
     if (viewer.isGuest || !viewer.emailVerifiedAt || !sessionToken) {
       throw new ForbiddenException('A verified account is required to change email.');
     }
-    this.rateLimiter.consume('email-change-request-account', viewer.id, 5, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('email-change-request-account', viewer.id, 5, 60 * 60 * 1_000);
     const email = normalizeEmail(emailValue);
-    this.rateLimiter.consume('email-change-request-address', emailRateLimitKey(email), 10, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('email-change-request-address', emailRateLimitKey(email), 10, 60 * 60 * 1_000);
 
     const [account] = await this.database.db.select({
       passwordHash: users.passwordHash, emailVerifiedAt: users.emailVerifiedAt,
@@ -84,7 +84,7 @@ export class AccountEmailChangeService {
   }
 
   async confirmChange(token: string, clientAddress: string) {
-    this.rateLimiter.consume('email-change-confirm-ip', clientAddress, 20, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('email-change-confirm-ip', clientAddress, 20, 15 * 60 * 1_000);
     let tokenHash: string;
     try { tokenHash = hashOpaqueToken(token); } catch { throw new UnauthorizedException(INVALID_LINK); }
     const [target] = await this.database.db.select({ userId: authChallenges.userId }).from(authChallenges)

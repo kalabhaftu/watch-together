@@ -1,13 +1,33 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, ServiceUnavailableException, type OnModuleDestroy } from '@nestjs/common';
+import { authLimitIdentity, RedisAuthRateLimits } from './auth-rate-limit-redis.js';
 
 type Bucket = { count: number; resetsAt: number };
 
 const MAX_TRACKED_BUCKETS = 8_192;
 
-/** Process-local protection for this single-process foundation. Production replicas need shared limits. */
 @Injectable()
-export class AuthRateLimiter {
+export class AuthRateLimiter implements OnModuleDestroy {
   private readonly buckets = new Map<string, Bucket>();
+  private readonly shared: RedisAuthRateLimits | undefined;
+
+  constructor() {
+    const url = process.env.REDIS_URL?.trim();
+    this.shared = url ? new RedisAuthRateLimits(url) : undefined;
+  }
+
+  async consumeShared(scope: string, address: string, limit: number, windowMs: number): Promise<void> {
+    const identity = authLimitIdentity(scope, address);
+    if (!this.shared) { this.consume(scope, identity, limit, windowMs); return; }
+    let allowed: boolean;
+    try {
+      allowed = await this.shared.consume(identity, limit, windowMs, MAX_TRACKED_BUCKETS);
+    } catch {
+      throw new ServiceUnavailableException('Authentication is temporarily unavailable.');
+    }
+    if (!allowed) throw new HttpException('Try again later.', HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  onModuleDestroy() { this.shared?.close(); }
 
   consume(scope: string, address: string, limit: number, windowMs: number): void {
     const now = Date.now();

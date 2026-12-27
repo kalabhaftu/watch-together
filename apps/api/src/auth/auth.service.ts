@@ -39,9 +39,9 @@ export class AuthService {
   ) {}
 
   async login(input: LoginInput, clientAddress: string): Promise<AuthResult> {
-    this.rateLimiter.consume('login-ip', clientAddress, 120, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('login-ip', clientAddress, 120, 15 * 60 * 1_000);
     const email = normalizeEmail(input.email);
-    this.rateLimiter.consume('login-email', emailRateLimitKey(email), 10, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('login-email', emailRateLimitKey(email), 10, 15 * 60 * 1_000);
     validatePassword(input.password);
 
     const [account] = await this.database.db
