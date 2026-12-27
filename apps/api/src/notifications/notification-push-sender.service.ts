@@ -145,7 +145,10 @@ function safeStatusCode(value: unknown): number | null {
 }
 
 function isPermanentSubscriptionFailure(statusCode: number | null): boolean {
-  return statusCode !== null && statusCode >= 300 && statusCode < 500 && ![408, 425, 429].includes(statusCode);
+  // Only an expired or missing endpoint proves the subscription is unusable.
+  // Authentication and request errors can affect every subscription when VAPID
+  // configuration is wrong, so retain subscriptions for later delivery attempts.
+  return statusCode === 404 || statusCode === 410;
 }
 
 function boundedStatusCode(value: unknown): number | null {

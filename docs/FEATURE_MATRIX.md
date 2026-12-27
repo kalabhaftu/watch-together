@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web Push subscription retention:** API source preserves subscriptions on VAPID and request errors and removes expired endpoints on 404 or 410. Typecheck passed. Live provider behavior remains unverified.
+
 **Android device smoke (2026-12-27):** The debug APK installed and opened on a physical device. Rooms rendered and the fixed VPS health check returned Ready (ok). Multi-user media and visual parity remain unverified.
 
 **Shared-browser input and egress diagnostics:** Staging navigation and TURN media passed, and pointer, wheel and button packets were sent. Visual pointer effects and filtering remain unverified. The deployed egress proxy passed public CONNECT and loopback-denial checks.

@@ -1,5 +1,7 @@
 # Progress
 
+**Web Push subscription retention:** The API now removes subscriptions only for 404 or 410 responses. Authentication and request errors retain subscriptions for bounded retries. API typecheck passed. Live delivery remains unverified.
+
 **Android fixed VPS and device smoke (2026-12-27)**
 
 Android now uses the fixed Watch VPS API and Web origins. Server editing and saved overrides are removed. Local files can be named, queued and matched on each device. Offline debug assembly and lint passed with zero lint errors. Unit tests were NO-SOURCE. The debug APK installed on the connected physical device. The app opened, Rooms rendered and Connection status reported Health Ready (ok). Multi-user playback, calls, screen sharing, PiP and visual parity remain unverified.

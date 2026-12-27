@@ -1,5 +1,7 @@
 # Issues
 
+**Push retry duplication:** A transient failure for one device can cause another device on the same account to receive a duplicate push when the account-level job retries. Per-device delivery tracking remains open.
+
 Android status in older issue rows records the state at the time. See the [native Android feature status](FEATURE_MATRIX.md#native-android-status) for current source and verification limits.
 
 Current schema baseline (2026-12-21): migrations 0000-0051 were applied to isolated `watch_verify_20261213`, and Drizzle consistency passed. The local `watch` preview database was migrated through 0055 (56 journal entries) on 2026-12-21 and then cleared to a fresh test state, keeping the migration journal. Older issue notes describe the schema state on their recorded dates. Feature-specific authorization, concurrency, and persistence verification remains open.
