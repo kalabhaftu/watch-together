@@ -34,24 +34,26 @@ import kotlinx.coroutines.launch
 internal fun RoomInviteLinkForm(
     roomId: String,
     locked: Boolean,
+    friendsOnly: Boolean?,
     repository: RoomsRepository,
     invite: RoomInvite?,
     onCreated: (RoomInvite) -> Unit,
     onFeedback: (String, Boolean) -> Unit,
+    onRetryPolicy: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var settingsOpen by remember(roomId) { mutableStateOf(false) }
-    var allowGuests by remember(roomId) { mutableStateOf(true) }
+    var allowGuests by remember(roomId, friendsOnly) { mutableStateOf(friendsOnly == false) }
     var minutes by remember(roomId) { mutableStateOf("1440") }
     var uses by remember(roomId) { mutableStateOf("10") }
     var busy by remember(roomId) { mutableStateOf(false) }
     fun create(expiry: Int, limit: Int, guests: Boolean) {
-        if (busy || locked) return
+        if (busy || locked || friendsOnly == null) return
         busy = true
         scope.launch {
             try {
-                onCreated(repository.createInviteLink(roomId, expiry, limit, guests))
+                onCreated(repository.createInviteLink(roomId, expiry, limit, guests && !friendsOnly))
                 onFeedback("Invitation link created.", false)
             } catch (e: CancellationException) {
                 throw e
@@ -74,9 +76,16 @@ internal fun RoomInviteLinkForm(
     WatchSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Invite people", style = MaterialTheme.typography.titleMedium)
+            if (friendsOnly == null) {
+                Text("Room join settings are unavailable.", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRetryPolicy) { Text("Retry join settings") }
+            } else if (friendsOnly) {
+                Text("Friends of the room owner can join. Anonymous guest links are disabled.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
             if (invite == null) {
                 WatchPrimaryButton(if (locked) "Unlock room to invite" else "Create invitation link",
-                    { create(1440, 10, true) }, enabled = !locked, busy = busy)
+                    { create(1440, 10, allowGuests) }, enabled = !locked && friendsOnly != null, busy = busy)
             } else {
                 Text("Expires ${invite.expiresAt.take(16)} · ${invite.maxUses?.let { "$it uses" } ?: "No use limit"}",
                     style = MaterialTheme.typography.bodySmall)
@@ -92,7 +101,7 @@ internal fun RoomInviteLinkForm(
             if (settingsOpen) {
                 Text("Creating a new link leaves existing links active.", style = MaterialTheme.typography.bodySmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = allowGuests, onCheckedChange = { allowGuests = it })
+                    Checkbox(checked = allowGuests, enabled = friendsOnly == false, onCheckedChange = { allowGuests = it })
                     Text("Allow guest viewing without an account")
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -103,7 +112,7 @@ internal fun RoomInviteLinkForm(
                 val limit = uses.toIntOrNull()
                 WatchPrimaryButton("Create new link", {
                     if (expiry != null && limit != null) create(expiry, limit, allowGuests)
-                }, enabled = !locked && expiry != null && expiry in 5..10080 && limit != null && limit in 1..50, busy = busy,
+                }, enabled = !locked && friendsOnly != null && expiry != null && expiry in 5..10080 && limit != null && limit in 1..50, busy = busy,
                     modifier = Modifier.fillMaxWidth())
             }
         }

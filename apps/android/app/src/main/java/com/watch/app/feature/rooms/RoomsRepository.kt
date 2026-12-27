@@ -16,6 +16,9 @@ import com.watch.app.core.contracts.RoomDetailsResponse
 import com.watch.app.core.contracts.RoomInvite
 import com.watch.app.core.contracts.RoomInviteCreateRequest
 import com.watch.app.core.contracts.RoomInviteResponse
+import com.watch.app.core.contracts.RoomJoinPermissions
+import com.watch.app.core.contracts.UpdateRoomJoinPermissionsRequest
+import com.watch.app.core.contracts.readRoomJoinPermissions
 import com.watch.app.core.contracts.RoomListResponse
 import com.watch.app.core.contracts.RoomMessageReportDecisionRequest
 import com.watch.app.core.contracts.RoomMessageReportsResponse
@@ -34,6 +37,7 @@ import com.watch.app.core.contracts.UpdateRoomPlaybackPermissionsRequest
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -163,6 +167,14 @@ class RoomsRepository(private val http: WatchHttpClient) {
 
     suspend fun getChatPermissions(roomId: String): RoomChatPermissions =
         http.get("/rooms/$roomId/chat-permissions")
+
+    suspend fun getJoinPermissions(roomId: String): RoomJoinPermissions =
+        readRoomJoinPermissions(http.get<JsonObject>("/rooms/$roomId/join-permissions"))
+
+    suspend fun setJoinPermissions(roomId: String, friendsOnly: Boolean): RoomJoinPermissions =
+        readRoomJoinPermissions(http.putJson<UpdateRoomJoinPermissionsRequest, JsonObject>(
+            "/rooms/$roomId/join-permissions", UpdateRoomJoinPermissionsRequest(friendsOnly),
+        ))
 
     suspend fun setChatPermissions(roomId: String, chatEnabled: Boolean): RoomChatPermissions =
         http.putJson<UpdateRoomChatPermissionsRequest, RoomChatPermissions>(

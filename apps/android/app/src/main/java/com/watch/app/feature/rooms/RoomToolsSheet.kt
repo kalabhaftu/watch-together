@@ -199,10 +199,12 @@ private fun InvitesToolPanel(
     var activeInvites by remember(roomId) { mutableStateOf<List<RoomInvite>>(emptyList()) }
     var friends by remember(roomId) { mutableStateOf<List<Friend>>(emptyList()) }
     var createdInvite by remember(roomId) { mutableStateOf<RoomInvite?>(null) }
+    var friendsOnly by remember(roomId) { mutableStateOf<Boolean?>(null) }
 
     fun load() {
         scope.launch {
             if (isOwner) {
+                friendsOnly = runCatching { repository.getJoinPermissions(roomId).friendsOnly }.getOrNull()
                 activeInvites = runCatching { repository.listActiveInvites(roomId) }.getOrDefault(emptyList())
                 friends = runCatching { httpClient.get<FriendBookResponse>("/friends").friends }.getOrDefault(emptyList())
             }
@@ -219,10 +221,10 @@ private fun InvitesToolPanel(
             item { Text("Only the room owner can create and manage invitations.", color = WatchColors.textSecondary) }
         } else {
             item {
-                RoomInviteLinkForm(roomId, locked, repository, createdInvite, onCreated = {
+                RoomInviteLinkForm(roomId, locked, friendsOnly, repository, createdInvite, onCreated = {
                     createdInvite = it
                     load()
-                }, onFeedback = onFeedback)
+                }, onFeedback = onFeedback, onRetryPolicy = ::load)
             }
             if (friends.isNotEmpty()) {
                 item { Text("Invite a friend directly", style = MaterialTheme.typography.titleMedium) }
@@ -254,7 +256,7 @@ private fun InvitesToolPanel(
                     WatchSurfaceCard {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                Text("Uses ${inv.uses}/${inv.maxUses ?: "?"}" + if (inv.allowGuests) " · Guests OK" else "")
+                                Text("Uses ${inv.uses}/${inv.maxUses ?: "?"}" + if (inv.allowGuests && friendsOnly == false) " · Guests OK" else "")
                                 Text("Expires ${inv.expiresAt.take(16)}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                             }
                             WatchDangerButton(
@@ -556,6 +558,12 @@ private fun RoomSettingsToolPanel(
             RoomLifecyclePanel(roomId = details.room.id, httpClient = httpClient)
         }
         if (isOwner) {
+            item {
+                RoomJoinPolicyPanel(details.room.id, repository) {
+                    onRefreshRoom()
+                    onFeedback("Room join settings saved.", false)
+                }
+            }
             item {
                 WatchSurfaceCard { RoomTitleColorPanel(titleColorState) }
             }
