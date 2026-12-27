@@ -1,5 +1,6 @@
 package com.watch.app.feature.shell
 
+import com.watch.app.core.network.rememberAndroidNetworkSnapshot
 import com.watch.app.core.design.WatchColors
 
 import androidx.compose.foundation.background
@@ -49,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -262,8 +262,7 @@ private fun WatchTopBar(
     onOpenConnection: () -> Unit,
     onOpenAccount: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val net = remember { readAndroidNetworkInfo(context) }
+    val net = rememberAndroidNetworkSnapshot()
     val wifiIcon = when {
         !net.online -> WatchIcons.WifiOff01
         net.transport == "Wi-Fi" || net.transport == "Ethernet" -> WatchIcons.WifiHigh

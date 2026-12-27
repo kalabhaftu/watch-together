@@ -1,10 +1,8 @@
 package com.watch.app.feature.shell
 
+import com.watch.app.core.network.rememberAndroidNetworkSnapshot
 import com.watch.app.core.design.WatchColors
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
@@ -95,13 +92,12 @@ fun ConnectionDiagnosticsScreen(
     apiOrigin: String,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var apiStatus by remember { mutableStateOf("Checking…") }
     var rttMs by remember { mutableStateOf<Long?>(null) }
     var checking by remember { mutableStateOf(false) }
 
-    val networkInfo = remember { readAndroidNetworkInfo(context) }
+    val networkInfo = rememberAndroidNetworkSnapshot()
 
     fun check() {
         scope.launch {
@@ -158,31 +154,6 @@ fun ConnectionDiagnosticsScreen(
             }
         }
     }
-}
-
-data class AndroidNetworkSnapshot(
-    val online: Boolean,
-    val transport: String,
-    val downlinkLabel: String,
-    val validated: Boolean,
-)
-
-fun readAndroidNetworkInfo(context: Context): AndroidNetworkSnapshot {
-    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        ?: return AndroidNetworkSnapshot(false, "Unavailable", "Unknown", false)
-    val network = cm.activeNetwork ?: return AndroidNetworkSnapshot(false, "Offline", "0 Mbps", false)
-    val caps = cm.getNetworkCapabilities(network)
-        ?: return AndroidNetworkSnapshot(false, "Offline", "Unknown", false)
-    val transport = when {
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular"
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
-        else -> "Other"
-    }
-    val downKbps = caps.linkDownstreamBandwidthKbps
-    val downLabel = if (downKbps > 0) String.format("%.1f Mbps (OS estimate)", downKbps / 1000.0) else "Unknown"
-    val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-    return AndroidNetworkSnapshot(online = true, transport = transport, downlinkLabel = downLabel, validated = validated)
 }
 
 @Composable

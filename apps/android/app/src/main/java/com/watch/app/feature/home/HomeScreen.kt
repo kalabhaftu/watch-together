@@ -49,9 +49,11 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.core.network.rememberAndroidNetworkSnapshot
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 data class HomeDashboardState(
     val loading: Boolean = true,
@@ -104,6 +106,8 @@ fun HomeScreen(
 ) {
     var state by remember { mutableStateOf(HomeDashboardState()) }
     var baseOrigin by remember { mutableStateOf<String?>(null) }
+    var refreshJob by remember { mutableStateOf<Job?>(null) }
+    val network = rememberAndroidNetworkSnapshot()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     TourScrollEffect { target ->
@@ -120,14 +124,22 @@ fun HomeScreen(
     }
 
     fun refresh() {
-        scope.launch {
+        refreshJob?.cancel()
+        refreshJob = scope.launch {
             state = state.copy(loading = true)
             state = repository.loadDashboard()
             baseOrigin = runCatching { repository.photoUrlFor("") }.getOrNull()?.trimEnd('/')
         }
     }
 
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(network.online) {
+        if (network.online) {
+            refresh()
+        } else {
+            refreshJob?.cancel()
+            state = state.copy(loading = false, healthOk = false, error = null)
+        }
+    }
 
     LazyColumn(
         state = listState,
@@ -137,10 +149,13 @@ fun HomeScreen(
     ) {
         if (state.healthOk == false) {
             item {
-                WatchBanner(
-                    message = "Watch API server is unreachable. Check your connection or Server URL.",
-                    isError = true,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WatchBanner(
+                        message = "Watch API server is unreachable. Check your connection and try again.",
+                        isError = true,
+                    )
+                    WatchSecondaryButton("Retry connection", onClick = ::refresh, enabled = !state.loading)
+                }
             }
         }
 

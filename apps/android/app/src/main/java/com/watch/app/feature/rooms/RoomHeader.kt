@@ -16,11 +16,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,7 +28,7 @@ import com.watch.app.core.design.WatchAvatar
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchTokens
-import com.watch.app.feature.shell.readAndroidNetworkInfo
+import com.watch.app.core.network.rememberAndroidNetworkSnapshot
 
 @Composable
 fun RoomHeader(
@@ -44,8 +42,7 @@ fun RoomHeader(
     onOpenAccount: () -> Unit,
     onOpenTools: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val net = remember { readAndroidNetworkInfo(context) }
+    val net = rememberAndroidNetworkSnapshot()
     val wifiIcon = when {
         !net.online -> WatchIcons.WifiOff01
         net.transport == "Wi-Fi" || net.transport == "Ethernet" -> WatchIcons.WifiHigh
