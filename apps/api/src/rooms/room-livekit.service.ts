@@ -54,6 +54,9 @@ export class RoomLiveKitService {
   ) {}
 
   async issueRoomToken(roomId: string, user: PublicUser): Promise<RoomLiveKitTokenResponse> {
+    await this.requireMembership(roomId, user.id);
+    await this.rateLimiter.consumeShared('livekit-token-user', user.id, LIVEKIT_TOKEN_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('livekit-token-room', `${roomId}:${user.id}`, LIVEKIT_TOKEN_ROOM_PER_MINUTE, 60_000);
     return this.database.db.transaction(async (tx) => {
       const [membership] = await tx
         .select({ userId: roomMembers.userId })
@@ -62,9 +65,6 @@ export class RoomLiveKitService {
         .for('share')
         .limit(1);
       if (!membership) throw new NotFoundException('Room not found.');
-
-      this.rateLimiter.consume('livekit-token-user', user.id, LIVEKIT_TOKEN_USER_PER_MINUTE, 60_000);
-      this.rateLimiter.consume('livekit-token-room', `${roomId}:${user.id}`, LIVEKIT_TOKEN_ROOM_PER_MINUTE, 60_000);
 
       const { mediaUrl, apiKey, apiSecret } = this.configuration.required();
       const roomName = `watch:${roomId}`;
@@ -114,7 +114,7 @@ export class RoomLiveKitService {
       .limit(1);
     if (!room) throw new NotFoundException('Room not found.');
 
-    this.rateLimiter.consume('call-state-user', user.id, 120, 60_000);
+    await this.rateLimiter.consumeShared('call-state-user', user.id, 120, 60_000);
     const participants = await this.participants.listRoomParticipants(roomId);
     if (participants === null) return { available: false, hostPresent: false, participants: [] };
     const members = participants.filter((participant) => isUuid(participant.identity));
@@ -142,6 +142,15 @@ export class RoomLiveKitService {
     if (role === 'subscriber' && !isUuid(requestedStreamSessionId)) {
       throw new BadRequestException('A valid streamSessionId is required for subscribers.');
     }
+
+    await this.requireMembership(roomId, user.id);
+    await this.rateLimiter.consumeShared('playback-stream-token-user', user.id, PLAYBACK_STREAM_TOKEN_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared(
+      'playback-stream-token-room',
+      `${roomId}:${user.id}`,
+      PLAYBACK_STREAM_TOKEN_ROOM_PER_MINUTE,
+      60_000,
+    );
 
     const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, user.id, role === 'publisher' ? 'update' : 'share');
@@ -191,14 +200,6 @@ export class RoomLiveKitService {
         }
         streamSessionId = playback.streamSessionId!;
       }
-
-      this.rateLimiter.consume('playback-stream-token-user', user.id, PLAYBACK_STREAM_TOKEN_USER_PER_MINUTE, 60_000);
-      this.rateLimiter.consume(
-        'playback-stream-token-room',
-        `${roomId}:${user.id}`,
-        PLAYBACK_STREAM_TOKEN_ROOM_PER_MINUTE,
-        60_000,
-      );
 
       const { mediaUrl, apiKey, apiSecret } = this.configuration.required();
       const roomName = `watch-playback:${roomId}:${streamSessionId}`;
@@ -319,6 +320,15 @@ export class RoomLiveKitService {
     });
     if (playbackSnapshot) this.events.publishSnapshot(roomId, playbackSnapshot, new Date());
     return { stopped: true };
+  }
+
+  private async requireMembership(roomId: string, userId: string): Promise<void> {
+    const [membership] = await this.database.db
+      .select({ userId: roomMembers.userId })
+      .from(roomMembers)
+      .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+      .limit(1);
+    if (!membership) throw new NotFoundException('Room not found.');
   }
 
   private assertSourceFingerprint(sourceFingerprint: string): void {
