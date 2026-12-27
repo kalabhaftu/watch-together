@@ -1,5 +1,9 @@
 # Remaining work
 
+**Media upload limits**
+
+Verify shared upload and subtitle creation limits across replicas and check cancellation and deletion during Redis outages. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).
+
 **Web shared-browser follow-up**
 
 Web start, join, video and stop passed in staging through a loopback SSH tunnel. Audible output, filtering, multi-account control and ordinary client networking remain to be verified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).

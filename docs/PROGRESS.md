@@ -1,5 +1,9 @@
 # Progress
 
+**Shared media upload limits**
+
+Upload creation, parts, completion and shared subtitle creation use Redis-backed limits when configured. Cancellation and deletion remain locally available. API typechecking and compilation passed. Cross-replica and outage behavior remain unverified. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).
+
 **Web shared-browser controls verified on staging**
 
 The deployed room UI started, joined and stopped a browser session in headless Chromium. Video decoded over a UDP TURN relay at 1280 pixels wide. The check used a loopback SSH tunnel for HTTPS asset loading. Audio, filtering and two-account control remain unverified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).

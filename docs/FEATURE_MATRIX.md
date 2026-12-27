@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared media upload limits**
+
+Upload creation, parts, completion and shared subtitle creation use shared limits when Redis is configured. Cancellation and deletion retain local limits. Runtime enforcement remains unverified. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).
+
 **Web shared-browser playback**
 
 Staging Web controls started, joined and stopped a session with decoded video over UDP TURN in headless Chromium. Audio, filtering and two-account control remain unverified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).

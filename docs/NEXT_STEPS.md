@@ -1,5 +1,9 @@
 # Next steps
 
+**Media upload limits**
+
+Verify concurrent uploads, limit expiry and Redis outages across API replicas. Confirm cancellation and deletion remain available during outages. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).
+
 **Web shared-browser follow-up**
 
 Verify audible output, effective filtering and controller assignment with two accounts. Check the selected relay under ordinary client networking without the diagnostic SSH tunnel. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
