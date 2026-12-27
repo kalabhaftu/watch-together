@@ -6,7 +6,7 @@ Verify the current native APK on a physical device with a second account. Direct
 
 **Direct calls**
 
-Integrate Web call controls and notification presentation with the existing hook and transport. Android interfaces are in source and await device verification. Verify LiveKit, missed-call notifications, relationship revocation and provider cleanup after migration 0082. See [ADR 0132](decisions/0132-direct-calls.md).
+Web and Android call controls and missed-call presentation are in source. Verify browser media and Android device behavior. Verify LiveKit, missed-call notifications, relationship revocation and provider cleanup after migration 0082. See [ADR 0132](decisions/0132-direct-calls.md).
 
 **Shared authentication limits:** Verify Redis expiry and failure behavior across replicas. Guest, room, invitation and presence limits remain process-local. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
 
