@@ -6,6 +6,8 @@ Room owners can upload or remove a static cover image. Current room members can 
 
 The Web settings page at `/rooms/{id}/cover` accepts JPEG, PNG and WebP files and prepares a bounded PNG locally. The API validates PNG structure and bounded decompression. Image responses are private and are not cached. The existing room workspace does not yet link to this page or display the cover.
 
+Room summaries include a nullable `coverRevision` for rendering the private image through `/api/rooms/{id}/cover?v={revision}`. A reusable Web `RoomCoverImage` component is available for the workspace. Cover changes are recorded as room-detail updates in the activity history. The revision derives from the room activity sequence and survives cover removal.
+
 ## Verification
 
 API build, Web typecheck and Drizzle consistency checks are the source checks for this change. Migration application, browser image preparation, authorization and quota behavior still need live verification. Native controls remain a later platform task.

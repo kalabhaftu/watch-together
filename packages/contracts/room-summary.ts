@@ -8,6 +8,7 @@ export type RoomSummary = {
   memberCount: number;
   maxMembers: number;
   passwordProtected: boolean;
+  coverRevision: number | null;
   isFavorite: boolean;
   role: RoomRole;
 };
@@ -39,6 +40,7 @@ export function readRoomSummary(value: unknown): RoomSummary | null {
     memberCount,
     maxMembers,
     passwordProtected,
+    coverRevision,
     isFavorite,
     role,
   } = value;
@@ -51,11 +53,13 @@ export function readRoomSummary(value: unknown): RoomSummary | null {
     typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50 ||
     memberCount > maxMembers ||
     typeof passwordProtected !== 'boolean' ||
+    !(coverRevision === undefined || coverRevision === null ||
+      (typeof coverRevision === 'number' && Number.isSafeInteger(coverRevision) && coverRevision > 0 && coverRevision <= 2_147_483_647)) ||
     typeof isFavorite !== 'boolean' ||
     (role !== 'owner' && role !== 'member')
   ) return null;
 
-  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, isFavorite, role };
+  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, coverRevision: coverRevision ?? null, isFavorite, role };
 }
 
 export function readRoomList(value: unknown): RoomSummary[] | null {

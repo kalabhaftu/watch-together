@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { roomMembers, rooms } from '../database/schema.js';
+import { roomCovers, roomMembers, rooms } from '../database/schema.js';
 
 export type RoomRole = 'owner' | 'member';
 
@@ -13,9 +13,12 @@ export type RoomSummary = {
   memberCount: number;
   maxMembers: number;
   passwordProtected: boolean;
+  coverRevision: number | null;
   isFavorite: boolean;
   role: RoomRole;
 };
+
+export const roomCoverRevision = sql<number | null>`(SELECT ${roomCovers.revision} FROM ${roomCovers} WHERE ${roomCovers.roomId} = ${rooms.id})`;
 
 export async function roomSummaryWith(
   query: Pick<ApplicationDatabase, 'select'>,
@@ -30,6 +33,7 @@ export async function roomSummaryWith(
       createdAt: rooms.createdAt,
       maxMembers: rooms.maxMembers,
       passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
+      coverRevision: roomCoverRevision,
       isFavorite: roomMembers.isFavorite,
       role: roomMembers.role,
       memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,

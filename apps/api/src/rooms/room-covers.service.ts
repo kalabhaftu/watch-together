@@ -7,14 +7,16 @@ import { DatabaseService, type ApplicationDatabase } from '../database/database.
 import { roomCovers, roomMembers, rooms } from '../database/schema.js';
 import { lockPrivateMediaStorage, reservePrivateMediaStorage } from '../media-storage/media-storage-quota.js';
 import { StaticPngError, validateStaticPng } from '../images/static-png.js';
+import { recordRoomActivity } from './room-activity-writer.js';
 
 async function coverAccess(query: Pick<ApplicationDatabase, 'select'>, roomId: string, userId: string, lock: 'share' | 'update') {
-  const [room] = await query.select({ ownerId: rooms.ownerId }).from(rooms).where(eq(rooms.id, roomId)).for(lock).limit(1);
+  const [room] = await query.select({ ownerId: rooms.ownerId, activitySequence: rooms.activitySequence })
+    .from(rooms).where(eq(rooms.id, roomId)).for(lock).limit(1);
   if (!room) throw new NotFoundException('Room not found.');
   const [member] = await query.select({ role: roomMembers.role }).from(roomMembers)
     .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId))).limit(1);
   if (!member) throw new NotFoundException('Room not found.');
-  return room.ownerId === userId && member.role === 'owner';
+  return { canManage: room.ownerId === userId && member.role === 'owner', activitySequence: room.activitySequence };
 }
 
 async function readCoverUpload(body: Readable): Promise<Buffer> {
@@ -41,7 +43,7 @@ export class RoomCoversService {
 
   settings(roomId: string, userId: string): Promise<RoomCoverSettings> {
     return this.database.db.transaction(async (tx) => {
-      const canManage = await coverAccess(tx, roomId, userId, 'share');
+      const { canManage } = await coverAccess(tx, roomId, userId, 'share');
       const [cover] = await tx.select({ revision: roomCovers.revision }).from(roomCovers).where(eq(roomCovers.roomId, roomId)).limit(1);
       return { canManage, hasCover: !!cover, revision: cover?.revision ?? null };
     });
@@ -60,13 +62,16 @@ export class RoomCoversService {
     await this.limits.consumeShared('room-cover-mutation', userId, 30, 3_600_000);
     const image = await readCoverUpload(body);
     return this.database.db.transaction(async (tx) => {
-      if (!await coverAccess(tx, roomId, userId, 'update')) throw new ForbiddenException('Only the room owner can change its cover.');
-      const [previous] = await tx.select({ size: roomCovers.sizeBytes, revision: roomCovers.revision })
+      const access = await coverAccess(tx, roomId, userId, 'update');
+      if (!access.canManage) throw new ForbiddenException('Only the room owner can change its cover.');
+      const [previous] = await tx.select({ size: roomCovers.sizeBytes })
         .from(roomCovers).where(eq(roomCovers.roomId, roomId)).limit(1);
       await reservePrivateMediaStorage(tx, { addedBytes: image.length, replacedRoomCoverBytes: previous?.size ?? 0 });
-      const revision = (previous?.revision ?? 0) + 1;
+      // The room sequence survives cover removal, so a replacement gets a new URL.
+      const revision = access.activitySequence % 2_147_483_647 + 1;
       const values = { image, sizeBytes: image.length, revision, updatedAt: new Date() };
       await tx.insert(roomCovers).values({ roomId, ...values }).onConflictDoUpdate({ target: roomCovers.roomId, set: values });
+      await recordRoomActivity(tx, { roomId, type: 'room_details_updated', actorId: userId });
       return { canManage: true, hasCover: true, revision };
     });
   }
@@ -74,9 +79,11 @@ export class RoomCoversService {
   async remove(roomId: string, userId: string): Promise<RoomCoverSettings> {
     await this.limits.consumeShared('room-cover-mutation', userId, 30, 3_600_000);
     return this.database.db.transaction(async (tx) => {
-      if (!await coverAccess(tx, roomId, userId, 'update')) throw new ForbiddenException('Only the room owner can change its cover.');
+      const access = await coverAccess(tx, roomId, userId, 'update');
+      if (!access.canManage) throw new ForbiddenException('Only the room owner can change its cover.');
       await lockPrivateMediaStorage(tx);
-      await tx.delete(roomCovers).where(eq(roomCovers.roomId, roomId));
+      const removed = await tx.delete(roomCovers).where(eq(roomCovers.roomId, roomId)).returning({ roomId: roomCovers.roomId });
+      if (removed.length) await recordRoomActivity(tx, { roomId, type: 'room_details_updated', actorId: userId });
       return { canManage: true, hasCover: false, revision: null };
     });
   }

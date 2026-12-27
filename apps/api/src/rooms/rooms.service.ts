@@ -12,7 +12,7 @@ import { deleteRoomMentionNotification, deleteScreeningReminderNotifications } f
 import { RoomEventHub } from './room-event-hub.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER, MAX_ROOMS_PER_OWNER } from './room-limits.js';
-import { roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
+import { roomCoverRevision, roomSummaryWith, type RoomRole, type RoomSummary } from './room-summary.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import type { CreateRoomRequest } from '../../../../packages/contracts/room-create.js';
 import { TEMPORARY_ROOM_LIFETIME_MS } from '../../../../packages/contracts/room-lifecycle.js';
@@ -50,6 +50,7 @@ export class RoomsService {
         createdAt: rooms.createdAt,
         maxMembers: rooms.maxMembers,
         passwordProtected: sql<boolean>`${rooms.passwordHash} IS NOT NULL`,
+        coverRevision: roomCoverRevision,
         isFavorite: roomMembers.isFavorite,
         memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
         role: roomMembers.role,

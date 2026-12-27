@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { RoomCoverSettings as CoverSettings } from '../../../../../../../packages/contracts/room-cover';
 import { getRoomCover, removeRoomCover, saveRoomCover } from '../room-cover-client';
 import { normalizeRoomCover } from '../room-cover-normalize';
+import { RoomCoverImage } from '../room-cover-image';
 import styles from './room-cover-settings.module.css';
 
 export function RoomCoverSettings({ roomId }: { roomId: string }) {
@@ -14,13 +15,12 @@ export function RoomCoverSettings({ roomId }: { roomId: string }) {
   const [busy, setBusy] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [imageFailed, setImageFailed] = useState(false);
   const running = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
-    setSettings(null); setFailed(false); setMessage(''); setImageFailed(false);
+    setSettings(null); setFailed(false); setMessage('');
     void getRoomCover(roomId).then((value) => { if (active) setSettings(value); }).catch((error: unknown) => {
       if (active) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Could not load the room cover.'); }
     });
@@ -32,7 +32,7 @@ export function RoomCoverSettings({ roomId }: { roomId: string }) {
     running.current = true; setBusy(true); setFailed(false); setMessage('');
     try {
       const result = remove ? await removeRoomCover(roomId) : await saveRoomCover(roomId, await normalizeRoomCover(file!));
-      setSettings(result); setImageFailed(false); setFile(null); setConfirmRemove(false);
+      setSettings(result); setFile(null); setConfirmRemove(false);
       if (fileInput.current) fileInput.current.value = '';
       setMessage(remove ? 'Room cover removed.' : 'Room cover saved.');
     } catch (error) {
@@ -47,9 +47,8 @@ export function RoomCoverSettings({ roomId }: { roomId: string }) {
     {failed ? <button type="button" className="button-secondary" onClick={() => setAttempt((n) => n + 1)}>Try again</button> : null}</div>;
 
   return <section className={styles.settings}>
-    {settings.hasCover && !imageFailed ? <img key={settings.revision} className={styles.cover}
-      src={`/api/rooms/${roomId}/cover?v=${settings.revision}`} alt="Room cover" onError={() => setImageFailed(true)} />
-      : <p>{imageFailed ? 'The cover could not be loaded.' : 'This room has no cover image.'}</p>}
+    {settings.revision !== null ? <RoomCoverImage key={settings.revision} roomId={roomId} revision={settings.revision} className={styles.cover} />
+      : <p>This room has no cover image.</p>}
     {settings.canManage ? <>
       <form className={styles.form} onSubmit={submit}>
         <label htmlFor="room-cover-file">Choose a cover image</label>

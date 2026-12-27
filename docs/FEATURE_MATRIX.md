@@ -4,6 +4,8 @@
 
 Owner upload and removal and member viewing are implemented in API source. A standalone Web page is available at `/rooms/{id}/cover`. Workspace navigation and display, native controls and live verification remain open. Migration 0088 is required. See [ADR 0171](decisions/0171-room-cover-images.md).
 
+Room summaries expose `coverRevision` and Web provides a reusable image component. Cover changes are recorded as room-detail updates.
+
 **Room moderators**
 
 Owner-assigned moderators can remove or ban ordinary members and delete their messages through server-enforced permissions. The Web moderation screen is available at `/rooms/{id}/moderation`. Native controls and workspace navigation remain open. Migration 0087 and live authorization require verification. See [ADR 0170](decisions/0170-room-moderator-permissions.md).

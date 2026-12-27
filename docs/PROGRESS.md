@@ -4,6 +4,8 @@
 
 The API supports member-only cover viewing and owner-only changes. Migration 0088 stores bounded PNG images and the private media quota includes their bytes. A standalone Web settings page prepares image uploads at `/rooms/{id}/cover`. Workspace integration, native controls and live verification remain open. See [ADR 0171](decisions/0171-room-cover-images.md).
 
+Room summaries now expose the cover revision, and a reusable Web image component can display it. Cover changes enter room activity history.
+
 **Room moderator permissions**
 
 The API supports owner-assigned moderators for ordinary-member removal, bans and message deletion. Migration 0087 adds the membership flag. A Web moderation screen supports assignment and chat review at `/rooms/{id}/moderation`. API build, Web typecheck and migration consistency passed. Workspace navigation and live authorization remain open. See [ADR 0170](decisions/0170-room-moderator-permissions.md).
