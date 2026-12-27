@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   isMessageAttachmentMediaType,
   type MessageAttachment,
@@ -18,9 +19,27 @@ function contentPath(id: string): string {
 
 export function MessageAttachmentList({ attachments }: { attachments: readonly MessageAttachment[] }) {
   if (attachments.length === 0) return null;
+  return <AttachmentGroup key={attachments.map(item => item.id).join(',')} attachments={attachments} />;
+}
+
+function AttachmentGroup({ attachments }: { attachments: readonly MessageAttachment[] }) {
+  const [images, setImages] = useState<Record<string, 'loaded' | 'failed'>>({});
+  const [timedOut, setTimedOut] = useState(false);
+  const imageIds = attachments.filter(item => isMessageAttachmentMediaType(item.mediaType) &&
+    item.mediaType !== 'application/octet-stream').map(item => item.id);
+  const revealed = timedOut || imageIds.every(id => images[id] !== undefined);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTimedOut(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function settle(id: string, state: 'loaded' | 'failed') {
+    setImages(previous => previous[id] === state ? previous : { ...previous, [id]: state });
+  }
 
   return (
-    <ul className={styles.list} aria-label="Message attachments">
+    <ul className={styles.list} aria-label="Message attachments" data-revealed={revealed}>
       {attachments.map((attachment) => {
         const href = contentPath(attachment.id);
         const isSafeRaster = isMessageAttachmentMediaType(attachment.mediaType) &&
@@ -36,18 +55,20 @@ export function MessageAttachmentList({ attachments }: { attachments: readonly M
                   rel="noreferrer"
                   aria-label={`View image attachment ${attachment.fileName} in a new tab`}
                 >
-                  <img
-                    onLoad={(event) => { event.currentTarget.dataset.ready = 'true'; }}
-                    onError={(event) => { event.currentTarget.dataset.ready = 'true'; }}
+                  {images[attachment.id] === 'failed' ? <span className={styles.imagePlaceholder}>Image unavailable</span> : <img
+                    onLoad={() => settle(attachment.id, 'loaded')}
+                    onError={() => settle(attachment.id, 'failed')}
                     ref={(image) => {
-                      if (image?.complete) image.dataset.ready = 'true';
+                      if (!images[attachment.id] && image?.complete && image.currentSrc)
+                        settle(attachment.id, image.naturalWidth ? 'loaded' : 'failed');
                     }}
                     className={styles.image}
+                    data-ready={revealed && images[attachment.id] === 'loaded'}
                     src={href}
                     alt={`Image attachment: ${attachment.fileName}`}
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
-                  />
+                  />}
                 </a>
                 <figcaption className={styles.caption}>
                   <span>{attachment.fileName}</span>

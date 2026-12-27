@@ -43,10 +43,11 @@
   outline-offset: var(--watch-state-focus-offset);
 }
 
-.image:not([data-ready]) { opacity: 0; }
-.imageLink:has(.image:not([data-ready])) {
+.image:not([data-ready=true]) { opacity: 0; }
+.imageLink:has(.image:not([data-ready=true])) {
   background: linear-gradient(110deg, var(--watch-color-background), var(--watch-color-elevated));
 }
+.imagePlaceholder { display: grid; height: 100%; place-items: center; color: var(--watch-color-text-muted); font-size: 0.8rem; }
 .image {
   display: block;
   height: 100%;
