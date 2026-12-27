@@ -72,7 +72,7 @@ internal fun ForegroundNotificationHost(
         alerts.receiveAsFlow().collectLatest { item ->
             val (title, body) = WatchNotificationManager.formatNotificationCopy(item)
             WatchNotificationSound.play(context)
-            if (host.showSnackbar("$title · $body", actionLabel = "Open") == SnackbarResult.ActionPerformed) {
+            if (host.showSnackbar("$title - $body", actionLabel = "Open") == SnackbarResult.ActionPerformed) {
                 scope.launch { runCatching { monitor.markRead(item) } }
                 open(item)
             }

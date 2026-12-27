@@ -544,6 +544,9 @@ fun RoomDetailScreen(
                     http = httpClient,
                     currentActivity = activeActivity?.kind,
                     initialYouTubeQuery = initialYouTubeQuery,
+                    queueRevision = queue.revision,
+                    queueSize = queue.items.size,
+                    onQueueUpdated = ::refreshRoomData,
                     onSource = { source ->
                         when (source) {
                             CatalogSource.LINK -> { initialYouTubeQuery = null; activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }

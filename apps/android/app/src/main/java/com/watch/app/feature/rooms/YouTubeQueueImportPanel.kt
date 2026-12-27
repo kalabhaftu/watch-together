@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.AddQueueItemRequest
 import com.watch.app.core.contracts.YouTubeVideoCandidate
 import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.design.WatchIcon
+import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
@@ -27,6 +30,8 @@ import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+internal enum class YouTubeImportMode { BOTH, SEARCH, PLAYLIST }
+
 @Composable
 internal fun YouTubeQueueImportPanel(
     roomId: String,
@@ -34,6 +39,8 @@ internal fun YouTubeQueueImportPanel(
     queueSize: Int,
     repository: RoomQueueRepository,
     onImported: () -> Unit,
+    mode: YouTubeImportMode = YouTubeImportMode.BOTH,
+    onPick: ((String, String) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var query by remember(roomId) { mutableStateOf("") }
@@ -76,14 +83,19 @@ internal fun YouTubeQueueImportPanel(
     }
     WatchSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("YouTube search & playlist", style = MaterialTheme.typography.titleMedium)
-            WatchTextField(query, { query = it.take(400) }, "Video keywords", enabled = !busy)
-            WatchSecondaryButton("Search", { search() }, enabled = !busy && validYouTubeQuery(query))
-            WatchTextField(playlist, { playlist = it.take(2048) }, "Playlist ID or URL", enabled = !busy)
-            WatchSecondaryButton("Browse playlist", {
-                val id = youtubePlaylistId(playlist)
-                if (id == null) message = "Enter a valid YouTube playlist ID or URL." else browse(id, null)
-            }, enabled = !busy && playlist.isNotBlank())
+            if (mode != YouTubeImportMode.PLAYLIST) {
+                Text("YouTube search", style = MaterialTheme.typography.titleMedium)
+                WatchTextField(query, { query = it.take(400) }, "Video keywords", enabled = !busy)
+                WatchSecondaryButton("Search", { search() }, enabled = !busy && validYouTubeQuery(query))
+            }
+            if (mode != YouTubeImportMode.SEARCH) {
+                Text("YouTube playlist", style = MaterialTheme.typography.titleMedium)
+                WatchTextField(playlist, { playlist = it.take(2048) }, "Playlist ID or URL", enabled = !busy)
+                WatchSecondaryButton("Browse playlist", {
+                    val id = youtubePlaylistId(playlist)
+                    if (id == null) message = "Enter a valid YouTube playlist ID or URL." else browse(id, null)
+                }, enabled = !busy && playlist.isNotBlank())
+            }
             results?.let { videos ->
                 if (videos.isEmpty()) Text("No playable videos found.")
                 videos.distinctBy { it.videoId }.forEach { video ->
@@ -95,6 +107,9 @@ internal fun YouTubeQueueImportPanel(
                         Column(Modifier.weight(1f)) {
                             Text(video.title, style = MaterialTheme.typography.bodyMedium)
                             video.channelTitle?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                        if (onPick != null) IconButton(onClick = { onPick(video.watchUrl, video.title) }, enabled = !busy) {
+                            WatchIcon(WatchIcons.Play, "Play in room", size = 18.dp)
                         }
                     }
                 }

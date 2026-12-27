@@ -2,21 +2,26 @@ package com.watch.app.feature.rooms
 
 import com.watch.app.core.design.WatchColors
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.AddQueueItemRequest
 import com.watch.app.core.contracts.QueueImportRequest
@@ -37,6 +42,10 @@ import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
+
+private enum class QueueImportTab(val label: String) {
+    LINKS("Links"), SEARCH("Search YouTube"), PLAYLIST("YouTube playlist"),
+}
 
 class RoomQueueRepository(private val http: WatchHttpClient) {
     suspend fun getQueue(roomId: String): RoomQueueResponse = http.get("/rooms/$roomId/queue")
@@ -108,7 +117,7 @@ fun RoomQueueSection(
     val scope = rememberCoroutineScope()
     var urlDraft by remember { mutableStateOf("") }
     var titleDraft by remember { mutableStateOf("") }
-    var showBulkImport by remember { mutableStateOf(false) }
+    var importTab by remember(roomId) { mutableStateOf(QueueImportTab.LINKS) }
     var suggestions by remember(roomId) { mutableStateOf<List<RoomQueueSuggestion>>(emptyList()) }
     var suggestUrl by remember { mutableStateOf("") }
     var suggestTitle by remember { mutableStateOf("") }
@@ -159,7 +168,7 @@ fun RoomQueueSection(
                         value = urlDraft,
                         onValueChange = { urlDraft = it },
                         label = "Video or YouTube URL",
-                        placeholder = "https://…",
+                        placeholder = "https://...",
                     )
                     WatchTextField(
                         value = titleDraft,
@@ -168,7 +177,6 @@ fun RoomQueueSection(
                     )
                     QueueSourceActions(
                         canSubmitUrl = urlDraft.isNotBlank(),
-                        showImport = showBulkImport,
                         onPlay = {
                             onPlayNowUrl(urlDraft.trim(), titleDraft.trim())
                             urlDraft = ""
@@ -192,16 +200,27 @@ fun RoomQueueSection(
                             }
                         },
                         onMatchFile = onPickLocalFile,
-                        onImport = { showBulkImport = !showBulkImport },
                         onChooseFile = onChooseNewLocalFile,
                     )
-                    if (showBulkImport) {
-                        QueueUrlImportPanel(roomId, queue.revision, repository, onQueueUpdated)
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    QueueImportTab.entries.forEach { tab ->
+                        FilterChip(importTab == tab, { importTab = tab }, label = { Text(tab.label) })
+                    }
+                }
+                key(importTab) {
+                    when (importTab) {
+                        QueueImportTab.LINKS -> QueueUrlImportPanel(roomId, queue.revision, repository, onQueueUpdated)
+                        QueueImportTab.SEARCH, QueueImportTab.PLAYLIST -> YouTubeQueueImportPanel(
+                            roomId, queue.revision, queue.items.size, repository, onQueueUpdated,
+                            mode = if (importTab == QueueImportTab.SEARCH) YouTubeImportMode.SEARCH else YouTubeImportMode.PLAYLIST,
+                        )
                     }
                 }
             }
-
-            YouTubeQueueImportPanel(roomId, queue.revision, queue.items.size, repository, onQueueUpdated)
         } else {
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

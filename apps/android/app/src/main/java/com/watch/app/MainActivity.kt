@@ -10,12 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
@@ -107,7 +104,6 @@ class MainActivity : ComponentActivity() {
     private val pipEligible = mutableStateOf(false)
     private val pendingDeepLinkRoute = mutableStateOf<WatchRoute?>(null)
 
-    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
@@ -129,17 +125,9 @@ class MainActivity : ComponentActivity() {
             )
 
             WatchTheme {
-                val cutoutInsets = WindowInsets.displayCutout
-                val barBackdrop = WindowInsets.statusBarsIgnoringVisibility.union(cutoutInsets)
+                val systemInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout)
                 Box(Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
-                    Spacer(
-                        Modifier.fillMaxWidth().windowInsetsTopHeight(barBackdrop).background(
-                            Brush.horizontalGradient(
-                                listOf(WatchTokens.colorSurface, WatchTokens.colorAccent.copy(alpha = 0.16f), WatchTokens.colorSurface),
-                            ),
-                        ),
-                    )
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(cutoutInsets).imePadding()) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(systemInsets).imePadding()) {
                         WatchRootApp(
                             activity = this@MainActivity,
                             graph = graph,

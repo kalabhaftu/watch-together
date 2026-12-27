@@ -15,11 +15,9 @@ import com.watch.app.core.design.WatchIcons
 @Composable
 internal fun QueueSourceActions(
     canSubmitUrl: Boolean,
-    showImport: Boolean,
     onPlay: () -> Unit,
     onQueue: () -> Unit,
     onMatchFile: () -> Unit,
-    onImport: () -> Unit,
     onChooseFile: () -> Unit,
 ) {
     BoxWithConstraints(Modifier) {
@@ -29,7 +27,6 @@ internal fun QueueSourceActions(
             WatchAdaptiveAction("Play now", WatchIcons.Play, showLabels, enabled = canSubmitUrl, primary = true, onClick = onPlay)
             WatchAdaptiveAction("Add to queue", WatchIcons.PlayList, showLabels, enabled = canSubmitUrl, onClick = onQueue)
             WatchAdaptiveAction("Match local file", WatchIcons.Video01, showLabels, onClick = onMatchFile)
-            WatchAdaptiveAction(if (showImport) "Hide import" else "Bulk import", WatchIcons.Copy01, showLabels, onClick = onImport)
             WatchAdaptiveAction("Choose a local video", WatchIcons.ComputerVideo, showLabels, onClick = onChooseFile)
         }
     }
