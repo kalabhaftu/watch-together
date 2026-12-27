@@ -10,9 +10,9 @@ export function PlaybackDuckingSetting({
   onChange(enabled: boolean): void;
 }) {
   return (
-    <label className="media-source-options">
+    <label className="playback-ducking-setting">
       <input type="checkbox" checked={enabled} onChange={(event) => onChange(event.currentTarget.checked)} />
-      Lower playback volume when friends speak
+      <span>Lower playback volume when friends speak</span>
       {!available && <small>Available for local video and YouTube playback.</small>}
     </label>
   );

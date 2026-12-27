@@ -1,5 +1,6 @@
 'use client';
 
+import { QueueImportSection } from './queue-import-section';
 import { useId, useRef, useState } from 'react';
 import { isExternalQueueSourceTitle } from '../../../../../../packages/contracts/external-queue-source';
 import { MAX_ROOM_QUEUE_IMPORT_ITEMS, type RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
@@ -86,11 +87,10 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
   }
 
   return (
-    <details className="media-queue-add">
-      <summary>Search YouTube</summary>
+    <QueueImportSection label="Search YouTube">
       <form onSubmit={(event) => { event.preventDefault(); void search(); }}>
         <label htmlFor={inputId}>Video keywords</label>
-        <input id={inputId} value={query} maxLength={400} autoComplete="off" disabled={busy || loading}
+        <input id={inputId} className="youtube-keyword-input" placeholder="Search videos by title or keyword" value={query} maxLength={400} autoComplete="off" disabled={busy || loading}
           onChange={(event) => {
             setQuery(event.currentTarget.value);
             setResults(null);
@@ -105,10 +105,14 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
         <ul aria-label="YouTube search results">
           {results.items.map((video) => (
             <li key={video.videoId}>
-              <label>
+              <label className="youtube-result-card">
                 <input type="checkbox" checked={selected.has(video.videoId)}
                   disabled={busy || loading || (!selected.has(video.videoId) && selected.size >= limit)}
-                  onChange={() => toggle(video)} />{' '}{video.title}
+                  onChange={() => toggle(video)} />
+                {/* Search results are explicitly requested from YouTube. */}
+                <img src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`} alt="" loading="lazy"
+                  referrerPolicy="no-referrer" width={112} height={63} />
+                <span><strong>{video.title}</strong>{video.channelTitle && <small>{video.channelTitle}</small>}</span>
               </label>
             </li>
           ))}
@@ -122,6 +126,6 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
           onClick={() => { setSelected(new Map()); setStatus(''); }}>Clear selection</button>
       </> : null}
       {status ? <p className="form-message" role="status">{status}</p> : null}
-    </details>
+    </QueueImportSection>
   );
 }

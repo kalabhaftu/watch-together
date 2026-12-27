@@ -1,5 +1,6 @@
 'use client';
 
+import { QueueImportSection } from './queue-import-section';
 import { useId, useRef, useState } from 'react';
 import { isExternalQueueSourceTitle } from '../../../../../../packages/contracts/external-queue-source';
 import { MAX_ROOM_QUEUE_IMPORT_ITEMS, type RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
@@ -13,19 +14,21 @@ import { loadRoomYouTubePlaylist } from '../room-youtube-playlist-client';
 
 type PlaylistVideo = Extract<YouTubePlaylistPage, { status: 'available' }>['items'][number];
 
-export function YouTubePlaylistImport({
-  roomId,
-  revision,
-  availableSlots,
-  busy,
-  onImport,
-}: {
-  roomId: string;
+type PlaylistActions = {
+  onPick(url: string, title: string): void;
+  onImport?: never;
+  revision?: never;
+  availableSlots?: never;
+} | {
+  onPick?(url: string, title: string): void;
   revision: number;
   availableSlots: number;
-  busy: boolean;
   onImport(request: RoomQueueImportRequest): Promise<void>;
-}) {
+};
+
+export function YouTubePlaylistImport({
+  roomId, revision, availableSlots, busy, onImport, onPick,
+}: { roomId: string; busy: boolean } & PlaylistActions) {
   const inputId = useId();
   const pending = useRef(false);
   const [input, setInput] = useState('');
@@ -34,7 +37,7 @@ export function YouTubePlaylistImport({
   const [selected, setSelected] = useState<Map<string, PlaylistVideo>>(() => new Map());
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
-  const limit = Math.min(MAX_ROOM_QUEUE_IMPORT_ITEMS, availableSlots);
+  const limit = Math.min(MAX_ROOM_QUEUE_IMPORT_ITEMS, availableSlots ?? 0);
 
   async function load(id: string, token: string | null) {
     if (pending.current || busy) return;
@@ -80,7 +83,7 @@ export function YouTubePlaylistImport({
   }
 
   async function submit() {
-    if (pending.current || busy || selected.size === 0 || selected.size > limit) return;
+    if (!onImport || revision === undefined || pending.current || busy || selected.size === 0 || selected.size > limit) return;
     pending.current = true;
     setLoading(true);
     setStatus('');
@@ -107,8 +110,7 @@ export function YouTubePlaylistImport({
   }
 
   return (
-    <details className="media-queue-add">
-      <summary>Browse a YouTube playlist</summary>
+    <QueueImportSection label="Browse a YouTube playlist">
       <label htmlFor={inputId}>Playlist link or ID</label>
       <input
         id={inputId}
@@ -133,15 +135,25 @@ export function YouTubePlaylistImport({
             <ul aria-label="Playlist videos">
               {page.items.map((video) => (
                 <li key={video.videoId}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={selected.has(video.videoId)}
-                      disabled={busy || loading || (!selected.has(video.videoId) && selected.size >= limit)}
-                      onChange={() => toggle(video)}
-                    />{' '}
-                    {video.title}
-                  </label>
+                  {!onImport && onPick ? (
+                    <button className="youtube-result-card" type="button" disabled={busy || loading}
+                      onClick={() => onPick(`https://www.youtube.com/watch?v=${video.videoId}`, video.title)}>
+                      <img src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`} alt="" loading="lazy"
+                        referrerPolicy="no-referrer" width={112} height={63} />
+                      <span><strong>{video.title}</strong></span>
+                    </button>
+                  ) : (
+                    <label className="youtube-result-card">
+                      <input type="checkbox" checked={selected.has(video.videoId)}
+                        disabled={busy || loading || (!selected.has(video.videoId) && selected.size >= limit)}
+                        onChange={() => toggle(video)} />
+                      <img src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`} alt="" loading="lazy"
+                        referrerPolicy="no-referrer" width={112} height={63} />
+                      <span><strong>{video.title}</strong></span>
+                    </label>
+                  )}
+                  {onImport && onPick && <button type="button" className="playlist-play-button" disabled={busy || loading}
+                    onClick={() => onPick(`https://www.youtube.com/watch?v=${video.videoId}`, video.title)}>Play</button>}
                 </li>
               ))}
             </ul>
@@ -168,6 +180,6 @@ export function YouTubePlaylistImport({
         </>
       ) : null}
       {status ? <p className="form-message" role="status">{status}</p> : null}
-    </details>
+    </QueueImportSection>
   );
 }

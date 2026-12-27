@@ -95,3 +95,9 @@
   .text-action:hover { color: var(--watch-color-text-primary); }
 }
 .friend-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--watch-color-elevated); color: var(--watch-color-text-secondary); font-size: 12px; font-weight: 600; }
+
+.room-chat .chat-input-row { display:flex; align-items:flex-end; gap:2px; min-width:0; }
+.room-chat .chat-input-row textarea { flex:1 1 0; min-width:0; }
+.room-chat .chat-input-row > :not(textarea) { flex:0 0 auto; }
+.room-chat .chat-compose { position:relative; }
+.room-chat .room-mention-suggestions { position:absolute; bottom:calc(100% + 6px); inset-inline:0; z-index:10; box-shadow:0 6px 20px #0006; }

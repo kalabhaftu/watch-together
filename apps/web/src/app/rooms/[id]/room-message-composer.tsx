@@ -3,6 +3,8 @@
 import { Clock01Icon, SentIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 
+import { useState } from 'react';
+import type { RoomMember } from '../../room-contracts';
 import type { ChangeEventHandler, FormEventHandler, RefObject } from 'react';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../../../packages/contracts/room-messages';
 import type { RoomChatAttachmentDraft } from './room-chat-attachment-types';
@@ -13,6 +15,7 @@ import { MessageEmojiPicker } from '../../ui/message-emoji-picker';
 
 export function RoomMessageComposer({
   draft,
+  mentionMembers,
   playbackAvailable,
   includePlaybackTime,
   onIncludePlaybackTimeChange,
@@ -34,6 +37,7 @@ export function RoomMessageComposer({
   onRemoveAttachment,
 }: {
   draft: string;
+  mentionMembers: RoomMember[];
   playbackAvailable: boolean;
   includePlaybackTime: boolean;
   onIncludePlaybackTimeChange(value: boolean): void;
@@ -54,6 +58,29 @@ export function RoomMessageComposer({
   onAttachmentFilesSelected: ChangeEventHandler<HTMLInputElement>;
   onRemoveAttachment(key: string): void;
 }) {
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const beforeCursor = cursor === null ? '' : draft.slice(0, cursor);
+  const mention = /(?:^|\s)@([a-zA-Z0-9_]*)$/.exec(beforeCursor);
+  const suggestions = mention && !dismissed
+    ? mentionMembers.filter(member => {
+        const query = mention[1].toLowerCase();
+        return member.username.toLowerCase().includes(query) || member.displayName.toLowerCase().startsWith(query);
+      }).slice(0, 8)
+    : [];
+  function insertMention(username: string) {
+    if (cursor === null || !mention) return;
+    const start = cursor - mention[1].length - 1;
+    const next = draft.slice(0, start) + '@' + username + ' ' + draft.slice(cursor);
+    if (Array.from(next).length > MAX_ROOM_MESSAGE_LENGTH) return;
+    const nextCursor = start + username.length + 2;
+    onDraftChange(next);
+    setDismissed(true);
+    requestAnimationFrame(() => {
+      draftRef.current?.focus();
+      draftRef.current?.setSelectionRange(nextCursor, nextCursor);
+    });
+  }
   const unavailable = sending || signedOut || accessRevoked || !permissionCanSend;
   const remaining = MAX_ROOM_MESSAGE_LENGTH - Array.from(draft).length;
   const canSend = !unavailable && (Boolean(draft.trim()) || attachments.length > 0);
@@ -78,9 +105,23 @@ export function RoomMessageComposer({
           id="roomChatDraft"
           aria-label="Write a message"
           value={draft}
-          onChange={(event) => onDraftChange(event.currentTarget.value)}
+          onChange={(event) => {
+            setCursor(event.currentTarget.selectionStart);
+            setDismissed(false);
+            onDraftChange(event.currentTarget.value);
+          }}
+          onSelect={(event) => { setCursor(event.currentTarget.selectionStart); }}
+          aria-controls={suggestions.length ? 'room-mention-suggestions' : undefined}
           onBlur={onDraftBlur}
           onKeyDown={(event) => {
+            if (event.key === 'Escape' && suggestions.length) {
+              event.preventDefault(); setDismissed(true); return;
+            }
+            if (event.key === 'ArrowDown' && suggestions.length) {
+              event.preventDefault();
+              document.getElementById('room-mention-suggestions')?.querySelector('button')?.focus();
+              return;
+            }
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229)
               return;
             if (!event.ctrlKey && !event.metaKey && window.matchMedia('(pointer: coarse)').matches) return;
@@ -113,6 +154,13 @@ export function RoomMessageComposer({
           <HugeiconsIcon icon={SentIcon} size={18} aria-hidden />
         </button>
       </div>
+      {suggestions.length > 0 && <div id="room-mention-suggestions" className="room-mention-suggestions" role="group" aria-label="Mention a room member">
+        {suggestions.map(member => <button key={member.userId} type="button"
+          onMouseDown={event => event.preventDefault()} onClick={() => insertMention(member.username)}>
+          <strong>{member.displayName}</strong> <span>@{member.username}</span>
+        </button>)}
+      </div>}
+      {mention && !dismissed && suggestions.length === 0 && <p className="field-hint" role="status">No matching members are currently visible in the room.</p>}
       {remaining <= 100 && (
         <span className="chat-limit" role="status">
           {remaining === 1 ? '1 character left' : `${remaining} characters left`}

@@ -162,15 +162,12 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         liveRoomMemberIds={liveRoomMemberIds}
         presenceState={presenceState}
         onMemberRemoved={roomUpdates.memberRemoved}
+        onRefreshMembers={() => void refreshRoom()}
         onOpenTools={() => toolsDialog.current?.showModal()}
       />
       <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title">
         <header>
           <h2 id="room-tools-title">Room options</h2>
-          <button type="button" className="button-secondary" onClick={() => {
-            toolsDialog.current?.close();
-            window.dispatchEvent(new Event('watch:replay-room-tour'));
-          }}>Room guide</button>
           <button type="button" aria-label="Close room options" onClick={() => toolsDialog.current?.close()}>
             <HugeiconsIcon icon={Cancel01Icon} size={22} aria-hidden />
           </button>
@@ -289,6 +286,13 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
               icon: Settings01Icon,
               content: (
                 <>
+                  <section aria-label="Room help">
+                    <h3>Help</h3>
+                    <button type="button" className="button-secondary" onClick={() => {
+                      toolsDialog.current?.close();
+                      window.dispatchEvent(new Event('watch:replay-room-tour'));
+                    }}>Replay room guide</button>
+                  </section>
                   <RoomMetadataPanel
                     key={`metadata:${details.room.id}`}
                     room={details.room}
@@ -331,6 +335,9 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                     />
                   ) : null}
                   <RoomLifecyclePanel key={`lifecycle:${details.room.id}`} roomId={details.room.id} />
+                  {details.room.role === 'owner' ? <p className="fine-print">Transfer ownership before leaving this room.</p> : (
+                    <button className="room-leave-button" type="button" onClick={() => void leaveRoom()} disabled={busy}>Leave room</button>
+                  )}
                   {isOwner ? <RoomDeletionPanel key={`delete:${details.room.id}`} roomId={details.room.id} /> : null}
                 </>
               ),
@@ -343,15 +350,6 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           {message}
         </p>
       ) : null}
-      <div className="room-actions">
-        {details.room.role === 'owner' ? (
-          <span className="fine-print">Transfer ownership before leaving this room.</span>
-        ) : (
-          <button className="room-leave-button" type="button" onClick={() => void leaveRoom()} disabled={busy}>
-            Leave room
-          </button>
-        )}
-      </div>
     </div>
   );
 }

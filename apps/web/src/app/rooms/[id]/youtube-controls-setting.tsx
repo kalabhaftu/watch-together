@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { useState } from 'react';
 import { AuthRequestError, type YouTubeControlsMode } from '../../auth-client';
@@ -29,7 +31,7 @@ export function YouTubeControlsSetting({ mode }: { mode: YouTubeControlsMode }) 
     <div className="youtube-controls-setting">
       <div className="form-field">
         <label htmlFor="player-youtube-controls-mode">YouTube controls</label>
-        <select
+        <ThemeSelect
           id="player-youtube-controls-mode"
           value={mode}
           disabled={saving}
@@ -38,7 +40,7 @@ export function YouTubeControlsSetting({ mode }: { mode: YouTubeControlsMode }) 
           <option value="watch">Watch controls</option>
           <option value="native">Watch and YouTube controls</option>
           <option value="youtube">YouTube controls only</option>
-        </select>
+        </ThemeSelect>
         <span className="field-hint">
           Choose which controls to show. YouTube controls include quality and captions. Saved to your account for every
           YouTube video.

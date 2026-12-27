@@ -15,20 +15,20 @@ function errorResponse(status: number) {
   return proxyJson({ message }, status >= 400 && status < 500 ? status : 503);
 }
 
-export async function proxyRoomYouTubeSearch(request: NextRequest, rawRoomId: string) {
+export async function proxyRoomYouTubeSearch(request: NextRequest, rawRoomId: string, feed = false) {
   if (!ID_PATTERN.test(rawRoomId)) return errorResponse(404);
   const params = request.nextUrl.searchParams;
   const query = readYouTubeSearchQuery(params.get('q'));
-  if (!query || [...params.keys()].some((key) => key !== 'q') || params.getAll('q').length !== 1) {
+  if (feed ? [...params.keys()].length !== 0 : !query || [...params.keys()].some((key) => key !== 'q') || params.getAll('q').length !== 1) {
     return errorResponse(400);
   }
   const origin = request.headers.get('origin');
   if (request.headers.get('sec-fetch-site') === 'cross-site' ||
     (origin !== null && !requestOriginMatches(request, origin))) return errorResponse(403);
   if (await hasUnexpectedBody(request)) return errorResponse(415);
-  const endpoint = buildApiUrl(`/rooms/${rawRoomId.toLowerCase()}/queue/youtube-search`);
+  const endpoint = buildApiUrl(`/rooms/${rawRoomId.toLowerCase()}/queue/${feed ? 'youtube-feed' : 'youtube-search'}`);
   if (!endpoint) return errorResponse(503);
-  endpoint.searchParams.set('q', query);
+  if (!feed && query) endpoint.searchParams.set('q', query);
   const headers = new Headers({ accept: 'application/json' });
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);

@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '../../ui/confirm-action';
 
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Call02Icon } from '@hugeicons/core-free-icons';
@@ -20,6 +21,7 @@ type RoomMemberListProps = {
   hiddenPresenceMembers: Set<string>;
   callParticipantIds?: Set<string>;
   presenceState: PresenceState;
+  liveRoomMemberIds?: Set<string>;
   onMemberRemoved: (memberId: string) => void;
   onMemberBanned: (memberId: string) => void;
 };
@@ -35,6 +37,7 @@ export function RoomMemberList({
   hiddenPresenceMembers,
   callParticipantIds,
   presenceState,
+  liveRoomMemberIds,
   onMemberRemoved,
   onMemberBanned,
 }: RoomMemberListProps) {
@@ -53,6 +56,7 @@ export function RoomMemberList({
           const canRemove = canRemoveMembers && !isOwner;
           const canBan = canBanMembers && !isOwner;
           const pending = pendingMemberId === member.userId;
+          const inRoom = liveRoomMemberIds?.has(member.userId.toLowerCase()) === true;
           const inCall = callParticipantIds?.has(member.userId.toLowerCase()) === true;
           return (
             <li key={member.userId}>
@@ -68,9 +72,9 @@ export function RoomMemberList({
                 </span>
               ) : null}
               <span className="member-role">{member.role}</span>
-              <span className={`room-member-presence ${memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
+              <span className={`room-member-presence ${inRoom ? 'friend-presence-online' : memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
                 <span className="badge-dot" aria-hidden="true" />
-                {hiddenPresenceMembers.has(member.userId) ? 'Hidden' : memberPresence[member.userId] === 'online' ? 'Here' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
+                {liveRoomMemberIds && presenceState === 'ready' ? (inRoom ? 'Here' : 'Away') : hiddenPresenceMembers.has(member.userId) ? 'Hidden' : memberPresence[member.userId] === 'online' ? 'Online' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
               </span>
               {canRemove ? (
                 <button
@@ -88,9 +92,8 @@ export function RoomMemberList({
                   className={styles.banButton}
                   type="button"
                   onClick={() => {
-                    if (window.confirm(`Ban ${member.displayName} from this room? They will be removed and cannot rejoin until you unban them.`)) {
-                      void ban(member);
-                    }
+                    void confirmAction(`Ban ${member.displayName} from this room? They will be removed and cannot rejoin until you unban them.`, 'Ban member')
+                      .then(confirmed => { if (confirmed) void ban(member); });
                   }}
                   disabled={pendingMemberId !== null}
                   aria-label={`Ban ${member.displayName} from room`}

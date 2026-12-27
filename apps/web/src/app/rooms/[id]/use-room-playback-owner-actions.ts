@@ -150,14 +150,14 @@ export function useRoomPlaybackOwnerActions({
   }, [getPlaybackSnapshot, runCommand, setMessage, sourceUrlInput, titleInput]);
 
   const addQueueItem = useCallback(
-    async () => {
+    async (selection?: { url: string; title: string }) => {
       if (!isOwner || busy) return;
-      const sourceUrl = mediaUrl(sourceUrlInput.trim());
+      const sourceUrl = mediaUrl((selection?.url ?? sourceUrlInput).trim());
       if (!sourceUrl) {
         setMessage('Use an HTTPS video, embed, or YouTube link. HTTP is allowed only for localhost during development.');
         return;
       }
-      const title = titleInput.trim() || inferTitle(sourceUrl);
+      const title = selection?.title.trim() || titleInput.trim() || inferTitle(sourceUrl);
       setBusy(true);
       setMessage('');
       try {

@@ -12,3 +12,10 @@ export async function searchRoomYouTube(roomId: string, input: string) {
   if (!result) throw new RoomRequestError('The search service returned an unexpected response.', 502);
   return result;
 }
+
+export async function fetchRoomYouTubeFeed(roomId: string) {
+  const payload = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue/youtube-feed`, 'GET');
+  const result = readYouTubeSearchResponse(payload);
+  if (!result) throw new RoomRequestError('The feed service returned an unexpected response.', 502);
+  return result;
+}

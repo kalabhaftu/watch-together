@@ -28,6 +28,17 @@ export class YouTubeSearchController {
     return results;
   }
 
+  @Get(':id/queue/youtube-feed')
+  async feed(@Param('id') id: string, @Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()));
+    const roomId = normalizeRoomId(id);
+    await this.assertOwner(roomId, user.id);
+    const results = await this.search.feed();
+    await this.assertOwner(roomId, user.id);
+    return results;
+  }
+
   private async assertOwner(roomId: string, userId: string) {
     await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'share');

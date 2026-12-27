@@ -2,8 +2,11 @@
 
 import Link from 'next/link';
 import { MediaShelf, type SourceTab } from './media-shelf';
+import { VideoDirectory } from './video-directory-view';
+import type { Directory } from './video-directory';
 import { useEffect, useState, type RefObject } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
+import { YouTubePlayerBrowse } from './youtube-player-browse';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
 import { LocalFileSourcePicker } from './local-file-source-picker';
@@ -65,7 +68,7 @@ export function PlaybackPanel({
   onOpenActivity,
   onOpenService,
   workspaceRef,
-  fullscreenToggleRef,
+  onToggleWorkspaceFullscreen,
   onFullscreenModeChange,
   onPlaybackAvailable,
 }: {
@@ -78,15 +81,19 @@ export function PlaybackPanel({
   onOpenActivity(kind?: import('../../../../../../packages/contracts/room-activities').RoomActivityKind): void;
   onOpenService(service: import('./room-streaming-guide').RoomStreamingService): void;
   workspaceRef?: RefObject<HTMLElement | null>;
-  fullscreenToggleRef?: RefObject<(() => void) | null>;
+  onToggleWorkspaceFullscreen?(): void;
   onFullscreenModeChange?(active: boolean): void;
   onPlaybackAvailable?(available: boolean): void;
 }) {
   const [youtubeUnloadedKey, setYoutubeUnloadedKey] = useState<string | null>(null);
   const [active, setActive] = useState<SourceTab | null>(null);
   const [queueAddMode, setQueueAddMode] = useState(false);
+  const [youtubeBrowse, setYoutubeBrowse] = useState(false);
+  const [directory, setDirectory] = useState<Directory | null>(null);
+  const [directoryQueueMode, setDirectoryQueueMode] = useState(false);
   function changeMediaTab(tab: SourceTab | null) {
     if (tab === null || tab === 'queue') setQueueAddMode(false);
+    if (tab) { setYoutubeBrowse(false); setDirectory(null); }
     setActive(tab);
   }
   const [streamQualityMode, setStreamQualityMode] = useState<RoomScreenShareQualityMode>('automatic');
@@ -249,6 +256,16 @@ export function PlaybackPanel({
     else setActive(null);
   }
 
+  async function playYouTube(url: string, title: string) {
+    const loaded = await room.runCommand({ command: 'load', source: { kind: 'url', url }, title });
+    const snapshot = room.getPlaybackSnapshot();
+    if (!loaded || snapshot?.source.kind !== 'url' || snapshot.source.url !== url) return;
+    setYoutubeBrowse(false);
+    setDirectory(null);
+    setUsingHostPlayback(false);
+    await playChosenMedia(snapshot);
+  }
+
   async function playLink() {
     const loaded = await room.loadLink();
     if (loaded) await playChosenMedia(loaded);
@@ -349,7 +366,31 @@ export function PlaybackPanel({
         ownerId={ownerId}
         pictureInPictureActive={pictureInPictureActive}
         onOpenCallMedia={onOpenCallMedia}
+        onChooseLocalFile={() => setActive('file')}
         title={room.playback?.title || 'Player'}
+        browseContent={directory && room.isOwner ? (
+          <VideoDirectory provider={directory} onBack={() => setDirectory(null)} busy={room.busy} message={room.message}
+            queueMode={directoryQueueMode} onPick={async (url, title) => {
+              if (!directoryQueueMode) { await playYouTube(url, title); return; }
+              if (await room.addQueueItem({ url, title })) { setDirectory(null); setActive('queue'); }
+            }} />
+        ) : youtubeBrowse && room.isOwner ? (
+          <YouTubePlayerBrowse roomId={roomId} busy={room.busy} message={room.message} queueMode={directoryQueueMode}
+            revision={room.queue.revision} availableSlots={Math.max(0, 100 - room.queue.items.length)}
+            onImport={async request => {
+              await room.importQueue(request);
+              setYoutubeBrowse(false);
+              setActive('queue');
+            }}
+            onClose={() => setYoutubeBrowse(false)} onPlay={(url, title) => {
+              if (!directoryQueueMode) { void playYouTube(url, title); return; }
+              void room.addQueueItem({ url, title }).then(item => { if (item) { setYoutubeBrowse(false); setActive('queue'); } });
+            }} />
+        ) : undefined}
+        viewerControls={room.playback && !room.playback.streamSessionId && !usingHostPlayback ? (
+          <RoomViewerPlayheadsPanel key={roomId} roomId={roomId} revision={room.playback.revision}
+            getPositionMs={getViewerPositionMs} />
+        ) : undefined}
         connection={room.connection}
         connectionLabel={connectionLabel}
         playback={room.playback}
@@ -411,21 +452,13 @@ export function PlaybackPanel({
         hostVideoTrack={playbackStream.remoteVideoTrack}
         hostAudioTrack={playbackStream.remoteAudioTrack}
         workspaceRef={workspaceRef}
-        fullscreenToggleRef={fullscreenToggleRef}
+        onToggleWorkspaceFullscreen={onToggleWorkspaceFullscreen}
         onFullscreenModeChange={onFullscreenModeChange}
       />
 
-      {room.playback && !room.playback.streamSessionId && !usingHostPlayback && (
-        <RoomViewerPlayheadsPanel key={roomId} roomId={roomId} revision={room.playback.revision}
-          getPositionMs={getViewerPositionMs} />
-      )}
-
       <MediaShelf
-        onPick={(url, title) => {
-          room.setSourceUrlInput(url);
-          room.setTitleInput(title);
-          changeMediaTab('link');
-        }}
+        onOpenDirectory={provider => { setDirectoryQueueMode(queueAddMode); setActive(null); setYoutubeBrowse(false); setDirectory(provider); }}
+        onOpenYouTube={() => { setDirectoryQueueMode(queueAddMode); setActive(null); setDirectory(null); setYoutubeBrowse(true); }}
         onOpenActivity={onOpenActivity}
         onOpenService={onOpenService}
         onOpenCallMedia={onOpenCallMedia}
@@ -436,6 +469,7 @@ export function PlaybackPanel({
         active={active}
         onChange={changeMediaTab}
         onAddMedia={() => {
+          setYoutubeBrowse(false);
           setQueueAddMode(false);
           setActive('browse');
         }}
@@ -535,9 +569,7 @@ export function PlaybackPanel({
         }
       />
       {room.message && !active ? (
-        <p className="form-message" role="status" aria-live="polite">
-          {room.message}
-        </p>
+        <p className="playback-feedback-toast" role="status" aria-live="polite">{room.message}</p>
       ) : null}
     </section>
   );

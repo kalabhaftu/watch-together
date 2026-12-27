@@ -88,12 +88,16 @@ export function usePlaybackFullscreen(
   }, [fullscreenTarget]);
 
   useEffect(() => {
+    const target = fullscreenTarget();
+    const observer = new MutationObserver(syncCinemaMode);
+    if (target) observer.observe(target, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('fullscreenchange', syncCinemaMode);
     document.addEventListener('webkitfullscreenchange', syncCinemaMode);
     if (enabled && activeVideoRef.current) attachNativeVideoListeners(activeVideoRef.current);
     syncCinemaMode();
 
     return () => {
+      observer.disconnect();
       document.removeEventListener('fullscreenchange', syncCinemaMode);
       document.removeEventListener('webkitfullscreenchange', syncCinemaMode);
       if (attachedVideoRef.current) {
@@ -107,6 +111,7 @@ export function usePlaybackFullscreen(
     activeVideoRef,
     attachNativeVideoListeners,
     enabled,
+    fullscreenTarget,
     onNativeVideoFullscreenEnd,
     onNativeVideoFullscreenStart,
     syncCinemaMode,

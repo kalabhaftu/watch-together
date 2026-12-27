@@ -9,6 +9,22 @@
 .video-frame { position:relative; display: grid; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; place-items: center; border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); background: #050505; }
 .playback-source-status { position: absolute; z-index: 3; top: 12px; left: 12px; display: inline-flex; min-height: 28px; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(8,8,8,.76); color: var(--watch-color-text-primary); font-size: var(--watch-font-caption); line-height: 1; backdrop-filter: blur(12px); }
 .playback-source-status .badge-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--watch-color-text-muted); }
+.playback-local-title {
+  position:absolute;
+  z-index:3;
+  top:48px;
+  inset-inline-start:12px;
+  max-width:calc(100% - 24px);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  padding:5px 10px;
+  border-radius:8px;
+  background:rgb(8 8 8 / 76%);
+  color:var(--watch-color-text-primary);
+  font-size:var(--watch-font-caption);
+  pointer-events:none;
+}
 .video-frame video { display: block; width: 100%; height: 100%; background: #050505; object-fit: contain; }
 .video-frame .playback-embed-frame { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; border: 0; background: #000; }
 .youtube-playback-surface { position:absolute; inset:0; display:grid; width:auto; min-height:0; gap:0; }
@@ -131,3 +147,50 @@
 @media (hover: hover) and (pointer: fine) {
   .queue-item-actions button:hover:not(:disabled) { background: var(--watch-color-hover); }
 }
+
+.player-browse-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #101010;
+  color: var(--watch-color-text-primary);
+}
+.youtube-player-browse { display: grid; gap: 12px; padding: clamp(12px, 2vw, 24px); text-align: left; }
+.youtube-player-browse header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.youtube-player-browse header > strong { font-size: 18px; }
+.youtube-player-browse button, .youtube-player-browse input {
+  min-width: 0;
+  border: 1px solid var(--watch-color-border);
+  border-radius: 9px;
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-primary);
+  font: inherit;
+}
+.youtube-player-browse button { cursor: pointer; padding: 8px 12px; }
+.youtube-player-browse button:disabled { cursor: not-allowed; opacity: .55; }
+.youtube-player-search { display: flex; gap: 8px; }
+.youtube-player-search input { flex: 1; padding: 9px 12px; background: #080808; }
+.youtube-player-link-toggle { justify-self: start; }
+.youtube-player-browse h3, .youtube-player-browse p, .youtube-player-browse .youtube-discovery-results { margin: 0; }
+.youtube-player-browse h3 { font-size: 15px; }
+.youtube-player-browse p { color: var(--watch-color-text-secondary); font-size: 14px; }
+.youtube-player-browse .youtube-discovery-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; padding: 0; list-style: none; }
+.youtube-player-browse .youtube-discovery-results li { min-width: 0; }
+.youtube-player-browse .youtube-discovery-results li button { display: grid; width: 100%; height: 100%; gap: 8px; align-content: start; padding: 8px; text-align: left; }
+.youtube-player-browse .youtube-discovery-results li img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.youtube-player-browse .youtube-discovery-results li span { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.youtube-player-browse .youtube-discovery-results li strong { font-size: 14px; font-weight: 600; }
+.youtube-player-browse .youtube-discovery-results li small { color: var(--watch-color-text-secondary); font-size: 12px; }
+
+
+.youtube-player-import { min-width:0; }
+.youtube-player-import .media-queue-add { display:grid; gap:10px; min-width:0; }
+.youtube-player-import :is(input:not([type=checkbox]), textarea) { width:100%; min-width:0; }
+.youtube-player-import .youtube-result-card { color:var(--watch-color-text-primary); }
+.youtube-player-import button.youtube-result-card { display:flex; align-items:center; text-align:left; gap:10px; width:100%; }
+.youtube-player-import .youtube-result-card img { width:112px; height:63px; object-fit:cover; }
+.youtube-player-import ul { max-height:48dvh; overflow:auto; }
+
+.youtube-player-import .playlist-play-button { margin-top:6px; padding:5px 12px; }

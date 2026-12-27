@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { CatalogYouTubeSearch } from './catalog-youtube-search';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowUpRight01Icon,
@@ -60,6 +62,8 @@ export function PlaybackQueuePanel({
   onNextItem,
   onChangeQueueItem,
 }: PlaybackQueuePanelProps) {
+  const [showSearch, setShowSearch] = useState(false);
+  const [importMode, setImportMode] = useState<'links' | 'search' | 'playlist'>('links');
   return (
     <div className="queue-sheet">
       {isOwner && view === 'link' ? (
@@ -109,30 +113,33 @@ export function PlaybackQueuePanel({
         </form>
       ) : null}
 
+      {isOwner && view === 'link' && <div className="queue-import-tools">
+        <button className="button-secondary" type="button" aria-expanded={showSearch}
+          onClick={() => setShowSearch(!showSearch)}>{showSearch ? 'Hide YouTube search' : 'Search YouTube'}</button>
+        {showSearch && <CatalogYouTubeSearch roomId={roomId} onClose={() => setShowSearch(false)}
+          onLink={() => setShowSearch(false)} onPick={(url, title) => {
+            onSourceUrlChange(url); onTitleChange(title); setShowSearch(false);
+          }} />}
+      </div>}
       {view === 'queue' && (
         <section className="playback-queue" aria-label="Queued videos">
           {isOwner ? (
             <>
-              <QueueUrlImport
-                revision={queue.revision}
-                availableSlots={Math.max(0, 100 - queue.items.length)}
-                busy={busy}
-                onImport={onImportQueue}
-              />
-              <YouTubePlaylistImport
-                roomId={roomId}
-                revision={queue.revision}
-                availableSlots={Math.max(0, 100 - queue.items.length)}
-                busy={busy}
-                onImport={onImportQueue}
-              />
-              <YouTubeSearchImport
-                roomId={roomId}
-                revision={queue.revision}
-                availableSlots={Math.max(0, 100 - queue.items.length)}
-                busy={busy}
-                onImport={onImportQueue}
-              />
+              <div className="queue-import-tools">
+                <div className="queue-import-tabs" role="group" aria-label="Add videos">
+                  {(['links', 'search', 'playlist'] as const).map(mode => (
+                    <button key={mode} type="button" aria-pressed={importMode === mode} onClick={() => setImportMode(mode)}>
+                      {mode === 'links' ? 'Links' : mode === 'search' ? 'Search YouTube' : 'YouTube playlist'}
+                    </button>
+                  ))}
+                </div>
+                {importMode === 'links' && <QueueUrlImport revision={queue.revision}
+                  availableSlots={Math.max(0, 100 - queue.items.length)} busy={busy} onImport={onImportQueue} />}
+                {importMode === 'playlist' && <YouTubePlaylistImport roomId={roomId} revision={queue.revision}
+                  availableSlots={Math.max(0, 100 - queue.items.length)} busy={busy} onImport={onImportQueue} />}
+                {importMode === 'search' && <YouTubeSearchImport roomId={roomId} revision={queue.revision}
+                  availableSlots={Math.max(0, 100 - queue.items.length)} busy={busy} onImport={onImportQueue} />}
+              </div>
             </>
           ) : null}
           {isOwner && queue.items.length > 0 ? (

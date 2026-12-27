@@ -52,6 +52,7 @@ type RoomWorkspaceProps = {
   liveRoomMemberIds: Set<string>;
   presenceState: PresenceState;
   onMemberRemoved(memberId: string): void;
+  onRefreshMembers(): void;
   onOpenTools(): void;
 };
 
@@ -84,10 +85,10 @@ function RoomWorkspaceLayout({
   liveRoomMemberIds,
   presenceState,
   onMemberRemoved,
+  onRefreshMembers,
   onOpenTools,
 }: RoomWorkspaceProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const fullscreenToggleRef = useRef<(() => void) | null>(null);
   const theaterOverflowRef = useRef<string | null>(null);
   const sideRef = useRef<HTMLElement>(null);
   const resizeRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
@@ -99,6 +100,7 @@ function RoomWorkspaceLayout({
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
   const [cinemaMode, setCinemaMode] = useState(false);
+  const [chatHidden, setChatHidden] = useState(false);
   const [playbackAvailable, setPlaybackAvailable] = useState(false);
   useEffect(() => {
     const openChat = (event: Event) => {
@@ -156,6 +158,7 @@ function RoomWorkspaceLayout({
       const fullscreenElement = document.fullscreenElement ?? webkitDocument.webkitFullscreenElement ?? null;
       const active = fullscreenElement === workspace || workspace.classList.contains('is-theater');
       setCinemaMode(active);
+      if (!active) setChatHidden(false);
       if (!active && theaterOverflowRef.current !== null) {
         document.body.style.overflow = theaterOverflowRef.current;
         theaterOverflowRef.current = null;
@@ -174,10 +177,6 @@ function RoomWorkspaceLayout({
   }, []);
 
   const toggleWorkspaceFullscreen = useCallback(async () => {
-    if (fullscreenToggleRef.current) {
-      fullscreenToggleRef.current();
-      return;
-    }
     const workspace = workspaceRef.current;
     if (!workspace) return;
     const webkitDocument = document as Document & {
@@ -196,6 +195,7 @@ function RoomWorkspaceLayout({
       workspace.classList.remove('is-theater');
       return;
     }
+    setChatHidden(true);
     try {
       if (typeof workspace.requestFullscreen === 'function') {
         await workspace.requestFullscreen();
@@ -281,7 +281,7 @@ function RoomWorkspaceLayout({
     sideWidth !== null ? ({ '--room-side-width': `${sideWidth}px` } as CSSProperties) : undefined;
 
   return (
-    <div className="room-workspace" ref={workspaceRef} style={workspaceStyle}>
+    <div className={`room-workspace${cinemaMode && chatHidden ? ' is-chat-hidden' : ''}`} ref={workspaceRef} style={workspaceStyle}>
       <div className="room-screen">
         <div className="room-toolbar">
           <RoomCommunicationPanel />
@@ -331,16 +331,27 @@ function RoomWorkspaceLayout({
           </div>
           {stageView === 'activity' && <div ref={setActivityControlsTarget} />}
 
-          <button
-            hidden={stageView === 'player' && playbackAvailable}
+          {cinemaMode && <button
             className="room-fullscreen-toggle"
             type="button"
-            aria-label={cinemaMode ? 'Exit fullscreen' : 'Fullscreen with chat'}
-            title={cinemaMode ? 'Exit fullscreen' : 'Fullscreen with chat'}
+            aria-label={chatHidden ? 'Show chat and room tools' : 'Hide chat and room tools'}
+            title={chatHidden ? 'Show chat' : 'Hide chat'}
+            aria-controls="room-conversation"
+            aria-pressed={!chatHidden}
+            onClick={() => setChatHidden(hidden => !hidden)}
+          >
+            <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
+          </button>}
+          <button
+            className={`room-fullscreen-toggle${cinemaMode ? ' has-label' : ''}`}
+            type="button"
+            aria-label={cinemaMode ? 'Exit fullscreen' : 'Enter fullscreen'}
+            title={cinemaMode ? 'Exit fullscreen' : 'Enter fullscreen'}
             aria-pressed={cinemaMode}
             onClick={() => void toggleWorkspaceFullscreen()}
           >
             <HugeiconsIcon icon={cinemaMode ? Minimize01Icon : Maximize01Icon} size={18} aria-hidden />
+            {cinemaMode && <span>Exit fullscreen</span>}
           </button>
         </div>
         <div className="room-stage">
@@ -355,8 +366,7 @@ function RoomWorkspaceLayout({
               onOpenActivity={openActivity}
               onOpenService={openService}
               workspaceRef={workspaceRef}
-              fullscreenToggleRef={fullscreenToggleRef}
-              onFullscreenModeChange={setCinemaMode}
+              onToggleWorkspaceFullscreen={toggleWorkspaceFullscreen}
               onPlaybackAvailable={setPlaybackAvailable}
             />
           </div>
@@ -432,13 +442,16 @@ function RoomWorkspaceLayout({
         <SectionSwitcher
           label="Room tools"
           selected={activeSideTool}
-          onSelect={setSideTool}
+          onSelect={next => {
+            setSideTool(next);
+            if (next === 'people' || next === 'chat') onRefreshMembers();
+          }}
           sections={[
             {
               id: 'chat',
               label: 'Chat',
               icon: Message01Icon,
-              content: <ChatPanel key={`chat:${roomId}`} roomId={roomId} role={role} playbackAvailable={playbackAvailable} />,
+              content: <ChatPanel key={`chat:${roomId}`} roomId={roomId} role={role} playbackAvailable={playbackAvailable} mentionMembers={members} />,
             },
             {
               id: 'people',

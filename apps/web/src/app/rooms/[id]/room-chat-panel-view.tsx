@@ -12,6 +12,7 @@ import {
   type FormEvent,
   type RefObject,
 } from 'react';
+import type { RoomMember } from '../../room-contracts';
 import type { ChatMessage } from './room-chat-contracts';
 import type { RoomMessageReaction, RoomReactionEmoji } from '../../../../../../packages/contracts/room-reactions';
 import { RoomPendingMessages } from '../room-pending-messages';
@@ -35,6 +36,7 @@ import type { useRoomPlaybackActivity } from './use-room-playback-activity';
 type ChatStreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
 
 type ChatPanelViewProps = {
+  mentionMembers: RoomMember[];
   sound: { enabled: boolean; changeEnabled(value: boolean): void };
   roomId: string;
   search: ReturnType<typeof useRoomMessageSearch>;
@@ -100,6 +102,7 @@ function connectionLabel(loading: boolean, connected: boolean, streamState: Chat
 }
 
 export function ChatPanelView({
+  mentionMembers,
   sound,
   roomId,
   search,
@@ -325,6 +328,7 @@ export function ChatPanelView({
       <RoomTypingIndicator users={typingUsers} />
 
       <RoomMessageComposer
+        mentionMembers={mentionMembers}
         draft={draft}
         playbackAvailable={playbackAvailable}
         includePlaybackTime={includePlaybackTime}

@@ -36,9 +36,30 @@ export class YouTubeSearchService {
     url.searchParams.set('videoEmbeddable', 'true');
     url.searchParams.set('safeSearch', 'moderate');
     url.searchParams.set('maxResults', String(MAX_YOUTUBE_SEARCH_RESULTS));
-    url.searchParams.set('fields', 'items(id(kind,videoId),snippet(title))');
+    url.searchParams.set('fields', 'items(id(kind,videoId),snippet(title,channelTitle))');
     url.searchParams.set('q', query);
     url.searchParams.set('key', key);
+    return this.request(url, false);
+  }
+
+  private feedCache: { expires: number; result: Promise<YouTubeSearchResponse> } | null = null;
+
+  async feed(): Promise<YouTubeSearchResponse> {
+    const key = process.env.YOUTUBE_DATA_API_KEY?.trim();
+    if (!key || key.length > 256 || /[\r\n]/u.test(key)) return { status: 'unavailable', reason: 'not-configured' };
+    if (this.feedCache && this.feedCache.expires > Date.now()) return this.feedCache.result;
+    const url = new URL('https://youtube.googleapis.com/youtube/v3/videos');
+    url.searchParams.set('part', 'snippet,status');
+    url.searchParams.set('chart', 'mostPopular');
+    url.searchParams.set('maxResults', String(MAX_YOUTUBE_SEARCH_RESULTS));
+    url.searchParams.set('fields', 'items(id,snippet(title,channelTitle),status(embeddable,madeForKids))');
+    url.searchParams.set('key', key);
+    const result = this.request(url, true);
+    this.feedCache = { expires: Date.now() + 10 * 60_000, result };
+    return result;
+  }
+
+  private async request(url: URL, feed: boolean): Promise<YouTubeSearchResponse> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
@@ -54,17 +75,23 @@ export class YouTubeSearchService {
       if (!payload || !Array.isArray(payload.items) || payload.items.length > MAX_YOUTUBE_SEARCH_RESULTS) {
         return PROVIDER_UNAVAILABLE;
       }
-      const items: Array<{ videoId: string; title: string }> = [];
+      const items: Array<{ videoId: string; title: string; channelTitle?: string }> = [];
       const seen = new Set<string>();
       for (const item of payload.items) {
-        if (!isObject(item) || !isObject(item.id) || !isObject(item.snippet)) continue;
-        const { kind, videoId } = item.id;
+        if (!isObject(item) || !isObject(item.snippet)) continue;
+        if (feed && (!isObject(item.status) || item.status.embeddable !== true || item.status.madeForKids === true)) continue;
+        const id = feed ? { kind: 'youtube#video', videoId: item.id } : item.id;
+        if (!isObject(id)) continue;
+        const { kind, videoId } = id;
         if (kind !== 'youtube#video' || !isYouTubeVideoId(videoId) || seen.has(videoId) ||
           typeof item.snippet.title !== 'string') continue;
         const title = Array.from(item.snippet.title.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('');
         if (!isExternalQueueSourceTitle(title)) continue;
         seen.add(videoId);
-        items.push({ videoId, title });
+        const channelTitle = typeof item.snippet.channelTitle === 'string'
+          ? Array.from(item.snippet.channelTitle.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('')
+          : '';
+        items.push({ videoId, title, ...(channelTitle ? { channelTitle } : {}) });
       }
       return { status: 'available', items };
     } catch {

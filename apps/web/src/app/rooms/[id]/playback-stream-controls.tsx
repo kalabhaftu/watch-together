@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import type { RoomPlaybackStreamPhase } from './use-room-playback-stream';
 import {
@@ -76,7 +78,7 @@ export function PlaybackStreamControls({
           <>
             <label className={styles.qualityControl}>
               Stream quality
-              <select
+              <ThemeSelect
                 value={streamQualityMode}
                 disabled={phase === 'streaming' || phase === 'publishing' || connecting}
                 onChange={(event) => onStreamQualityModeChange(event.currentTarget.value as RoomScreenShareQualityMode)}
@@ -86,7 +88,7 @@ export function PlaybackStreamControls({
                     {option.value === 'automatic' ? `${option.label} · ${streamProfile.maxHeight}p` : option.label}
                   </option>
                 ))}
-              </select>
+              </ThemeSelect>
             </label>
             {phase === 'streaming' || phase === 'publishing' ? (
               <button className="button-secondary" type="button" onClick={onStop}>
@@ -120,7 +122,7 @@ export function PlaybackStreamControls({
       {!isOwner && phase === 'connected' && hasHostVideo && remoteMaxHeight !== null ? (
         <label className={styles.qualityControl}>
           Stream quality
-          <select
+          <ThemeSelect
             value={remoteQuality === 'auto' ? 'auto' : String(remoteQuality)}
             onChange={(event) => {
               const value = event.currentTarget.value;
@@ -131,7 +133,7 @@ export function PlaybackStreamControls({
             {(remoteMaxHeight >= 1080 ? [360, 720, 1080] : remoteMaxHeight >= 720 ? [180, 360, 720] : [180, 360])
               .filter((height) => height <= remoteMaxHeight)
               .map((height) => <option key={height} value={height}>{height}p</option>)}
-          </select>
+          </ThemeSelect>
         </label>
       ) : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}

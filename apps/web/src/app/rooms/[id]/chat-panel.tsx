@@ -1,5 +1,6 @@
 'use client';
 
+import type { RoomMember } from '../../room-contracts';
 import { useCallback, useMemo } from 'react';
 import { ChatPanelView } from './room-chat-panel-view';
 import { useRoomMessageReactions } from './use-room-message-reactions';
@@ -17,7 +18,7 @@ import { useRoomChatPermissions } from './use-room-chat-permissions';
 import { useRoomMessagePlaybackTimes } from './use-room-message-playback-times';
 import { useRoomPlaybackActivity } from './use-room-playback-activity';
 
-export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string; role: string; playbackAvailable: boolean }) {
+export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers }: { roomId: string; role: string; playbackAvailable: boolean; mentionMembers: RoomMember[] }) {
   const { permissions, unavailable: permissionsUnavailable, refresh: refreshPermissions, onPermissionDenied } = useRoomChatPermissions(roomId, role);
   const canSend = permissions?.canSend === true;
   const history = useRoomChatHistory(roomId);
@@ -110,6 +111,7 @@ export function ChatPanel({ roomId, role, playbackAvailable }: { roomId: string;
   return (
     <ChatPanelView
       sound={sound}
+      mentionMembers={mentionMembers}
       roomId={roomId}
       search={search}
       pinsState={pins}

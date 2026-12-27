@@ -4,7 +4,7 @@ import { isYouTubeVideoId } from './youtube-playback';
 export const MAX_YOUTUBE_SEARCH_RESULTS = 15;
 
 export type YouTubeSearchResponse =
-  | { status: 'available'; items: Array<{ videoId: string; title: string }> }
+  | { status: 'available'; items: Array<{ videoId: string; title: string; channelTitle?: string }> }
   | { status: 'unavailable'; reason: 'not-configured' | 'provider-error' };
 
 export function readYouTubeSearchQuery(value: unknown): string | null {
@@ -24,13 +24,16 @@ export function readYouTubeSearchResponse(value: unknown): YouTubeSearchResponse
   }
   if (response.status !== 'available' || !Array.isArray(response.items) ||
     response.items.length > MAX_YOUTUBE_SEARCH_RESULTS) return null;
-  const items: Array<{ videoId: string; title: string }> = [];
+  const items: Array<{ videoId: string; title: string; channelTitle?: string }> = [];
   const seen = new Set<string>();
   for (const item of response.items) {
     if (typeof item !== 'object' || item === null || Array.isArray(item) ||
       !isYouTubeVideoId(item.videoId) || !isExternalQueueSourceTitle(item.title) || seen.has(item.videoId)) return null;
+    if (item.channelTitle !== undefined && (typeof item.channelTitle !== 'string' ||
+      item.channelTitle.length < 1 || item.channelTitle.length > 120 || /[\u0000-\u001f\u007f]/u.test(item.channelTitle))) return null;
     seen.add(item.videoId);
-    items.push({ videoId: item.videoId, title: item.title.trim() });
+    items.push({ videoId: item.videoId, title: item.title.trim(),
+      ...(typeof item.channelTitle === 'string' ? { channelTitle: item.channelTitle } : {}) });
   }
   return { status: 'available', items };
 }

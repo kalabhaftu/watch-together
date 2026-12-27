@@ -1,5 +1,6 @@
 'use client';
 
+import { QueueImportSection } from './queue-import-section';
 import { useId, useRef, useState } from 'react';
 import { MAX_ROOM_QUEUE_IMPORT_ITEMS, type RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
 import { RoomRequestError } from '../../room-request';
@@ -20,6 +21,7 @@ export function QueueUrlImport({
   const inputId = useId();
   const submitting = useRef(false);
   const [text, setText] = useState('');
+  const [bulk, setBulk] = useState(false);
   const [status, setStatus] = useState('');
   const preview = queueUrlImportPreview(text, revision, process.env.NODE_ENV === 'development');
   const capacityError = preview.lines.length > availableSlots ? 'The queue does not have enough space for these links.' : null;
@@ -46,16 +48,20 @@ export function QueueUrlImport({
   }
 
   return (
-    <details className="media-queue-add">
-      <summary>Import video links</summary>
-      <p>Paste up to {MAX_ROOM_QUEUE_IMPORT_ITEMS} video links, one per line. All links are added together.</p>
-      <QueueUrlListInput disabled={busy} onLoaded={(value) => { setText(value); setStatus(''); }} />
-      <label htmlFor={inputId}>Video links</label>
+    <QueueImportSection label="Import video links">
+      <div className="queue-import-tabs" role="group" aria-label="Link entry mode">
+        <button type="button" aria-pressed={!bulk} onClick={() => { setBulk(false); setText(text.split(/\r?\n/u)[0]); setStatus(''); }}>Single link</button>
+        <button type="button" aria-pressed={bulk} onClick={() => { setBulk(true); setStatus(''); }}>Multiple links</button>
+      </div>
+      <p>{bulk ? `Paste up to ${MAX_ROOM_QUEUE_IMPORT_ITEMS} video links, one per line.` : 'Paste one video or YouTube link.'}</p>
+      {bulk && <QueueUrlListInput disabled={busy} onLoaded={(value) => { setText(value); setStatus(''); }} />}
+      <label htmlFor={inputId}>{bulk ? 'Video links' : 'Video link'}</label>
       <textarea
         id={inputId}
         value={text}
-        onChange={(event) => { setText(event.currentTarget.value); setStatus(''); }}
-        rows={5}
+        onChange={(event) => { setText(bulk ? event.currentTarget.value : event.currentTarget.value.replace(/[\r\n]/gu, '')); setStatus(''); }}
+        rows={bulk ? 5 : 2}
+        placeholder="https://www.youtube.com/watch?v=..."
         disabled={busy}
         autoComplete="off"
         spellCheck={false}
@@ -71,9 +77,9 @@ export function QueueUrlImport({
         </ol>
       ) : null}
       <button className="button-secondary" type="button" disabled={busy || !preview.request || !!capacityError} onClick={() => void submit()}>
-        Import links
+        {bulk ? 'Add links to queue' : 'Add to queue'}
       </button>
       {status ? <p className="form-message" role="status">{status}</p> : null}
-    </details>
+    </QueueImportSection>
   );
 }

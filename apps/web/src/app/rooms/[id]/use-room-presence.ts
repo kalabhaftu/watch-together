@@ -12,11 +12,13 @@ export function useRoomPresence(roomId: string, roomState: RoomDetailState, deta
   const [hiddenPresenceMembers, setHiddenPresenceMembers] = useState<Set<string>>(new Set());
   const [liveRoomMemberIds, setLiveRoomMemberIds] = useState<Set<string>>(new Set());
   const [presenceState, setPresenceState] = useState<PresenceState>('loading');
+  const hasDetails = details !== null;
 
   useEffect(() => {
-    if (roomState !== 'ready' || !details || !UUID_PATTERN.test(roomId)) return;
+    if (roomState !== 'ready' || !hasDetails || !UUID_PATTERN.test(roomId)) return;
     let disposed = false;
     let inFlight = false;
+    let refreshPending = false;
     const refresh = async () => {
       if (disposed || inFlight || document.visibilityState !== 'visible') return;
       inFlight = true;
@@ -32,21 +34,38 @@ export function useRoomPresence(roomId: string, roomState: RoomDetailState, deta
           setPresenceState('ready');
         }
       } catch {
-        if (!disposed) setPresenceState((current) => current === 'ready' ? current : 'unavailable');
+        if (!disposed) {
+          setPresenceState('unavailable');
+          setLiveRoomMemberIds(new Set());
+          setMemberPresence({});
+          setMemberStatusText({});
+          setHiddenPresenceMembers(new Set());
+        }
       } finally {
         inFlight = false;
+        if (refreshPending && !disposed) {
+          refreshPending = false;
+          void refresh();
+        }
       }
     };
     const onVisibility = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const onHeartbeat = (event: Event) => {
+      if (!(event instanceof CustomEvent) || event.detail !== roomId) return;
+      if (inFlight) refreshPending = true;
+      else void refresh();
+    };
     void refresh();
     const timer = window.setInterval(() => void refresh(), 30_000);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('watch:room-presence-updated', onHeartbeat);
     return () => {
       disposed = true;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('watch:room-presence-updated', onHeartbeat);
     };
-  }, [details, roomId, roomState]);
+  }, [hasDetails, roomId, roomState]);
 
   return { memberPresence, memberStatusText, hiddenPresenceMembers, liveRoomMemberIds, presenceState };
 }

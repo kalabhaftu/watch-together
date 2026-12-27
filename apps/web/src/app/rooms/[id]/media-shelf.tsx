@@ -21,9 +21,10 @@ export function MediaShelf({
   count,
   active,
   onChange,
-  onPick,
+  onOpenDirectory,
   onAddMedia,
   onAddToQueue,
+  onOpenYouTube,
   onOpenCallMedia,
   onOpenBrowser,
   onOpenActivity,
@@ -38,9 +39,10 @@ export function MediaShelf({
   count: number;
   active: SourceTab | null;
   onChange(tab: SourceTab | null): void;
-  onPick(url: string, title: string): void;
+  onOpenDirectory(provider: 'Internet Archive' | 'IPTV'): void;
   onAddMedia(): void;
   onAddToQueue(): void;
+  onOpenYouTube(): void;
   onOpenCallMedia(): void;
   onOpenBrowser(): void;
   onOpenActivity(kind?: RoomActivityKind): void;
@@ -108,7 +110,7 @@ export function MediaShelf({
             ))}
           </div>
         )}
-        {active === 'browse' && <RoomMediaCatalog onPick={onPick} owner={owner} onSource={onChange} onClose={() => onChange(null)} onOpenCallMedia={onOpenCallMedia} onOpenBrowser={onOpenBrowser} onOpenActivity={onOpenActivity} onOpenService={onOpenService} />}
+        {active === 'browse' && <RoomMediaCatalog onOpenYouTube={onOpenYouTube} onOpenDirectory={onOpenDirectory} owner={owner} onSource={onChange} onClose={() => onChange(null)} onOpenCallMedia={onOpenCallMedia} onOpenBrowser={onOpenBrowser} onOpenActivity={onOpenActivity} onOpenService={onOpenService} />}
         <div hidden={active !== 'queue' && active !== 'link'}>{queue}</div>
         <div hidden={active !== 'file'}>{file}</div>
         {owner && <div hidden={active !== 'library'}>{library}</div>}

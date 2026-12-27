@@ -1,5 +1,5 @@
 'use client';
-
+import { PlaybackSpeedMenu } from './playback-speed-menu';
 import { PlayerVolume } from './player-volume';
 import {
   Cancel01Icon,
@@ -14,7 +14,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
 import { PlaybackAudioTrackControl } from './playback-audio-track-control';
@@ -52,6 +52,8 @@ type PlaybackPlayerViewProps = {
   pictureInPictureActive: boolean;
   onOpenCallMedia(): void;
   title: string;
+  viewerControls?: ReactNode;
+  browseContent?: ReactNode;
   connection: string;
   connectionLabel: string;
   playback: PlaybackSnapshot | null;
@@ -74,6 +76,7 @@ type PlaybackPlayerViewProps = {
   onTimeUpdate(): void;
   onVideoError(): void;
   onAddMedia(): void;
+  onChooseLocalFile(): void;
   onLoadOnThisDevice(): void;
   onPlayOnThisDevice(): void;
   onCatchUpLocally(): boolean;
@@ -89,7 +92,7 @@ type PlaybackPlayerViewProps = {
   hostVideoTrack: RemoteVideoTrack | null;
   hostAudioTrack: RemoteAudioTrack | null;
   workspaceRef?: RefObject<HTMLElement | null>;
-  fullscreenToggleRef?: RefObject<(() => void) | null>;
+  onToggleWorkspaceFullscreen?(): void;
   onFullscreenModeChange?(active: boolean): void;
 };
 
@@ -104,6 +107,8 @@ export function PlaybackPlayerView({
   pictureInPictureActive,
   onOpenCallMedia,
   title,
+  viewerControls,
+  browseContent,
   connection,
   connectionLabel,
   playback,
@@ -126,6 +131,7 @@ export function PlaybackPlayerView({
   onTimeUpdate,
   onVideoError,
   onAddMedia,
+  onChooseLocalFile,
   onLoadOnThisDevice,
   onPlayOnThisDevice,
   onCatchUpLocally,
@@ -141,7 +147,7 @@ export function PlaybackPlayerView({
   hostVideoTrack,
   hostAudioTrack,
   workspaceRef,
-  fullscreenToggleRef,
+  onToggleWorkspaceFullscreen,
   onFullscreenModeChange,
 }: PlaybackPlayerViewProps) {
   const hostVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -189,14 +195,8 @@ export function PlaybackPlayerView({
     onFullscreenModeChange?.(fullscreen.cinemaMode);
   }, [fullscreen.cinemaMode, onFullscreenModeChange]);
 
-  useEffect(() => {
-    if (!fullscreenToggleRef) return;
-    const toggle = () => void fullscreen.toggleCinemaMode();
-    fullscreenToggleRef.current = toggle;
-    return () => {
-      if (fullscreenToggleRef.current === toggle) fullscreenToggleRef.current = null;
-    };
-  }, [fullscreen.toggleCinemaMode, fullscreenToggleRef]);
+  const toggleFullscreen = onToggleWorkspaceFullscreen ?? fullscreen.toggleCinemaMode;
+
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const settingsPanelRef = useRef<HTMLDivElement>(null);
@@ -274,7 +274,7 @@ export function PlaybackPlayerView({
     duration,
     onTogglePlayback,
     onSeek: onSeekCommit,
-    onToggleFullscreen: fullscreen.toggleCinemaMode,
+    onToggleFullscreen: toggleFullscreen,
   });
 
   return (
@@ -310,6 +310,9 @@ export function PlaybackPlayerView({
                       : 'This device'}
             </span>
           ) : null}
+          {playback?.source.kind === 'local-file' && (localSourceLoaded || usingHostPlayback) && (
+            <span className="playback-local-title" title={playback.title}>{playback.title}</span>
+          )}
           {usingHostPlayback ? (
             <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
           ) : isYouTubePlayback && youtubeVideoId ? (
@@ -375,7 +378,7 @@ export function PlaybackPlayerView({
               <span className="video-empty-mark" aria-hidden="true">
                 <HugeiconsIcon icon={Film01Icon} size={28} />
               </span>
-              <strong>{playback?.title || 'No media loaded'}</strong>
+              <strong id="playback-title">{playback?.title || 'No media loaded'}</strong>
               <span>
                 {playback?.source.kind === 'local-file'
                   ? 'Choose the same local video file on this device to watch the room source.'
@@ -391,6 +394,9 @@ export function PlaybackPlayerView({
                   Add media
                 </button>
               ) : null}
+              {playback?.source.kind === 'local-file' && (
+                <button className="button-primary" type="button" onClick={onChooseLocalFile}>Choose matching file</button>
+              )}
               {playback?.source.kind === 'url' ? (
                 <button className="button-primary" type="button" onClick={onLoadOnThisDevice}>
                   <HugeiconsIcon icon={PlayIcon} size={18} aria-hidden /> Watch video
@@ -398,11 +404,27 @@ export function PlaybackPlayerView({
               ) : null}
             </div>
           )}
+          {(localMessage || fullscreen.cinemaError || (isYouTubePlayback && youtubePlayback.rateWarning)) && (
+            <div className="player-feedback" role="status">
+              {fullscreen.cinemaError && <span>{fullscreen.cinemaError}</span>}
+              {localMessage && <span>{localMessage}</span>}
+              {localMessage && playback?.isPlaying && <button className="text-button" type="button"
+                onClick={onPlayOnThisDevice}>Play on this device</button>}
+              {localMessage && playback?.source.kind === 'url' && !isYouTubePlayback && (
+                <a className="text-button" href={playback.source.url} target="_blank" rel="noopener noreferrer">Open source</a>
+              )}
+              {isYouTubePlayback && youtubePlayback.rateWarning && <span>{youtubePlayback.rateWarning}</span>}
+            </div>
+          )}
+          {shortcutDescriptions.length > 0 && <p id={`playback-shortcut-help-${roomId}`} className="visually-hidden">
+            The player: {shortcutDescriptions.join(' ')}
+          </p>}
           <RoomCallPictureInPicture
             ownerId={ownerId}
             active={pictureInPictureActive}
             onOpenCallMedia={onOpenCallMedia}
           />
+          {browseContent && <div className="player-browse-overlay" onKeyDown={event => event.stopPropagation()}>{browseContent}</div>}
         </div>
 
         {isEmbedFrame ? (
@@ -414,10 +436,10 @@ export function PlaybackPlayerView({
               </a>
             ) : null}
             <button
-              aria-label={fullscreen.cinemaMode ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={fullscreen.cinemaMode ? 'Exit video fullscreen' : 'Video fullscreen'}
               type="button"
               aria-pressed={fullscreen.cinemaMode}
-              onClick={() => void fullscreen.toggleCinemaMode()}
+              onClick={() => void toggleFullscreen()}
             >
               <HugeiconsIcon icon={fullscreen.cinemaMode ? Minimize01Icon : Maximize01Icon} size={18} aria-hidden />
             </button>
@@ -481,47 +503,14 @@ export function PlaybackPlayerView({
             <span className="playback-clock">
               {currentPlaybackClock} / {durationClock ?? '—:—'}
             </span>
-            <label className="visually-hidden" htmlFor={`rate-${roomId}`}>
-              Speed
-            </label>
-            <select
-              id={`rate-${roomId}`}
-              value={
-                youtubePlayback.playbackRates?.length && isYouTubePlayback
-                  ? String(
-                      youtubePlayback.playbackRates.includes(Number(rateInput))
-                        ? Number(rateInput)
-                        : youtubePlayback.playbackRates.includes(1)
-                          ? 1
-                          : youtubePlayback.playbackRates[0],
-                    )
-                  : rateInput
-              }
-              disabled={
-                !canControlPlayback || busy ||
-                !playbackActive ||
-                !playbackControlsReady ||
-                (isYouTubePlayback && youtubePlayback.playbackRates === null)
-              }
-              onChange={(event) => onRateChange(event.currentTarget.value)}
-            >
-              {isYouTubePlayback ? (
-                (youtubePlayback.playbackRates ?? [1]).map((rate) => (
-                  <option value={String(rate)} key={rate}>
-                    {rate}×
-                  </option>
-                ))
-              ) : (
-                <>
-                  <option value="0.5">0.5×</option>
-                  <option value="0.75">0.75×</option>
-                  <option value="1">1×</option>
-                  <option value="1.25">1.25×</option>
-                  <option value="1.5">1.5×</option>
-                  <option value="2">2×</option>
-                </>
-              )}
-            </select>
+            <PlaybackSpeedMenu
+              value={isYouTubePlayback && youtubePlayback.playbackRates?.length
+                ? String(youtubePlayback.playbackRates.includes(Number(rateInput)) ? Number(rateInput) : youtubePlayback.playbackRates[0])
+                : rateInput}
+              rates={isYouTubePlayback ? (youtubePlayback.playbackRates ?? [1]).map(String) : ['0.5','0.75','1','1.25','1.5','2']}
+              disabled={!canControlPlayback || busy || !playbackActive || !playbackControlsReady || (isYouTubePlayback && youtubePlayback.playbackRates === null)}
+              onChange={onRateChange}
+            />
             {isOwner && <button
               type="button"
               aria-pressed={!!playback?.loop}
@@ -545,10 +534,10 @@ export function PlaybackPlayerView({
               <HugeiconsIcon icon={Settings01Icon} size={18} aria-hidden />
             </button>
             <button
-              aria-label={fullscreen.cinemaMode ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={fullscreen.cinemaMode ? 'Exit video fullscreen' : 'Video fullscreen'}
               type="button"
               aria-pressed={fullscreen.cinemaMode}
-              onClick={() => void fullscreen.toggleCinemaMode()}
+              onClick={() => void toggleFullscreen()}
               disabled={!localSourceLoaded && !usingHostPlayback && !youtubePlayerReady && !fullscreen.cinemaMode}
             >
               <HugeiconsIcon icon={fullscreen.cinemaMode ? Minimize01Icon : Maximize01Icon} size={18} aria-hidden />
@@ -583,14 +572,24 @@ export function PlaybackPlayerView({
           </div>
         ) : null}
 
-        {settingsOpen ? (
+        {(
           <div
+            hidden={!settingsOpen}
             ref={settingsPanelRef}
             id={`player-settings-${roomId}`}
             className="player-settings-panel"
             role="region"
             aria-label="Player settings"
           >
+            <PlaybackCatchUpControl key={playback ? playbackSourceKey(playback.source) : 'none'}
+              unavailableReason={usingHostPlayback ? 'Catch-up is unavailable for host streams.'
+                : isEmbedFrame ? 'Catch-up is unavailable for embedded sources.'
+                : isYouTubePlayback ? youtubePlayerReady ? null : 'Load the YouTube player first.'
+                : localSourceLoaded ? null : 'Load the current video on this device first.'}
+              onCatchUp={onCatchUpLocally} />
+            {viewerControls}
+            <span className={connection === 'connected' ? 'visually-hidden' : `sync-state sync-${connection}`}
+              role="status">{connectionLabel}</span>
             <PlaybackDuckingSetting
               enabled={ducking.enabled}
               available={localVideoVolumeEnabled || youtubePlayerReady}
@@ -669,63 +668,8 @@ export function PlaybackPlayerView({
               </>
             )}
           </div>
-        ) : null}
+        )}
       </div>
-      {(playbackActive || usingHostPlayback) && (
-        <div className="playback-heading">
-          <h3 id="playback-title" title={title}>{title}</h3>
-          <PlaybackCatchUpControl key={playback ? playbackSourceKey(playback.source) : 'none'}
-            unavailableReason={usingHostPlayback
-              ? 'Catch-up is unavailable for host streams.'
-              : isEmbedFrame
-                ? 'Catch-up is unavailable for embedded sources.'
-                : isYouTubePlayback
-                  ? youtubePlayerReady ? null : 'Load the YouTube player first.'
-                  : localSourceLoaded ? null : 'Load the current video on this device first.'}
-            onCatchUp={onCatchUpLocally} />
-          <span
-            className={connection === 'connected' ? 'visually-hidden' : `sync-state sync-${connection}`}
-            role="status"
-            aria-live="polite"
-          >
-            {connectionLabel}
-          </span>
-        </div>
-      )}
-      {playbackActive || usingHostPlayback ? (
-        <>
-          {fullscreen.cinemaError ? (
-            <p className="playback-cinema-error" role="alert">
-              {fullscreen.cinemaError}
-            </p>
-          ) : null}
-          {localMessage ? (
-            <div className="local-playback-message" role="status">
-              <span>{localMessage}</span>
-              {playback?.isPlaying ? (
-                <button className="text-button" type="button" onClick={onPlayOnThisDevice}>
-                  Play on this device
-                </button>
-              ) : null}
-              {playback?.source.kind === 'url' && !isYouTubePlayback ? (
-                <a className="text-button" href={playback.source.url} target="_blank" rel="noopener noreferrer">
-                  Open source
-                </a>
-              ) : null}
-            </div>
-          ) : null}
-          {isYouTubePlayback && youtubePlayback.rateWarning ? (
-            <p className="playback-quality-note" role="status">
-              {youtubePlayback.rateWarning}
-            </p>
-          ) : null}
-          {shortcutDescriptions.length > 0 ? (
-            <p id={`playback-shortcut-help-${roomId}`} className="visually-hidden">
-              The player: {shortcutDescriptions.join(' ')}
-            </p>
-          ) : null}
-        </>
-      ) : null}
     </div>
   );
 }

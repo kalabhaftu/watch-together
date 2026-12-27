@@ -1,6 +1,5 @@
 'use client';
 
-import { VideoDirectory } from './video-directory-view';
 import { useState } from 'react';
 import { Search01Icon, Link01Icon, ComputerVideoIcon, FolderVideoIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -58,11 +57,12 @@ const activities: { kind: RoomActivityKind; name: string; category: 'Games' | 'A
   { kind: 'web-view', name: 'Shared link', category: 'Activities' },
 ];
 
-export function RoomMediaCatalog({ owner, onPick, onSource, onClose, onOpenCallMedia, onOpenBrowser, onOpenActivity, onOpenService }: {
+export function RoomMediaCatalog({ owner, onOpenDirectory, onSource, onClose, onOpenYouTube, onOpenCallMedia, onOpenBrowser, onOpenActivity, onOpenService }: {
   owner: boolean;
-  onPick(url: string, title: string): void;
+  onOpenDirectory(provider: 'Internet Archive' | 'IPTV'): void;
   onSource(source: 'link' | 'file' | 'library'): void;
   onClose(): void;
+  onOpenYouTube(): void;
   onOpenCallMedia(): void;
   onOpenBrowser(): void;
   onOpenActivity(kind?: RoomActivityKind): void;
@@ -71,8 +71,6 @@ export function RoomMediaCatalog({ owner, onPick, onSource, onClose, onOpenCallM
   const [category, setCategory] = useState(owner ? 'Discover' : 'Activities');
   const [search, setSearch] = useState('');
   const [webQuery, setWebQuery] = useState('');
-  const [directory, setDirectory] = useState<'IPTV' | 'Internet Archive' | null>(null);
-  if (directory && owner) return <VideoDirectory provider={directory} onBack={() => setDirectory(null)} onPick={onPick} />;
   const query = search.trim().toLowerCase();
   function openActivity(kind?: RoomActivityKind) {
     onClose();
@@ -80,7 +78,8 @@ export function RoomMediaCatalog({ owner, onPick, onSource, onClose, onOpenCallM
   }
   function openService(service: RoomStreamingService) {
     if (owner && (service[0] === 'Internet Archive' || service[0] === 'IPTV')) {
-      setDirectory(service[0]);
+      onClose();
+      onOpenDirectory(service[0]);
       return;
     }
     onClose();
@@ -112,14 +111,14 @@ export function RoomMediaCatalog({ owner, onPick, onSource, onClose, onOpenCallM
         {['Discover', 'Streaming', 'Games', 'Activities', 'Web search'].map(name =>
           <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
       </div>
-      {(category === 'Discover' || category === 'Streaming') &&
+      {(category === 'Discover' || category === 'Streaming' || category === 'Activities') &&
         ((visibleServices && visibleServices.length > 0) || owner && 'youtube / video link'.includes(query)) && <>
-        <h3>Streaming services</h3>
+        <h3>{category === 'Activities' ? 'Video sources' : 'Streaming services'}</h3>
         <div className={styles.grid}>
           {visibleServices && visibleServices.map(item => <button key={item[0]} type="button" onClick={() => openService(item)}>
             <CatalogArt name={item[0]} /><strong>{item[0]}</strong><small>{owner && item[0] === 'IPTV' ? 'Browse channels' : owner && item[0] === 'Internet Archive' ? 'Browse films' : 'Open site and share'}</small>
           </button>)}
-          {owner && 'youtube / video link'.includes(query) && <button type="button" onClick={() => onSource('link')}><CatalogArt name="YouTube" /><strong>YouTube / video link</strong><small>Play a supported link</small></button>}
+          {owner && 'youtube / video link'.includes(query) && <button type="button" onClick={() => { onClose(); onOpenYouTube(); }}><CatalogArt name="YouTube" /><strong>YouTube</strong><small>Search or paste a link</small></button>}
         </div>
       </>}
       {stageActions.length > 0 && <>
@@ -156,7 +155,7 @@ export function RoomMediaCatalog({ owner, onPick, onSource, onClose, onOpenCallM
       </>}
       {category === 'Streaming' && !query && owner && <button type="button" onClick={() => onSource('link')}>IPTV or direct stream link</button>}
       {category !== 'Web search' && (!visibleServices || !visibleServices.length) && !visibleActivities.length && !stageActions.length &&
-        !(owner && (category === 'Discover' || category === 'Streaming') && 'youtube / video link'.includes(query)) && <p role="status">No matching items.</p>}
+        !(owner && (category === 'Discover' || category === 'Streaming' || category === 'Activities') && 'youtube / video link'.includes(query)) && <p role="status">No matching items.</p>}
     </section>
   );
 }
