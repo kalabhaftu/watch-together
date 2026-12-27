@@ -53,6 +53,7 @@ import com.watch.app.feature.player.SubtitleCue
 import com.watch.app.feature.player.SubtitleParser
 import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -93,14 +94,49 @@ fun PrivateMediaPlayerScreen(
     var error by remember(assetId) { mutableStateOf<String?>(null) }
     var subtitles by remember(assetId) { mutableStateOf<LocalPrivateSubtitles?>(null) }
     var subtitlesEnabled by remember(assetId) { mutableStateOf(true) }
+    var savedTracks by remember(assetId) { mutableStateOf<List<SharedSubtitleTrackItem>>(emptyList()) }
+    var savedTrackId by remember(assetId) { mutableStateOf("") }
+    var savedLoading by remember(assetId) { mutableStateOf(true) }
+    var savedError by remember(assetId) { mutableStateOf<String?>(null) }
+    var savedRevision by remember(assetId) { mutableLongStateOf(0L) }
     var position by remember(assetId) { mutableLongStateOf(0L) }
     var reload by remember(assetId) { mutableLongStateOf(0L) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             runCatching { readPrivateSubtitles(context, uri) }
-                .onSuccess { subtitles = it; subtitlesEnabled = true; error = null }
+                .onSuccess { savedTrackId = ""; subtitles = it; subtitlesEnabled = true; error = null }
                 .onFailure { error = it.message ?: "Unable to load subtitles." }
+        }
+    }
+
+    LaunchedEffect(assetId, repository, savedRevision) {
+        savedLoading = true
+        savedError = null
+        try {
+            savedTracks = repository.listSubtitles(assetId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            savedError = "Saved subtitles could not be loaded."
+        } finally {
+            savedLoading = false
+        }
+    }
+
+    LaunchedEffect(assetId, savedTrackId, http) {
+        if (savedTrackId.isEmpty()) return@LaunchedEffect
+        val track = savedTracks.find { it.id == savedTrackId } ?: return@LaunchedEffect
+        try {
+            val cues = loadPrivateLibrarySubtitle(http, assetId, track.id)
+            subtitles = LocalPrivateSubtitles(track.label, cues)
+            subtitlesEnabled = true
+            savedError = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            savedError = "The saved subtitle track could not be loaded."
+            savedTrackId = ""
         }
     }
 
@@ -212,6 +248,17 @@ fun PrivateMediaPlayerScreen(
             }
         }
         Text("Subtitles", style = MaterialTheme.typography.titleSmall)
+        PrivateLibrarySubtitlePicker(savedTracks, savedTrackId, savedLoading) { id ->
+            if (id != savedTrackId) {
+                subtitles = null
+                savedTrackId = id
+                savedError = null
+            }
+        }
+        savedError?.let { message ->
+            WatchBanner(message = message, isError = true)
+            TextButton(onClick = { savedRevision += 1L }) { Text("Retry saved subtitles") }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Choose .srt or .vtt") }
             if (subtitles != null) {
