@@ -1,5 +1,5 @@
 import type { PlaybackCommand } from './room-playback.js';
-import { readPlaybackRequestId } from './room-playback-request.js';
+import { readPlaybackRequestId } from './room-playback-request';
 
 export type GuestPlaybackCommand = Extract<PlaybackCommand, { command: 'play' | 'pause' | 'seek' | 'rate' }>;
 

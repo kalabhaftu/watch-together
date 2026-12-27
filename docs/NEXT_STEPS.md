@@ -4,6 +4,10 @@
 
 Retain the Linux production build check when changing shared contract imports. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
 
+**Shared contract production builds**
+
+Retain the Linux production build check when changing shared contract imports. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
+
 **Android event stream recovery**
 
 Verify direct-message list recovery after disconnection, including access revocation and incomplete event delivery.

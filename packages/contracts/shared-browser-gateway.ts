@@ -1,4 +1,4 @@
-import { isSharedBrowserIsoTimestamp, isSharedBrowserUuid } from './shared-browser.js';
+import { isSharedBrowserIsoTimestamp, isSharedBrowserUuid } from './shared-browser';
 
 export type SharedBrowserGatewayPermission = 'viewer' | 'controller';
 

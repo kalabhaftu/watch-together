@@ -1,4 +1,4 @@
-import { isSharedBrowserUuid } from './shared-browser.js';
+import { isSharedBrowserUuid } from './shared-browser';
 
 export const MAX_SHARED_BROWSER_ACTIVITY_BATCH_SIZE = 128;
 

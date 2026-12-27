@@ -1,6 +1,6 @@
 import {
   isSharedBrowserIsoTimestamp, isSharedBrowserScreenPreset, isSharedBrowserUuid, type SharedBrowserScreenPreset,
-} from './shared-browser.js';
+} from './shared-browser';
 
 export type SharedBrowserSupervisorStartRequest = {
   sessionId: string;

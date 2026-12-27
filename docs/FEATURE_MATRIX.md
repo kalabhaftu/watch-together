@@ -2,6 +2,8 @@
 
 **Shared contract builds:** Runtime imports resolve in the Linux Web and API production builds. Related TypeScript checks passed. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
 
+**Shared contract builds:** Runtime imports resolve in the Linux Web and API production builds. Related TypeScript checks passed. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
+
 **Web DASH data saver:** Automatic selection follows account and network quality caps, with manual overrides. TypeScript passed. Live playback remains unverified. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
 
 **Web event stream recovery:** Room and direct-message streams retry terminal failures with bounded backoff and jitter. TypeScript passed. Live recovery remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).

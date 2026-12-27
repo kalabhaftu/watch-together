@@ -4,6 +4,10 @@
 
 Shared contract runtime imports now resolve in the Next production bundler and the CommonJS API. API and Web Linux production builds and all four related TypeScript checks passed. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
 
+**Shared contract production builds**
+
+Shared contract runtime imports now resolve in the Next production bundler and the CommonJS API. API and Web Linux production builds and all four related TypeScript checks passed. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
+
 **Android event stream recovery**
 
 Direct-message lists refresh when their stream connects or reconnects. SSE retries use capped jittered backoff and retain event IDs only after a complete event block. Live recovery remains unverified.
