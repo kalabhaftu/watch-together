@@ -2,7 +2,7 @@
 
 **Desktop subtitles and HTTP time series**
 
-Desktop private-library subtitle management passed TypeScript, Vite build and offline Cargo checking. Native interaction remains unverified. The restricted HTTP metrics response now includes five rolling one-minute intervals. API typecheck and build passed. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+Desktop private-library and room-queue subtitle management passed TypeScript, Vite build and offline Cargo checking. See [ADR 0159](decisions/0159-desktop-queue-subtitles.md). Native interaction remains unverified. The restricted HTTP metrics response now includes five rolling one-minute intervals. API typecheck and build passed. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
 
 The reference checkout was pulled with no changes at `24f23f1a`. The documented Web comparison has 16 partial rows and one missing row. It is a differences-only inventory, so those counts cannot establish a completion percentage. A planning judgment puts core Web/API source workflows at roughly 75–85% of the intended core scope. Full reference parity and cross-platform runtime readiness are lower and have no measured percentage.
 

@@ -2,7 +2,7 @@
 
 **Desktop subtitles and operational metrics**
 
-Native subtitle management and restricted API time series are implemented in source. Verify native upload, removal and playback refresh, plus live metrics authorization and overhead. Cross-instance metrics aggregation and a restricted Web view remain open. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+Native library and current URL queue subtitle management and restricted API time series are implemented in source. See [ADR 0159](decisions/0159-desktop-queue-subtitles.md). Verify native upload, removal and playback refresh, plus live metrics authorization and overhead. Cross-instance metrics aggregation and a restricted Web view remain open. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
 
 **Shared-browser follow-up**
 

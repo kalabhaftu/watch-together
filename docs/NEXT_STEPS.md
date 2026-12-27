@@ -2,7 +2,7 @@
 
 **Core verification and reference gaps**
 
-Verify desktop subtitle mutations against the updated API and exercise native playback refresh. Verify restricted metrics authorization and time-series behavior in staging. Review remaining reference gaps by user value, including source-audio conversion, subtitle search, social integrations and interactive media cards. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+Verify desktop library and room-queue subtitle mutations against the updated API and exercise native playback refresh. Verify restricted metrics authorization and time-series behavior in staging. Review remaining reference gaps by user value, including source-audio conversion, subtitle search, social integrations and interactive media cards. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
 
 **Shared-browser follow-up**
 
