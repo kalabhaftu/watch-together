@@ -98,7 +98,7 @@ export class RoomMessageReadService {
     // Revalidate at the service boundary as well as at the HTTP boundary.
     const validIds = readRoomMessagePlaybackTimeIds(ids.join(','));
     if (!validIds) throw new BadRequestException('Message IDs must contain 1 to 50 unique UUIDs.');
-    this.rateLimiter.consume('room-message-playback-times', userId, 120, 60_000);
+    await this.rateLimiter.consumeShared('room-message-playback-times', userId, 120, 60_000);
     return this.database.db.transaction(async (tx) => {
       const [room] = await tx.select({ id: rooms.id }).from(rooms).where(eq(rooms.id, roomId)).for('share').limit(1);
       if (!room) throw new NotFoundException('Room not found.');

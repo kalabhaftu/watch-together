@@ -6,7 +6,7 @@ Guest creation and upgrade, room password attempts, and presence heartbeats use 
 
 Room password attempts are keyed by the attempt identity and room. A successful password check clears the corresponding bucket and its Redis index entry atomically. Guest invitation attempts retain their separate 250-per-window limit. Short invitation redemption already uses shared client and global limits.
 
-Other room and social write limits remain process-local. A deployment with multiple API replicas should review those limits separately.
+Remaining room and social application limits now use the shared limiter as described in [ADR 0184](0184-shared-room-social-limits.md).
 
 ## Verification
 

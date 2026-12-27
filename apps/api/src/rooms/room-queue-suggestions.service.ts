@@ -60,7 +60,7 @@ export class RoomQueueSuggestionsService {
   }
 
   async remove(roomId: string, suggestionId: string, userId: string) {
-    this.rate.consume('room-queue-suggestion-remove', userId, 60, 60_000);
+    await this.rate.consumeShared('room-queue-suggestion-remove', userId, 60, 60_000);
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
       const [row] = await tx.delete(roomQueueSuggestions).where(and(
@@ -73,7 +73,7 @@ export class RoomQueueSuggestionsService {
   }
 
   async approve(roomId: string, suggestionId: string, userId: string) {
-    this.rate.consume('room-queue-suggestion-approve', userId, 60, 60_000);
+    await this.rate.consumeShared('room-queue-suggestion-approve', userId, 60, 60_000);
     const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
       assertPlaybackOwner(room, userId);

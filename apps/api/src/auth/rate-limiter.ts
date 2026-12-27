@@ -20,7 +20,7 @@ export class AuthRateLimiter implements OnModuleDestroy {
     if (!this.shared) { this.consume(scope, identity, limit, windowMs); return; }
     let allowed: boolean;
     try {
-      allowed = await this.shared.consume(identity, limit, windowMs, MAX_TRACKED_BUCKETS);
+      allowed = await this.shared.consume(scope, identity, limit, windowMs, MAX_TRACKED_BUCKETS);
     } catch {
       throw new ServiceUnavailableException('The service is temporarily unavailable.');
     }
@@ -34,7 +34,7 @@ export class AuthRateLimiter implements OnModuleDestroy {
       return;
     }
     try {
-      await this.shared.reset(identity);
+      await this.shared.reset(scope, identity);
     } catch {
       throw new ServiceUnavailableException('The service is temporarily unavailable.');
     }

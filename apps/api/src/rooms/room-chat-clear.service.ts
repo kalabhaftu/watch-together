@@ -15,7 +15,7 @@ export class RoomChatClearService {
     private readonly rateLimiter: AuthRateLimiter) {}
 
   async clear(roomId: string, userId: string, username: string | null) {
-    this.rateLimiter.consume('room-chat-clear', userId, 5, 60_000);
+    await this.rateLimiter.consumeShared('room-chat-clear', userId, 5, 60_000);
     const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomChatAccess(tx, roomId, userId, 'update');
       if (!room.canManage) throw new ForbiddenException('Only the room owner can clear chat.');

@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared room and social limits**
+
+Verify per-scope bucket expiry, reset, capacity and Redis failure behavior across API replicas. See [ADR 0184](decisions/0184-shared-room-social-limits.md).
+
 **Shared-browser overlapping grants**
 
 Verify concurrent tabs, grant rotation, idle identity retirement and permission revocation in staging. Exercise the grant and gateway connection limits. See [ADR 0183](decisions/0183-shared-browser-overlapping-grants.md).

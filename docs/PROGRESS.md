@@ -1,5 +1,9 @@
 # Progress
 
+**Shared room and social rate limits**
+
+Room and social operations now use the shared limiter when Redis is configured. Redis bucket tracking is separated by scope. API typechecking passed. Live Redis verification remains open. See [ADR 0184](decisions/0184-shared-room-social-limits.md).
+
 **Shared-browser overlapping grants**
 
 API issuance preserves existing grants within a per-account limit. The gateway isolates Neko identities by grant and retires idle identities. API and gateway typechecks passed. Live rotation and revocation remain unverified. See [ADR 0183](decisions/0183-shared-browser-overlapping-grants.md).

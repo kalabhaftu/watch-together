@@ -33,7 +33,7 @@ export class RoomPlaybackActivityService {
 
   async list(roomId: string, userId: string, input: RoomActivityPageInput): Promise<RoomPlaybackActivityPage> {
     if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 50) throw new BadRequestException('Invalid activity limit.');
-    this.limiter.consume('room-playback-activity', userId, 120, 60_000);
+    await this.limiter.consumeShared('room-playback-activity', userId, 120, 60_000);
     const cursor = input.before === undefined ? null : decodeCursor(input.before, roomId);
     return this.database.db.transaction(async (tx) => {
       const [room] = await tx.select({ id: rooms.id }).from(rooms).where(eq(rooms.id, roomId)).for('share').limit(1);

@@ -25,7 +25,7 @@ export class RoomTitleColorService {
   }
 
   async update(roomId: string, userId: string, color: string | null): Promise<RoomTitleColor> {
-    this.limiter.consume('room-title-color-update', userId, 30, 60_000);
+    await this.limiter.consumeShared('room-title-color-update', userId, 30, 60_000);
     return this.database.db.transaction(async (tx) => {
       const room = await this.read(tx, roomId, userId, 'update');
       if (!room.canManage) throw new ForbiddenException('Only the room owner can change its title color.');

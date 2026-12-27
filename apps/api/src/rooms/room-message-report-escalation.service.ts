@@ -11,7 +11,7 @@ export class RoomMessageReportEscalationService {
   constructor(private readonly database: DatabaseService, private readonly rate: AuthRateLimiter) {}
 
   async escalate(roomId: string, ownerId: string, reportId: string, note: string): Promise<ReportEscalationResult> {
-    this.rate.consume('room-report-escalation', ownerId, 20, 60_000);
+    await this.rate.consumeShared('room-report-escalation', ownerId, 20, 60_000);
     return this.database.db.transaction(async (tx) => {
       await assertRoomReportOwner(tx, roomId, ownerId);
       await lockRoomReportActor(tx, ownerId);

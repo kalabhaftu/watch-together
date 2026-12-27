@@ -77,7 +77,7 @@ export class RoomMessagePinsService {
   }
 
   async pinMessage(roomId: string, userId: string, messageId: string): Promise<{ messageId: string; pinned: true }> {
-    this.rateLimiter.consume('room-message-pin', userId, ROOM_MESSAGE_PIN_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('room-message-pin', userId, ROOM_MESSAGE_PIN_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
 
     const result = await this.database.db.transaction(async (tx) => {
       await this.lockRoomAndRequireOwner(tx, roomId, userId);
@@ -120,7 +120,7 @@ export class RoomMessagePinsService {
   }
 
   async unpinMessage(roomId: string, userId: string, messageId: string): Promise<{ messageId: string; pinned: false }> {
-    this.rateLimiter.consume('room-message-pin', userId, ROOM_MESSAGE_PIN_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('room-message-pin', userId, ROOM_MESSAGE_PIN_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
 
     const result = await this.database.db.transaction(async (tx) => {
       await this.lockRoomAndRequireOwner(tx, roomId, userId);

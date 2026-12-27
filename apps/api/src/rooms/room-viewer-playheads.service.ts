@@ -50,14 +50,14 @@ export class RoomViewerPlayheadsService implements OnModuleDestroy {
   }
 
   async get(roomId: string, userId: string): Promise<RoomViewerPlayheads> {
-    this.limiter.consume('room-viewer-playheads', userId, 180, 60_000);
+    await this.limiter.consumeShared('room-viewer-playheads', userId, 180, 60_000);
     const { playback, members } = await this.access(roomId, userId);
     const revision = this.requireRevision(playback);
     return this.snapshot(roomId, revision, await this.store.read(roomId, revision), members);
   }
 
   async put(roomId: string, userId: string, input: RoomViewerPlayheadInput): Promise<RoomViewerPlayheads> {
-    this.limiter.consume('room-viewer-playheads', userId, 180, 60_000);
+    await this.limiter.consumeShared('room-viewer-playheads', userId, 180, 60_000);
     const { playback, members } = await this.access(roomId, userId);
     const revision = this.requireRevision(playback);
     if (input.revision !== revision) throw new ConflictException('Playback changed. Refresh before reporting a playhead.');
@@ -67,7 +67,7 @@ export class RoomViewerPlayheadsService implements OnModuleDestroy {
   }
 
   async clear(roomId: string, userId: string): Promise<void> {
-    this.limiter.consume('room-viewer-playheads-clear', userId, 60, 60_000);
+    await this.limiter.consumeShared('room-viewer-playheads-clear', userId, 60, 60_000);
     const { playback } = await this.access(roomId, userId);
     if (playback) await this.store.clear(roomId, playback.revision, userId);
   }

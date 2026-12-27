@@ -67,7 +67,7 @@ export class WatchlistService {
   }
 
   async add(roomId: string, userId: string, input: CreateWatchlistItemInput) {
-    this.rateLimiter.consume(
+    await this.rateLimiter.consumeShared(
       'room-watchlist-add',
       userId,
       WATCHLIST_ADDITIONS_PER_USER_PER_HOUR,

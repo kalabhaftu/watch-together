@@ -43,7 +43,7 @@ export class RoomMediaPicksService {
   }
 
   async update(roomId: string, userId: string, input: RoomMediaPicksUpdate): Promise<RoomMediaPicks> {
-    this.limiter.consume('room-media-picks-update', userId, 30, 60_000);
+    await this.limiter.consumeShared('room-media-picks-update', userId, 30, 60_000);
     return this.database.db.transaction(async (tx) => {
       if (!await this.access(tx, roomId, userId, 'update')) throw new ForbiddenException('Only the room owner can manage media picks.');
       const [state] = await tx.select({ revision: roomMediaPickStates.revision }).from(roomMediaPickStates)

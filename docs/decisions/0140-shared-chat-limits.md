@@ -8,4 +8,4 @@ Configured Redis failures return 503 before the operation proceeds. The limiter 
 
 ## Verification
 
-API typechecking and compilation passed. Redis outage, expiry and concurrent enforcement across replicas remain unverified. Other room and social operations still have process-local limits.
+API typechecking and compilation passed. Redis outage, expiry and concurrent enforcement across replicas remain unverified. Additional room and social limits are covered by [ADR 0184](0184-shared-room-social-limits.md).

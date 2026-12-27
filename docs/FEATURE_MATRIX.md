@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared room and social limits:** API source uses Redis-backed fixed-window limits when configured, with separate bucket indexes per scope. Cross-replica and outage behavior remain unverified. See [ADR 0184](decisions/0184-shared-room-social-limits.md).
+
 **Shared-browser overlapping grants:** API and gateway source supports bounded overlapping grants and grant-specific Neko identities. Typechecks passed. Live multi-tab and permission verification remains open. See [ADR 0183](decisions/0183-shared-browser-overlapping-grants.md).
 
 **Conditional Web queues:** Authorized proxy responses support content-hash revalidation without sending unchanged queue bodies. Web typechecking passed. Live verification remains open. See [ADR 0182](decisions/0182-conditional-web-queue-requests.md).

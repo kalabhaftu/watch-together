@@ -14,7 +14,7 @@ export class RoomMessageReportsService {
   async submit(
     roomId: string, messageId: string, reporterId: string, input: RoomMessageReportRequest,
   ): Promise<RoomMessageReportResponse> {
-    this.rate.consume('room-message-report', reporterId, 20, 60_000);
+    await this.rate.consumeShared('room-message-report', reporterId, 20, 60_000);
     return this.database.db.transaction(async (tx) => {
       // Serialize against membership changes and message deletion before recording a report.
       await lockRoomForPlayback(tx, roomId, reporterId, 'share');

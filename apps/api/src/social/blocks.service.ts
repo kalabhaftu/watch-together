@@ -51,7 +51,7 @@ export class BlocksService {
   }
 
   async block(blockerId: string, blockedId: string) {
-    this.rateLimiter.consume('user-block', blockerId, BLOCKS_PER_USER_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('user-block', blockerId, BLOCKS_PER_USER_PER_HOUR, 60 * 60 * 1_000);
     if (blockerId === blockedId) throw new NotFoundException('Account not found.');
 
     const [firstId, secondId] = canonicalPair(blockerId, blockedId);

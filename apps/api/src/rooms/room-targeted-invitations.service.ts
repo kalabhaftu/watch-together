@@ -67,6 +67,9 @@ export class RoomTargetedInvitationsService {
     input: CreateRoomTargetedInvitationInput,
   ): Promise<CreatedRoomTargetedInvitation> {
     if (inviterId === input.recipientId) throw new NotFoundException('Friend not available.');
+    await this.rateLimiter.consumeShared(
+      'room-targeted-invitation-create', inviterId, INVITATIONS_PER_INVITER_PER_HOUR, 60 * 60_000,
+    );
     const now = new Date();
 
     const invitation = await this.database.db.transaction(async (tx) => {
@@ -197,12 +200,6 @@ export class RoomTargetedInvitationsService {
         });
       }
 
-      this.rateLimiter.consume(
-        'room-targeted-invitation-create',
-        inviterId,
-        INVITATIONS_PER_INVITER_PER_HOUR,
-        60 * 60_000,
-      );
       const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME_MS);
       const [created] = await tx
         .insert(roomTargetedInvitations)

@@ -29,7 +29,7 @@ export class RoomSlugsService {
   }
 
   async update(roomId: string, userId: string, slug: string | null): Promise<RoomSlugResponse> {
-    this.limiter.consume('room-slug-update', userId, 30, 60_000);
+    await this.limiter.consumeShared('room-slug-update', userId, 30, 60_000);
     try {
       return await this.database.db.transaction(async (tx) => {
         await this.assertOwner(tx, roomId, userId, 'update');
@@ -52,7 +52,7 @@ export class RoomSlugsService {
   }
 
   async resolve(value: string, userId: string): Promise<RoomSlugResolution> {
-    this.limiter.consume('room-slug-resolve', userId, 60, 60_000);
+    await this.limiter.consumeShared('room-slug-resolve', userId, 60, 60_000);
     const slug = normalizeRoomSlug(value);
     if (!slug) throw new NotFoundException('Room not found.');
     return this.database.db.transaction(async (tx) => {

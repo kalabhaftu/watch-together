@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared room and social limits**
+
+Verify Redis expiry, reset, scope isolation and failure behavior across replicas. Other domains retain their existing limiters. See [ADR 0184](decisions/0184-shared-room-social-limits.md).
+
 **Android shared-browser credential renewal**
 
 Role-change and expiry renewal are in source. Verify media recovery and permission changes on a physical device with a second account. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
@@ -102,7 +106,7 @@ Verify the current native APK on a physical device with a second account. Direct
 
 Web, desktop and Android call controls and missed-call presentation are in source. Verify browser and desktop media and Android device behavior. Desktop call updates use polling. Verify LiveKit, missed-call notifications, relationship revocation and provider cleanup after migration 0082. See [ADR 0132](decisions/0132-direct-calls.md).
 
-**Shared access limits:** Verify Redis expiry, failure behavior and concurrent password attempts across replicas. Guest, password, short invitation and presence limits use Redis when configured. Other room and social write limits remain process-local. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md).
+**Shared access limits:** Verify Redis expiry, failure behavior and concurrent password attempts across replicas. Guest, password, short invitation, presence and room/social application limits use Redis when configured. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md) and [ADR 0184](decisions/0184-shared-room-social-limits.md).
 
 **Realtime delivery:** Room and direct-message event relays use Redis when configured. Remote delivery rechecks access. Room streams close on relay failure and retry without reporting lost membership. Room reconciliation runs in staggered batches. Direct-message polling recovers missed wake-ups. API typecheck and build passed. Multi-instance runtime behavior remains unverified. See [ADR 0130](decisions/0130-redis-realtime-events.md).
 
