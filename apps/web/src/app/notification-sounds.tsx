@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useViewer } from './viewer';
-import { loadNotifications } from './notifications/notifications-client';
+import { loadCallAwareNotifications as loadNotifications } from '@/lib/direct-calls/notifications-client';
 import { directMessagesRequest } from './messages/messages-client';
 import { readConversationList } from '../../../../packages/contracts/direct-messages';
 import { playNotificationSound, useUnlockNotificationAudio } from './ui/use-notification-audio';

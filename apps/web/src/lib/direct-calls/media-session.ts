@@ -1,6 +1,6 @@
 'use client';
 
-import { Room, RoomEvent, type ConnectionState } from 'livekit-client';
+import type { Room, RoomEvent, Track, ConnectionState } from 'livekit-client';
 import { directCallMediaToken } from './client';
 
 type MediaEvents = {
@@ -33,30 +33,34 @@ export class DirectCallMediaSession {
 
   private constructor(
     readonly room: Room,
+    private readonly roomEvents: typeof RoomEvent,
+    readonly sources: typeof Track.Source,
     private readonly videoAllowed: boolean,
     private readonly events: MediaEvents,
     private readonly signal?: AbortSignal,
   ) {
-    room.on(RoomEvent.ParticipantConnected, this.changed);
-    room.on(RoomEvent.ParticipantDisconnected, this.changed);
-    room.on(RoomEvent.TrackPublished, this.changed);
-    room.on(RoomEvent.TrackUnpublished, this.changed);
-    room.on(RoomEvent.TrackSubscribed, this.changed);
-    room.on(RoomEvent.TrackUnsubscribed, this.changed);
-    room.on(RoomEvent.TrackMuted, this.changed);
-    room.on(RoomEvent.TrackUnmuted, this.changed);
-    room.on(RoomEvent.LocalTrackPublished, this.changed);
-    room.on(RoomEvent.LocalTrackUnpublished, this.changed);
-    room.on(RoomEvent.ConnectionStateChanged, this.stateChanged);
-    room.on(RoomEvent.Disconnected, this.disconnected);
+    room.on(this.roomEvents.ParticipantConnected, this.changed);
+    room.on(this.roomEvents.ParticipantDisconnected, this.changed);
+    room.on(this.roomEvents.TrackPublished, this.changed);
+    room.on(this.roomEvents.TrackUnpublished, this.changed);
+    room.on(this.roomEvents.TrackSubscribed, this.changed);
+    room.on(this.roomEvents.TrackUnsubscribed, this.changed);
+    room.on(this.roomEvents.TrackMuted, this.changed);
+    room.on(this.roomEvents.TrackUnmuted, this.changed);
+    room.on(this.roomEvents.LocalTrackPublished, this.changed);
+    room.on(this.roomEvents.LocalTrackUnpublished, this.changed);
+    room.on(this.roomEvents.ConnectionStateChanged, this.stateChanged);
+    room.on(this.roomEvents.Disconnected, this.disconnected);
     signal?.addEventListener('abort', this.aborted, { once: true });
   }
 
   static async connect(callId: string, events: MediaEvents = {}, signal?: AbortSignal): Promise<DirectCallMediaSession> {
     const grant = await directCallMediaToken(callId, signal);
     signal?.throwIfAborted();
+    const { Room, RoomEvent, Track } = await import('livekit-client');
+    signal?.throwIfAborted();
     const room = new Room({ adaptiveStream: true, dynacast: true });
-    const session = new DirectCallMediaSession(room, grant.call.kind === 'video', events, signal);
+    const session = new DirectCallMediaSession(room, RoomEvent, Track.Source, grant.call.kind === 'video', events, signal);
     try {
       await room.connect(grant.serverUrl, grant.token);
       session.connecting = false;
@@ -114,17 +118,17 @@ export class DirectCallMediaSession {
 
   private unbind() {
     this.signal?.removeEventListener('abort', this.aborted);
-    this.room.off(RoomEvent.ParticipantConnected, this.changed);
-    this.room.off(RoomEvent.ParticipantDisconnected, this.changed);
-    this.room.off(RoomEvent.TrackPublished, this.changed);
-    this.room.off(RoomEvent.TrackUnpublished, this.changed);
-    this.room.off(RoomEvent.TrackSubscribed, this.changed);
-    this.room.off(RoomEvent.TrackUnsubscribed, this.changed);
-    this.room.off(RoomEvent.TrackMuted, this.changed);
-    this.room.off(RoomEvent.TrackUnmuted, this.changed);
-    this.room.off(RoomEvent.LocalTrackPublished, this.changed);
-    this.room.off(RoomEvent.LocalTrackUnpublished, this.changed);
-    this.room.off(RoomEvent.ConnectionStateChanged, this.stateChanged);
-    this.room.off(RoomEvent.Disconnected, this.disconnected);
+    this.room.off(this.roomEvents.ParticipantConnected, this.changed);
+    this.room.off(this.roomEvents.ParticipantDisconnected, this.changed);
+    this.room.off(this.roomEvents.TrackPublished, this.changed);
+    this.room.off(this.roomEvents.TrackUnpublished, this.changed);
+    this.room.off(this.roomEvents.TrackSubscribed, this.changed);
+    this.room.off(this.roomEvents.TrackUnsubscribed, this.changed);
+    this.room.off(this.roomEvents.TrackMuted, this.changed);
+    this.room.off(this.roomEvents.TrackUnmuted, this.changed);
+    this.room.off(this.roomEvents.LocalTrackPublished, this.changed);
+    this.room.off(this.roomEvents.LocalTrackUnpublished, this.changed);
+    this.room.off(this.roomEvents.ConnectionStateChanged, this.stateChanged);
+    this.room.off(this.roomEvents.Disconnected, this.disconnected);
   }
 }

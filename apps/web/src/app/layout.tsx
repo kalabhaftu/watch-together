@@ -3,6 +3,8 @@ import { ServiceWorkerRegistration } from './service-worker-registration';
 import { ToastProvider } from './ui/toast-provider';
 import { ConfirmationProvider } from './ui/confirmation-provider';
 import { LocalFilePlaybackSessionProvider } from './rooms/local-file-playback-session';
+import { ViewerProvider } from './viewer';
+import { DirectCallsProvider } from '@/lib/direct-calls/direct-calls-provider';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -36,7 +38,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <LocalFilePlaybackSessionProvider>
-          <ToastProvider><ConfirmationProvider>{children}</ConfirmationProvider></ToastProvider>
+          <ViewerProvider><DirectCallsProvider>
+            <ToastProvider><ConfirmationProvider>{children}</ConfirmationProvider></ToastProvider>
+          </DirectCallsProvider></ViewerProvider>
         </LocalFilePlaybackSessionProvider>
         <ServiceWorkerRegistration />
       </body>

@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NotificationRequestError } from './notifications-client';
 import {
-  loadNotifications,
-  markAllNotificationsRead,
-  markNotificationRead,
-  NotificationRequestError,
-} from './notifications-client';
-import type { NotificationItem, NotificationPage } from './notifications-contract';
+  loadCallAwareNotifications as loadNotifications,
+  markAllCallAwareNotificationsRead as markAllNotificationsRead,
+  markCallAwareNotificationRead as markNotificationRead,
+} from '@/lib/direct-calls/notifications-client';
+import type { CallAwareNotificationItem as NotificationItem, CallAwareNotificationPage as NotificationPage } from '@/lib/direct-calls/notification-contract';
 
 type FeedState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 

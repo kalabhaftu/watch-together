@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadNotifications, NotificationRequestError } from './notifications-client';
+import { NotificationRequestError } from './notifications-client';
+import { loadCallAwareNotifications as loadNotifications } from '@/lib/direct-calls/notifications-client';
 
 export function NotificationNavLink({ className = 'notification-nav-link', current = false, onNavigate, children }: {
   className?: string;

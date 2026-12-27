@@ -7,7 +7,7 @@ import { Menu01Icon, Home01Icon, MeetingRoomIcon, Message01Icon, CompassIcon } f
 import { usePathname } from 'next/navigation';
 import { CommandPalette } from './ui/command-palette/command-palette';
 import { NetworkStatusIndicator } from './ui/network-status-indicator';
-import { ViewerProvider, ViewerLink } from './viewer';
+import { ViewerLink } from './viewer';
 import { MainNavigation } from './main-navigation';
 import { NotificationSounds } from './notification-sounds';
 
@@ -98,7 +98,7 @@ export function WebAppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ViewerProvider>
+    <>
       <NotificationSounds />
       <div className={`watch-app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}>
         <MainNavigation
@@ -148,6 +148,6 @@ export function WebAppShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </div>
-    </ViewerProvider>
+    </>
   );
 }

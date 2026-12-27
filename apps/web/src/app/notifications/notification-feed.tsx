@@ -4,7 +4,7 @@ import { UserAdd01Icon, Message01Icon, MeetingRoomIcon, Notification02Icon } fro
 import { HugeiconsIcon } from '@hugeicons/react';
 
 import Link from 'next/link';
-import type { NotificationItem, NotificationPage } from './notifications-contract';
+import type { CallAwareNotificationItem as NotificationItem, CallAwareNotificationPage as NotificationPage } from '@/lib/direct-calls/notification-contract';
 
 function formatTime(value: string): string {
   const date = new Date(value);
@@ -24,7 +24,20 @@ function notificationHref(item: NotificationItem): string {
     case 'screening_reminder':
       return `/rooms/${encodeURIComponent(item.resourceId)}/screenings`;
     case 'direct_message':
+    case 'missed_call':
       return item.actor ? `/messages?userId=${encodeURIComponent(item.actor.id)}` : '/messages';
+  }
+}
+
+function notificationPresentation(item: NotificationItem) {
+  const actor = item.actor?.displayName ?? 'Someone';
+  switch (item.kind) {
+    case 'friend_request': return { title: `Friend request from ${actor}`, category: 'Friend request', action: 'Open friends', unread: 'pending requests' };
+    case 'screening_reminder': return { title: `Screening reminder for ${item.resourceName ?? 'a room'}`, category: 'Screening reminder', action: 'View screenings', unread: 'unread reminders' };
+    case 'room_mention': return { title: `Mentioned in ${item.resourceName ?? 'a room'} by ${actor}`, category: 'Room mention', action: 'Open room', unread: 'unread mentions' };
+    case 'room_invitation': return { title: `${actor} invited you to ${item.resourceName ?? 'a room'}`, category: 'Room invitation', action: 'Review invitations', unread: 'pending invitations' };
+    case 'missed_call': return { title: `Missed call from ${actor}`, category: 'Missed call', action: 'Open messages', unread: 'missed calls' };
+    case 'direct_message': return { title: item.unreadCount > 1 ? `${item.unreadCount} new messages from ${actor}` : `New message from ${actor}`, category: 'Direct message', action: 'Open messages', unread: 'unread messages' };
   }
 }
 
@@ -53,48 +66,8 @@ function NotificationGroup({
       </div>
       <ul className="notification-list">
         {items.map((item) => {
-          const actor = item.actor?.displayName ?? 'Someone';
           const href = notificationHref(item);
-          const titleText =
-            item.kind === 'friend_request'
-              ? `Friend request from ${actor}`
-              : item.kind === 'screening_reminder'
-                ? `Screening reminder for ${item.resourceName ?? 'a room'}`
-              : item.kind === 'room_mention'
-                ? `Mentioned in ${item.resourceName ?? 'a room'} by ${actor}`
-                : item.kind === 'room_invitation'
-                  ? `${actor} invited you to ${item.resourceName ?? 'a room'}`
-                  : item.unreadCount > 1
-                    ? `${item.unreadCount} new messages from ${actor}`
-                    : `New message from ${actor}`;
-          const categoryLabel =
-            item.kind === 'friend_request'
-              ? 'Friend request'
-              : item.kind === 'screening_reminder'
-                ? 'Screening reminder'
-              : item.kind === 'room_mention'
-                ? 'Room mention'
-                : item.kind === 'room_invitation'
-                  ? 'Room invitation'
-                  : 'Direct message';
-          const openLabel =
-            item.kind === 'friend_request'
-              ? 'Open friends'
-              : item.kind === 'screening_reminder'
-                ? 'View screenings'
-              : item.kind === 'room_mention'
-                ? 'Open room'
-                : item.kind === 'room_invitation'
-                  ? 'Review invitations'
-                  : 'Open messages';
-          const unreadLabel =
-            item.kind === 'room_mention'
-              ? 'unread mentions'
-              : item.kind === 'screening_reminder'
-                ? 'unread reminders'
-              : item.kind === 'room_invitation'
-                ? 'pending invitations'
-                : 'unread messages';
+          const { title: titleText, category: categoryLabel, action: openLabel, unread: unreadLabel } = notificationPresentation(item);
           return (
             <li key={item.id} className={item.readAt === null ? 'is-unread' : 'is-read'}>
               <span className="notification-kind-mark" aria-hidden="true">
@@ -104,7 +77,7 @@ function NotificationGroup({
                       ? UserAdd01Icon
                       : item.kind === 'screening_reminder'
                         ? Notification02Icon
-                      : item.kind === 'room_mention'
+                        : item.kind === 'room_mention' || item.kind === 'missed_call'
                         ? Notification02Icon
                         : item.kind === 'room_invitation'
                           ? MeetingRoomIcon
@@ -176,11 +149,13 @@ export function NotificationFeed({
   const mentionUnread = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt === null);
   const invitationUnread = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt === null);
   const screeningUnread = feed.items.filter((item) => item.kind === 'screening_reminder' && item.readAt === null);
+  const callsUnread = feed.items.filter((item) => item.kind === 'missed_call' && item.readAt === null);
   const friendRead = feed.items.filter((item) => item.kind === 'friend_request' && item.readAt !== null);
   const messageRead = feed.items.filter((item) => item.kind === 'direct_message' && item.readAt !== null);
   const mentionRead = feed.items.filter((item) => item.kind === 'room_mention' && item.readAt !== null);
   const invitationRead = feed.items.filter((item) => item.kind === 'room_invitation' && item.readAt !== null);
   const screeningRead = feed.items.filter((item) => item.kind === 'screening_reminder' && item.readAt !== null);
+  const callsRead = feed.items.filter((item) => item.kind === 'missed_call' && item.readAt !== null);
   const hasAnyItems = feed.items.length > 0;
 
   return (
@@ -229,6 +204,7 @@ export function NotificationFeed({
       ) : null}
       {hasAnyItems ? (
         <div className="notification-groups">
+          <NotificationGroup title="Unread missed calls" kind="missed_call" items={callsUnread} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup
             title="Unread friend requests"
             kind="friend_request"
@@ -271,6 +247,7 @@ export function NotificationFeed({
             onMarkRead={onMarkRead}
             action={action}
           />
+          <NotificationGroup title="Read missed calls" kind="missed_call" items={callsRead} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup
             title="Read direct messages"
             kind="direct_message"

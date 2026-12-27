@@ -22,6 +22,7 @@ import type { useDirectMessageSearch } from './use-direct-message-search';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
 import type { useDirectMessageReactions } from './use-direct-message-reactions';
 import type { DirectMessageDraftAttachment } from './use-direct-message-compose';
+import { DirectCallStartControls } from '@/lib/direct-calls/direct-call-start-controls';
 
 export function DirectMessageThreadView({
   conversation,
@@ -118,6 +119,7 @@ export function DirectMessageThreadView({
           <h2>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</h2>
           <p>{conversation.peer.isDeleted ? 'Read only' : '@' + conversation.peer.username}</p>
         </div>
+        {!conversation.peer.isDeleted && <DirectCallStartControls conversationId={conversation.id} disabled={!canCompose || blocking || queueing} />}
         <button
           className="dm-icon"
           type="button"
