@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.window.core.layout.WindowSizeClass
 import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.contracts.PublicUser
@@ -587,7 +588,7 @@ fun RoomDetailScreen(
         }
     }
 
-    val panelContent: @Composable (Modifier) -> Unit = { mod ->
+    val panelContent: @Composable (Modifier, Dp?) -> Unit = { mod, chatHistoryHeight ->
         Column(modifier = mod.bringIntoViewRequester(chatPosition), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RoomSideNavigation(
                 selectedTab = activeTab,
@@ -602,7 +603,7 @@ fun RoomDetailScreen(
                 modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_SIDE),
             )
 
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Box(modifier = (if (chatHistoryHeight == null) Modifier.weight(1f) else Modifier).fillMaxWidth()) {
                 when (activeTab) {
                     RoomSideTab.CHAT -> RoomChatPanel(
                         roomId = roomId,
@@ -616,7 +617,8 @@ fun RoomDetailScreen(
                         photoBaseUrl = photoBaseUrl,
                         repository = roomChatRepository,
                         outboxStore = outboxStore,
-                        modifier = Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+                        historyHeight = chatHistoryHeight,
+                        modifier = (if (chatHistoryHeight == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).onGloballyPositioned { coordinates ->
                             val visible = coordinates.boundsInWindow().height >= minimumChatHeightPx
                             if (chatInViewport != visible) chatInViewport = visible
                         },
@@ -697,7 +699,7 @@ fun RoomDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 stageContent(Modifier.weight(1.45f).fillMaxHeight().verticalScroll(rememberScrollState()))
-                panelContent(Modifier.weight(1f).fillMaxHeight())
+                panelContent(Modifier.weight(1f).fillMaxHeight(), null)
             }
         } else {
             BoxWithConstraints(
@@ -705,13 +707,18 @@ fun RoomDetailScreen(
             ) {
                 val stageMaxHeight = (maxHeight - 12.dp).coerceAtLeast(320.dp)
                 val panelHeight = (maxHeight - 12.dp).coerceAtLeast(0.dp)
+                val historyHeight = (maxHeight * .34f).coerceIn(210.dp, 460.dp)
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     stageContent(Modifier.fillMaxWidth().heightIn(max = stageMaxHeight))
-                    panelContent(Modifier.fillMaxWidth().height(panelHeight))
+                    if (activeTab == RoomSideTab.CHAT) {
+                        panelContent(Modifier.fillMaxWidth(), historyHeight)
+                    } else {
+                        panelContent(Modifier.fillMaxWidth().height(panelHeight), null)
+                    }
                 }
             }
         }

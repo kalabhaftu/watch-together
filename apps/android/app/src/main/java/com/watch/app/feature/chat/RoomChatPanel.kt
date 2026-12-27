@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.watch.app.core.contracts.MessageAttachment
@@ -101,6 +102,7 @@ fun RoomChatPanel(
     repository: RoomChatRepository,
     outboxStore: MessageOutboxStore,
     modifier: Modifier = Modifier,
+    historyHeight: Dp? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -269,7 +271,7 @@ fun RoomChatPanel(
     var showChatSettings by remember(roomId) { mutableStateOf(false) }
     Column(
         modifier = modifier
-            .fillMaxSize()
+            .then(if (historyHeight == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
             .background(WatchTokens.colorSurface)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -348,8 +350,7 @@ fun RoomChatPanel(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
+            modifier = (if (historyHeight == null) Modifier.weight(1f) else Modifier.height(historyHeight))
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
