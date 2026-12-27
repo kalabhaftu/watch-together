@@ -21,3 +21,9 @@ The private worker smoke also reached the public HTTPS destination through the e
 ## Latest isolated staging check
 
 The worker ran under runsc with no published ports. Chromium selected a relay candidate and decoded 16 video frames. The probe received 159 audio bytes, which does not establish audible output. The worker stop returned 200 and its container, network and policy volume were removed. The subsequent policy inspection could not open an SSH channel, so effective filtering remains unverified. This probe used a private gateway tunnel and does not verify the ordinary Web UI or destination navigation.
+
+## Web diagnostic follow-up
+
+The ordinary Web diagnostic did not reach the Virtual browser controls. Chromium reported a room response of 200 while Next.js assets were still pending. The same assets returned 200 quickly through VPS loopback. An SSH-tunneled attempt also stalled. The cause of the client-side connection issue is unconfirmed.
+
+The tunneled diagnostic removed the second member, then room deletion returned 404. The exact disposable room had no shared-browser or playback resources and only two recent guest accounts. Guarded cleanup removed that room and both guests. Verify the deployed API version and room deletion route before repeating this diagnostic.

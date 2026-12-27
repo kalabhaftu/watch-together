@@ -10,7 +10,7 @@ Native library and current URL queue subtitle management and restricted API time
 
 **Shared-browser follow-up**
 
-Second-account video, viewer restrictions, assignment with manual reconnect and revocation passed through a staging SSH tunnel. Destination loading, audio, filtering, ordinary networking and automatic permission recovery remain open. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+An isolated relay probe decoded video, but the latest Web diagnostic stalled on JavaScript assets before reaching the browser controls. VPS loopback assets responded quickly. The deployed room deletion request returned 404 during cleanup, and the disposable data was subsequently removed. Investigate public asset loading and the deployed API version. Destination loading, audio, filtering and automatic permission recovery remain open. See [ADR 0156](decisions/0156-browser-second-account-video.md).
 
 **Desktop sharing and shared limits**
 

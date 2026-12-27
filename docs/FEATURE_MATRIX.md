@@ -10,7 +10,7 @@ Room and private players expose supported alternate audio tracks and automatic s
 
 **Shared-browser isolated media check:**
 
-Staging Chromium decoded 16 video frames over a relay and the disposable worker resources were removed. Audible output, ordinary Web UI networking, destination navigation and effective filtering remain unverified. The policy inspection lost its SSH channel. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+Staging Chromium decoded 16 video frames over a relay and the disposable worker resources were removed. The normal Web diagnostic stalled while loading JavaScript assets, before browser controls became available. VPS loopback asset requests were fast. Audible output, destination navigation and effective filtering remain unverified. See [ADR 0156](decisions/0156-browser-second-account-video.md).
 
 **Android subtitle search**
 
