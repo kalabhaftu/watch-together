@@ -6,12 +6,8 @@ import {
   type DirectCallKind,
 } from '../../../../../packages/contracts/direct-calls';
 
-export class DirectCallRequestError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
-    this.name = 'DirectCallRequestError';
-  }
-}
+import { DirectCallRequestError } from '../../../../../packages/direct-calls/controller';
+export { DirectCallRequestError } from '../../../../../packages/direct-calls/controller';
 
 async function request(path: string, method: 'GET' | 'POST', body?: unknown, signal?: AbortSignal): Promise<unknown> {
   let response: Response;

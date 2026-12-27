@@ -4,9 +4,8 @@ import {
   type DirectCallKind,
 } from '../../../packages/contracts/direct-calls';
 
-export class DirectCallRequestError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
-}
+import { DirectCallRequestError } from '../../../packages/direct-calls/controller';
+export { DirectCallRequestError } from '../../../packages/direct-calls/controller';
 
 function id(value: string): string {
   if (!isDirectCallId(value)) throw new DirectCallRequestError('Invalid call identifier.', 400);
