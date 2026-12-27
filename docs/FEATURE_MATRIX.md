@@ -427,3 +427,5 @@ The Web YouTube player opens with a shuffled live popular feed when available an
 The local production preview confirmed fullscreen chat toggling, return to the normal layout, and typed @ suggestions for the guest owner. Multi-client timing remains unverified.
 
 Web YouTube search and popular results now filter for explicit embeddable, non-kids status. API compilation and a live room search passed. Embedded playback remains unverified in the in-app browser.
+
+The room list favorite control and room icon use matching 48-pixel boxes. The production preview confirmed their dimensions.

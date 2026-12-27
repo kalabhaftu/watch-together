@@ -722,3 +722,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Room interaction follow-up:** In the production preview, fullscreen chat could be shown and hidden independently, exit restored the normal layout, and typing @ suggested the guest owner. The People panel displayed that guest. Multi-client timing and embedded YouTube playback remain unverified.
 
 **YouTube result eligibility:** Search checks result statuses in a single videos.list request and the popular feed uses the same eligibility rules as playback. API compilation passed. The production room preview returned live NASA search results after the API restart.
+
+**Room list sizing:** Favorite controls and room icons now use matching 48-pixel boxes and 20-pixel icons. The production build passed and the room list preview confirmed both control dimensions.

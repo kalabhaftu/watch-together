@@ -54,7 +54,7 @@ export function RoomFavoriteButton({
         title={`${action}: ${room.name}`}
         type="button"
       >
-        <HugeiconsIcon icon={StarIcon} size={18} color="currentColor" strokeWidth={1.5} aria-hidden="true" />
+        <HugeiconsIcon icon={StarIcon} size={20} color="currentColor" strokeWidth={1.5} aria-hidden="true" />
       </button>
       {error ? <span className="room-favorite-error" role="alert">{error}</span> : null}
     </div>

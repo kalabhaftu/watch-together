@@ -18,7 +18,7 @@
 
 .room-favorite-control {
   display: flex;
-  min-width: 42px;
+  min-width: 48px;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -26,8 +26,8 @@
 
 .room-favorite-toggle {
   display: grid;
-  width: 42px;
-  min-height: 42px;
+  width: 48px;
+  height: 48px;
   flex: 0 0 auto;
   place-items: center;
   border: 1px solid var(--watch-color-border);
