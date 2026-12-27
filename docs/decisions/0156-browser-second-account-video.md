@@ -15,3 +15,5 @@ The captured frame showed a destination-unavailable page. Navigation acknowledge
 Five subsequent HTTPS requests through the egress container's loopback proxy returned HTTP 200 for the same destination. This checks the proxy's outbound path from its own container and does not establish the worker browser's behavior.
 
 An automatic-reconnect diagnostic attempt stopped before the browser control became ready. It did not reach controller assignment and does not establish automatic recovery.
+
+The private worker smoke also reached the public HTTPS destination through the egress proxy from inside a disposable worker. The worker stopped and its labeled Docker resources were removed. This confirms curl reachability through the worker network, with Chromium policy and page rendering still unverified.

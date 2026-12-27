@@ -18,6 +18,8 @@ The [controller smoke](controller-smoke.mjs) uses the same HTTPS origin variable
 
 The supervisor deployment runs the authenticated private worker smoke before accepting the release. A failed smoke triggers the supervisor rollback. The smoke requires Python 3 and access to the staging environment, state and rootless Docker daemon.
 
+On the staging host, `python3 deploy/shared-browser/private-worker-smoke.py --probe-egress` also checks an HTTPS request through the egress proxy from the disposable worker. It requires curl inside the worker and refuses to start while another session is active. It checks network reachability, not Chromium policy or page rendering.
+
 The staging deployment passed the private worker smoke, public shared-browser signaling, live `runsc` worker isolation, TURN UDP/TCP allocation, egress policy denials, and cleanup. The Web UI also passed start, join, video playback and stop in headless Chromium. Effective extension filtering, audible output and multi-account control remain unverified. Follow the [worker recovery runbook](VPS_RECOVERY.md) for staging and verification details.
 
 This directory records the deployment contract for the shared-browser runtime. The staging deployment historically enabled it for a small Web-only friends test. That description is not an enforced access limit. Keep `SHARED_BROWSER_ENABLED=false` for production/general access until the remaining gates pass, and do not publish a partially configured service.

@@ -107,6 +107,32 @@ def docker_resources(session_id, user, docker_socket):
     return None
 
 
+def probe_worker_egress(session_id, user, docker_socket):
+    command = ["runuser", "-u", user, "--", "env", "-u", "DOCKER_CONTEXT",
+               "DOCKER_HOST=unix://" + docker_socket, "docker"]
+    label = "label=com.watch.shared-browser.session-id=" + session_id
+    try:
+        workers = subprocess.run(command + ["ps", "--filter", label, "--format", "{{.ID}}"],
+                                 capture_output=True, text=True, timeout=15, check=True).stdout.splitlines()
+        if len(workers) != 1 or not all(c in "0123456789abcdef" for c in workers[0]):
+            raise SmokeError("Cannot identify the disposable worker.")
+        worker = workers[0]
+        available = subprocess.run(command + ["exec", worker, "sh", "-c", "command -v curl >/dev/null"],
+                                   capture_output=True, timeout=15)
+        if available.returncode != 0:
+            raise SmokeError("Worker does not provide curl for the optional egress probe.")
+        result = subprocess.run(command + ["exec", worker, "curl", "--silent", "--show-error",
+                                "--noproxy", "", "--proxy", "http://egress.shared-browser.internal:3128",
+                                "--connect-timeout", "8", "--max-time", "15", "--output", "/dev/null",
+                                "--write-out", "%{http_code}", "https://example.org/"],
+                               capture_output=True, text=True, timeout=25)
+        if result.returncode != 0 or result.stdout.strip() != "200":
+            raise SmokeError("Worker HTTPS egress probe did not return HTTP 200.")
+    except (OSError, subprocess.SubprocessError):
+        raise SmokeError("Cannot run the worker egress probe.") from None
+    print("Disposable worker reached the public HTTPS probe through egress.", flush=True)
+
+
 def read_sessions(path):
     state = json.loads(Path(path).read_text(encoding="utf-8"))
     if (not isinstance(state, dict) or state.get("version") != 1
@@ -129,6 +155,8 @@ def main():
     parser.add_argument("--state-file", default="/opt/watch-shared-browser/state/sessions.json")
     parser.add_argument("--docker-user", default="watch-sb")
     parser.add_argument("--docker-socket", default="/run/user/997/docker.sock")
+    parser.add_argument("--probe-egress", action="store_true",
+                        help="Check HTTPS through the proxy from the disposable worker using its installed curl.")
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SmokeError("Run as root on the staging host.")
@@ -151,6 +179,8 @@ def main():
         if response != {"ready": True} or session_status(args.state_file, session_id) != "running":
             raise SmokeError("Worker did not reach the running state.")
         print("Private worker started.", flush=True)
+        if args.probe_egress:
+            probe_worker_egress(session_id, args.docker_user, args.docker_socket)
     except SmokeError as error:
         print(error, file=sys.stderr)
         failed = True
