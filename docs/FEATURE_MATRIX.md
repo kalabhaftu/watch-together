@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Mobile room height**
+
+The mobile Web room empty player fits its controls and the stacked chat keeps its composer within reach above the dock. Representative Chromium layouts were checked at four viewport sizes. Real-device keyboard behavior remains unverified.
+
 **Desktop room sharing and browser navigation**
 
 Desktop owners can share private MP4/WebM library videos to a room queue in source. API and desktop source checks passed. Native runtime sharing remains unverified. The optional staging browser diagnostic confirmed navigation input and a manually inspected destination page on the second attempt. An earlier attempt displayed a destination-unavailable page. See [ADR 0150](decisions/0150-desktop-room-library-sharing.md) and [ADR 0152](decisions/0152-browser-navigation-diagnostic.md).

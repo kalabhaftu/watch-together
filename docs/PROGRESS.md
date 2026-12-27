@@ -1,5 +1,9 @@
 # Progress
 
+**Mobile room height**
+
+The mobile room empty player now sizes to its contents. The stacked conversation panel uses the dynamic viewport height and reserves space for the existing dock and safe area, with scrolling confined to message history. Chromium layout was inspected at 320×568, 440×956, 768×1024 and 860×400 using a representative local layout. Real-device keyboard behavior remains unverified.
+
 **Desktop room sharing and shared write limits**
 
 Desktop owners can add private MP4/WebM library videos to the room queue. Native requests use the configured public Web URL for playback links. API and desktop TypeScript checks, API compilation and offline Rust checking passed. Attachment uploads, profile photo saves and watch-history recording now use Redis-backed limits when configured. API checks passed.

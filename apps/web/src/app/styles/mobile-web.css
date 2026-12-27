@@ -203,3 +203,54 @@ html { scrollbar-gutter: stable; }
 .room-side .chat-bar #chat-title { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
 .room-side .chat-bar { flex-wrap:nowrap; }
 .room-side .chat-connection { min-width:0; flex-shrink:1; white-space:normal; }
+
+/* Stacked room layout. Empty players follow their content instead of a video ratio. */
+@media (max-width: 860px) {
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .video-frame:has(.room-empty-player) {
+    aspect-ratio:auto;
+    min-height:0;
+    overflow:visible;
+  }
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .room-empty-player {
+    height:auto;
+    min-width:0;
+    padding:14px 12px;
+    gap:8px;
+    align-content:center;
+  }
+  .room-workspace .room-empty-player strong { font-size:clamp(20px, 5vw, 24px); }
+  .room-workspace .room-empty-player > .video-empty-mark { width:36px; height:36px; }
+  .room-workspace .room-empty-player-invite { margin-top:0; }
+
+  /* The panel fits above the dock when scrolled into view. Only history scrolls. */
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .room-side {
+    height:min(480px, max(220px, calc(100dvh - 88px - env(safe-area-inset-bottom, 0px))));
+    min-height:0;
+    max-height:none;
+    scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .room-chat {
+    flex:1 1 0;
+    min-height:0;
+    overflow:hidden;
+  }
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .room-chat .chat-history {
+    flex:1 1 0;
+    height:auto;
+    min-height:0;
+    max-height:none;
+    overflow-y:auto;
+  }
+  .room-workspace:not(:is(:fullscreen, :-webkit-full-screen, .is-theater)) .room-chat .chat-compose {
+    flex:0 0 auto;
+    min-width:0;
+  }
+}
+@media (max-width: 360px) {
+  .room-workspace .room-empty-player-form {
+    grid-template-columns:minmax(0, 1fr);
+    padding:8px;
+    border-radius:16px;
+  }
+  .room-workspace .room-empty-player-form .button-primary { width:100%; }
+}
