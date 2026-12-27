@@ -65,7 +65,7 @@ export class SharedBrowserController {
     const user = await this.currentUser(request);
     const input = readSharedBrowserStartRequest(body);
     if (!input) throw new BadRequestException('A valid shared browser requestId is required.');
-    this.rateLimiter.consume('shared-browser-start', user.id, START_REQUESTS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('shared-browser-start', user.id, START_REQUESTS_PER_USER_PER_MINUTE, 60_000);
     return this.sharedBrowser.start(parseRoomId(rawRoomId), user.id, input.requestId, input.screen);
   }
 
@@ -73,7 +73,7 @@ export class SharedBrowserController {
   async get(@Param('roomId') rawRoomId: string, @Req() request: SharedBrowserRequest) {
     this.sharedBrowser.assertEnabled();
     const user = await this.currentUser(request);
-    this.rateLimiter.consume('shared-browser-status', user.id, STATUS_REQUESTS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('shared-browser-status', user.id, STATUS_REQUESTS_PER_USER_PER_MINUTE, 60_000);
     return this.sharedBrowser.get(parseRoomId(rawRoomId), user.id);
   }
 
