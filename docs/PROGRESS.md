@@ -1,5 +1,7 @@
 # Progress
 
+**Web Push device receipts:** The API records accepted device IDs and fences claim updates. Retries skip recorded devices and recheck active subscriptions. Migration 0081 is generated. API typecheck and Drizzle consistency passed. A crash before receipt persistence can still duplicate a push; live delivery remains unverified.
+
 **Web Push subscription retention:** The API now removes subscriptions only for 404 or 410 responses. Authentication and request errors retain subscriptions for bounded retries. API typecheck passed. Live delivery remains unverified.
 
 **Android fixed VPS and device smoke (2026-12-27)**

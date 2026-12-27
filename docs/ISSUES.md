@@ -1,6 +1,6 @@
 # Issues
 
-**Push retry duplication:** A transient failure for one device can cause another device on the same account to receive a duplicate push when the account-level job retries. Per-device delivery tracking remains open.
+**Push retry duplication:** Per-device receipts now prevent repeat delivery on ordinary retries in source. A crash after provider acceptance and before receipt persistence can still duplicate a push. Migration 0081 and runtime verification remain pending.
 
 Android status in older issue rows records the state at the time. See the [native Android feature status](FEATURE_MATRIX.md#native-android-status) for current source and verification limits.
 
