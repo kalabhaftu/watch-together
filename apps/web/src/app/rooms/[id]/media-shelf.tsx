@@ -91,7 +91,7 @@ export function MediaShelf({
           <HugeiconsIcon icon={GameController01Icon} size={18} aria-hidden /> Activities
         </button>}
       </div>
-      <dialog className="media-dialog" ref={dialogRef} aria-labelledby={headingId} onClose={() => onChange(null)}>
+      <dialog className="media-dialog" data-view={active ?? undefined} ref={dialogRef} aria-labelledby={headingId} onClose={() => onChange(null)}>
         <header>
           <h2 id={headingId}>
             {active === 'browse' ? 'Media and activities' : sourceOpen ? (owner ? (queueMode ? 'Add to queue' : 'Add media') : 'Local file') : 'Queue'}

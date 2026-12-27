@@ -50,3 +50,24 @@ body:has(.media-dialog[open]) { overflow:hidden; }
 .queue-add-later { justify-self:start; }
 .queue-source-note { color:var(--watch-color-text-secondary); font-size:13px; }
 .queue-source-note a { text-decoration:underline; text-underline-offset:3px; }
+
+.media-dialog[data-view=queue] { width:min(760px,calc(100% - 24px)); }
+.queue-sheet .playback-queue-list { max-height:none; overflow:visible; gap:8px; }
+.queue-sheet .playback-queue-list > li { padding:8px; gap:8px; }
+.queue-preview-art {
+  display:grid;
+  place-items:center;
+  flex:0 0 80px;
+  width:80px;
+  height:45px;
+  overflow:hidden;
+  border-radius:6px;
+  background:var(--watch-color-elevated);
+  color:var(--watch-color-text-secondary);
+}
+.queue-preview-art img { display:block; width:100%; height:100%; object-fit:cover; }
+.queue-sheet .queue-item-copy strong, .queue-sheet .queue-item-copy span { white-space:normal; overflow-wrap:anywhere; }
+@media (max-width:620px) {
+  .queue-preview-art { flex-basis:64px; width:64px; height:36px; }
+  .queue-sheet .queue-select { gap:6px; }
+}

@@ -702,3 +702,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Empty player search:** The room’s initial player field now accepts search terms or a video URL. Search terms open the in-player YouTube results with the query submitted. The production build passed. The new empty-player transition was not checked interactively.
 
 **Room roster refresh:** Web checks presence every 15 seconds in visible rooms and refreshes member details when the authorized roster changes. This keeps People and typed mention suggestions aligned with joins and departures. The production build passed. Multi-user timing remains unverified interactively.
+
+**Queue previews:** Saved YouTube entries now show thumbnails and source labels. The queue dialog expands on desktop and uses one scroll area. The production build passed and a saved thumbnail was viewed in the local preview.

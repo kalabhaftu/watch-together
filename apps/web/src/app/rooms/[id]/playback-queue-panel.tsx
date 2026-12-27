@@ -11,9 +11,8 @@ import {
   PlayIcon,
 } from '@hugeicons/core-free-icons';
 import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
-import { readLocalFileQueueReference } from '../../../../../../packages/contracts/room-playback';
 import type { RoomQueue } from '../../playback-contracts';
-import { roomMediaAssetIdFromPlaybackUrl } from '../../../../../../packages/contracts/room-media';
+import { QueueItemPreview } from './queue-item-preview';
 import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
 import { QueueUrlImport } from './queue-url-import';
 import { YouTubePlaylistImport } from './youtube-playlist-import';
@@ -107,25 +106,9 @@ export function PlaybackQueuePanel({
             <ol className="playback-queue-list">
               {queue.items.map((item, index) => {
                 const catalog = readTmdbCatalogLink(item.sourceUrl);
-                const localFile = readLocalFileQueueReference(item.sourceUrl);
                 return (
                   <li key={item.id} className={item.id === currentQueueItemId ? 'queue-current' : undefined}>
-                    <div className="queue-select">
-                      <span className="queue-index">{item.position + 1}</span>
-                      <span className="queue-item-copy">
-                        <strong>{item.title}</strong>
-                        <span>
-                          {localFile
-                            ? 'Local video · matching file required'
-                            : catalog
-                            ? 'Catalog details'
-                            : roomMediaAssetIdFromPlaybackUrl(item.sourceUrl, roomId)
-                              ? 'Shared upload'
-                              : item.sourceUrl}
-                        </span>
-                      </span>
-                      {item.id === currentQueueItemId ? <span className="queue-playing">Current</span> : null}
-                    </div>
+                    <QueueItemPreview item={item} roomId={roomId} current={item.id === currentQueueItemId} />
                     {isOwner ? (
                       <div className="queue-item-actions" aria-label={`Actions for ${item.title}`}>
                         {catalog ? (

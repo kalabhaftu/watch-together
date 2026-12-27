@@ -407,3 +407,5 @@ Web form controls use themed selectors and scheduling inputs. Production build p
 The empty room player accepts a link or YouTube search terms and routes searches to the in-player results. Production build passed. The transition remains unverified interactively.
 
 Web refreshes the People and mention roster when presence detects membership changes. Production build passed. Multi-user timing remains unverified.
+
+Web queue entries show YouTube thumbnails and readable source labels. The production build passed and a saved thumbnail rendered in the local preview.
