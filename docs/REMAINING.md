@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web room private HLS fallback**
+
+The authenticated original-file fallback is in source. Browser codec support and synchronized recovery remain unverified. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).
+
 **Stable room media source selection**
 
 Selection now persists the chosen source. Live processing and multi-client playback transitions remain unverified. See [ADR 0194](decisions/0194-stable-room-media-source.md).

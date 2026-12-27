@@ -46,6 +46,7 @@ import { playbackSourceKey } from '../../playback-contracts';
 import { PlaybackCatchUpControl } from './playback-catch-up-control';
 import { getDuckedPlaybackVolume } from '../../../../../../packages/contracts/playback-ducking';
 import { RoomEmptyPlayer } from './room-empty-player';
+import { roomPrivateHlsOriginalUrl } from './room-private-hls-fallback';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -270,6 +271,7 @@ export function PlaybackPlayerView({
     videoRef,
     accountQualityMode: accountQuality.mode,
     onPlaybackError: onVideoError,
+    fallbackSourceUrl: roomPrivateHlsOriginalUrl(playback?.source.kind === 'url' ? playback.source.url : null, roomId),
   });
   const dash = useDashMediaSource({
     sourceUrl: playback?.source.kind === 'url' ? playback.source.url : null,
@@ -371,6 +373,7 @@ export function PlaybackPlayerView({
               onTimeUpdate={onTimeUpdate}
               onEnded={(event) => onVideoEnded(event.currentTarget.duration)}
               onError={() => {
+                if (hlsQuality.tryOriginalFallback()) return;
                 if (embedCandidateUrl && canFallbackFromVideoToEmbedFrame(embedCandidateUrl)) {
                   setIframeFallbackUrl(embedCandidateUrl);
                   return;

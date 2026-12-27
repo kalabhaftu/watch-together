@@ -1,5 +1,9 @@
 # Progress
 
+**Web room private HLS fallback**
+
+The room player attempts the authenticated original file after a first-party HLS failure without changing shared playback state. Web TypeScript passed. Live fallback remains unverified. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).
+
 **Stable room media source selection**
 
 The API persists the private original or ready HLS URL when selecting a queue item. Processing completion no longer changes active playback without a revision. API TypeScript passed. See [ADR 0194](decisions/0194-stable-room-media-source.md).

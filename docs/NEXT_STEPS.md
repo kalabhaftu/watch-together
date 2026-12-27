@@ -1,5 +1,9 @@
 # Next steps
 
+**Web room private HLS fallback**
+
+Verify failed HLS playback, original-file fallback, seeking and synchronization with multiple room members. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).
+
 **Stable room media source selection**
 
 Verify queue selection before and after processing completes, including reconnect and reselect across clients. Review the rollout note for existing playback rows. See [ADR 0194](decisions/0194-stable-room-media-source.md).

@@ -30,12 +30,14 @@ export function useHlsMediaSource({
   videoRef,
   accountQualityMode,
   onPlaybackError,
+  fallbackSourceUrl = null,
 }: {
   sourceUrl: string | null;
   enabled: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
   accountQualityMode: DataSaverMode;
   onPlaybackError(): void;
+  fallbackSourceUrl?: string | null;
 }): {
   qualityLevels: HlsQualityLevel[];
   currentLevelBitrateBps: number | null;
@@ -48,6 +50,7 @@ export function useHlsMediaSource({
   audioOnlyAvailable: boolean;
   setQualityMode(mode: WebHlsQualitySelection): void;
   setAudioTrack(trackId: number): void;
+  tryOriginalFallback(): boolean;
 } {
   const networkEstimate = useBrowserNetworkEstimate();
   const networkQualityCap = useMemo(() => readAdaptiveNetworkQualityCap(networkEstimate), [networkEstimate]);
@@ -61,6 +64,8 @@ export function useHlsMediaSource({
   const qualityModeRef = useRef<WebHlsQualitySelection>('account');
   const audioSourcesRef = useRef(new Map<number, string>());
   const switcherRef = useRef<HlsAudioSourceSwitcher | null>(null);
+  const fallbackRef = useRef<(() => boolean) | null>(null);
+  const tryOriginalFallback = useCallback(() => fallbackRef.current?.() ?? false, []);
   const selectedAudioRef = useRef<number | null>(null);
   const sourceUrlRef = useRef(sourceUrl);
   sourceUrlRef.current = sourceUrl;
@@ -87,19 +92,23 @@ export function useHlsMediaSource({
       switcher.switchTo(url, () => {
         qualityModeRef.current = 'account';
         setQualityModeState('account');
-        if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => onPlaybackErrorRef.current());
+        if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => {
+          if (!tryOriginalFallback()) onPlaybackErrorRef.current();
+        });
       });
       return;
     }
     qualityModeRef.current = mode;
     setQualityModeState(mode);
     if (previous === 'audio-only' && switcher && sourceUrlRef.current) {
-      switcher.switchTo(sourceUrlRef.current, () => onPlaybackErrorRef.current());
+      switcher.switchTo(sourceUrlRef.current, () => {
+        if (!tryOriginalFallback()) onPlaybackErrorRef.current();
+      });
       return;
     }
     const effectiveMode = mode === 'account' ? accountQualityModeRef.current : mode;
     if (player) applyQualityMode(player, qualityLevelsRef.current, effectiveMode, networkQualityCapRef.current);
-  }, []);
+  }, [tryOriginalFallback]);
 
   const setAudioTrack = useCallback((trackId: number) => {
     const player = hlsPlayerRef.current;
@@ -113,14 +122,16 @@ export function useHlsMediaSource({
       switcher.switchTo(url, () => {
         qualityModeRef.current = 'account';
         setQualityModeState('account');
-        if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => onPlaybackErrorRef.current());
+        if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => {
+          if (!tryOriginalFallback()) onPlaybackErrorRef.current();
+        });
       });
       return;
     }
     player.audioTrack = trackId;
     selectedAudioRef.current = trackId === -1 ? null : trackId;
     setSelectedAudioTrackId(trackId === -1 ? null : trackId);
-  }, []);
+  }, [tryOriginalFallback]);
 
   useEffect(() => {
     const player = hlsPlayerRef.current;
@@ -151,6 +162,30 @@ export function useHlsMediaSource({
     let cancelled = false;
     let hls: Hls | null = null;
     let nativeSourceAttached = false;
+    let usingOriginal = false;
+    const fallback = () => {
+      if (cancelled || usingOriginal || !fallbackSourceUrl) return false;
+      usingOriginal = true;
+      switcherRef.current?.dispose();
+      switcherRef.current = null;
+      hlsPlayerRef.current = null;
+      hls?.destroy();
+      hls = null;
+      video.src = fallbackSourceUrl;
+      nativeSourceAttached = true;
+      video.load();
+      qualityModeRef.current = 'account';
+      setQualityModeState('account');
+      setAudioOnlyAvailable(false);
+      setAudioTracks([]);
+      setSelectedAudioTrackId(null);
+      setQualitySupport('unavailable');
+      return true;
+    };
+    fallbackRef.current = fallback;
+    const fatalError = () => {
+      if (!fallback()) onPlaybackErrorRef.current();
+    };
     setQualitySupport('loading');
     const nativeHlsSupported = Boolean(video.canPlayType('application/vnd.apple.mpegurl'));
     const managedMediaSourceAvailable = 'ManagedMediaSource' in window;
@@ -166,7 +201,7 @@ export function useHlsMediaSource({
       setQualitySupport('native');
     } else {
       void import('hls.js').then(({ default: Hls }) => {
-        if (cancelled) return;
+        if (cancelled || usingOriginal) return;
 
         if (Hls.isSupported()) {
           const player = new Hls();
@@ -230,7 +265,7 @@ export function useHlsMediaSource({
             if (qualityModeRef.current === 'audio-only' && switcherRef.current) {
               qualityModeRef.current = 'account';
               setQualityModeState('account');
-              switcherRef.current.switchTo(sourceUrl, () => onPlaybackErrorRef.current());
+              switcherRef.current.switchTo(sourceUrl, fatalError);
               return;
             }
             if (error.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
@@ -238,9 +273,9 @@ export function useHlsMediaSource({
               player.recoverMediaError();
               return;
             }
-            if (!cancelled) {
+            if (!cancelled && !usingOriginal) {
               setQualitySupport('unavailable');
-              onPlaybackErrorRef.current();
+              fatalError();
             }
           });
           player.attachMedia(video);
@@ -253,22 +288,23 @@ export function useHlsMediaSource({
           setQualitySupport('native');
         } else {
           setQualitySupport('unavailable');
-          onPlaybackErrorRef.current();
+          fatalError();
         }
       }).catch(() => {
-        if (cancelled) return;
+        if (cancelled || usingOriginal) return;
         if (nativeHlsSupported) {
           attachNativeSource();
           setQualitySupport('native');
         } else {
           setQualitySupport('unavailable');
-          onPlaybackErrorRef.current();
+          fatalError();
         }
       });
     }
 
     return () => {
       cancelled = true;
+      if (fallbackRef.current === fallback) fallbackRef.current = null;
       hlsPlayerRef.current = null;
       switcherRef.current?.dispose();
       switcherRef.current = null;
@@ -279,7 +315,7 @@ export function useHlsMediaSource({
         video.load();
       }
     };
-  }, [enabled, sourceUrl, videoRef]);
+  }, [enabled, fallbackSourceUrl, sourceUrl, videoRef]);
 
   const effectiveMode = qualityMode === 'audio-only' ? null : accountQualitySelection(qualityMode, accountQualityMode);
   const networkCapApplied = effectiveMode !== null && networkCapTightensMode(effectiveMode, networkQualityCap);
@@ -295,5 +331,6 @@ export function useHlsMediaSource({
     audioOnlyAvailable,
     setQualityMode,
     setAudioTrack,
+    tryOriginalFallback,
   };
 }

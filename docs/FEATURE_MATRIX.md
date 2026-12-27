@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web room private HLS fallback:** The player can recover from a first-party HLS failure using the authenticated original file on that device. TypeScript passed; live recovery remains unverified. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).
+
 **Room media source stability:** The API chooses a ready HLS master or original file at queue selection and persists it for the playback revision. API TypeScript passed; live multi-client transitions remain unverified. See [ADR 0194](decisions/0194-stable-room-media-source.md).
 
 **Web playback clock:** Recent measured request round trips inform the server clock offset. Stale empty snapshots no longer clear a loaded source. TypeScript passed; live network behavior remains unverified. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).
