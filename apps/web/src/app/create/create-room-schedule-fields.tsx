@@ -1,5 +1,7 @@
 'use client';
 
+import { ThemeDateTimeInput } from '../ui/theme-date-time-input';
+
 export function CreateRoomScheduleFields({
   enabled, setEnabled, title, setTitle, time, setTime, disabled, roomCreated, error,
 }: {
@@ -30,8 +32,7 @@ export function CreateRoomScheduleFields({
         </div>
         <div className="form-field">
           <label htmlFor="create-screening-time">Start time in your local time zone</label>
-          <input id="create-screening-time" type="datetime-local" value={time}
-            onChange={(event) => setTime(event.currentTarget.value)} required />
+          <ThemeDateTimeInput id="create-screening-time" value={time} onChange={setTime} required />
         </div>
       </>}
       {error && <p className="form-message form-message-error" role="alert">{error}</p>}

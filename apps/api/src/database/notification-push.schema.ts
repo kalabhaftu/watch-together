@@ -45,6 +45,7 @@ export const notificationPushOutbox = pgTable(
     availableAt: timestamp('available_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'date' }),
     attempts: integer('attempts').notNull().default(0),
+    deliveredSubscriptionIds: uuid('delivered_subscription_ids').array().notNull().default(sql`'{}'::uuid[]`),
     lastStatusCode: integer('last_status_code'),
     sentAt: timestamp('sent_at', { withTimezone: true, mode: 'date' }),
     failedAt: timestamp('failed_at', { withTimezone: true, mode: 'date' }),

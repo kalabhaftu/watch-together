@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { ThemeDateTimeInput } from '../../../ui/theme-date-time-input';
 import {
   readCreateScreeningRequest,
   type CreateScreeningRequest,
@@ -56,8 +57,7 @@ export function ScreeningCreateForm({ onCreate, disabled }: {
         </div>
         <div className="form-field">
           <label htmlFor="screening-time">Start time in your local time zone</label>
-          <input id="screening-time" type="datetime-local" value={time}
-            onChange={(event) => setTime(event.currentTarget.value)} required disabled={disabled} />
+          <ThemeDateTimeInput id="screening-time" value={time} onChange={setTime} required disabled={disabled} />
         </div>
         <button className="button-primary" type="submit" disabled={disabled}>Create screening</button>
         {error && <p className="form-message form-message-error" role="alert">{error}</p>}

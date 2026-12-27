@@ -1,5 +1,7 @@
 'use client';
 
+import { ThemeColorInput } from '../../ui/theme-color-input';
+
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { RoomActivityControls } from './room-activity-controls';
 import { type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type RoomActivityKind, type RoomActivityResponse, type RoomActivitySession } from '../../../../../../packages/contracts/room-activities';
@@ -175,10 +177,9 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
       {(state?.type === 'whiteboard' || state?.type === 'drawing') && <>
         {state.type === 'drawing' && <p>Round {state.round} · {state.prompt ? 'Draw: '+state.prompt : 'Artist: '+name(state.turnId)}</p>}
         <div className={styles.inkTools} aria-label="Drawing tools">
-          {['#e44747','#e89b35','#35a86c','#397dd8','#8b5cd6','#242424'].map(ink =>
-            <button key={ink} type="button" aria-label={'Ink ' + ink} aria-pressed={color === ink}
-              style={{ backgroundColor: ink }} onClick={() => setColor(ink)} />)}
-          <label>Custom ink <input type="color" value={color} onChange={e => setColor(e.target.value)} /></label>
+          <div><label htmlFor="custom-ink-color">Ink color</label>
+            <ThemeColorInput id="custom-ink-color" value={color}
+              onChange={value => { if (/^#[0-9a-f]{6}$/i.test(value)) setColor(value); }} /></div>
           <label>Brush size <input type="range" min="1" max="24" value={inkWidth} onChange={e => setInkWidth(+e.target.value)} /></label>
         </div>
         <svg className={styles.canvas} viewBox="0 0 1000 600" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={e => { if (!e.isPrimary) return; drawing.current = []; setDraft([]); }}>

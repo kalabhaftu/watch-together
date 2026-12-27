@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { sendNotification } from 'web-push';
-import { and, eq, gt, isNull, lte, or } from 'drizzle-orm';
+import { and, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import {
   notificationPushOutbox,
@@ -10,6 +10,7 @@ import {
   userNotifications,
 } from '../database/schema.js';
 import { NotificationPushConfigService } from './notification-push-config.js';
+import { currentPushClaim } from './notification-push-claim.js';
 import { isAllowedNotificationPushEndpoint } from './notification-push-validation.js';
 import { visibleNotificationKinds } from './screening-notification-visibility.js';
 
@@ -19,7 +20,7 @@ const GENERIC_PUSH_PAYLOAD = JSON.stringify({ type: 'notification' });
 
 export type NotificationPushDeliveryJob = Pick<
   typeof notificationPushOutbox.$inferSelect,
-  'id' | 'userId' | 'kind' | 'attempts'
+  'id' | 'userId' | 'kind' | 'attempts' | 'deliveredSubscriptionIds'
 >;
 
 export type NotificationPushDeliveryResult = {
@@ -69,29 +70,32 @@ export class NotificationPushSenderService {
     }
 
     const subscriptions = await this.database.db
-      .select({
-        id: notificationPushSubscriptions.id,
-        endpoint: notificationPushSubscriptions.endpoint,
-        p256dh: notificationPushSubscriptions.p256dh,
-        authSecret: notificationPushSubscriptions.authSecret,
-        expirationTime: notificationPushSubscriptions.expirationTime,
-      })
+      .select({ id: notificationPushSubscriptions.id })
       .from(notificationPushSubscriptions)
-      .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
       .where(and(
         eq(notificationPushSubscriptions.userId, job.userId),
-        isNull(users.deletedAt),
         or(isNull(notificationPushSubscriptions.expirationTime), gt(notificationPushSubscriptions.expirationTime, now)),
       ));
     if (subscriptions.length === 0) return { retry: false, lastStatusCode: null };
 
     let retry = false;
     let lastStatusCode: number | null = null;
-    for (const subscription of subscriptions) {
+    const delivered = new Set(job.deliveredSubscriptionIds);
+    for (const target of subscriptions) {
+      if (delivered.has(target.id)) continue;
+      // A device may unsubscribe or move to another account during a long delivery.
+      const subscription = await this.activeSubscription(job.userId, target.id);
+      if (!subscription) continue;
       if (!isAllowedNotificationPushEndpoint(subscription.endpoint)) {
-        await this.database.db.delete(notificationPushSubscriptions).where(eq(notificationPushSubscriptions.id, subscription.id));
+        await this.removeSubscription(job.userId, subscription.id, subscription.endpoint);
         continue;
       }
+      // Renew the claim before each network request, which may take several seconds.
+      const [renewed] = await this.database.db.update(notificationPushOutbox)
+        .set({ claimedAt: new Date() }).where(currentPushClaim(job.id, job.attempts))
+        .returning({ id: notificationPushOutbox.id });
+      if (!renewed) throw new Error('Web Push claim is no longer current.');
+      let sent = false;
       try {
         // Deleted accounts and subscriptions are rechecked before delivery; a push already in flight cannot be recalled.
         const result = await sendNotification(
@@ -110,20 +114,56 @@ export class NotificationPushSenderService {
           },
         );
         lastStatusCode = boundedStatusCode(result.statusCode);
+        sent = true;
       } catch (error) {
         const statusCode = safeStatusCode(error);
         lastStatusCode = statusCode;
         if (isPermanentSubscriptionFailure(statusCode)) {
-          await this.database.db
-            .delete(notificationPushSubscriptions)
-            .where(eq(notificationPushSubscriptions.id, subscription.id));
+          await this.removeSubscription(job.userId, subscription.id, subscription.endpoint);
         } else {
           retry = true;
         }
       }
+      if (sent) {
+        // A crash after push acceptance and before this write can still cause a duplicate.
+        const [recorded] = await this.database.db.update(notificationPushOutbox)
+          .set({ deliveredSubscriptionIds: sql`array_append(${notificationPushOutbox.deliveredSubscriptionIds}, ${subscription.id}::uuid)` })
+          .where(currentPushClaim(job.id, job.attempts)).returning({ id: notificationPushOutbox.id });
+        if (!recorded) throw new Error('Web Push claim is no longer current.');
+        delivered.add(subscription.id);
+      }
     }
 
     return { retry, lastStatusCode };
+  }
+
+  private async activeSubscription(userId: string, id: string) {
+    const [subscription] = await this.database.db
+      .select({
+        id: notificationPushSubscriptions.id,
+        endpoint: notificationPushSubscriptions.endpoint,
+        p256dh: notificationPushSubscriptions.p256dh,
+        authSecret: notificationPushSubscriptions.authSecret,
+        expirationTime: notificationPushSubscriptions.expirationTime,
+      })
+      .from(notificationPushSubscriptions)
+      .innerJoin(users, eq(users.id, notificationPushSubscriptions.userId))
+      .where(and(
+        eq(notificationPushSubscriptions.id, id),
+        eq(notificationPushSubscriptions.userId, userId),
+        isNull(users.deletedAt),
+        or(isNull(notificationPushSubscriptions.expirationTime), gt(notificationPushSubscriptions.expirationTime, new Date())),
+      ))
+      .limit(1);
+    return subscription;
+  }
+
+  private async removeSubscription(userId: string, id: string, endpoint: string): Promise<void> {
+    await this.database.db.delete(notificationPushSubscriptions).where(and(
+      eq(notificationPushSubscriptions.id, id),
+      eq(notificationPushSubscriptions.userId, userId),
+      eq(notificationPushSubscriptions.endpoint, endpoint),
+    ));
   }
 }
 

@@ -1,0 +1,1 @@
+ALTER TABLE "notification_push_outbox" ADD COLUMN "delivered_subscription_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;

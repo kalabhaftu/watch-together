@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { notificationPushOutbox, notificationPushSubscriptions, users } from '../database/schema.js';
 import { NotificationPushConfigService } from './notification-push-config.js';
 import { NotificationPushSenderService } from './notification-push-sender.service.js';
+import { currentPushClaim } from './notification-push-claim.js';
 
 const POLL_INTERVAL_MS = 5_000;
 const MAX_POLL_BACKOFF_MS = 60_000;
@@ -69,7 +70,7 @@ export class NotificationPushDeliveryService implements OnModuleInit, OnApplicat
           if (result.retry) {
             await this.retry(job.id, job.attempts, result.lastStatusCode);
           } else {
-            await this.markSent(job.id, result.lastStatusCode);
+            await this.markSent(job.id, job.attempts, result.lastStatusCode);
           }
           this.pollDelayMs = POLL_INTERVAL_MS;
         } else {
@@ -159,11 +160,11 @@ export class NotificationPushDeliveryService implements OnModuleInit, OnApplicat
     });
   }
 
-  private async markSent(id: string, statusCode: number | null): Promise<void> {
+  private async markSent(id: string, attempts: number, statusCode: number | null): Promise<void> {
     await this.database.db
       .update(notificationPushOutbox)
       .set({ sentAt: new Date(), claimedAt: null, lastStatusCode: statusCode })
-      .where(eq(notificationPushOutbox.id, id));
+      .where(currentPushClaim(id, attempts));
   }
 
   private async retry(id: string, attempts: number, statusCode: number | null): Promise<void> {
@@ -178,7 +179,7 @@ export class NotificationPushDeliveryService implements OnModuleInit, OnApplicat
         failedAt,
         lastStatusCode: statusCode,
       })
-      .where(eq(notificationPushOutbox.id, id));
+      .where(currentPushClaim(id, attempts));
   }
 
   private safeErrorCode(error: unknown): string {

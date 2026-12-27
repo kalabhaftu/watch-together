@@ -1,5 +1,7 @@
 'use client';
 
+import { ThemeColorInput } from '../../ui/theme-color-input';
+
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { normalizeRoomTitleColor } from '../../../../../../packages/contracts/room-title-color';
 import type { RoomTitleColorState } from './use-room-title-color';
@@ -31,14 +33,8 @@ export function RoomTitleColorPanel({ state }: { state: RoomTitleColorState }) {
         <form className="room-metadata-form" onSubmit={submit}>
           <div className="form-field">
             <label htmlFor={`${id}-picker`}>Choose a color</label>
-            <input id={`${id}-picker`} type="color" value={(normalized ?? '#FFFFFF').toLowerCase()}
-              disabled={state.busy} onChange={(event) => setDraft(event.currentTarget.value.toUpperCase())} />
-          </div>
-          <div className="form-field">
-            <label htmlFor={`${id}-hex`}>Hex color</label>
-            <input id={`${id}-hex`} value={draft} maxLength={7} autoComplete="off" spellCheck={false}
-              disabled={state.busy} onChange={(event) => setDraft(event.currentTarget.value)} />
-            {!normalized && <span className="fine-print">Enter a color such as #FFFFFF.</span>}
+            <ThemeColorInput id={`${id}-picker`} value={draft} disabled={state.busy}
+              onChange={setDraft} />
           </div>
           <div className="room-metadata-actions">
             <button className="button-primary" type="submit"
