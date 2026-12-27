@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { films, resolveFilm, type Directory, type VideoEntry } from './video-directory';
 import { matchingFeaturedFilms } from '../../../../../../packages/media-catalog/featured-films';
+import { ThemeSelect } from '../../ui/theme-select';
 import styles from './room-media-catalog.module.css';
 
 function ChannelArtwork({ item }: { item: VideoEntry }) {
@@ -84,10 +85,11 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
     {live && <div className={styles.categoryPicker}>
       <div className={styles.filters}>{['All', ...['news', 'sports', 'movies', 'entertainment', 'music'].filter(label => categories.includes(label))].map(label =>
         <button key={label} type="button" aria-pressed={genre === label} onClick={() => { setGenre(label); setPage(1); }}>{label}</button>)}</div>
-      <label>Category <select value={genre} onChange={event => { setGenre(event.target.value); setPage(1); }}>
+      <div className={styles.categorySelect}><label htmlFor="channel-category">Category</label>
+      <ThemeSelect id="channel-category" value={genre} onChange={event => { setGenre(event.target.value); setPage(1); }}>
         <option value="All">All categories</option>
         {categories.map(category => <option key={category} value={category}>{category}</option>)}
-      </select></label>
+      </ThemeSelect></div>
     </div>}
     <small>{live ? 'Public HLS links from IPTV-org. Availability varies by region and browser.' : 'Internet Archive feature films.'} {queueMode ? 'Choose an item to add to the queue.' : 'Choose an item to play in the room.'}</small>
     {live && source === 'snapshot' && <small role="status">Showing the saved directory. Checking for updates automatically.</small>}

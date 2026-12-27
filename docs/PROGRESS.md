@@ -596,3 +596,5 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 **Themed local video controls:** Web private library playback and the streaming guide now use shared themed play, seek, volume, speed and fullscreen controls. Provider YouTube controls remain available through the explicit preference and device-only fallback. Browser interaction with the new controls remains unverified.
 
 **Web local-file matching:** The picker shows the room video title and offers a return to the player after a match. The production build passed. The preview confirmed the matching status and return action. The displayed room title defaults to the filename and can be customized by the owner.
+
+**Web channel category selector:** IPTV browsing now uses the shared themed selector. The Web production build and TypeScript check passed.

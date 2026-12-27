@@ -309,3 +309,5 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 **Themed local video controls:** Web private library and streaming-guide videos use themed transport controls. The controls have not been verified in a browser.
 
 **Web local-file matching:** The picker displays the shared room title and returns to the player after a matching file is selected. The title defaults to the filename and can be customized. Production build and preview matching flow verified.
+
+**Web channel category selector:** IPTV browsing uses the shared themed selector. Web production build passed. Interactive selection remains unverified.

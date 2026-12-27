@@ -85,5 +85,5 @@
 .directoryHeading span { color:var(--watch-color-text-secondary); font-size:13px; }
 .categoryPicker { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .directory .categoryPicker .filters { flex-wrap:wrap; overflow:visible; }
-.categoryPicker label { display:flex; align-items:center; gap:8px; color:var(--watch-color-text-secondary); font-size:13px; }
-.categoryPicker select { padding:8px; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-surface); color:var(--watch-color-text-primary); }
+.categorySelect { display:flex; align-items:center; gap:8px; }
+.categorySelect label { color:var(--watch-color-text-secondary); font-size:13px; }
