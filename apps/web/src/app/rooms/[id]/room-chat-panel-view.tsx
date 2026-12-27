@@ -48,6 +48,7 @@ type ChatPanelViewProps = {
   permissionsUnavailable: boolean;
   onRetryPermissions(): void;
   messages: ChatMessage[];
+  readCounts: ReadonlyMap<string, number>;
   messageActions: ReturnType<typeof useRoomMessageActions>;
   reactionsByMessage: Readonly<Record<string, readonly RoomMessageReaction[]>>;
   pendingReactions: Readonly<Record<string, boolean>>;
@@ -114,6 +115,7 @@ export function ChatPanelView({
   permissionsUnavailable,
   onRetryPermissions,
   messages,
+  readCounts,
   messageActions,
   reactionsByMessage,
   pendingReactions,
@@ -268,6 +270,7 @@ export function ChatPanelView({
           renderItem={(entry) => entry.kind === 'activity' ? <RoomPlaybackActivityItem event={entry.event} /> : (
             <RoomChatMessageItem
               message={entry.message}
+              readCount={readCounts.get(entry.message.id.toLowerCase())}
               playbackTimeMs={playbackTimes.get(entry.message.id.toLowerCase()) ?? null}
               currentAccountId={currentAccountId}
               isOwner={isOwner}

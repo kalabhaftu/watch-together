@@ -1,5 +1,9 @@
 # Progress
 
+**Web room read counts**
+
+The existing chat heading displays authorized read-through counts for recent authored messages. Live multi-account verification remains open. See [ADR 0187](decisions/0187-web-room-read-count-display.md).
+
 **Room source examples**
 
 The Web room source form can fill a link and title from a small set of reference-inspired examples. External playback remains unverified. See [ADR 0186](decisions/0186-room-example-sources.md).

@@ -19,6 +19,7 @@ import { useRoomMessagePlaybackTimes } from './use-room-message-playback-times';
 import { useRoomPlaybackActivity } from './use-room-playback-activity';
 import { useRoomChatAttention } from './use-room-chat-attention';
 import { useRoomMessageReadPosition } from './use-room-message-read-position';
+import { useRoomMessageReadCounts } from './use-room-message-read-counts';
 import { useRoomConversationVisible } from './use-room-conversation-visible';
 
 export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers, viewingChat, onUnreadCountChange }: {
@@ -50,6 +51,7 @@ export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers, vie
     refresh: history.refresh,
   });
   const typingDisabled = history.signedOut || outbox.signedOut || history.accessRevoked;
+  const readCounts = useRoomMessageReadCounts(roomId, history.messages, outbox.accountId, !typingDisabled);
   const isOwner = role.toLowerCase() === 'owner';
   const pins = useRoomMessagePins({
     roomId,
@@ -132,6 +134,7 @@ export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers, vie
       permissionsUnavailable={permissionsUnavailable}
       onRetryPermissions={() => void refreshPermissions()}
       messages={history.messages}
+      readCounts={readCounts}
       messageActions={messageActions}
       reactionsByMessage={reactions.reactionsByMessage}
       pendingReactions={reactions.pendingReactions}

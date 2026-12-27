@@ -15,6 +15,7 @@ import { RoomMessageContextMenu, type MessageMenuAnchor } from './room-message-c
 import { RoomMessageReportDialog } from './room-message-report-dialog';
 import { MessageAttachmentList } from '../../message-attachments/message-attachment-list';
 import { MessageText } from '../../ui/message-text';
+import { RoomMessageReadCount } from './room-message-read-count';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
 type MessagePins = ReturnType<typeof useRoomMessagePins>;
@@ -33,6 +34,7 @@ function playbackTimeLabel(positionMs: number): string {
 
 export function RoomChatMessageItem({
   message,
+  readCount,
   playbackTimeMs,
   currentAccountId,
   isOwner,
@@ -48,6 +50,7 @@ export function RoomChatMessageItem({
   onReply,
 }: {
   message: ChatMessage;
+  readCount: number | undefined;
   playbackTimeMs: number | null;
   currentAccountId: string | null;
   isOwner: boolean;
@@ -118,7 +121,8 @@ export function RoomChatMessageItem({
           <strong>{isMine ? 'You' : message.sender.displayName}</strong>
           {!isMine ? <span>@{message.sender.username}</span> : null}
           <time dateTime={message.createdAt}>{messageTime(message.createdAt)}</time>
-          {isMine && !message.deletedAt && <span>Sent</span>}
+          {isMine && !message.deletedAt && (readCount === undefined
+            ? <span>Sent</span> : <RoomMessageReadCount count={readCount} />)}
           {!message.deletedAt && playbackTimeMs !== null ? (
             <span title="Room playback time when the server accepted this message">Playback {playbackTimeLabel(playbackTimeMs)}</span>
           ) : null}

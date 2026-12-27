@@ -18,7 +18,7 @@ Apply migration 0090 in the verification environment and check lost responses, c
 
 **Room chat read receipts**
 
-API read positions, unread counts and author receipt queries are in source. Web and Android mark visible latest chat messages. Android displays author receipts and room unread counts. Android chat history and draft retention are in source and need device verification. Web receipt display and migration/runtime verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).
+API read positions, unread counts and author receipt queries are in source. Web and Android mark visible latest chat messages and display author receipts. Android chat history and draft retention are in source and need device verification. Migration and live multi-account verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md) and [ADR 0187](decisions/0187-web-room-read-count-display.md).
 
 **Room covers**
 

@@ -11,7 +11,7 @@ const EMPTY_COUNTS: ReadonlyMap<string, number> = new Map();
 export function useRoomMessageReadCounts(roomId: string, messages: ChatMessage[], accountId: string | null, enabled: boolean) {
   const key = `${roomId}:${accountId ?? ''}`;
   const [result, setResult] = useState<{ key: string; counts: ReadonlyMap<string, number> } | null>(null);
-  const ids = useMemo(() => messages.filter((message) => message.sender.userId === accountId && !message.deletedAt)
+  const ids = useMemo(() => messages.filter((message) => message.sender.userId.toLowerCase() === accountId?.toLowerCase() && !message.deletedAt)
     .slice(-50).map((message) => message.id).join(','), [accountId, messages]);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function useRoomMessageReadCounts(roomId: string, messages: ChatMessage[]
           cache: 'no-store', signal: controller.signal,
         });
         const receipts = response.ok ? readRoomMessageReceipts(await response.json()) : null;
-        if (active && receipts) setResult({ key, counts: new Map(receipts.map((receipt) => [receipt.messageId, receipt.readCount])) });
+        if (active && receipts) setResult({ key, counts: new Map(receipts.map((receipt) => [receipt.messageId.toLowerCase(), receipt.readCount])) });
       } catch { /* A later refresh can retry. */ }
       finally {
         if (request === controller) request = null;

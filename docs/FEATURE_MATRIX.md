@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web room read counts:** Recent authored messages show the authorized read-through count in the existing heading. Live verification remains open. See [ADR 0187](decisions/0187-web-room-read-count-display.md).
+
 **Room source examples:** Web can select a WebM or HLS example before playing or queueing it. External host playback remains unverified. See [ADR 0186](decisions/0186-room-example-sources.md).
 
 **First-party HLS audio only:** Manual Web switching is in source for first-party VOD with separate audio. Typechecks and migration consistency passed. Native HLS, external/live sources, automatic fallback and other clients remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
