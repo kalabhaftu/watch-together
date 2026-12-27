@@ -16,9 +16,12 @@ import kotlinx.serialization.encodeToString
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class SharedBrowserGateway(private val http: WatchHttpClient, private val roomId: String) {
     private val path = "/rooms/$roomId/shared-browser/session"
+    private val joinMutex = Mutex()
 
     // Starting and stopping workers can take up to 30 seconds on the server.
     private suspend fun request(method: String, path: String, body: RequestBody? = null): SharedBrowserSessionResponse =
@@ -60,11 +63,17 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
         }
     }
 
-    suspend fun join(session: SharedBrowserSession): BrowserConnection {
-        val response = http.postEmpty<SharedBrowserJoinResponse>("$path/${session.id}/join-credential")
+    suspend fun join(session: SharedBrowserSession, userId: String): BrowserConnection = joinMutex.withLock {
+        val response = http.executeRaw(
+            "POST", "$path/${session.id}/join-credential", ByteArray(0).toRequestBody(null), readTimeoutSeconds = 45,
+        ) { result ->
+            if (!result.isSuccessful) throw http.toApiException(result)
+            http.json.decodeFromString<SharedBrowserJoinResponse>(result.body?.string() ?: error("Empty browser credential."))
+        }
         val expected = "/shared-browser/rooms/${roomId.lowercase()}/sessions/${session.id.lowercase()}"
         require(response.gatewayPath == expected) { "The server returned an invalid browser gateway." }
-        require((runCatching { Instant.parse(response.expiresAt).toEpochMilli() }.getOrNull() ?: 0L) > System.currentTimeMillis()) {
+        val expiresAt = runCatching { Instant.parse(response.expiresAt).toEpochMilli() }.getOrNull() ?: 0L
+        require(expiresAt > System.currentTimeMillis()) {
             "The browser connection has expired."
         }
         val url = http.url(expected)
@@ -72,7 +81,7 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
         val grant = http.cookieJar.loadForRequest(parsed).singleOrNull {
             it.name == "watch_shared_browser" && it.path == expected && it.httpOnly
         } ?: error("The browser gateway credential was not received.")
-        return BrowserConnection(url, grant)
+        BrowserConnection(url, grant, expiresAt, session.controllerUserId.equals(userId, ignoreCase = true))
     }
 
     private fun validateSession(session: SharedBrowserSession) {

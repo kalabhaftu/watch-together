@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,6 +152,23 @@ fun SharedBrowserStage(
             }
         }
     }
+    SharedBrowserCredentialRenewal(
+        gateway = gateway, session = session, userId = currentUserId, connection = connection,
+        onRenewed = { previous, next ->
+            if (connection === previous) {
+                disconnect()
+                status = "connecting"
+                connection = next
+            }
+        },
+        onFailure = { previous ->
+            if (connection === previous) {
+                disconnect()
+                feedback = "The shared browser connection could not be renewed. Join again to reconnect."
+            }
+        },
+    )
+
     LaunchedEffect(session?.controllerUserId, status) {
         if (status != "connected" || !session?.controllerUserId.equals(currentUserId, ignoreCase = true)) {
             navigationRequest = null
@@ -208,7 +226,7 @@ fun SharedBrowserStage(
                             onClick = { action {
                                 disconnect()
                                 status = "connecting"
-                                connection = gateway.join(active)
+                                connection = gateway.join(active, currentUserId)
                             } },
                         )
                     }
@@ -221,17 +239,20 @@ fun SharedBrowserStage(
                     })
                 }
                 if (joined != null) {
-                    val authorized = active.status == "running" &&
+                    val authorized = active.status == "running" && joined.controller &&
                         active.controllerUserId.equals(currentUserId, ignoreCase = true)
                     Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                        key(joined) {
                         SharedBrowserWebView(
                             connection = joined, authorized = authorized, textEntryRequest = textRequest,
                             audioRequest = audioRequest, requestedMuted = audioMuted,
                             navigationRequest = navigationRequest,
-                            modifier = Modifier.fillMaxSize(), onStatus = { status = it },
+                            modifier = Modifier.fillMaxSize(), onStatus = { if (connection === joined) status = it },
                             onAudioStatus = {
-                                audioMuted = it != "audible"
-                                audioBlocked = it == "blocked"
+                                if (connection === joined) {
+                                    audioMuted = it != "audible"
+                                    audioBlocked = it == "blocked"
+                                }
                             },
                             onNavigationStatus = { sequence, result ->
                                 if (navigationRequest?.sequence == sequence) {
@@ -240,6 +261,7 @@ fun SharedBrowserStage(
                                 }
                             },
                         )
+                        }
                     }
                     Text("Browser connection: $status")
                     if (status == "connected") {

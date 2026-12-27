@@ -15,9 +15,11 @@ import okhttp3.Cookie
 import org.json.JSONObject
 
 /** A validated gateway connection. Only the scoped gateway grant enters WebView. */
-internal data class BrowserConnection(
+internal class BrowserConnection(
     val url: String,
     val grant: Cookie,
+    val expiresAtMillis: Long,
+    val controller: Boolean,
 )
 
 private class NekoWebView(context: Context) : WebView(context) {
