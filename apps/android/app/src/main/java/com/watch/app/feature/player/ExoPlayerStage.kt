@@ -117,10 +117,8 @@ fun ExoPlayerStage(
                         onAvailableRates = controller::updateYouTubeRates,
                     )
                 }
-                !state.userLoadedCurrentSource && snap.source.kind == "local-file" && snap.streamSessionId != null -> {
-                    HostPlaybackStreamStage(controller.hostStream, snap) {
-                        onChooseLocalFile(false)
-                    }
+                !isOwner && !state.userLoadedCurrentSource && snap.source.kind == "local-file" && snap.streamSessionId != null -> {
+                    HostPlaybackStreamStage(controller.hostStream, snap)
                 }
                 !state.userLoadedCurrentSource -> {
                     Column(
@@ -253,6 +251,10 @@ fun ExoPlayerStage(
             LocalFileStreamControls(controller) {
                 onChooseLocalFile(true)
             }
+        }
+
+        if (!isPipMode && !isOwner && snap?.source?.kind == "local-file" && snap.streamSessionId != null && !state.locallyUnloaded) {
+            HostStreamSelectionControls(controller, snap, state.userLoadedCurrentSource) { onChooseLocalFile(false) }
         }
 
         if (!isPipMode && snap != null && state.userLoadedCurrentSource &&

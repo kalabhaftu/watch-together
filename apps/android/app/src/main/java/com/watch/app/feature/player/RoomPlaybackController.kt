@@ -261,6 +261,7 @@ class RoomPlaybackController(
 
     fun unloadSourceOnDevice() {
         hostPublisher.stop()
+        hostStream.disconnect()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         RoomMediaSessionBinding.stop(appContext, mediaBinding)
@@ -289,6 +290,7 @@ class RoomPlaybackController(
             return
         }
         rememberLocalFile(uri, name, digestHex)
+        hostStream.setPlaybackActive(false)
         _state.value = _state.value.copy(
             locallyUnloaded = false,
             matchedLocalFileUri = uri,
@@ -301,6 +303,23 @@ class RoomPlaybackController(
         exoPlayer.setMediaItem(MediaItem.fromUri(uri))
         exoPlayer.prepare()
         syncExoToSnapshot(forceSeek = true)
+    }
+
+    fun useHostPlayback(): Boolean {
+        if (_state.value.snapshot?.source?.kind != "local-file" || !hostStream.setPlaybackActive(true)) return false
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+        RoomMediaSessionBinding.stop(appContext, mediaBinding)
+        _state.value = _state.value.copy(userLoadedCurrentSource = false, locallyUnloaded = false,
+            isPlayingLocal = false, isSeekable = false)
+        return true
+    }
+
+    fun useMatchingLocalFile(): Boolean {
+        val digest = _state.value.snapshot?.source?.fingerprint?.digestHex ?: return false
+        val file = localFiles[digest] ?: return false
+        attachMatchedLocalFile(file.first, file.second, digest)
+        return _state.value.userLoadedCurrentSource
     }
 
     fun rememberLocalFile(uri: Uri, name: String, digestHex: String) {

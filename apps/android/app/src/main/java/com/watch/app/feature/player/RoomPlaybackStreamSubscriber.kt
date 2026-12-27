@@ -52,11 +52,13 @@ class RoomPlaybackStreamSubscriber(
     private var sourceKey: String? = null
     private var connection: Room? = null
     private var connectionJob: Job? = null
+    private var generation = 0L
     private var eventsJob: Job? = null
     private var audioVolume = 1f
+    private var playbackActive = false
     private val audioFocus = PlaybackStreamAudioFocus(context.applicationContext) { volume ->
         audioVolume = volume
-        mutableState.value = mutableState.value.copy(audioInterrupted = volume == 0f)
+        mutableState.value = mutableState.value.copy(audioInterrupted = playbackActive && volume == 0f)
         connection?.let(::applyAudioVolume)
     }
 
@@ -70,11 +72,13 @@ class RoomPlaybackStreamSubscriber(
         }
     }
 
-    fun connect(snapshot: PlaybackSnapshot) {
+    fun connect(snapshot: PlaybackSnapshot, playImmediately: Boolean = true) {
         val fingerprint = snapshot.source.fingerprint?.digestHex ?: return
         val sessionId = snapshot.streamSessionId ?: return
         val key = "$fingerprint:$sessionId"
         if (key != sourceKey || connectionJob != null || connection != null) return
+        val operation = ++generation
+        playbackActive = playImmediately
         mutableState.value = PlaybackStreamUiState(connecting = true)
         connectionJob = scope.launch {
             try {
@@ -82,8 +86,8 @@ class RoomPlaybackStreamSubscriber(
                     "/rooms/$roomId/playback-stream-token", PlaybackStreamRequest("subscriber", fingerprint, sessionId),
                 )
                 validateSession(session, fingerprint, sessionId)
-                if (sourceKey != key) return@launch
-                check(audioFocus.acquire()) { "Android could not grant stream audio focus. Try again in the foreground." }
+                if (sourceKey != key || generation != operation) return@launch
+                if (playbackActive) check(audioFocus.acquire()) { "Android could not grant stream audio focus. Try again in the foreground." }
                 val room = createPlaybackLiveKit(context.applicationContext)
                 connection = room
                 eventsJob = scope.launch {
@@ -95,20 +99,42 @@ class RoomPlaybackStreamSubscriber(
                         } else updateVideo(room)
                     }
                 }
-                room.connect(session.serverUrl, session.token, ConnectOptions())
+                room.connect(session.serverUrl, session.token, ConnectOptions(autoSubscribe = false))
                 if (connection === room && sourceKey == key) {
-                    mutableState.value = PlaybackStreamUiState(room = room, audioInterrupted = audioVolume == 0f)
+                    mutableState.value = PlaybackStreamUiState(room = room, audioInterrupted = playbackActive && audioVolume == 0f)
                     updateVideo(room)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                disconnectRoom()
-                mutableState.value = PlaybackStreamUiState(error = e.message ?: "Could not connect to the host stream.")
+                if (generation == operation) {
+                    disconnectRoom()
+                    mutableState.value = PlaybackStreamUiState(error = e.message ?: "Could not connect to the host stream.")
+                }
             } finally {
-                connectionJob = null
+                if (generation == operation) connectionJob = null
             }
         }
+    }
+
+    /** Keep a connected stream silent while a matching local file is playing. */
+    fun setPlaybackActive(active: Boolean): Boolean {
+        if (active && (connection == null || mutableState.value.video == null)) return false
+        if (active == playbackActive) return true
+        playbackActive = active
+        if (active && !audioFocus.acquire()) {
+            playbackActive = false
+            mutableState.value = mutableState.value.copy(error = "Android could not grant stream audio focus. Try again in the foreground.")
+            connection?.let(::applyAudioVolume)
+            return false
+        }
+        if (!active) audioFocus.release()
+        mutableState.value = mutableState.value.copy(audioInterrupted = false, error = null)
+        connection?.let { room ->
+            syncSubscriptions(room)
+            applyAudioVolume(room)
+        }
+        return true
     }
 
     private fun validateSession(session: PlaybackStreamSession, fingerprint: String, sessionId: String) {
@@ -124,6 +150,7 @@ class RoomPlaybackStreamSubscriber(
     }
 
     private fun updateVideo(room: Room) {
+        syncSubscriptions(room)
         applyAudioVolume(room)
         val publicationAndTile = room.remoteParticipants.values.asSequence().flatMap { participant ->
             participant.videoTrackPublications.asSequence().mapNotNull { (publication, track) ->
@@ -146,6 +173,19 @@ class RoomPlaybackStreamSubscriber(
             maxVideoHeight = publication?.let { playbackStreamHeight(it.name) }, videoHeight = height)
     }
 
+    private fun syncSubscriptions(room: Room) {
+        room.remoteParticipants.values.forEach { participant ->
+            participant.trackPublications.values.filterIsInstance<RemoteTrackPublication>().forEach { publication ->
+                val wanted = when (publication.source) {
+                    Track.Source.SCREEN_SHARE -> true
+                    Track.Source.SCREEN_SHARE_AUDIO -> playbackActive
+                    else -> false
+                }
+                if (publication.isDesired != wanted) publication.setSubscribed(wanted)
+            }
+        }
+    }
+
     fun setVideoHeight(height: Int?) {
         val room = connection ?: return
         val maxHeight = mutableState.value.maxVideoHeight ?: return
@@ -161,7 +201,7 @@ class RoomPlaybackStreamSubscriber(
     private fun applyAudioVolume(room: Room) {
         room.remoteParticipants.values.forEach { participant ->
             participant.audioTrackPublications.forEach { (_, track) ->
-                (track as? RemoteAudioTrack)?.setVolume(audioVolume.toDouble())
+                (track as? RemoteAudioTrack)?.setVolume(if (playbackActive) audioVolume.toDouble() else 0.0)
             }
         }
     }
@@ -179,6 +219,8 @@ class RoomPlaybackStreamSubscriber(
     }
 
     fun disconnect() {
+        generation++
+        playbackActive = false
         connectionJob?.cancel()
         connectionJob = null
         disconnectRoom()

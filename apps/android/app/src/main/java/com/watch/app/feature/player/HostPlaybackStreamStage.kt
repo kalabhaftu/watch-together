@@ -16,15 +16,12 @@ import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.contracts.readLocalFileName
 import com.watch.app.core.design.WatchBanner
-import com.watch.app.core.design.WatchPrimaryButton
-import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.feature.call.LiveKitVideoTileView
 
 @Composable
 internal fun HostPlaybackStreamStage(
     subscriber: RoomPlaybackStreamSubscriber,
     snapshot: PlaybackSnapshot,
-    onUseLocalFile: () -> Unit,
 ) {
     val state by subscriber.state.collectAsState()
     val room = state.room
@@ -46,9 +43,6 @@ internal fun HostPlaybackStreamStage(
                     WatchBanner(message = "Stream audio is paused while another app uses audio.")
                 }
             }
-            Box(Modifier.align(Alignment.TopEnd)) {
-                WatchSecondaryButton(text = "Disconnect", onClick = subscriber::disconnect)
-            }
         }
     } else {
         Column(
@@ -58,20 +52,6 @@ internal fun HostPlaybackStreamStage(
         ) {
             Text(snapshot.source.fileName?.let(::readLocalFileName) ?: snapshot.title, style = MaterialTheme.typography.titleMedium)
             Text(if (room != null) "Waiting for host video" else "A host stream is available.")
-            state.error?.let { WatchBanner(message = it, isError = true) }
-            if (room == null) {
-                WatchPrimaryButton(
-                    text = if (state.connecting) "Connecting…" else "Connect to host stream",
-                    busy = state.connecting,
-                    onClick = { subscriber.connect(snapshot) },
-                )
-                if (!state.connecting) WatchSecondaryButton(text = "Use matching local file", onClick = {
-                    subscriber.disconnect()
-                    onUseLocalFile()
-                })
-            } else {
-                WatchSecondaryButton(text = "Disconnect", onClick = subscriber::disconnect)
-            }
         }
     }
 }
