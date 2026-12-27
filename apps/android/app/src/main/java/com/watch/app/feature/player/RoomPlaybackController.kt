@@ -59,7 +59,6 @@ data class PlayerUiState(
     val durationMs: Long = 0L,
     val isSeekable: Boolean = false,
     val isPlayingLocal: Boolean = false,
-    val driftStatus: String = "Idle",
     val subtitleCues: List<SubtitleCue> = emptyList(),
     val subtitleFileName: String? = null,
     val sharedSubtitleId: String? = null,
@@ -221,7 +220,6 @@ class RoomPlaybackController(
                 durationMs = durationMs,
                 isSeekable = true,
                 userLoadedCurrentSource = true,
-                driftStatus = "YouTube",
             )
             history.record(_state.value.snapshot, positionMs.coerceAtMost(durationMs), durationMs)
         }
@@ -537,16 +535,13 @@ class RoomPlaybackController(
             forceSeek || abs(drift) > 1_250L -> {
                 exoPlayer.seekTo(target)
                 exoPlayer.playbackParameters = PlaybackParameters(snap.playbackRate.toFloat())
-                _state.value = _state.value.copy(driftStatus = "Synced")
             }
             abs(drift) > 250L -> {
                 val adj = if (drift > 0) 1.05f else 0.95f
                 exoPlayer.playbackParameters = PlaybackParameters((snap.playbackRate * adj).toFloat())
-                _state.value = _state.value.copy(driftStatus = "Adjusting (${drift}ms)")
             }
             else -> {
                 exoPlayer.playbackParameters = PlaybackParameters(snap.playbackRate.toFloat())
-                _state.value = _state.value.copy(driftStatus = "In sync")
             }
         }
 

@@ -5,7 +5,6 @@ import com.watch.app.core.design.WatchColors
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -196,20 +195,6 @@ fun ExoPlayerStage(
             }
 
             if (!isPipMode && snap != null) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xC2080808),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                    modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
-                ) {
-                    Text(
-                        text = state.driftStatus,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = WatchTokens.colorTextPrimary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-
                 if (state.userLoadedCurrentSource) {
                     Row(
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
