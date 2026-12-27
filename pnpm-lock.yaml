@@ -22,6 +22,9 @@ importers:
       '@nestjs/platform-fastify':
         specifier: 12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@redis/client':
+        specifier: 6.4.0
+        version: 6.4.0
       bullmq:
         specifier: 6.7.14
         version: 6.7.14(pg@8.23.1)
@@ -1018,6 +1021,18 @@ packages:
 
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
+
+  '@redis/client@6.4.0':
+    resolution: {integrity: sha512-XEFSX0W1BUVFwtWC41vk5P/U5CqvacBWypFbmYHdF1gJeIYWWmEzsM2R5mPb+65SdODFQk7xuuMPFP6s1t9nhw==}
+    engines: {node: '>= 20.0.0'}
+    peerDependencies:
+      '@node-rs/xxhash': ^1.1.0
+      '@opentelemetry/api': '>=1 <2'
+    peerDependenciesMeta:
+      '@node-rs/xxhash':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
 
   '@rollup/rollup-android-arm-eabi@4.68.9':
     resolution: {integrity: sha512-Z1hkXtnYKf3sHDD8F2Ll7g9ZGwgAdVNThyz3KiTGSWkjKgYPz/a3TEPoR7ZXE9YlLvbpaO8g+3zisGbU40WQsg==}
@@ -2019,6 +2034,10 @@ packages:
   set-cookie-parser@3.2.3:
     resolution: {integrity: sha512-bDO7NdAkLprNt3BNl3LAh0oVnOS5+WspzxOxiboo7vRIyTqj2pvFmNWYEFynSGQgpJ+7yG/9nc/aSG20UDBUpg==}
 
+  shaka-player@4.16.19:
+    resolution: {integrity: sha512-w7b/HUaMLfvyDYsZ8zLf+cQ1+brv9lwL1Rz6yKoNWLKXVede73Ns3Vdyq/JELMISfB0LgDrZ6JplzdTzNHTI3Q==}
+    engines: {node: '>=18'}
+
   sharp@0.35.5:
     resolution: {integrity: sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==}
     engines: {node: '>=20.9.0'}
@@ -2027,9 +2046,6 @@ packages:
     peerDependenciesMeta:
       '@types/node':
         optional: true
-
-  shaka-player@4.16.19:
-    resolution: {integrity: sha512-w7b/HUaMLfvyDYsZ8zLf+cQ1+brv9lwL1Rz6yKoNWLKXVede73Ns3Vdyq/JELMISfB0LgDrZ6JplzdTzNHTI3Q==}
 
   siginfo@2.0.0:
     resolution: {integrity: sha512-ybx0WO1/8bSBLEWXZvEd7gMW3Sn3JFlW3TvX1nREbDLRNQNaeNN8WK0meBwPdAaOI7TtRRRJn/Es1zhrrCHu7g==}
@@ -2779,6 +2795,8 @@ snapshots:
     optional: true
 
   '@pinojs/redact@0.4.0': {}
+
+  '@redis/client@6.4.0': {}
 
   '@rollup/rollup-android-arm-eabi@4.68.9':
     optional: true
@@ -3656,6 +3674,8 @@ snapshots:
 
   set-cookie-parser@3.2.3: {}
 
+  shaka-player@4.16.19: {}
+
   sharp@0.35.5(@types/node@26.6.11):
     dependencies:
       '@img/colour': 1.1.0
@@ -3689,8 +3709,6 @@ snapshots:
       '@img/sharp-win32-x64': 0.35.5
       '@types/node': 26.6.11
     optional: true
-
-  shaka-player@4.16.19: {}
 
   siginfo@2.0.0: {}
 
