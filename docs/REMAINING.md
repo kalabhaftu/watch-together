@@ -1,8 +1,8 @@
 # Remaining work
 
-**Shared contract production builds**
+**Android activity artwork**
 
-The Next bundler resolution failure is fixed in source and the staged Linux API/Web builds passed. Live release verification remains separate. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
+The new artwork is packaged. Physical-device layout verification remains open.
 
 **Shared contract production builds**
 

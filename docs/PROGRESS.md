@@ -1,8 +1,8 @@
 # Progress
 
-**Shared contract production builds**
+**Android activity artwork**
 
-Shared contract runtime imports now resolve in the Next production bundler and the CommonJS API. API and Web Linux production builds and all four related TypeScript checks passed. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
+The Android catalog now uses the Watch illustrations from the Web activity and room-tool catalog. Offline assembly, unit checks and lint passed, and the APK installed over ADB. On-device layout remains unverified.
 
 **Shared contract production builds**
 

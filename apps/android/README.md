@@ -16,4 +16,6 @@ Watch-hosted HLS playback offers Audio only when Media3 exposes a separate Watch
 
 The Neko viewer bundle is checked in. Regenerate it from the repository root with `node apps/android/tools/neko/build.mjs` when the pinned Web dependencies and repository patches are installed. The build rejects an outdated Neko transport. To use a separately prepared copy of Neko 3.2.0 with `patches/@m1k1o__neko@3.2.0.patch` applied, pass `--neko-package-dir <directory>`.
 
+The activity and room-tool illustrations are converted from the Web catalog originals. With Pillow 13.0.0 available, regenerate them from the repository root with `python apps/android/tools/catalog/sync-artwork.py`. The generated WebP files are checked in and require no Python dependency to build the app.
+
 Dependency locks cover the configurations resolved by the debug verification build. After an intentional dependency change, run `.\gradlew.bat --offline --write-locks assembleDebug lintDebug testDebugUnitTest` from this directory and review the lockfile changes. Release configurations need their own verification before distribution.

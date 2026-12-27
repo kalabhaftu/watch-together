@@ -1,8 +1,8 @@
 # Next steps
 
-**Shared contract production builds**
+**Android activity artwork**
 
-Retain the Linux production build check when changing shared contract imports. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).
+Review the new catalog illustrations in the room picker and activity lobby on the physical device.
 
 **Shared contract production builds**
 
