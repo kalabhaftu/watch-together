@@ -13,6 +13,7 @@ const SHIFTED_KEYS: Readonly<Record<string, string>> = {
 };
 const ADDRESS_FOCUS_DELAY_MS = 500;
 const ADDRESS_CHARACTER_DELAY_MS = 20;
+const CONTROL_READY_TIMEOUT_MS = 8_000;
 const activeSequences = new WeakSet<SharedBrowserNekoInput>();
 
 export function normalizeSharedBrowserAddress(value: string): string | null {
@@ -74,6 +75,11 @@ export async function sendSharedBrowserNavigation(
   if (typeof navigation === 'object' && !address) throw new Error('Enter a valid HTTP or HTTPS address without credentials.');
   activeSequences.add(input);
   try {
+    const deadline = Date.now() + CONTROL_READY_TIMEOUT_MS;
+    while (!input.isReady()) {
+      if (!isActive() || Date.now() >= deadline) throw new Error('Browser control is not ready. Try again.');
+      await pause(100);
+    }
     if (navigation === 'back') sendChord(input, [ALT, LEFT], isActive);
     else if (navigation === 'forward') sendChord(input, [ALT, RIGHT], isActive);
     else if (navigation === 'refresh') sendChord(input, [CONTROL, 0x72], isActive);

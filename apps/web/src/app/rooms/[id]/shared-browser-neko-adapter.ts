@@ -7,6 +7,7 @@ export type SharedBrowserNekoStatus = 'disconnected' | 'connecting' | 'connected
 export type SharedBrowserMediaStatus = 'waiting' | 'playing' | 'stalled' | 'failed';
 
 export type SharedBrowserNekoInput = {
+  isReady(): boolean;
   move(x: number, y: number): void;
   button(button: 1 | 2 | 3, down: boolean): void;
   scroll(deltaX: number, deltaY: number, controlKey?: boolean): void;
@@ -107,12 +108,20 @@ export async function mountSharedBrowserNeko(
   const { NekoClient, WebRTCTransport } = await import('@m1k1o/neko');
   if (options.signal?.aborted) throw new DOMException('Mount aborted.', 'AbortError');
 
+  const transport = new WebRTCTransport({ iceTransportPolicy: 'relay' });
+  // The SDK silently drops input until its separate data channel opens.
+  let inputChannel: RTCDataChannel | null = null;
+  const bindInput = transport.input.bind.bind(transport.input);
+  transport.input.bind = (channel) => {
+    inputChannel = channel;
+    bindInput(channel);
+  };
   const client = new NekoClient({
     autologin: false,
     autoconnect: false,
     autoplay: true,
     clipboard: false,
-    transport: new WebRTCTransport({ iceTransportPolicy: 'relay' }),
+    transport,
   });
   // Neko also reports its socket as connected when the media transport is
   // unavailable. Do not enable control without an established WebRTC peer.
@@ -189,6 +198,7 @@ export async function mountSharedBrowserNeko(
 
   const input: SharedBrowserNekoInput | null = options.isAuthorizedController
     ? {
+        isReady: canSendInput,
         move(x, y) {
           if (!canSendInput() || !isValidInputNumber(x) || !isValidInputNumber(y)) return;
           const screen = client.state.screen.size;
@@ -238,6 +248,7 @@ export async function mountSharedBrowserNeko(
       options.isAuthorizedController?.() === true &&
       client.connected &&
       transportStatus === 'connected' &&
+      inputChannel?.readyState === 'open' &&
       client.controlling &&
       client.session?.profile.can_host === true &&
       !client.state.control.locked;
