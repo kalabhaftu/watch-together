@@ -139,7 +139,7 @@ export function YouTubePlaylistImport({
                   {!onImport && onPick ? (
                     <button className="youtube-result-card" type="button" disabled={busy || loading}
                       onClick={() => onPick(`https://www.youtube.com/watch?v=${video.videoId}`, video.title)}>
-                      <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="lazy"
+                      <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="eager"
                         referrerPolicy="no-referrer" width={112} height={63} />
                       <span><strong>{video.title}</strong></span>
                     </button>
@@ -148,7 +148,7 @@ export function YouTubePlaylistImport({
                       <input type="checkbox" checked={selected.has(video.videoId)}
                         disabled={busy || loading || (!selected.has(video.videoId) && selected.size >= limit)}
                         onChange={() => toggle(video)} />
-                      <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="lazy"
+                      <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="eager"
                         referrerPolicy="no-referrer" width={112} height={63} />
                       <span><strong>{video.title}</strong></span>
                     </label>

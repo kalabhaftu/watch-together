@@ -111,7 +111,7 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
               {onPick ? (
                 <button className="youtube-result-card" type="button" disabled={busy || loading}
                   onClick={() => onPick(`https://www.youtube.com/watch?v=${video.videoId}`, video.title)}>
-                  <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="lazy"
+                  <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="eager"
                     referrerPolicy="no-referrer" width={112} height={63} />
                   <span><strong>{video.title}</strong>{video.channelTitle && <small>{video.channelTitle}</small>}</span>
                 </button>
@@ -120,7 +120,7 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
                   disabled={busy || loading || (!selected.has(video.videoId) && selected.size >= limit)}
                   onChange={() => toggle(video)} />
                 {/* Search results are explicitly requested from YouTube. */}
-                <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="lazy"
+                <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="eager"
                   referrerPolicy="no-referrer" width={112} height={63} />
                 <span><strong>{video.title}</strong>{video.channelTitle && <small>{video.channelTitle}</small>}</span>
               </label>}
