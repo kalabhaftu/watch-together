@@ -1,4 +1,6 @@
 import { DesktopRoomSettings } from './DesktopRoomSettings';
+import { DesktopRoomTitleColor } from './DesktopRoomTitleColor';
+import type { DesktopRoomTitleColorState } from './useDesktopRoomTitleColor';
 import { DesktopRoomPermissionSettings } from './DesktopRoomPermissionSettings';
 import { DesktopRoomAccess } from './DesktopRoomAccess';
 import { DesktopRoomCapacity } from './DesktopRoomCapacity';
@@ -16,8 +18,8 @@ import type { RoomDetail } from './desktop-contracts';
 export function DesktopRoomOptions({
   selectedRoom, action, userId, onSetRoomLocked, onSetRoomCapacity, onSetRoomPassword,
   onTransferRoomOwnership, createdInvite, copyState, onCreateInvite, onCopyInvite,
-  onInviteRevoked, onRoomMetadataSaved,
-}: DesktopRoomsProps & { selectedRoom: RoomDetail }) {
+  onInviteRevoked, onRoomMetadataSaved, titleColor,
+}: DesktopRoomsProps & { selectedRoom: RoomDetail; titleColor: DesktopRoomTitleColorState }) {
   const inviteManagement = useDesktopRoomInviteManagement(selectedRoom.id, selectedRoom.role === 'owner');
   return (
           <div className="room-options-stack">
@@ -79,6 +81,9 @@ export function DesktopRoomOptions({
             {selectedRoom.role === 'owner' && <DesktopRoomBansPanel key={`bans-${selectedRoom.id}`} roomId={selectedRoom.id} />}
             <DesktopRoomMessageReportsPanel roomId={selectedRoom.id} isOwner={selectedRoom.role === 'owner'} />
             {selectedRoom.role === 'owner' && <DesktopRoomPermissionSettings key={`permissions-${selectedRoom.id}`} roomId={selectedRoom.id} />}
+            {selectedRoom.role === 'owner' && (
+              <DesktopRoomTitleColor state={titleColor} />
+            )}
             {selectedRoom.role === 'owner' && (
               <DesktopRoomSettings
                 key={selectedRoom.id}

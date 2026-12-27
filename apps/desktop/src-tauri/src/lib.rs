@@ -59,6 +59,7 @@ mod room_queue_suggestions;
 mod room_reactions;
 mod room_screenings;
 mod room_targeted_invitations;
+mod room_title_color;
 mod rooms;
 mod screening_response;
 mod social;
@@ -293,6 +294,8 @@ pub fn run() {
             room_invite_management::desktop_list_active_room_invites,
             room_invite_management::desktop_revoke_room_invite,
             room_metadata::desktop_update_room_metadata,
+            room_title_color::desktop_get_room_title_color,
+            room_title_color::desktop_update_room_title_color,
             room_password::desktop_set_room_password,
             room_targeted_invitations::desktop_list_room_invitations,
             room_targeted_invitations::desktop_accept_room_invitation,

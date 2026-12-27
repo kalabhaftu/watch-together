@@ -9,6 +9,8 @@ import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 import { DesktopRoomScreenings } from './DesktopRoomScreenings';
 import { DesktopWatchlist } from './DesktopWatchlist';
 import { RoomChat } from './RoomChat';
+import { readableDesktopRoomTitleColor } from './desktop-room-title-color-display';
+import { useDesktopRoomTitleColor } from './useDesktopRoomTitleColor';
 import './styles/room-workspace.css';
 
 const DesktopRoomStage = lazy(() => import('./DesktopRoomStage').then(({ DesktopRoomStage }) => ({ default: DesktopRoomStage })));
@@ -27,6 +29,7 @@ export function DesktopRoomWorkspace(props: DesktopRoomsProps & { selectedRoom: 
     onBackToRooms, onOpenRoom, onLeaveRoom, onRemoveRoomMember, onBanRoomMember,
   } = props;
   const [panel, setPanel] = useState<RoomPanel>('chat');
+  const titleColor = useDesktopRoomTitleColor(room.id);
   return (
     <section className="desktop-room-workspace" aria-labelledby="room-title">
       <header className="desktop-room-header">
@@ -34,11 +37,11 @@ export function DesktopRoomWorkspace(props: DesktopRoomsProps & { selectedRoom: 
           <HugeiconsIcon icon={ArrowLeft01Icon} size={21} aria-hidden />
         </button>
         <div className="desktop-room-header-copy">
-          <h1 id="room-title">{room.name}</h1>
+          <h1 id="room-title" style={{ color: readableDesktopRoomTitleColor(titleColor.snapshot?.color ?? null) }}>{room.name}</h1>
           <p>{room.memberCount}/{room.maxMembers} members · {room.role === 'owner' ? 'Owner' : 'Member'}</p>
         </div>
         <div className="desktop-room-header-actions">
-          <button className="secondary-button" type="button" onClick={() => onOpenRoom(room.id)} disabled={roomLoading}>
+          <button className="secondary-button" type="button" onClick={() => { onOpenRoom(room.id); void titleColor.reload(); }} disabled={roomLoading}>
             {roomLoading ? 'Refreshing…' : 'Refresh'}
           </button>
           {room.role === 'member' && <button className="quiet-danger-button" type="button" onClick={onLeaveRoom} disabled={action === 'leave-room'}>
@@ -80,7 +83,7 @@ export function DesktopRoomWorkspace(props: DesktopRoomsProps & { selectedRoom: 
             <DesktopRoomActivityPanel roomId={room.id} />
           </div>
           <div className="desktop-room-panel-body desktop-room-panel-stack" hidden={panel !== 'settings'}>
-            <DesktopRoomOptions {...props} selectedRoom={room} />
+            <DesktopRoomOptions {...props} selectedRoom={room} titleColor={titleColor} />
           </div>
         </aside>
       </div>
