@@ -10,9 +10,13 @@ The API supports member-only cover viewing and owner-only changes. Migration 008
 
 Room summaries now expose the cover revision, and a reusable Web image component can display it. Cover changes enter room activity history.
 
+Guest room responses also expose the revision. The private guest cover route rechecks invitation and session access on each read.
+
 **Room moderator permissions**
 
 The API supports owner-assigned moderators for ordinary-member removal, bans and message deletion. Migration 0087 adds the membership flag. A Web moderation screen supports assignment and chat review at `/rooms/{id}/moderation`. API build, Web typecheck and migration consistency passed. Workspace navigation and live authorization remain open. See [ADR 0170](decisions/0170-room-moderator-permissions.md).
+
+Room summaries and member details now include the moderator flag for roster refresh and workspace controls.
 
 **Stitch ideas deferred**
 

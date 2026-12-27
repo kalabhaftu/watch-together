@@ -16,6 +16,7 @@ export type RoomSummary = {
   coverRevision: number | null;
   isFavorite: boolean;
   role: RoomRole;
+  isModerator: boolean;
 };
 
 export const roomCoverRevision = sql<number | null>`(SELECT ${roomCovers.revision} FROM ${roomCovers} WHERE ${roomCovers.roomId} = ${rooms.id})`;
@@ -36,6 +37,7 @@ export async function roomSummaryWith(
       coverRevision: roomCoverRevision,
       isFavorite: roomMembers.isFavorite,
       role: roomMembers.role,
+      isModerator: roomMembers.isModerator,
       memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
     })
     .from(rooms)

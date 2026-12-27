@@ -6,9 +6,13 @@ Owner upload and removal and member viewing are implemented in API source. A sta
 
 Room summaries expose `coverRevision` and Web provides a reusable image component. Cover changes are recorded as room-detail updates.
 
+Invited guests can fetch the cover while their guest access remains valid. Guest workspace display and live authorization remain unverified.
+
 **Room moderators**
 
 Owner-assigned moderators can remove or ban ordinary members and delete their messages through server-enforced permissions. The Web moderation screen is available at `/rooms/{id}/moderation`. Native controls and workspace navigation remain open. Migration 0087 and live authorization require verification. See [ADR 0170](decisions/0170-room-moderator-permissions.md).
+
+Room summaries and member details expose `isModerator` to authorized members.
 
 **Web subtitle import screens**
 

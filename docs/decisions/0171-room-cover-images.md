@@ -8,6 +8,8 @@ The Web settings page at `/rooms/{id}/cover` accepts JPEG, PNG and WebP files an
 
 Room summaries include a nullable `coverRevision` for rendering the private image through `/api/rooms/{id}/cover?v={revision}`. A reusable Web `RoomCoverImage` component is available for the workspace. Cover changes are recorded as room-detail updates in the activity history. The revision derives from the room activity sequence and survives cover removal.
 
+Invited guests can read covers through `/api/room-guest/{id}/cover` while their invitation and guest session remain valid. Guest room responses include the revision. The same guest-access predicate checks expiry, revocation, guest permission and friends-only policy for both room and cover reads. The reusable image component supports the guest endpoint with `audience="guest"`.
+
 ## Verification
 
 API build, Web typecheck and Drizzle consistency checks are the source checks for this change. Migration application, browser image preparation, authorization and quota behavior still need live verification. Native controls remain a later platform task.

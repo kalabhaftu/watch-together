@@ -8,6 +8,8 @@ The moderator flag is stored on the membership. Removing a member removes the fl
 
 The authenticated Web moderation screen at `/rooms/{id}/moderation` provides assignment, member actions and paginated chat review. The existing room workspace does not yet link to it. Native moderator controls remain to be added after the Web workflow is integrated.
 
+Room summaries and member details expose `isModerator` for authorized members. Moderator changes publish the existing roster invalidation, allowing clients to refresh these values. Older responses without the field are treated as ordinary membership by the TypeScript reader.
+
 ## Verification
 
 API build, Web typecheck and Drizzle migration consistency passed. Migration application, live authorization, media disconnect and browser behavior remain unverified.

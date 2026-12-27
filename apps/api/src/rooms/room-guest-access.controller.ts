@@ -9,6 +9,7 @@ import { optionalRoomPassword } from './room-password-validation.js';
 import { PlaybackService } from './playback.service.js';
 
 type GuestResponse = { header(name: string, value: string): unknown };
+type GuestImageResponse = { header(name: string, value: string): GuestImageResponse; send(body: Buffer): unknown };
 
 function sessionCookieName() {
   return process.env.NODE_ENV === 'production' ? '__Host-watch_guest' : 'watch_guest';
@@ -82,6 +83,13 @@ export class RoomGuestAccessController {
     if (!isYouTubeVideoId(videoId)) throw new NotFoundException('YouTube video not found.');
     const session = sessionFromCookieHeader(request.headers.cookie, sessionCookieName());
     return this.guests.checkYouTube(roomId(id), session, videoId);
+  }
+
+  @Get(':id/cover')
+  async cover(@Param('id') id: string, @Req() request: SessionRequest, @Res() response: GuestImageResponse) {
+    const image = await this.guests.getCover(roomId(id), sessionFromCookieHeader(request.headers.cookie, sessionCookieName()));
+    return response.header('content-type', 'image/png').header('cache-control', 'private, no-store')
+      .header('vary', 'Cookie').header('x-content-type-options', 'nosniff').send(image);
   }
 
   @Get(':id')

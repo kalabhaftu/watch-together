@@ -5,7 +5,7 @@ import { hashRoomInviteToken } from './room-invite-token.js';
 import { RoomInviteAttemptLimiter } from './room-invite-attempt-limiter.js';
 import { AuthService } from '../auth/auth.service.js';
 import { DatabaseService } from '../database/database.service.js';
-import { roomGuestSessions, roomInvites, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
+import { roomCovers, roomGuestSessions, roomInvites, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
 import { RoomPasswordService } from './room-password.service.js';
 import { RoomPasswordAttemptLimiter } from './room-password-attempt-limiter.js';
 import { playbackView } from './playback-query.js';
@@ -14,7 +14,8 @@ import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../../p
 import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
 import { countOccupiedRoomSeats } from './room-seat-count.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
-import { roomSummaryWith, type RoomSummary } from './room-summary.js';
+import { roomCoverRevision, roomSummaryWith, type RoomSummary } from './room-summary.js';
+import { guestRoomAccess } from './room-guest-access-predicate.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
 import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
@@ -96,25 +97,25 @@ export class RoomGuestAccessService {
   }
 
   private async readView(roomId: string, session: string | null) {
-    if (!session || !/^[A-Za-z0-9_-]{43}$/.test(session)) {
-      throw new UnauthorizedException('A guest invitation is required.');
-    }
-    const now = new Date();
-    const [view] = await this.database.db.select({ room: { id: rooms.id, name: rooms.name }, memberPlaybackEnabled: rooms.memberPlaybackEnabled, playback: roomPlayback, inviteId: roomInvites.id }).from(roomGuestSessions)
+    const access = guestRoomAccess(roomId, session);
+    const [view] = await this.database.db.select({ room: { id: rooms.id, name: rooms.name, coverRevision: roomCoverRevision }, memberPlaybackEnabled: rooms.memberPlaybackEnabled, playback: roomPlayback, inviteId: roomInvites.id }).from(roomGuestSessions)
       .innerJoin(roomInvites, eq(roomInvites.id, roomGuestSessions.inviteId))
       .innerJoin(rooms, eq(rooms.id, roomInvites.roomId))
       .leftJoin(roomPlayback, eq(roomPlayback.roomId, rooms.id))
-      .where(and(
-        eq(roomGuestSessions.tokenHash, hashOpaqueToken(session)),
-        eq(rooms.id, roomId),
-        eq(roomInvites.allowGuests, true),
-        eq(rooms.friendsOnly, false),
-        isNull(roomInvites.revokedAt),
-        gt(roomInvites.expiresAt, now),
-        gt(roomGuestSessions.expiresAt, now),
-      )).limit(1);
+      .where(access).limit(1);
     if (!view) throw new UnauthorizedException('Guest access expired or was revoked.');
     return view;
+  }
+
+  async getCover(roomId: string, session: string | null): Promise<Buffer> {
+    const access = guestRoomAccess(roomId, session);
+    const [view] = await this.database.db.select({ cover: roomCovers }).from(roomGuestSessions)
+      .innerJoin(roomInvites, eq(roomInvites.id, roomGuestSessions.inviteId))
+      .innerJoin(rooms, eq(rooms.id, roomInvites.roomId))
+      .leftJoin(roomCovers, eq(roomCovers.roomId, rooms.id)).where(access).limit(1);
+    if (!view) throw new UnauthorizedException('Guest access expired or was revoked.');
+    if (!view.cover) throw new NotFoundException('Room cover not found.');
+    return view.cover.image;
   }
 
   async checkYouTube(roomId: string, session: string | null, videoId: string) {

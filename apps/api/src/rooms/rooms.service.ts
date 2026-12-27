@@ -26,6 +26,7 @@ export type RoomMemberView = {
   username: string;
   displayName: string;
   role: RoomRole;
+  isModerator: boolean;
   joinedAt: Date;
 };
 
@@ -54,6 +55,7 @@ export class RoomsService {
         isFavorite: roomMembers.isFavorite,
         memberCount: sql<number>`(SELECT count(*)::int FROM room_members counted WHERE counted.room_id = ${rooms.id})`,
         role: roomMembers.role,
+        isModerator: roomMembers.isModerator,
       })
       .from(roomMembers)
       .innerJoin(rooms, eq(rooms.id, roomMembers.roomId))
@@ -143,6 +145,7 @@ export class RoomsService {
           username: profiles.username,
           displayName: profiles.displayName,
           role: roomMembers.role,
+          isModerator: roomMembers.isModerator,
           joinedAt: roomMembers.joinedAt,
         })
         .from(roomMembers)

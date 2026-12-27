@@ -13,6 +13,7 @@ export type RoomMember = {
   username: string;
   displayName: string;
   role: string;
+  isModerator: boolean;
   joinedAt: string;
 };
 
@@ -63,6 +64,7 @@ export function readRoomDetails(value: unknown): RoomDetails | null {
     const username = entry.username;
     const displayName = entry.displayName;
     const role = entry.role;
+    const isModerator = entry.isModerator;
     const joinedAt = entry.joinedAt;
     if (
       !isString(userId, 36) ||
@@ -70,11 +72,13 @@ export function readRoomDetails(value: unknown): RoomDetails | null {
       !isString(username, 24) ||
       !isString(displayName, 50) ||
       !isString(role, 32) ||
+      !(isModerator === undefined || typeof isModerator === 'boolean') ||
+      (role === 'owner' && isModerator === true) ||
       !isDateString(joinedAt)
     ) {
       return null;
     }
-    members.push({ userId, username, displayName, role, joinedAt });
+    members.push({ userId, username, displayName, role, isModerator: isModerator ?? false, joinedAt });
   }
   return { room, members };
 }

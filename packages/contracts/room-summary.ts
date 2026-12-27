@@ -11,6 +11,7 @@ export type RoomSummary = {
   coverRevision: number | null;
   isFavorite: boolean;
   role: RoomRole;
+  isModerator: boolean;
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -43,6 +44,7 @@ export function readRoomSummary(value: unknown): RoomSummary | null {
     coverRevision,
     isFavorite,
     role,
+    isModerator,
   } = value;
   if (
     typeof id !== 'string' || !UUID_PATTERN.test(id) ||
@@ -56,10 +58,12 @@ export function readRoomSummary(value: unknown): RoomSummary | null {
     !(coverRevision === undefined || coverRevision === null ||
       (typeof coverRevision === 'number' && Number.isSafeInteger(coverRevision) && coverRevision > 0 && coverRevision <= 2_147_483_647)) ||
     typeof isFavorite !== 'boolean' ||
+    !(isModerator === undefined || typeof isModerator === 'boolean') ||
+    (role === 'owner' && isModerator === true) ||
     (role !== 'owner' && role !== 'member')
   ) return null;
 
-  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, coverRevision: coverRevision ?? null, isFavorite, role };
+  return { id, name, ownerId, createdAt, memberCount, maxMembers, passwordProtected, coverRevision: coverRevision ?? null, isFavorite, role, isModerator: isModerator ?? false };
 }
 
 export function readRoomList(value: unknown): RoomSummary[] | null {
