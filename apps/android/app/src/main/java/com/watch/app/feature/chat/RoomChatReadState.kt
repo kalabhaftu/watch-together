@@ -3,6 +3,7 @@ package com.watch.app.feature.chat
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,11 +30,15 @@ internal fun rememberRoomChatReadCounts(
     val focused = LocalWindowInfo.current.isWindowFocused
     val visible = viewing && focused
     val latest = messages.filter { it.deletedAt == null }.maxByOrNull { it.sequence }
-    val atLatest = latest != null && !listState.canScrollForward &&
-        listState.layoutInfo.visibleItemsInfo.any { it.key == "message:${latest.id}" }
+    val atLatest by remember(listState, latest?.id) {
+        derivedStateOf {
+            latest != null && !listState.canScrollForward &&
+                listState.layoutInfo.visibleItemsInfo.any { it.key == "message:${latest.id}" }
+        }
+    }
     var acknowledged by remember(roomId, accountId) { mutableLongStateOf(-1L) }
     LaunchedEffect(roomId, accountId, latest?.id, visible, atLatest) {
-        if (!visible || !atLatest || latest.sequence <= acknowledged) return@LaunchedEffect
+        if (!visible || !atLatest || latest == null || latest.sequence <= acknowledged) return@LaunchedEffect
         delay(700)
         while (isActive) {
             try {

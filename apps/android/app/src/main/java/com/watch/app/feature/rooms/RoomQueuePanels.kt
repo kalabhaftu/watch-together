@@ -40,6 +40,7 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.feature.player.sendPlaybackCommand
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 
@@ -61,7 +62,7 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
         http.postJson("/rooms/$roomId/queue/import", QueueImportRequest(expectedRevision, items))
 
     suspend fun playQueueItem(roomId: String, expectedRevision: Int, itemId: String? = null): PlaybackResponse =
-        http.postJson(
+        http.sendPlaybackCommand(
             "/rooms/$roomId/queue/next",
             QueueNextRequest(expectedRevision = expectedRevision, itemId = itemId),
         )

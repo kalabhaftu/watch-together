@@ -2,6 +2,7 @@ package com.watch.app.feature.rooms
 
 import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.feature.player.sendPlaybackCommand
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -33,7 +34,7 @@ class GuestPlaybackRepository(private val http: WatchHttpClient) {
                 }
             }
         }
-        val response: PlaybackResponse = http.postJson("/room-guest/$roomId/playback/command", body)
+        val response: PlaybackResponse = http.sendPlaybackCommand("/room-guest/$roomId/playback/command", body)
         require(response.playback?.roomId.equals(roomId, ignoreCase = true))
         return response
     }

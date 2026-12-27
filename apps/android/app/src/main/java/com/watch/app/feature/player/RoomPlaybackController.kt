@@ -351,7 +351,7 @@ class RoomPlaybackController(
             source = PlaybackSource(kind = "url", url = url),
             title = title.ifBlank { url },
         )
-        return http.postJson("/rooms/$roomId/playback/command", request)
+        return http.sendPlaybackCommand("/rooms/$roomId/playback/command", request)
     }
 
     /** Start a selected source only when this device can use it. */
@@ -380,7 +380,7 @@ class RoomPlaybackController(
                 fileName = readLocalFileName(name)),
             title = title,
         )
-        val res: PlaybackResponse = http.postJson("/rooms/$roomId/playback/command", request)
+        val res: PlaybackResponse = http.sendPlaybackCommand("/rooms/$roomId/playback/command", request)
         applySnapshotResponse(res)
     }
 
@@ -416,7 +416,7 @@ class RoomPlaybackController(
 
     suspend fun sendPlayPause(play: Boolean) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res: PlaybackResponse = http.postJson(
+        val res: PlaybackResponse = http.sendPlaybackCommand(
             "/rooms/$roomId/playback/command",
             PlaybackCommandRequest(expectedRevision = rev, command = if (play) "play" else "pause"),
         )
@@ -425,7 +425,7 @@ class RoomPlaybackController(
 
     suspend fun sendSeek(positionMs: Long) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res: PlaybackResponse = http.postJson(
+        val res: PlaybackResponse = http.sendPlaybackCommand(
             "/rooms/$roomId/playback/command",
             PlaybackCommandRequest(expectedRevision = rev, command = "seek", positionMs = positionMs.coerceAtLeast(0L)),
         )
@@ -435,7 +435,7 @@ class RoomPlaybackController(
     suspend fun sendRate(rate: Double) {
         val rev = _state.value.snapshot?.revision ?: return
         try {
-            val res: PlaybackResponse = http.postJson(
+            val res: PlaybackResponse = http.sendPlaybackCommand(
                 "/rooms/$roomId/playback/command",
                 PlaybackCommandRequest(expectedRevision = rev, command = "rate", playbackRate = rate),
             )
@@ -449,7 +449,7 @@ class RoomPlaybackController(
 
     suspend fun sendLoop(loop: Boolean) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res: PlaybackResponse = http.postJson(
+        val res: PlaybackResponse = http.sendPlaybackCommand(
             "/rooms/$roomId/playback/command",
             PlaybackCommandRequest(expectedRevision = rev, command = "loop", loop = loop),
         )
