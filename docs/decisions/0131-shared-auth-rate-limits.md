@@ -2,7 +2,7 @@
 
 ## Decision
 
-Login, registration, verification, password reset and email changes reserve fixed-window limits before performing their protected operations. With `REDIS_URL`, Redis atomically checks the bucket and a bounded index. Identifiers are hashed before use in Redis keys.
+Login, registration, verification, password reset, email changes and account settings reserve fixed-window limits before performing their protected operations. With `REDIS_URL`, Redis atomically checks the bucket and a bounded index. Identifiers are hashed before use in Redis keys.
 
 Configured Redis failures return 503 before the protected operation. Connection and command waits are bounded. Without Redis, these operations use the existing process-local limiter.
 
