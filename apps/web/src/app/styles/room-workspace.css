@@ -514,9 +514,9 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
 
 @media (max-width:1099px) {
   .room-workspace:not(:fullscreen):not(:-webkit-full-screen):not(.is-theater) .room-side {
-    height:min(65dvh, 560px);
+    height:calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
     min-height:0;
-    max-height:calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+    max-height:none;
     scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom, 0px));
   }
   .room-workspace:not(:fullscreen):not(:-webkit-full-screen):not(.is-theater) .room-chat {

@@ -409,3 +409,5 @@ The empty room player accepts a link or YouTube search terms and routes searches
 Web refreshes the People and mention roster when presence detects membership changes. Production build passed. Multi-user timing remains unverified.
 
 Web queue entries show YouTube thumbnails and readable source labels. The production build passed and a saved thumbnail rendered in the local preview.
+
+Web room chat uses the available viewport height on narrow layouts. Production build passed. Narrow-screen rendering remains unverified.
