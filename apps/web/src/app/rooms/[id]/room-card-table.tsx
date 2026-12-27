@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { useState } from 'react';
 import type { ActivityCard, RoomActivityCommand, RoomActivitySession, RoomActivityState } from '../../../../../../packages/contracts/room-activities';
@@ -45,8 +47,8 @@ export function RoomCardTable({ state, session, disabled, onCommand }: {
     })}</div></div>
     <div className={styles.actions}>
       {colorGame ? <>
-        <label>Wild color <select value={color} onChange={e => setColor(e.target.value)}>
-          {colors.map(c => <option key={c}>{c}</option>)}</select></label>
+        <label>Wild color <ThemeSelect value={color} onChange={e => setColor(e.target.value)}>
+          {colors.map(c => <option key={c}>{c}</option>)}</ThemeSelect></label>
         <button disabled={!turn} onClick={() => onCommand({ type: 'draw-card' })}>Draw card</button>
       </> : <>
         <button disabled={!turn} onClick={() => onCommand({ type: state.toCall ? 'call' : 'check' })}>{state.toCall ? 'Call ' + state.toCall : 'Check'}</button>

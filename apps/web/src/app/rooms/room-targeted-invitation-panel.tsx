@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../ui/theme-select';
+
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { friendsRequest, readFriendBook, type Friend } from '../friends/friends-client';
@@ -89,12 +91,12 @@ export function RoomTargetedInvitationPanel({ roomId, members }: {
       ) : (
         <form className="room-targeted-invitation-form" onSubmit={inviteFriend}>
           <label htmlFor="room-invitation-recipient">Friend</label>
-          <select id="room-invitation-recipient" value={recipientId} onChange={(event) => setRecipientId(event.currentTarget.value)} disabled={sending} required>
+          <ThemeSelect id="room-invitation-recipient" value={recipientId} onChange={(event) => setRecipientId(event.currentTarget.value)} disabled={sending} required>
             <option value="">Choose a friend</option>
             {availableFriends.map((friend) => (
               <option key={friend.id} value={friend.id}>{friend.displayName} (@{friend.username})</option>
             ))}
-          </select>
+          </ThemeSelect>
           <button className="button-secondary" type="submit" disabled={sending || !recipientId}>
             {sending ? 'Sending invitation…' : 'Send room invitation'}
           </button>

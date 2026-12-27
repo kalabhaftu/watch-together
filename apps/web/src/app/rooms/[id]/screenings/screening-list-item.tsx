@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../../ui/theme-select';
+
 
 import { useState } from 'react';
 import type { Screening, ScreeningRsvp } from '../../../../../../../packages/contracts/scheduled-screenings';
@@ -33,7 +35,7 @@ export function ScreeningListItem({ screening, owner, busy, onRespond, onCancel 
       <div className={styles.itemActions}>
         <div className={styles.rsvp}>
           <label id={`${labelId}-label`} htmlFor={labelId}>Your RSVP</label>
-          <select id={labelId} aria-labelledby={`${labelId}-label screening-title-${screening.id}`}
+          <ThemeSelect id={labelId} aria-labelledby={`${labelId}-label screening-title-${screening.id}`}
             value={screening.rsvp ?? ''} disabled={busy}
             onChange={(event) => {
               const value = event.currentTarget.value;
@@ -45,7 +47,7 @@ export function ScreeningListItem({ screening, owner, busy, onRespond, onCancel 
             <option value="going">Going</option>
             <option value="maybe">Maybe</option>
             <option value="declined">Not going</option>
-          </select>
+          </ThemeSelect>
         </div>
         <button className="button-secondary" type="button" disabled={busy}
           aria-label={`Add ${screening.title} to calendar`} onClick={() => downloadScreeningCalendar(screening)}>

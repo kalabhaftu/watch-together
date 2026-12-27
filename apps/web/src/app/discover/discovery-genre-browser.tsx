@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../ui/theme-select';
+
 
 import { useEffect, useState, type FormEvent } from 'react';
 import type { DiscoveryGenre, DiscoveryMediaType } from '../../../../../packages/contracts/discovery';
@@ -48,18 +50,18 @@ export function DiscoveryGenreBrowser({ onBrowse }: { onBrowse: (selection: Disc
         <form className={styles.form} onSubmit={browse}>
           <label>
             Type{' '}
-            <select value={mediaType} onChange={(event) => setMediaType(event.currentTarget.value as DiscoveryMediaType)}>
+            <ThemeSelect value={mediaType} onChange={(event) => setMediaType(event.currentTarget.value as DiscoveryMediaType)}>
               <option value="movie">Movies</option>
               <option value="tv">TV shows</option>
-            </select>
+            </ThemeSelect>
           </label>
           <label>
             Genre{' '}
-            <select value={genreId} disabled={state !== 'ready' || genres.length === 0}
+            <ThemeSelect value={genreId} disabled={state !== 'ready' || genres.length === 0}
               onChange={(event) => setGenreId(event.currentTarget.value)}>
               <option value="">Choose a genre</option>
               {genres.map((genre) => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
-            </select>
+            </ThemeSelect>
           </label>
           <button className="button-primary" type="submit" disabled={!genreId || state !== 'ready'}>Browse</button>
           {state === 'loading' ? <span role="status">Loading genres…</span> : null}

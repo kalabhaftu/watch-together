@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { useState, type FormEvent } from 'react';
 import type { RoomInvite } from '../../room-contracts';
@@ -54,7 +56,7 @@ export function RoomInviteLinksPanel({
           <div className="invite-options">
             <div className="form-field">
               <label htmlFor="inviteExpiry">Link expires</label>
-              <select
+              <ThemeSelect
                 id="inviteExpiry"
                 value={customExpiry ? 'custom' : expiryMinutes}
                 disabled={busy}
@@ -70,7 +72,7 @@ export function RoomInviteLinksPanel({
                   </option>
                 ))}
                 <option value="custom">Custom</option>
-              </select>
+              </ThemeSelect>
               {customExpiry && (
                 <>
                   <label htmlFor="inviteExpiryMinutes">Minutes until expiry</label>
@@ -95,7 +97,7 @@ export function RoomInviteLinksPanel({
             </div>
             <div className="form-field">
               <label htmlFor="inviteUses">Maximum uses</label>
-              <select
+              <ThemeSelect
                 id="inviteUses"
                 value={customUses ? 'custom' : maxUses}
                 disabled={busy}
@@ -111,7 +113,7 @@ export function RoomInviteLinksPanel({
                   </option>
                 ))}
                 <option value="custom">Custom</option>
-              </select>
+              </ThemeSelect>
               {customUses && (
                 <>
                   <label htmlFor="inviteUseCount">Number of uses</label>

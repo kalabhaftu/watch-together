@@ -1,4 +1,7 @@
 'use client';
+import { confirmAction } from '../../ui/confirm-action';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { useState, type FormEvent } from 'react';
 import { clearRoomChat } from './room-chat-clear-client';
@@ -17,7 +20,7 @@ export function RoomChatClearControls({ roomId }: { roomId: string }) {
     if (author !== null && !/^[a-z0-9_]{3,24}$/.test(author)) {
       setFailed(true); setMessage('Enter a valid username.'); return;
     }
-    if (!window.confirm(`Delete up to 500 messages ${author ? `from @${author}` : 'from the entire room'}? This cannot be undone.`)) return;
+    if (!await confirmAction(`Delete up to 500 messages ${author ? `from @${author}` : 'from the entire room'}? This cannot be undone.`, 'Delete messages')) return;
     setBusy(true); setMessage(''); setFailed(false);
     try {
       const result = await clearRoomChat(roomId, author);
@@ -32,9 +35,9 @@ export function RoomChatClearControls({ roomId }: { roomId: string }) {
     <h4>Clear chat history</h4>
     <p>Delete messages in batches of up to 500. Deleted messages cannot be restored.</p>
     <label>Messages to clear
-      <select value={scope} disabled={busy} onChange={(event) => setScope(event.currentTarget.value as 'author' | 'all')}>
+      <ThemeSelect value={scope} disabled={busy} onChange={(event) => setScope(event.currentTarget.value as 'author' | 'all')}>
         <option value="author">One author</option><option value="all">Entire room</option>
-      </select>
+      </ThemeSelect>
     </label>
     {scope === 'author' ? <label>Username
       <input value={username} required minLength={3} maxLength={24} disabled={busy}

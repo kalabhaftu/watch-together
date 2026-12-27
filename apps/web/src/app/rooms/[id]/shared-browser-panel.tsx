@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { BrowserIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -375,7 +377,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
                 {isOwner ? (
                   <div className={styles.controllerPicker}>
                     <label htmlFor="shared-browser-controller">Who can control this browser?</label>
-                    <select
+                    <ThemeSelect
                       id="shared-browser-controller"
                       value={selectedController}
                       onChange={(event) => void changeController(event.currentTarget.value)}
@@ -388,7 +390,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
                           {member.displayName} (@{member.username})
                         </option>
                       ))}
-                    </select>
+                    </ThemeSelect>
                   </div>
                 ) : null}
 

@@ -15,3 +15,9 @@
   .room-ownership-form select { width: 100%; }
   .room-ownership-form > button { align-self: flex-start; }
 }
+
+.room-ownership-form { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; }
+.room-ownership-form .theme-select { width:100%; }
+.room-ownership-form .theme-select-options { position:static; width:100%; max-height:none; overflow:visible; margin-top:4px; box-shadow:none; }
+.room-ownership-form .theme-select-options button { white-space:normal; overflow-wrap:anywhere; }
+.room-ownership-form > button { justify-self:start; }

@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../ui/theme-select';
+
 
 import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -159,7 +161,7 @@ export function DiscoveryExperience() {
           <label className="visually-hidden" htmlFor="discovery-media-type">
             Media type
           </label>
-          <select
+          <ThemeSelect
             id="discovery-media-type"
             value={filter}
             onChange={(event) => {
@@ -170,7 +172,7 @@ export function DiscoveryExperience() {
             <option value="all">Movies &amp; TV</option>
             <option value="movie">Movies</option>
             <option value="tv">TV shows</option>
-          </select>
+          </ThemeSelect>
           <button className="button-primary" type="submit">
             <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />
             Search

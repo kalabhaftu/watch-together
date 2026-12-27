@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../ui/theme-select';
+
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -68,7 +70,7 @@ export function DiscoveryRoomSave({ catalogUrl, title }: { catalogUrl: string; t
         rooms.length ? (
           <div className="discovery-room-save">
             <label htmlFor="discovery-room-select">Room</label>
-            <select
+            <ThemeSelect
               id="discovery-room-select"
               value={roomId}
               onChange={(event) => setRoomId(event.currentTarget.value)}
@@ -79,7 +81,7 @@ export function DiscoveryRoomSave({ catalogUrl, title }: { catalogUrl: string; t
                   {room.name}
                 </option>
               ))}
-            </select>
+            </ThemeSelect>
             <button className="button-primary" type="button" onClick={() => void save()} disabled={saving || !roomId}>
               {saving ? 'Saving…' : 'Save catalog link'}
             </button>

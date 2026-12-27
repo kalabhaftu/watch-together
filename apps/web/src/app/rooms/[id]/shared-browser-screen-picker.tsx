@@ -1,3 +1,4 @@
+import { ThemeSelect } from '../../ui/theme-select';
 import { isSharedBrowserScreenPreset, type SharedBrowserScreenPreset } from '../../../../../../packages/contracts/shared-browser';
 import styles from './shared-browser-panel.module.css';
 
@@ -20,10 +21,10 @@ export function SharedBrowserScreenPicker({
   return (
     <div className={styles.controllerPicker}>
       <label htmlFor="shared-browser-screen">Browser display quality</label>
-      <select id="shared-browser-screen" value={value} onChange={(event) => selectScreen(event.currentTarget.value)} disabled={disabled}>
+      <ThemeSelect id="shared-browser-screen" value={value} onChange={(event) => selectScreen(event.currentTarget.value)} disabled={disabled}>
         <option value="default">Server default</option>
         <option value="960x540@15">Low bandwidth · 540p, 15 fps</option>
-      </select>
+      </ThemeSelect>
     </div>
   );
 }

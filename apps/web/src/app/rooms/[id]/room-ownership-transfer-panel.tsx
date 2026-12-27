@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { useState } from 'react';
 import type { RoomMember, RoomSummary } from '../../room-contracts';
@@ -64,7 +66,7 @@ export function RoomOwnershipTransferPanel({
       ) : (
         <div className="room-ownership-form">
           <label htmlFor="room-ownership-recipient">New owner</label>
-          <select
+          <ThemeSelect
             id="room-ownership-recipient"
             value={selectedUserId}
             onChange={(event) => setSelectedUserId(event.currentTarget.value)}
@@ -74,7 +76,7 @@ export function RoomOwnershipTransferPanel({
             {availableMembers.map((member) => (
               <option key={member.userId} value={member.userId}>{member.displayName} (@{member.username})</option>
             ))}
-          </select>
+          </ThemeSelect>
           <button className="button-secondary" type="button" onClick={beginConfirmation} disabled={!selectedMember || busy || confirmationTargetId !== null}>
             Continue
           </button>

@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
@@ -79,11 +81,11 @@ export function RoomMessageReportDialog({ roomId, messageId, onClose }: {
         <form onSubmit={(event) => void submit(event)} aria-busy={busy}>
           <p>Choose a reason for reporting this room message.</p>
           <label htmlFor={`report-reason-${messageId}`}>Reason</label>
-          <select id={`report-reason-${messageId}`} value={reason} required disabled={busy}
+          <ThemeSelect id={`report-reason-${messageId}`} value={reason} required disabled={busy}
             onChange={(event) => { if (isRoomMessageReportReason(event.currentTarget.value)) setReason(event.currentTarget.value); }}>
             <option value="" disabled>Choose a reason</option>
             {ROOM_MESSAGE_REPORT_REASONS.map((item) => <option key={item} value={item}>{REASON_LABELS[item]}</option>)}
-          </select>
+          </ThemeSelect>
           <label htmlFor={`report-details-${messageId}`}>Additional details (optional)</label>
           <textarea id={`report-details-${messageId}`} value={details} rows={3} maxLength={500} disabled={busy}
             aria-describedby={`report-details-hint-${messageId}`} onChange={(event) => setDetails(event.currentTarget.value)} />
