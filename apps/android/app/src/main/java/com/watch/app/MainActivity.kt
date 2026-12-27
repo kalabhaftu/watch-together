@@ -179,7 +179,7 @@ private fun WatchRootApp(
 ) {
     val viewerState by authViewModel.viewerState.collectAsState()
     val apiOrigin = com.watch.app.BuildConfig.DEFAULT_API_ORIGIN
-    (viewerState as? ViewerState.SignedIn)?.user?.id?.let { userId ->
+    (viewerState as? ViewerState.SignedIn)?.takeIf { it.verified }?.user?.id?.let { userId ->
         AccountPresenceHeartbeat(userId, graph.httpClient)
     }
     val backStack = rememberNavBackStack(WatchRoute.Home)
@@ -230,8 +230,10 @@ private fun WatchRootApp(
     LaunchedEffect(viewerState) {
         when (val viewer = viewerState) {
             is ViewerState.SignedIn -> {
-                OutboxRetryWorker.schedule(activity, viewer.user.id)
-                NotificationPollWorker.schedule(activity)
+                if (viewer.verified) {
+                    OutboxRetryWorker.schedule(activity, viewer.user.id)
+                    NotificationPollWorker.schedule(activity)
+                }
                 val top = backStack.lastOrNull() as? WatchRoute
                 if (top == null || top == WatchRoute.Landing || top == WatchRoute.Login || top == WatchRoute.Register) {
                     finishSignIn()
@@ -301,8 +303,9 @@ private fun WatchRootApp(
 
     val signedIn = viewerState as? ViewerState.SignedIn
     val signedInUser = signedIn?.user
-    val directCalls = remember(signedInUser?.id, graph.httpClient) {
-        signedInUser?.let { com.watch.app.feature.directcall.DirectCallController(activity, it.id, graph.httpClient, graph.directMessagesRepository) }
+    val verifiedUser = signedIn?.takeIf { it.verified }?.user
+    val directCalls = remember(verifiedUser?.id, graph.httpClient) {
+        verifiedUser?.let { com.watch.app.feature.directcall.DirectCallController(activity, it.id, graph.httpClient, graph.directMessagesRepository) }
     }
     DisposableEffect(directCalls) {
         directCalls?.monitor()
@@ -748,15 +751,23 @@ private fun WatchRootApp(
                     else -> navigateTo(route)
                 }
             },
-            content = cachedNavContent,
+            content = { modifier ->
+                if (signedIn?.sessionError != null) {
+                    Column(modifier) {
+                        WatchBanner(message = "Your saved session could not be verified. ${signedIn.sessionError}", isError = true)
+                        WatchSecondaryButton("Retry connection", { authViewModel.refreshSession() })
+                        cachedNavContent(Modifier.weight(1f).fillMaxSize())
+                    }
+                } else cachedNavContent(modifier)
+            },
         )
     } else {
         cachedNavContent(Modifier.fillMaxSize())
     }
 
-    if (signedInUser != null) {
+    if (verifiedUser != null) {
         ForegroundNotificationHost(
-            accountId = signedInUser.id,
+            accountId = verifiedUser.id,
             route = currentRoute,
             notifications = graph.notificationsRepository,
             messages = graph.directMessagesRepository,

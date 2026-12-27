@@ -1,9 +1,6 @@
 package com.watch.app.core.network
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -21,13 +18,8 @@ import kotlinx.serialization.json.Json
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
-import java.security.KeyStore
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 private val Context.cookieDataStore by preferencesDataStore(name = "watch_secure_cookies")
 
@@ -69,7 +61,7 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
         val encoded = prefs[prefKey]
         if (!encoded.isNullOrBlank()) {
             runCatching {
-                val plain = decrypt(encoded)
+                val plain = WatchEncryptedPayload.decrypt(encoded)
                 val items = json.decodeFromString<List<StoredCookie>>(plain)
                 val now = System.currentTimeMillis()
                 for (item in items) {
@@ -136,6 +128,13 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
         persistNow()
     }
 
+    fun clearWatchSession() {
+        synchronized(store) {
+            store.values.forEach { cookies -> cookies.removeAll { isWatchSessionCookie(it.name) } }
+        }
+        persistNow()
+    }
+
     fun cookieHeaderFor(url: HttpUrl): String? {
         val matching = loadForRequest(url)
         if (matching.isEmpty()) return null
@@ -169,47 +168,9 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
                 )
             }
         }
-        val payload = encrypt(json.encodeToString(snapshot))
+        val payload = WatchEncryptedPayload.encrypt(json.encodeToString(snapshot))
         context.cookieDataStore.edit { prefs -> prefs[prefKey] = payload }
         Unit
     }
 
-    private fun getOrCreateKey(): SecretKey {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val alias = "watch_cookie_jar_key"
-        val existing = ks.getKey(alias, null) as? SecretKey
-        if (existing != null) return existing
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(
-                alias,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build(),
-        )
-        return gen.generateKey()
-    }
-
-    private fun encrypt(plainText: String): String {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        val iv = cipher.iv
-        val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-        val ivB64 = Base64.encodeToString(iv, Base64.NO_WRAP)
-        val dataB64 = Base64.encodeToString(encrypted, Base64.NO_WRAP)
-        return "$ivB64:$dataB64"
-    }
-
-    private fun decrypt(payload: String): String {
-        val parts = payload.split(':', limit = 2)
-        require(parts.size == 2) { "Malformed encrypted cookie payload" }
-        val iv = Base64.decode(parts[0], Base64.NO_WRAP)
-        val encrypted = Base64.decode(parts[1], Base64.NO_WRAP)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
-        return String(cipher.doFinal(encrypted), Charsets.UTF_8)
-    }
 }

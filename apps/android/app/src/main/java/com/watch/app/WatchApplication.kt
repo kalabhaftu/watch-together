@@ -10,6 +10,7 @@ import com.watch.app.core.network.WatchSseClient
 import com.watch.app.core.offline.MessageOutboxStore
 import com.watch.app.feature.account.AccountRepository
 import com.watch.app.feature.auth.AuthRepository
+import com.watch.app.feature.auth.SessionProfileStore
 import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.discover.DiscoverRepository
 import com.watch.app.feature.home.HomeRepository
@@ -45,7 +46,7 @@ class AppGraph(app: Application) {
     val sseClient = WatchSseClient(httpClient)
     val outboxStore = MessageOutboxStore(app)
 
-    val authRepository = AuthRepository(httpClient)
+    val authRepository = AuthRepository(httpClient, SessionProfileStore(app))
     val homeRepository = HomeRepository(httpClient)
     val discoverRepository = DiscoverRepository(httpClient)
     val roomsRepository = RoomsRepository(httpClient)

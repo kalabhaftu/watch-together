@@ -29,6 +29,7 @@ class AuthViewModel(
 
     init {
         viewModelScope.launch {
+            authRepository.restoreCachedViewer()
             authRepository.refreshViewer()
         }
     }
