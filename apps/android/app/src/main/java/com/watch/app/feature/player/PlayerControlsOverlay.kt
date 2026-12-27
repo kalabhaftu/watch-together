@@ -7,7 +7,6 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -185,28 +183,20 @@ fun PlayerSettingsSheet(
                 }
             }
 
-            Text("Video quality cap", style = MaterialTheme.typography.titleSmall)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("account" to "Account default", "auto" to "Auto", "1080" to "1080p", "720" to "720p", "480" to "480p", "240" to "240p").forEach { (cap, label) ->
-                    FilterChip(
-                        selected = state.videoQuality == cap,
-                        onClick = { controller.selectVideoQuality(cap) },
-                        label = { Text(label) },
-                    )
-                }
+            if (state.youTubeVideoId == null) {
+                Text("Video quality cap", style = MaterialTheme.typography.titleSmall)
+                val qualityOptions = listOf("account" to "Account default", "auto" to "Auto", "1080" to "1080p",
+                    "720" to "720p", "480" to "480p", "240" to "240p")
+                PlayerOptionSelector("Video quality cap", state.videoQuality,
+                    qualityOptions.firstOrNull { it.first == state.videoQuality }?.second ?: "Auto", qualityOptions,
+                    onSelect = controller::selectVideoQuality)
             }
 
             if (state.audioTracks.isNotEmpty()) {
                 Text("Audio track", style = MaterialTheme.typography.titleSmall)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    state.audioTracks.forEach { track ->
-                        FilterChip(
-                            selected = track.selected,
-                            onClick = { controller.selectAudioTrack(track.groupIndex) },
-                            label = { Text(track.label) },
-                        )
-                    }
-                }
+                val selected = state.audioTracks.firstOrNull { it.selected } ?: state.audioTracks.first()
+                PlayerOptionSelector("Audio track", selected.groupIndex, selected.label,
+                    state.audioTracks.map { it.groupIndex to it.label }, onSelect = controller::selectAudioTrack)
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
