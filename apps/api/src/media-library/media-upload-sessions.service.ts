@@ -68,7 +68,7 @@ export class MediaUploadSessionsService {
   }
 
   async createUpload(userId: string, input: CreateMediaUploadInput): Promise<CreateMediaUploadResponse> {
-    this.rateLimiter.consume('media-upload-create', userId, CREATE_UPLOADS_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('media-upload-create', userId, CREATE_UPLOADS_PER_HOUR, 60 * 60 * 1_000);
     if (input.fileSizeBytes > MAX_MEDIA_ASSET_BYTES) {
       throw new PayloadTooLargeException('This file exceeds the per-file upload limit.');
     }

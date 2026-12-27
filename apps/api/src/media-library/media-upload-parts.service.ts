@@ -35,6 +35,7 @@ export class MediaUploadPartsService {
     expectedSha256: string,
     body: Readable,
   ): Promise<MediaUploadPartResponse> {
+    await this.rateLimiter.consumeShared('media-upload-part', userId, PART_UPLOADS_PER_HOUR, 60 * 60 * 1_000);
     return this.locks.run(uploadId, () => this.uploadPartLocked(
       userId,
       uploadId,
@@ -51,7 +52,6 @@ export class MediaUploadPartsService {
     expectedSha256: string,
     body: Readable,
   ): Promise<MediaUploadPartResponse> {
-    this.rateLimiter.consume('media-upload-part', userId, PART_UPLOADS_PER_HOUR, 60 * 60 * 1_000);
     if (!/^[0-9a-f]{64}$/.test(expectedSha256)) throw new BadRequestException('Part checksum is invalid.');
 
     const upload = await this.sessions.findUpload(userId, uploadId);

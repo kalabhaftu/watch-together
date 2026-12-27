@@ -29,7 +29,7 @@ export class MediaUploadCompletionService {
   ) {}
 
   async completeUpload(userId: string, uploadId: string): Promise<CompletionResponse> {
-    this.rateLimiter.consume('media-upload-complete', userId, UPLOAD_ACTIONS_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('media-upload-complete', userId, UPLOAD_ACTIONS_PER_HOUR, 60 * 60 * 1_000);
     return this.locks.run(uploadId, async () => {
       const completed = await this.sessions.findAsset(userId, uploadId);
       if (completed) return { item: completed };

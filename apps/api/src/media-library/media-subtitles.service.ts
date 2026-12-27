@@ -77,7 +77,7 @@ export class MediaSubtitlesService {
   }
 
   async create(ownerId: string, assetId: string, input: SharedSubtitleInput) {
-    this.rateLimiter.consume('media-subtitle-create', ownerId, SUBTITLE_WRITES_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('media-subtitle-create', ownerId, SUBTITLE_WRITES_PER_HOUR, 60 * 60 * 1_000);
     const sizeBytes = Buffer.byteLength(input.content, 'utf8');
     if (sizeBytes < 1 || sizeBytes > MAX_SHARED_SUBTITLE_BYTES) {
       throw new ConflictException('This subtitle exceeds the per-track size limit.');
