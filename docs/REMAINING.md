@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared chat limits**
+
+Verify cross-replica chat rate limits and Redis failures. Other room and social write limits still use process-local buckets. See [ADR 0140](decisions/0140-shared-chat-limits.md).
+
 **Shared-browser runtime verification**
 
 External Chromium-based video decoding and signaling passed on staging. Audible output, effective filtering and external multi-user controls remain open. The in-app browser failure is unexplained. See [ADR 0139](decisions/0139-shared-browser-external-media.md).

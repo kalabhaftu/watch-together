@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared chat limits**
+
+Room and direct-message writes, reactions and typing use shared limits when Redis is configured. Redis runtime verification remains open. See [ADR 0140](decisions/0140-shared-chat-limits.md).
+
 **Android navigation and display**
 
 Validated sessions open Home without displaying the landing page. Main lists and direct-message threads use bounded account-scoped memory caches with refresh. Tab filters and scroll positions are saved. Discovery pagination follows the result grid. The system status bar uses Watch colors and reported display-cutout insets. Guest restart and discovery scroll restoration were checked on the connected Tecno. Other devices and fresh sign-in persistence remain unverified.

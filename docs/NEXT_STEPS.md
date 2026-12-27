@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared chat limits**
+
+Verify Redis expiry, outage handling and concurrent message limits across API replicas. See [ADR 0140](decisions/0140-shared-chat-limits.md).
+
 **Shared-browser follow-up**
 
 Verify audible output, effective filtering and multi-user controls in an external browser. The isolated Web adapter probe decoded video over a UDP relay on the VPS. Investigate the in-app browser failure if it reproduces in a WebRTC-enabled client. See [ADR 0139](decisions/0139-shared-browser-external-media.md).

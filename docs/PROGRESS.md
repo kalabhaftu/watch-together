@@ -1,5 +1,9 @@
 # Progress
 
+**Shared chat rate limits**
+
+Room and direct-message posts, edits, deletions, reactions and typing now use Redis-backed limits when configured. API typecheck and build passed. Redis runtime behavior remains unverified. See [ADR 0140](decisions/0140-shared-chat-limits.md).
+
 **Android startup, tabs and system bars**
 
 Signed-in and guest sessions route directly to Home after session validation. Account-scoped memory caches retain list data and message threads during tab changes, and saved state preserves filters and scroll positions. Discovery pagination now follows the result grid. The visible system status bar uses a Watch-colored background and Android-reported cutout insets. Secure cookie writes complete before authentication returns.

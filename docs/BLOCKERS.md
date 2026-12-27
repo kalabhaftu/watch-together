@@ -1,5 +1,9 @@
 # Blockers
 
+**Shared chat limits**
+
+Redis-backed chat limits are in source. Runtime expiry, outage behavior and concurrent enforcement remain unverified. See [ADR 0140](decisions/0140-shared-chat-limits.md).
+
 **Shared-browser external verification**
 
 The staged Web adapter decoded video through a UDP TURN relay in an isolated Brave/Chromium probe. The in-app browser failed to play media before the Web release. Audible output, effective filtering and external multi-user controls still need verification. See [ADR 0139](decisions/0139-shared-browser-external-media.md).
