@@ -101,11 +101,11 @@ pub(super) async fn desktop_download_media_asset(
     let asset_id = asset_id.to_ascii_lowercase();
     let expected_account_id = expected_account_id.to_ascii_lowercase();
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id).await?;
+    ensure_current_account(&state, &config, &expected_account_id).await?;
 
     let library = request_json(&config, reqwest::Method::GET, "media-library", None).await?;
     let asset = read_media_asset_by_id(&library, &asset_id)?;
-    ensure_active_account(&config, &expected_account_id).await?;
+    ensure_current_account(&state, &config, &expected_account_id).await?;
 
     let download_dir = app
         .path()
@@ -157,8 +157,7 @@ pub(super) async fn desktop_download_media_asset(
         return Err(ApiError::response());
     }
     partial.sync_and_close()?;
-    let active_config = current_config(&state)?;
-    ensure_active_account(&active_config, &expected_account_id).await?;
+    ensure_current_account(&state, &config, &expected_account_id).await?;
 
     let suggested_file_name = safe_download_file_name(&asset.file_name);
     let file_name = publish_download(&partial.path, &download_dir, &suggested_file_name)?;
@@ -190,6 +189,16 @@ pub(crate) async fn ensure_active_account(
         ));
     }
     Ok(())
+}
+
+pub(crate) async fn ensure_current_account(
+    state: &DesktopApiState,
+    config: &crate::ApiConfig,
+    expected_account_id: &str,
+) -> Result<(), ApiError> {
+    crate::api_transport::ensure_current_config(state, config)?;
+    ensure_active_account(config, expected_account_id).await?;
+    crate::api_transport::ensure_current_config(state, config)
 }
 
 fn publish_download(

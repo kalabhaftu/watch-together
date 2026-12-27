@@ -2,7 +2,7 @@ use reqwest::{Method, Url};
 use serde_json::Value;
 use tauri::State;
 
-use crate::media_library_download::ensure_active_account;
+use crate::media_library_download::ensure_current_account;
 use crate::queue_response::validate_queue_item_response;
 use crate::{current_config, request_json, validate_room_id, ApiError, DesktopApiState};
 
@@ -18,8 +18,9 @@ pub(crate) async fn desktop_share_media_to_room(
     validate_room_id(&expected_account_id)?;
     let room_id = room_id.to_ascii_lowercase();
     let asset_id = asset_id.to_ascii_lowercase();
+    let account_id = expected_account_id.to_ascii_lowercase();
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id.to_ascii_lowercase()).await?;
+    ensure_current_account(&state, &config, &account_id).await?;
     let result = request_json(
         &config,
         Method::POST,
@@ -27,7 +28,16 @@ pub(crate) async fn desktop_share_media_to_room(
         None,
     )
     .await?;
+    ensure_current_account(&state, &config, &account_id).await?;
     let result = validate_queue_item_response(result, &room_id)?;
+    if !result
+        .get("item")
+        .and_then(|item| item.get("addedByUserId"))
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.eq_ignore_ascii_case(&account_id))
+    {
+        return Err(ApiError::response());
+    }
     let source = result
         .get("item")
         .and_then(|item| item.get("sourceUrl"))

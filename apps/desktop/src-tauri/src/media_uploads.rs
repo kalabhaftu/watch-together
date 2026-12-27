@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use tauri::{ipc::Channel, State};
 
 use crate::api_transport::request_media_upload_part;
+use crate::media_library_download::ensure_current_account;
 use crate::media_library_response::{
     read_media_upload_status_response, validate_create_media_upload_response,
     validate_media_asset_matches, validate_media_part_response, validate_media_upload_input,
@@ -106,6 +107,7 @@ pub(super) async fn desktop_create_media_upload(
         Some(request),
     )
     .await?;
+    ensure_current_account(&state, &config, &expected_account_id.to_ascii_lowercase()).await?;
     validate_create_media_upload_response(
         &response,
         &client_upload_id,
@@ -119,18 +121,24 @@ pub(super) async fn desktop_create_media_upload(
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_get_media_upload(
     upload_id: String,
+    expected_account_id: String,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&upload_id)
         .map_err(|_| ApiError::validation("Upload identifier is invalid."))?;
     let upload_id = upload_id.to_ascii_lowercase();
+    validate_room_id(&expected_account_id)?;
+    let account_id = expected_account_id.to_ascii_lowercase();
+    let config = current_config(&state)?;
+    ensure_current_account(&state, &config, &account_id).await?;
     let response = request_json(
-        &current_config(&state)?,
+        &config,
         Method::GET,
         &format!("media-library/uploads/{upload_id}"),
         None,
     )
     .await?;
+    ensure_current_account(&state, &config, &account_id).await?;
     read_media_upload_status_response(&response, &upload_id)?;
     Ok(response)
 }
@@ -139,6 +147,7 @@ pub(super) async fn desktop_get_media_upload(
 pub(super) async fn desktop_upload_media_file(
     path: String,
     upload_id: String,
+    expected_account_id: String,
     on_progress: Channel<UploadProgress>,
     drop_state: State<'_, MediaUploadDropState>,
     state: State<'_, DesktopApiState>,
@@ -146,9 +155,16 @@ pub(super) async fn desktop_upload_media_file(
     validate_room_id(&upload_id)
         .map_err(|_| ApiError::validation("Upload identifier is invalid."))?;
     let upload_id = upload_id.to_ascii_lowercase();
+    validate_room_id(&expected_account_id)?;
+    let expected_account_id = expected_account_id.to_ascii_lowercase();
     let mut media = open_dropped_media_file(&path, &drop_state)?;
     let config = current_config(&state)?;
     let authenticated_account_id = authenticated_account_id(&config).await?;
+    if authenticated_account_id != expected_account_id {
+        return Err(ApiError::validation(
+            "The active account changed. Refresh your media library and try again.",
+        ));
+    }
     let session_response = request_json(
         &config,
         Method::GET,
@@ -156,6 +172,7 @@ pub(super) async fn desktop_upload_media_file(
         None,
     )
     .await?;
+    ensure_current_account(&state, &config, &expected_account_id).await?;
     let status = read_media_upload_status_response(&session_response, &upload_id)?;
     let cached_preparation = drop_state.prepared_file(&path).ok();
     let prepared = match cached_preparation {
@@ -213,8 +230,15 @@ pub(super) async fn desktop_upload_media_file(
             part_count: session.part_count,
             phase: "processing",
         });
-        return wait_for_media_upload_completion(&config, &session, &prepared.sha256, &on_progress)
-            .await;
+        return wait_for_media_upload_completion(
+            &state,
+            &config,
+            &session,
+            &prepared.sha256,
+            &expected_account_id,
+            &on_progress,
+        )
+        .await;
     }
 
     let completed_parts: HashMap<u64, &MediaUploadPart> = session
@@ -258,6 +282,7 @@ pub(super) async fn desktop_upload_media_file(
         if completed_parts.contains_key(&fingerprint.part_number) {
             continue;
         }
+        ensure_current_account(&state, &config, &expected_account_id).await?;
         seek_to_media_part(&mut media.file, fingerprint.part_number)?;
         let bytes = read_media_part(&mut media.file, fingerprint.size_bytes)?;
         if sha256_hex(&bytes) != fingerprint.sha256 {
@@ -281,6 +306,7 @@ pub(super) async fn desktop_upload_media_file(
         send_progress(&on_progress, &session, uploaded_bytes, completed_count);
     }
     ensure_media_file_size(&media.file, media.file_size_bytes)?;
+    ensure_current_account(&state, &config, &expected_account_id).await?;
 
     let complete_response = request_json(
         &config,
@@ -289,6 +315,7 @@ pub(super) async fn desktop_upload_media_file(
         None,
     )
     .await?;
+    ensure_current_account(&state, &config, &expected_account_id).await?;
     match read_media_upload_status_response(&complete_response, &upload_id)? {
         MediaUploadStatusResponse::Item(asset) => {
             validate_media_asset_matches(
@@ -311,8 +338,15 @@ pub(super) async fn desktop_upload_media_file(
                     return Err(completion_failure(status.completion_error));
                 }
             }
-            wait_for_media_upload_completion(&config, &session, &prepared.sha256, &on_progress)
-                .await
+            wait_for_media_upload_completion(
+                &state,
+                &config,
+                &session,
+                &prepared.sha256,
+                &expected_account_id,
+                &on_progress,
+            )
+            .await
         }
     }
 }
@@ -334,9 +368,11 @@ fn send_progress(
 }
 
 async fn wait_for_media_upload_completion(
+    state: &DesktopApiState,
     config: &crate::api_transport::ApiConfig,
     session: &MediaUploadSession,
     expected_sha256: &str,
+    expected_account_id: &str,
     on_progress: &Channel<UploadProgress>,
 ) -> Result<Value, ApiError> {
     let started = Instant::now();
@@ -347,6 +383,7 @@ async fn wait_for_media_upload_completion(
                 "Video finalization is still pending. Drop the same file later to resume.",
             ));
         }
+        ensure_current_account(state, config, expected_account_id).await?;
         let response = request_json(
             config,
             Method::GET,
@@ -354,6 +391,7 @@ async fn wait_for_media_upload_completion(
             None,
         )
         .await?;
+        ensure_current_account(state, config, expected_account_id).await?;
         match read_media_upload_status_response(&response, &session.id)? {
             MediaUploadStatusResponse::Item(asset) => {
                 validate_media_asset_matches(

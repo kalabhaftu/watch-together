@@ -67,7 +67,7 @@ export function useDesktopMediaLibrary(accountId: string) {
     else setRefreshing(true);
     setError('');
     try {
-      const [nextItems, nextUploads] = await Promise.all([loadDesktopMediaLibrary(), loadDesktopMediaUploads()]);
+      const [nextItems, nextUploads] = await Promise.all([loadDesktopMediaLibrary(requestedAccountId), loadDesktopMediaUploads(requestedAccountId)]);
       if (requestVersion !== requestVersionRef.current || accountIdRef.current !== requestedAccountId) return;
       setItems(nextItems);
       setUploads(nextUploads);
@@ -136,7 +136,7 @@ export function useDesktopMediaLibrary(accountId: string) {
     setError('');
     setNotice('');
     try {
-      await deleteDesktopMediaAsset(item.id);
+      await deleteDesktopMediaAsset(item.id, requestedAccountId);
       if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
       setItems((current) => current.filter((entry) => entry.id !== item.id));
       setNotice(`${item.fileName} was deleted from your private library.`);
@@ -176,7 +176,7 @@ export function useDesktopMediaLibrary(accountId: string) {
       }
       if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
 
-      const [currentItems, currentUploads] = await Promise.all([loadDesktopMediaLibrary(), loadDesktopMediaUploads()]);
+      const [currentItems, currentUploads] = await Promise.all([loadDesktopMediaLibrary(requestedAccountId), loadDesktopMediaUploads(requestedAccountId)]);
       if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
       if (mountedRef.current) setItems(currentItems);
       if (mountedRef.current) setUploads(currentUploads);
@@ -195,7 +195,7 @@ export function useDesktopMediaLibrary(accountId: string) {
 
       let session: MediaUploadSession | null = matchingSession ?? null;
       if (session) {
-        const uploadStatus = await loadDesktopMediaUpload(session.id);
+        const uploadStatus = await loadDesktopMediaUpload(session.id, requestedAccountId);
         if (uploadStatus.kind === 'item') {
           if (uploadStatus.item.fileName !== file.fileName || uploadStatus.item.fileSizeBytes !== file.fileSizeBytes ||
             uploadStatus.item.sha256 !== file.sha256) {
@@ -248,7 +248,7 @@ export function useDesktopMediaLibrary(accountId: string) {
         phase: 'uploading',
       });
 
-      const item = await transferDesktopMediaFile(path, activeSession.id, (progress) => {
+      const item = await transferDesktopMediaFile(path, activeSession.id, requestedAccountId, (progress) => {
         if (mountedRef.current && accountIdRef.current === requestedAccountId &&
           progress.totalBytes === activeSession.fileSizeBytes && progress.partCount === activeSession.partCount) {
           setTransferProgress(progress);
@@ -303,7 +303,7 @@ export function useDesktopMediaLibrary(accountId: string) {
     setError('');
     setNotice('');
     try {
-      await cancelDesktopMediaUpload(upload.id);
+      await cancelDesktopMediaUpload(upload.id, requestedAccountId);
       if (accountIdRef.current !== requestedAccountId) return;
       setUploads((current) => current.filter((entry) => entry.id !== upload.id));
       setNotice(`The upload for ${upload.fileName} was cancelled.`);

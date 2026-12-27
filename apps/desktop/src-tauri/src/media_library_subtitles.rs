@@ -2,7 +2,7 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
-use crate::media_library_download::ensure_active_account;
+use crate::media_library_download::ensure_current_account;
 use crate::subtitle_contract::{validate_input, validate_track, SubtitleInput, MAX_TRACKS};
 use crate::{current_config, request_json, validate_room_id, ApiError, DesktopApiState};
 
@@ -15,7 +15,7 @@ pub(crate) async fn desktop_list_library_subtitles(
     validate_room_id(&asset_id)?;
     validate_room_id(&expected_account_id)?;
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id.to_ascii_lowercase()).await?;
+    ensure_current_account(&state, &config, &expected_account_id.to_ascii_lowercase()).await?;
     let response = request_json(
         &config,
         Method::GET,
@@ -47,7 +47,7 @@ pub(crate) async fn desktop_add_library_subtitle(
     validate_room_id(&expected_account_id)?;
     validate_input(&input)?;
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id.to_ascii_lowercase()).await?;
+    ensure_current_account(&state, &config, &expected_account_id.to_ascii_lowercase()).await?;
     let response = request_json(
         &config,
         Method::POST,
@@ -75,7 +75,7 @@ pub(crate) async fn desktop_delete_library_subtitle(
     validate_room_id(&subtitle_id)?;
     validate_room_id(&expected_account_id)?;
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id.to_ascii_lowercase()).await?;
+    ensure_current_account(&state, &config, &expected_account_id.to_ascii_lowercase()).await?;
     let response = request_json(
         &config,
         Method::DELETE,

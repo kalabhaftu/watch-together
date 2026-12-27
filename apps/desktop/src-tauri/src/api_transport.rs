@@ -9,7 +9,10 @@ pub(crate) use attachments::{
     request_message_attachment_upload, MessageAttachmentDownloadResponse,
 };
 pub(crate) use events::open_event_stream;
-pub(crate) use media::{request_bounded_bytes, request_media_download, request_media_upload_part, request_playback_range, request_room_playback_info, request_room_playback_range};
+pub(crate) use media::{
+    request_bounded_bytes, request_media_download, request_media_upload_part,
+    request_playback_range, request_room_playback_info, request_room_playback_range,
+};
 
 use std::{
     sync::{Arc, Mutex},
@@ -28,6 +31,7 @@ pub(crate) const MAX_RESPONSE_BYTES: usize = 1_048_576;
 pub(crate) struct ApiConfig {
     base_url: Url,
     client: Client,
+    identity: Arc<()>,
 }
 
 #[derive(Default)]
@@ -199,7 +203,11 @@ pub(crate) fn configure_api(state: &DesktopApiState, base_url: Url) -> Result<St
 
     state.private_playback.revoke();
     // Replacing the client also drops its in-memory cookie jar and any prior session.
-    *config = Some(ApiConfig { base_url, client });
+    *config = Some(ApiConfig {
+        base_url,
+        client,
+        identity: Arc::new(()),
+    });
     Ok(display_origin)
 }
 pub(crate) fn current_config(state: &DesktopApiState) -> Result<ApiConfig, ApiError> {
@@ -209,6 +217,19 @@ pub(crate) fn current_config(state: &DesktopApiState) -> Result<ApiConfig, ApiEr
         .map_err(|_| ApiError::internal())?
         .clone()
         .ok_or_else(ApiError::configuration_required)
+}
+
+pub(crate) fn ensure_current_config(
+    state: &DesktopApiState,
+    expected: &ApiConfig,
+) -> Result<(), ApiError> {
+    let current = current_config(state)?;
+    if !Arc::ptr_eq(&current.identity, &expected.identity) {
+        return Err(ApiError::validation(
+            "The API connection changed. Refresh your media library and try again.",
+        ));
+    }
+    Ok(())
 }
 
 pub(crate) async fn request_json(

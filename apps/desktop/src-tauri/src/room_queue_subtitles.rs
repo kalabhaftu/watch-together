@@ -2,7 +2,7 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
-use crate::media_library_download::ensure_active_account;
+use crate::media_library_download::ensure_current_account;
 use crate::subtitle_contract::{
     validate_input, validate_track, SubtitleInput, MAX_TRACKS, MAX_TRACK_BYTES,
 };
@@ -31,7 +31,7 @@ pub(crate) async fn desktop_list_queue_subtitles(
 ) -> Result<Value, ApiError> {
     let path = validate_target(&room_id, &item_id, &expected_account_id)?;
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id.to_ascii_lowercase()).await?;
+    ensure_current_account(&state, &config, &expected_account_id.to_ascii_lowercase()).await?;
     let response = request_json(&config, Method::GET, &path, None).await?;
     let items = response
         .as_object()
@@ -57,7 +57,7 @@ pub(crate) async fn desktop_add_queue_subtitle(
     let path = validate_target(&room_id, &item_id, &expected_account_id)?;
     validate_input(&input)?;
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id.to_ascii_lowercase()).await?;
+    ensure_current_account(&state, &config, &expected_account_id.to_ascii_lowercase()).await?;
     let response = request_json(
         &config,
         Method::POST,
@@ -85,7 +85,7 @@ pub(crate) async fn desktop_delete_queue_subtitle(
     let path = validate_target(&room_id, &item_id, &expected_account_id)?;
     validate_room_id(&subtitle_id)?;
     let config = current_config(&state)?;
-    ensure_active_account(&config, &expected_account_id.to_ascii_lowercase()).await?;
+    ensure_current_account(&state, &config, &expected_account_id.to_ascii_lowercase()).await?;
     let response = request_json(
         &config,
         Method::DELETE,
@@ -118,7 +118,7 @@ pub(crate) async fn desktop_queue_subtitle_content(
         .ok_or_else(|| ApiError::validation("Too many subtitle requests. Try again."))?;
     let config = current_config(&state)?;
     let account_id = expected_account_id.to_ascii_lowercase();
-    ensure_active_account(&config, &account_id).await?;
+    ensure_current_account(&state, &config, &account_id).await?;
     let bytes = request_bounded_bytes(
         &config,
         Method::GET,
@@ -130,6 +130,6 @@ pub(crate) async fn desktop_queue_subtitle_content(
         MAX_TRACK_BYTES,
     )
     .await?;
-    ensure_active_account(&config, &account_id).await?;
+    ensure_current_account(&state, &config, &account_id).await?;
     String::from_utf8(bytes).map_err(|_| ApiError::response())
 }

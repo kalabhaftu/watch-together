@@ -3,9 +3,15 @@ import { downloadDesktopMediaAsset, loadDesktopMediaLibrary } from './desktop-me
 import type { MediaAsset } from './desktop-media-library-contracts';
 import { browserPlaybackMediaType } from '../../../packages/contracts/media-library';
 
-export function DesktopRoomCatalogLibrary({ accountId, busy, onShare, onChooseFile }: {
+type Props = {
   accountId: string; busy: boolean; onShare(assetId: string): Promise<boolean>; onChooseFile(): void;
-}) {
+};
+
+export function DesktopRoomCatalogLibrary(props: Props) {
+  return <RoomCatalogLibraryForAccount key={props.accountId} {...props} />;
+}
+
+function RoomCatalogLibraryForAccount({ accountId, busy, onShare, onChooseFile }: Props) {
   const [items, setItems] = useState<MediaAsset[] | null>(null);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
@@ -15,7 +21,7 @@ export function DesktopRoomCatalogLibrary({ accountId, busy, onShare, onChooseFi
   const [shareMessage, setShareMessage] = useState('');
   useEffect(() => {
     let active = true;
-    void loadDesktopMediaLibrary().then(
+    void loadDesktopMediaLibrary(accountId).then(
       (result) => { if (active) setItems(result); },
       () => { if (active) setError('Your media library could not be loaded.'); },
     );
