@@ -2,7 +2,7 @@
 
 **Android system bars and table games**
 
-The app uses the standard Android window layout and system status bar. Table games now support aiming before an explicit shot, with direction and power controls and game-specific boards. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The device was disconnected, so the status bar and game interaction remain unverified on this build.
+The app uses the standard Android window layout and system status bar. Table games now support aiming before an explicit shot, with direction and power controls and game-specific boards. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The debug build was installed on the Tecno and the standard status bar was visually verified on Home. Table game interaction remains unverified.
 
 **Browser control verification and native subtitle access**
 

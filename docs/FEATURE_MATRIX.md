@@ -2,7 +2,7 @@
 
 **Android system bars and table games**
 
-The native window uses the standard system status bar. Table games support aiming and explicit shots with direction and power controls. Offline assembly, unit checks and lint passed. Device layout and live game interaction remain unverified.
+The native window uses the standard system status bar. Table games support aiming and explicit shots with direction and power controls. Offline assembly, unit checks and lint passed. The standard status bar was visually verified on the Tecno Home screen. Live game interaction remains unverified.
 
 **Shared-browser second-account verification**
 
