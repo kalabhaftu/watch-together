@@ -123,7 +123,10 @@ export class SharedBrowserController {
     const user = await this.currentUser(request);
     const input = readSharedBrowserControllerRequest(body);
     if (!input) throw new BadRequestException('A valid controller assignment and expectedRevision are required.');
-    await this.rateLimiter.consumeShared('shared-browser-control', user.id, CONTROL_REQUESTS_PER_USER_PER_MINUTE, 60_000);
+    // Revoking control must remain available even after a request limit is reached.
+    if (input.targetUserId !== null) {
+      await this.rateLimiter.consumeShared('shared-browser-control', user.id, CONTROL_REQUESTS_PER_USER_PER_MINUTE, 60_000);
+    }
     return this.sharedBrowser.setController(
       parseRoomId(rawRoomId),
       parseSessionId(rawSessionId),
