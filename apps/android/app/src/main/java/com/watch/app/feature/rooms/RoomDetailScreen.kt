@@ -214,6 +214,7 @@ fun RoomDetailScreen(
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
     var sseState by remember(roomId) { mutableStateOf(SseConnectionState.CONNECTING) }
     var chatRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
+    var moderationRevision by remember(roomId) { mutableIntStateOf(0) }
     val typingUsers = remember(roomId) { mutableStateMapOf<String, Pair<String, Long>>() }
     var typingLabel by remember(roomId) { mutableStateOf<String?>(null) }
 
@@ -375,7 +376,10 @@ fun RoomDetailScreen(
                             if (ev.event == "messages") chatSound.onMessagesChanged()
                         }
                     }
-                    "members" -> refreshRoomData()
+                    "members" -> {
+                        scope.launch(Dispatchers.Main.immediate) { moderationRevision++ }
+                        refreshRoomData()
+                    }
                     "typing" -> {
                         runCatching { httpClient.json.decodeFromString<TypingEvent>(ev.data) }
                             .onSuccess { evTyping ->
@@ -728,6 +732,7 @@ fun RoomDetailScreen(
         RoomToolsSheet(
             details = details!!,
             titleColorState = titleColorState,
+            moderationRevision = moderationRevision,
             currentUserId = currentUser.id,
             repository = roomsRepository,
             httpClient = httpClient,

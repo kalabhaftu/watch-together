@@ -53,6 +53,7 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.feature.library.WatchlistArtworkLoader
+import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.launch
 
@@ -61,6 +62,7 @@ import kotlinx.coroutines.launch
 fun RoomToolsSheet(
     details: RoomDetailsResponse,
     titleColorState: RoomTitleColorState,
+    moderationRevision: Int,
     currentUserId: String,
     repository: RoomsRepository,
     httpClient: WatchHttpClient,
@@ -72,13 +74,32 @@ fun RoomToolsSheet(
     onDismiss: () -> Unit,
 ) {
     val isOwner = details.room.role.equals("owner", ignoreCase = true)
-    val tabs = remember(isOwner) {
+    val coverRepository = remember(httpClient) { RoomCoverRepository(httpClient) }
+    val moderators = remember(httpClient) { RoomModeratorsRepository(httpClient) }
+    val moderationMessages = remember(httpClient) { RoomModerationMessagesRepository(RoomChatRepository(httpClient)) }
+    var moderation by remember(details.room.id) { mutableStateOf<RoomModerators?>(null) }
+    var moderationError by remember(details.room.id) { mutableStateOf<String?>(null) }
+    var moderationAttempt by remember(details.room.id) { mutableIntStateOf(0) }
+    LaunchedEffect(details.room.id, moderationRevision, moderationAttempt) {
+        try {
+            moderation = moderators.get(details.room.id)
+            moderationError = null
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) {
+            moderation = null
+            moderationError = e.message ?: "Could not load room moderation."
+        }
+    }
+    val canModerate = isOwner || moderation?.isModerator == true
+    val tabs = remember(isOwner, canModerate) {
         buildList {
             add("Invites")
             add("Watchlist")
             add("Media picks")
             add("Screenings")
             add("Activity")
+            add("Cover")
+            if (canModerate) add("Moderation")
             if (isOwner) {
                 add("Bans")
                 add("Reports")
@@ -88,6 +109,7 @@ fun RoomToolsSheet(
         }
     }
     var selectedTab by remember { mutableStateOf("Invites") }
+    LaunchedEffect(tabs) { if (selectedTab !in tabs) selectedTab = "Invites" }
     var statusMsg by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
 
@@ -153,6 +175,20 @@ fun RoomToolsSheet(
                     statusMsg = message
                     isError = error
                 }
+                "Cover" -> RoomCoverPanel(details.room.id, coverRepository)
+                "Moderation" -> {
+                    val access = moderation
+                    if (access != null && (access.canManage || access.isModerator)) {
+                        RoomModerationPanel(
+                            roomId = details.room.id, access = access, moderators = moderators,
+                            rooms = repository, messages = moderationMessages,
+                            onAccessChanged = { moderation = it }, onRefreshRoom = onRefreshRoom,
+                        )
+                    } else {
+                        moderationError?.let { WatchBanner(message = it, isError = true) }
+                        WatchSecondaryButton(text = "Retry moderation", onClick = { moderationAttempt++ })
+                    }
+                }
                 "Bans" -> RoomBansToolPanel(
                     roomId = details.room.id,
                     repository = repository,
@@ -211,6 +247,18 @@ private fun InvitesToolPanel(
         }
     }
 
+    fun revokeInvite(inv: RoomInvite) {
+        scope.launch {
+            runCatching { repository.revokeInvite(roomId, inv.id) }
+                .onSuccess {
+                    if (createdInvite?.id == inv.id) createdInvite = null
+                    load()
+                    onFeedback("Invite revoked.", false)
+                }
+                .onFailure { onFeedback(it.message ?: "Revoke failed.", true) }
+        }
+    }
+
     LaunchedEffect(roomId, isOwner) { load() }
 
     LazyColumn(
@@ -261,13 +309,7 @@ private fun InvitesToolPanel(
                             }
                             WatchDangerButton(
                                 text = "Revoke",
-                                onClick = {
-                                    scope.launch {
-                                        runCatching { repository.revokeInvite(roomId, inv.id) }
-                                            .onSuccess { if (createdInvite?.id == inv.id) createdInvite = null; load(); onFeedback("Invite revoked.", false) }
-                                            .onFailure { onFeedback(it.message ?: "Revoke failed.", true) }
-                                    }
-                                },
+                                onClick = { revokeInvite(inv) },
                             )
                         }
                     }
@@ -546,6 +588,18 @@ private fun RoomSettingsToolPanel(
     var memberPlaybackEnabled by remember { mutableStateOf(false) }
     var chatEnabled by remember { mutableStateOf(true) }
 
+    fun updatePassword(password: String?) {
+        scope.launch {
+            runCatching { repository.setPassword(details.room.id, password) }
+                .onSuccess {
+                    newPassword = ""
+                    onRefreshRoom()
+                    onFeedback("Password updated.", false)
+                }
+                .onFailure { onFeedback(it.message ?: "Failed.", true) }
+        }
+    }
+
     LaunchedEffect(details.room.id) {
         runCatching { repository.getPlaybackPermissions(details.room.id) }
             .onSuccess { memberPlaybackEnabled = it.memberPlaybackEnabled }
@@ -647,11 +701,7 @@ private fun RoomSettingsToolPanel(
                         WatchTextField(value = newPassword, onValueChange = { newPassword = it }, label = "Room password (blank to clear)")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             WatchSecondaryButton(text = "Set password", onClick = {
-                                scope.launch {
-                                    runCatching { repository.setPassword(details.room.id, newPassword.takeIf { it.isNotEmpty() }) }
-                                        .onSuccess { newPassword = ""; onRefreshRoom(); onFeedback("Password updated.", false) }
-                                        .onFailure { onFeedback(it.message ?: "Failed.", true) }
-                                }
+                                updatePassword(newPassword.takeIf { it.isNotEmpty() })
                             })
                             if (details.room.passwordProtected) {
                                 WatchDangerButton(text = "Remove password", onClick = {

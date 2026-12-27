@@ -25,7 +25,9 @@ internal fun RoomToolsNavigation(tabs: List<String>, selected: String, onSelect:
                     "Media picks" -> WatchIcons.PlayList
                     "Screenings" -> WatchIcons.Film01
                     "Activity" -> WatchIcons.TimeQuarter
-                    "Bans" -> WatchIcons.SecurityCheck
+                    "Cover" -> WatchIcons.Image01
+                    "Moderation" -> WatchIcons.SecurityCheck
+                    "Bans" -> WatchIcons.UserBlock01
                     "Reports" -> WatchIcons.Flag01
                     "Private link" -> WatchIcons.Copy01
                     else -> WatchIcons.Settings01

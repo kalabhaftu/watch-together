@@ -22,6 +22,8 @@ import me.rerere.hugeicons.stroke.Film01
 import me.rerere.hugeicons.stroke.Flag01
 import me.rerere.hugeicons.stroke.FolderVideo
 import me.rerere.hugeicons.stroke.Home01
+import me.rerere.hugeicons.stroke.Image01
+import me.rerere.hugeicons.stroke.UserBlock01
 import me.rerere.hugeicons.stroke.InformationCircle
 import me.rerere.hugeicons.stroke.Link01
 import me.rerere.hugeicons.stroke.Loading03
@@ -102,6 +104,8 @@ object WatchIcons {
     val Flag01: ImageVector get() = HugeIcons.Flag01
     val FolderVideo: ImageVector get() = HugeIcons.FolderVideo
     val Home01: ImageVector get() = HugeIcons.Home01
+    val Image01: ImageVector get() = HugeIcons.Image01
+    val UserBlock01: ImageVector get() = HugeIcons.UserBlock01
     val InformationCircle: ImageVector get() = HugeIcons.InformationCircle
     val Link01: ImageVector get() = HugeIcons.Link01
     val Loading03: ImageVector get() = HugeIcons.Loading03
