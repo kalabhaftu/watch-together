@@ -1,5 +1,9 @@
 # Progress
 
+**Room source examples**
+
+The Web room source form can fill a link and title from a small set of reference-inspired examples. External playback remains unverified. See [ADR 0186](decisions/0186-room-example-sources.md).
+
 **First-party Web audio-only playback**
 
 Web source offers manual audio-only playback for first-party HLS VOD with separate audio renditions. The processor now produces one even for single-track uploads. Web, API and processor typechecks and Drizzle consistency passed. Migration 0091, reprocessing existing single-track assets and browser verification remain pending. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).

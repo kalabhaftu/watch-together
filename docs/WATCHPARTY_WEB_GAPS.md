@@ -1,5 +1,7 @@
 # WatchParty web port gaps
 
+**Example sources:** The Web room source form now offers selectable WebM and HLS examples under [ADR 0186](decisions/0186-room-example-sources.md). External playback remains unverified. Magnet playback remains outside scope.
+
 **Remote queue lists:** Web source supports bounded HTTPS text-list loading into the import preview under [ADR 0125](decisions/0125-remote-queue-url-lists.md). Native controls and live verification remain open.
 
 **Room title colors:** Web/API source supports owner-managed colors under [ADR 0123](decisions/0123-room-title-colors.md). Native controls and live verification remain open.

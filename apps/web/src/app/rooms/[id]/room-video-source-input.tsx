@@ -8,6 +8,7 @@ import { RoomRequestError } from '../../room-request';
 import { searchRoomYouTube } from '../room-youtube-search-client';
 import { youtubeThumbnailUrl } from '../youtube-thumbnail';
 import { searchCuratedYouTube } from './youtube-curated-search';
+import { RoomExampleSourcePicker } from './room-example-source-picker';
 
 function isVideoLink(value: string): boolean {
   try {
@@ -40,6 +41,13 @@ export function RoomVideoSourceInput({
     setResults(null);
     setNotice('');
     onChange(next);
+  }
+
+  function selectSource(url: string, title: string) {
+    change(url);
+    selectedUrl.current = url;
+    onTitleChange(title);
+    requestAnimationFrame(() => submitButton.current?.focus());
   }
 
   async function submit() {
@@ -97,15 +105,12 @@ export function RoomVideoSourceInput({
         </button>}
       </>}
     </form>
+    <RoomExampleSourcePicker disabled={busy || searching} onSelect={selectSource} />
     {notice && <p role="status">{notice}</p>}
     {results?.status === 'available' && (results.items.length ? <ul className="room-video-source-results" aria-label="YouTube search results">
       {results.items.map(video => <li key={video.videoId}>
         <button className="youtube-result-card" type="button" onClick={() => {
-          const url = 'https://www.youtube.com/watch?v=' + video.videoId;
-          change(url);
-          selectedUrl.current = url;
-          onTitleChange(video.title);
-          requestAnimationFrame(() => submitButton.current?.focus());
+          selectSource('https://www.youtube.com/watch?v=' + video.videoId, video.title);
         }}>
           <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="eager" width={112} height={63} />
           <span><strong>{video.title}</strong>{video.channelTitle && <small>{video.channelTitle}</small>}</span>
