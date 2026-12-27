@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useDesktopRoomPlaybackPermissions } from './useDesktopRoomPlaybackPermissions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
+import { shareDesktopLibraryMedia } from './desktop-room-media-share-client';
 import type {
   PlaybackCommand,
   PlaybackCommandFields,
@@ -192,6 +193,28 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     }
   }
 
+  async function shareLibraryMedia(assetId: string, accountId: string): Promise<boolean> {
+    if (!isOwner || busy || !UUID_PATTERN.test(assetId) || !UUID_PATTERN.test(accountId)) return false;
+    setBusy(true);
+    setActionError('');
+    try {
+      await shareDesktopLibraryMedia(roomId, assetId, accountId);
+    } catch (error) {
+      setActionError(readableError(error));
+      void refresh(true, true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+    try {
+      await loadQueue();
+    } catch {
+      setActionError('The video was added, but the queue could not be refreshed. Refresh before adding it again.');
+      void refresh(true, true);
+    }
+    return true;
+  }
+
   async function importQueueItems(request: RoomQueueImportRequest): Promise<boolean> {
     if (!isOwner || !queue || busy) return false;
     setBusy(true);
@@ -301,6 +324,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     removeQueueItem,
     moveQueueItem,
     addQueueItem,
+    shareLibraryMedia,
     importQueueItems,
     playNext,
   };

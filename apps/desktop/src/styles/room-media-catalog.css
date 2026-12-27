@@ -38,8 +38,8 @@
 .desktop-catalog-guide ol { display: grid; gap: 8px; padding-inline-start: 22px; }
 .desktop-catalog-web-search { display: grid; gap: 8px; margin-bottom: 12px; }
 .desktop-catalog-library ul { list-style: none; padding: 0; }
-.desktop-catalog-library li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--watch-color-border); }
-.desktop-catalog-library li span { min-width: 0; overflow-wrap: anywhere; }
+.desktop-catalog-library li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--watch-color-border); }
+.desktop-catalog-library li span { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 .desktop-play-panel { display: grid; gap: 12px; }
 .desktop-activity-stage { padding: clamp(14px, 3vw, 30px); border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); min-height: min(55vw, 540px); }
 .desktop-activity-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }

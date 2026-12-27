@@ -37,8 +37,9 @@ function CatalogArtwork({ name, kind }: { name: string; kind?: RoomActivityKind 
   </span>;
 }
 
-export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenActivity, onOpenDirectory }: {
-  accountId: string; canAdd: boolean; onSource(source: 'link' | 'file' | 'call'): void;
+export function DesktopRoomMediaCatalog({ accountId, canAdd, busy, onShareMedia, onSource, onOpenActivity, onOpenDirectory }: {
+  accountId: string; canAdd: boolean; busy: boolean; onShareMedia(assetId: string): Promise<boolean>;
+  onSource(source: 'link' | 'file' | 'call'): void;
   onOpenActivity(kind?: RoomActivityKind): void; onOpenDirectory(provider: Directory): void;
 }) {
   const [open, setOpen] = useState(false);
@@ -91,7 +92,7 @@ export function DesktopRoomMediaCatalog({ accountId, canAdd, onSource, onOpenAct
         </section> :
         library ? <section>
           <button className="text-button" type="button" onClick={() => setLibrary(false)}>← Back to catalog</button>
-          <DesktopRoomCatalogLibrary accountId={accountId} onChooseFile={() => source('file')} />
+          <DesktopRoomCatalogLibrary key={accountId} accountId={accountId} busy={busy} onShare={onShareMedia} onChooseFile={() => source('file')} />
         </section> :
         <>
           <div className="desktop-catalog-source-actions">

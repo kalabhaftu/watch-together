@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { downloadDesktopMediaAsset, loadDesktopMediaLibrary } from './desktop-media-library-client';
 import type { MediaAsset } from './desktop-media-library-contracts';
+import { browserPlaybackMediaType } from '../../../packages/contracts/media-library';
 
-export function DesktopRoomCatalogLibrary({ accountId, onChooseFile }: { accountId: string; onChooseFile(): void }) {
+export function DesktopRoomCatalogLibrary({ accountId, busy, onShare, onChooseFile }: {
+  accountId: string; busy: boolean; onShare(assetId: string): Promise<boolean>; onChooseFile(): void;
+}) {
   const [items, setItems] = useState<MediaAsset[] | null>(null);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
+  const [sharing, setSharing] = useState<string | null>(null);
+  const [shareMessage, setShareMessage] = useState('');
   useEffect(() => {
     let active = true;
     void loadDesktopMediaLibrary().then(
@@ -16,6 +21,20 @@ export function DesktopRoomCatalogLibrary({ accountId, onChooseFile }: { account
     );
     return () => { active = false; };
   }, [accountId]);
+
+  async function share(item: MediaAsset) {
+    if (sharing || busy || downloading) return;
+    setSharing(item.id);
+    setShareMessage('');
+    setError('');
+    try {
+      const added = await onShare(item.id);
+      setShareMessage(added ? 'Added to the room queue. Room members can watch it there.'
+        : 'The share could not be confirmed. Check the room queue before trying again.');
+    } catch {
+      setShareMessage('The share could not be confirmed. Check the room queue before trying again.');
+    } finally { setSharing(null); }
+  }
 
   async function download(item: MediaAsset) {
     if (downloading) return;
@@ -31,13 +50,18 @@ export function DesktopRoomCatalogLibrary({ accountId, onChooseFile }: { account
   }
   return <section className="desktop-catalog-library">
     <h3>My media library</h3>
-    <p>Download a private video to this device, then choose it as a local file.</p>
+    <p>Share a playable video with this room, or download a copy to this device.</p>
     {error && <p role="alert">{error}</p>}
+    {shareMessage && <p role="status">{shareMessage}</p>}
     {!items && !error && <p role="status">Loading your library…</p>}
     {items?.length === 0 && <p role="status">Your library is empty.</p>}
     {items && <ul>{items.map((item) => <li key={item.id}>
       <span>{item.fileName}</span>
-      <button className="secondary-button" type="button" disabled={downloading !== null} onClick={() => void download(item)}>
+      {browserPlaybackMediaType(item.fileName) && <button className="primary-button" type="button"
+        disabled={busy || sharing !== null || downloading !== null} onClick={() => void share(item)}>
+        {sharing === item.id ? 'Adding…' : 'Add to room queue'}
+      </button>}
+      <button className="secondary-button" type="button" disabled={downloading !== null || sharing !== null} onClick={() => void download(item)}>
         {downloading === item.id ? `Downloading ${progress ?? 0}%` : 'Download'}
       </button>
     </li>)}</ul>}

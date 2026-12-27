@@ -44,6 +44,7 @@ mod room_favorites;
 mod room_invite_management;
 mod room_invites;
 mod room_livekit;
+mod room_media_shares;
 mod room_members;
 mod room_media_picks;
 mod room_message_mutations;
@@ -161,6 +162,7 @@ pub fn run() {
             rooms::desktop_create_room,
             rooms::desktop_room_detail,
             room_livekit::desktop_room_livekit_token,
+            room_media_shares::desktop_share_media_to_room,
             private_playback::commands::desktop_open_private_playback,
             private_playback::room_commands::desktop_open_room_media_playback,
             private_playback::commands::desktop_close_private_playback,

@@ -1,9 +1,10 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
 import { readRoomQueueImportRequest } from '../../../../packages/contracts/room-queue-import.js';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { expectedRevision, queueAddInput, queueMoveInput } from './playback-input.js';
 import { normalizeRoomId } from './playback-validation.js';
+import { roomMediaShareOrigin } from './room-media-share-origin.js';
 import { RoomQueueService } from './room-queue.service.js';
 import { RoomQueueImportService } from './room-queue-import.service.js';
 
@@ -54,10 +55,7 @@ export class RoomQueueController {
     @Req() request: SessionRequest,
   ) {
     assertAllowedBrowserOrigin(request);
-    const originHeader = request.headers.origin;
-    if (typeof originHeader !== 'string') throw new ForbiddenException('A browser origin is required.');
-    const origin = new URL(originHeader);
-    if (origin.origin !== originHeader) throw new ForbiddenException('A browser origin is required.');
+    const origin = roomMediaShareOrigin(request);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
@@ -65,7 +63,7 @@ export class RoomQueueController {
       normalizeRoomId(id),
       user.id,
       normalizeRoomId(assetId),
-      origin.origin,
+      origin,
     );
   }
 

@@ -310,7 +310,8 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       ) : null}
       </div>
 
-      <DesktopRoomMediaCatalog accountId={accountId} canAdd={room.isOwner}
+      <DesktopRoomMediaCatalog accountId={accountId} canAdd={room.isOwner} busy={room.busy}
+        onShareMedia={(assetId) => room.shareLibraryMedia(assetId, accountId)}
         onOpenDirectory={provider => { setActivity(null); setDirectory(provider); }}
         onOpenActivity={(kind) => { setDirectory(null); setActivity(kind ?? 'current'); }} onSource={(source) => {
         setActivity(null); setDirectory(null);
