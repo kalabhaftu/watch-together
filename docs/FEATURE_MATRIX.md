@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android host file audio**
+
+An explicit opt-in publishes decoded local-file audio through the room stream. The LiveKit clock requires microphone permission and the app replaces microphone samples before publication. Video-only streaming remains available. Offline assembly, unit checks and lint passed. Live audio delivery and synchronization remain unverified.
+
 **Shared-browser capacity feedback**
 
 The supervisor reports its session limit through the API to the Web proxy. Web displays a fixed capacity message. Builds and Web typechecking passed. Runtime exhaustion and cleanup remain unverified. See [ADR 0166](decisions/0166-shared-browser-capacity.md).

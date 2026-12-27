@@ -1,5 +1,9 @@
 # Progress
 
+**Android host file audio**
+
+Hosts can opt into sharing decoded local-file audio alongside video. LiveKit's audio clock requires microphone permission, requested after an explanation. The callback replaces microphone samples with file PCM and outputs silence during pauses and underruns. Audio selection follows the local player. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live audio delivery and synchronization remain unverified.
+
 **Shared-browser capacity feedback**
 
 The supervisor, API and Web proxy distinguish a full configured session pool from a generic outage. Authorized users see a fixed retry message. Supervisor and API builds and Web typechecking passed. Live exhaustion and cleanup remain unverified. See [ADR 0166](decisions/0166-shared-browser-capacity.md).
