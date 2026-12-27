@@ -11,7 +11,6 @@ import {
   SharedBrowserRequestError,
   joinSharedBrowserSession,
   loadSharedBrowserSession,
-  startSharedBrowserSession,
   stopSharedBrowserSession,
   updateSharedBrowserController,
 } from './shared-browser-client';
@@ -25,6 +24,7 @@ import { SharedBrowserInputSurface } from './shared-browser-input-surface';
 import { SharedBrowserNavigation } from './shared-browser-navigation';
 import { SharedBrowserAudioControl } from './shared-browser-audio-control';
 import { SharedBrowserScreenPicker, screenPresetForChoice, type SharedBrowserScreenChoice } from './shared-browser-screen-picker';
+import { useSharedBrowserStartRequest } from './use-shared-browser-start-request';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useSharedBrowserRequestCoordinator } from './use-shared-browser-request-coordinator';
 import { useSharedBrowserCredentialRenewal } from './use-shared-browser-credential-renewal';
@@ -78,6 +78,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const videoContainerRef = useRef<HTMLDivElement>(null);
   const controllerAuthorizedRef = useRef(false);
   const requests = useSharedBrowserRequestCoordinator();
+  const startRequest = useSharedBrowserStartRequest(roomId);
   const roomGenerationRef = useRef(0);
   const sessionRef = useRef<SharedBrowserSession | null>(null);
 
@@ -112,6 +113,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
         }
         setAvailability('ready');
         setSession(response.session);
+        if (response.session) startRequest.clear();
         setError('');
         const previous = sessionRef.current;
         if (!response.session || response.session.status !== 'running' || previous?.id !== response.session.id) {
@@ -132,12 +134,13 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
         }
       }
     },
-    [roomId, requests],
+    [roomId, requests, startRequest.clear],
   );
 
   useEffect(() => {
     roomGenerationRef.current += 1;
     requests.reset();
+    startRequest.clear();
     setAvailability('loading');
     setBusy(null);
     setChecking(false);
@@ -146,7 +149,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     setIdentityUnavailable(false);
     setAvailabilityError('');
     setJoinCredential(null);
-  }, [roomId, requests]);
+  }, [roomId, requests, startRequest.clear]);
 
   useEffect(() => {
     void refresh();
@@ -252,14 +255,18 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     const version = beginMutation('start');
     if (version === null) return;
     try {
-      const started = await startSharedBrowserSession(roomId, screenPresetForChoice(screenChoice));
+      const started = await startRequest.start(screenPresetForChoice(screenChoice));
       if (!requests.isCurrent(version)) return;
+      if (started.status === 'failed' || started.status === 'ended') {
+        setSession(null);
+        setError('The previous browser start did not complete. You can try starting it again.');
+        return;
+      }
       setSession(started);
       setAvailability('ready');
-      setNotice('The shared browser is starting.');
+      setNotice(started.status === 'running' ? 'The shared browser is ready to join.' : 'The shared browser is starting.');
     } catch (cause) {
       if (!requests.isCurrent(version)) return;
-      setAvailability('unavailable');
       setError(errorMessage(cause, 'Could not start the virtual browser. Check availability again.'));
     } finally {
       finishMutation(version);

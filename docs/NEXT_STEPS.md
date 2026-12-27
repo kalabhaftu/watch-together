@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared-browser start replay**
+
+Verify lost start responses, retries after rate limits and simultaneous starts in staging. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).
+
 **Web settings and subtitle navigation**
 
 Verify room settings links and cover display for owners, moderators and members. Verify subtitle search, imports and return navigation for library and queue destinations. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).

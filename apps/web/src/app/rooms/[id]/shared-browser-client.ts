@@ -10,7 +10,6 @@ import {
   type SharedBrowserSessionResponse,
   type SharedBrowserStartRequest,
 } from '../../../../../../packages/contracts/shared-browser';
-import { createClientUuid } from '../../create-client-uuid';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Public staging requests have exceeded 15 seconds on a slow connection.
@@ -103,11 +102,12 @@ export async function loadSharedBrowserSession(roomId: string): Promise<SharedBr
 
 export async function startSharedBrowserSession(
   roomId: string,
-  screen?: SharedBrowserScreenPreset,
+  screen: SharedBrowserScreenPreset | undefined,
+  requestId: string,
 ): Promise<SharedBrowserSession> {
   assertRoomId(roomId);
   const request: SharedBrowserStartRequest | null = readSharedBrowserStartRequest({
-    requestId: createClientUuid(),
+    requestId,
     ...(screen ? { screen } : {}),
   });
   if (!request) throw new SharedBrowserRequestError('Could not create a valid shared browser request.', 400);

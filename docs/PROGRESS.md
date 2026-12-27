@@ -1,5 +1,9 @@
 # Progress
 
+**Web shared-browser start replay**
+
+The Web client retains a start request ID across uncertain failures and handles terminal replays. Live recovery remains unverified. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).
+
 **Web settings and subtitle navigation**
 
 Room settings now links to cover, join and moderation pages and shows the current cover. Library and room-queue subtitle managers link to subtitle search. Live navigation and provider imports remain unverified. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).
