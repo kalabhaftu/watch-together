@@ -98,7 +98,7 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
       </div>
       <DesktopPlaybackMediaSurface {...surfaceProps} sharedTrack={sharedTrack} />
       {sharedSubtitles && props.localPlayerReady && <DesktopRoomSavedSubtitles subtitles={sharedSubtitles} />}
-      {props.playback && props.localPlayerReady && !sharedSubtitles ? (
+      {props.playback && props.localPlayerReady && !props.isRoomMedia && !sharedSubtitles?.selectedId ? (
         <DesktopSubtitleControls roomId={roomId} subtitles={props.subtitles} disabled={!props.localPlayerReady} />
       ) : null}
       {cinemaMode.error ? <p className="desktop-cinema-error" role="alert">{cinemaMode.error}</p> : null}

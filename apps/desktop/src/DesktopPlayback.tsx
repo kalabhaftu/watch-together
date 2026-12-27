@@ -33,6 +33,8 @@ import { DesktopRoomMediaCatalog } from './DesktopRoomMediaCatalog';
 import { DesktopRoomPlayActivity } from './DesktopRoomPlayActivity';
 import type { RoomActivityKind } from '../../../packages/contracts/room-activities';
 import { useDesktopRoomMediaPlayback } from './useDesktopRoomMediaPlayback';
+import { useDesktopQueuePlaybackSubtitles } from './useDesktopQueuePlaybackSubtitles';
+import { DesktopQueueSubtitleManager } from './DesktopQueueSubtitleManager';
 
 export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voiceConnected, remoteSpeaking }: {
   roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState;
@@ -77,6 +79,10 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       : null;
   const subtitles = useDesktopLocalSubtitleTrack(subtitleMediaKey);
   const roomMedia = useDesktopRoomMediaPlayback(roomId, room.playback?.source.kind === 'url' ? room.playback.source.url : null, accountId);
+  const [queueSubtitleRevision, setQueueSubtitleRevision] = useState(0);
+  const queueSubtitleItemId = room.playback?.source.kind === 'url' && !roomMedia.isRoomMedia && !youtubeVideoId
+    ? room.playback.currentQueueItemId : null;
+  const queueSubtitles = useDesktopQueuePlaybackSubtitles(roomId, queueSubtitleItemId, accountId, queueSubtitleRevision);
   const media = useDesktopLocalMedia({
     playback: room.playback,
     localFileUrl: localFile.objectUrl,
@@ -232,8 +238,11 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
         }}
         subtitles={subtitles}
         isRoomMedia={roomMedia.isRoomMedia}
-        sharedSubtitles={roomMedia.isRoomMedia && roomMedia.access ? roomMedia.subtitles : undefined}
+        sharedSubtitles={roomMedia.isRoomMedia && roomMedia.access ? roomMedia.subtitles : queueSubtitleItemId ? queueSubtitles : undefined}
       /> : null}
+      {room.isOwner && queueSubtitleItemId && !isWatchingHostStream && <DesktopQueueSubtitleManager
+        key={`${accountId}:${roomId}:${queueSubtitleItemId}`} roomId={roomId} itemId={queueSubtitleItemId}
+        accountId={accountId} onChanged={() => setQueueSubtitleRevision((value) => value + 1)} />}
       {roomMedia.error && !isWatchingHostStream && <p role="alert">{roomMedia.error} <button className="text-button" type="button" onClick={roomMedia.retry}>Retry</button></p>}
 
       {room.playback && !isWatchingHostStream ? <DesktopPlaybackCatchUp

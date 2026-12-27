@@ -77,7 +77,7 @@ impl PrivatePlaybackState {
         }
     }
 
-    pub(super) fn acquire(&self) -> Option<RequestGuard<'_>> {
+    pub(crate) fn acquire(&self) -> Option<RequestGuard<'_>> {
         let mut count = self.requests.load(Ordering::Acquire);
         loop {
             if count >= MAX_REQUESTS {
@@ -96,7 +96,7 @@ impl PrivatePlaybackState {
     }
 }
 
-pub(super) struct RequestGuard<'a>(&'a AtomicUsize);
+pub(crate) struct RequestGuard<'a>(&'a AtomicUsize);
 impl Drop for RequestGuard<'_> {
     fn drop(&mut self) {
         self.0.fetch_sub(1, Ordering::AcqRel);

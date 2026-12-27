@@ -15,6 +15,8 @@ mod media_library;
 mod media_library_download;
 mod media_library_response;
 mod media_library_subtitles;
+mod room_queue_subtitles;
+mod subtitle_contract;
 mod media_upload_file;
 mod media_uploads;
 mod message_attachments;
@@ -207,6 +209,10 @@ pub fn run() {
             media_library_subtitles::desktop_list_library_subtitles,
             media_library_subtitles::desktop_add_library_subtitle,
             media_library_subtitles::desktop_delete_library_subtitle,
+            room_queue_subtitles::desktop_list_queue_subtitles,
+            room_queue_subtitles::desktop_add_queue_subtitle,
+            room_queue_subtitles::desktop_delete_queue_subtitle,
+            room_queue_subtitles::desktop_queue_subtitle_content,
             media_library::desktop_delete_media_asset,
             media_library::desktop_list_media_uploads,
             media_library::desktop_cancel_media_upload,
