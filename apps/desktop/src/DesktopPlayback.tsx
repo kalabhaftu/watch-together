@@ -19,6 +19,7 @@ import { useDesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import { useDesktopHlsMediaSource } from './useDesktopHlsMediaSource';
 import { DesktopHlsQualityControl } from './DesktopHlsQualityControl';
 import { DesktopHlsAudioTrackControl } from './DesktopHlsAudioTrackControl';
+import { DesktopHlsAudioOnlyControl } from './DesktopHlsAudioOnlyControl';
 import type { DesktopPlaybackSettingsState } from './useDesktopPlaybackSettings';
 import { useDesktopPlaybackStream } from './useDesktopPlaybackStream';
 import { DesktopPlaybackStreamControls } from './DesktopPlaybackStreamControls';
@@ -288,6 +289,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
             selectedTrackId={hls.selectedAudioTrackId}
             onTrackChange={hls.setAudioTrack}
           />
+          <DesktopHlsAudioOnlyControl available={hls.audioOnlyAvailable} enabled={hls.audioOnly} onChange={hls.setAudioOnly} />
         </div>
       ) : null}
 

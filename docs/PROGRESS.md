@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop HLS audio only**
+
+The room and private library players offer local Audio only for authorized first-party HLS with separate audio playlists. Desktop and Web TypeScript checks passed. Native playback and network savings remain unverified. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
+
 **Desktop private HLS playback**
 
 Desktop library and room-shared private videos prefer authorized HLS when available and fall back to the original file on fatal playback errors. Desktop TypeScript, Vite build and offline Cargo check passed. Native playback remains unverified. See [ADR 0190](decisions/0190-desktop-private-hls.md).

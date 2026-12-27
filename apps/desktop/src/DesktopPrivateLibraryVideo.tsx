@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import type { DesktopPrivatePlaybackAccess } from './desktop-private-playback-client';
 import type { useDesktopPrivateSubtitles } from './useDesktopPrivateSubtitles';
 import { useDesktopHlsMediaSource } from './useDesktopHlsMediaSource';
+import { DesktopHlsAudioOnlyControl } from './DesktopHlsAudioOnlyControl';
+import { DesktopHlsAudioTrackControl } from './DesktopHlsAudioTrackControl';
 
 export function DesktopPrivateLibraryVideo({ access, title, subtitles, onFailure }: {
   access: DesktopPrivatePlaybackAccess;
@@ -16,7 +18,7 @@ export function DesktopPrivateLibraryVideo({ access, title, subtitles, onFailure
     if (hlsUrl) setOriginal(true);
     else onFailure();
   };
-  useDesktopHlsMediaSource({
+  const hls = useDesktopHlsMediaSource({
     sourceUrl: hlsUrl,
     enabled: Boolean(hlsUrl),
     videoRef,
@@ -24,11 +26,16 @@ export function DesktopPrivateLibraryVideo({ access, title, subtitles, onFailure
     onPlaybackError: handleError,
   });
   const selected = subtitles.tracks.find((track) => track.id === subtitles.selectedId);
-  return <video key={hlsUrl ?? access.url} ref={videoRef} controls playsInline preload="metadata"
-    src={hlsUrl ? undefined : access.url} aria-label={title} onError={handleError}>
-    {subtitles.trackUrl && selected && <track key={subtitles.trackUrl} kind="subtitles" src={subtitles.trackUrl}
-      srcLang={selected.language} label={selected.label} default
-      onLoad={(event) => { event.currentTarget.track.mode = 'showing'; }}
-      onError={subtitles.failed} />}
-  </video>;
+  return <>
+    <video key={hlsUrl ?? access.url} ref={videoRef} controls playsInline preload="metadata"
+      src={hlsUrl ? undefined : access.url} aria-label={title} onError={handleError}>
+      {subtitles.trackUrl && selected && <track key={subtitles.trackUrl} kind="subtitles" src={subtitles.trackUrl}
+        srcLang={selected.language} label={selected.label} default
+        onLoad={(event) => { event.currentTarget.track.mode = 'showing'; }}
+        onError={subtitles.failed} />}
+    </video>
+    <DesktopHlsAudioTrackControl isHlsMediaSource={hls.isHlsMediaSource} qualitySupport={hls.qualitySupport}
+      tracks={hls.audioTracks} selectedTrackId={hls.selectedAudioTrackId} onTrackChange={hls.setAudioTrack} />
+    <DesktopHlsAudioOnlyControl available={hls.audioOnlyAvailable} enabled={hls.audioOnly} onChange={hls.setAudioOnly} />
+  </>;
 }

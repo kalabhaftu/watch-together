@@ -1,5 +1,9 @@
 # Remaining work
 
+**Desktop HLS audio only**
+
+Manual Audio only is in source for authorized first-party HLS. Native playback, recovery and network savings remain unverified. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
+
 **Desktop private HLS playback**
 
 The authorized HLS adapter is in source and desktop checks passed. Native WebView playback and revocation remain unverified. Desktop audio-only mode remains open. See [ADR 0190](decisions/0190-desktop-private-hls.md).
@@ -14,7 +18,7 @@ Room settings links and cover preview are in source, as are subtitle search link
 
 **HLS audio only**
 
-Verify the manual Web and Android options on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Android disables video-track selection locally, and its network savings remain unverified. Desktop support, external/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+Verify the manual Web, Android and desktop options on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Android disables video-track selection locally, and its network savings remain unverified. External/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md) and [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
 
 **Shared room and social limits**
 

@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop HLS audio only**
+
+Verify audio output, switching tracks, video restoration, paused state, seeking and room synchronization in the native WebView. Measure network use. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
+
 **Desktop private HLS playback**
 
 Verify native WebView loading, seeking, audio tracks, original-file fallback and access revocation for library and room-shared videos. See [ADR 0190](decisions/0190-desktop-private-hls.md).
