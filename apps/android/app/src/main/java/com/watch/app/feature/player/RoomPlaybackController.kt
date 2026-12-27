@@ -396,7 +396,7 @@ class RoomPlaybackController(
         }
     }
 
-    fun startHostStream() {
+    fun startHostStream(shareAudio: Boolean = false) {
         val current = _state.value
         val snapshot = current.snapshot ?: return
         val uri = current.matchedLocalFileUri ?: return
@@ -404,7 +404,7 @@ class RoomPlaybackController(
         if (!current.userLoadedCurrentSource || snapshot.source.kind != "local-file" ||
             snapshot.source.fingerprint?.digestHex != digest) return
         hostStream.disconnect()
-        hostPublisher.start(uri, digest, snapshot, current.serverOffsetMs)
+        hostPublisher.start(uri, digest, snapshot, current.serverOffsetMs, shareAudio, exoPlayer.trackSelectionParameters)
     }
 
     suspend fun saveYouTubeControlsMode(mode: String) {
@@ -494,7 +494,10 @@ class RoomPlaybackController(
         _state.value = _state.value.copy(subtitlesVisible = visible, subtitleSize = size, subtitleAppearance = appearance)
     }
 
-    fun selectAudioTrack(option: AudioTrackOption?) = selectPlaybackAudioTrack(exoPlayer, option)
+    fun selectAudioTrack(option: AudioTrackOption?) {
+        selectPlaybackAudioTrack(exoPlayer, option)
+        hostPublisher.updateTrackSelection(exoPlayer.trackSelectionParameters)
+    }
 
     private var accountQualityMode: String = "auto"
 

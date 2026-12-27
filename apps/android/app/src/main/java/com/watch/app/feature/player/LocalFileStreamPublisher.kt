@@ -2,6 +2,7 @@ package com.watch.app.feature.player
 
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.TrackSelectionParameters
 import com.watch.app.BuildConfig
 import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.network.WatchHttpClient
@@ -62,6 +63,7 @@ class LocalFileStreamPublisher(
     private var room: Room? = null
     private var track: LocalVideoTrack? = null
     private var decoder: LocalFileStreamDecoder? = null
+    private var audioPublisher: LocalFileAudioPublisher? = null
     private var events: Job? = null
     private var fingerprint: String? = null
     private var previousSessionId: String? = null
@@ -75,7 +77,12 @@ class LocalFileStreamPublisher(
         }
     }
 
-    fun start(uri: Uri, matchedFingerprint: String, snapshot: PlaybackSnapshot, serverOffsetMs: Long) {
+    fun updateTrackSelection(parameters: TrackSelectionParameters) {
+        decoder?.updateTrackSelection(parameters)
+    }
+
+    fun start(uri: Uri, matchedFingerprint: String, snapshot: PlaybackSnapshot, serverOffsetMs: Long,
+        shareAudio: Boolean, trackSelection: TrackSelectionParameters) {
         if (mutableState.value.connecting || mutableState.value.publishing) return
         if (uri.scheme != "content" || snapshot.source.kind != "local-file" ||
             snapshot.source.fingerprint?.digestHex != matchedFingerprint ||
@@ -122,7 +129,14 @@ class LocalFileStreamPublisher(
                 )
                 check(published) { "The host stream could not be published." }
                 if (operation != generation) return@launch
-                val fileDecoder = LocalFileStreamDecoder(appContext, uri, capturer, profile, onError = { stop(it) })
+                val audio = if (shareAudio) FileStreamAudioBuffer() else null
+                if (audio != null) {
+                    val publisher = LocalFileAudioPublisher(appContext)
+                    audioPublisher = publisher
+                    publisher.publish(connectedRoom, audio)
+                    if (operation != generation) return@launch
+                }
+                val fileDecoder = LocalFileStreamDecoder(appContext, uri, capturer, profile, audio, trackSelection, onError = { stop(it) })
                 decoder = fileDecoder
                 latestSnapshot?.let { fileDecoder.sync(it, latestOffset) }
                 events = scope.launch {
@@ -164,6 +178,8 @@ class LocalFileStreamPublisher(
         events = null
         decoder?.close()
         decoder = null
+        audioPublisher?.stop()
+        audioPublisher = null
         val currentRoom = room
         room = null
         val currentTrack = track
