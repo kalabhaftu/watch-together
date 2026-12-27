@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android system bars and table games**
+
+The native window uses the standard system status bar. Table games support aiming and explicit shots with direction and power controls. Offline assembly, unit checks and lint passed. Device layout and live game interaction remain unverified.
+
 **Shared-browser second-account verification**
 
 Staging Web video decoded over a relay through an SSH tunnel. Viewer restrictions, assignment after manual reconnect and revocation passed. Navigation acknowledgement did not establish destination loading. Audio, filtering and automatic reconnect remain unverified. Native subtitle mutations now accept authenticated requests under the shared origin policy. See [ADR 0156](decisions/0156-browser-second-account-video.md).

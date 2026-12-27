@@ -1,5 +1,9 @@
 # Progress
 
+**Android system bars and table games**
+
+The app uses the standard Android window layout and system status bar. Table games now support aiming before an explicit shot, with direction and power controls and game-specific boards. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The device was disconnected, so the status bar and game interaction remain unverified on this build.
+
 **Browser control verification and native subtitle access**
 
 Staging received decoded WebRTC video on a second account through an SSH tunnel. Viewer restrictions, assignment, manual reconnect and revocation passed. Navigation input was acknowledged, but the captured page reported the destination unavailable. Audio, filtering, automatic reconnect and ordinary client networking remain unverified. The supervisor had no remaining workers after cleanup.
