@@ -1,5 +1,9 @@
 # Progress
 
+**Staging Web room calls**
+
+Two Chromium profiles connected through LiveKit Cloud with synthetic capture devices. Bidirectional audio energy, playing remote audio elements, camera rendering and removal, and owner-leave recovery passed. Disposable resources were removed. Physical devices and screen sharing remain unverified. See [ADR 0201](decisions/0201-staging-room-call-verification.md).
+
 **Android notification navigation**
 
 Background notification taps open the corresponding in-app destination and mark the notification read. Navigation waits for a verified matching account. Polling checks the active session and sign-out clears Watch activity alerts. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Notification delivery and taps remain unverified on a signed-in device.

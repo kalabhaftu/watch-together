@@ -1,5 +1,9 @@
 # Next steps
 
+**Staging Web room calls**
+
+Verify physical microphone and speaker behavior, screen sharing with explicit permission, direct calls and network recovery. See [ADR 0201](decisions/0201-staging-room-call-verification.md).
+
 **Android notification navigation**
 
 Verify background notification delivery, tap destinations, read state and account switching on a signed-in device.

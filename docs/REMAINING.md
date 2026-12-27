@@ -1,5 +1,9 @@
 # Remaining work
 
+**Staging Web room calls**
+
+Two-account Web audio and camera passed with synthetic devices. Physical devices, screen sharing, direct calls and network recovery remain unverified. See [ADR 0201](decisions/0201-staging-room-call-verification.md).
+
 **Android notification navigation**
 
 Account-scoped notification tap routing is in source. Device delivery and account-switch behavior remain unverified.

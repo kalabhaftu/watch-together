@@ -1,5 +1,9 @@
 # VPS staging handoff
 
+**Web room calls**
+
+LiveKit Cloud room calls passed with two disposable Chromium profiles and synthetic media. Bidirectional audio, camera rendering and stop, and owner-leave disconnection passed. No active LiveKit rooms remained after cleanup. Physical devices and screen sharing remain unverified. See [ADR 0201](decisions/0201-staging-room-call-verification.md).
+
 **Media dispatch API release**
 
 The API now uses `/opt/watch-release-staging.mr0AJaZd/release` through `zzzzzzzzzzzz-media-dispatch.conf`. Its previous override remains in place for rollback. API readiness returned 200, Web returned 204, and the supervisor and Nginx remained active. `MEDIA_PROCESSING_ENABLED` remains false. See [ADR 0200](decisions/0200-media-processing-dispatch.md).
