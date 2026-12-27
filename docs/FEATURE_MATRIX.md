@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android playback quality and ducking**
+
+Android supports per-room opt-in voice ducking and host and viewer stream quality controls. Offline assembly, unit checks and lint passed; the APK installed on the Tecno. Live switching and audio behavior remain unverified. Host publishing still sends video only.
+
 **Desktop subtitles and restricted metrics**
 
 Private-library and current URL queue subtitle upload, removal and active-player selection are in desktop source. See [ADR 0159](decisions/0159-desktop-queue-subtitles.md). TypeScript, Vite build and offline Cargo checking passed. Native interaction remains unverified. The restricted API metrics response includes five one-minute intervals from the existing per-instance window. API typecheck and build passed. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).

@@ -1,5 +1,9 @@
 # Progress
 
+**Android playback quality and ducking**
+
+Voice ducking is opt-in per room and holds attenuation for 500 ms after speech. Host video publishing offers quality profiles and simulcast layers, and viewers can select a published quality. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live quality switching, voice attenuation and host-stream audio remain unverified or incomplete. Host publishing still sends video only.
+
 **Desktop subtitles and HTTP time series**
 
 Desktop private-library and room-queue subtitle management passed TypeScript, Vite build and offline Cargo checking. See [ADR 0159](decisions/0159-desktop-queue-subtitles.md). Native interaction remains unverified. The restricted HTTP metrics response now includes five rolling one-minute intervals. API typecheck and build passed. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
