@@ -187,7 +187,7 @@ async function click(browser, selector, label = null) {
     if (el instanceof HTMLInputElement) { el.focus(); return document.activeElement === el; }
     el.click();
     return true;
-  })()`, label || 'Browser control');
+  })()`, label || selector);
 }
 
 const panel = 'section[aria-label="Virtual browser"]';
@@ -296,10 +296,14 @@ try {
   assert(assigned.controllerUserId === member.id, 'Member assignment failed.');
   await click(browser, panel + ' button', 'Refresh status');
   await waitFor(browser, navExpression, 'Assigned member controls');
-  // A fresh grant ensures Neko receives the updated controller profile.
-  await click(browser, panel + ' button', 'Reconnect');
+  // The optional mode checks whether the existing connection recovers after the gateway updates its profile.
+  if (process.env.WATCH_CONTROLLER_AUTO_RECONNECT === '1') {
+    await sleep(8_000);
+  } else {
+    await click(browser, panel + ' button', 'Reconnect');
+  }
   await waitFor(browser, videoExpression, 'Controller video');
-  console.log('Assigned member connected with a fresh grant.');
+  console.log('Assigned member video is available.');
   assert(await frameDifference(browser, true), 'Video baseline unavailable.');
   await click(browser, '#shared-browser-address');
   await browser.send('Input.insertText', { text: 'https://example.org/' });
