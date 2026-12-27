@@ -383,3 +383,5 @@ Web video source entry supports search and direct links in one field. The produc
 Web YouTube search supports five requests per account per rolling hour and retains the global daily cap. Live search and source selection were verified after the local API restart. Redis behavior remains unverified.
 
 Room presence and typed guest mentions were checked in the local preview for the current member. Multi-device synchronized YouTube playback remains unverified in the preview browser.
+
+Web form controls use themed selectors and scheduling inputs. Production build passed. Room dropdown selection was verified in the local preview. Calendar interaction remains unverified.

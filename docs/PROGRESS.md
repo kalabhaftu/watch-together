@@ -678,3 +678,5 @@ The room video-link field now accepts YouTube keywords or a direct link. The pro
 YouTube search now permits five requests per account per rolling hour, retaining the global limit of 40 per Pacific day. The API build passed and live search and selection were verified in the local room preview.
 
 The room People tab showed the signed-in guest as Here in the running preview. Typing the guest username after @ displayed a matching suggestion without sending a message.
+
+**Web form controls:** Shared selectors now render themed, viewport-aware menus with keyboard navigation and no added arrow. The production build passed and selecting an option was verified in the room preview. Scheduling uses a themed calendar and local time entry. The calendar was not checked interactively.

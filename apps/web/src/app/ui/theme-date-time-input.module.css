@@ -13,7 +13,44 @@
   border-radius:var(--watch-radius-medium);
   background:var(--watch-color-background);
   color:var(--watch-color-text-primary);
-  color-scheme:dark;
   font:inherit;
+  box-sizing:border-box;
 }
-.fields input:focus-visible { outline:2px solid var(--watch-color-focus); outline-offset:2px; }
+.fields input:focus-visible, .fields button:focus-visible {
+  outline:2px solid var(--watch-color-focus);
+  outline-offset:2px;
+}
+.dateField { min-width:0; }
+.dateEntry { display:flex; min-width:0; }
+.dateEntry input { border-radius:var(--watch-radius-medium) 0 0 var(--watch-radius-medium); }
+.fields button {
+  color:var(--watch-color-text-primary);
+  background:var(--watch-color-surface);
+  border:1px solid var(--watch-color-border);
+  font:inherit;
+  cursor:pointer;
+}
+.dateEntry button {
+  display:grid;
+  place-items:center;
+  padding:0 12px;
+  border-left:0;
+  border-radius:0 var(--watch-radius-medium) var(--watch-radius-medium) 0;
+}
+.fields button:disabled { opacity:.6; cursor:not-allowed; }
+.calendar {
+  margin-top:8px;
+  padding:10px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+  background:var(--watch-color-elevated);
+}
+.monthHeader { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:8px; }
+.monthHeader button { border-radius:6px; min-width:30px; min-height:30px; font-size:20px; }
+.days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; text-align:center; }
+.days span { font-size:.75rem; color:var(--watch-color-text-secondary); }
+.days button { min-width:0; min-height:30px; padding:2px; border-radius:6px; }
+.days button[aria-pressed=true] { background:var(--watch-color-text-primary); color:var(--watch-color-background); }
+.days button[data-today=true] { border-color:var(--watch-color-focus); }
+.dateField[data-open=true] { grid-column:1 / -1; }
+.calendar { max-width:22rem; }
