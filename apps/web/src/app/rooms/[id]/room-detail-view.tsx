@@ -53,6 +53,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     roomId,
     state,
     details,
+    refreshRoom,
   );
   const toolsDialog = useRef<HTMLDialogElement>(null);
   const [toolsSection, setToolsSection] = useState<string | undefined>();

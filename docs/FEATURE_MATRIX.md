@@ -401,3 +401,5 @@ Room presence and typed guest mentions were checked in the local preview for the
 Web form controls use themed selectors and scheduling inputs. Production build passed. Room dropdown selection was verified in the local preview. Calendar interaction remains unverified.
 
 The empty room player accepts a link or YouTube search terms and routes searches to the in-player results. Production build passed. The transition remains unverified interactively.
+
+Web refreshes the People and mention roster when presence detects membership changes. Production build passed. Multi-user timing remains unverified.

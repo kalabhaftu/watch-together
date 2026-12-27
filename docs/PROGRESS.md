@@ -696,3 +696,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Web form controls:** Shared selectors now render themed, viewport-aware menus with keyboard navigation and no added arrow. The production build passed and selecting an option was verified in the room preview. Scheduling uses a themed calendar and local time entry. The calendar was not checked interactively.
 
 **Empty player search:** The room’s initial player field now accepts search terms or a video URL. Search terms open the in-player YouTube results with the query submitted. The production build passed. The new empty-player transition was not checked interactively.
+
+**Room roster refresh:** Web checks presence every 15 seconds in visible rooms and refreshes member details when the authorized roster changes. This keeps People and typed mention suggestions aligned with joins and departures. The production build passed. Multi-user timing remains unverified interactively.
