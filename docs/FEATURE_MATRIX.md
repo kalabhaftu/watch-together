@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web room request audit**
+
+The Web stage includes activity browsing, catalog discovery, inline invitation copy controls and responsive conversation layout. Native quality and audio menus avoid clipping inside the player settings panel. Web typechecking and standalone layout checks passed. Live multi-user behavior and Archive playback remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).
+
 **Android compact interface**
 
 Room tabs, catalog and queue actions, call controls, and tool navigation use icons at narrow widths. Room and direct-message input bars share a responsive inline field. Message menus, invitation copy controls, watchlist actions and the empty player have Web-aligned presentation. The connected device showed the room composer and icon layout. Offline assembly and lint passed with no errors. Multi-user and provider-dependent behavior remain unverified.

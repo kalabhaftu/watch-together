@@ -3,7 +3,7 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Link01Icon, MeetingRoomIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { readRoomList, type RoomSummary } from '../room-contracts';
 import { RoomRequestError, roomRequest } from '../room-request';
 import { CreateRoomDialog } from './create-room-dialog';
@@ -74,7 +74,7 @@ export function RoomDashboard({ create }: { create: boolean }) {
     });
   }, [cacheKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!viewerReady) return;
     void loadRooms();
     return () => { requestVersion.current++; };

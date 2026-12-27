@@ -82,7 +82,7 @@ a { touch-action: manipulation; }
   }
   .room-header-chat { display: inline-flex; }
   .room-workspace .room-side { scroll-margin-top: calc(12px + env(safe-area-inset-top, 0px)); }
-  .room-workspace .room-chat { min-height: clamp(320px, 65dvh, 640px); }
+  .room-workspace .room-chat { min-height: 0; }
   .room-workspace .room-chat .chat-history { height: auto; min-height: 120px; max-height: none; flex: 1 1 0; }
   .room-workspace .room-chat > :not(.chat-history) { flex: 0 0 auto; }
   .room-workspace.is-theater .room-chat,

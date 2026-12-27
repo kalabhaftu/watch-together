@@ -133,11 +133,12 @@
   padding:5px 5px 5px 14px; border:1px solid var(--watch-color-border);
   border-radius:999px; background:var(--watch-color-surface);
 }
-.room-empty-player-input { display:flex; align-items:center; flex:1 1 0; min-width:0; gap:10px; color:var(--watch-color-text-secondary); cursor:text; }
-.room-workspace .room-empty-player-input input { flex:1 1 0; width:100%; min-width:0; min-height:44px; padding:0 4px; border:0; background:transparent; color:var(--watch-color-text-primary); }
+.room-empty-player-input { position:relative; display:block; min-width:0; color:var(--watch-color-text-secondary); cursor:text; }
+.room-empty-player-input > svg { position:absolute; inset-inline-start:0; top:50%; transform:translateY(-50%); pointer-events:none; }
+.room-workspace .room-empty-player-input input { display:block; box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:0 8px 0 28px; border:0; background:transparent; color:var(--watch-color-text-primary); }
 .room-workspace .room-empty-player-form:focus-within { outline:2px solid var(--watch-color-focus); outline-offset:2px; }
 .room-workspace .room-empty-player-input input:focus-visible { outline:none; }
-.room-workspace .room-empty-player-form .button-primary { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; min-width:72px; min-height:44px; padding:0 16px; margin:0; border-radius:999px; }
+.room-workspace .room-empty-player-form .button-primary { display:grid; place-items:center; min-width:72px; min-height:44px; padding:0 16px; margin:0; border-radius:999px; text-align:center; line-height:1; }
 .room-empty-player-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .room-empty-player-invite { display:flex; align-items:center; gap:8px; margin-top:12px; padding:6px; color:var(--watch-color-text-secondary); background:transparent; border:0; cursor:pointer; }
 .room-empty-player-invite code { font-size:13px; }

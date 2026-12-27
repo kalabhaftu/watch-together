@@ -129,6 +129,12 @@
   width:100%;
   min-width:0;
   min-height:44px;
+  padding:0 10px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+  background:var(--watch-color-elevated);
+  color:var(--watch-color-text-primary);
+  color-scheme:dark;
   cursor:pointer;
 }
 .playback-quality-note { margin: 0; color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }

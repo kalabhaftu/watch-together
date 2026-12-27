@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import { Billiard01Icon, BrowserIcon, Cards01Icon, ComputerScreenShareIcon, DiceFaces05Icon, GameController01Icon, Globe02Icon, MusicNote01Icon, Target01Icon, Video01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
@@ -11,9 +14,10 @@ const fallbackIcons: Partial<Record<RoomActivityKind, typeof GameController01Ico
 };
 
 export function CatalogArt({ name, kind }: { name: string; kind?: RoomActivityKind }) {
+  const [failedArtwork, setFailedArtwork] = useState<string | null>(null);
   const artwork = catalogArtwork(name, kind);
-  if (artwork) return <span className={styles.art} aria-hidden="true">
-    <img className={styles.artImage} src={artwork} alt="" width={800} height={600} />
+  if (artwork && artwork !== failedArtwork) return <span className={styles.art} aria-hidden="true">
+    <img className={styles.artImage} src={artwork} alt="" width={800} height={600} onError={() => setFailedArtwork(artwork)} />
   </span>;
   const icon = kind ? fallbackIcons[kind] ?? GameController01Icon
     : name === 'Virtual browser' || name === 'Shared link' ? BrowserIcon

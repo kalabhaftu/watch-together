@@ -3,7 +3,6 @@
 
 import type { HlsAudioTrack } from '../../../../../../packages/contracts/hls-playback';
 import type { HlsQualitySupport } from '../../media-playback/use-hls-media-source';
-import { ThemeSelect } from '../../ui/theme-select';
 
 type PlaybackAudioTrackControlProps = {
   roomId: string;
@@ -36,7 +35,7 @@ export function PlaybackAudioTrackControl({
   return (
     <div className="playback-audio-track-control">
       <label htmlFor={`playback-audio-track-${roomId}`}>Audio language</label>
-      <ThemeSelect
+      <select
         id={`playback-audio-track-${roomId}`}
         aria-label="Audio language"
         value={selectedTrackId ?? -1}
@@ -44,7 +43,7 @@ export function PlaybackAudioTrackControl({
       >
         <option value={-1}>Automatic</option>
         {tracks.map((track) => <option key={track.id} value={track.id}>{track.label}</option>)}
-      </ThemeSelect>
+      </select>
     </div>
   );
 }

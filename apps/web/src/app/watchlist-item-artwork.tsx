@@ -31,9 +31,11 @@ function posterFor(link: TmdbCatalogLink): Promise<string | null> {
 export function WatchlistItemArtwork({ catalog }: { catalog: TmdbCatalogLink | null }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [poster, setPoster] = useState<string | null>(null);
+  const [failedPoster, setFailedPoster] = useState<string | null>(null);
   const type = catalog?.mediaType;
   const id = catalog?.id;
   useEffect(() => {
+    setPoster(null);
     if (!type || !id) return;
     let active = true;
     const load = () => { void posterFor({ mediaType: type, id }).then(url => { if (active) setPoster(url); }); };
@@ -45,6 +47,7 @@ export function WatchlistItemArtwork({ catalog }: { catalog: TmdbCatalogLink | n
     return () => { active = false; observer.disconnect(); };
   }, [type, id]);
   return <span className="watchlist-artwork" ref={ref} aria-hidden>
-    {poster ? <img src={poster} alt="" loading="lazy" /> : <HugeiconsIcon icon={Bookmark01Icon} size={22} />}
+    {poster && poster !== failedPoster ? <img src={poster} alt="" loading="lazy" onError={() => setFailedPoster(poster)} />
+      : <HugeiconsIcon icon={Bookmark01Icon} size={22} />}
   </span>;
 }

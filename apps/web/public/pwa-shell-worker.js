@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'watch-pwa-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_DOCUMENT = '/offline.html';
 const INSTALL_ASSETS = [OFFLINE_DOCUMENT, '/pwa-icon.svg'];
 

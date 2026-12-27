@@ -2,7 +2,7 @@
 
 import { ThemeColorInput } from '../../ui/theme-color-input';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { PaintBrush01Icon, EraserIcon, ArrowTurnBackwardIcon, Delete02Icon } from '@hugeicons/core-free-icons';
+import { PaintBrush01Icon, EraserIcon, ArrowTurnBackwardIcon, Delete02Icon, GameController01Icon } from '@hugeicons/core-free-icons';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { RoomActivityControls } from './room-activity-controls';
@@ -22,8 +22,9 @@ import { SharedLinkStage } from '../../../../../../packages/room-activities-ui/s
 import styles from './room-play-activity-panel.module.css';
 import { RoomActivityLobby } from './room-activity-lobby';
 
-export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, visible, onClose, onSessionOpened, controlsTarget, roomOwner }: {
+export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, visible, onClose, onBrowse, onSessionOpened, controlsTarget, roomOwner }: {
   roomId: string; initialKind?: RoomActivityKind; visible: boolean; onClose: () => void;
+  onBrowse: () => void;
   controlsTarget: HTMLElement | null; roomOwner: boolean; initialSession: RoomActivitySession | null;
   onSessionOpened(id: string): void;
 }) {
@@ -220,9 +221,12 @@ export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, vis
       {state?.type === 'party' && <RoomPartyBoard state={state} session={session} disabled={busy} onCommand={command} />}
       {state?.type === 'piano' && <RoomPiano disabled={!session.players.some(p => p.id === session.viewerId)}
         onNote={sendPianoNote} />}
-      {state?.type === 'web-view' && <><p>Share an HTTPS page with the room. Each person opens the page in the stage. Some sites block embedding.</p><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
+      {state?.type === 'web-view' && <><p>Share an HTTPS link in the player. Everyone opens their own copy of the page. Scrolling and sign-ins stay separate, and some sites block embedding.</p><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
         <input aria-label="Shared page URL" type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
       </form><SharedLinkStage url={state.url} /></>}
     </>}
+    <div className={styles.actions}>
+      <button type="button" onClick={onBrowse}><HugeiconsIcon icon={GameController01Icon} size={18} aria-hidden /> Activities</button>
+    </div>
   </section>;
 }

@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { films, resolveFilm, type Directory, type VideoEntry } from './video-directory';
 import { matchingFeaturedFilms } from '../../../../../../packages/media-catalog/featured-films';
+import { featuredChannels } from '../../../../../../packages/media-catalog/featured-channels';
 import { PlayerBrowseHeader } from './player-browse-header';
 import { ThemeSelect } from '../../ui/theme-select';
+import { Film01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import styles from './room-media-catalog.module.css';
 
 function ChannelArtwork({ item }: { item: VideoEntry }) {
@@ -16,11 +19,20 @@ function ChannelArtwork({ item }: { item: VideoEntry }) {
   </span>;
 }
 
+function FilmArtwork({ id }: { id: string }) {
+  const [failedId, setFailedId] = useState<string | null>(null);
+  return <span className={styles.channelMark} aria-hidden>
+    {failedId === id ? <HugeiconsIcon icon={Film01Icon} size={28} /> :
+      <img src={'https://archive.org/services/img/' + id} alt="" loading="lazy" referrerPolicy="no-referrer"
+        onError={() => setFailedId(id)} />}
+  </span>;
+}
+
 export function VideoDirectory({ provider, onBack, onPick, busy = false, message = '', queueMode = false }: {
   provider: Directory; onBack(): void; onPick(url: string, title: string): void | Promise<void>; busy?: boolean; message?: string; queueMode?: boolean;
 }) {
   const live = provider === 'IPTV';
-  const [items, setItems] = useState<VideoEntry[]>(() => live ? [] : matchingFeaturedFilms('', 1));
+  const [items, setItems] = useState<VideoEntry[]>(() => live ? featuredChannels.slice(0, 24) : matchingFeaturedFilms('', 1));
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState('All');
   const [page, setPage] = useState(1);
@@ -50,11 +62,21 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
             return data.items;
           })
         : films(term, batch, signal);
-      request.then(entries => { if (!signal.aborted) setItems(entries); })
+      request.then(entries => {
+        if (!signal.aborted) setItems(!live && !term.trim() && batch === 1 && !entries.length ? matchingFeaturedFilms('', 1) : entries);
+      })
         .catch(() => {
           if (!signal.aborted) {
             setError('Could not load the full catalog. Try again.');
             if (!live) setItems(matchingFeaturedFilms(term, batch));
+            else {
+              const fallback = featuredChannels.filter(item =>
+                (genre === 'All' || item.category === genre || item.categories?.includes(genre)) &&
+                item.title.toLowerCase().includes(term.trim().toLowerCase()));
+              setItems(fallback.slice((batch - 1) * 24, batch * 24));
+              setCategories([...new Set(featuredChannels.flatMap(item => item.categories ?? [item.category]))].sort());
+              setTotal(fallback.length); setSource('snapshot');
+            }
           }
         }).finally(() => { if (!signal.aborted) setLoading(false); });
     }, term ? 300 : 0);
@@ -105,7 +127,7 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
     <div className={styles.grid} aria-busy={loading || !!opening || busy}>{entries.map(item =>
       <button type="button" key={item.id} disabled={!!opening || busy} onClick={() => void choose(item)}>
         {live && <ChannelArtwork key={item.id} item={item} />}
-        {!live && <span className={styles.art}><img className={styles.artImage} loading="lazy" alt="" src={'https://archive.org/services/img/' + item.id} /></span>}
+        {!live && <FilmArtwork id={item.id} />}
         <strong>{item.title}</strong><small>{opening === item.id ? 'Opening…' : [item.category, item.country].filter(Boolean).join(' · ')}</small>
       </button>)}</div>
     <div className={styles.directoryNotes}>

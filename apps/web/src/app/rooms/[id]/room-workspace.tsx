@@ -34,6 +34,7 @@ import { RoomCallStage } from './communication/room-call-stage';
 import { RoomCallProvider, useConnectedCall, useRoomCall } from './communication/room-call-context';
 import { RoomPeoplePanel } from './room-people-panel';
 import { RoomPlayActivityPanel } from './room-play-activity-panel';
+import { RoomActivityPicker } from './room-activity-picker';
 import { RoomStreamingGuide, type RoomStreamingService } from './room-streaming-guide';
 import { useRoomActivityAvailability } from './use-room-activity-availability';
 import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
@@ -97,16 +98,13 @@ function RoomWorkspaceLayout({
   const [activitySelection, setActivitySelection] = useState<RoomActivityKind | 'current' | null>(null);
   const [activityControlsTarget, setActivityControlsTarget] = useState<HTMLDivElement | null>(null);
   const [streamingService, setStreamingService] = useState<RoomStreamingService | null>(null);
-  const availableActivity = useRoomActivityAvailability(roomId, stageView === 'activity');
+  const availableActivity = useRoomActivityAvailability(roomId, stageView === 'activity' && activitySelection !== null);
   const seenActivityId = useRef<string | null>(null);
   useEffect(() => {
     if (!availableActivity) return;
     if (seenActivityId.current === availableActivity.id) return;
     seenActivityId.current = availableActivity.id;
-    setStageView(current => {
-      if (current !== 'player') return current;
-      return 'activity';
-    });
+    setStageView('activity');
     setActivitySelection('current');
   }, [availableActivity]);
   const [sideTool, setSideTool] = useState('chat');
@@ -321,16 +319,14 @@ function RoomWorkspaceLayout({
               <HugeiconsIcon icon={PlayIcon} size={16} aria-hidden />
               Player
             </button>
-            {(activitySelection || availableActivity) && (
-              <button type="button" aria-label={availableActivity?.kind.replaceAll('-', ' ') ?? 'Activity'} aria-pressed={stageView === 'activity'}
+              <button type="button" aria-label="Activities" aria-pressed={stageView === 'activity'}
                 onClick={() => {
-                  if (!activitySelection) setActivitySelection('current');
+                  setActivitySelection(stageView === 'activity' ? null : availableActivity ? 'current' : null);
                   selectStage('activity');
                 }}>
                 <HugeiconsIcon icon={GameController01Icon} size={16} aria-hidden />
-                {availableActivity ? availableActivity.kind.replaceAll('-', ' ') : 'Activity'}
+                Activities{availableActivity && <span aria-label="Activity open"> · Live</span>}
               </button>
-            )}
             {streamingService && (
               <button type="button" aria-label="Sharing guide" aria-pressed={stageView === 'guide'} onClick={() => selectStage('guide')}>
                 <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
@@ -398,8 +394,8 @@ function RoomWorkspaceLayout({
               onPlaybackAvailable={setPlaybackAvailable}
             />
           </div>
-          {activitySelection && (
             <div className="room-stage-view" hidden={stageView !== 'activity'}>
+              {activitySelection ? (
               <RoomPlayActivityPanel
                 key={activitySelection}
                 roomId={roomId}
@@ -407,12 +403,13 @@ function RoomWorkspaceLayout({
                 onSessionOpened={id => { seenActivityId.current = id; }}
                 initialKind={activitySelection === 'current' ? undefined : activitySelection}
                 visible={stageView === 'activity'}
-                onClose={() => selectStage('player')}
+                onClose={() => { setActivitySelection(null); selectStage('player'); }}
+                onBrowse={() => setActivitySelection(null)}
                 controlsTarget={activityControlsTarget}
                 roomOwner={isOwner}
               />
+              ) : <RoomActivityPicker session={availableActivity} onOpen={openActivity} />}
             </div>
-          )}
           {streamingService && (
             <div className="room-stage-view" hidden={stageView !== 'guide'}>
               <RoomStreamingGuide key={streamingService[1]} service={streamingService}

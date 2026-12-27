@@ -10,19 +10,24 @@
       * { box-sizing: border-box; }
       body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
       main { width: min(100%, 440px); text-align: center; }
-      img { width: 64px; height: 64px; margin-bottom: 24px; }
+      .mark { display:block; width:64px; height:64px; margin:0 auto 24px; }
       p { color: #a8adb8; line-height: 1.65; margin: 12px auto 28px; max-width: 34ch; }
       h1 { font-size: clamp(2rem, 8vw, 3rem); letter-spacing: -0.045em; margin: 0; }
-      a { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; border-radius: 999px; padding: 0 22px; color: #08090c; background: #f4f5f7; font-weight: 650; text-decoration: none; }
-      a:focus-visible { outline: 3px solid #99a8ff; outline-offset: 4px; }
+      button { display:inline-flex; min-height:46px; align-items:center; justify-content:center; border:0; border-radius:999px; padding:0 22px; color:#08090c; background:#f4f5f7; font:inherit; font-weight:650; cursor:pointer; }
+      button:focus-visible { outline: 3px solid #99a8ff; outline-offset: 4px; }
     </style>
   </head>
   <body>
     <main>
-      <img src="/pwa-icon.svg" alt="">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#101012"/>
+        <g transform="translate(32 32) scale(.735) translate(-32 -32)">
+          <path d="M8 15v34M23 17.5c0-4.6 4-6.8 8-4.4l23 14.4c3.6 2.3 3.6 6.7 0 9L31 50.9c-4 2.4-8 .2-8-4.4z" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </svg>
       <h1>You’re offline</h1>
       <p>Reconnect to open your account and rooms. Private pages and media are not stored for offline use.</p>
-      <a href="/">Try again</a>
+      <button type="button" onclick="location.reload()">Try again</button>
     </main>
   </body>
 </html>

@@ -8,7 +8,6 @@ import type {
 } from '../../../../../packages/contracts/hls-playback';
 import type { HlsQualitySupport } from './use-hls-media-source';
 import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
-import { ThemeSelect } from '../ui/theme-select';
 
 type HlsQualityControlProps = {
   id: string;
@@ -82,7 +81,7 @@ export function HlsQualityControl({
   return (
     <div className="playback-quality-control">
       <label htmlFor={`quality-${id}`}>Quality</label>
-      <ThemeSelect
+      <select
         id={`quality-${id}`}
         value={qualityMode}
         disabled={qualitySupport !== 'hls'}
@@ -95,7 +94,7 @@ export function HlsQualityControl({
         <option value="data-saver">Data Saver · target 480p</option>
         <option value="extreme">Extreme Data Saver · target 240p</option>
         {qualityLevels.map((level) => <option key={level.id} value={`level:${level.id}`}>{level.label}</option>)}
-      </ThemeSelect>
+      </select>
       <span className="field-hint">If no rendition meets the target, the lowest available rendition is used; targets are not guaranteed bandwidth caps.</span>
       {dataUseEstimate ? <span className="field-hint">{dataUseEstimate}</span> : null}
       {networkCapApplied && networkQualityCap ? (

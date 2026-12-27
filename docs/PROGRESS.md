@@ -1,5 +1,9 @@
 # Progress
 
+**Web room request audit**
+
+Activities now open from the stage toolbar, copy controls stay beside invitation values, and the offline logo is inline. The player uses native quality and audio menus, with updated search and narrow-screen layout. The Web typecheck and standalone Chrome layout checks passed. The local IPTV endpoint returned 4,336 saved channels. Authenticated multi-user playback and Internet Archive resolution remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).
+
 **Android compact controls and conversation**
 
 Room, catalog, queue, call and tool actions now use compact icons when labels do not fit. Room and direct-message composers share an inline input surface. Message menus, the empty player, watchlist actions and invitation copy fields follow the Web patterns. Activity options use a menu, and newly discovered activities open only from the player. Room details render while supplementary requests load.

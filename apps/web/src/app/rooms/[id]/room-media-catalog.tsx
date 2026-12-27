@@ -5,6 +5,7 @@ import { Search01Icon, Link01Icon, ComputerVideoIcon, FolderVideoIcon } from '@h
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
 import { CatalogArt } from './room-catalog-art';
+import { roomActivities } from './room-activity-catalog';
 import type { RoomStreamingService } from './room-streaming-guide';
 import styles from './room-media-catalog.module.css';
 
@@ -36,26 +37,6 @@ const websites = [
   ['Associated Press', 'https://apnews.com/'],
 ] as const;
 
-const activities: { kind: RoomActivityKind; name: string; category: 'Games' | 'Activities' }[] = [
-  { kind: 'chess', name: 'Chess', category: 'Games' },
-  { kind: 'pool', name: 'Pool', category: 'Games' },
-  { kind: 'color-cards', name: 'Color cards', category: 'Games' },
-  { kind: 'holdem', name: 'Texas hold’em', category: 'Games' },
-  { kind: 'table-tennis', name: 'Table tennis', category: 'Games' },
-  { kind: 'draw-battle', name: 'Draw battle', category: 'Games' },
-  { kind: 'word', name: 'Word game', category: 'Games' },
-  { kind: 'retro-party', name: 'Retro party', category: 'Games' },
-  { kind: 'party-cards', name: 'Party cards', category: 'Games' },
-  { kind: 'lawn-bowls', name: 'Lawn bowls', category: 'Games' },
-  { kind: 'shuffleboard', name: 'Shuffleboard', category: 'Games' },
-  { kind: 'cornhole', name: 'Cornhole', category: 'Games' },
-  { kind: 'mini-golf', name: 'Mini golf', category: 'Games' },
-  { kind: 'cosmic-kart', name: 'Cosmic Kart', category: 'Games' },
-  { kind: 'blast-arena', name: 'Blast Arena', category: 'Games' },
-  { kind: 'piano', name: 'Shared piano', category: 'Activities' },
-  { kind: 'whiteboard', name: 'Whiteboard', category: 'Activities' },
-  { kind: 'web-view', name: 'Shared link', category: 'Activities' },
-];
 
 export function RoomMediaCatalog({ owner, onOpenDirectory, onSource, onClose, onOpenYouTube, onOpenCallMedia, onOpenBrowser, onOpenActivity, onOpenService }: {
   owner: boolean;
@@ -87,7 +68,7 @@ export function RoomMediaCatalog({ owner, onOpenDirectory, onSource, onClose, on
   }
   const visibleServices = (category === 'Discover' || category === 'Streaming') && services.filter(([name]) => (owner || name !== 'IPTV') && name.toLowerCase().includes(query));
   const visibleWebsites = category === 'Web search' ? websites.filter(([name]) => name.toLowerCase().includes(query)) : [];
-  const visibleActivities = activities.filter(item =>
+  const visibleActivities = roomActivities.filter(item =>
     (category === 'Discover' || category === item.category) && item.name.toLowerCase().includes(query));
   const stageActions = [
     { name: 'Virtual browser', description: 'Open the shared browser stage', open: onOpenBrowser },
