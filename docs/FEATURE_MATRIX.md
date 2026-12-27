@@ -419,3 +419,5 @@ Web room chat uses the available viewport height on narrow layouts. Production b
 The configured YouTube API returned an eligible preview video. The in-app browser could not load the official player API, so synchronized embedded playback remains unverified.
 
 The Web YouTube player opens with a shuffled live popular feed when available and curated videos as fallback. The production preview displayed six loaded thumbnails.
+
+The local production preview confirmed fullscreen chat toggling, return to the normal layout, and typed @ suggestions for the guest owner. Multi-client timing remains unverified.
