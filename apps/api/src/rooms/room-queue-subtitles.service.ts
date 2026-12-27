@@ -18,6 +18,25 @@ export class RoomQueueSubtitlesService {
     if (!item) throw new NotFoundException('Queue item not found.');
   }
 
+  // The create transaction repeats these checks after the provider request.
+  async assertImportEligible(roomId: string, itemId: string, userId: string, language: string): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const room = await lockRoomForPlayback(tx, roomId, userId, 'share');
+      assertPlaybackOwner(room, userId);
+      await this.requireItem(tx, roomId, itemId);
+      const [usage] = await tx.select({ count: count() }).from(roomQueueSubtitles)
+        .where(and(eq(roomQueueSubtitles.roomId, roomId), eq(roomQueueSubtitles.queueItemId, itemId)));
+      const [existing] = await tx.select({ id: roomQueueSubtitles.id }).from(roomQueueSubtitles)
+        .where(and(eq(roomQueueSubtitles.roomId, roomId), eq(roomQueueSubtitles.queueItemId, itemId),
+          eq(roomQueueSubtitles.language, language))).limit(1);
+      const [roomUsage] = await tx.select({ bytes: sql<number>`coalesce(sum(${roomQueueSubtitles.sizeBytes}), 0)::int` })
+        .from(roomQueueSubtitles).where(eq(roomQueueSubtitles.roomId, roomId));
+      if (existing || (usage?.count ?? 0) >= MAX_SHARED_SUBTITLES_PER_ASSET || (roomUsage?.bytes ?? 0) >= 4 * 1024 * 1024) {
+        throw new ConflictException('A subtitle for this language exists or the item is full.');
+      }
+    });
+  }
+
   async list(roomId: string, itemId: string, userId: string) {
     return this.database.db.transaction(async (tx) => {
       await lockRoomForPlayback(tx, roomId, userId, 'share');

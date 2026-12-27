@@ -48,6 +48,24 @@ export class MediaSubtitlesService {
     private readonly rateLimiter: AuthRateLimiter,
   ) {}
 
+  // Check before spending provider quota. create() repeats authorization under lock.
+  async assertImportEligible(ownerId: string, assetId: string, language: string): Promise<void> {
+    const [asset] = await this.database.db.select({ fileName: mediaAssets.fileName, subtitleBytes: mediaAssets.subtitleBytes })
+      .from(mediaAssets)
+      .innerJoin(users, and(eq(users.id, mediaAssets.ownerId), isNull(users.deletedAt)))
+      .where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.ownerId, ownerId))).limit(1);
+    if (!asset || !isSubtitleEligibleFile(asset.fileName)) {
+      throw new NotFoundException('Media library item is not available for shared subtitles.');
+    }
+    const [usage] = await this.database.db.select({ count: count() }).from(mediaAssetSubtitles)
+      .where(eq(mediaAssetSubtitles.assetId, assetId));
+    const [existing] = await this.database.db.select({ id: mediaAssetSubtitles.id }).from(mediaAssetSubtitles)
+      .where(and(eq(mediaAssetSubtitles.assetId, assetId), eq(mediaAssetSubtitles.language, language))).limit(1);
+    if (existing || asset.subtitleBytes >= MAX_MEDIA_ASSET_SUBTITLE_BYTES || (usage?.count ?? 0) >= MAX_SHARED_SUBTITLES_PER_ASSET) {
+      throw new ConflictException('A subtitle for this language exists or the item is full.');
+    }
+  }
+
   async list(ownerId: string, assetId: string) {
     await this.requireOwnedAsset(ownerId, assetId);
     const rows = await this.database.db

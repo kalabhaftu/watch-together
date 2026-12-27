@@ -1,6 +1,8 @@
 import { RoomQueueSubtitlesController } from './room-queue-subtitles.controller.js';
 import { RoomChatClearController } from './room-chat-clear.controller.js';
 import { RoomQueueSubtitlesService } from './room-queue-subtitles.service.js';
+import { RoomQueueSubtitleImportController } from './room-queue-subtitle-import.controller.js';
+import { SubtitleSearchModule } from '../subtitle-search/subtitle-search.module.js';
 import { RoomChatClearService } from './room-chat-clear.service.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { RoomGuestAccessController } from './room-guest-access.controller.js';
@@ -99,7 +101,7 @@ import { YouTubeQuotaService } from './youtube-quota.service.js';
 import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js';
 
 @Module({
-  imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule, SharedBrowserModule],
+  imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule, SharedBrowserModule, SubtitleSearchModule],
   controllers: [
     RoomPlayActivitiesController,
     RoomGuestAccessController,
@@ -131,6 +133,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomPlaybackPermissionsController,
     RoomChatPermissionsController,
     RoomQueueSubtitlesController,
+    RoomQueueSubtitleImportController,
     RoomChatClearController,
     RoomQueueController,
     RoomQueueSuggestionsController,

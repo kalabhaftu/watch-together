@@ -12,12 +12,17 @@ import { readSubtitleDownloadTicket, subtitleSigningKey } from './subtitle-downl
 export class OpenSubtitlesDownloadService {
   constructor(private readonly limiter: AuthRateLimiter) {}
 
-  async download(userId: string, input: SubtitleSearchDownloadRequest) {
-    const apiKey = openSubtitlesApiKey();
+  selectionLanguage(userId: string, input: SubtitleSearchDownloadRequest): string {
     const signingKey = subtitleSigningKey();
     if (!signingKey) throw new ServiceUnavailableException('Subtitle downloads are not configured.');
     const language = readSubtitleDownloadTicket(signingKey, userId, input.fileId, input.token);
     if (!language) throw new BadRequestException('This subtitle selection expired. Search again.');
+    return language;
+  }
+
+  async download(userId: string, input: SubtitleSearchDownloadRequest) {
+    const apiKey = openSubtitlesApiKey();
+    const language = this.selectionLanguage(userId, input);
 
     await this.limiter.consumeShared('subtitle-download-user', userId, 3, 60 * 60_000);
     await this.limiter.consumeShared('subtitle-download-ticket', input.token, 1, 10 * 60_000);

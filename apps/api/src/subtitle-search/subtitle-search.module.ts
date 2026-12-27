@@ -8,5 +8,6 @@ import { SubtitleSearchController } from './subtitle-search.controller.js';
   imports: [AuthModule],
   controllers: [SubtitleSearchController],
   providers: [OpenSubtitlesSearchService, OpenSubtitlesDownloadService],
+  exports: [OpenSubtitlesDownloadService],
 })
 export class SubtitleSearchModule {}

@@ -27,6 +27,15 @@ fails after consumption, search again before retrying. The response contains
 `fileId`, `fileName`, `language`, and validated plain-text WebVTT `content`
 for an explicit later import. No data is written to the database.
 
+To import directly, POST the same selection to
+`/media-library/:assetId/subtitles/import` or
+`/room-queue-subtitles/:roomId/:itemId/import`. The API checks the private
+asset or room ownership and known subtitle limits before requesting a download.
+The existing subtitle creation transaction rechecks authorization, limits and
+duplicates before saving. These routes return the usual `{ item }` response.
+Changes to the destination during the provider request can still prevent saving
+after the provider has counted the download.
+
 The application permits three download attempts per account per fixed hour
 and twenty globally per fixed 24-hour window. These are application budgets,
 independent of the provider's anonymous allowance. OpenSubtitles counts the

@@ -7,6 +7,8 @@ import { MediaLibraryController } from './media-library.controller.js';
 import { MediaLibraryService } from './media-library.service.js';
 import { MediaSubtitlesController } from './media-subtitles.controller.js';
 import { MediaSubtitlesService } from './media-subtitles.service.js';
+import { MediaSubtitleImportController } from './media-subtitle-import.controller.js';
+import { SubtitleSearchModule } from '../subtitle-search/subtitle-search.module.js';
 import { MediaStorageReconcilerService } from './media-storage-reconciler.service.js';
 import { MediaUploadCompletionService } from './media-upload-completion.service.js';
 import { MediaUploadCompletionWorkerService } from './media-upload-completion-worker.service.js';
@@ -19,8 +21,8 @@ import { MediaProcessingQueueModule } from '../media-processing/media-processing
 import { MediaProcessingService } from '../media-processing/media-processing.service.js';
 
 @Module({
-  imports: [AuthModule, MediaProcessingQueueModule],
-  controllers: [MediaLibraryController, MediaContentController, MediaSubtitlesController, MediaProcessingController],
+  imports: [AuthModule, MediaProcessingQueueModule, SubtitleSearchModule],
+  controllers: [MediaLibraryController, MediaContentController, MediaSubtitlesController, MediaSubtitleImportController, MediaProcessingController],
   providers: [
     LocalMediaStorageService,
     LocalMediaRenditionStorageService,

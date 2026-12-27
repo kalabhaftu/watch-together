@@ -8,6 +8,7 @@ import {
 import { MAX_SHARED_SUBTITLE_BYTES } from '../../../../../../packages/contracts/media-library';
 import { readMediaActionResponse } from '../../../../../../packages/contracts/media-library';
 import { hasNonEmptyBodyStream, hasUnexpectedBody } from '../proxy-empty-body';
+import { proxySubtitleImport } from '../subtitle-search/import-proxy';
 import {
   buildApiUrl,
   isSameOriginWrite,
@@ -84,6 +85,10 @@ export function isMediaLibrarySubtitlePath(segments: string[]): boolean {
 }
 
 export async function proxyMediaLibrarySubtitle(request: NextRequest, segments: string[]): Promise<Response> {
+  if (request.method === 'POST' && segments.length === 3 && UUID_PATTERN.test(segments[0] ?? '') &&
+    segments[1] === 'subtitles' && segments[2] === 'import') {
+    return proxySubtitleImport(request, `/media-library/${segments[0]!.toLowerCase()}/subtitles/import`);
+  }
   const route = matchRoute(request.method, segments);
   if (!route) return proxyJson({ message: 'Media-library subtitle route not found.' }, 404);
   if (request.nextUrl.searchParams.size > 0)
