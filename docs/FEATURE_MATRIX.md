@@ -6,7 +6,7 @@ Staging Chromium decoded 16 video frames over a relay and the disposable worker 
 
 **Android subtitle search**
 
-Room and private playback include paginated subtitle search and confirmed local loading. Multi-part results cannot be downloaded. Download requires the API provider and signing configuration and consumes the provider allowance. Offline assembly, unit checks and lint passed. Live provider behavior remains unverified.
+Room and private playback include paginated subtitle search and confirmed local loading. Downloaded tracks can be saved with confirmation to the private library or, for room owners, the current queue item. Multi-part results cannot be downloaded. Download requires the API provider and signing configuration and consumes the provider allowance. Offline assembly, unit checks and lint passed. Live provider behavior remains unverified.
 
 **Android device performance**
 
