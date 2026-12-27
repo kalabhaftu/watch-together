@@ -206,7 +206,7 @@ export class RoomMessageReadService {
     userId: string,
     input: RoomMessageSearchQuery,
   ): Promise<RoomMessageSearchPage> {
-    this.rateLimiter.consume('room-message-search', userId, 60, 60_000);
+    await this.rateLimiter.consumeShared('room-message-search', userId, 60, 60_000);
     const cursor = input.cursor === undefined
       ? undefined
       : decodeMessageSearchCursor(input.cursor, roomId, input.query);

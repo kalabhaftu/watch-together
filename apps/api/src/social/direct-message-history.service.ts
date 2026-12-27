@@ -133,7 +133,7 @@ export class DirectMessageHistoryService {
   }
 
   async searchMessages(conversationId: string, userId: string, input: DirectMessageSearchQuery) {
-    this.rateLimiter.consume('direct-message-search', userId, 60, 60_000);
+    await this.rateLimiter.consumeShared('direct-message-search', userId, 60, 60_000);
     const cursor = input.cursor === undefined
       ? undefined
       : decodeDirectMessageSearchCursor(input.cursor, conversationId, input.query);

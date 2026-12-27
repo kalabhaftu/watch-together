@@ -37,7 +37,7 @@ export class FriendRequestsService {
   ) {}
 
   async sendRequest(requesterId: string, requestedUsername: string) {
-    this.rateLimiter.consume(
+    await this.rateLimiter.consumeShared(
       'friend-request',
       requesterId,
       FRIEND_REQUESTS_PER_USER_PER_HOUR,

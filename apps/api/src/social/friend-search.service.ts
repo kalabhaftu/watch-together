@@ -16,7 +16,7 @@ export class FriendSearchService {
   ) {}
 
   async searchByUsername(userId: string, username: string): Promise<FriendSearchResponse> {
-    this.rateLimiter.consume('friend-search', userId, SEARCHES_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('friend-search', userId, SEARCHES_PER_USER_PER_MINUTE, 60_000);
 
     const db = this.database.db;
     const [candidate] = await db
