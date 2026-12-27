@@ -1,5 +1,9 @@
 # Progress
 
+**Android screen audio and device playback (2026-12-27)**
+
+Added opt-in device audio to screen sharing through the LiveKit microphone mixer on Android 10 and later. Muting the microphone stops the mix. The landing page now follows the Web artwork and feature layout. Offline assembly and lint passed with zero errors, 64 warnings and 8 hints. Unit tests were NO-SOURCE. On the physical device, room creation, local-file queueing, playback and PiP worked. The VPS rejected temporary-room creation and returned 404 for room deletion, leaving the private room named Android device verification on the server. Live audio and multi-user behavior remain unverified.
+
 **Shared-browser egress classification:** The deployed proxy reports DNS and policy failures separately without destinations. Public CONNECT returned 200, loopback and unresolved destinations returned 403, and the aggregate report recorded both categories.
 
 **Web room presence and controls:** People now lists only members reported present by the room. Background chat sounds are in chat options, image attachments reveal together with a timeout, and the shared piano provides audio activation and narrow-screen octave selection. Web typecheck passed. Live presence, audio, touch, and layout remain unverified.

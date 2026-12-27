@@ -29,10 +29,13 @@ class ScreenShareService : Service() {
         try {
             val notification = buildNotification()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val serviceTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION or
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && intent?.getBooleanExtra(EXTRA_AUDIO, false) == true)
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
                 startForeground(
                     NOTIFICATION_ID,
                     notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+                    serviceTypes,
                 )
             } else {
                 startForeground(NOTIFICATION_ID, notification)
@@ -84,16 +87,19 @@ class ScreenShareService : Service() {
     companion object {
         private const val CHANNEL_ID = "watch_screen_share"
         private const val NOTIFICATION_ID = 4102
+        private const val EXTRA_AUDIO = "screen_share_audio"
         private enum class Readiness { IDLE, STARTING, READY, FAILED }
         private val readiness = MutableStateFlow(Readiness.IDLE)
 
         /** Wait for foreground promotion before LiveKit obtains the projection token. */
-        suspend fun start(context: Context) {
+        suspend fun start(context: Context, includeAudio: Boolean) {
             if (readiness.value == Readiness.READY) return
             if (readiness.value != Readiness.STARTING) {
                 readiness.value = Readiness.STARTING
                 try {
-                    context.startForegroundService(Intent(context, ScreenShareService::class.java))
+                    context.startForegroundService(
+                        Intent(context, ScreenShareService::class.java).putExtra(EXTRA_AUDIO, includeAudio),
+                    )
                 } catch (e: RuntimeException) {
                     readiness.value = Readiness.FAILED
                     throw e

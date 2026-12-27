@@ -2,7 +2,6 @@ package com.watch.app.feature.auth
 
 import com.watch.app.core.design.WatchColors
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,11 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +34,6 @@ import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
-import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 
 @Composable
@@ -130,29 +127,32 @@ fun LandingScreen(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LandingArtwork()
+            HorizontalDivider(color = WatchTokens.colorBorder)
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text(
                     text = "Inside a room",
                     style = MaterialTheme.typography.titleLarge,
                     color = WatchTokens.colorTextPrimary,
                 )
-                LandingFeatureCard(
+                LandingFeature(
                     icon = WatchIcons.PlayCircle,
                     title = "Play in sync",
                     copy = "Add a video or YouTube link. When the host pauses or skips ahead, the room follows.",
                 )
-                LandingFeatureCard(
+                LandingFeature(
                     icon = WatchIcons.Message01,
                     title = "Talk while you watch",
                     copy = "Chat in the room or join the call with your mic and camera.",
                 )
-                LandingFeatureCard(
+                LandingFeature(
                     icon = WatchIcons.Video01,
                     title = "Share your screen",
-                    copy = "Share your device screen or watch together with LiveKit calls.",
+                    copy = "Share your device screen with the room.",
                 )
             }
 
+            HorizontalDivider(color = WatchTokens.colorBorder)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -175,33 +175,14 @@ fun LandingScreen(
 }
 
 @Composable
-private fun LandingFeatureCard(
+private fun LandingFeature(
     icon: ImageVector,
     title: String,
     copy: String,
 ) {
-    WatchSurfaceCard {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = WatchTokens.colorElevated,
-                border = BorderStroke(1.dp, WatchTokens.colorBorder),
-            ) {
-                WatchIcon(
-                    icon = icon,
-                    contentDescription = null,
-                    size = 22.dp,
-                    tint = WatchTokens.colorTextPrimary,
-                    modifier = Modifier.padding(10.dp),
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(copy, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        WatchIcon(icon = icon, contentDescription = null, size = 26.dp, tint = WatchTokens.colorTextPrimary)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(copy, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
     }
 }

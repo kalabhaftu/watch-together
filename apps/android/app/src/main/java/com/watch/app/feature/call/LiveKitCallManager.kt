@@ -2,6 +2,7 @@ package com.watch.app.feature.call
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.watch.app.core.contracts.RoomCallState
 import com.watch.app.core.contracts.RoomLiveKitSession
 import com.watch.app.core.network.ApiException
@@ -83,6 +84,7 @@ data class CallUiState(
     val micEnabled: Boolean = false,
     val cameraEnabled: Boolean = false,
     val screenShareEnabled: Boolean = false,
+    val screenShareAudioEnabled: Boolean = false,
     val cameraPosition: CameraPosition = CameraPosition.FRONT,
     val cameraQuality: CameraQualityProfile = CameraQualityProfile.STANDARD,
     val pushToTalkEnabled: Boolean = false,
@@ -107,6 +109,7 @@ class LiveKitCallManager(
     private val appContext = context.applicationContext
     private val audioRouter = CallAudioRouter(appContext, ::onAudioFocusChanged)
     private val microphoneLock = Mutex()
+    private val screenAudio = ScreenShareAudioMixer(appContext)
     private var liveKitRoom: Room? = null
     private var eventsJob: Job? = null
     private var pollJob: Job? = null
@@ -215,6 +218,7 @@ class LiveKitCallManager(
             micEnabled = false,
             cameraEnabled = false,
             screenShareEnabled = false,
+            screenShareAudioEnabled = false,
             pushToTalkActive = false,
             participants = emptyList(),
             videoTiles = emptyList(),
@@ -265,7 +269,12 @@ class LiveKitCallManager(
 
     private suspend fun setLocalMicrophone(room: Room, enabled: Boolean): Unit = microphoneLock.withLock {
         if (liveKitRoom !== room) return@withLock
-        room.localParticipant.setMicrophoneEnabled(enabled && _state.value.audioFocus != CallAudioFocus.LOST)
+        val effective = enabled && _state.value.audioFocus != CallAudioFocus.LOST
+        if (!effective && _state.value.screenShareAudioEnabled) {
+            stopScreenAudio()
+            _state.value = _state.value.copy(notice = "Device audio sharing stopped when the microphone was muted.")
+        }
+        room.localParticipant.setMicrophoneEnabled(effective)
         Unit
     }
 
@@ -339,23 +348,43 @@ class LiveKitCallManager(
         )
     }
 
-    fun startScreenShare(permissionIntent: Intent) {
+    fun startScreenShare(permissionIntent: Intent, includeAudio: Boolean) {
         val room = liveKitRoom ?: return
         scope.launch {
             runCatching {
-                ScreenShareService.start(appContext)
+                val shareAudio = includeAudio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    room.localParticipant.isMicrophoneEnabled && !_state.value.pushToTalkEnabled
+                ScreenShareService.start(appContext, shareAudio)
                 check(liveKitRoom === room) { "The call has ended." }
-                room.localParticipant.setScreenShareEnabled(
+                check(room.localParticipant.setScreenShareEnabled(
                     enabled = true,
                     screenCaptureParams = io.livekit.android.room.track.screencapture.ScreenCaptureParams(
                         mediaProjectionPermissionResultData = permissionIntent,
                         onStop = {
+                            stopScreenAudio()
                             ScreenShareService.stop(appContext)
                             _state.value = _state.value.copy(screenShareEnabled = false)
                             rebuildParticipantSnapshot()
                         },
                     ),
-                )
+                )) { "Screen sharing could not be enabled." }
+                if (shareAudio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    microphoneLock.withLock {
+                        if (liveKitRoom === room && room.localParticipant.isMicrophoneEnabled &&
+                            !_state.value.pushToTalkEnabled
+                        ) {
+                            val attached = runCatching { screenAudio.attach(room) }.getOrDefault(false)
+                            _state.value = _state.value.copy(
+                                screenShareAudioEnabled = attached,
+                                notice = if (attached) null else "Device audio could not be shared.",
+                            )
+                        } else {
+                            _state.value = _state.value.copy(notice = "Device audio requires an active microphone.")
+                        }
+                    }
+                } else if (includeAudio) {
+                    _state.value = _state.value.copy(notice = "Device audio requires an active microphone and Android 10 or newer.")
+                }
             }.onSuccess {
                 _state.value = _state.value.copy(
                     screenShareEnabled = room.localParticipant.isScreenShareEnabled,
@@ -363,6 +392,7 @@ class LiveKitCallManager(
                 )
                 rebuildParticipantSnapshot()
             }.onFailure { err ->
+                stopScreenAudio()
                 ScreenShareService.stop(appContext)
                 _state.value = _state.value.copy(
                     screenShareEnabled = false,
@@ -375,11 +405,17 @@ class LiveKitCallManager(
     fun stopScreenShare() {
         val room = liveKitRoom ?: return
         scope.launch {
+            stopScreenAudio()
             runCatching { room.localParticipant.setScreenShareEnabled(false) }
             ScreenShareService.stop(appContext)
             _state.value = _state.value.copy(screenShareEnabled = false)
             rebuildParticipantSnapshot()
         }
+    }
+
+    private fun stopScreenAudio() {
+        screenAudio.stop()
+        _state.value = _state.value.copy(screenShareAudioEnabled = false)
     }
 
     fun setAudioOutput(output: CallAudioOutput) {
@@ -488,6 +524,9 @@ class LiveKitCallManager(
 
     private fun rebuildParticipantSnapshot() {
         val room = liveKitRoom ?: return
+        if (!room.localParticipant.isMicrophoneEnabled && _state.value.screenShareAudioEnabled) {
+            stopScreenAudio()
+        }
         applyRemoteVolumes()
         val local = room.localParticipant
         val localIdentity = local.identity?.value ?: "me"
@@ -556,6 +595,7 @@ class LiveKitCallManager(
     }
 
     private fun cleanupRoom() {
+        stopScreenAudio()
         eventsJob?.cancel()
         eventsJob = null
         poorNetworkJob?.cancel()

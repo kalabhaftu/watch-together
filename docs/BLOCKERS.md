@@ -2,7 +2,7 @@
 
 Older feature-specific notes retain their historical status. Current Android source and runtime limits are tracked in the [feature matrix](FEATURE_MATRIX.md#native-android-status).
 
-**Android verification:** Physical installation and initial API readiness passed on a connected Android device. Multi-user playback, calls and other service-dependent behavior still require runtime verification. Host streams currently publish video only. Screen-share audio and immediate push delivery remain open. See the [Android feature status](FEATURE_MATRIX.md#native-android-status).
+**Android verification:** Physical installation and initial API readiness passed on a connected Android device. Multi-user playback, calls and other service-dependent behavior still require runtime verification. Host streams currently publish video only. Screen-share audio is opt-in through the active microphone and awaits live verification. Immediate push delivery remains open. See the [Android feature status](FEATURE_MATRIX.md#native-android-status).
 
 **Private browser diagnostics:** On the VPS, a disposable worker ran under runsc with a read-only root, no published ports and one network. Proxy public access returned 200, loopback returned 403, and direct public access failed. Gateway rejection checks returned the expected statuses. A subsequent lookup as UID 1000 found both required extension manifests. The earlier root lookup could not access the private profile. Effective filtering remains unverified. The staging VPS enables the feature for all authenticated room members and owners, subject to room permissions and the single-worker limit. No account allowlist is configured.
 

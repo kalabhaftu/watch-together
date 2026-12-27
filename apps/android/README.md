@@ -10,6 +10,8 @@ From `apps/android` run `.\gradlew.bat --offline assembleDebug lintDebug testDeb
 
 App Links require Digital Asset Links on the configured Web host. Release signing and hosting are configured separately.
 
+Screen sharing requests Android's projection consent. On Android 10 and later, an active microphone can optionally carry permitted device audio through [LiveKit's screen audio mixer](https://docs.livekit.io/reference/client-sdk-android/livekit-android-sdk/io.livekit.android.audio/-screen-audio-capturer/index.html). Muting the microphone stops the audio mix. Live audio delivery and background behavior still require verification with a second participant.
+
 The Neko viewer bundle is checked in. Regenerate it from the repository root with `node apps/android/tools/neko/build.mjs` when the pinned Web dependencies are installed.
 
 Dependency locks cover the configurations resolved by the debug verification build. After an intentional dependency change, run `.\gradlew.bat --offline --write-locks assembleDebug lintDebug testDebugUnitTest` from this directory and review the lockfile changes. Release configurations need their own verification before distribution.

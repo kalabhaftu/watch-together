@@ -64,8 +64,10 @@ fun CallPanel(
     val context = LocalContext.current
     val state by callManager.state.collectAsState()
     var showScreenSharePreview by remember { mutableStateOf(false) }
+    var includeScreenAudio by remember { mutableStateOf(false) }
     var pendingBluetoothOutput by remember { mutableStateOf<CallAudioOutput?>(null) }
     var bluetoothDenied by remember { mutableStateOf(false) }
+    var deniedPermission by remember { mutableStateOf<CallDevicePermission?>(null) }
 
     val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -90,6 +92,7 @@ fun CallPanel(
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
+        deniedPermission = if (granted) null else CallDevicePermission.MICROPHONE
         if (state.status == CallConnectionStatus.IDLE || state.status == CallConnectionStatus.ERROR) {
             callManager.joinCall(joinMuted = !granted)
         } else if (granted) {
@@ -100,6 +103,7 @@ fun CallPanel(
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
+        deniedPermission = if (granted) null else CallDevicePermission.CAMERA
         if (granted) callManager.toggleCamera()
     }
 
@@ -108,7 +112,7 @@ fun CallPanel(
     ) { result ->
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && data != null) {
-            callManager.startScreenShare(data)
+            callManager.startScreenShare(data, includeScreenAudio)
             onSwitchToCallMediaStage()
         }
     }
@@ -127,6 +131,7 @@ fun CallPanel(
         val hasCam = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
         if (hasCam) {
+            deniedPermission = null
             callManager.toggleCamera()
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
@@ -138,6 +143,28 @@ fun CallPanel(
         contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        deniedPermission?.let { permission ->
+            item {
+                CallPermissionRecovery(permission) {
+                    when (permission) {
+                        CallDevicePermission.MICROPHONE -> {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                deniedPermission = null
+                                if (state.status == CallConnectionStatus.IDLE || state.status == CallConnectionStatus.ERROR) {
+                                    callManager.joinCall(joinMuted = false)
+                                } else if (state.status == CallConnectionStatus.CONNECTED && !state.micEnabled) {
+                                    callManager.toggleMic()
+                                }
+                            } else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                        CallDevicePermission.CAMERA -> {
+                            if (state.status == CallConnectionStatus.CONNECTED && !state.cameraEnabled) requestToggleCamera()
+                            else deniedPermission = null
+                        }
+                    }
+                }
+            }
+        }
         if (state.error != null) {
             item { WatchBanner(message = state.error!!, isError = true) }
         }
@@ -257,10 +284,14 @@ fun CallPanel(
                                     if (state.screenShareEnabled) {
                                         callManager.stopScreenShare()
                                     } else {
+                                        includeScreenAudio = false
                                         showScreenSharePreview = true
                                     }
                                 },
                             )
+                            if (state.screenShareAudioEnabled) {
+                                Text("Device audio is shared with your microphone.", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
@@ -399,7 +430,15 @@ fun CallPanel(
             textContentColor = WatchColors.textSecondary,
             title = { Text("Share your screen?") },
             text = {
-                Text("Everything shown on your screen, including notifications, will be visible to people in this Watch room while sharing is active.")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Everything shown on your screen, including notifications, will be visible to people in this Watch room while sharing is active.")
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && state.micEnabled && !state.pushToTalkEnabled) {
+                        CallToggleRow("Include device audio", includeScreenAudio) { includeScreenAudio = it }
+                        Text("Device audio is mixed with your microphone and stops if you mute it.")
+                    } else {
+                        Text("Device audio requires Android 10 or newer and an active microphone.")
+                    }
+                }
             },
             confirmButton = {
                 WatchPrimaryButton(

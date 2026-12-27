@@ -1,6 +1,6 @@
 # Remaining work
 
-**Android device verification:** Installation, initial navigation and API readiness passed on the connected device. Verify multi-user playback, calls, screen sharing, PiP, notifications and visual parity. Host-stream and screen-share audio remain open.
+**Android device verification:** Installation, initial navigation and API readiness passed on the connected device. Verify multi-user playback, calls, screen sharing, PiP, notifications and visual parity. Host-stream audio remains open. Screen-share audio is implemented through the active microphone and awaits live verification.
 
 **Remote queue lists:** Verify browser cross-origin loading and cancellation. Android preview controls are in source. Native network behavior remains unverified.
 
