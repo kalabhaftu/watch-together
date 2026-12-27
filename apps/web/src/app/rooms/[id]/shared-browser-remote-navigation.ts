@@ -23,7 +23,8 @@ export function normalizeSharedBrowserAddress(value: string): string | null {
   if (!authority || authority.includes('@')) return null;
   try {
     const url = new URL(trimmed);
-    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) return null;
+    // The egress proxy permits only the default HTTP and HTTPS ports.
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password || url.port) return null;
     const normalized = url.href;
     return normalized.length <= 2048 && /^[\x21-\x7e]+$/.test(normalized) ? normalized : null;
   } catch {
@@ -72,7 +73,7 @@ export async function sendSharedBrowserNavigation(
 ): Promise<void> {
   if (activeSequences.has(input) || !isActive()) throw new Error('Browser control is unavailable.');
   const address = typeof navigation === 'object' ? normalizeSharedBrowserAddress(navigation.address) : null;
-  if (typeof navigation === 'object' && !address) throw new Error('Enter a valid HTTP or HTTPS address without credentials.');
+  if (typeof navigation === 'object' && !address) throw new Error('Enter an HTTP or HTTPS address without credentials or a custom port.');
   activeSequences.add(input);
   try {
     const deadline = Date.now() + CONTROL_READY_TIMEOUT_MS;

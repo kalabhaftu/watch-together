@@ -164,7 +164,10 @@ async function openMemberBrowser() {
       assert(result.success, 'Browser session cookie could not be set.');
     }
     const navigation = await send('Page.navigate', { url: web.origin + '/rooms/' + roomId });
-    assert(!navigation.errorText, 'Browser room navigation failed.');
+    if (navigation.errorText) {
+      const code = /^net::ERR_[A-Z_]+$/u.test(navigation.errorText) ? navigation.errorText : 'unknown';
+      throw new Error('Browser room navigation failed (' + code + ').');
+    }
     return { send, evaluate, close };
   } catch (error) { await close(); throw error; }
 }
@@ -254,6 +257,7 @@ let browser;
 try {
   await guest(owner);
   await guest(member);
+  console.log('Disposable staging guests created.');
   const room = (await request(owner, '/rooms', 'POST', { name: 'Shared browser controller input diagnostic' })).room;
   assert(room.ownerId === owner.id, 'Unexpected room owner.');
   roomId = identifier(room.id);
@@ -264,9 +268,11 @@ try {
   const token = new URLSearchParams(fragment).get('invite') || fragment || url.searchParams.get('token') || '';
   assert(/^[A-Za-z0-9_-]{12,43}$/.test(token), 'Invalid disposable invitation.');
   assert((await request(member, '/rooms/join', 'POST', { token })).room.id === roomId, 'Unexpected joined room.');
+  console.log('Disposable room joined.');
   // Load the member's Web UI before starting the worker so its idle timeout cannot
   // expire while the browser downloads the application assets.
   browser = await openMemberBrowser();
+  console.log('Member browser opened.');
   await click(browser, 'button[aria-label="Virtual browser"]');
   const started = (await request(owner, sessionPath(), 'PUT', { requestId: randomUUID() })).session;
   assert(started.roomId === roomId && started.status === 'running', 'Browser did not start.');
