@@ -301,3 +301,5 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 **Interface cleanup:** Web and Desktop copy, hierarchy and interaction states were refined. Web room and library loading use shared skeletons, and the command palette respects open dialogs. TypeScript checks passed for Web, API and Desktop. Runtime visual review remains unverified.
 
 **YouTube recovery:** Web offers an opt-in device-only embed after an eligible video’s player API fails, with a direct provider link. Synchronization is unavailable in this mode. The preview frame remained blank in the in-app browser.
+
+**Web file and attribution follow-up:** Web local-file title defaults survive reopening the picker, and the TMDB attribution and logo are in Terms. Web production build passed.

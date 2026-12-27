@@ -588,3 +588,5 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 **Interface cleanup:** Applied deslop, deslop-ui and unslop-ui in sequence. Simplified shared validation, removed redundant Web and Desktop copy and decoration, added shared loading states, and prevented the command palette from opening over a dialog. Web, API and Desktop TypeScript checks passed. Visual and assistive-technology review remains manual.
 
 **YouTube player recovery:** When an eligible video’s synchronization API fails to load, Web offers an explicit device-only provider embed and a link to YouTube. Room synchronization is unavailable in this mode. Web typecheck and production build passed. The in-app browser displayed a blank provider frame, so actual embedded playback remains unverified.
+
+**Web file and attribution follow-up:** Web local-file picker reopening now restores the selected filename as the default room title, including queue adds. The TMDB attribution and logo live in Terms. Web production build passed.

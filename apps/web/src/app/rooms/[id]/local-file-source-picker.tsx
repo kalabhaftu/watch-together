@@ -34,7 +34,7 @@ export function LocalFileSourcePicker({
   onShare,
   onQueue,
 }: LocalFileSourcePickerProps) {
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(() => Array.from(fileName).slice(0, 120).join(''));
   const [queueing, setQueueing] = useState(false);
   const isLocalFileRoomSource = currentSource?.kind === 'local-file';
   if (!isOwner && !isLocalFileRoomSource) return null;
@@ -83,7 +83,7 @@ export function LocalFileSourcePicker({
               type="button"
               disabled={busy || fingerprinting || queueing}
               onClick={() => {
-                onShare(selectedSource, title.trim() || 'Local video');
+                onShare(selectedSource, title.trim() || Array.from(fileName).slice(0, 120).join('') || 'Local video');
               }}
             >
               Play this file in room
@@ -94,7 +94,7 @@ export function LocalFileSourcePicker({
               disabled={busy || fingerprinting || queueing}
               onClick={() => {
                 setQueueing(true);
-                void onQueue(selectedSource, title.trim() || 'Local video').finally(() => setQueueing(false));
+                void onQueue(selectedSource, title.trim() || Array.from(fileName).slice(0, 120).join('') || 'Local video').finally(() => setQueueing(false));
               }}
             >
               {queueing ? 'Adding…' : 'Add to queue'}
