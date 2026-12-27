@@ -26,6 +26,7 @@ function NotificationGroup({ title, items, action, onMarkRead, onOpen }: {
           const actor = item.actor?.displayName ?? 'Someone';
           const titleText = item.kind === 'friend_request'
             ? `Friend request from ${actor}`
+            : item.kind === 'missed_call' ? `Missed call from ${actor}`
             : item.kind === 'direct_message'
               ? item.unreadCount > 1 ? `${item.unreadCount} new messages from ${actor}` : `New message from ${actor}`
               : item.kind === 'room_mention'
@@ -33,10 +34,10 @@ function NotificationGroup({ title, items, action, onMarkRead, onOpen }: {
                 : `Invitation to ${item.resourceName ?? 'a room'} from ${actor}`;
           const category = item.kind === 'friend_request'
             ? 'Friend request'
-            : item.kind === 'direct_message' ? 'Direct message' : item.kind === 'room_mention' ? 'Room mention' : 'Room invitation';
+            : item.kind === 'missed_call' ? 'Missed call' : item.kind === 'direct_message' ? 'Direct message' : item.kind === 'room_mention' ? 'Room mention' : 'Room invitation';
           const openLabel = item.kind === 'friend_request'
             ? 'Open friends'
-            : item.kind === 'direct_message' ? 'Open messages' : item.kind === 'room_mention' ? 'Open room' : 'Review invitations';
+            : item.kind === 'direct_message' || item.kind === 'missed_call' ? 'Open messages' : item.kind === 'room_mention' ? 'Open room' : 'Review invitations';
           return (
             <li key={item.id} className={item.readAt === null ? 'is-unread' : 'is-read'}>
               <span className="desktop-notification-kind" aria-hidden="true"><HugeiconsIcon icon={item.kind === 'friend_request' ? UserAdd01Icon : item.kind === 'direct_message' ? Message01Icon : item.kind === 'room_invitation' ? MeetingRoomIcon : Notification02Icon} size={20} /></span>

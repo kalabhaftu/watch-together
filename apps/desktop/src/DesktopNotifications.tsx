@@ -40,7 +40,7 @@ export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom
   if (!feed.feed) return null;
   const onOpen = (item: DesktopNotificationItem) => {
     if (item.kind === 'friend_request') onOpenFriends();
-    else if (item.kind === 'direct_message') onOpenMessages();
+    else if (item.kind === 'direct_message' || item.kind === 'missed_call') onOpenMessages();
     else if (item.kind === 'room_mention') onOpenRoom(item.resourceId);
     else onOpenRoomInvitations();
   };

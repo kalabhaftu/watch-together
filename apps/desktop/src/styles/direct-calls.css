@@ -1,0 +1,20 @@
+.desktop-direct-call-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-surface);
+  color: var(--watch-color-text-primary);
+  box-shadow: 0 12px 36px #0005;
+}
+
+.desktop-direct-call-panel p { margin: 0; }
+.desktop-direct-call-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.desktop-direct-call-videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); gap: 8px; }
+.desktop-direct-call-videos video { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #090a0d; border-radius: var(--watch-radius-small); }

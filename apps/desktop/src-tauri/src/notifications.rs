@@ -23,7 +23,7 @@ pub(super) async fn desktop_list_notifications(
     let result = request_json(
         &current_config(&state)?,
         Method::GET,
-        &format!("notifications?page={page}"),
+        &format!("notifications?page={page}&includeCalls=1"),
         None,
     )
     .await?;
@@ -53,7 +53,7 @@ pub(super) async fn desktop_mark_all_notifications_read(
     let result = request_json(
         &current_config(&state)?,
         Method::POST,
-        "notifications/read-all",
+        "notifications/read-all?includeCalls=1",
         None,
     )
     .await?;
@@ -154,7 +154,7 @@ fn validate_notification_item(value: &Value) -> Result<(), ApiError> {
     if item.len() != 9
         || !matches!(
             item.get("kind").and_then(Value::as_str),
-            Some("friend_request" | "direct_message" | "room_mention" | "room_invitation")
+            Some("friend_request" | "direct_message" | "room_mention" | "room_invitation" | "missed_call")
         )
         || item
             .get("unreadCount")

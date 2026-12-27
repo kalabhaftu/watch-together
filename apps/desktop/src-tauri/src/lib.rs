@@ -6,6 +6,7 @@ mod account_sessions;
 mod api_config;
 mod api_transport;
 mod direct_message_reactions;
+mod direct_calls;
 mod discovery;
 mod discovery_genres;
 mod external_url;
@@ -151,6 +152,10 @@ pub fn run() {
             rooms::desktop_create_room,
             rooms::desktop_room_detail,
             room_livekit::desktop_room_livekit_token,
+            direct_calls::desktop_open_direct_calls,
+            direct_calls::desktop_start_direct_call,
+            direct_calls::desktop_update_direct_call,
+            direct_calls::desktop_direct_call_token,
             watchlist::desktop_list_watchlist,
             watchlist::desktop_add_watchlist_item,
             watchlist::desktop_remove_watchlist_item,

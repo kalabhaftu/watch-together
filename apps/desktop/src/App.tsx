@@ -6,6 +6,7 @@ import { useDesktopRooms } from './useDesktopRooms';
 import { useDesktopAccountSettings } from './useDesktopAccountSettings';
 import { useDesktopSession } from './useDesktopSession';
 import { readableDesktopError } from './desktop-error-message';
+import { DesktopDirectCallsProvider } from './DesktopDirectCallsProvider';
 
 type MainView = DesktopMainView;
 
@@ -177,6 +178,7 @@ export default function App() {
   }
 
   return (
+    <DesktopDirectCallsProvider accountId={user.isGuest ? null : user.id}>
     <DesktopAuthenticatedWorkspace
       user={user}
       view={view}
@@ -283,5 +285,6 @@ export default function App() {
       }}
       onSignOut={() => void signOut()}
     />
+    </DesktopDirectCallsProvider>
   );
 }

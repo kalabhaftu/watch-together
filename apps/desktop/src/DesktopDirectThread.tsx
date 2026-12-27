@@ -16,6 +16,7 @@ import type { useDesktopMessageAttachments } from './useDesktopMessageAttachment
 import type { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
 import { DesktopMessageEmojiPicker } from './DesktopMessageEmojiPicker';
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../packages/contracts/direct-messages';
+import { useDesktopDirectCallActions } from './DesktopDirectCallsProvider';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -101,6 +102,7 @@ export function DesktopDirectThread({
   onBlock,
 }: DesktopDirectThreadProps) {
   const draftRef = useRef<HTMLTextAreaElement>(null);
+  const calls = useDesktopDirectCallActions();
   return (
     <section className="desktop-direct-thread" aria-label={conversation ? `Conversation with ${conversation.peer.displayName}` : 'Direct message thread'}>
       {conversation ? (
@@ -117,6 +119,10 @@ export function DesktopDirectThread({
                 ? <p>This account was deleted. This conversation is read-only.</p>
                 : <p>@{conversation.peer.username}</p>}
             </div>
+            {!conversation.peer.isDeleted && calls && <div className="desktop-direct-call-actions">
+              <button className="secondary-button" type="button" onClick={() => void calls.start(conversation.id, 'audio')}>Audio call</button>
+              <button className="secondary-button" type="button" onClick={() => void calls.start(conversation.id, 'video')}>Video call</button>
+            </div>}
             {!conversation.peer.isDeleted ? (
               <button className="quiet-danger-button desktop-thread-block" type="button" onClick={() => onBlock(conversation.peer)} disabled={blockActionId !== null}>
                 {blockActionId === conversation.peer.id ? 'Blocking…' : 'Block account'}
