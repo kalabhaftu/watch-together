@@ -16,6 +16,7 @@ import {
   workerUnavailable,
 } from './docker-worker-config.js';
 import { WorkerStartError } from './worker-start-error.js';
+import { atWorkerStopStage, WorkerStopError } from './worker-stop-error.js';
 
 const API = '/v1.45';
 
@@ -137,9 +138,9 @@ export class DockerSessionNetworkManager {
 
   async removeSessionNetwork(sessionId: string): Promise<void> {
     const name = sessionNetworkName(this.configuration, sessionId);
-    const inspect = await this.inspectNetwork(name);
+    const inspect = await atWorkerStopStage('network-inspect', () => this.inspectNetwork(name));
     if (!inspect) return;
-    if (!this.validNetworkIdentity(inspect, name, sessionId)) throw workerUnavailable();
+    if (!this.validNetworkIdentity(inspect, name, sessionId)) throw new WorkerStopError('network-identity');
     const networkId = dockerObjectId(inspect.Id);
     const memberIds = networkMemberIds(inspect);
     const roles = new Map<string, string>([
@@ -147,12 +148,12 @@ export class DockerSessionNetworkManager {
       [this.configuration.egressProxyContainerName, 'egress-proxy'],
       [this.configuration.turnContainerName, 'turn'],
     ]);
-    if (memberIds.length > roles.size) throw workerUnavailable();
+    if (memberIds.length > roles.size) throw new WorkerStopError('network-identity');
 
     // Verify every endpoint before disconnecting any of them. A worker must have
     // been removed by the runtime first, and unknown containers stay untouched.
     for (const id of memberIds) {
-      const service = await this.inspectByName(id);
+      const service = await atWorkerStopStage('network-inspect', () => this.inspectByName(id));
       const labels = service ? containerLabels(service) : null;
       const serviceName = typeof service?.Name === 'string' && service.Name.startsWith('/')
         ? service.Name.slice(1) : '';
@@ -161,31 +162,31 @@ export class DockerSessionNetworkManager {
         !service || optionalContainerId(service) !== id || !labels || !role ||
         labels[WORKER_LABEL.managed] !== 'trusted-v1' || labels[WORKER_LABEL.role] !== role
       ) {
-        throw workerUnavailable();
+        throw new WorkerStopError('network-identity');
       }
     }
 
     // Docker refuses to delete a bridge with attached endpoints, including an
     // internal bridge. Disconnect only the verified service IDs from this network.
     for (const id of memberIds) {
-      const disconnected = await this.docker.request('POST', `${API}/networks/${networkId}/disconnect`, {
+      const disconnected = await atWorkerStopStage('network-disconnect', () => this.docker.request('POST', `${API}/networks/${networkId}/disconnect`, {
         Container: id,
         Force: false,
-      });
+      }));
       if (disconnected.status === 200) continue;
-      const current = await this.inspectNetwork(networkId);
+      const current = await atWorkerStopStage('network-inspect', () => this.inspectNetwork(networkId));
       if (!current) return;
       if (!this.validNetworkIdentity(current, name, sessionId) || networkMemberIds(current).includes(id)) {
-        throw workerUnavailable();
+        throw new WorkerStopError('network-disconnect', disconnected.status);
       }
     }
-    const current = await this.inspectNetwork(networkId);
+    const current = await atWorkerStopStage('network-inspect', () => this.inspectNetwork(networkId));
     if (!current) return;
     if (!this.validNetworkIdentity(current, name, sessionId) || networkMemberIds(current).length !== 0) {
-      throw workerUnavailable();
+      throw new WorkerStopError('network-identity');
     }
-    const removed = await this.docker.request('DELETE', `${API}/networks/${networkId}`);
-    if (removed.status !== 204 && removed.status !== 404) throw workerUnavailable();
+    const removed = await atWorkerStopStage('network-remove', () => this.docker.request('DELETE', `${API}/networks/${networkId}`));
+    if (removed.status !== 204 && removed.status !== 404) throw new WorkerStopError('network-remove', removed.status);
   }
 
   private async inspectTrusted(name: string, role: string): Promise<DockerContainerInspect> {

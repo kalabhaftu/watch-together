@@ -33,6 +33,7 @@ import type {
   SupervisorWorkerStart,
 } from './model.js';
 import { atWorkerStartStage, WorkerCapacityError, WorkerStartError } from './worker-start-error.js';
+import { atWorkerStopStage, logWorkerStopFailure, WorkerStopError } from './worker-stop-error.js';
 
 const API = '/v1.45';
 const DOCKER_RUNTIME = 'runsc';
@@ -125,13 +126,13 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
   stop(sessionId: string, reference?: SupervisorWorkerReference): Promise<void> {
     return this.exclusive(() => this.withBudget(START_BUDGET_MS, async () => {
       if (!isSharedSessionId(sessionId)) throw invalidConfiguration();
-      await this.assertDaemonReady();
+      await atWorkerStopStage('daemon', () => this.assertDaemonReady());
       const byReference = reference && isContainerId(reference.containerId)
-        ? await this.inspectById(reference.containerId)
+        ? await atWorkerStopStage('inspect', () => this.inspectById(reference.containerId))
         : null;
       // Recovery may retain an old ID after Docker recreated the named worker.
       // Check the managed name too before removing its network or policy volume.
-      const inspect = byReference ?? await this.inspectByName(workerName(sessionId));
+      const inspect = byReference ?? await atWorkerStopStage('inspect', () => this.inspectByName(workerName(sessionId)));
       if (inspect) {
         const id = containerId(inspect);
         const labels = containerLabels(inspect);
@@ -139,17 +140,17 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
           inspect.Name !== `/${workerName(sessionId)}` || !labels ||
           labels[WORKER_LABEL.managed] !== 'v1' || labels[WORKER_LABEL.kind] !== 'neko-worker' ||
           labels[WORKER_LABEL.session] !== sessionId.toLowerCase()
-        ) throw workerUnavailable();
+        ) throw new WorkerStopError('inspect');
         if (isRecord(inspect.State) && inspect.State.Running === true) {
-          const stopped = await this.request('POST', `${API}/containers/${id}/stop?t=10`);
-          if (![204, 304, 404].includes(stopped.status)) throw workerUnavailable();
+          const stopped = await atWorkerStopStage('container-stop', () => this.request('POST', `${API}/containers/${id}/stop?t=10`));
+          if (![204, 304, 404].includes(stopped.status)) throw new WorkerStopError('container-stop', stopped.status);
         }
-        const removed = await this.request('DELETE', `${API}/containers/${id}?force=1&v=0`);
-        if (![204, 404].includes(removed.status)) throw workerUnavailable();
+        const removed = await atWorkerStopStage('container-remove', () => this.request('DELETE', `${API}/containers/${id}?force=1&v=0`));
+        if (![204, 404].includes(removed.status)) throw new WorkerStopError('container-remove', removed.status);
       }
-      await this.policyVolumes.remove(sessionId);
-      await this.networks.removeSessionNetwork(sessionId);
-    }));
+      await atWorkerStopStage('policy', () => this.policyVolumes.remove(sessionId));
+      await atWorkerStopStage('network', () => this.networks.removeSessionNetwork(sessionId));
+    })).catch((error: unknown) => { logWorkerStopFailure(error); throw error; });
   }
 
   private async startWorker(input: SupervisorWorkerStart): Promise<SupervisorWorkerReference> {

@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser cleanup diagnostics**
+
+The supervisor now logs bounded cleanup stages and available Docker status codes without raw responses or credentials. Network inspection, identity checks, disconnection and removal are distinguishable. Live cleanup remains unverified. See [ADR 0172](decisions/0172-browser-cleanup-diagnostics.md).
+
 **Room cover images**
 
 The API supports member-only cover viewing and owner-only changes. Migration 0088 stores bounded PNG images and the private media quota includes their bytes. A standalone Web settings page prepares image uploads at `/rooms/{id}/cover`. Workspace integration, native controls and live verification remain open. See [ADR 0171](decisions/0171-room-cover-images.md).

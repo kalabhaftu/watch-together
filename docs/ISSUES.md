@@ -1,5 +1,9 @@
 # Issues
 
+**Shared-browser cleanup diagnostics**
+
+Cleanup failures now identify the failing stage in supervisor logs. Rootless Docker cleanup and retry still require staging verification. See [ADR 0172](decisions/0172-browser-cleanup-diagnostics.md).
+
 **Shared-browser navigation**
 
 A staging controller sent navigation successfully, but the inspected frame showed a destination-unavailable page. A prior attempt loaded the destination. Investigate the intermittent failure while preserving the egress policy. See [ADR 0156](decisions/0156-browser-second-account-video.md).
