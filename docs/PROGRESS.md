@@ -4,6 +4,10 @@
 
 Opening Invite requests a link with the default settings when no usable link is held on the device. Link and code have adjacent copy controls, also used for custom member links. Revocation keeps link metadata in place and shows confirmation below it. Activity options match the stage toolbar height. A newly detected activity can switch from the player, while an open call, browser or sharing guide stays selected. Catalog sizing and player search alignment were adjusted. The settings selector scrolls its options into view. The final Web typecheck and an earlier isolated production build passed. Live browser verification remains pending.
 
+**Shared-browser access limits**
+
+Join credentials and controller changes have separate shared per-account limits. Session stop remains available independently. API typecheck and build passed. Redis outage and cross-replica behavior remain unverified. See [ADR 0136](decisions/0136-shared-browser-credential-limits.md).
+
 **Shared-browser CPU preflight**
 
 The supervisor checks Docker CPU capacity before worker creation and reports an invalid worker CPU setting at startup. Supervisor typecheck and build passed. This revision has not been deployed or exercised on the VPS. See [ADR 0135](decisions/0135-shared-browser-cpu-preflight.md).
