@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android room stage navigation**
+
+Verify compact toolbar accessibility and stage switching on the device.
+
 **Android activity artwork**
 
 The new artwork is packaged. Physical-device layout verification remains open.

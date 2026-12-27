@@ -60,7 +60,6 @@ import com.watch.app.core.contracts.RoomPlaybackPermissions
 import com.watch.app.core.contracts.RoomPresenceMember
 import com.watch.app.core.contracts.RoomQueueResponse
 import com.watch.app.core.contracts.TypingEvent
-import com.watch.app.core.design.WatchAdaptiveAction
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchBanner
@@ -103,15 +102,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private enum class RoomStageMode(val label: String) {
-    PLAYER("Player"),
-    CATALOG("Media"),
-    DIRECTORY("Directory"),
-    ACTIVITY("Activity"),
-    CALL_MEDIA("Call media"),
-    SHARED_BROWSER("Virtual browser"),
-}
 
 internal enum class RoomSideTab(val label: String) {
     CHAT("Chat"),
@@ -508,34 +498,15 @@ fun RoomDetailScreen(
     val chatPosition = remember { BringIntoViewRequester() }
     val stageContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE)) {
-                val showLabels = maxWidth >= 420.dp
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (stageMode != RoomStageMode.PLAYER) {
-                        WatchAdaptiveAction("Player", WatchIcons.ArrowLeft01, showLabels) {
-                            stageMode = RoomStageMode.PLAYER
-                        }
-                    }
-                    Text(
-                        if (stageMode == RoomStageMode.PLAYER) "Player" else stageMode.label,
-                        modifier = Modifier.weight(1f),
-                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                    )
-                    if (stageMode == RoomStageMode.PLAYER) {
-                        WatchAdaptiveAction("Browse media", WatchIcons.Film01, showLabels) {
-                            stageMode = RoomStageMode.CATALOG
-                        }
-                    }
-                    IconButton(onClick = { showToolsSheet = true }, modifier = Modifier.tourTarget(TourTarget.ROOM_OPTIONS)) {
-                        WatchIcon(WatchIcons.MoreHorizontal, "Room tools", size = 20.dp)
-                    }
-                }
-            }
+            RoomStageNavigation(
+                mode = stageMode,
+                onSelect = { mode ->
+                    if (mode == RoomStageMode.ACTIVITY) selectedActivity = "current"
+                    stageMode = mode
+                },
+                onOpenTools = { showToolsSheet = true },
+                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE),
+            )
 
             when (stageMode) {
                 RoomStageMode.PLAYER -> {

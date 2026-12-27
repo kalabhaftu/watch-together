@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Android room stage navigation:** Direct stage controls use compact icons on narrow screens. Offline build and lint passed. Device layout remains unverified.
+
 **Android activity catalog artwork:** Web Watch illustrations are packaged as local WebP resources for activities and room tools. Offline build and lint passed. Device layout remains unverified.
 
 **Shared contract builds:** Runtime imports resolve in the Linux Web and API production builds. Related TypeScript checks passed. See [ADR 0198](decisions/0198-shared-contract-bundler-resolution.md).

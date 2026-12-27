@@ -1,5 +1,9 @@
 # Progress
 
+**Android room stage navigation**
+
+The room toolbar now opens Player, Media, Activities, Call media and Virtual browser directly. Narrow layouts show accessible icons without stacked labels. Offline assembly, unit checks and lint passed. Device layout remains unverified.
+
 **Android activity artwork**
 
 The Android catalog now uses the Watch illustrations from the Web activity and room-tool catalog. Offline assembly, unit checks and lint passed, and the APK installed over ADB. On-device layout remains unverified.

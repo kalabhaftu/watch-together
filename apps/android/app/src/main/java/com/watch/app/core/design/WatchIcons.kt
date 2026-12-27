@@ -21,6 +21,7 @@ import me.rerere.hugeicons.stroke.Delete02
 import me.rerere.hugeicons.stroke.Film01
 import me.rerere.hugeicons.stroke.Flag01
 import me.rerere.hugeicons.stroke.FolderVideo
+import me.rerere.hugeicons.stroke.GameController01
 import me.rerere.hugeicons.stroke.Home01
 import me.rerere.hugeicons.stroke.Image01
 import me.rerere.hugeicons.stroke.UserBlock01
@@ -101,6 +102,7 @@ object WatchIcons {
     val CopyCheck: ImageVector get() = HugeIcons.CopyCheck
     val Delete02: ImageVector get() = HugeIcons.Delete02
     val Film01: ImageVector get() = HugeIcons.Film01
+    val GameController01: ImageVector get() = HugeIcons.GameController01
     val Flag01: ImageVector get() = HugeIcons.Flag01
     val FolderVideo: ImageVector get() = HugeIcons.FolderVideo
     val Home01: ImageVector get() = HugeIcons.Home01

@@ -1,5 +1,9 @@
 # Next steps
 
+**Android room stage navigation**
+
+Review toolbar sizing and stage switching on the physical phone, including room tools and the guided tour.
+
 **Android activity artwork**
 
 Review the new catalog illustrations in the room picker and activity lobby on the physical device.
