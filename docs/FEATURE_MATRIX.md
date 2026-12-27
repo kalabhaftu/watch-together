@@ -1,6 +1,6 @@
 # Feature matrix
 
-**Shared authentication limits:** Login, registration, verification, password reset, email changes and account settings use Redis when configured. Redis failure returns 503 before protected operations. Guest, room, invitation and presence limits remain process-local. API typecheck and build passed. Redis runtime behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
+**Shared authentication limits:** Login, registration, verification, password reset, email changes and account settings use Redis when configured. Redis failure returns 503 before protected operations. Guest, room, invitation and presence limits remain process-local. API typecheck and build passed. Shared-browser start and status limits also use Redis when configured. Redis runtime behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
 
 **Realtime delivery:** Room and direct-message event relays use Redis when configured. Remote delivery rechecks access. Room streams close on relay failure and retry without reporting lost membership. Room reconciliation runs in staggered batches. Direct-message polling recovers missed wake-ups. API typecheck and build passed. Multi-instance runtime behavior remains unverified. See [ADR 0130](decisions/0130-redis-realtime-events.md).
 
