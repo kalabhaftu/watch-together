@@ -49,6 +49,8 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTheme
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.offline.OutboxRetryWorker
+import com.watch.app.core.performance.DevicePerformancePreferences
+import com.watch.app.core.performance.LocalDevicePerformancePreferences
 import com.watch.app.feature.account.AccountSettingsScreen
 import com.watch.app.feature.account.ConfirmEmailChangeScreen
 import com.watch.app.feature.auth.AuthViewModel
@@ -107,6 +109,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app = application as WatchApplication
             val graph = app.graph
+            val devicePerformance = remember { DevicePerformancePreferences(app) }
             val authViewModel: AuthViewModel = viewModel(
                 factory = object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
@@ -116,22 +119,24 @@ class MainActivity : ComponentActivity() {
                 },
             )
 
-            WatchTheme {
-                Box(Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
-                    Box(Modifier.fillMaxSize().imePadding()) {
-                        WatchRootApp(
-                            activity = this@MainActivity,
-                            graph = graph,
-                            authViewModel = authViewModel,
-                            isPipMode = inPipMode.value,
-                            pipEligible = pipEligible.value,
-                            onPipEligibleChanged = { eligible ->
-                                pipEligible.value = eligible
-                                PipHelper.updateAutoEnter(this@MainActivity, eligible)
-                            },
-                            pendingDeepLinkRoute = pendingDeepLinkRoute.value,
-                            onConsumeDeepLink = { pendingDeepLinkRoute.value = null },
-                        )
+            CompositionLocalProvider(LocalDevicePerformancePreferences provides devicePerformance) {
+                WatchTheme {
+                    Box(Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
+                        Box(Modifier.fillMaxSize().imePadding()) {
+                            WatchRootApp(
+                                activity = this@MainActivity,
+                                graph = graph,
+                                authViewModel = authViewModel,
+                                isPipMode = inPipMode.value,
+                                pipEligible = pipEligible.value,
+                                onPipEligibleChanged = { eligible ->
+                                    pipEligible.value = eligible
+                                    PipHelper.updateAutoEnter(this@MainActivity, eligible)
+                                },
+                                pendingDeepLinkRoute = pendingDeepLinkRoute.value,
+                                onConsumeDeepLink = { pendingDeepLinkRoute.value = null },
+                            )
+                        }
                     }
                 }
             }

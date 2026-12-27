@@ -43,6 +43,7 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.SseConnectionState
 import com.watch.app.core.offline.MessageOutboxStore
+import com.watch.app.feature.chat.rememberChatListState
 import com.watch.app.feature.shell.LocalWatchTabDataCache
 import com.watch.app.feature.shell.TabDataKey
 import kotlinx.coroutines.delay
@@ -65,6 +66,7 @@ fun DmThreadView(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val chatListState = rememberChatListState()
     val convId = conversation.id
     val peer = conversation.peer
     val isReadOnly = peer.isDeleted
@@ -257,6 +259,7 @@ fun DmThreadView(
                 }
 
                 else -> LazyColumn(
+                    state = chatListState,
                     modifier = Modifier.fillMaxSize(),
                     reverseLayout = true,
                     contentPadding = PaddingValues(12.dp),

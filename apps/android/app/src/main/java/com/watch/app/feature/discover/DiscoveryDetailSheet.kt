@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -43,6 +44,7 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
+import com.watch.app.core.performance.LocalDevicePerformancePreferences
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +62,9 @@ fun DiscoveryDetailSheet(
     val context = LocalContext.current
     val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     val scope = rememberCoroutineScope()
+    val lowMemoryMode = LocalDevicePerformancePreferences.current.lowMemoryMode
+    var artworkRequested by rememberSaveable(item.id, item.mediaType, lowMemoryMode) { mutableStateOf(false) }
+    val showArtwork = !lowMemoryMode || artworkRequested
     var rooms by remember(item.id, item.mediaType) { mutableStateOf<List<RoomSummary>?>(null) }
     var busy by remember(item.id, item.mediaType) { mutableStateOf(false) }
     var notice by remember(item.id, item.mediaType) { mutableStateOf<String?>(null) }
@@ -86,14 +91,21 @@ fun DiscoveryDetailSheet(
                     WatchSecondaryButton(text = "Retry details", onClick = onRetry)
                 } else if (detail == null) Text("Title details are unavailable.")
             }
+            if (lowMemoryMode && detail != null) {
+                item {
+                    TextButton(onClick = { artworkRequested = !artworkRequested }) {
+                        Text(if (showArtwork) "Hide title artwork" else "Show title artwork")
+                    }
+                }
+            }
             if (detail != null) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        detail.backdropUrl?.let { url ->
+                        detail.backdropUrl?.takeIf { showArtwork }?.let { url ->
                             AsyncImage(url, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentScale = ContentScale.Crop)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            detail.posterUrl?.let { url ->
+                            detail.posterUrl?.takeIf { showArtwork }?.let { url ->
                                 AsyncImage(url, null, Modifier.width(68.dp).aspectRatio(2f / 3f), contentScale = ContentScale.Crop)
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -117,7 +129,7 @@ fun DiscoveryDetailSheet(
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 items(detail.cast, key = { it.id }) { member ->
                                     Column {
-                                        member.profileUrl?.let { AsyncImage(it, null, Modifier.size(64.dp), contentScale = ContentScale.Crop) }
+                                        member.profileUrl?.takeIf { showArtwork }?.let { AsyncImage(it, null, Modifier.size(64.dp), contentScale = ContentScale.Crop) }
                                         Text(member.name)
                                         member.character?.let { Text(it, color = WatchColors.textSecondary) }
                                     }

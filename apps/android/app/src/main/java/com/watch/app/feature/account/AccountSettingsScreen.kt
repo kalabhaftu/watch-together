@@ -213,6 +213,8 @@ fun AccountSettingsScreen(
 
         item { TourReplaySettings(user.id, onReplayHome, onReplayRoom) }
 
+        item { DevicePerformanceSettingsCard() }
+
         item {
             PlaybackSettingsCard(
                 settings = settings,

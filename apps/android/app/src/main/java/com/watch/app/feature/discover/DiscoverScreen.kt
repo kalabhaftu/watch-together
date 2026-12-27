@@ -53,6 +53,7 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.core.performance.LocalDevicePerformancePreferences
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
@@ -64,6 +65,7 @@ fun DiscoverScreen(
     onCreateRoomFromTitle: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val lowMemoryMode = LocalDevicePerformancePreferences.current.lowMemoryMode
     var queryDraft by rememberSaveable { mutableStateOf("") }
     var activeQuery by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf("trending") } // trending | search | genre
@@ -88,6 +90,10 @@ fun DiscoverScreen(
     var detailError by remember { mutableStateOf<String?>(null) }
     var detailRetry by remember { mutableIntStateOf(0) }
     var refreshVersion by remember { mutableIntStateOf(0) }
+    var artworkRequested by rememberSaveable(lowMemoryMode, mode, activeQuery, mediaFilter, window, page, genreMediaType, selectedGenreId) {
+        mutableStateOf(false)
+    }
+    val showArtwork = !lowMemoryMode || artworkRequested
 
     LaunchedEffect(viewerId, mode, activeQuery, mediaFilter, window, page, selectedGenreId, genreMediaType, refreshVersion) {
         if (mode == "genre" && selectedGenreId == null) {
@@ -245,6 +251,12 @@ fun DiscoverScreen(
             WatchSecondaryButton(text = "Retry discovery", onClick = { refreshVersion += 1 })
         }
 
+        if (lowMemoryMode && items.isNotEmpty()) {
+            TextButton(onClick = { artworkRequested = !artworkRequested }) {
+                Text(if (showArtwork) "Hide catalog artwork" else "Show artwork for this page")
+            }
+        }
+
         when {
             mode == "genre" && selectedGenreId == null -> WatchEmptyState(
                 title = "Choose a genre",
@@ -275,7 +287,7 @@ fun DiscoverScreen(
                     contentPadding = PaddingValues(bottom = 12.dp),
                 ) {
                     items(items, key = { "${it.mediaType}:${it.id}" }) { item ->
-                        DiscoveryResultCard(item) {
+                        DiscoveryResultCard(item, showArtwork) {
                             detail = null
                             detailError = null
                             detailLoading = true

@@ -34,7 +34,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-internal fun DiscoveryResultCard(item: DiscoveryItem, onClick: () -> Unit) {
+internal fun DiscoveryResultCard(item: DiscoveryItem, showArtwork: Boolean, onClick: () -> Unit) {
     val locale = LocalLocale.current.platformLocale
     val date = item.releaseDate?.let { value ->
         runCatching { LocalDate.parse(value).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }.getOrNull()
@@ -48,7 +48,7 @@ internal fun DiscoveryResultCard(item: DiscoveryItem, onClick: () -> Unit) {
                 .background(WatchTokens.colorElevated),
             contentAlignment = Alignment.Center,
         ) {
-            if (item.posterUrl != null) {
+            if (showArtwork && item.posterUrl != null) {
                 AsyncImage(item.posterUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else WatchIcon(WatchIcons.Film01, null, size = 28.dp, tint = WatchColors.textMuted)
             item.rating?.let { rating ->
