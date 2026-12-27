@@ -3,6 +3,7 @@ import { loadSupervisorServerConfiguration } from './server-config.js';
 import { JsonSupervisorSessionStore } from './session-state-store.js';
 import { SupervisorSessionService } from './supervisor-session-service.js';
 import { loadNekoDockerWorkerConfiguration, NekoDockerWorkerRuntime } from './docker-worker-runtime.js';
+import { WorkerStartError } from './worker-start-error.js';
 
 const RECONCILE_INTERVAL_MS = 5_000;
 
@@ -61,7 +62,10 @@ async function start(): Promise<void> {
   }
 }
 
-void start().catch(() => {
+void start().catch((error: unknown) => {
+  if (error instanceof WorkerStartError && error.stage === 'configuration') {
+    process.stderr.write('Shared-browser worker CPU configuration exceeds the Docker daemon capacity or could not be verified. Check SHARED_BROWSER_WORKER_CPUS.\n');
+  }
   process.stderr.write('Shared-browser supervisor could not start. Check its private configuration and worker runtime.\n');
   process.exitCode = 1;
 });

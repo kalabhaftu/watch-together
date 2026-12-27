@@ -90,7 +90,10 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
 
   preflight(): Promise<void> {
     return this.withBudget(PREFLIGHT_BUDGET_MS, async () => {
-      await this.assertDaemonReady();
+      const availableCpus = await this.assertDaemonReady();
+      if (availableCpus === null || this.configuration.workerCpus > availableCpus) {
+        throw new WorkerStartError('configuration');
+      }
       await this.assertPinnedImage();
       await this.networks.resolveTrustedServices();
     });
@@ -346,7 +349,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     return this.networks.ensureSessionNetwork(sessionId, services, workerId);
   }
 
-  private async assertDaemonReady(): Promise<void> {
+  private async assertDaemonReady(): Promise<number | null> {
     const reply = await this.request('GET', `${API}/info`);
     if (reply.status !== 200 || !isRecord(reply.body)) throw new WorkerStartError('preflight', reply.status);
     const securityOptions = Array.isArray(reply.body.SecurityOptions) ? reply.body.SecurityOptions : [];
@@ -356,6 +359,8 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       !securityOptions.some((option) => typeof option === 'string' && /^name=rootless(?:,|$)/u.test(option)) ||
       !runsc || typeof runsc.path !== 'string' || !runsc.path.startsWith('/')
     ) throw workerUnavailable();
+    const cpus = reply.body.NCPU;
+    return typeof cpus === 'number' && Number.isSafeInteger(cpus) && cpus > 0 ? cpus : null;
   }
 
   private async assertPinnedImage(): Promise<void> {
