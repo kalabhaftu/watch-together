@@ -107,6 +107,9 @@ export async function mountSharedBrowserNeko(
   const gatewayUrl = getSameOriginGatewayUrl(join);
   const { NekoClient, WebRTCTransport } = await import('@m1k1o/neko');
   if (options.signal?.aborted) throw new DOMException('Mount aborted.', 'AbortError');
+  if (!WebRTCTransport.supported()) {
+    throw new Error('This browser does not support WebRTC video. Open the room in a WebRTC-enabled browser.');
+  }
 
   const transport = new WebRTCTransport({ iceTransportPolicy: 'relay' });
   // The SDK silently drops input until its separate data channel opens.

@@ -46,7 +46,30 @@ cleanup() {
       printf '%s\n' 'Session ended and no active session remains.'
     fi
   fi
-  # Preserve the account and its cookie when session cleanup needs recovery.
+  # Delete the disposable room before clearing its owner account.
+  if [[ -n "$room_id" && "$cleanup_failed" = 0 ]]; then
+    local room_status
+    room_status=$(curl -sS --max-time 45 -o /dev/null -w '%{http_code}' -b "$jar" \
+      -H "Origin: $WEB_ORIGIN" -H 'Content-Type: application/json' \
+      -X DELETE --data '{"confirmation":"DELETE"}' "$API_ORIGIN/rooms/$room_id") || room_status=000
+    if [[ "$room_status" = 404 ]]; then
+      # Older staging releases clear a guest's owned rooms with the account.
+      # Only use that path for this guest's sole room with no other members.
+      if ! curl -fsS --max-time 20 -b "$jar" "$API_ORIGIN/rooms/$room_id" |
+        jq -e --arg room "$room_id" --arg guest "$guest_id" \
+          '.room.id == $room and .room.ownerId == $guest and (.room.members | length) == 1 and .room.members[0].userId == $guest' >/dev/null ||
+        ! curl -fsS --max-time 20 -b "$jar" "$API_ORIGIN/rooms" |
+        jq -e --arg room "$room_id" '(.rooms | length) == 1 and .rooms[0].id == $room' >/dev/null; then
+        cleanup_failed=1
+      fi
+    elif [[ "$room_status" != 204 ]]; then
+      cleanup_failed=1
+    fi
+    if [[ "$cleanup_failed" != 0 ]]; then
+      printf 'Room cleanup failed for %s.\n' "$room_id" >&2
+    fi
+  fi
+  # Preserve the account and its cookie when session or room cleanup needs recovery.
   if [[ -n "$guest_id" && "$cleanup_failed" = 0 ]]; then
     if ! curl -fsS --max-time 20 -b "$jar" -H "Origin: $WEB_ORIGIN" -H 'Content-Type: application/json' \
       -X DELETE --data "{\"accountId\":\"$guest_id\"}" "$API_ORIGIN/auth/guest" >/dev/null; then
@@ -81,7 +104,7 @@ session_id=$(curl -fsS --max-time 45 -b "$jar" -H "Origin: $WEB_ORIGIN" -H 'Cont
 curl -fsS --max-time 20 -b "$jar" -c "$jar" -H "Origin: $WEB_ORIGIN" -X POST \
   "$API_ORIGIN/rooms/$room_id/shared-browser/session/$session_id/join-credential" >/dev/null
 key=$(openssl rand -base64 16)
-status=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' --http1.1 -b "$jar" \
+status=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' --http1.1 -b "$jar" \
   -H "Origin: $WEB_ORIGIN" -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
   -H 'Sec-WebSocket-Version: 13' -H "Sec-WebSocket-Key: $key" \
   "$WEB_ORIGIN/shared-browser/rooms/$room_id/sessions/$session_id/api/ws" || true)

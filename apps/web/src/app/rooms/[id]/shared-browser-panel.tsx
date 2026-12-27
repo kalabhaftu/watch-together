@@ -450,7 +450,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
                     {nekoHandle && connectionStatus === 'connected' ? <SharedBrowserAudioControl handle={nekoHandle} /> : null}
                     <p className="fine-print" role="status" aria-live="polite">
                       {mediaStatus === 'failed'
-                        ? 'The browser video connection failed. Reconnect to try again.'
+                        ? 'The WebRTC video connection failed. Check your network or try a WebRTC-enabled browser, then reconnect.'
                         : connectionStatus === 'connected' && mediaStatus === 'stalled'
                         ? 'The connection is open, but no video is playing.'
                         : connectionStatus === 'connected' && mediaStatus === 'playing'
