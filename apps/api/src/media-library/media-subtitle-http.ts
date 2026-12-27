@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { assertAllowedBrowserOrigin, type SessionRequest } from '../auth/session-http.js';
 
 export type SubtitleRequest = SessionRequest & {
@@ -33,10 +33,6 @@ export function requireSubtitleJson(request: SubtitleRequest): void {
   }
 }
 
-export function requireSubtitleMutationOrigin(request: SubtitleRequest): void {
-  const origin = request.headers.origin;
-  if (typeof origin !== 'string' || origin.trim().length === 0) {
-    throw new ForbiddenException('A browser Origin is required for subtitle changes.');
-  }
+export function assertSubtitleMutationOrigin(request: SubtitleRequest): void {
   assertAllowedBrowserOrigin(request);
 }

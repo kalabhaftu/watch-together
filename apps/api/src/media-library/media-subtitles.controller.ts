@@ -19,7 +19,7 @@ import {
   readSubtitleRouteId,
   rejectSubtitleRouteQuery,
   requireSubtitleJson,
-  requireSubtitleMutationOrigin,
+  assertSubtitleMutationOrigin,
   type SubtitleRequest,
   type SubtitleReply,
 } from './media-subtitle-http.js';
@@ -51,7 +51,7 @@ export class MediaSubtitlesController {
     @Query() query: unknown,
     @Req() request: SubtitleRequest,
   ) {
-    requireSubtitleMutationOrigin(request);
+    assertSubtitleMutationOrigin(request);
     rejectSubtitleRouteQuery(query, 'media-library');
     requireSubtitleJson(request);
     const input = readSharedSubtitleInput(body);
@@ -85,7 +85,7 @@ export class MediaSubtitlesController {
     @Query() query: unknown,
     @Req() request: SubtitleRequest,
   ) {
-    requireSubtitleMutationOrigin(request);
+    assertSubtitleMutationOrigin(request);
     rejectSubtitleRouteQuery(query, 'media-library');
     const user = await this.currentUser(request);
     return this.subtitles.remove(

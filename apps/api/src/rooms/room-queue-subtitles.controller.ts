@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query,
 import { readSharedSubtitleInput } from '../../../../packages/contracts/subtitles.js';
 import { AuthService } from '../auth/auth.service.js';
 import { sessionFromCookieHeader } from '../auth/session-http.js';
-import { readSubtitleRouteId as id, rejectSubtitleRouteQuery, requireSubtitleJson, requireSubtitleMutationOrigin, type SubtitleReply, type SubtitleRequest } from '../media-library/media-subtitle-http.js';
+import { readSubtitleRouteId as id, rejectSubtitleRouteQuery, requireSubtitleJson, assertSubtitleMutationOrigin, type SubtitleReply, type SubtitleRequest } from '../media-library/media-subtitle-http.js';
 import { RoomQueueSubtitlesService } from './room-queue-subtitles.service.js';
 
 @Controller('room-queue-subtitles')
@@ -18,7 +18,7 @@ export class RoomQueueSubtitlesController {
   }
   @Post(':roomId/:itemId')
   async create(@Param('roomId') room: string, @Param('itemId') item: string, @Body() body: unknown, @Query() query: unknown, @Req() req: SubtitleRequest) {
-    requireSubtitleMutationOrigin(req); requireSubtitleJson(req); rejectSubtitleRouteQuery(query, 'room-media');
+    assertSubtitleMutationOrigin(req); requireSubtitleJson(req); rejectSubtitleRouteQuery(query, 'room-media');
     const input = readSharedSubtitleInput(body);
     if (!input) throw new BadRequestException('Invalid subtitle.');
     return this.subtitles.create(id(room, 'Room'), id(item, 'Queue item'), (await this.user(req)).id, input);
@@ -32,7 +32,7 @@ export class RoomQueueSubtitlesController {
   }
   @Delete(':roomId/:itemId/:trackId')
   async remove(@Param('roomId') room: string, @Param('itemId') item: string, @Param('trackId') track: string, @Query() query: unknown, @Req() req: SubtitleRequest) {
-    requireSubtitleMutationOrigin(req); rejectSubtitleRouteQuery(query, 'room-media');
+    assertSubtitleMutationOrigin(req); rejectSubtitleRouteQuery(query, 'room-media');
     return this.subtitles.remove(id(room, 'Room'), id(item, 'Queue item'), id(track, 'Subtitle'), (await this.user(req)).id);
   }
 }
