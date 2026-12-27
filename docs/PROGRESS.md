@@ -1,5 +1,11 @@
 # Progress
 
+**Desktop subtitles and HTTP time series**
+
+Desktop private-library subtitle management passed TypeScript, Vite build and offline Cargo checking. Native interaction remains unverified. The restricted HTTP metrics response now includes five rolling one-minute intervals. API typecheck and build passed. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+
+The reference checkout was pulled with no changes at `24f23f1a`. The documented Web comparison has 16 partial rows and one missing row. It is a differences-only inventory, so those counts cannot establish a completion percentage. A planning judgment puts core Web/API source workflows at roughly 75–85% of the intended core scope. Full reference parity and cross-platform runtime readiness are lower and have no measured percentage.
+
 **Android system bars and table games**
 
 The app uses the standard Android window layout and system status bar. Table games now support aiming before an explicit shot, with direction and power controls and game-specific boards. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The debug build was installed on the Tecno and the standard status bar was visually verified on Home. Table game interaction remains unverified.

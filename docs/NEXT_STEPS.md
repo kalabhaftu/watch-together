@@ -1,5 +1,9 @@
 # Next steps
 
+**Core verification and reference gaps**
+
+Verify desktop subtitle mutations against the updated API and exercise native playback refresh. Verify restricted metrics authorization and time-series behavior in staging. Review remaining reference gaps by user value, including source-audio conversion, subtitle search, social integrations and interactive media cards. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+
 **Shared-browser follow-up**
 
 Investigate the intermittent destination-unavailable response without weakening egress rules. Verify audible output, filtering, ordinary client networking and permission-change recovery. Verify native subtitle mutations against the updated API before releasing desktop changes. See [ADR 0156](decisions/0156-browser-second-account-video.md).

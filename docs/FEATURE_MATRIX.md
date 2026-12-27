@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Desktop subtitles and restricted metrics**
+
+Private-library subtitle upload, removal and active-player refresh are in desktop source. TypeScript, Vite build and offline Cargo checking passed. Native interaction remains unverified. The restricted API metrics response includes five one-minute intervals from the existing per-instance window. API typecheck and build passed. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+
 **Android system bars and table games**
 
 The native window uses the standard system status bar. Table games support aiming and explicit shots with direction and power controls. Offline assembly, unit checks and lint passed. The standard status bar was visually verified on the Tecno Home screen. Live game interaction remains unverified.

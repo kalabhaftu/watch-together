@@ -1,5 +1,9 @@
 # Remaining work
 
+**Desktop subtitles and operational metrics**
+
+Native subtitle management and restricted API time series are implemented in source. Verify native upload, removal and playback refresh, plus live metrics authorization and overhead. Cross-instance metrics aggregation and a restricted Web view remain open. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+
 **Shared-browser follow-up**
 
 Second-account video, viewer restrictions, assignment with manual reconnect and revocation passed through a staging SSH tunnel. Destination loading, audio, filtering, ordinary networking and automatic permission recovery remain open. See [ADR 0156](decisions/0156-browser-second-account-video.md).
