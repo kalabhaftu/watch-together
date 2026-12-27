@@ -2,9 +2,9 @@
 
 **WebRTC diagnostics release, 2026-12-27**
 
-The Web-only release \`/opt/watch-web-releases/shared-browser-webrtc-ZPqBiXLl\` is active through \`zzzzzzzz-shared-browser-webrtc.conf\`. The previous release remains available. Web readiness, signaling and session cleanup passed. An isolated Brave/Chromium probe decoded video through a UDP TURN relay. Full Web UI playback, audible output, filtering and multi-user controls remain unverified. See [ADR 0139](../../docs/decisions/0139-shared-browser-external-media.md).
+The Web-only release `/opt/watch-web-releases/shared-browser-webrtc-ZPqBiXLl` is active through `zzzzzzzz-shared-browser-webrtc.conf`. The previous release remains available. Web readiness, signaling and session cleanup passed. An isolated Brave/Chromium probe decoded video through a UDP TURN relay. Full Web UI playback, audible output, filtering and multi-user controls remain unverified. See [ADR 0139](../../docs/decisions/0139-shared-browser-external-media.md).
 
-To restore the previous release, move only the named override into a private backup directory, reload systemd and restart \`watch-web\`. Check \`/api/ping\` for HTTP 204.
+To restore the previous release, move only the named override into a private backup directory, reload systemd and restart `watch-web`. Check `/api/ping` for HTTP 204.
 
 **Shared-browser supervisor staging release:** The active supervisor archive SHA-256 is `d816a117cf6f146b9127ec859c548540ba1d7dbac607771dcbf5e7858f566b1c`. Managed uBlock Origin Lite controls are locked in policy. Private worker start/stop and public WebSocket 101 passed, with no session resources left. The previous release is retained for rollback. Audible output and effective filtering remain unverified. Display presets still require migration 0080 and a coordinated API/Web release.
 
