@@ -6,7 +6,7 @@ Verify the current native APK on a physical device with a second account. Direct
 
 **Direct calls**
 
-Web and Android call controls and missed-call presentation are in source. Verify browser media and Android device behavior. Verify LiveKit, missed-call notifications, relationship revocation and provider cleanup after migration 0082. See [ADR 0132](decisions/0132-direct-calls.md).
+Web, desktop and Android call controls and missed-call presentation are in source. Verify browser and desktop media and Android device behavior. Desktop call updates use polling. Verify LiveKit, missed-call notifications, relationship revocation and provider cleanup after migration 0082. See [ADR 0132](decisions/0132-direct-calls.md).
 
 **Shared access limits:** Verify Redis expiry, failure behavior and concurrent password attempts across replicas. Guest, password, short invitation and presence limits use Redis when configured. Other room and social write limits remain process-local. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md).
 
