@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Shared-browser live recheck:** The API, Web, Nginx and supervisor were active. Gateway, egress and TURN containers were healthy. A disposable authenticated guest created a room and started a session, the public WebSocket upgraded with 101, and stopping the session and deleting the guest succeeded. No session-labelled containers, networks or volumes remained. The supervisor had no warnings in the preceding ten minutes. Audible output and effective filtering remain unverified by this check.
+
 **Shared-browser supervisor staging release:** The active supervisor archive SHA-256 is `d816a117cf6f146b9127ec859c548540ba1d7dbac607771dcbf5e7858f566b1c`. Managed uBlock Origin Lite controls are locked in policy. Private worker start/stop and public WebSocket 101 passed, with no session resources left. The previous release is retained for rollback. Audible output and effective filtering remain unverified. Display presets still require migration 0080 and a coordinated API/Web release.
 
 **Shared-browser egress diagnostics release:** Image `watch-shared-browser-egress:17672ff` is active and healthy. Rollback container `watch-shared-browser-egress-rollback-80f2a0d7d2` retains the previous configuration. Public CONNECT returned 200 and loopback and unresolved destinations returned 403. The minute report distinguished one DNS failure and one policy denial without recording destinations.
