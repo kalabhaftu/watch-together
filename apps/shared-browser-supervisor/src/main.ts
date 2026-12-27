@@ -4,6 +4,7 @@ import { JsonSupervisorSessionStore } from './session-state-store.js';
 import { SupervisorSessionService } from './supervisor-session-service.js';
 import { loadNekoDockerWorkerConfiguration, NekoDockerWorkerRuntime } from './docker-worker-runtime.js';
 import { WorkerStartError } from './worker-start-error.js';
+import { SupervisorHealth } from './supervisor-health.js';
 
 const RECONCILE_INTERVAL_MS = 5_000;
 
@@ -22,7 +23,7 @@ async function start(): Promise<void> {
     const sessions = new SupervisorSessionService(store, workers, serverConfiguration.maxSessions, workerConfiguration.workerScreen);
     await sessions.reconcile();
 
-    const server = createSupervisorHttpsServer(serverConfiguration, sessions);
+    const server = createSupervisorHttpsServer(serverConfiguration, sessions, new SupervisorHealth(() => workers.preflight()));
     let reconciliationTask = Promise.resolve();
     let reconciling = false;
     const reconciliation = setInterval(() => {

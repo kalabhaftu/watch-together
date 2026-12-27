@@ -13,6 +13,7 @@ import {
 import { isSharedBrowserUuid } from '../../../packages/contracts/shared-browser.js';
 import type { SupervisorServerConfiguration } from './server-config.js';
 import { SupervisorSessionError, SupervisorSessionService } from './supervisor-session-service.js';
+import type { SupervisorHealth } from './supervisor-health.js';
 
 type ClientRole = 'api' | 'gateway';
 
@@ -149,6 +150,7 @@ async function handleRequest(
   response: ServerResponse,
   configuration: SupervisorServerConfiguration,
   sessions: SupervisorSessionService,
+  health: SupervisorHealth,
 ): Promise<void> {
   const role = roleFor(request, configuration);
   if (!role) {
@@ -165,6 +167,14 @@ async function handleRequest(
   }
 
   try {
+    if (role === 'api' && request.method === 'GET' && path === '/v1/health') {
+      if (request.headers['content-length'] !== undefined || request.headers['transfer-encoding'] !== undefined) {
+        throw new InvalidRequest();
+      }
+      if (await health.ready()) sendJson(response, 200, { ready: true });
+      else sendEmptyJson(response, 503);
+      return;
+    }
     if (role === 'api' && request.method === 'POST' && path === '/v1/sessions') {
       const input = readSharedBrowserSupervisorStartRequest(await readRequestBody(request, configuration.maxBodyBytes));
       if (!input) throw new InvalidRequest();
@@ -224,6 +234,7 @@ async function handleRequest(
 export function createSupervisorHttpsServer(
   configuration: SupervisorServerConfiguration,
   sessions: SupervisorSessionService,
+  health: SupervisorHealth,
 ): Server {
   const server = createServer({
     ca: configuration.ca,
@@ -237,7 +248,7 @@ export function createSupervisorHttpsServer(
     requestTimeout: configuration.requestTimeoutMs,
     keepAliveTimeout: 1_000,
   }, (request, response) => {
-    void handleRequest(request, response, configuration, sessions);
+    void handleRequest(request, response, configuration, sessions, health);
   });
   server.maxRequestsPerSocket = 100;
   server.on('clientError', (_error, socket) => {

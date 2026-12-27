@@ -10,6 +10,7 @@ import { SharedBrowserLifecycleService } from './shared-browser.lifecycle.servic
 import { SharedBrowserPermissionsService } from './shared-browser-permissions.service.js';
 import { SharedBrowserRecoveryService } from './shared-browser-recovery.service.js';
 import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+import { SharedBrowserHealthService } from './shared-browser-health.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -23,7 +24,8 @@ import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.clien
     SharedBrowserPermissionsService,
     SharedBrowserRecoveryService,
     SharedBrowserSupervisorClient,
+    SharedBrowserHealthService,
   ],
-  exports: [SharedBrowserConfigService, SharedBrowserLifecycleService],
+  exports: [SharedBrowserConfigService, SharedBrowserLifecycleService, SharedBrowserHealthService],
 })
 export class SharedBrowserModule {}

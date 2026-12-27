@@ -30,6 +30,11 @@ function ServiceHealthForViewer() {
           <p>Checked {new Date(state.health.checkedAt).toLocaleString()}</p>
           <dl className="account-details">
             <div><dt>Database</dt><dd>Ready</dd></div>
+            <div><dt>Shared-browser runtime preflight</dt><dd>{
+              state.health.sharedBrowser === 'ready' ? 'Ready'
+                : state.health.sharedBrowser === 'disabled' ? 'Disabled'
+                  : state.health.sharedBrowser === 'unavailable' ? 'Unavailable' : 'Not reported'
+            }</dd></div>
             <div><dt>Media queue connection</dt><dd>{
               state.health.mediaQueue === 'ready' ? 'Ready'
                 : state.health.mediaQueue === 'not-configured' ? 'Not configured' : 'Unavailable'
@@ -38,7 +43,7 @@ function ServiceHealthForViewer() {
             <div><dt>Active processing jobs</dt><dd>{state.health.processing.active.toLocaleString()}</dd></div>
             <div><dt>Failed processing jobs</dt><dd>{state.health.processing.failed.toLocaleString()}</dd></div>
           </dl>
-          <p className="fine-print">Queue connectivity and tracked job counts do not establish that a media worker is running.</p>
+          <p className="fine-print">Browser preflight checks Docker and trusted services. Live video, audio and filtering require separate verification. Queue connectivity does not establish that a media worker is running.</p>
         </>
       ) : null}
     </section>

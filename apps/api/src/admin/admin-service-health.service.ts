@@ -5,6 +5,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { mediaProcessingJobs } from '../database/schema.js';
 import { MediaProcessingQueueService } from '../media-processing/media-processing-queue.service.js';
 import { AdminAccessService } from './admin-access.service.js';
+import { SharedBrowserHealthService } from '../shared-browser/shared-browser-health.service.js';
 
 @Injectable()
 export class AdminServiceHealthService {
@@ -12,6 +13,7 @@ export class AdminServiceHealthService {
     private readonly database: DatabaseService,
     private readonly access: AdminAccessService,
     private readonly queue: MediaProcessingQueueService,
+    private readonly sharedBrowser: SharedBrowserHealthService,
   ) {}
 
   async get(userId: string): Promise<AdminServiceHealth> {
@@ -41,7 +43,7 @@ export class AdminServiceHealthService {
       if (error instanceof ForbiddenException) throw error;
       throw new ServiceUnavailableException('Service health is unavailable.');
     }
-    const mediaQueue = await this.queue.health();
-    return { checkedAt: new Date().toISOString(), database: 'ready', mediaQueue, processing };
+    const [mediaQueue, sharedBrowser] = await Promise.all([this.queue.health(), this.sharedBrowser.get()]);
+    return { checkedAt: new Date().toISOString(), database: 'ready', mediaQueue, sharedBrowser, processing };
   }
 }

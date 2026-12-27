@@ -34,6 +34,10 @@ function isExactAcknowledgement(value: string, key: 'ready' | 'updated' | 'stopp
 
 @Injectable()
 export class SharedBrowserSupervisorClient {
+  async health(configuration: SharedBrowserSupervisorConfiguration): Promise<void> {
+    await this.call(configuration, 'GET', '/v1/health', undefined, 'ready');
+  }
+
   async start(
     configuration: SharedBrowserSupervisorConfiguration,
     input: SharedBrowserSupervisorStartRequest,
@@ -75,7 +79,7 @@ export class SharedBrowserSupervisorClient {
 
   private call(
     configuration: SharedBrowserSupervisorConfiguration,
-    method: 'POST' | 'PUT' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     pathname: string,
     payload: Record<string, unknown> | undefined,
     acknowledgement: 'ready' | 'updated' | 'stopped',
