@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android playback source switching**
+
+Viewers can switch between a matching local file and a connected host stream. Host audio is subscribed only while host playback is active. Offline assembly, unit checks and lint passed; live switching remains unverified. Host publishing still sends video only.
+
 **Shared-browser navigation and worker egress**
 
 Web validates default HTTP and HTTPS ports in the staged release. A disposable worker reached the public HTTPS probe through the egress proxy and cleaned up. Chromium page loading, audio, filtering and automatic controller recovery remain unverified. See [ADR 0156](decisions/0156-browser-second-account-video.md) and [ADR 0160](decisions/0160-browser-navigation-ports.md).

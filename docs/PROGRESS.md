@@ -1,5 +1,9 @@
 # Progress
 
+**Android playback source switching**
+
+Viewers can connect to a host stream while keeping a matching local file active, then switch between the two. Only the active host stream subscribes to audio. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live switching and audio remain unverified.
+
 **Staged browser navigation validation**
 
 The isolated Web release `shared-browser-ports-my632xcl` is active on staging and passed the local readiness check. It rejects custom HTTP and HTTPS ports before sending input. The prior Web release remains available for rollback. No API or desktop release was changed.
