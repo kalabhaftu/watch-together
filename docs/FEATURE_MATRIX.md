@@ -18,7 +18,7 @@ Guest creation and upgrade, room password attempts and presence heartbeats use t
 
 **Private library subtitles**
 
-Web and Android source supports selecting owner-saved WebVTT tracks during private playback. The API restricts content to the asset owner and sends private, non-cacheable responses. API/Web typechecks and Android offline build and lint passed. Live playback and owner isolation remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
+Web, desktop and Android source supports selecting owner-saved WebVTT tracks during private playback. Desktop uses a revocable native capability and bounded authenticated ranges. Desktop TypeScript, offline Cargo and Vite builds passed. Native WebView behavior remains unverified. See [ADR 0137](decisions/0137-desktop-private-library-playback.md). The API restricts content to the asset owner and sends private, non-cacheable responses. API/Web typechecks and Android offline build and lint passed. Live playback and owner isolation remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
 
 **Web player browsing:** Shared IPTV and YouTube browse headers, responsive channel cards, bottom pagination and source notes, in-player playback status, full-width search fields, native quality and audio menus, and aligned link entry are implemented in source. Web typecheck and an isolated production build passed. Live streams and responsive rendering remain unverified.
 

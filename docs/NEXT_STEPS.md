@@ -2,7 +2,7 @@
 
 **Private subtitle playback verification**
 
-Verify saved-track selection, switching, unauthorized access and playback on Web and a physical Android device. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
+Verify saved-track selection, switching, unauthorized access and playback on Web, desktop WebView and a physical Android device. Verify desktop range seeking and account switching. See [ADR 0137](decisions/0137-desktop-private-library-playback.md). See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
 
 **Android verification**
 

@@ -2,7 +2,7 @@
 
 **Android runtime verification**
 
-Verify the current native APK on a physical device with a second account. Direct-call permissions, connection recovery, media and screen-share behavior, live room synchronization and visual parity remain open. Private library saved-track selection is in Web and Android source and needs live playback and owner-isolation verification. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
+Verify the current native APK on a physical device with a second account. Direct-call permissions, connection recovery, media and screen-share behavior, live room synchronization and visual parity remain open. Private library saved-track selection is in Web, desktop and Android source and needs live playback and owner-isolation verification. Desktop WebView seeking and account switching remain unverified. See [ADR 0137](decisions/0137-desktop-private-library-playback.md). See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
 
 **Direct calls**
 
