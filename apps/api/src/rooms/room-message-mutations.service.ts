@@ -10,6 +10,7 @@ import type { RoomMessageView } from './room-message-types.js';
 import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
 import { validateRoomMessageContent } from './room-message-validation.js';
 import { assertRoomChatEnabled } from './room-chat-permissions-access.js';
+import { canModerateRoomTarget } from './room-moderation-access.js';
 
 type RoomMessageTransaction = Parameters<Parameters<ApplicationDatabase['transaction']>[0]>[0];
 const MESSAGE_MUTATIONS_PER_USER_PER_MINUTE = 30;
@@ -143,8 +144,8 @@ export class RoomMessageMutationsService {
       .where(and(eq(roomMessages.id, messageId), eq(roomMessages.roomId, roomId)))
       .for('update')
       .limit(1);
-    if (!message || (message.userId !== userId &&
-      !(action === 'delete' && room.ownerId === userId && membership.role === 'owner'))) {
+    if (!message || (message.userId !== userId && (action !== 'delete' ||
+      !await canModerateRoomTarget(tx, room, userId, message.userId)))) {
       throw new NotFoundException('Message not found.');
     }
     return message;

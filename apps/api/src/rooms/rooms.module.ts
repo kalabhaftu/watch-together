@@ -20,6 +20,8 @@ import { RoomChatPermissionsController } from './room-chat-permissions.controlle
 import { RoomChatPermissionsService } from './room-chat-permissions.service.js';
 import { RoomJoinPermissionsController } from './room-join-permissions.controller.js';
 import { RoomJoinPermissionsService } from './room-join-permissions.service.js';
+import { RoomModeratorsController } from './room-moderators.controller.js';
+import { RoomModeratorsService } from './room-moderators.service.js';
 import { RoomQueueController } from './room-queue.controller.js';
 import { RoomQueueService } from './room-queue.service.js';
 import { RoomQueueImportService } from './room-queue-import.service.js';
@@ -135,6 +137,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomPlaybackPermissionsController,
     RoomChatPermissionsController,
     RoomJoinPermissionsController,
+    RoomModeratorsController,
     RoomQueueSubtitlesController,
     RoomQueueSubtitleImportController,
     RoomChatClearController,
@@ -183,6 +186,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomPlaybackPermissionsService,
     RoomChatPermissionsService,
     RoomJoinPermissionsService,
+    RoomModeratorsService,
     RoomQueueSubtitlesService,
     RoomChatClearService,
     RoomQueueService,

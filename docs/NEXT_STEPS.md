@@ -1,5 +1,9 @@
 # Next steps
 
+**Room moderator verification**
+
+Link the Web moderation screen from the current room workspace. Apply migration 0087 in the verification environment and check owner assignment, moderator restrictions, removal, bans, message deletion and ownership handoff. Native controls remain a later platform task.
+
 **Scope**
 
 Keep Stitch-only ideas deferred for the owner's later decision. Continue master-brief requirements and the agreed WatchParty port. See the [Stitch inventory](STITCH_WEB_GAPS.md).

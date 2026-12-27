@@ -1,0 +1,13 @@
+.settings, .members { display: grid; gap: 14px; }
+.settings p { margin: 0; color: var(--watch-color-text-secondary); line-height: 1.5; }
+.members { list-style: none; margin: 0; padding: 0; }
+.members li {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  color: var(--watch-color-text-primary);
+  background: var(--watch-color-elevated);
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

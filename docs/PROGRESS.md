@@ -1,5 +1,9 @@
 # Progress
 
+**Room moderator permissions**
+
+The API supports owner-assigned moderators for ordinary-member removal, bans and message deletion. Migration 0087 adds the membership flag. A Web moderation screen supports assignment and chat review at `/rooms/{id}/moderation`. API build, Web typecheck and migration consistency passed. Workspace navigation and live authorization remain open. See [ADR 0170](decisions/0170-room-moderator-permissions.md).
+
 **Stitch ideas deferred**
 
 The owner has deferred decisions on Stitch-only ideas until the master brief is built. The [Stitch inventory](STITCH_WEB_GAPS.md) remains available for review. Overlapping master requirements continue on the main roadmap.

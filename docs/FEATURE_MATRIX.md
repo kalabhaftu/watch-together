@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Room moderators**
+
+Owner-assigned moderators can remove or ban ordinary members and delete their messages through server-enforced permissions. The Web moderation screen is available at `/rooms/{id}/moderation`. Native controls and workspace navigation remain open. Migration 0087 and live authorization require verification. See [ADR 0170](decisions/0170-room-moderator-permissions.md).
+
 **Web subtitle import screens**
 
 Search and import pages are available for private media and room queue items. The user explicitly saves a single-part result. Web typechecking passed. Workspace links and live provider verification remain open. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).

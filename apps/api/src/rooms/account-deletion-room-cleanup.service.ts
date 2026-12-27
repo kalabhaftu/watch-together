@@ -198,7 +198,7 @@ export class RoomAccountDeletionService {
       if (!demoted) throw new Error('Owned room membership changed during account deletion.');
       const [promoted] = await tx
         .update(roomMembers)
-        .set({ role: 'owner' })
+        .set({ role: 'owner', isModerator: false })
         .where(and(
           eq(roomMembers.roomId, room.roomId),
           eq(roomMembers.userId, successorId),

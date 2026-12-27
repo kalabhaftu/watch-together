@@ -1,0 +1,2 @@
+ALTER TABLE "room_members" ADD COLUMN "is_moderator" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "room_members" ADD CONSTRAINT "room_members_owner_not_moderator_check" CHECK ("room_members"."role" <> 'owner' OR NOT "room_members"."is_moderator");

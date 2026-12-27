@@ -1,5 +1,9 @@
 # Remaining work
 
+**Room moderators**
+
+API permissions and a standalone Web moderation screen are implemented under [ADR 0170](decisions/0170-room-moderator-permissions.md). Workspace navigation, native controls and live verification remain open. Migration 0087 is required.
+
 **Deferred product ideas**
 
 The [Stitch inventory](STITCH_WEB_GAPS.md) is a record of optional ideas for review after the master brief is built. Only overlapping master requirements belong in the current implementation roadmap.

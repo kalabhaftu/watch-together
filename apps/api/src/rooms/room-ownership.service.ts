@@ -157,7 +157,7 @@ export class RoomOwnershipService {
 
       const [promoted] = await tx
         .update(roomMembers)
-        .set({ role: 'owner' })
+        .set({ role: 'owner', isModerator: false })
         .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, targetId), eq(roomMembers.role, 'member')))
         .returning({ userId: roomMembers.userId });
       if (!promoted) throw new ConflictException('Room membership changed.');

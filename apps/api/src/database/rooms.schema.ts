@@ -115,11 +115,13 @@ export const roomMembers = pgTable(
     roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     role: roomMemberRole('role').notNull().default('member'),
+    isModerator: boolean('is_moderator').notNull().default(false),
     isFavorite: boolean('is_favorite').notNull().default(false),
     joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({
     membershipPrimaryKey: primaryKey({ columns: [table.roomId, table.userId] }),
+    ownerIsNotModerator: check('room_members_owner_not_moderator_check', sql`${table.role} <> 'owner' OR NOT ${table.isModerator}`),
     userJoined: index('room_members_user_joined_idx').on(table.userId, table.joinedAt),
     roomJoined: index('room_members_room_joined_idx').on(table.roomId, table.joinedAt),
     oneOwnerPerRoom: uniqueIndex('room_members_one_owner_unique')

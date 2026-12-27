@@ -15,6 +15,7 @@ import { SharedBrowserLifecycleService } from '../shared-browser/shared-browser.
 import { removeRoomMemberInTransaction } from './room-member-removal.js';
 import type { RoomBanPageInput } from './room-ban-input.js';
 import { recordRoomActivity } from './room-activity-writer.js';
+import { canModerateRoomTarget } from './room-moderation-access.js';
 
 @Injectable()
 export class RoomBansService {
@@ -65,24 +66,26 @@ export class RoomBansService {
     };
   }
 
-  async ban(roomId: string, ownerId: string, targetId: string): Promise<void> {
+  async ban(roomId: string, actorId: string, targetId: string): Promise<void> {
     const { changed, streamSessionId, sharedBrowserControllerChanged } = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
-        .select({ id: rooms.id })
+        .select({ id: rooms.id, ownerId: rooms.ownerId })
         .from(rooms)
         .where(eq(rooms.id, roomId))
         .for('update')
         .limit(1);
       if (!room) throw new NotFoundException('Room not found.');
-      await this.assertOwner(tx, roomId, ownerId);
+      if (!await canModerateRoomTarget(tx, room, actorId, targetId)) {
+        throw new ForbiddenException('Only the owner or a moderator can ban an ordinary member.');
+      }
       const [playback] = await tx
         .select({ streamSessionId: roomPlayback.streamSessionId })
         .from(roomPlayback)
         .where(eq(roomPlayback.roomId, roomId))
         .for('share')
         .limit(1);
-      if (ownerId === targetId) {
-        throw new ConflictException({ code: 'ROOM_OWNER_CANNOT_BAN_SELF', message: 'The room owner cannot ban themselves.' });
+      if (actorId === targetId) {
+        throw new ConflictException({ code: 'ROOM_CANNOT_BAN_SELF', message: 'You cannot ban yourself.' });
       }
 
       const [targetAccount] = await tx
@@ -105,14 +108,14 @@ export class RoomBansService {
 
       const [created] = await tx
         .insert(roomBans)
-        .values({ roomId, userId: targetId, bannedBy: ownerId })
+        .values({ roomId, userId: targetId, bannedBy: actorId })
         .onConflictDoNothing()
         .returning({ userId: roomBans.userId });
 
       const sharedBrowserControllerChanged = created || membership
         ? await removeRoomMemberInTransaction(tx, {
           roomId,
-          actorId: ownerId,
+          actorId,
           memberId: targetId,
           activityType: 'member_banned',
         })

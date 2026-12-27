@@ -15,6 +15,7 @@ import { RoomEventHub } from './room-event-hub.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import { SharedBrowserLifecycleService } from '../shared-browser/shared-browser.lifecycle.service.js';
 import { removeRoomMemberInTransaction } from './room-member-removal.js';
+import { canModerateRoomTarget } from './room-moderation-access.js';
 
 @Injectable()
 export class RoomMembersService {
@@ -25,11 +26,11 @@ export class RoomMembersService {
     private readonly sharedBrowser: SharedBrowserLifecycleService,
   ) {}
 
-  async remove(roomId: string, ownerId: string, memberId: string): Promise<void> {
-    if (ownerId === memberId) {
+  async remove(roomId: string, actorId: string, memberId: string): Promise<void> {
+    if (actorId === memberId) {
       throw new ConflictException({
-        code: 'ROOM_OWNER_CANNOT_REMOVE_SELF',
-        message: 'The room owner cannot remove themselves.',
+        code: 'ROOM_CANNOT_REMOVE_SELF',
+        message: 'Use the leave room action to remove yourself.',
       });
     }
 
@@ -42,14 +43,8 @@ export class RoomMembersService {
         .limit(1);
       if (!room) throw new NotFoundException('Room not found.');
 
-      const [actor] = await tx
-        .select({ role: roomMembers.role })
-        .from(roomMembers)
-        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, ownerId)))
-        .limit(1);
-      if (!actor) throw new NotFoundException('Room not found.');
-      if (room.ownerId !== ownerId || actor.role !== 'owner') {
-        throw new ForbiddenException('Only the room owner can remove a member.');
+      if (!await canModerateRoomTarget(tx, { id: roomId, ...room }, actorId, memberId)) {
+        throw new ForbiddenException('Only the owner or a moderator can remove an ordinary member.');
       }
 
       const [target] = await tx
@@ -75,7 +70,7 @@ export class RoomMembersService {
       await this.liveKitParticipants.disconnectMember(roomId, memberId, playback?.streamSessionId ?? null);
       return removeRoomMemberInTransaction(tx, {
         roomId,
-        actorId: ownerId,
+        actorId,
         memberId,
         activityType: 'member_removed',
       });

@@ -610,6 +610,13 @@
       "when": 1798398282615,
       "tag": "0086_room_friends_only",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798399730579,
+      "tag": "0087_room_moderators",
+      "breakpoints": true
     }
   ]
 }
