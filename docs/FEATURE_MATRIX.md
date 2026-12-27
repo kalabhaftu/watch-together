@@ -411,3 +411,5 @@ Web refreshes the People and mention roster when presence detects membership cha
 Web queue entries show YouTube thumbnails and readable source labels. The production build passed and a saved thumbnail rendered in the local preview.
 
 Web room chat uses the available viewport height on narrow layouts. Production build passed. Narrow-screen rendering remains unverified.
+
+The configured YouTube API returned an eligible preview video. The in-app browser could not load the official player API, so synchronized embedded playback remains unverified.

@@ -706,3 +706,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Queue previews:** Saved YouTube entries now show thumbnails and source labels. The queue dialog expands on desktop and uses one scroll area. The production build passed and a saved thumbnail was viewed in the local preview.
 
 **Chat height:** The stacked room conversation now uses the available viewport height. The production build passed. Narrow-screen layout remains unverified interactively.
+
+**YouTube eligibility follow-up:** The configured key returned HTTP 200 and an embeddable, non-kids status for the preview video. The local room progressed to the official player loader, which failed in the in-app browser. Embedded playback and synchronization remain unverified.
