@@ -3,6 +3,7 @@ package com.watch.app.feature.player
 import com.watch.app.core.design.WatchColors
 
 import android.view.ViewGroup
+import android.view.View
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -161,6 +162,7 @@ fun ExoPlayerStage(
                         },
                         update = { view ->
                             if (view.player !== controller.exoPlayer) view.player = controller.exoPlayer
+                            view.videoSurfaceView?.visibility = if (state.videoQuality == "audio-only") View.INVISIBLE else View.VISIBLE
                         },
                         modifier = Modifier.fillMaxSize(),
                     )

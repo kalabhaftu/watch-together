@@ -184,10 +184,11 @@ fun PlayerSettingsSheet(
             }
 
             if (state.youTubeVideoId == null) {
-                Text("Video quality cap", style = MaterialTheme.typography.titleSmall)
+                Text("Playback quality", style = MaterialTheme.typography.titleSmall)
                 val qualityOptions = listOf("account" to "Account default", "auto" to "Auto", "1080" to "1080p",
-                    "720" to "720p", "480" to "480p", "240" to "240p")
-                PlayerOptionSelector("Video quality cap", state.videoQuality,
+                    "720" to "720p", "480" to "480p", "240" to "240p") +
+                    if (state.audioOnlyAvailable) listOf("audio-only" to "Audio only") else emptyList()
+                PlayerOptionSelector("Playback quality", state.videoQuality,
                     qualityOptions.firstOrNull { it.first == state.videoQuality }?.second ?: "Auto", qualityOptions,
                     onSelect = controller::selectVideoQuality)
             }

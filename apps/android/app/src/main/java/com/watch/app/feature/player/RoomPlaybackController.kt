@@ -6,6 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
@@ -64,6 +65,7 @@ data class PlayerUiState(
     val audioTracks: List<AudioTrackOption> = emptyList(),
     val manualAudioSelection: Boolean = false,
     val videoQuality: String = "account",
+    val audioOnlyAvailable: Boolean = false,
     val voiceDuckingEnabled: Boolean = false,
     val remoteSpeakingActive: Boolean = false,
     val localVolume: Float = 1f,
@@ -133,6 +135,17 @@ class RoomPlaybackController(
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.value = _state.value.copy(isPlayingLocal = isPlaying)
         }
+
+        override fun onPlayerError(error: PlaybackException) {
+            if (_state.value.videoQuality != "audio-only") return
+            _state.value = _state.value.copy(
+                videoQuality = "account",
+                error = "Audio-only playback failed. Switching back to video.",
+            )
+            applyVideoQuality("account")
+            exoPlayer.prepare()
+            syncExoToSnapshot(forceSeek = true)
+        }
     }
 
     init {
@@ -183,10 +196,14 @@ class RoomPlaybackController(
         if (changed) {
             eligibilityJob?.cancel()
             loadedSourceKey = nextKey
+            if (_state.value.videoQuality == "audio-only") {
+                _state.value = _state.value.copy(videoQuality = "account")
+                applyVideoQuality("account")
+            }
             selectPlaybackAudioTrack(exoPlayer, null)
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
-            _state.value = _state.value.copy(audioTracks = emptyList(), manualAudioSelection = false)
+            _state.value = _state.value.copy(audioTracks = emptyList(), manualAudioSelection = false, audioOnlyAvailable = false)
             RoomMediaSessionBinding.stop(appContext, mediaBinding)
             if (ytId != null) {
                 checkYouTubeEligibility(ytId)
@@ -507,7 +524,8 @@ class RoomPlaybackController(
     }
 
     fun selectVideoQuality(mode: String) {
-        if (mode !in setOf("account", "auto", "1080", "720", "480", "240")) return
+        if (mode !in setOf("account", "auto", "1080", "720", "480", "240", "audio-only")) return
+        if (mode == "audio-only" && !_state.value.audioOnlyAvailable) return
         _state.value = _state.value.copy(videoQuality = mode)
         applyVideoQuality(mode)
     }
@@ -521,6 +539,7 @@ class RoomPlaybackController(
             else -> null
         }
         val builder = exoPlayer.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, mode == "audio-only")
         if (maxHeightPx == null) {
             builder.clearVideoSizeConstraints()
         } else {
@@ -599,9 +618,12 @@ class RoomPlaybackController(
 
 
     private fun updateAudioTracks(tracks: Tracks) {
+        val audioTracks = playbackAudioTracks(tracks)
+        val source = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         _state.value = _state.value.copy(
-            audioTracks = playbackAudioTracks(tracks),
+            audioTracks = audioTracks,
             manualAudioSelection = hasManualAudioSelection(exoPlayer),
+            audioOnlyAvailable = isWatchHlsMaster(source) && audioTracks.isNotEmpty(),
         )
     }
 

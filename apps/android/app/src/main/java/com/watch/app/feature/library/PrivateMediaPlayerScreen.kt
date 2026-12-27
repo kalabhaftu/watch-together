@@ -3,6 +3,7 @@ package com.watch.app.feature.library
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.view.View
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -63,6 +64,7 @@ import com.watch.app.feature.player.PlaybackAudioTrackControl
 import com.watch.app.feature.player.hasManualAudioSelection
 import com.watch.app.feature.player.playbackAudioTracks
 import com.watch.app.feature.player.selectPlaybackAudioTrack
+import com.watch.app.feature.player.setPlaybackAudioOnly
 import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -103,6 +105,7 @@ fun PrivateMediaPlayerScreen(
     var usingHls by remember(assetId) { mutableStateOf(false) }
     var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
     var quality by remember(assetId) { mutableStateOf<Int?>(null) }
+    var audioOnly by remember(assetId) { mutableStateOf(false) }
     var audioTracks by remember(assetId) { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
     var manualAudioSelection by remember(assetId) { mutableStateOf(false) }
     var error by remember(assetId) { mutableStateOf<String?>(null) }
@@ -159,6 +162,10 @@ fun PrivateMediaPlayerScreen(
 
     fun setQuality(height: Int?) {
         quality = height
+        if (audioOnly) {
+            audioOnly = false
+            setPlaybackAudioOnly(player, false)
+        }
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearVideoSizeConstraints()
             .apply { if (height != null) setMaxVideoSize(Int.MAX_VALUE, height) }
@@ -166,6 +173,10 @@ fun PrivateMediaPlayerScreen(
     }
 
     fun loadSource(hls: Boolean, start: Long, play: Boolean) {
+        if (audioOnly) {
+            audioOnly = false
+            setPlaybackAudioOnly(player, false)
+        }
         usingHls = hls
         selectPlaybackAudioTrack(player, null)
         audioTracks = emptyList()
@@ -191,7 +202,10 @@ fun PrivateMediaPlayerScreen(
             }
 
             override fun onPlayerError(exception: PlaybackException) {
-                if (usingHls) {
+                if (audioOnly) {
+                    error = "Audio-only playback failed. Switching back to video."
+                    loadSource(true, player.currentPosition, player.playWhenReady)
+                } else if (usingHls) {
                     error = "Adaptive playback failed. Switching to the original video."
                     loadSource(false, player.currentPosition, player.playWhenReady)
                 } else {
@@ -249,7 +263,10 @@ fun PrivateMediaPlayerScreen(
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
             AndroidView(
                 factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
-                update = { if (it.player !== player) it.player = player },
+                update = {
+                    if (it.player !== player) it.player = player
+                    it.videoSurfaceView?.visibility = if (audioOnly) View.INVISIBLE else View.VISIBLE
+                },
                 modifier = Modifier.fillMaxSize(),
             )
             val cue = if (subtitlesEnabled) SubtitleParser.activeTextAt(subtitles?.cues.orEmpty(), position) else null
@@ -268,11 +285,17 @@ fun PrivateMediaPlayerScreen(
             TextButton(onClick = { reload += 1 }) { Text("Retry playback") }
         }
         if (usingHls) {
-            Text("Video quality", style = MaterialTheme.typography.titleSmall)
+            Text("Playback quality", style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = quality == null, onClick = { setQuality(null) }, label = { Text("Auto") })
+                FilterChip(selected = quality == null && !audioOnly, onClick = { setQuality(null) }, label = { Text("Auto") })
                 renditions.forEach { height ->
-                    FilterChip(selected = quality == height, onClick = { setQuality(height) }, label = { Text("${height}p") })
+                    FilterChip(selected = quality == height && !audioOnly, onClick = { setQuality(height) }, label = { Text("${height}p") })
+                }
+                if (audioTracks.isNotEmpty()) {
+                    FilterChip(selected = audioOnly, onClick = {
+                        audioOnly = true
+                        setPlaybackAudioOnly(player, true)
+                    }, label = { Text("Audio only") })
                 }
             }
         }
