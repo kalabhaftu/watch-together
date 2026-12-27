@@ -11,6 +11,7 @@ import { useDesktopMediaDownload } from './useDesktopMediaDownload';
 
 export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
   const [playing, setPlaying] = useState<{ accountId: string; asset: MediaAsset } | null>(null);
+  const [subtitleRevision, setSubtitleRevision] = useState(0);
   const library = useDesktopMediaLibrary(accountId);
   const download = useDesktopMediaDownload(accountId);
   const storedBytes = library.items.reduce((total, item) => total + item.fileSizeBytes + item.subtitleBytes, 0);
@@ -32,7 +33,8 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
 
       <p className="desktop-media-library-description">Videos in this library are private to your account.</p>
       {playing?.accountId === accountId && <DesktopPrivateLibraryPlayer key={playing.asset.id}
-        assetId={playing.asset.id} accountId={accountId} title={playing.asset.fileName} onClose={() => setPlaying(null)} />}
+        assetId={playing.asset.id} accountId={accountId} title={playing.asset.fileName}
+        subtitleRevision={subtitleRevision} onClose={() => setPlaying(null)} />}
       {library.state === 'ready' ? <div className="desktop-media-library-storage">
         <div className="desktop-media-library-storage-label"><span>Storage reserved</span><span>{formatMediaBytes(reservedBytes)} / {formatMediaBytes(MAX_MEDIA_LIBRARY_BYTES)}</span></div>
         <div className="desktop-media-library-storage-track" role="progressbar" aria-label="Media library storage used" aria-valuemin={0} aria-valuemax={MAX_MEDIA_LIBRARY_BYTES} aria-valuenow={Math.min(reservedBytes, MAX_MEDIA_LIBRARY_BYTES)}>
@@ -75,11 +77,13 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
       ) : null}
       {library.state === 'ready' && library.items.length > 0 ? (
         <DesktopMediaAssetList
+          accountId={accountId}
           items={library.items}
           busyActionId={library.busyActionId}
           onDelete={library.remove}
           onDownload={(item) => void download.download(item)}
           onPlay={(asset) => setPlaying({ accountId, asset })}
+          onLibraryChanged={() => { setSubtitleRevision((value) => value + 1); void library.refresh(); }}
           downloadProgress={download.progress}
         />
       ) : null}

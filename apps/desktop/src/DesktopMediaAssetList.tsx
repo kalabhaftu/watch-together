@@ -3,22 +3,27 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon, Video01Icon } from '@hugeicons/core-free-icons';
 import type { MediaAsset } from './desktop-media-library-contracts';
 import { formatMediaBytes, formatMediaDate } from './desktop-media-library-format';
+import { DesktopLibrarySubtitleManager } from './DesktopLibrarySubtitleManager';
 
 type DesktopMediaAssetListProps = {
+  accountId: string;
   items: MediaAsset[];
   busyActionId: string | null;
   onDelete: (item: MediaAsset) => void;
   onDownload: (item: MediaAsset) => void;
   onPlay: (item: MediaAsset) => void;
+  onLibraryChanged: () => void;
   downloadProgress: { assetId: string; downloadedBytes: number; totalBytes: number } | null;
 };
 
 export function DesktopMediaAssetList({
+  accountId,
   items,
   busyActionId,
   onDelete,
   onDownload,
   onPlay,
+  onLibraryChanged,
   downloadProgress,
 }: DesktopMediaAssetListProps) {
   const [search, setSearch] = useState('');
@@ -98,6 +103,8 @@ export function DesktopMediaAssetList({
               >
                 {busyActionId === `asset:${item.id}` ? 'Deleting…' : 'Delete'}
               </button>
+              {/\.(mp4|webm)$/iu.test(item.fileName) && <DesktopLibrarySubtitleManager
+                key={`${accountId}:${item.id}`} assetId={item.id} accountId={accountId} onChanged={onLibraryChanged} />}
             </li>
           ))}
         </ul>

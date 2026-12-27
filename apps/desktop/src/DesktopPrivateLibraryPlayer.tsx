@@ -4,13 +4,13 @@ import {
 } from './desktop-private-playback-client';
 import { useDesktopPrivateSubtitles } from './useDesktopPrivateSubtitles';
 
-export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, onClose }: {
-  assetId: string; accountId: string; title: string; onClose(): void;
+export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitleRevision, onClose }: {
+  assetId: string; accountId: string; title: string; subtitleRevision: number; onClose(): void;
 }) {
   const [access, setAccess] = useState<DesktopPrivatePlaybackAccess | null>(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-  const subtitles = useDesktopPrivateSubtitles(access?.capability ?? null);
+  const subtitles = useDesktopPrivateSubtitles(access?.capability ?? null, subtitleRevision);
 
   useEffect(() => {
     let active = true;

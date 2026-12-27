@@ -14,6 +14,7 @@ mod guest_access;
 mod media_library;
 mod media_library_download;
 mod media_library_response;
+mod media_library_subtitles;
 mod media_upload_file;
 mod media_uploads;
 mod message_attachments;
@@ -203,6 +204,9 @@ pub fn run() {
             watch_history::desktop_remove_watch_history_item,
             watch_history::desktop_clear_watch_history,
             media_library::desktop_list_media_library,
+            media_library_subtitles::desktop_list_library_subtitles,
+            media_library_subtitles::desktop_add_library_subtitle,
+            media_library_subtitles::desktop_delete_library_subtitle,
             media_library::desktop_delete_media_asset,
             media_library::desktop_list_media_uploads,
             media_library::desktop_cancel_media_upload,

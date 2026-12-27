@@ -1,0 +1,26 @@
+.desktop-media-library-item:has(.desktop-library-subtitles) { flex-wrap: wrap; }
+.desktop-library-subtitles { flex: 1 1 100%; min-width: 0; color: var(--watch-color-text-primary); }
+.desktop-library-subtitles summary { cursor: pointer; color: var(--watch-color-text-secondary); }
+.desktop-library-subtitles-content {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+}
+.desktop-library-subtitles-content p { margin: 0; font-size: var(--watch-font-caption); }
+.desktop-library-subtitles-content ul { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.desktop-library-subtitles-content li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.desktop-library-subtitles-content form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.desktop-library-subtitles-content label { display: grid; min-width: 0; gap: 4px; font-size: var(--watch-font-caption); }
+.desktop-library-subtitles-content input:not([type="file"]) {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-surface);
+  color: var(--watch-color-text-primary);
+}
+.desktop-library-subtitles-content [role="alert"] { color: var(--watch-color-error); }
+.desktop-library-subtitles-content [role="status"] { color: var(--watch-color-success); }

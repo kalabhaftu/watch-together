@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SharedSubtitleTrack } from '../../../packages/contracts/subtitles';
 import { loadDesktopPrivateSubtitleContent, loadDesktopPrivateSubtitles } from './desktop-private-playback-client';
 
-export function useDesktopPrivateSubtitles(capability: string | null) {
+export function useDesktopPrivateSubtitles(capability: string | null, libraryRevision = 0) {
   const [tracks, setTracks] = useState<SharedSubtitleTrack[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [trackUrl, setTrackUrl] = useState<string | null>(null);
@@ -12,9 +12,12 @@ export function useDesktopPrivateSubtitles(capability: string | null) {
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    let active = true;
     setTracks([]);
     setSelectedId('');
+  }, [capability]);
+
+  useEffect(() => {
+    let active = true;
     setError('');
     if (!capability) { setListLoading(false); return; }
     setListLoading(true);
@@ -22,10 +25,11 @@ export function useDesktopPrivateSubtitles(capability: string | null) {
       if (!active) return;
       if (!items) throw new Error('Invalid subtitle list.');
       setTracks(items);
+      setSelectedId((selected) => items.some((track) => track.id === selected) ? selected : '');
     }).catch(() => { if (active) setError('Saved subtitles could not be loaded.'); })
       .finally(() => { if (active) setListLoading(false); });
     return () => { active = false; };
-  }, [capability, revision]);
+  }, [capability, revision, libraryRevision]);
 
   useEffect(() => {
     let active = true;
