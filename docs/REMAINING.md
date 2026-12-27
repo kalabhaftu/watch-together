@@ -2,7 +2,7 @@
 
 **Android runtime verification**
 
-Verify the current native APK on a physical device with a second account. Direct-call permissions, connection recovery, media and screen-share behavior, live room synchronization and visual parity remain open. Private library subtitle content retrieval needs API support before saved tracks can be selected in standalone playback.
+Verify the current native APK on a physical device with a second account. Direct-call permissions, connection recovery, media and screen-share behavior, live room synchronization and visual parity remain open. Private library saved-track selection is in Web and Android source and needs live playback and owner-isolation verification. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
 
 **Direct calls**
 

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Private library subtitles**
+
+Web and Android source supports selecting owner-saved WebVTT tracks during private playback. The API restricts content to the asset owner and sends private, non-cacheable responses. API/Web typechecks and Android offline build and lint passed. Live playback and owner isolation remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
+
 **Web player browsing:** Shared IPTV and YouTube browse headers, responsive channel cards, bottom pagination and source notes, in-player playback status, full-width search fields, native quality and audio menus, and aligned link entry are implemented in source. Web typecheck and an isolated production build passed. Live streams and responsive rendering remain unverified.
 
 **Android room browsing and local files:** Compact player browsing, active-activity discovery and optional validated local filenames are implemented in source. Matching-file prompts display the shared name. The updated API is required for filename support. Debug assembly passed; current lint and physical verification remain pending.

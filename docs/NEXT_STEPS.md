@@ -1,5 +1,9 @@
 # Next steps
 
+**Private subtitle playback verification**
+
+Verify saved-track selection, switching, unauthorized access and playback on Web and a physical Android device. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
+
 **Android verification**
 
 When the physical device reconnects, install the latest debug APK and verify the swipe-revealed status bar, narrow room layout, activity artwork and interactions, direct calls, playback, screen sharing and shared-browser controls against a second account. Verify the deployed API supports direct calls and version 7 export.

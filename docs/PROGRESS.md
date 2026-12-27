@@ -1,5 +1,9 @@
 # Progress
 
+**Private library subtitles**
+
+Owners can retrieve saved subtitle content through an authenticated API route. Web private playback and Android private playback can select saved tracks. API and Web typechecks and the API build passed. The offline Android debug build and lint passed with zero errors and 49 warnings. Browser and physical-device playback remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
+
 **Web player browsing layout:** IPTV and YouTube use a shared header with search beside the title when space permits. IPTV pagination and source notes sit below the responsive channel grid. Artwork is contained within each card, and the directory retains saved channels alongside refreshed entries. Playback loading, access and service errors remain inside the player surface. Search fields and stacked room panels have updated sizing. Quality and audio selectors use native menus to avoid clipping. The empty-player link field and Play button share a centered layout. Web typecheck and an isolated production build passed. Live playback and responsive browser behavior remain unverified.
 
 **Android room browsing and local filenames**
