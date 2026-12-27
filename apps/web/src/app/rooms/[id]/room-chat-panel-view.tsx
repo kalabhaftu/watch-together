@@ -1,7 +1,7 @@
 'use client';
 
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Search01Icon, PinIcon, VolumeHighIcon, VolumeMuteIcon } from '@hugeicons/core-free-icons';
+import { Search01Icon, PinIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import {
   useCallback,
@@ -27,6 +27,7 @@ import { RoomChatMessageItem } from './room-chat-message-item';
 import { VirtualizedMessageList } from '../../virtualized-message-list';
 import type { RoomChatAttachmentDraft } from './room-chat-attachment-types';
 import { RoomMessageComposer } from './room-message-composer';
+import { RoomChatOptions } from './room-chat-options';
 import { mergeRoomChatTimeline, roomChatTimelineKey, type RoomChatTimelineItem } from './room-chat-timeline';
 import { RoomPlaybackActivityItem } from './room-playback-activity-item';
 import type { useRoomPlaybackActivity } from './use-room-playback-activity';
@@ -177,11 +178,6 @@ export function ChatPanelView({
           </span>
         )}
         <div className="chat-buttons">
-          <button type="button" title={sound.enabled ? 'Mute background chat sounds' : 'Enable background chat sounds'}
-            aria-label="Background chat sounds" aria-pressed={sound.enabled}
-            onClick={() => sound.changeEnabled(!sound.enabled)}>
-            <HugeiconsIcon icon={sound.enabled ? VolumeHighIcon : VolumeMuteIcon} size={18} aria-hidden />
-          </button>
           {!signedOut && !accessRevoked && (
             <button
               type="button"
@@ -205,6 +201,7 @@ export function ChatPanelView({
               <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden />
             </button>
           )}
+          <RoomChatOptions sound={sound} />
         </div>
       </div>
       {tool === 'pins' && !signedOut && !accessRevoked && (

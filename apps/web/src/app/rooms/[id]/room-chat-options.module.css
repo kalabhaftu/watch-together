@@ -1,0 +1,22 @@
+.root { position: relative; }
+.options {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(260px, 80vw);
+  padding: 4px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-elevated);
+  box-shadow: 0 6px 20px #0005;
+}
+.options button {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  padding: 8px;
+  text-align: start;
+}
+.state { margin-inline-start: auto; color: var(--watch-color-text-muted); }
