@@ -1,5 +1,7 @@
 # Next steps
 
+**Web room follow-up:** Verify two-member presence and local-file matching, YouTube search and playback, queue imports, and fullscreen with chat shown and hidden. A single guest and the discovery feed were verified locally.
+
 **Android verification follow-up:** Verify screen-share audio with a second participant, including microphone mute and background behavior. The VPS returned 404 for deletion of the private Android device verification room. Remove it once a server with the deletion route is available.
 
 **Web Push receipt verification:** Apply migration 0081 before the updated API. Verify multi-device retry, claim expiry, unsubscribe during delivery and recovery after a failed receipt write. Provider acceptance cannot be atomic with the database receipt.

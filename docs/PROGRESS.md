@@ -1,5 +1,7 @@
 # Progress
 
+**Local room preview:** The API now shares the browser-origin guard for social presence. A guest created a room and appeared in People and typed mention suggestions. The in-player YouTube discovery feed returned results. People keeps joined members visible while presence refreshes. Web typecheck and API build passed. Local preview migrations 0078–0081 were applied. Multi-member playback and fullscreen remain unverified.
+
 **Shared viewer positions:** API source now uses Redis when configured, with atomic revision checks, 15-second expiry and a 50-viewer cap. Without Redis it uses a bounded process-local store. Configured Redis failures return 503. API typecheck and build passed. Multi-replica runtime behavior remains unverified. See [ADR 0128](decisions/0128-redis-viewer-playheads.md).
 
 **YouTube responses:** Search, playlist and eligibility requests share bounded JSON parsing and release unused provider response bodies. API typecheck and build passed. Live provider behavior remains unverified.
