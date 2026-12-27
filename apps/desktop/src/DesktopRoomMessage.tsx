@@ -17,6 +17,7 @@ type MessageActions = ReturnType<typeof useDesktopRoomMessageMutations>;
 
 export function DesktopRoomMessage({
   message,
+  readCount,
   roomId,
   accountId,
   actions,
@@ -26,6 +27,7 @@ export function DesktopRoomMessage({
   renderReactions,
 }: {
   message: RoomMessage;
+  readCount: number | undefined;
   roomId: string;
   accountId: string;
   actions: MessageActions;
@@ -46,6 +48,11 @@ export function DesktopRoomMessage({
           <strong>{message.sender.displayName}</strong>
           <span>@{message.sender.username}</span>
           <time dateTime={message.createdAt}>{formatDesktopRoomChatTime(message.createdAt)}</time>
+          {message.sender.userId.toLowerCase() === accountId.toLowerCase() && !message.deletedAt && (
+            <span title={readCount ? `${readCount} other members read through this message` : 'No confirmed readers'}>
+              {readCount ? `Read by ${readCount}` : 'Sent'}
+            </span>
+          )}
         </div>
         {message.deletedAt ? null : <DesktopRoomMessageReplyContext preview={message.replyTo} />}
         {message.editedAt && !message.deletedAt ? <span className="desktop-room-message-edited">Edited</span> : null}

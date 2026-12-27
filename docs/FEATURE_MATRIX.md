@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Desktop room read receipts:** Chat advances read positions when the latest messages are visible and shows author-only read counts. TypeScript and offline Cargo checks passed. Native multi-account behavior remains unverified. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).
+
 **Desktop HLS audio only:** Room and private library playback offer local audio-only switching for authorized first-party HLS with separate audio playlists. TypeScript checks passed. Native WebView playback and network savings remain unverified. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
 
 **Desktop private HLS:** The library and room player prefer authorized HLS with original-file fallback. Desktop TypeScript, Vite and offline Cargo checks passed. Native WebView playback and revocation remain unverified. See [ADR 0190](decisions/0190-desktop-private-hls.md).

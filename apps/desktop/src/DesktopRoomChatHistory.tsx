@@ -5,6 +5,7 @@ import type { RoomMessage, SyncState } from './useDesktopRoomChat';
 
 export function DesktopRoomChatHistory({
   messages,
+  readCounts,
   roomId,
   accountId,
   mutations,
@@ -16,6 +17,7 @@ export function DesktopRoomChatHistory({
   renderReactions,
 }: {
   messages: readonly RoomMessage[];
+  readCounts: ReadonlyMap<string, number>;
   roomId: string;
   accountId: string;
   mutations: ReturnType<typeof useDesktopRoomMessageMutations>;
@@ -39,6 +41,7 @@ export function DesktopRoomChatHistory({
         <DesktopRoomMessage
           key={message.sequence}
           message={message}
+          readCount={readCounts.get(message.id.toLowerCase())}
           roomId={roomId}
           accountId={accountId}
           actions={mutations}

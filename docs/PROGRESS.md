@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop room read receipts**
+
+Desktop chat now advances read positions while the latest messages are visible and displays read-through counts for the author's recent messages. TypeScript and offline Cargo checks passed. Native behavior remains unverified. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).
+
 **Desktop HLS audio only**
 
 The room and private library players offer local Audio only for authorized first-party HLS with separate audio playlists. Desktop and Web TypeScript checks passed. Native playback and network savings remain unverified. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).

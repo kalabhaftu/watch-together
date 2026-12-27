@@ -1,12 +1,16 @@
 # Remaining work
 
+**Desktop room read receipts**
+
+Read-position updates and author counts are in source. Native focus, scrolling and live multi-account behavior remain unverified. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).
+
 **Desktop HLS audio only**
 
 Manual Audio only is in source for authorized first-party HLS. Native playback, recovery and network savings remain unverified. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
 
 **Desktop private HLS playback**
 
-The authorized HLS adapter is in source and desktop checks passed. Native WebView playback and revocation remain unverified. Desktop audio-only mode remains open. See [ADR 0190](decisions/0190-desktop-private-hls.md).
+The authorized HLS adapter is in source and desktop checks passed. Native WebView playback and revocation remain unverified. Desktop audio-only support is tracked under [ADR 0191](decisions/0191-desktop-hls-audio-only.md). See [ADR 0190](decisions/0190-desktop-private-hls.md).
 
 **Android shared-browser start recovery**
 

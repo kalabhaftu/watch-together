@@ -56,6 +56,7 @@ mod room_message_report_contract;
 mod room_message_reports;
 mod room_report_escalation;
 mod room_message_pins;
+mod room_message_reads;
 mod room_message_search;
 mod room_metadata;
 mod room_ownership;
@@ -243,6 +244,8 @@ pub fn run() {
             room_message_mutations::desktop_edit_room_message,
             room_message_mutations::desktop_delete_room_message,
             room_message_mutations::desktop_room_message_changes,
+            room_message_reads::desktop_mark_room_message_read,
+            room_message_reads::desktop_room_message_receipts,
             room_message_pins::desktop_list_room_message_pins,
             room_message_pins::desktop_pin_room_message,
             room_message_pins::desktop_unpin_room_message,

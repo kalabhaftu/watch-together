@@ -20,6 +20,8 @@ import { DesktopMessageAttachmentPicker } from './DesktopMessageAttachmentPicker
 import { useDesktopRoomChatSound } from './useDesktopRoomChatSound';
 import { DesktopMessageEmojiPicker } from './DesktopMessageEmojiPicker';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../packages/contracts/room-messages';
+import { useDesktopRoomMessageReadPosition } from './useDesktopRoomMessageReadPosition';
+import { useDesktopRoomMessageReadCounts } from './useDesktopRoomMessageReadCounts';
 
 export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accountId: string; ownerId: string }) {
   const draftRef = useRef<HTMLTextAreaElement>(null);
@@ -48,6 +50,8 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
   } = chat;
   const search = useDesktopRoomMessageSearch({ roomId, accountId, disabled: syncState === 'unavailable' });
   const visibleMessageIds = useDesktopVisibleRoomMessages(roomId, messageListRef);
+  useDesktopRoomMessageReadPosition(roomId, accountId, messages, syncState === 'ready', messageListRef);
+  const readCounts = useDesktopRoomMessageReadCounts(roomId, accountId, messages, syncState !== 'unavailable');
   const reply = useDesktopRoomMessageReply({ accountId, roomId, messages });
   const isOwner = ownerId.toLowerCase() === accountId.toLowerCase();
   const pins = useDesktopRoomMessagePins({ roomId, accountId, enabled: syncState !== 'unavailable', isOwner });
@@ -156,6 +160,7 @@ export function RoomChat({ roomId, accountId, ownerId }: { roomId: string; accou
       </div>
       <DesktopRoomChatHistory
         messages={messages}
+        readCounts={readCounts}
         roomId={roomId}
         accountId={accountId}
         mutations={mutations}

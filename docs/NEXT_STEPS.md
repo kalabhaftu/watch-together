@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop room read receipts**
+
+Verify focused-window and scroll behavior, account changes and live read counts with two accounts. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).
+
 **Desktop HLS audio only**
 
 Verify audio output, switching tracks, video restoration, paused state, seeking and room synchronization in the native WebView. Measure network use. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).
