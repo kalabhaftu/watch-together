@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { RoomLiveKitModule } from '../rooms/room-livekit.module.js';
+import { DirectCallController } from './direct-call.controller.js';
+import { DirectCallService } from './direct-call.service.js';
+import { DirectCallTokenService } from './direct-call-token.service.js';
+import { DirectCallMaintenanceService } from './direct-call-maintenance.service.js';
 import { DirectMessageHistoryService } from './direct-message-history.service.js';
 import { DirectMessageMutationsService } from './direct-message-mutations.service.js';
 import { DirectMessageReactionsController } from './direct-message-reactions.controller.js';
@@ -15,8 +20,8 @@ import { DirectMessagesController } from './direct-messages.controller.js';
 import { DirectMessagesService } from './direct-messages.service.js';
 
 @Module({
-  imports: [AuthModule],
-  controllers: [DirectMessagesController, DirectMessageReactionsController, DirectMessageTypingController, DirectMessageEventsController, DirectMessageAccountEventsController],
+  imports: [AuthModule, RoomLiveKitModule],
+  controllers: [DirectMessagesController, DirectMessageReactionsController, DirectMessageTypingController, DirectMessageEventsController, DirectMessageAccountEventsController, DirectCallController],
   providers: [
     DirectMessagesService,
     DirectMessageHistoryService,
@@ -26,6 +31,9 @@ import { DirectMessagesService } from './direct-messages.service.js';
     DirectMessageConversationAccessService,
     DirectMessageEventsHub,
     DirectMessageTypingService,
+    DirectCallService,
+    DirectCallTokenService,
+    DirectCallMaintenanceService,
   ],
 })
 export class DirectMessagesModule {}

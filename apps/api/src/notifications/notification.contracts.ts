@@ -1,6 +1,6 @@
 import type { userNotifications } from '../database/schema.js';
 
-export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation' | 'screening_reminder';
+export type NotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation' | 'screening_reminder' | 'missed_call';
 
 export type NotificationActor = { id: string; username: string; displayName: string } | null;
 

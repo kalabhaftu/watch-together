@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { visibleFriendshipPeer } from './friendship-eligibility.js';
 import { DatabaseService } from '../database/database.service.js';
+import { terminatePairDirectCalls } from './direct-call-relationship-cleanup.js';
 import { friendRequests, friendships, profiles, userPresence, users } from '../database/schema.js';
 import {
   deletePairDirectMessageNotifications,
@@ -126,6 +127,7 @@ export class FriendshipsService {
         .where(and(eq(friendships.userOneId, userOneId), eq(friendships.userTwoId, userTwoId)))
         .returning({ userOneId: friendships.userOneId });
       if (!deleted.length) throw new NotFoundException('Friend could not be found.');
+      await terminatePairDirectCalls(tx, userOneId, userTwoId);
       const requestPredicate = or(
         and(eq(friendRequests.requesterId, userId), eq(friendRequests.recipientId, friendId)),
         and(eq(friendRequests.requesterId, friendId), eq(friendRequests.recipientId, userId)),

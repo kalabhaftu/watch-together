@@ -575,6 +575,13 @@
       "when": 1798347592523,
       "tag": "0081_notification_push_delivery_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798353823300,
+      "tag": "0082_direct_calls",
+      "breakpoints": true
     }
   ]
 }

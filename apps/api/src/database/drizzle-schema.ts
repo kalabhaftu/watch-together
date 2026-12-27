@@ -1,5 +1,6 @@
 import { authChallenges, authEmailOutbox, sessions } from './auth.schema.js';
 import { directMessageReactions } from './direct-message-reactions.schema.js';
+import { directCalls } from './direct-calls.schema.js';
 import {
   directConversations,
   directMessages,
@@ -52,6 +53,7 @@ export const schema = {
   friendships,
   userBlocks,
   directConversations,
+  directCalls,
   directMessages,
   directMessageReactions,
   directMessageReadPositions,

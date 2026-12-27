@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
+import { terminatePairDirectCalls } from './direct-call-relationship-cleanup.js';
 import {
   friendRequests,
   friendships,
@@ -88,6 +89,7 @@ export class BlocksService {
       await tx
         .delete(friendships)
         .where(and(eq(friendships.userOneId, firstId), eq(friendships.userTwoId, secondId)));
+      await terminatePairDirectCalls(tx, firstId, secondId);
       const removedRequests = await tx
         .delete(friendRequests)
         .where(

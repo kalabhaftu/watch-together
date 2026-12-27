@@ -94,6 +94,20 @@ export async function createDirectMessageNotification(
   await queueGenericPushNotification(tx, recipientId, 'direct_message', now);
 }
 
+/** Called once while transitioning an authorized ringing call to missed. */
+export async function createMissedCallNotification(
+  tx: NotificationTransaction, recipientId: string, callId: string, callerId: string, now: Date,
+): Promise<void> {
+  if (!(await preferenceEnabled(tx, recipientId, 'directMessagesEnabled'))) return;
+  await tx.insert(userNotifications).values({
+    userId: recipientId, kind: 'missed_call', resourceId: callId, actorId: callerId,
+    unreadCount: 1, createdAt: now, updatedAt: now,
+  }).onConflictDoNothing({
+    target: [userNotifications.userId, userNotifications.kind, userNotifications.resourceId],
+  });
+  await queueGenericPushNotification(tx, recipientId, 'missed_call', now);
+}
+
 export async function createRoomMentionNotification(
   tx: NotificationTransaction,
   recipientId: string,

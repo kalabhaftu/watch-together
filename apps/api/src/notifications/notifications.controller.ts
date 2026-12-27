@@ -39,7 +39,7 @@ export class NotificationsController {
   async list(@Query() query: unknown, @Req() request: SessionRequest) {
     const user = await this.currentUser(request);
     const input = notificationListInput(query);
-    return this.notifications.list(user.id, input.page, input.includeScreenings);
+    return this.notifications.list(user.id, input.page, input.includeScreenings, input.includeCalls);
   }
 
   @Post(':id/read')
@@ -68,9 +68,9 @@ export class NotificationsController {
   ) {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
-    const includeScreenings = notificationReadAllInput(query);
+    const { includeScreenings, includeCalls } = notificationReadAllInput(query);
     rejectEmptyNotificationBody(body);
-    return this.notifications.markAllRead(user.id, includeScreenings);
+    return this.notifications.markAllRead(user.id, includeScreenings, includeCalls);
   }
 
   @Get('preferences')
