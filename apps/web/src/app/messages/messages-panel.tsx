@@ -101,7 +101,6 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     },
     [conversationList.selectedId, mutations.refreshChangedMessages, reactions.invalidate],
   );
-  const refreshReactions = useCallback(() => reactions.invalidate(), [reactions.invalidate]);
   useDirectMessageConversationListEvents({
     enabled: conversationList.state === 'ready' && !outbox.signedOut && !blockPeer.blocking,
     onMessagesChanged: refreshConversationList,
@@ -122,7 +121,7 @@ export function MessagesPanel({ initialUserId = null }: { initialUserId?: string
     onMessagesChanged: refreshSelectedConversation,
     onReadPositionChanged: refreshReadPosition,
     onMessageChanged: refreshChangedMessage,
-    onConnected: refreshReactions,
+    onConnected: refreshSelectedConversation,
   });
   function onDraftChange(value: string) {
     composer.onDraftChange(value);

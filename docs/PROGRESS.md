@@ -1,5 +1,9 @@
 # Progress
 
+**Web event stream recovery**
+
+Room and direct-message streams retry terminal failures with bounded backoff and jitter. Direct-message state refreshes on connection. Web TypeScript passed. Live recovery remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).
+
 **Web room private HLS fallback**
 
 The room player attempts the authenticated original file after a first-party HLS failure without changing shared playback state. Web TypeScript passed. Live fallback remains unverified. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).

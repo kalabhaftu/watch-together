@@ -6,6 +6,7 @@ import {
   readRoomMessagesChangedEvent,
 } from '../../../../../../packages/contracts/room-messages';
 import { notifyRoomMessageReadsChanged } from './room-message-read-events';
+import { createClosedEventSourceRecovery } from '../../realtime/closed-event-source-recovery';
 
 const FALLBACK_POLL_INTERVAL_MS = 60_000;
 type StreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
@@ -59,8 +60,10 @@ export function useRoomChatLiveUpdates({
 
     let source: EventSource | null = null;
     let disposed = false;
+    const recovery = createClosedEventSourceRecovery();
 
     const closeStream = () => {
+      recovery.cancel();
       source?.close();
       source = null;
     };
@@ -80,6 +83,12 @@ export function useRoomChatLiveUpdates({
       setStreamState('connecting');
       source = new EventSource(`/api/rooms/${encodeURIComponent(roomId)}/playback/events`, { withCredentials: true });
       const stream = source;
+      recovery.watch(stream, () => {
+        if (disposed || source !== stream) return;
+        stream.close();
+        source = null;
+        openStream();
+      });
       stream.onopen = () => {
         if (disposed || source !== stream || signedOut || accessRevoked) return;
         notifyRoomMessageReadsChanged(roomId);

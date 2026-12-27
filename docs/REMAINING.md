@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web event stream recovery**
+
+Terminal stream retries and direct-message refresh are in source. Live failure and recovery behavior remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).
+
 **Web room private HLS fallback**
 
 The authenticated original-file fallback is in source. Browser codec support and synchronized recovery remain unverified. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web event stream recovery:** Room and direct-message streams retry terminal failures with bounded backoff and jitter. TypeScript passed. Live recovery remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).
+
 **Web room private HLS fallback:** The player can recover from a first-party HLS failure using the authenticated original file on that device. TypeScript passed; live recovery remains unverified. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).
 
 **Room media source stability:** The API chooses a ready HLS master or original file at queue selection and persists it for the playback revision. API TypeScript passed; live multi-client transitions remain unverified. See [ADR 0194](decisions/0194-stable-room-media-source.md).

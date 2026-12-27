@@ -11,6 +11,7 @@ import {
   type DirectMessageReadPositionChangedEvent,
   type DirectMessageTypingEvent,
 } from '../../../../../packages/contracts/direct-messages';
+import { createClosedEventSourceRecovery } from '../realtime/closed-event-source-recovery';
 
 const MAX_EVENT_BYTES = 512;
 
@@ -44,15 +45,23 @@ export function useDirectMessageEvents({
     if (disabled || !conversationId) return;
     let source: EventSource | null = null;
     let disposed = false;
+    const recovery = createClosedEventSourceRecovery();
 
     const close = () => {
+      recovery.cancel();
       source?.close();
       source = null;
     };
     const connect = () => {
-      if (disposed || document.visibilityState !== 'visible' || source) return;
+      if (disposed || document.visibilityState !== 'visible' || source || typeof EventSource === 'undefined') return;
       source = new EventSource(`/api/direct-messages/conversations/${encodeURIComponent(conversationId)}/events`);
       const current = source;
+      recovery.watch(current, () => {
+        if (disposed || source !== current) return;
+        current.close();
+        source = null;
+        connect();
+      });
       current.onopen = () => { if (!disposed && source === current) onConnected(); };
       current.addEventListener('typing', (event) => {
         if (disposed || source !== current) return;

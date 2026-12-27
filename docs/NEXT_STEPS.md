@@ -1,5 +1,9 @@
 # Next steps
 
+**Web event stream recovery**
+
+Verify terminal stream failures, reconnection and missed-message recovery with multiple accounts. Check visibility and access revocation during a pending retry. See [ADR 0196](decisions/0196-web-event-source-recovery.md).
+
 **Web room private HLS fallback**
 
 Verify failed HLS playback, original-file fallback, seeking and synchronization with multiple room members. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).

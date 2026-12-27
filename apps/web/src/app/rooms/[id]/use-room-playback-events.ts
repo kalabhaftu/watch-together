@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createClosedEventSourceRecovery } from '../../realtime/closed-event-source-recovery';
 
 export type PlaybackConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'paused' | 'fallback';
 
@@ -41,17 +42,19 @@ export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlay
   const eventSourceRef = useRef<EventSource | null>(null);
   const activeRoomIdRef = useRef<string | null>(null);
   const handlersRef = useRef<EventHandlers>(handlers);
+  const [recovery] = useState(createClosedEventSourceRecovery);
   const [connection, setConnection] = useState<PlaybackConnectionState>('connecting');
 
   handlersRef.current = handlers;
 
   const close = useCallback(() => {
+    recovery.cancel();
     const current = eventSourceRef.current;
     current?.close();
     if (eventSourceRef.current === current) eventSourceRef.current = null;
-  }, []);
+  }, [recovery]);
 
-  const open = useCallback(() => {
+  const open = useCallback(function open(): void {
     if (activeRoomIdRef.current !== roomId || !enabled || !handlersRef.current.canOpen() || document.visibilityState !== 'visible' || eventSourceRef.current) return;
     if (typeof EventSource === 'undefined') {
       setConnection('fallback');
@@ -68,6 +71,12 @@ export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlay
 
     eventSourceRef.current = events;
     const current = events;
+    recovery.watch(current, () => {
+      if (eventSourceRef.current !== current) return;
+      current.close();
+      eventSourceRef.current = null;
+      open();
+    });
     current.onopen = () => {
       if (eventSourceRef.current === current) setConnection('connected');
     };
@@ -91,7 +100,7 @@ export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlay
       close();
       handlersRef.current.onAccessRevoked();
     });
-  }, [close, enabled, roomId]);
+  }, [close, enabled, recovery, roomId]);
 
   useEffect(() => {
     if (!enabled) {
