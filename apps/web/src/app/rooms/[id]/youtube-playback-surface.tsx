@@ -5,9 +5,11 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { useState, type RefObject } from 'react';
 import type { YouTubePlaybackPhase } from './use-youtube-playback';
 import { YouTubeLocalPlayback } from './youtube-local-playback';
+import { youtubeThumbnailUrl } from '../youtube-thumbnail';
 
 type YouTubePlaybackSurfaceProps = {
   videoId: string;
+  title?: string;
   phase: YouTubePlaybackPhase;
   error: string;
   apiUnavailable: boolean;
@@ -29,6 +31,7 @@ function openOnYouTube(videoId: string): string {
 
 export function YouTubePlaybackSurface({
   videoId,
+  title,
   phase,
   error,
   apiUnavailable,
@@ -41,6 +44,7 @@ export function YouTubePlaybackSurface({
   onReloadPlayer,
 }: YouTubePlaybackSurfaceProps) {
   const [localVideoId, setLocalVideoId] = useState<string | null>(null);
+  const [failedThumbnailId, setFailedThumbnailId] = useState<string | null>(null);
   const localPlayback = phase === 'error' && apiUnavailable && localVideoId === videoId;
   const loading = phase === 'checking' || phase === 'loading';
   const playerReady = phase === 'ready';
@@ -59,10 +63,15 @@ export function YouTubePlaybackSurface({
           role={phase === 'blocked' || phase === 'error' ? 'alert' : 'group'}
           aria-label="YouTube playback notice"
         >
-          <span className="video-empty-mark youtube-player-notice-mark" aria-hidden="true">
-            <HugeiconsIcon icon={Film01Icon} size={22} />
-          </span>
-          <strong>{phase === 'blocked' ? 'This video cannot play in the room' : 'YouTube video'}</strong>
+          {phase !== 'blocked' && failedThumbnailId !== videoId ? (
+            <img className="youtube-player-poster" src={youtubeThumbnailUrl(videoId)} alt=""
+              onError={() => setFailedThumbnailId(videoId)} />
+          ) : (
+            <span className="video-empty-mark youtube-player-notice-mark" aria-hidden="true">
+              <HugeiconsIcon icon={Film01Icon} size={22} />
+            </span>
+          )}
+          <strong>{phase === 'blocked' ? 'This video cannot play in the room' : title || 'YouTube video'}</strong>
           {error ? <p>{error}</p> : null}
           {loading ? (
             <p role="status">

@@ -334,6 +334,7 @@ export function PlaybackPlayerView({
           ) : isYouTubePlayback && youtubeVideoId ? (
             <YouTubePlaybackSurface
               videoId={youtubeVideoId}
+              title={playback?.title}
               phase={youtubePhase}
               showIdleAction={showYouTubeLoadAction}
               error={youtubePlayback.error}

@@ -648,3 +648,5 @@ Web player browsing now fills the available player width. Channel, audio and qua
 YouTube discovery now shuffles the curated feed when opened and provides a Shuffle action. The production build passed and the local preview confirmed that the displayed order changes.
 
 YouTube thumbnail cards now use a same-origin endpoint restricted to validated video IDs and the official thumbnail host. The build passed. Live Google search and rendered thumbnail images were verified locally. The preview browser still could not load the official player script, so synchronized playback remains unverified.
+
+The YouTube player now displays the selected title and poster during loading and recovery. Automatic loading waits for the room player to mount. A local preview confirmed loading and the provider-error recovery state. The production build passed.

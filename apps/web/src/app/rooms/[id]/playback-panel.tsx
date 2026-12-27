@@ -164,10 +164,12 @@ export function PlaybackPanel({
     return Math.round(video.currentTime * 1_000);
   }
   const loadYouTube = youtubePlayback.load;
+  const playerMounted = room.loadState === 'ready' && Boolean(room.queue);
   const youtubeAutoLoadKey = youtubeVideoId && currentSourceKey
     ? `${currentSourceKey}:${room.playback?.currentQueueItemId ?? ''}`
     : null;
   useEffect(() => {
+    if (!playerMounted) return;
     if (!youtubeAutoLoadKey || !youtubeVideoId) {
       setYoutubeUnloadedKey(null);
       return;
@@ -179,9 +181,12 @@ export function PlaybackPanel({
     if (youtubeUnloadedKey === youtubeAutoLoadKey) return;
     if (!youtubePlayback.controlsReady) return;
     if (youtubePlayback.phase !== 'idle' || youtubePlayback.loadedVideoId === youtubeVideoId) return;
-    void loadYouTube();
+    // Let the player reset for this source and attach its host before loading.
+    const timer = window.setTimeout(() => { void loadYouTube(); }, 0);
+    return () => window.clearTimeout(timer);
   }, [
     loadYouTube,
+    playerMounted,
     roomId,
     youtubeAutoLoadKey,
     youtubeUnloadedKey,
@@ -427,12 +432,7 @@ export function PlaybackPanel({
           device.localSourceLoaded && device.localSourceKey === currentSourceKey && device.localSourceUrl === mediaUrl
         }
         youtubeVideoId={youtubeVideoId}
-        showYouTubeLoadAction={Boolean(
-          youtubeVideoId &&
-          youtubeAutoLoadKey &&
-          youtubeUnloadedKey === youtubeAutoLoadKey &&
-          youtubePlayback.phase === 'idle',
-        )}
+        showYouTubeLoadAction={Boolean(youtubeVideoId && youtubePlayback.phase === 'idle')}
         youtubePlayback={youtubePlayback}
         onLoadYouTube={loadYouTubeFromPrompt}
         onUnloadYouTube={unloadYouTube}
