@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Invitation codes and web media discovery:** Code-first invitation creation and joining retain full-link compatibility. In-player IPTV discovery has a searchable, paginated saved directory with background refresh. YouTube curated discovery works without a Data API key; popular and remote search require one. Web and desktop typechecks passed. Live streams, clipboard access and responsive rendering remain unverified.
+
 **Direct calls**
 
 API and shared contract support audio and video call lifecycle and capability-gated missed-call notifications. Web transport, media lifecycle, state orchestration and missed-call notification transport are implemented in source. Call controls, notification presentation and native interfaces remain pending. Version 7 account export includes call records. LiveKit and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).

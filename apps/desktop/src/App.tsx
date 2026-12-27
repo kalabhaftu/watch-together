@@ -205,7 +205,7 @@ export default function App() {
         },
         onLeaveRoom: () => void leaveRoom(),
         onCreateInvite: (options) => void createInvite(options),
-        onCopyInvite: () => void copyInvite(),
+        onCopyInvite: (format) => void copyInvite(format),
         onRoomMetadataSaved,
         setRoomFavorite,
         onRemoveRoomMember: removeRoomMember,

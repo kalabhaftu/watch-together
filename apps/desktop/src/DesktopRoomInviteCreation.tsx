@@ -16,7 +16,7 @@ type DesktopRoomInviteCreationProps = {
   createdInvite: (Invite & { allowGuests?: boolean }) | null;
   copyState: 'idle' | 'copied' | 'failed';
   onCreateInvite(options: DesktopRoomInviteOptions): void;
-  onCopyInvite(): void;
+  onCopyInvite(format?: 'code' | 'link'): void;
 };
 
 export function DesktopRoomInviteCreation({
@@ -28,19 +28,18 @@ export function DesktopRoomInviteCreation({
   onCreateInvite,
   onCopyInvite,
 }: DesktopRoomInviteCreationProps) {
-  const [allowGuests, setAllowGuests] = useState(false);
+  const [allowGuests, setAllowGuests] = useState(true);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || room.locked) return;
     const options = readDesktopRoomInviteOptions(event.currentTarget);
     if (!options) return;
     onCreateInvite(options);
-    setAllowGuests(false);
   }
   return (
     <article className="invite-card">
       <div className="card-heading"><h2>Invite to room</h2></div>
-      <p className="card-description">{room.locked ? 'Unlock the room before creating invitations.' : 'Set how long the private link works and how many times it can be used.'}</p>
+      <p className="card-description">{room.locked ? 'Unlock the room before creating invitations.' : 'Set how long the private code works and how many times it can be used.'}</p>
       <form className="desktop-room-invite-form" onSubmit={submit}>
         <label className="field-label" htmlFor="desktop-invite-expiry">Expires in minutes</label>
         <input id="desktop-invite-expiry" name="expiresInMinutes" type="number" min={1} max={10080} step={1}
@@ -56,7 +55,7 @@ export function DesktopRoomInviteCreation({
           Allow guests to watch without an account
         </label>
         {allowGuests && <p className="field-hint">Anyone with this link can join as a guest while it remains valid.</p>}
-        <button className="primary-button full-width" type="submit" disabled={disabled || room.locked}>{action === 'invite' ? 'Creating invite…' : createdInvite ? 'Create another link' : 'Create invite link'}</button>
+          <button className="primary-button full-width" type="submit" disabled={disabled || room.locked}>{action === 'invite' ? 'Creating invite…' : createdInvite ? 'Create another code' : 'Create and copy code'}</button>
       </form>
       {createdInvite && (
         <div className="created-invite" aria-live="polite">
@@ -64,9 +63,14 @@ export function DesktopRoomInviteCreation({
           {createdInvite.allowGuests !== undefined && <p className="field-hint">
             {createdInvite.allowGuests ? 'Guest access enabled for this link.' : 'Account required for this link.'}
           </p>}
+          <label className="field-label" htmlFor="created-invite-code">Invite code</label>
+          <input id="created-invite-code" readOnly value={new URL(createdInvite.inviteUrl).hash.replace(/^#(?:invite=)?/, '')}
+            onFocus={event => event.currentTarget.select()} />
           <label className="field-label" htmlFor="created-invite-url">Invite link</label>
           <input id="created-invite-url" className="invite-url" readOnly value={createdInvite.inviteUrl} onFocus={(event) => event.currentTarget.select()} />
-          <button className="secondary-button full-width" type="button" onClick={onCopyInvite} disabled={disabled}>{copyState === 'copied' ? 'Copied' : 'Copy link'}</button>
+          <button className="secondary-button full-width" type="button" onClick={() => onCopyInvite('code')} disabled={disabled}>Copy code</button>
+          <button className="secondary-button full-width" type="button" onClick={() => onCopyInvite('link')} disabled={disabled}>Copy link</button>
+          {copyState === 'copied' && <p className="field-hint" role="status">Copied to clipboard.</p>}
           {copyState === 'failed' && <p className="field-hint" role="status">Copy was unavailable. Select the link above and copy it.</p>}
         </div>
       )}

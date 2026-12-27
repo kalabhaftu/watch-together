@@ -1,5 +1,7 @@
 # Progress
 
+**Web invitation and media discovery:** New invitations copy the private code by default. The join page accepts codes and invitation links, including legacy links. Existing rooms issue short codes when creating a new invitation. Web IPTV discovery includes a saved 4,336-entry directory from public IPTV-org playlists, category filtering, pagination and background refresh. URLs with credential-like query parameters are excluded. YouTube offers 32 curated channel-feed entries without an API key. Popular videos and remote search still require the YouTube Data API. Stacked chat sizing and toolbar heights were adjusted. Web and desktop typechecks passed. Live playback, clipboard permissions and responsive visuals remain unverified.
+
 **Direct calls**
 
 The API provides a one-to-one call lifecycle, short-lived LiveKit grants and missed-call notifications. Web transport, a LiveKit media adapter, call-state orchestration and opt-in missed-call notification transport are in source. Web typecheck passed. Version 7 exports include calls and missed-call notifications. Web call controls, notification presentation and native interfaces remain to be integrated. Migration 0082 is required. API typecheck, build and Drizzle consistency passed. Provider and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).

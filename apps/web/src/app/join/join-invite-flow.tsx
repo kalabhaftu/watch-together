@@ -11,10 +11,10 @@ import { roomRequest, RoomRequestError } from '../room-request';
 import { RoomPasswordPrompt } from '../rooms/room-password-prompt';
 import { ROOM_PASSWORD_INVALID_CODE } from '../rooms/room-password-policy';
 import { readGuestRoomId } from '../../../../../packages/contracts/room-guest';
-import { readInviteToken } from './invite-link';
+import { readInviteInput, readInviteToken } from './invite-link';
 
 type State = 'checking' | 'password' | 'joined' | 'missing' | 'invalid' | 'signed-out' | 'unavailable';
-const invalidLink = 'Paste the full invitation link from this Watch site.';
+const invalidLink = 'Enter an invitation code or paste a valid Watch invitation link.';
 
 export function JoinInviteFlow() {
   const router = useRouter();
@@ -67,7 +67,6 @@ export function JoinInviteFlow() {
     started.current = true;
     const hash = window.location.hash;
     const token = readInviteToken(`/join${hash}`, window.location.origin);
-    window.history.replaceState(null, '', '/join');
 
     if (!token) {
       if (hash) setMessage(invalidLink);
@@ -81,6 +80,7 @@ export function JoinInviteFlow() {
 
   useEffect(() => {
     if (state === 'joined' && roomId) {
+      window.history.replaceState(null, '', '/join');
       router.replace((guestMode.current ? '/guest-room/' : '/rooms/') + encodeURIComponent(roomId));
       router.refresh();
     }
@@ -109,7 +109,7 @@ export function JoinInviteFlow() {
     return (
       <div className="auth-result">
         <h2>Watch this room</h2>
-        <p>Watch with the invitation link, or use an account to chat, call and keep your rooms.</p>
+        <p>Join with this invitation, or use an account to chat, call and keep your rooms.</p>
         {message && <p role="status">{message}</p>}
         <GuestEntry
           primary
@@ -151,23 +151,25 @@ export function JoinInviteFlow() {
       className="auth-form"
       onSubmit={(event) => {
         event.preventDefault();
-        const token = readInviteToken(linkField.current?.value.trim() ?? '', window.location.origin);
+        const token = readInviteInput(linkField.current?.value ?? '', window.location.origin);
         if (!token) {
           setMessage(invalidLink);
           linkField.current?.focus();
           return;
         }
+        window.history.replaceState(null, '', '/join#' + token);
         setInviteToken(token);
         void redeem(token);
       }}
     >
       <div className="form-field">
-        <label htmlFor="invite-link">Invitation link</label>
+        <label htmlFor="invite-link">Invitation code</label>
         <input
           ref={linkField}
           id="invite-link"
           type="text"
-          inputMode="url"
+          placeholder="Enter code or paste an invitation link"
+          inputMode="text"
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}

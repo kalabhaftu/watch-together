@@ -39,6 +39,13 @@ export function useDesktopRoomInviteCreation({
         allowGuests,
       });
       setCreatedInvite({ ...result.invite, allowGuests });
+      try {
+        const code = new URL(result.invite.inviteUrl).hash.replace(/^#(?:invite=)?/, '');
+        await navigator.clipboard.writeText(code);
+        setCopyState('copied');
+      } catch {
+        setCopyState('failed');
+      }
     } catch (cause) {
       setError(readableError(cause));
     } finally {
@@ -46,10 +53,12 @@ export function useDesktopRoomInviteCreation({
     }
   }, [readableError, selectedRoom, setAction, setError, setNotice]);
 
-  const copyInvite = useCallback(async () => {
+  const copyInvite = useCallback(async (format: 'code' | 'link' = 'code') => {
     if (!createdInvite) return;
     try {
-      await navigator.clipboard.writeText(createdInvite.inviteUrl);
+      const url = new URL(createdInvite.inviteUrl);
+      const code = url.hash.replace(/^#(?:invite=)?/, '');
+      await navigator.clipboard.writeText(format === 'code' ? code : url.toString());
       setCopyState('copied');
     } catch {
       setCopyState('failed');

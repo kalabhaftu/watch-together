@@ -80,3 +80,10 @@
 .channelMark { display:grid; place-items:center; width:100%; aspect-ratio:16 / 9; border-radius:7px; background:var(--watch-color-elevated); color:var(--watch-color-text-secondary); font-size:22px; font-weight:650; letter-spacing:.02em; }
 
 .channelMark img { width:100%; height:100%; object-fit:contain; padding:10px; border-radius:7px; }
+
+.directoryHeading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.directoryHeading span { color:var(--watch-color-text-secondary); font-size:13px; }
+.categoryPicker { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.directory .categoryPicker .filters { flex-wrap:wrap; overflow:visible; }
+.categoryPicker label { display:flex; align-items:center; gap:8px; color:var(--watch-color-text-secondary); font-size:13px; }
+.categoryPicker select { padding:8px; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-surface); color:var(--watch-color-text-primary); }

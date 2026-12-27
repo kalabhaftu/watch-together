@@ -249,6 +249,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                           onMaxUsesChange={inviteLinks.setMaxUses}
                           onCreate={inviteLinks.createInvite}
                           onCopy={() => void inviteLinks.copyInvite()}
+                          onCopyLink={() => void inviteLinks.copyInvite(undefined, 'link')}
                         />
                         {isOwner ? (
                           <RoomActiveInvitesPanel

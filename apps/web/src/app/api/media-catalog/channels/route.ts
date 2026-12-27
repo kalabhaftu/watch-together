@@ -1,21 +1,23 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { channels, type VideoEntry } from '../../../../../../../packages/media-catalog/video-directory';
+import { iptvSnapshot } from '../../../../../../../packages/media-catalog/iptv-snapshot';
+import { orderChannelDiscovery } from '../../../../../../../packages/media-catalog/channel-discovery';
 
 export const dynamic = 'force-dynamic';
 let cached: { items: VideoEntry[]; expires: number } | null = null;
-let loading: Promise<VideoEntry[]> | null = null;
+let loading: Promise<void> | null = null;
+let retryAt = 0;
+const savedCatalog = orderChannelDiscovery(iptvSnapshot);
 
-async function catalog() {
-  if (cached && cached.expires > Date.now()) return cached.items;
+async function refreshCatalog() {
   if (!loading) {
-    loading = channels(new AbortController().signal).then(items => {
+    loading = channels(new AbortController().signal, 180_000).then(items => {
       if (!items.length) throw new Error('Empty catalog');
-      cached = { items, expires: Date.now() + 15 * 60_000 };
-      return items;
-    }).finally(() => { loading = null; });
+      cached = { items: orderChannelDiscovery(items), expires: Date.now() + 15 * 60_000 };
+    }).catch(() => { retryAt = Date.now() + 2 * 60_000; })
+      .finally(() => { loading = null; });
   }
-  try { return await loading; }
-  catch (error) { if (cached) return cached.items; throw error; }
+  await loading;
 }
 
 export async function GET(request: NextRequest) {
@@ -23,14 +25,14 @@ export async function GET(request: NextRequest) {
   const query = (params.get('q') ?? '').trim().toLowerCase().slice(0, 100);
   const category = (params.get('category') ?? '').slice(0, 80);
   const page = Math.max(1, Math.min(1000, Math.floor(Number(params.get('page')) || 1)));
-  try {
-    const all = await catalog();
-    const categories = [...new Set(all.flatMap(item => item.categories?.length ? item.categories : [item.category]))].sort();
-    const matches = all.filter(item => (!category || item.category === category || item.categories?.includes(category)) &&
-      (!query || item.title.toLowerCase().includes(query)));
-    return NextResponse.json({ items: matches.slice((page - 1) * 24, page * 24), categories, total: matches.length },
-      { headers: { 'Cache-Control': 'no-store' } });
-  } catch {
-    return NextResponse.json({ error: 'Channel directory is unavailable.' }, { status: 503 });
+  if ((!cached || cached.expires <= Date.now()) && Date.now() >= retryAt && !loading) {
+    after(refreshCatalog);
   }
+  const all = cached?.items ?? savedCatalog;
+  const categories = [...new Set(all.flatMap(item => item.categories?.length ? item.categories : [item.category]))].sort();
+  const matches = all.filter(item => (!category || item.category === category || item.categories?.includes(category)) &&
+    (!query || item.title.toLowerCase().includes(query)));
+  return NextResponse.json({ items: matches.slice((page - 1) * 24, page * 24), categories, total: matches.length,
+    source: cached ? 'live' : 'snapshot' },
+    { headers: { 'Cache-Control': 'no-store' } });
 }

@@ -10,6 +10,7 @@ import type { RoomQueueImportRequest } from '../../../../../../packages/contract
 import { YouTubePlaylistImport } from './youtube-playlist-import';
 import { YouTubeSearchImport } from './youtube-search-import';
 import { QueueUrlImport } from './queue-url-import';
+import { youtubeDiscovery } from '../../../../../../packages/media-catalog/youtube-discovery';
 
 type Video = Extract<YouTubeSearchResponse, { status: 'available' }>['items'][number];
 
@@ -28,16 +29,18 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
   onClose(): void; onPlay(url: string, title: string): void;
   onImport(request: RoomQueueImportRequest): Promise<void>;
 }) {
-  const [view, setView] = useState<'discover' | 'playlist' | 'search' | 'links'>('discover');
+  const [view, setView] = useState<'discover' | 'popular' | 'results' | 'playlist' | 'search' | 'links'>('discover');
+  const [topic, setTopic] = useState('All');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<Video[]>([]);
   const [heading, setHeading] = useState('Discover videos');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const request = useRef(0);
   const [feedAttempt, setFeedAttempt] = useState(0);
 
   useEffect(() => {
+    if (view !== 'popular') return;
     let active = true;
     const sequence = ++request.current;
     setLoading(true);
@@ -54,7 +57,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
       if (active && sequence === request.current) setLoading(false);
     });
     return () => { active = false; };
-  }, [roomId, feedAttempt]);
+  }, [roomId, feedAttempt, view]);
 
   async function search(event: FormEvent) {
     event.preventDefault();
@@ -72,12 +75,16 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
     const input = readYouTubeSearchQuery(query);
     if (!input) { setError('Enter at least two characters to search.'); return; }
     const sequence = ++request.current;
-    setLoading(true); setError(''); setItems([]); setHeading('Search results');
+    const local = youtubeDiscovery.filter(video =>
+      `${video.title} ${video.channelTitle} ${video.topic}`.toLowerCase().includes(input.toLowerCase()));
+    setView('results'); setLoading(true); setError(''); setItems([...local]); setHeading('Search results');
     try {
       const result = await searchRoomYouTube(roomId, input);
       if (sequence !== request.current) return;
       if (result.status === 'available') setItems(result.items);
-      else setError('YouTube search is unavailable. You can still paste a video link.');
+      else setError(result.reason === 'not-configured'
+        ? 'Showing curated matches. Global YouTube search requires a configured Data API key.'
+        : 'Global YouTube search is unavailable. Curated matches are shown.');
     } catch (cause) {
       if (sequence === request.current) setError(cause instanceof Error ? cause.message : 'Search failed.');
     } finally {
@@ -92,8 +99,11 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
     </header>
     <div className="queue-import-tabs" role="group" aria-label="YouTube browsing options">
       <button type="button" aria-pressed={view === 'discover'} onClick={() => {
-        setView('discover'); setHeading('Discover videos'); setQuery(''); setFeedAttempt(n => n + 1);
+        setView('discover'); setHeading('Discover videos'); setQuery(''); setError(''); setLoading(false);
       }}><HugeiconsIcon icon={PlayIcon} size={16} aria-hidden /> Discover</button>
+      <button type="button" aria-pressed={view === 'popular'} onClick={() => {
+        setView('popular'); setHeading('Popular on YouTube'); setQuery(''); setFeedAttempt(n => n + 1);
+      }}>Popular</button>
       <button type="button" aria-pressed={view === 'playlist'} onClick={() => setView('playlist')}><HugeiconsIcon icon={Playlist01Icon} size={16} aria-hidden /> Playlist</button>
       <button type="button" aria-pressed={view === 'search'} onClick={() => setView('search')}><HugeiconsIcon icon={Search01Icon} size={16} aria-hidden /> Search</button>
       <button type="button" aria-pressed={view === 'links'} onClick={() => setView('links')}><HugeiconsIcon icon={Link01Icon} size={16} aria-hidden /> Import links</button>
@@ -108,22 +118,27 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
     {view === 'links' && <div className="youtube-player-import queue-import-tools">
       <QueueUrlImport busy={busy} revision={revision} availableSlots={availableSlots} onImport={onImport} />
     </div>}
-    {view === 'discover' && <>
+    {(view === 'discover' || view === 'popular' || view === 'results') && <>
     <form className="youtube-player-search" onSubmit={search}>
       <input aria-label="Search YouTube or paste a video link" type="search" placeholder="Search YouTube or paste a video link"
         value={query} maxLength={2048} onChange={event => setQuery(event.target.value)} />
       <button type="submit" disabled={!query.trim() || loading || busy}>
-        {youtubeVideoIdFromUrl(query.trim()) ? 'Play' : 'Search'}
+        {youtubeVideoIdFromUrl(query.trim()) ? queueMode ? 'Queue' : 'Play' : 'Search'}
       </button>
     </form>
     {error && <p role="status">{error} <button type="button" onClick={() => {
-      setHeading('Discover videos'); setFeedAttempt(n => n + 1);
-    }}><HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={16} aria-hidden /> Retry discovery</button></p>}
+        if (view === 'popular') setFeedAttempt(n => n + 1);
+        else { setView('discover'); setError(''); }
+    }}><HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={16} aria-hidden /> {view === 'popular' ? 'Retry popular' : 'Browse curated videos'}</button></p>}
     {message && <p role="status">{message}</p>}
-    <h3>{heading}</h3>
+    <h3>{view === 'discover' ? 'Explore curated channels' : heading}</h3>
+    {view === 'discover' && <div className="queue-import-tabs" role="group" aria-label="Discovery topics">
+      {['All', ...new Set(youtubeDiscovery.map(video => video.topic))].map(label =>
+        <button key={label} type="button" aria-pressed={topic === label} onClick={() => setTopic(label)}>{label}</button>)}
+    </div>}
     {queueMode && <p>Choose a video to add to the queue.</p>}
-    {loading ? <p role="status">Loading videos…</p> : items.length ? <ul className="youtube-discovery-results">
-      {items.map(video => <li key={video.videoId}>
+    {(view !== 'discover' && loading) ? <p role="status">Loading videos…</p> : (view === 'discover' ? youtubeDiscovery.filter(video => topic === 'All' || video.topic === topic) : items).length ? <ul className="youtube-discovery-results">
+      {(view === 'discover' ? youtubeDiscovery.filter(video => topic === 'All' || video.topic === topic) : items).map(video => <li key={video.videoId}>
         <button type="button" disabled={busy} onClick={() => {
           const url = youtubeWatchUrlFromVideoId(video.videoId);
           if (url) onPlay(url, video.title);

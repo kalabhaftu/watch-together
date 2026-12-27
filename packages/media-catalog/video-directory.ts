@@ -1,9 +1,9 @@
 export type VideoEntry = { title: string; category: string; categories?: string[]; id: string; url?: string; logo?: string; country?: string };
 export type Directory = 'Internet Archive' | 'IPTV';
 
-async function read(url: string, signal: AbortSignal) {
+async function read(url: string, signal: AbortSignal, timeoutMs = 15_000) {
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), 15_000);
+  const timer = setTimeout(() => timeout.abort(), timeoutMs);
   const cancel = () => timeout.abort();
   if (signal.aborted) timeout.abort();
   else signal.addEventListener('abort', cancel, { once: true });
@@ -17,9 +17,9 @@ async function read(url: string, signal: AbortSignal) {
   }
 }
 
-export async function channels(signal: AbortSignal): Promise<VideoEntry[]> {
+export async function channels(signal: AbortSignal, timeoutMs = 15_000): Promise<VideoEntry[]> {
   const [stations, streams] = await Promise.all(['channels', 'streams'].map(key =>
-    read('https://iptv-org.github.io/api/' + key + '.json', signal)));
+    read('https://iptv-org.github.io/api/' + key + '.json', signal, timeoutMs)));
   const urls = new Map<string, string>();
   for (const stream of streams) {
     if (!stream.channel || stream.referrer || stream.user_agent || urls.has(stream.channel)) continue;
@@ -27,6 +27,7 @@ export async function channels(signal: AbortSignal): Promise<VideoEntry[]> {
     try {
       const url = new URL(stream.url);
       if (url.protocol !== 'https:' || url.username || url.password || !/\.m3u8$/i.test(url.pathname)) continue;
+      if ([...url.searchParams.keys()].some(key => /(^|[._-])(token|auth|signature|sig|secret|password|key|hdnts|hdnea|jwt)([._-]|$)/i.test(key))) continue;
       urls.set(stream.channel, url.toString());
     } catch { continue; }
   }

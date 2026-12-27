@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { readInviteFromResponse, type RoomInvite } from '../../room-contracts';
 import { roomRequest, RoomRequestError } from '../../room-request';
-import { readInviteToken } from '../../join/invite-link';
+import { readInviteInput, readInviteToken } from '../../join/invite-link';
 
 export function useRoomInviteLinks({
   roomId,
@@ -31,13 +31,13 @@ export function useRoomInviteLinks({
       body.allowGuests = new FormData(event.currentTarget).get('allowGuests') === 'on';
       const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/invites`, 'POST', body);
       const created = readInviteFromResponse(result);
-      const token = created ? readInviteToken(created.inviteUrl, window.location.origin) : null;
+      const token = created ? readInviteInput(created.inviteUrl, window.location.origin) : null;
       if (!created || !token) {
         throw new RoomRequestError('The room service returned an unexpected invitation.', 502);
       }
       const nextInvite = { ...created, inviteUrl: token.length === 43 ? `/join#invite=${token}` : `/join#${token}` };
       setInvite(nextInvite);
-      void copyInvite(nextInvite);
+      void copyInvite(nextInvite, 'code');
     } catch (error) {
       onMessage(error instanceof RoomRequestError ? error.message : 'Could not create an invitation. Try again.');
     } finally {
@@ -45,19 +45,22 @@ export function useRoomInviteLinks({
     }
   }
 
-  async function copyInvite(target = invite) {
+  async function copyInvite(target = invite, format: 'code' | 'link' = 'code') {
     if (!target) return;
     const attempt = ++copyAttempt.current;
     setCopied(null);
     try {
-      await navigator.clipboard.writeText(new URL(target.inviteUrl, window.location.origin).toString());
+      const link = new URL(target.inviteUrl, window.location.origin);
+      const code = readInviteToken(link.toString(), window.location.origin);
+      if (!code) throw new Error('Invalid invitation');
+      await navigator.clipboard.writeText(format === 'code' ? code : link.toString());
       if (copyAttempt.current !== attempt) return;
       setCopied(true);
-      onMessage('Invitation link copied.');
+      onMessage(format === 'code' ? 'Invitation code copied.' : 'Invitation link copied.');
     } catch {
       if (copyAttempt.current !== attempt) return;
       setCopied(false);
-      onMessage('Copy failed. Select the invitation link and copy it manually.');
+      onMessage('Copy failed. Select the invitation code or link and copy it manually.');
     }
   }
 

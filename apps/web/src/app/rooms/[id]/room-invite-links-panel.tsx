@@ -3,6 +3,7 @@ import { ThemeSelect } from '../../ui/theme-select';
 
 
 import { useState, type FormEvent } from 'react';
+import { readInviteToken } from '../../join/invite-link';
 import type { RoomInvite } from '../../room-contracts';
 
 type RoomInviteLinksPanelProps = {
@@ -17,6 +18,7 @@ type RoomInviteLinksPanelProps = {
   onMaxUsesChange: (value: string) => void;
   onCreate: (event: FormEvent<HTMLFormElement>) => void;
   onCopy: () => void;
+  onCopyLink: () => void;
 };
 
 const expiryPresets = [
@@ -42,6 +44,7 @@ export function RoomInviteLinksPanel({
   onMaxUsesChange,
   onCreate,
   onCopy,
+  onCopyLink,
 }: RoomInviteLinksPanelProps) {
   const [customExpiry, setCustomExpiry] = useState(
     () => !expiryPresets.some((preset) => preset.minutes === expiryMinutes),
@@ -142,7 +145,7 @@ export function RoomInviteLinksPanel({
             <span>Allow guests to watch without an account</span>
           </label>
           <button className="button-primary" type="submit" disabled={busy}>
-            {busy ? 'Creating link…' : 'Create and copy link'}
+            {busy ? 'Creating code…' : 'Create and copy code'}
           </button>
         </form>
       ) : locked ? (
@@ -158,17 +161,22 @@ export function RoomInviteLinksPanel({
             Invitation expires {formatDate(invite.expiresAt)} ·{' '}
             {invite.maxUses === null ? 'no use limit' : `${invite.maxUses} ${invite.maxUses === 1 ? 'use' : 'uses'}`}
           </p>
-          <label htmlFor="inviteLink">Private invitation link</label>
+          <label htmlFor="inviteCode">Private invitation code</label>
+          <input id="inviteCode" readOnly value={readInviteToken(invite.inviteUrl, window.location.origin) ?? ''}
+            onFocus={event => event.currentTarget.select()} />
+          <label htmlFor="inviteLink">Invitation link</label>
           <input
             id="inviteLink"
             readOnly
             value={new URL(invite.inviteUrl, window.location.origin).toString()}
             onFocus={(event) => event.currentTarget.select()}
           />
-          {copied === false ? <p>Copy failed. Select the link above and copy it manually.</p> : null}
+          {copied === false ? <p>Copy failed. Select the code or link above and copy it manually.</p> : null}
+          {copied === true ? <p>Copied to clipboard.</p> : null}
           <button className="button-secondary" type="button" onClick={onCopy} disabled={copied === null}>
-            {copied ? 'Copied' : 'Copy link'}
+            Copy code
           </button>
+          <button className="button-secondary" type="button" onClick={onCopyLink}>Copy link</button>
         </div>
       ) : null}
     </section>

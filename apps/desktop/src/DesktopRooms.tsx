@@ -33,7 +33,7 @@ export type DesktopRoomsProps = {
   onInviteJoined: (room: RoomSummary) => void | Promise<void>;
   onLeaveRoom: () => void;
   onCreateInvite: (options: DesktopRoomInviteOptions) => void;
-  onCopyInvite: () => void;
+  onCopyInvite: (format?: 'code' | 'link') => void;
   onRoomMetadataSaved: (room: RoomMetadataUpdate['room']) => void;
   pendingFavoriteRoomIds: ReadonlySet<string>;
   setRoomFavorite: (roomId: string, favorite: boolean) => Promise<void>;

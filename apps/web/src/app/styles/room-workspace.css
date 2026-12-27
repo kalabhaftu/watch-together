@@ -501,4 +501,9 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
     min-height:min(320px, 55dvh);
     max-height:calc(100dvh - 88px - env(safe-area-inset-bottom, 0px));
   }
+  .room-workspace .room-side .room-chat { min-height:0; flex:1 1 0; }
+  .room-workspace .room-side .chat-history { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
 }
+.room-workspace .room-toolbar .room-stage-switch { padding:0; min-height:46px; }
+.room-workspace .room-toolbar .room-stage-switch > button { min-height:44px; }
+.room-workspace .room-toolbar [aria-label='Room call'] [role='group'] > button { min-height:46px; }
