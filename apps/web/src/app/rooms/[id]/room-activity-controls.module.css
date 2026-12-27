@@ -1,5 +1,6 @@
-.menu { position: relative; font-size: 13px; }
-.menu summary { display:flex; align-items:center; gap:6px; list-style: none; cursor: pointer; padding: 8px 10px; border: 1px solid var(--watch-color-border); border-radius: 8px; white-space: nowrap; }
+.menu { position:relative; font-size:var(--watch-font-small); }
+.menu summary { display:flex; align-items:center; justify-content:center; gap:6px; min-height:46px; list-style:none; cursor:pointer; padding:0 12px; border:1px solid var(--watch-color-border); border-radius:var(--watch-radius-medium); background:var(--watch-color-surface); white-space:nowrap; }
+.menu summary:focus-visible { outline:2px solid var(--watch-color-focus); outline-offset:2px; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu > div { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; display: grid; min-width: 145px; padding: 5px; border: 1px solid var(--watch-color-border); border-radius: 8px; background: var(--watch-color-surface); }
 .menu button { display:flex; align-items:center; gap:8px; color: inherit; text-align: start; background: transparent; border: 0; border-radius: 5px; padding: 8px; cursor: pointer; }

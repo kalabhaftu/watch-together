@@ -1,11 +1,11 @@
 'use client';
 
-import { Copy01Icon, Film01Icon, Link01Icon, PlayIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import { Film01Icon, Link01Icon, PlayIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useState, type FormEvent } from 'react';
 
 export function RoomEmptyPlayer({ isOwner, busy, onAddMedia, onChooseFile, onLoadUrl, message, onResume,
-  onInvite, inviteCode, inviteCopied }: {
+  onInvite }: {
   isOwner: boolean;
   busy: boolean;
   onAddMedia(): void;
@@ -14,8 +14,6 @@ export function RoomEmptyPlayer({ isOwner, busy, onAddMedia, onChooseFile, onLoa
   message: string;
   onResume?: () => void;
   onInvite?: () => void;
-  inviteCode?: string;
-  inviteCopied?: boolean | null;
 }) {
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
@@ -52,9 +50,7 @@ export function RoomEmptyPlayer({ isOwner, busy, onAddMedia, onChooseFile, onLoa
           </button>
         </div>
         {onInvite && <button className="room-empty-player-invite" type="button" onClick={onInvite}>
-          {inviteCode ? <><span>Invite</span> <code>{inviteCode}</code>
-            <HugeiconsIcon icon={Copy01Icon} size={16} aria-hidden /></> : <><HugeiconsIcon icon={Link01Icon} size={16} aria-hidden /> Invite people</>}
-          {inviteCopied === true && <span role="status">Copied</span>}
+          <HugeiconsIcon icon={Link01Icon} size={16} aria-hidden /> Invite people
         </button>}
         {(message || error) && <span role="status">{error || message}</span>}
       </>}

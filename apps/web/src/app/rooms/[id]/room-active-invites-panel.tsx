@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RoomInviteListItem } from '../../room-invite-management-contract';
 
 function formatDate(value: string) {
@@ -25,6 +25,22 @@ export function RoomActiveInvitesPanel({
   onRevoked: (inviteId: string) => void;
 }) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const revokeButtons = useRef(new Map<string, HTMLButtonElement>());
+  const restoreFocus = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (confirmingId) cancelRef.current?.focus();
+    else if (restoreFocus.current) {
+      revokeButtons.current.get(restoreFocus.current)?.focus();
+      restoreFocus.current = null;
+    }
+  }, [confirmingId]);
+
+  function cancelRevoke() {
+    restoreFocus.current = confirmingId;
+    setConfirmingId(null);
+  }
 
   async function confirmRevoke(inviteId: string) {
     const revoked = await onRevoke(inviteId);
@@ -60,18 +76,24 @@ export function RoomActiveInvitesPanel({
                   ? invite.allowGuests ? 'Guest viewing enabled' : 'Account required'
                   : 'Guest access setting unknown'}</span>
               </div>
-              {confirmingId === invite.id ? (
+              <button className="room-invite-revoke" type="button"
+                ref={element => {
+                  if (element) revokeButtons.current.set(invite.id, element);
+                  else revokeButtons.current.delete(invite.id);
+                }}
+                onClick={() => setConfirmingId(invite.id)} disabled={revokingId !== null || confirmingId === invite.id}>
+                Revoke link
+              </button>
+              {confirmingId === invite.id && (
                 <div className="room-active-invite-confirmation" role="group" aria-label="Confirm invitation revocation">
                   <span>Anyone holding this link will no longer be able to join.</span>
-                  <button className="room-invite-revoke-confirm" type="button" onClick={() => void confirmRevoke(invite.id)} disabled={revokingId !== null}>
-                    {revokingId === invite.id ? 'Revoking…' : 'Revoke link'}
-                  </button>
-                  <button className="text-button" type="button" onClick={() => setConfirmingId(null)} disabled={revokingId !== null}>Cancel</button>
+                  <div className="room-invite-confirm-actions">
+                    <button ref={cancelRef} className="room-invite-revoke" type="button" onClick={cancelRevoke} disabled={revokingId !== null}>Cancel</button>
+                    <button className="room-invite-revoke-confirm" type="button" onClick={() => void confirmRevoke(invite.id)} disabled={revokingId !== null}>
+                      {revokingId === invite.id ? 'Revoking…' : 'Revoke link'}
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                <button className="room-invite-revoke" type="button" onClick={() => setConfirmingId(invite.id)} disabled={revokingId !== null}>
-                  Revoke link
-                </button>
               )}
             </li>
           ))}

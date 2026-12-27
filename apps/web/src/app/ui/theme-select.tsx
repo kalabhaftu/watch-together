@@ -19,11 +19,21 @@ export function ThemeSelect({ children, id, disabled, ...props }: SelectHTMLAttr
   }, [children, props.value, props.defaultValue]);
   useEffect(() => {
     if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      const panel = root.current?.closest<HTMLElement>('.player-settings-panel');
+      const list = root.current?.querySelector<HTMLElement>('.theme-select-options');
+      if (!panel || !list) return;
+      const bounds = panel.getBoundingClientRect();
+      const optionsBounds = list.getBoundingClientRect();
+      if (optionsBounds.bottom > bounds.bottom) {
+        panel.scrollTop += Math.min(Math.max(0, optionsBounds.top - bounds.top), optionsBounds.bottom - bounds.bottom + 8);
+      }
+    });
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener('pointerdown', outside); };
   }, [open]);
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
 

@@ -180,7 +180,6 @@
   min-width:0;
   display:block;
   width:100%;
-  box-sizing:border-box;
   min-height:inherit;
   max-height:75dvh;
   overflow:auto;

@@ -65,7 +65,7 @@ export function PlaybackPanel({
   role,
   ownerId,
   pictureInPictureActive,
-  onInvite, inviteCode, inviteCopied,
+  onInvite,
   onOpenCallMedia,
   onOpenBrowser,
   onOpenActivity,
@@ -80,8 +80,6 @@ export function PlaybackPanel({
   ownerId: string;
   pictureInPictureActive: boolean;
   onInvite?: () => void;
-  inviteCode?: string;
-  inviteCopied?: boolean | null;
   onOpenCallMedia(): void;
   onOpenBrowser(): void;
   onOpenActivity(kind?: import('../../../../../../packages/contracts/room-activities').RoomActivityKind): void;
@@ -370,7 +368,7 @@ export function PlaybackPanel({
     <section className="playback-panel" aria-labelledby="playback-title">
       <PlaybackPlayerView
         onAddMedia={() => { setQueueAddMode(false); setActive('browse'); }}
-        onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied}
+        onInvite={onInvite}
         emptyMessage={room.message}
         locallyUnloaded={Boolean(currentSourceKey && (localUnloadedKey === currentSourceKey ||
           youtubeAutoLoadKey && youtubeUnloadedKey === youtubeAutoLoadKey))}

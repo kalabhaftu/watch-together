@@ -79,8 +79,6 @@ type PlaybackPlayerViewProps = {
   onVideoError(): void;
   onAddMedia(): void;
   onInvite?: () => void;
-  inviteCode?: string;
-  inviteCopied?: boolean | null;
   onLoadUrl(url: string): Promise<boolean>;
   emptyMessage: string;
   locallyUnloaded: boolean;
@@ -141,7 +139,7 @@ export function PlaybackPlayerView({
   onVideoEnded,
   onVideoError,
   onAddMedia,
-  onInvite, inviteCode, inviteCopied,
+  onInvite,
   onLoadUrl,
   emptyMessage,
   locallyUnloaded,
@@ -329,7 +327,7 @@ export function PlaybackPlayerView({
             <span className="playback-local-title" title={playback.source.fileName || playback.title}>{playback.source.fileName || playback.title}</span>
           )}
           {locallyUnloaded ? (
-            <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied} onLoadUrl={onLoadUrl}
+            <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} onLoadUrl={onLoadUrl}
               message="" onResume={onResume} />
           ) : usingHostPlayback ? (
             <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
@@ -394,7 +392,7 @@ export function PlaybackPlayerView({
               ) : null}
             </video>
           ) : !playback ? (
-            <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied} onLoadUrl={onLoadUrl} message={emptyMessage} />
+            <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} onLoadUrl={onLoadUrl} message={emptyMessage} />
           ) : (
             <div className="video-empty">
               <span className="video-empty-mark" aria-hidden="true">

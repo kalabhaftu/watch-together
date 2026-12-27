@@ -3,6 +3,7 @@ import { ThemeSelect } from '../../ui/theme-select';
 
 
 import { useState, type FormEvent } from 'react';
+import { CopyValueField } from '../../ui/copy-value-field';
 import { readInviteToken } from '../../join/invite-link';
 import type { RoomInvite } from '../../room-contracts';
 
@@ -17,6 +18,7 @@ type RoomInviteLinksPanelProps = {
   onExpiryMinutesChange: (value: string) => void;
   onMaxUsesChange: (value: string) => void;
   onCreate: (event: FormEvent<HTMLFormElement>) => void;
+  onEnsure: () => void;
   onCopy: () => void;
   onCopyLink: () => void;
 };
@@ -43,6 +45,7 @@ export function RoomInviteLinksPanel({
   onExpiryMinutesChange,
   onMaxUsesChange,
   onCreate,
+  onEnsure,
   onCopy,
   onCopyLink,
 }: RoomInviteLinksPanelProps) {
@@ -54,8 +57,32 @@ export function RoomInviteLinksPanel({
   return (
     <section className="room-invite-section" aria-labelledby="invite-title">
       <h3 id="invite-title">Invite people</h3>
+      {canCreate && !invite && (
+        <p className="fine-print" role="status">
+          {busy ? 'Creating invitation link…' : (
+            <button className="button-secondary" type="button" onClick={onEnsure}>Create invitation link</button>
+          )}
+        </p>
+      )}
+      {invite ? (
+        <div className="invite-result">
+          <p>
+            Invitation expires {formatDate(invite.expiresAt)} ·{' '}
+            {invite.maxUses === null ? 'no use limit' : `${invite.maxUses} ${invite.maxUses === 1 ? 'use' : 'uses'}`}
+          </p>
+          <CopyValueField id="inviteLink" label="Invitation link"
+            value={new URL(invite.inviteUrl, window.location.origin).toString()} onCopy={onCopyLink} />
+          <CopyValueField id="inviteCode" label="Private invitation code"
+            value={readInviteToken(invite.inviteUrl, window.location.origin) ?? ''} onCopy={onCopy} />
+          {copied === false ? <p role="status">Copy failed. Select the code or link above and copy it manually.</p> : null}
+          {copied === true ? <p role="status">Copied to clipboard.</p> : null}
+
+        </div>
+      ) : null}
       {canCreate ? (
+        <details className="invite-settings"><summary>Link settings</summary>
         <form className="room-invite-form" onSubmit={onCreate}>
+          <p className="fine-print">Creating a new link leaves existing links active.</p>
           <div className="invite-options">
             <div className="form-field">
               <label htmlFor="inviteExpiry">Link expires</label>
@@ -145,9 +172,10 @@ export function RoomInviteLinksPanel({
             <span>Allow guests to watch without an account</span>
           </label>
           <button className="button-primary" type="submit" disabled={busy}>
-            {busy ? 'Creating code…' : 'Create and copy code'}
+            {busy ? 'Creating link…' : 'Create new link'}
           </button>
         </form>
+        </details>
       ) : locked ? (
         <p className="fine-print">
           Unlock the room to create invitations. Existing invitations can be used again after you unlock it.
@@ -155,30 +183,7 @@ export function RoomInviteLinksPanel({
       ) : (
         <p className="fine-print">Only the room owner can create invitations.</p>
       )}
-      {invite ? (
-        <div className="invite-result" role="status" aria-live="polite">
-          <p>
-            Invitation expires {formatDate(invite.expiresAt)} ·{' '}
-            {invite.maxUses === null ? 'no use limit' : `${invite.maxUses} ${invite.maxUses === 1 ? 'use' : 'uses'}`}
-          </p>
-          <label htmlFor="inviteCode">Private invitation code</label>
-          <input id="inviteCode" readOnly value={readInviteToken(invite.inviteUrl, window.location.origin) ?? ''}
-            onFocus={event => event.currentTarget.select()} />
-          <label htmlFor="inviteLink">Invitation link</label>
-          <input
-            id="inviteLink"
-            readOnly
-            value={new URL(invite.inviteUrl, window.location.origin).toString()}
-            onFocus={(event) => event.currentTarget.select()}
-          />
-          {copied === false ? <p>Copy failed. Select the code or link above and copy it manually.</p> : null}
-          {copied === true ? <p>Copied to clipboard.</p> : null}
-          <button className="button-secondary" type="button" onClick={onCopy} disabled={copied === null}>
-            Copy code
-          </button>
-          <button className="button-secondary" type="button" onClick={onCopyLink}>Copy link</button>
-        </div>
-      ) : null}
+
     </section>
   );
 }

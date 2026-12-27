@@ -129,7 +129,7 @@
 .room-workspace .room-empty-player strong { font-size:clamp(22px, 2.2vw, 32px); font-weight:650; }
 .room-workspace .room-empty-player > .video-empty-mark { width:42px; height:42px; }
 .room-empty-player-form {
-  display:flex; align-items:center; gap:8px; width:min(100%, 620px); min-width:0;
+  display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:8px; width:min(100%, 620px); min-width:0; box-sizing:border-box;
   padding:5px 5px 5px 14px; border:1px solid var(--watch-color-border);
   border-radius:999px; background:var(--watch-color-surface);
 }

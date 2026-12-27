@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web room invitations and activity navigation**
+
+Invite links are generated when the owner opens Invite, with configurable additional links and inline copy controls. Revocation uses a stable confirmation row. Activity controls match the toolbar and new activity navigation preserves other open stages. Catalog sizing and selector visibility have source-level fixes. Live responsive and invitation verification remains pending.
+
 **Shared access limits**
 
 Guest creation and upgrade, room password attempts and presence heartbeats use the shared limiter when Redis is configured. Successful password checks clear the matching bucket atomically. Short invitation redemption already uses shared limits. API typecheck and build passed. Redis expiry, outages and concurrent enforcement remain unverified. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md).

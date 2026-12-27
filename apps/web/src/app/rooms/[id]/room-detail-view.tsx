@@ -39,7 +39,6 @@ import { useRoomDetails } from './use-room-details';
 import { createRoomDetailUpdates } from './room-detail-updates';
 import { useRoomPresence } from './use-room-presence';
 import { useRoomInviteLinks } from './use-room-invite-links';
-import { readInviteToken } from '../../join/invite-link';
 import { useRoomActiveInvites } from './use-room-active-invites';
 import { useRoomLeave } from './use-room-leave';
 import { useAutoDismiss } from './use-auto-dismiss';
@@ -167,24 +166,27 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         onRefreshMembers={() => void refreshRoom()}
         onOpenTools={() => { setToolsSection(undefined); toolsDialog.current?.showModal(); }}
         onInvite={canInvite ? () => {
-          if (inviteLinks.invite) { void inviteLinks.copyInvite(); return; }
           setToolsSection('Invite');
           toolsDialog.current?.showModal();
+          inviteLinks.ensureInvite();
         } : undefined}
-        inviteCode={inviteLinks.invite ? readInviteToken(inviteLinks.invite.inviteUrl, 'http://localhost') ?? undefined : undefined}
-        inviteCopied={inviteLinks.copied}
       />
-      <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title">
+      <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title"
+        onClose={() => setMessage('')}>
         <header>
           <h2 id="room-tools-title">Room options</h2>
           <button type="button" aria-label="Close room options" onClick={() => toolsDialog.current?.close()}>
             <HugeiconsIcon icon={Cancel01Icon} size={22} aria-hidden />
           </button>
         </header>
+        {message && <p className="form-message" role="status">{message}</p>}
         <SectionSwitcher
-          key={toolsSection ?? "default"}
-          initialSection={toolsSection}
+          selected={toolsSection ?? 'Members'}
           label="Room management"
+          onSelect={(section) => {
+            setToolsSection(section);
+            if (section === 'Invite' && canInvite) inviteLinks.ensureInvite();
+          }}
           sections={[
             {
               label: 'Members',
@@ -248,6 +250,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                           onExpiryMinutesChange={inviteLinks.setExpiryMinutes}
                           onMaxUsesChange={inviteLinks.setMaxUses}
                           onCreate={inviteLinks.createInvite}
+                          onEnsure={inviteLinks.ensureInvite}
                           onCopy={() => void inviteLinks.copyInvite()}
                           onCopyLink={() => void inviteLinks.copyInvite(undefined, 'link')}
                         />

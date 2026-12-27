@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { normalizeRoomSlug } from '../../../../../../packages/contracts/room-slug';
 import { useRoomSlug } from './use-room-slug';
+import { CopyValueField } from '../../ui/copy-value-field';
 
 export function RoomSlugPanel({ roomId }: { roomId: string }) {
   const state = useRoomSlug(roomId);
@@ -46,11 +47,8 @@ export function RoomSlugPanel({ roomId }: { roomId: string }) {
       {state.ready ? (
         <>
           {state.slug ? (
-            <div className="form-field">
-              <label htmlFor="room-slug-link">Member link</label>
-              <input id="room-slug-link" ref={linkRef} value={link} readOnly />
-              <button className="button-secondary" type="button" disabled={state.busy} onClick={() => void copyLink()}>Copy link</button>
-            </div>
+            <CopyValueField id="room-slug-link" label="Member link" inputRef={linkRef} value={link}
+              disabled={state.busy} onCopy={() => void copyLink()} />
           ) : <p className="fine-print">No custom link is set.</p>}
           <form className="room-metadata-form" onSubmit={submit}>
             <div className="form-field">

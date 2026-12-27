@@ -55,8 +55,6 @@ type RoomWorkspaceProps = {
   onRefreshMembers(): void;
   onOpenTools(): void;
   onInvite?: () => void;
-  inviteCode?: string;
-  inviteCopied?: boolean | null;
 };
 
 const MIN_SIDE_WIDTH = 260;
@@ -91,8 +89,6 @@ function RoomWorkspaceLayout({
   onRefreshMembers,
   onOpenTools,
   onInvite,
-  inviteCode,
-  inviteCopied,
 }: RoomWorkspaceProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
@@ -104,11 +100,14 @@ function RoomWorkspaceLayout({
   const availableActivity = useRoomActivityAvailability(roomId, stageView === 'activity');
   const seenActivityId = useRef<string | null>(null);
   useEffect(() => {
-    if (!availableActivity) { seenActivityId.current = null; return; }
+    if (!availableActivity) return;
     if (seenActivityId.current === availableActivity.id) return;
     seenActivityId.current = availableActivity.id;
+    setStageView(current => {
+      if (current !== 'player') return current;
+      return 'activity';
+    });
     setActivitySelection('current');
-    setStageView('activity');
   }, [availableActivity]);
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
@@ -390,7 +389,7 @@ function RoomWorkspaceLayout({
               ownerId={ownerId}
               pictureInPictureActive={stageView === 'player'}
               onOpenCallMedia={() => selectStage('call')}
-              onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied}
+              onInvite={onInvite}
               onOpenBrowser={() => selectStage('browser')}
               onOpenActivity={openActivity}
               onOpenService={openService}
