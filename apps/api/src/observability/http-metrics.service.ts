@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 const WINDOW_SECONDS = 300;
+const SERIES_BUCKET_SECONDS = 60;
 const MAX_ROUTES = 256;
 const MAX_RETURNED_ROUTES = 20;
 const LATENCY_BOUNDS = [25, 100, 250, 500, 1_000, 2_500, 5_000] as const;
@@ -65,11 +66,22 @@ export class HttpMetricsService {
     const totals = emptyCounts();
     const latency = Array<number>(LATENCY_BOUNDS.length + 1).fill(0);
     const routes = new Map<string, RouteCounts>();
+    const seriesStart = now - WINDOW_SECONDS + 1;
+    const series = Array.from({ length: WINDOW_SECONDS / SERIES_BUCKET_SECONDS }, (_, index) => ({
+      start: seriesStart + index * SERIES_BUCKET_SECONDS,
+      ...emptyCounts(),
+      clientErrors: 0,
+    }));
     let clientErrors = 0;
     for (const bucket of this.buckets) {
       if (!bucket || bucket.second <= now - WINDOW_SECONDS || bucket.second > now) continue;
       addCounts(totals, bucket);
       clientErrors += bucket.clientErrors;
+      const interval = series[Math.floor((bucket.second - seriesStart) / SERIES_BUCKET_SECONDS)];
+      if (interval) {
+        addCounts(interval, bucket);
+        interval.clientErrors += bucket.clientErrors;
+      }
       bucket.latency.forEach((count, index) => { latency[index]! += count; });
       for (const [key, counts] of bucket.routes) {
         const route = routes.get(key) ?? emptyCounts();
@@ -93,6 +105,11 @@ export class HttpMetricsService {
     return {
       scope: 'instance' as const, windowSeconds: WINDOW_SECONDS, checkedAt: new Date().toISOString(),
       ...summarize(totals), clientErrors, p95UpperBoundMs,
+      series: series.map(({ start, clientErrors: errors, ...counts }) => ({
+        startAt: new Date(start * 1_000).toISOString(),
+        endAt: new Date((start + SERIES_BUCKET_SECONDS) * 1_000).toISOString(),
+        ...summarize(counts), clientErrors: errors,
+      })),
       routes: [...routes].sort((a, b) => b[1].requests - a[1].requests || a[0].localeCompare(b[0]))
         .slice(0, MAX_RETURNED_ROUTES).map(([route, counts]) => ({ route, ...summarize(counts) })),
     };
