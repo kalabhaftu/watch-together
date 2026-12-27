@@ -22,6 +22,7 @@ import com.watch.app.core.contracts.PlaybackCommandRequest
 import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.contracts.PlaybackSource
+import com.watch.app.core.contracts.readLocalFileName
 import com.watch.app.core.contracts.YouTubeEligibilityResponse
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.CoroutineScope
@@ -325,12 +326,13 @@ class RoomPlaybackController(
         if (!selected.isPlaying) sendPlayPause(true)
     }
 
-    suspend fun sendLocalFingerprintCommand(digestHex: String, title: String) {
+    suspend fun sendLocalFingerprintCommand(digestHex: String, title: String, name: String) {
         val rev = _state.value.snapshot?.revision ?: 0
         val request = PlaybackCommandRequest(
             expectedRevision = rev,
             command = "load",
-            source = PlaybackSource(kind = "local-file", fingerprint = LocalFileFingerprint(digestHex = digestHex)),
+            source = PlaybackSource(kind = "local-file", fingerprint = LocalFileFingerprint(digestHex = digestHex),
+                fileName = readLocalFileName(name)),
             title = title,
         )
         val res: PlaybackResponse = http.postJson("/rooms/$roomId/playback/command", request)
@@ -343,7 +345,7 @@ class RoomPlaybackController(
 
     suspend fun loadLocalFileAsOwner(uri: Uri, name: String, digestHex: String, title: String) {
         rememberLocalFile(uri, name, digestHex)
-        sendLocalFingerprintCommand(digestHex, title)
+        sendLocalFingerprintCommand(digestHex, title, name)
         if (!_state.value.userLoadedCurrentSource || _state.value.matchedLocalFileDigest != digestHex) {
             attachMatchedLocalFile(uri, name, digestHex)
         }

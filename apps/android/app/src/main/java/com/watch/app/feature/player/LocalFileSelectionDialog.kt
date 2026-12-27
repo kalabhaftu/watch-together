@@ -14,6 +14,7 @@ import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTextField
+import com.watch.app.core.contracts.readLocalFileName
 
 @Composable
 internal fun LocalFileSelectionDialog(
@@ -33,7 +34,11 @@ internal fun LocalFileSelectionDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Selected on this device: ${file.displayName}")
                 WatchTextField(title, { title = it.take(120) }, "Room title shown to members", enabled = !busy)
-                Text("Only the title and a sampled fingerprint are shared. The file stays on this device.")
+                Text(
+                    if (readLocalFileName(file.displayName) != null)
+                        "The title, file name and a sampled fingerprint are shared. The file stays on this device."
+                    else "The title and a sampled fingerprint are shared. The file stays on this device."
+                )
                 error?.let { WatchBanner(it, isError = true) }
                 WatchPrimaryButton("Play in room", { onPlay(chosenTitle) }, enabled = !busy, busy = busy)
                 WatchSecondaryButton("Add to queue", { onQueue(chosenTitle) }, enabled = !busy)

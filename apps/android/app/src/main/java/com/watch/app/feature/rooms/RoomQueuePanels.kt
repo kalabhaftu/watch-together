@@ -47,10 +47,10 @@ import java.net.URLEncoder
 class RoomQueueRepository(private val http: WatchHttpClient) {
     suspend fun getQueue(roomId: String): RoomQueueResponse = http.get("/rooms/$roomId/queue")
 
-    suspend fun addQueueItem(roomId: String, sourceUrl: String, title: String?) {
+    suspend fun addQueueItem(roomId: String, sourceUrl: String, title: String?, localFileName: String? = null) {
         http.postJson<AddQueueItemRequest, Unit>(
             "/rooms/$roomId/queue",
-            AddQueueItemRequest(sourceUrl = sourceUrl, title = title),
+            AddQueueItemRequest(sourceUrl = sourceUrl, title = title, localFileName = localFileName),
         )
     }
 

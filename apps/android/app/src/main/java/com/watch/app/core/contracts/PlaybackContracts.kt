@@ -13,6 +13,7 @@ data class PlaybackSource(
     val kind: String,
     val url: String? = null,
     val fingerprint: LocalFileFingerprint? = null,
+    val fileName: String? = null,
 )
 
 @Serializable
@@ -69,6 +70,7 @@ data class RoomQueueResponse(
 data class AddQueueItemRequest(
     val sourceUrl: String,
     val title: String? = null,
+    val localFileName: String? = null,
 )
 
 @Serializable

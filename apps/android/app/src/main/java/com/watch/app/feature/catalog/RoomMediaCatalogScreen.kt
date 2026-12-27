@@ -35,6 +35,7 @@ internal fun RoomMediaCatalogScreen(
     roomId: String,
     owner: Boolean,
     http: WatchHttpClient,
+    currentActivity: String?,
     onSource: (CatalogSource) -> Unit,
     onPick: (String, String) -> Unit,
     onOpenActivity: (String) -> Unit,
@@ -90,7 +91,10 @@ internal fun RoomMediaCatalogScreen(
                     WatchSecondaryButton("Library", { onSource(CatalogSource.LIBRARY) }, Modifier.weight(1f))
                 }
             }
-            WatchSecondaryButton("Join current activity", { onOpenActivity("current") })
+            WatchSecondaryButton(
+                currentActivity?.let { "Join ${it.replace('-', ' ')}" } ?: "Join current activity",
+                { onOpenActivity("current") },
+            )
             WatchTextField(search, { search = it }, "Search media and activities")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Discover", "Streaming", "Games", "Activities", "Web search").forEach { item ->

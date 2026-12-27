@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.PlaybackSnapshot
+import com.watch.app.core.contracts.readLocalFileName
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
@@ -46,7 +47,7 @@ internal fun HostPlaybackStreamStage(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(snapshot.title, style = MaterialTheme.typography.titleMedium)
+            Text(snapshot.source.fileName?.let(::readLocalFileName) ?: snapshot.title, style = MaterialTheme.typography.titleMedium)
             Text(if (room != null) "Waiting for host video" else "A host stream is available.")
             state.error?.let { WatchBanner(message = it, isError = true) }
             if (room == null) {

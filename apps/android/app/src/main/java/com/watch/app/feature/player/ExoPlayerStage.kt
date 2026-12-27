@@ -45,6 +45,7 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
+import com.watch.app.core.contracts.readLocalFileName
 import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
@@ -127,7 +128,8 @@ fun ExoPlayerStage(
                         modifier = Modifier.padding(20.dp),
                     ) {
                         WatchIcon(WatchIcons.PlayCircle, null, size = 36.dp, tint = WatchTokens.colorTextPrimary)
-                        Text(snap.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(if (state.isLocalFileSource) snap.source.fileName?.let { com.watch.app.core.contracts.readLocalFileName(it) } ?: snap.title else snap.title,
+                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (state.isLocalFileSource) {
                             WatchPrimaryButton(
                                 text = "Select matching local file",
@@ -234,7 +236,9 @@ fun ExoPlayerStage(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = snap.title,
+                    text = if (state.isLocalFileSource) {
+                        snap.source.fileName?.let(::readLocalFileName) ?: snap.title
+                    } else snap.title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,

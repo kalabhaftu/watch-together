@@ -436,34 +436,21 @@ fun RoomDetailScreen(
     val chatPosition = remember { BringIntoViewRequester() }
     val stageContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FlowRow(
-                    modifier = Modifier.weight(1f).tourTarget(TourTarget.ROOM_STAGE),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    RoomStageMode.entries.forEach { mode ->
-                        if (mode == RoomStageMode.DIRECTORY && selectedDirectory == null) return@forEach
-                        if (mode == RoomStageMode.ACTIVITY && activeActivity == null && stageMode != mode) return@forEach
-                        val label = if (mode == RoomStageMode.CALL_MEDIA && callState.videoTiles.isNotEmpty()) {
-                            "${mode.label} (${callState.videoTiles.size})"
-                        } else if (mode == RoomStageMode.ACTIVITY && activeActivity != null) {
-                            activeActivity.replace('-', ' ')
-                        } else {
-                            mode.label
-                        }
-                        FilterChip(
-                            selected = stageMode == mode,
-                            onClick = { stageMode = mode },
-                            label = { Text(label) },
-                            border = null,
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                                selectedContainerColor = WatchTokens.colorElevated,
-                                selectedLabelColor = WatchTokens.colorTextPrimary,
-                            ),
-                        )
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (stageMode != RoomStageMode.PLAYER) {
+                    WatchSecondaryButton("Player", { stageMode = RoomStageMode.PLAYER })
+                }
+                Text(
+                    if (stageMode == RoomStageMode.PLAYER) "Player" else stageMode.label,
+                    modifier = Modifier.weight(1f),
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                )
+                if (stageMode == RoomStageMode.PLAYER) {
+                    WatchSecondaryButton("Browse media", { stageMode = RoomStageMode.CATALOG })
                 }
                 IconButton(onClick = { showToolsSheet = true }, modifier = Modifier.tourTarget(TourTarget.ROOM_OPTIONS)) {
                     WatchIcon(WatchIcons.MoreHorizontal, "Room tools", size = 20.dp)
@@ -492,6 +479,7 @@ fun RoomDetailScreen(
                     roomId = roomId,
                     owner = isOwner,
                     http = httpClient,
+                    currentActivity = activeActivity,
                     onSource = { source ->
                         when (source) {
                             CatalogSource.LINK -> { activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
@@ -507,7 +495,7 @@ fun RoomDetailScreen(
                     onClose = { stageMode = RoomStageMode.PLAYER },
                 )
                 RoomStageMode.DIRECTORY -> selectedDirectory?.let { provider ->
-                    VideoDirectoryScreen(provider, onBack = { stageMode = RoomStageMode.PLAYER }, onPick = ::playCatalogMedia)
+                    VideoDirectoryScreen(provider, onBack = { stageMode = RoomStageMode.CATALOG }, onPick = ::playCatalogMedia)
                 }
                 RoomStageMode.ACTIVITY -> RoomPlayActivityScreen(
                     roomId = roomId,
@@ -714,7 +702,8 @@ fun RoomDetailScreen(
             scope.launch {
                 try {
                     if (queueOnly) {
-                        roomQueueRepository.addQueueItem(roomId, localFileQueueReference(selectedFile.digestHex), title)
+                        roomQueueRepository.addQueueItem(roomId, localFileQueueReference(selectedFile.digestHex), title,
+                            com.watch.app.core.contracts.readLocalFileName(selectedFile.displayName))
                         playbackController.rememberLocalFile(selectedFile.uri, selectedFile.displayName, selectedFile.digestHex)
                         refreshRoomData()
                         activeTab = RoomSideTab.QUEUE
