@@ -192,12 +192,7 @@ fun PlayerSettingsSheet(
                     onSelect = controller::selectVideoQuality)
             }
 
-            if (state.audioTracks.isNotEmpty()) {
-                Text("Audio track", style = MaterialTheme.typography.titleSmall)
-                val selected = state.audioTracks.firstOrNull { it.selected } ?: state.audioTracks.first()
-                PlayerOptionSelector("Audio track", selected.groupIndex, selected.label,
-                    state.audioTracks.map { it.groupIndex to it.label }, onSelect = controller::selectAudioTrack)
-            }
+            PlaybackAudioTrackControl(state.audioTracks, state.manualAudioSelection, controller::selectAudioTrack)
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Duck playback during voice calls")

@@ -43,6 +43,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import com.watch.app.BuildConfig
@@ -56,6 +58,11 @@ import com.watch.app.feature.player.SubtitleSearchDialog
 import com.watch.app.feature.player.SubtitleSearchRepository
 import com.watch.app.feature.player.DownloadedSubtitle
 import com.watch.app.feature.player.DownloadedSubtitleSave
+import com.watch.app.feature.player.AudioTrackOption
+import com.watch.app.feature.player.PlaybackAudioTrackControl
+import com.watch.app.feature.player.hasManualAudioSelection
+import com.watch.app.feature.player.playbackAudioTracks
+import com.watch.app.feature.player.selectPlaybackAudioTrack
 import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -96,6 +103,8 @@ fun PrivateMediaPlayerScreen(
     var usingHls by remember(assetId) { mutableStateOf(false) }
     var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
     var quality by remember(assetId) { mutableStateOf<Int?>(null) }
+    var audioTracks by remember(assetId) { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
+    var manualAudioSelection by remember(assetId) { mutableStateOf(false) }
     var error by remember(assetId) { mutableStateOf<String?>(null) }
     var subtitles by remember(assetId) { mutableStateOf<LocalPrivateSubtitles?>(null) }
     var subtitlesEnabled by remember(assetId) { mutableStateOf(true) }
@@ -158,6 +167,9 @@ fun PrivateMediaPlayerScreen(
 
     fun loadSource(hls: Boolean, start: Long, play: Boolean) {
         usingHls = hls
+        selectPlaybackAudioTrack(player, null)
+        audioTracks = emptyList()
+        manualAudioSelection = false
         val item = MediaItem.Builder()
             .setUri(if (hls) "$baseUrl/hls/master.m3u8" else "$baseUrl/playback")
             .apply { if (hls) setMimeType(MimeTypes.APPLICATION_M3U8) }
@@ -169,6 +181,15 @@ fun PrivateMediaPlayerScreen(
 
     DisposableEffect(player, history) {
         val listener = object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                audioTracks = playbackAudioTracks(tracks)
+                manualAudioSelection = hasManualAudioSelection(player)
+            }
+
+            override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) {
+                manualAudioSelection = hasManualAudioSelection(player)
+            }
+
             override fun onPlayerError(exception: PlaybackException) {
                 if (usingHls) {
                     error = "Adaptive playback failed. Switching to the original video."
@@ -254,6 +275,9 @@ fun PrivateMediaPlayerScreen(
                     FilterChip(selected = quality == height, onClick = { setQuality(height) }, label = { Text("${height}p") })
                 }
             }
+        }
+        PlaybackAudioTrackControl(audioTracks, manualAudioSelection) { option ->
+            selectPlaybackAudioTrack(player, option)
         }
         Text("Subtitles", style = MaterialTheme.typography.titleSmall)
         downloadedSubtitle?.let { selected ->

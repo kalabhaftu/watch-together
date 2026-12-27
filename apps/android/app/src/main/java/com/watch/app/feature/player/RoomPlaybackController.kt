@@ -37,12 +37,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-data class AudioTrackOption(
-    val groupIndex: Int,
-    val label: String,
-    val selected: Boolean,
-)
-
 data class PlayerUiState(
     val snapshot: PlaybackSnapshot? = null,
     val serverOffsetMs: Long = 0L,
@@ -67,6 +61,7 @@ data class PlayerUiState(
     val subtitleSize: SubtitleTextSize = SubtitleTextSize.MEDIUM,
     val subtitleAppearance: SubtitleAppearance = SubtitleAppearance.STANDARD,
     val audioTracks: List<AudioTrackOption> = emptyList(),
+    val manualAudioSelection: Boolean = false,
     val videoQuality: String = "account",
     val voiceDuckingEnabled: Boolean = false,
     val remoteSpeakingActive: Boolean = false,
@@ -130,6 +125,10 @@ class RoomPlaybackController(
             updateAudioTracks(tracks)
         }
 
+        override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) {
+            updateAudioTracks(exoPlayer.currentTracks)
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.value = _state.value.copy(isPlayingLocal = isPlaying)
         }
@@ -182,8 +181,10 @@ class RoomPlaybackController(
         if (changed) {
             eligibilityJob?.cancel()
             loadedSourceKey = nextKey
+            selectPlaybackAudioTrack(exoPlayer, null)
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
+            _state.value = _state.value.copy(audioTracks = emptyList(), manualAudioSelection = false)
             RoomMediaSessionBinding.stop(appContext, mediaBinding)
             if (ytId != null) {
                 checkYouTubeEligibility(ytId)
@@ -480,17 +481,7 @@ class RoomPlaybackController(
         _state.value = _state.value.copy(subtitlesVisible = visible, subtitleSize = size, subtitleAppearance = appearance)
     }
 
-    fun selectAudioTrack(groupIndex: Int) {
-        val groups = exoPlayer.currentTracks.groups
-        if (groupIndex !in groups.indices) {
-            return
-        }
-        val group = groups[groupIndex]
-        val params = exoPlayer.trackSelectionParameters.buildUpon()
-            .setOverrideForType(androidx.media3.common.TrackSelectionOverride(group.mediaTrackGroup, 0))
-            .build()
-        exoPlayer.trackSelectionParameters = params
-    }
+    fun selectAudioTrack(option: AudioTrackOption?) = selectPlaybackAudioTrack(exoPlayer, option)
 
     private var accountQualityMode: String = "auto"
 
@@ -592,13 +583,10 @@ class RoomPlaybackController(
 
 
     private fun updateAudioTracks(tracks: Tracks) {
-        val opts = tracks.groups.mapIndexedNotNull { idx, group ->
-            if (group.type != C.TRACK_TYPE_AUDIO) return@mapIndexedNotNull null
-            val format = group.getTrackFormat(0)
-            val label = listOfNotNull(format.label, format.language).joinToString(" · ").ifBlank { "Track ${idx + 1}" }
-            AudioTrackOption(groupIndex = idx, label = label, selected = group.isSelected)
-        }
-        _state.value = _state.value.copy(audioTracks = opts)
+        _state.value = _state.value.copy(
+            audioTracks = playbackAudioTracks(tracks),
+            manualAudioSelection = hasManualAudioSelection(exoPlayer),
+        )
     }
 
     private suspend fun resolveMediaUrl(source: PlaybackSource): String? {
