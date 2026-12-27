@@ -17,4 +17,6 @@ LiveKit grants last 120 seconds and permit microphone and, for video calls, came
 
 ## Verification and limits
 
-Migration 0082 is required before running the API. API typecheck, build and Drizzle consistency checks passed. LiveKit, PostgreSQL concurrency, browser behavior and multi-instance operation remain unverified. Web and native call interfaces remain to be integrated. Existing account export versions omit missed-call records until a versioned export supports them.
+Web transport is available under apps/web/src/lib/direct-calls. The media adapter connects only after an explicit call action and enables capture only on a device command. The Web v7 export proxy validates the new format. The existing download UI still requests v6. API v7 exports include participant call records and missed-call notifications without media tokens.
+
+Migration 0082 is required before running the API. API typecheck, build and Drizzle consistency checks passed. LiveKit, PostgreSQL concurrency, browser behavior and multi-instance operation remain unverified. Web and native call interfaces remain to be integrated. Account export versions 2 through 6 omit missed-call records. Version 7 includes them and the caller or callee records.
