@@ -1,5 +1,9 @@
 # Progress
 
+**Android catalog controls**
+
+Catalog search now uses a leading search icon and inline placeholder. Category controls wrap to the available width like Web. The bundled activity and room-tool artwork was compared with the current Web assets and already matches. Offline debug assembly and lint passed with 0 errors, 50 warnings and 9 hints. Device inspection remains pending.
+
 **Android playback display**
 
 Removed the raw sync-status badge from the player. Drift correction continues without exposing internal state in the interface. Offline debug assembly, 11 Kotlin unit checks and lint passed with 0 errors, 50 warnings and 9 hints. The device was disconnected for this final cleanup.

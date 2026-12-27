@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android catalog controls**
+
+Catalog search and wrapping category controls follow the Web layout. The bundled activity and room-tool artwork matches the current Web artwork. Offline assembly and lint passed. The latest controls have not been inspected on a device.
+
 **Android playback display**
 
 The player no longer displays raw sync diagnostics. Offline assembly, unit checks and lint passed. The latest badge removal has not been inspected on a device.
