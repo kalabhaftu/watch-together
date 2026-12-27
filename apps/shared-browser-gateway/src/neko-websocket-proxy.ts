@@ -328,6 +328,7 @@ export function proxyNekoWebSocket(
   });
 
   upstreamRequest.on('response', (response) => {
+    response.on('error', teardown);
     response.resume();
     rejectHandshake(502);
   });

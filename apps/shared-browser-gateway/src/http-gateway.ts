@@ -4,7 +4,7 @@ import { isSharedBrowserGrantToken } from '../../../packages/contracts/shared-br
 import type { SharedBrowserGatewayGrant } from '../../../packages/contracts/shared-browser-gateway.js';
 import { WatchGrantClient } from './watch-grant-client.js';
 import type { SharedBrowserActivityReporter } from './activity-reporter.js';
-import { proxyNekoWebSocket, type NekoWebSocketProxyConnection } from './neko-websocket-proxy.js';
+import { proxyNekoWebSocket } from './neko-websocket-proxy.js';
 import { sharedBrowserWebSocketPath } from './route-paths.js';
 import type { GatewayNekoIdentity, GatewaySessionRegistry } from './session-registry.js';
 
@@ -177,16 +177,18 @@ async function handleUpgrade(
     return;
   }
 
+  if (socket.destroyed) return;
+  let finishHandshake: () => Promise<void>;
   try {
-    await options.activity.activateSession(grant.sessionId);
+    finishHandshake = await options.activity.activateSession(grant.sessionId);
   } catch {
     replySocket(socket, 503);
     return;
   }
 
-  let connection: NekoWebSocketProxyConnection | null;
   try {
-    connection = proxyNekoWebSocket(
+    if (socket.destroyed) return;
+    const connection = proxyNekoWebSocket(
       request,
       socket,
       head,
@@ -195,20 +197,16 @@ async function handleUpgrade(
       identity.origin,
       identity.cookie,
     );
+    if (!connection) return;
+    try {
+      options.sessions.attachConnection(token, connection);
+    } catch {
+      connection.close(1008);
+    }
   } catch {
-    await options.activity.deactivateSession(grant.sessionId).catch(() => undefined);
     replySocket(socket, 503);
-    return;
-  }
-  if (!connection) {
-    await options.activity.deactivateSession(grant.sessionId).catch(() => undefined);
-    return;
-  }
-  try {
-    options.sessions.attachConnection(token, connection);
-  } catch {
-    connection.close(1008);
-    await options.activity.deactivateSession(grant.sessionId).catch(() => undefined);
+  } finally {
+    await finishHandshake().catch(() => undefined);
   }
 }
 
@@ -228,7 +226,9 @@ export function createSharedBrowserHttpGateway(options: SharedBrowserHttpGateway
   });
 
   server.on('upgrade', (request, socket, head) => {
-    void handleUpgrade(request, socket, head, options);
+    // Authentication and lease checks await network I/O before the proxy attaches.
+    socket.on('error', () => socket.destroy());
+    void handleUpgrade(request, socket, head, options).catch(() => socket.destroy());
   });
   server.on('clientError', (_error, socket) => replySocket(socket, 400));
   return server;

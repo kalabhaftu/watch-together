@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser gateway activity**
+
+Pending WebSocket handshakes and registered connections now jointly determine session activity. Failed handshakes no longer mark an otherwise active session idle. Socket errors are handled while authentication is pending. Live verification remains open. See [ADR 0177](decisions/0177-gateway-handshake-activity.md).
+
 **Shared-browser egress disconnect handling**
 
 The proxy now handles client disconnect errors during pending connections and deduplicates validated public DNS answers. Destination restrictions remain in force. The staging navigation failure remains unverified. See [ADR 0176](decisions/0176-egress-disconnect-handling.md).

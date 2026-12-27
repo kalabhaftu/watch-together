@@ -13,6 +13,7 @@ export class SharedBrowserActivityReporter {
   private running = false;
   private currentRun: Promise<void> = Promise.resolve();
   private reportedActive = new Set<string>();
+  private readonly pendingConnections = new Map<string, number>();
   private operationTail: Promise<void> = Promise.resolve();
 
   constructor(
@@ -27,24 +28,34 @@ export class SharedBrowserActivityReporter {
     this.currentRun = this.reportAndSchedule();
   }
 
-  async activateSession(sessionId: string): Promise<void> {
-    await this.enqueue(async () => {
-      await this.grants.recordActivity({
-        gatewayInstanceId: this.gatewayInstanceId,
-        activities: [{ sessionId, active: true }],
+  /** Keep a session active while a validated WebSocket handshake is in progress. */
+  async activateSession(sessionId: string): Promise<() => Promise<void>> {
+    this.pendingConnections.set(sessionId, (this.pendingConnections.get(sessionId) ?? 0) + 1);
+    const releasePending = () => {
+      const remaining = (this.pendingConnections.get(sessionId) ?? 1) - 1;
+      if (remaining > 0) this.pendingConnections.set(sessionId, remaining);
+      else this.pendingConnections.delete(sessionId);
+    };
+    try {
+      await this.enqueue(async () => {
+        await this.grants.recordActivity({
+          gatewayInstanceId: this.gatewayInstanceId,
+          activities: [{ sessionId, active: true }],
+        });
+        this.reportedActive.add(sessionId);
       });
-      this.reportedActive.add(sessionId);
-    });
-  }
-
-  async deactivateSession(sessionId: string): Promise<void> {
-    await this.enqueue(async () => {
-      await this.grants.recordActivity({
-        gatewayInstanceId: this.gatewayInstanceId,
-        activities: [{ sessionId, active: false }],
-      });
-      this.reportedActive.delete(sessionId);
-    });
+    } catch (error) {
+      releasePending();
+      throw error;
+    }
+    let released = false;
+    return async () => {
+      if (released) return;
+      released = true;
+      releasePending();
+      // Another connection may still be active or awaiting its handshake.
+      await this.reportCurrentState();
+    };
   }
 
   async stop(): Promise<void> {
@@ -77,6 +88,7 @@ export class SharedBrowserActivityReporter {
 
   private async sendCurrentState(): Promise<void> {
     const currentActive = new Set(this.sessions.activeSessionIds());
+    for (const sessionId of this.pendingConnections.keys()) currentActive.add(sessionId);
     const changes: SharedBrowserActivityLeaseEntry[] = [
       ...[...currentActive].sort().map((sessionId) => ({ sessionId, active: true })),
       ...[...this.reportedActive]
