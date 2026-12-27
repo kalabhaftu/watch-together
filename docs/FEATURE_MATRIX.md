@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android third-party room embeds**
+
+Room members and guests have an HTTPS embed player and an explicit fallback for eligible links. Direct media stays in Media3. Third-party frame playback is not synchronized. Offline assembly, unit checks and lint passed. The APK installed on the Tecno. Live provider behavior remains unverified.
+
 **Restricted Web HTTP metrics:**
 
 The Web admin page at /admin/http-metrics exposes instance and cluster snapshots through the restricted API. It includes one-minute intervals and instance route templates. API build and Web typecheck passed. Live authorization, Redis and rendering remain unverified. See [ADR 0165](decisions/0165-web-http-metrics.md).

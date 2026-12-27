@@ -1,5 +1,9 @@
 # Progress
 
+**Android third-party room embeds**
+
+Room members and guests can load recognized HTTPS embeds in a WebView or explicitly try an embedded player for other non-media links. Provider controls remain local and room synchronization is unavailable for embeds. Direct media and manifests retain Media3 playback. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live provider playback remains unverified.
+
 **Restricted Web HTTP metrics**
 
 The admin metrics page and authenticated proxy are in Web source. Instance and best-effort cluster snapshots use a validated shared contract. API build and Web typecheck passed. Live authorization, Redis and browser rendering remain unverified. See [ADR 0165](decisions/0165-web-http-metrics.md).
