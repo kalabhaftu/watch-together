@@ -120,6 +120,16 @@ export function PlaybackPanel({
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
   });
+  async function finishLocalPlayback(duration: number) {
+    const snapshot = room.getPlaybackSnapshot();
+    if (!room.isOwner || !snapshot?.isPlaying || snapshot.loop || !currentSourceKey ||
+      playbackSourceKey(snapshot.source) !== currentSourceKey || !Number.isFinite(duration) || duration <= 0) return;
+    if (!await room.runCommand({ command: 'pause' })) return;
+    const latest = room.getPlaybackSnapshot();
+    if (latest && playbackSourceKey(latest.source) === currentSourceKey) {
+      await room.runCommand({ command: 'seek', positionMs: Math.round(duration * 1_000) });
+    }
+  }
   const youtubeVideoId = room.playback?.source.kind === 'url' ? youtubeVideoIdFromUrl(room.playback.source.url) : null;
   const youtubePlayback = useYouTubePlayback({
     roomId,
@@ -418,6 +428,7 @@ export function PlaybackPanel({
         rateInput={room.rateInput}
         onLoadedMetadata={device.onLoadedMetadata}
         onTimeUpdate={device.onTimeUpdate}
+        onVideoEnded={(duration) => void finishLocalPlayback(duration)}
         onVideoError={device.onVideoError}
         onLoadOnThisDevice={device.loadOnThisDevice}
         onPlayOnThisDevice={() => void device.startLocalPlayback()}

@@ -74,6 +74,7 @@ type PlaybackPlayerViewProps = {
   rateInput: string;
   onLoadedMetadata(): void;
   onTimeUpdate(): void;
+  onVideoEnded(duration: number): void;
   onVideoError(): void;
   onAddMedia(): void;
   onChooseLocalFile(): void;
@@ -129,6 +130,7 @@ export function PlaybackPlayerView({
   rateInput,
   onLoadedMetadata,
   onTimeUpdate,
+  onVideoEnded,
   onVideoError,
   onAddMedia,
   onChooseLocalFile,
@@ -351,6 +353,7 @@ export function PlaybackPlayerView({
               onLoadedMetadata={onLoadedMetadata}
               onDurationChange={onLoadedMetadata}
               onTimeUpdate={onTimeUpdate}
+              onEnded={(event) => onVideoEnded(event.currentTarget.duration)}
               onError={() => {
                 if (embedCandidateUrl && canFallbackFromVideoToEmbedFrame(embedCandidateUrl)) {
                   setIframeFallbackUrl(embedCandidateUrl);
