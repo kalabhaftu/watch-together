@@ -1,5 +1,9 @@
 # Progress
 
+**Live room read invalidations**
+
+Committed read advances now notify room streams and Redis without exposing reader identities or counts. The Web receipt hook coalesces refreshes and retains polling for missed events. API build and Web typecheck passed. Receipt presentation and live Redis verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).
+
 **Room chat read positions**
 
 The API stores monotonic membership read positions and exposes visible unread counts and author-only receipt counts. Web advances the position when chat is focused and at the latest message. Migration 0089 initializes existing members without claiming historical reads. Receipt display and live verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).

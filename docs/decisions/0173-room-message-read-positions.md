@@ -8,6 +8,8 @@ Authors can request read counts for up to 50 of their messages. Counts exclude t
 
 The Web `useRoomMessageReadCounts` hook batches and refreshes the viewer's own receipts while the page is visible. `RoomMessageReadCount` supplies an accessible label for integration into the current message design.
 
+After a committed marker advance, the API emits a room-level `message-reads` invalidation over the existing event stream and Redis relay. It contains no reader identity or counts. The Web hook coalesces invalidations and fetches counts through the authorized endpoint, with a visible-page polling fallback for missed events and block changes. Reconnection also refreshes counts.
+
 ## Verification
 
-API build, Web and desktop typechecks, and Drizzle consistency cover source compatibility. Migration application, multi-device ordering, block changes and live receipt display remain unverified.
+API build, Web and desktop typechecks, and Drizzle consistency cover source compatibility. Migration application, multi-device ordering, Redis delivery, block changes and live receipt display remain unverified.

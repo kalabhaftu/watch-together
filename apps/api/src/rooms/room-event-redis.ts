@@ -3,7 +3,7 @@ import { createClient } from '@redis/client';
 import { isSharedBrowserUuid } from '../../../../packages/contracts/shared-browser.js';
 
 const CHANNEL = 'watch:room-events:v1';
-type SimpleKind = 'snapshot' | 'queue' | 'message-change' | 'message-reactions' | 'members' | 'revoke-room';
+type SimpleKind = 'snapshot' | 'queue' | 'message-change' | 'message-reactions' | 'message-reads' | 'members' | 'revoke-room';
 export type RoomRelayEvent =
   | { kind: SimpleKind; roomId: string }
   | { kind: 'messages'; roomId: string; sequence: number }
@@ -33,7 +33,7 @@ function readRelay(value: unknown): { origin: string; event: RoomRelayEvent } | 
   if (!isSharedBrowserUuid(event.roomId)) return null;
   const roomId = event.roomId.toLowerCase();
   const kind = event.kind;
-  if (kind === 'snapshot' || kind === 'queue' || kind === 'message-change' || kind === 'message-reactions' ||
+  if (kind === 'snapshot' || kind === 'queue' || kind === 'message-change' || kind === 'message-reactions' || kind === 'message-reads' ||
     kind === 'members' || kind === 'revoke-room') return { origin: envelope.origin, event: { kind, roomId } };
   if (kind === 'messages' && typeof event.sequence === 'number' && Number.isSafeInteger(event.sequence) && event.sequence > 0) {
     return { origin: envelope.origin, event: { kind, roomId, sequence: event.sequence } };

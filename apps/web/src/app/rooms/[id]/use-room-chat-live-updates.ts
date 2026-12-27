@@ -5,6 +5,7 @@ import {
   readRoomMessageMutationEvent,
   readRoomMessagesChangedEvent,
 } from '../../../../../../packages/contracts/room-messages';
+import { notifyRoomMessageReadsChanged } from './room-message-read-events';
 
 const FALLBACK_POLL_INTERVAL_MS = 60_000;
 type StreamState = 'connecting' | 'live' | 'reconnecting' | 'fallback' | 'paused';
@@ -81,6 +82,7 @@ export function useRoomChatLiveUpdates({
       const stream = source;
       stream.onopen = () => {
         if (disposed || source !== stream || signedOut || accessRevoked) return;
+        notifyRoomMessageReadsChanged(roomId);
         // The database cursor is the recovery point; SSE event IDs are process-local.
         void refresh().then(refreshKnownMessages).then(() => {
           if (!disposed && source === stream) setStreamState('live');
@@ -128,6 +130,10 @@ export function useRoomChatLiveUpdates({
       stream.addEventListener('message-reactions', () => {
         if (disposed || source !== stream) return;
         handleReactionEvent();
+      });
+      stream.addEventListener('message-reads', () => {
+        if (disposed || source !== stream) return;
+        notifyRoomMessageReadsChanged(roomId);
       });
       stream.addEventListener('typing', (event) => {
         if (disposed || source !== stream) return;

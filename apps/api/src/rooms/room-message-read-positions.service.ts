@@ -5,6 +5,7 @@ import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import { roomMembers, roomMessages, rooms } from '../database/schema.js';
 import { roomMessageVisibleToUser } from './room-message-visibility.js';
+import { RoomEventHub } from './room-event-hub.js';
 
 async function lockMembership(query: Pick<ApplicationDatabase, 'select'>, roomId: string, userId: string, update: boolean) {
   const [room] = await query.select({ id: rooms.id }).from(rooms).where(eq(rooms.id, roomId)).for('share').limit(1);
@@ -18,22 +19,25 @@ async function lockMembership(query: Pick<ApplicationDatabase, 'select'>, roomId
 
 @Injectable()
 export class RoomMessageReadPositionsService {
-  constructor(private readonly database: DatabaseService, private readonly limits: AuthRateLimiter) {}
+  constructor(private readonly database: DatabaseService, private readonly limits: AuthRateLimiter, private readonly events: RoomEventHub) {}
 
   async mark(roomId: string, userId: string, messageId: string) {
     await this.limits.consumeShared('room-message-read', userId, 120, 60_000);
-    return this.database.db.transaction(async (tx) => {
+    const result = await this.database.db.transaction(async (tx) => {
       const member = await lockMembership(tx, roomId, userId, true);
       const [message] = await tx.select({ sequence: roomMessages.sequence }).from(roomMessages).where(and(
         eq(roomMessages.id, messageId), eq(roomMessages.roomId, roomId), isNull(roomMessages.deletedAt), roomMessageVisibleToUser(userId),
       )).limit(1);
       if (!message) throw new NotFoundException('Message not found.');
-      if (message.sequence > member.sequence || (message.sequence === member.sequence && !member.readAt)) {
+      const changed = message.sequence > member.sequence || (message.sequence === member.sequence && !member.readAt);
+      if (changed) {
         await tx.update(roomMembers).set({ lastReadSequence: message.sequence, lastReadAt: new Date() })
           .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)));
       }
-      return { sequence: Math.max(member.sequence, message.sequence) };
+      return { sequence: Math.max(member.sequence, message.sequence), changed };
     });
+    if (result.changed) this.events.publishMessageReads(roomId);
+    return { sequence: result.sequence };
   }
 
   receipts(roomId: string, userId: string, ids: string[]): Promise<{ receipts: RoomMessageReceipt[] }> {

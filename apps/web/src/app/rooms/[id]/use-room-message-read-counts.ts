@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { readRoomMessageReceipts } from '../../../../../../packages/contracts/room-message-reads';
 import type { ChatMessage } from './room-chat-contracts';
+import { subscribeRoomMessageReads } from './room-message-read-events';
 
 const EMPTY_COUNTS: ReadonlyMap<string, number> = new Map();
 
@@ -18,8 +19,16 @@ export function useRoomMessageReadCounts(roomId: string, messages: ChatMessage[]
     if (!enabled || !accountId || !ids) return;
     let active = true;
     let request: AbortController | null = null;
-    const refresh = async () => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let pending = false;
+    const schedule = () => {
+      pending = true;
+      if (!active || timer || request || document.visibilityState !== 'visible') return;
+      timer = setTimeout(() => { timer = null; void refresh(); }, 750);
+    };
+    const refresh = async (): Promise<void> => {
       if (!active || document.visibilityState !== 'visible' || request) return;
+      pending = false;
       const controller = new AbortController();
       request = controller;
       try {
@@ -29,15 +38,21 @@ export function useRoomMessageReadCounts(roomId: string, messages: ChatMessage[]
         const receipts = response.ok ? readRoomMessageReceipts(await response.json()) : null;
         if (active && receipts) setResult({ key, counts: new Map(receipts.map((receipt) => [receipt.messageId, receipt.readCount])) });
       } catch { /* A later refresh can retry. */ }
-      finally { if (request === controller) request = null; }
+      finally {
+        if (request === controller) request = null;
+        if (active && pending) schedule();
+      }
     };
     const onVisible = () => { void refresh(); };
+    const unsubscribe = subscribeRoomMessageReads(roomId, schedule);
     void refresh();
     const interval = setInterval(onVisible, 15_000);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onVisible);
     return () => {
       active = false; request?.abort(); clearInterval(interval);
+      if (timer) clearTimeout(timer);
+      unsubscribe();
       document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', onVisible);
     };
   }, [accountId, enabled, ids, key, roomId]);

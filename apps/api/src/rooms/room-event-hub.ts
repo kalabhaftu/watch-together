@@ -12,6 +12,7 @@ export type RoomStreamEvent =
   | { event: 'messages'; sequence: number; revision: number; data: { latestMessageSequence: number } }
   | { event: 'message-change'; sequence: number; revision: number; data: RoomMessageMutationEvent }
   | { event: 'message-reactions'; sequence: number; revision: number; data: { revision: number } }
+  | { event: 'message-reads'; sequence: number; revision: number; data: { revision: number } }
   | { event: 'members'; sequence: number; revision: number; data: { revision: number } }
   | {
     event: 'typing';
@@ -30,6 +31,7 @@ type RoomStream = {
   latestMessageSequence: number;
   latestMessageMutationRevision: number;
   latestMessageReactionRevision: number;
+  latestMessageReadRevision: number;
   latestMembersRevision: number;
   latestTypingRevision: number;
   lastSyncAt: number;
@@ -94,6 +96,8 @@ export class RoomEventHub implements OnModuleInit, OnModuleDestroy {
     if (event.kind === 'revoke-user') { this.revokeUser(event.roomId, event.userId, false); return; }
     if (event.kind === 'revoke-room') { this.revokeRoom(event.roomId, false); return; }
     if (!this.streams.has(event.roomId)) return;
+    // This wake-up contains no reader identity or counts. Clients fetch authorized counts.
+    if (event.kind === 'message-reads') { this.publishMessageReads(event.roomId, false); return; }
     const work = this.remoteWork.get(event.roomId) ?? { tail: Promise.resolve(), count: 0 };
     if (work.count >= 64) { this.disconnectRoom(event.roomId); return; }
     work.count++;
@@ -158,6 +162,7 @@ export class RoomEventHub implements OnModuleInit, OnModuleDestroy {
         latestMessageSequence: 0,
         latestMessageMutationRevision: 0,
         latestMessageReactionRevision: 0,
+        latestMessageReadRevision: 0,
         latestMembersRevision: 0,
         latestTypingRevision: 0,
         lastSyncAt: Date.now(),
@@ -292,6 +297,15 @@ export class RoomEventHub implements OnModuleInit, OnModuleDestroy {
       revision,
       data: { revision },
     });
+  }
+
+  /** Notify clients that author-scoped read counts may have changed. */
+  publishMessageReads(roomId: string, relay = true): void {
+    if (relay) this.relay?.publish({ kind: 'message-reads', roomId });
+    const stream = this.streams.get(roomId);
+    if (!stream) return;
+    const revision = ++stream.latestMessageReadRevision;
+    stream.events.next({ event: 'message-reads', sequence: ++stream.sequence, revision, data: { revision } });
   }
 
   /** Publishes a low-payload roster invalidation; authorized clients fetch current membership. */
