@@ -1,6 +1,7 @@
 import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
 import { Injectable } from '@nestjs/common';
 import { YouTubeQuotaService } from './youtube-quota.service.js';
+import { readYouTubeVideoEligibility } from './youtube-video-eligibility.js';
 import { isYouTubeVideoId, type YouTubeEmbedEligibility } from '../../../../packages/contracts/youtube-playback.js';
 
 const API_URL = 'https://youtube.googleapis.com/youtube/v3/videos';
@@ -51,13 +52,7 @@ export class YouTubePlaybackEligibilityService {
         return { status: 'blocked', reason: 'video-unavailable' };
       }
 
-      if (video.status.madeForKids === true) return { status: 'blocked', reason: 'made-for-kids' };
-      if (video.status.madeForKids !== false || typeof video.status.embeddable !== 'boolean') {
-        return PROVIDER_UNAVAILABLE;
-      }
-      return video.status.embeddable
-        ? { status: 'allowed' }
-        : { status: 'blocked', reason: 'embedding-disabled' };
+      return readYouTubeVideoEligibility(video.status);
     } catch {
       return PROVIDER_UNAVAILABLE;
     } finally {

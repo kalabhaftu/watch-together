@@ -2,6 +2,8 @@ import { decodeYouTubeSnippetText } from './youtube-snippet-text.js';
 import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
 import { Injectable } from '@nestjs/common';
 import { YouTubeQuotaService } from './youtube-quota.service.js';
+import { readEmbeddableSearchIds } from './youtube-search-eligibility.js';
+import { readYouTubeVideoEligibility } from './youtube-video-eligibility.js';
 import { isExternalQueueSourceTitle } from '../../../../packages/contracts/external-queue-source.js';
 import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
 import {
@@ -34,7 +36,7 @@ export class YouTubeSearchService {
     url.searchParams.set('fields', 'items(id(kind,videoId),snippet(title,channelTitle))');
     url.searchParams.set('q', query);
     url.searchParams.set('key', key);
-    return this.request(url, false);
+    return this.request(url, false, key);
   }
 
   private feedCache: { expires: number; result: Promise<YouTubeSearchResponse> } | null = null;
@@ -54,7 +56,7 @@ export class YouTubeSearchService {
     return result;
   }
 
-  private async request(url: URL, feed: boolean): Promise<YouTubeSearchResponse> {
+  private async request(url: URL, feed: boolean, searchKey?: string): Promise<YouTubeSearchResponse> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
@@ -74,7 +76,7 @@ export class YouTubeSearchService {
       const seen = new Set<string>();
       for (const item of payload.items) {
         if (!isObject(item) || !isObject(item.snippet)) continue;
-        if (feed && (!isObject(item.status) || item.status.embeddable !== true || item.status.madeForKids === true)) continue;
+        if (feed && readYouTubeVideoEligibility(item.status).status !== 'allowed') continue;
         const id = feed ? { kind: 'youtube#video', videoId: item.id } : item.id;
         if (!isObject(id)) continue;
         const { kind, videoId } = id;
@@ -87,6 +89,11 @@ export class YouTubeSearchService {
           ? Array.from(decodeYouTubeSnippetText(item.snippet.channelTitle).replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('')
           : '';
         items.push({ videoId, title, ...(channelTitle ? { channelTitle } : {}) });
+      }
+      if (!feed && searchKey && items.length) {
+        const allowed = await readEmbeddableSearchIds(items.map(item => item.videoId), searchKey);
+        if (!allowed) return PROVIDER_UNAVAILABLE;
+        return { status: 'available', items: items.filter(item => allowed.has(item.videoId)) };
       }
       return { status: 'available', items };
     } catch {

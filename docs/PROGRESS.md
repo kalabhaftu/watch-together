@@ -720,3 +720,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Live YouTube player discovery:** The initial player view now loads the shuffled popular feed, retaining curated videos when the provider is unavailable. Thumbnail requests use a bounded cache and an alternate official host. The production build passed, and the local preview displayed six loaded thumbnails.
 
 **Room interaction follow-up:** In the production preview, fullscreen chat could be shown and hidden independently, exit restored the normal layout, and typing @ suggested the guest owner. The People panel displayed that guest. Multi-client timing and embedded YouTube playback remain unverified.
+
+**YouTube result eligibility:** Search checks result statuses in a single videos.list request and the popular feed uses the same eligibility rules as playback. API compilation passed. The production room preview returned live NASA search results after the API restart.
