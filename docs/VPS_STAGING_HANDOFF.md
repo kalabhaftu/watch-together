@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Shared-browser navigation release, 2026-12-27:** Web `/opt/watch-web-releases/shared-browser-navigation-z9HDUL1B` is active through `zzzzzz-shared-browser-navigation.conf`. Removing this drop-in, reloading systemd and restarting watch-web restores the previous release. Chromium displayed the requested Example Domain page after the address-focus delay and typing pace changes. Stop returned 200 and guest cleanup returned 204. Audible output and filtering remain unverified.
+
 **Shared-browser Web connection deadline, 2026-12-27:** Active Web release `/opt/watch-web-releases/shared-browser-connection-VAFNlc9e` adds the 30-second peer connection deadline. Drop-in `zzzzz-shared-browser-connection.conf` selects it. Removing that drop-in, reloading systemd and restarting watch-web restores the previous Web release. Web readiness returned 204; Web, API, Nginx and supervisor were active. The API, database and supervisor were unchanged. Live timeout recovery, audible output and filtering remain unverified.
 
 **Shared-browser navigation recheck:** A fresh Chromium session displayed the requested Example Domain page in the remote video. The audio control was already unmuted. Stop returned 200 and guest cleanup returned 204. An earlier interrupted start returned 503 during guest cleanup; no smoke room or managed worker remained on inspection. Audible output and filtering remain unverified. The new display presets are local only and require migration 0080 plus a coordinated supervisor/API/Web release.

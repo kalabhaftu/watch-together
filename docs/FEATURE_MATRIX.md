@@ -1,6 +1,6 @@
 # Feature matrix
 
-**Shared-browser address input pacing:** The Web client allows more time for address-bar focus and typing. Typecheck passed. Staging showed a dropped first character before this change; resulting navigation remains to be verified.
+**Shared-browser address input pacing:** The Web client allows more time for address-bar focus and typing. Typecheck passed. A staging Chromium session reached Example Domain after the change and cleaned up successfully.
 
 **Shared-browser cleanup recovery:** Stale container references now fall back to the managed worker name before network and volume cleanup. Supervisor typecheck and build passed. Live recovery remains unverified.
 

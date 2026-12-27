@@ -1,6 +1,6 @@
 # Progress
 
-**Shared-browser address input pacing:** A staging frame showed a dropped first address character. Web now waits 500 ms for Chromium address-bar focus and spaces subsequent characters by 20 ms. Web typecheck passed. The change is local pending staging verification.
+**Shared-browser address input pacing:** Web now waits 500 ms for Chromium address-bar focus and spaces subsequent characters by 20 ms. Web typecheck passed. The staging release displayed the requested Example Domain page in remote video; session stop and guest cleanup passed.
 
 **Shared-browser cleanup recovery:** The supervisor now checks the managed worker name when a stored container ID no longer exists. Existing identity and label checks remain in place. Supervisor typecheck and build passed. This fix is local and runtime recovery remains unverified.
 
