@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +53,8 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
     var entryAttempted by remember(roomId, initialKind) { mutableStateOf(false) }
     var joinedAttempt by remember(roomId, initialKind) { mutableStateOf<String?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val drawingQueue = remember(roomId) { RoomDrawingCommandQueue() }
+    DisposableEffect(drawingQueue) { onDispose { drawingQueue.close() } }
     val pianoSessionId = session?.id
     val pianoNotes = remember(roomId, pianoSessionId) { Channel<JsonObject>(16, BufferOverflow.DROP_OLDEST) }
     DisposableEffect(pianoNotes) { onDispose { pianoNotes.close() } }
@@ -76,7 +77,12 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
     }
     fun accept(next: PlayActivitySession?) {
         val old = session
-        if (next == null || old == null || next.id != old.id || next.revision >= old.revision) session = next
+        if (next == null && old != null) {
+            session = null
+            onClose()
+        } else if (next == null || old == null || next.id != old.id || next.revision >= old.revision) {
+            session = next
+        }
     }
     LaunchedEffect(pianoNotes, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -153,6 +159,11 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
     fun command(value: JsonObject) {
         val active = session ?: return
         if (busy || accessRevoked) return
+        if (value.text("type") in setOf("stroke", "erase-strokes")) {
+            drawingQueue.enqueue(active.id, value)
+            return
+        }
+        if (drawingQueue.hasPending) return
         if (active.kind == "piano" && value.text("type") == "note") {
             pianoNotes.trySend(value)
             return
@@ -163,6 +174,11 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { actionFailure(e, "Activity action was not accepted.") }
             finally { busy = false }
+        }
+    }
+    LaunchedEffect(drawingQueue) {
+        drawingQueue.drain(repository, { session }, ::accept, { generation++ }) { cause ->
+            actionFailure(cause, "The board change could not be saved.")
         }
     }
     LaunchedEffect(hasLoaded, busy, session?.id, session?.revision, initialKind) {
@@ -204,15 +220,17 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
         else if (loading) Text("Loading activity…")
         else if (!hasLoaded) Unit
         else if (active == null) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                catalogActivities.forEach { item ->
-                    FilterChip(selected = kind == item.kind, onClick = { kind = item.kind }, label = { Text(item.name) })
-                }
-            }
+            CatalogArtworkGrid(catalogActivities.map { item ->
+                CatalogTile(item.name, item.category, item.kind, selected = kind == item.kind) { kind = item.kind }
+            })
             WatchPrimaryButton("Create activity", ::create, busy = busy)
         } else {
             Text(catalogActivities.find { it.kind == active.kind }?.name ?: active.kind, style = MaterialTheme.typography.titleMedium)
-            Text("${active.status} · ${active.players.joinToString { it.name }}")
+            if (active.status == "lobby") {
+                RoomActivityLobby(active)
+            } else {
+                Text("${active.status} · ${active.players.joinToString { it.name }}")
+            }
             if (initialKind != "current" && initialKind != active.kind) Text("Another activity is already open. Join it or ask its host to end it.")
             val isHost = active.hostId == active.viewerId
             val joined = active.players.any { it.id == active.viewerId }
@@ -221,13 +239,11 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
                 if (!joined && (active.status == "lobby" || active.kind in setOf("whiteboard", "piano", "web-view")))
                     WatchSecondaryButton("Join", { action("join") }, enabled = !busy)
                 if (joined && !isHost) WatchSecondaryButton("Leave", { action("leave") }, enabled = !busy)
-                if (isHost && active.status == "lobby" && active.players.size >= 2)
-                    WatchPrimaryButton("Start", { action("start") }, enabled = !busy)
                 if (isHost && active.status == "finished") WatchSecondaryButton("Reset", { action("reset") }, enabled = !busy)
                 if (isHost || roomOwner) WatchSecondaryButton("End", { action("end") }, enabled = !busy)
             }
             active.state?.let { state ->
-                RoomActivityBoard(active, state, busy || !joined, ::command)
+                RoomActivityBoard(active, drawingQueue.boardState(active.id, state), busy || !joined, ::command, drawingQueue.hasPending)
             }
         }
     }

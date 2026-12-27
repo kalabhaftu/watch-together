@@ -18,33 +18,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun rememberRoomChatSoundEnabled(): Boolean {
+fun rememberNotificationSoundEnabled(): Boolean {
     val context = LocalContext.current.applicationContext
-    val preferences = remember(context) { RoomChatSoundPreference.preferences(context) }
-    var enabled by remember(preferences) { mutableStateOf(RoomChatSoundPreference.isEnabled(context)) }
+    val preferences = remember(context) { NotificationSoundPreference.preferences(context) }
+    var enabled by remember(preferences) { mutableStateOf(NotificationSoundPreference.isEnabled(context)) }
     DisposableEffect(preferences) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            enabled = RoomChatSoundPreference.isEnabled(context)
+            enabled = NotificationSoundPreference.isEnabled(context)
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
-        enabled = RoomChatSoundPreference.isEnabled(context)
+        enabled = NotificationSoundPreference.isEnabled(context)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     return enabled
 }
 
 @Composable
-fun RoomChatSoundToggle(onEnabledChanged: (Boolean) -> Unit = {}) {
+fun NotificationSoundToggle(onEnabledChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current.applicationContext
-    val enabled = rememberRoomChatSoundEnabled()
+    val enabled = rememberNotificationSoundEnabled()
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Background room chat sound", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text("Message and notification sounds", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Switch(checked = enabled, onCheckedChange = {
-            RoomChatSoundPreference.setEnabled(context, it)
+            NotificationSoundPreference.setEnabled(context, it)
             onEnabledChanged(it)
         })
     }

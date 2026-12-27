@@ -5,25 +5,33 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +45,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
@@ -48,6 +59,8 @@ import com.watch.app.core.contracts.RoomPlaybackPermissions
 import com.watch.app.core.contracts.RoomPresenceMember
 import com.watch.app.core.contracts.RoomQueueResponse
 import com.watch.app.core.contracts.TypingEvent
+import com.watch.app.core.design.WatchIcon
+import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
@@ -97,13 +110,14 @@ private enum class RoomStageMode(val label: String) {
     SHARED_BROWSER("Virtual browser"),
 }
 
-private enum class RoomSideTab(val label: String) {
+internal enum class RoomSideTab(val label: String) {
     CHAT("Chat"),
     QUEUE("Queue"),
     PEOPLE("People"),
     CALL("Call"),
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RoomDetailScreen(
     roomId: String,
@@ -151,8 +165,9 @@ fun RoomDetailScreen(
         )
     }
 
-    LaunchedEffect(playbackController, dataSaverMode) {
+    LaunchedEffect(playbackController, callManager, dataSaverMode) {
         playbackController.setAccountQualityMode(dataSaverMode)
+        callManager.setAccountQualityMode(dataSaverMode)
     }
 
     DisposableEffect(roomId) {
@@ -187,6 +202,11 @@ fun RoomDetailScreen(
 
     val playerState by playbackController.state.collectAsState()
     val chatSound = rememberRoomChatSoundCoordinator(roomId, currentUser.id, roomChatRepository)
+    var chatInViewport by remember(roomId) { mutableStateOf(false) }
+    val minimumChatHeightPx = with(LocalDensity.current) { 48.dp.toPx() }
+    SideEffect {
+        chatSound.onViewingChanged(activeTab == RoomSideTab.CHAT && chatInViewport && !isFullscreen && !isPipMode)
+    }
     val callState by callManager.state.collectAsState()
 
     val isOwner = details?.room?.role.equals("owner", ignoreCase = true)
@@ -413,31 +433,40 @@ fun RoomDetailScreen(
             }.onFailure { playbackController.reportFileSelectionError(it.message ?: "Could not play this source.") }
         }
     }
+    val chatPosition = remember { BringIntoViewRequester() }
     val stageContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                RoomStageMode.entries.forEach { mode ->
-                    if (mode == RoomStageMode.DIRECTORY && selectedDirectory == null) return@forEach
-                    if (mode == RoomStageMode.ACTIVITY && activeActivity == null && stageMode != mode) return@forEach
-                    val label = if (mode == RoomStageMode.CALL_MEDIA && callState.videoTiles.isNotEmpty()) {
-                        "${mode.label} (${callState.videoTiles.size})"
-                    } else if (mode == RoomStageMode.ACTIVITY && activeActivity != null) {
-                        activeActivity.replace('-', ' ')
-                    } else {
-                        mode.label
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    modifier = Modifier.weight(1f).tourTarget(TourTarget.ROOM_STAGE),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    RoomStageMode.entries.forEach { mode ->
+                        if (mode == RoomStageMode.DIRECTORY && selectedDirectory == null) return@forEach
+                        if (mode == RoomStageMode.ACTIVITY && activeActivity == null && stageMode != mode) return@forEach
+                        val label = if (mode == RoomStageMode.CALL_MEDIA && callState.videoTiles.isNotEmpty()) {
+                            "${mode.label} (${callState.videoTiles.size})"
+                        } else if (mode == RoomStageMode.ACTIVITY && activeActivity != null) {
+                            activeActivity.replace('-', ' ')
+                        } else {
+                            mode.label
+                        }
+                        FilterChip(
+                            selected = stageMode == mode,
+                            onClick = { stageMode = mode },
+                            label = { Text(label) },
+                            border = null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                selectedContainerColor = WatchTokens.colorElevated,
+                                selectedLabelColor = WatchTokens.colorTextPrimary,
+                            ),
+                        )
                     }
-                    FilterChip(
-                        selected = stageMode == mode,
-                        onClick = { stageMode = mode },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WatchTokens.colorAction,
-                            selectedLabelColor = WatchTokens.colorActionText,
-                        ),
-                    )
+                }
+                IconButton(onClick = { showToolsSheet = true }, modifier = Modifier.tourTarget(TourTarget.ROOM_OPTIONS)) {
+                    WatchIcon(WatchIcons.MoreHorizontal, "Room tools", size = 20.dp)
                 }
             }
 
@@ -453,6 +482,8 @@ fun RoomDetailScreen(
                         onEnterPip = onEnterPip,
                         onToggleFullscreen = { isFullscreen = true },
                         onChooseLocalFile = ::chooseLocalFile,
+                        onAddMedia = { stageMode = RoomStageMode.CATALOG },
+                        onInvite = { showToolsSheet = true },
                         modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
                     )
                     RoomViewerPlayheadsPanel(roomId, playerState, httpClient)
@@ -502,30 +533,36 @@ fun RoomDetailScreen(
     }
 
     val panelContent: @Composable (Modifier) -> Unit = { mod ->
-        Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_SIDE).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(modifier = mod.bringIntoViewRequester(chatPosition), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_SIDE),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 RoomSideTab.entries.forEach { tab ->
                     val badge = when (tab) {
+                        RoomSideTab.CHAT -> if (chatSound.unreadCount > 0) " (${chatSound.unreadCount.coerceAtMost(99)}${if (chatSound.unreadCount > 99) "+" else ""})" else ""
                         RoomSideTab.QUEUE -> if (queue.items.isNotEmpty()) " (${queue.items.size})" else ""
-                        RoomSideTab.PEOPLE -> details?.let { " (${it.members.size})" } ?: ""
+                        RoomSideTab.PEOPLE -> {
+                            val count = presence.count { it.inRoom }
+                            if (count > 0) " ($count)" else ""
+                        }
                         RoomSideTab.CALL -> {
                             val cnt = callState.participants.size.takeIf { it > 0 }
                                 ?: callState.roomCallState?.participants?.size
                                 ?: 0
                             if (cnt > 0) " ($cnt)" else ""
                         }
-                        else -> ""
                     }
                     FilterChip(
                         selected = activeTab == tab,
                         onClick = { activeTab = tab },
                         label = { Text("${tab.label}$badge") },
+                        border = null,
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WatchTokens.colorAction,
-                            selectedLabelColor = WatchTokens.colorActionText,
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                            selectedContainerColor = WatchTokens.colorElevated,
+                            selectedLabelColor = WatchTokens.colorTextPrimary,
                         ),
                     )
                 }
@@ -545,7 +582,10 @@ fun RoomDetailScreen(
                         photoBaseUrl = photoBaseUrl,
                         repository = roomChatRepository,
                         outboxStore = outboxStore,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+                            val visible = coordinates.boundsInWindow().height >= minimumChatHeightPx
+                            if (chatInViewport != visible) chatInViewport = visible
+                        },
                     )
                     RoomSideTab.QUEUE -> Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         RoomQueueSection(
@@ -606,7 +646,10 @@ fun RoomDetailScreen(
                 onOpenSearch = onOpenSearch,
                 onOpenConnection = onOpenConnection,
                 onOpenAccount = onOpenAccount,
-                onOpenTools = { showToolsSheet = true },
+                onJumpToChat = {
+                    activeTab = RoomSideTab.CHAT
+                    if (!isExpanded) scope.launch { chatPosition.bringIntoView() }
+                },
             )
         },
     ) { padding ->
@@ -623,16 +666,18 @@ fun RoomDetailScreen(
                 panelContent(Modifier.weight(1f).fillMaxHeight())
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
             ) {
-                stageContent(Modifier.fillMaxWidth())
-                panelContent(Modifier.weight(1f).fillMaxWidth())
+                val panelHeight = (maxHeight - 12.dp).coerceAtLeast(320.dp)
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    stageContent(Modifier.fillMaxWidth().heightIn(max = panelHeight))
+                    panelContent(Modifier.fillMaxWidth().height(panelHeight))
+                }
             }
         }
     }

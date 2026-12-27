@@ -5,11 +5,15 @@ import com.watch.app.core.design.WatchColors
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -52,6 +56,7 @@ fun DiscoveryDetailSheet(
     onCreateRoom: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     val scope = rememberCoroutineScope()
     var rooms by remember(item.id, item.mediaType) { mutableStateOf<List<RoomSummary>?>(null) }
     var busy by remember(item.id, item.mediaType) { mutableStateOf(false) }
@@ -79,16 +84,28 @@ fun DiscoveryDetailSheet(
             if (detail != null) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            listOfNotNull(
-                                if (detail.mediaType == "movie") "Movie" else "TV series",
-                                detail.releaseDate?.take(4),
-                                detail.runtimeMinutes?.let { "$it min" },
-                                detail.seasons?.let { "$it seasons" },
-                                detail.rating?.let { String.format("%.1f ★", it) },
-                            ).joinToString(" · "),
-                            color = WatchColors.textSecondary,
-                        )
+                        detail.backdropUrl?.let { url ->
+                            AsyncImage(url, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentScale = ContentScale.Crop)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            detail.posterUrl?.let { url ->
+                                AsyncImage(url, null, Modifier.width(68.dp).aspectRatio(2f / 3f), contentScale = ContentScale.Crop)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    listOfNotNull(
+                                        if (detail.mediaType == "movie") "Movie" else "TV series",
+                                        detail.releaseDate,
+                                        detail.runtimeMinutes?.let { "$it min" },
+                                        detail.seasons?.let { "$it seasons" },
+                                        detail.episodeRuntimeMinutes?.let { "$it min per episode" },
+                                        detail.rating?.let { String.format(locale, "★ %.1f", it) + " (${detail.voteCount} votes)" },
+                                    ).joinToString(" · "),
+                                    color = WatchColors.textSecondary,
+                                )
+                                if (detail.genres.isNotEmpty()) Text(detail.genres.joinToString(" · ") { it.name })
+                            }
+                        }
                         if (detail.overview.isNotBlank()) Text(detail.overview)
                         if (detail.cast.isNotEmpty()) {
                             Text("Cast", style = MaterialTheme.typography.titleMedium)

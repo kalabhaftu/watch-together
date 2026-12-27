@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -79,8 +78,9 @@ fun WatchAppShell(
     onNavigate: (WatchRoute) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val isRoomRoute = currentRoute is WatchRoute.RoomDetail || currentRoute is WatchRoute.GuestRoom
-    if (isRoomRoute) {
+    val isImmersiveRoute = currentRoute is WatchRoute.RoomDetail ||
+        currentRoute is WatchRoute.GuestRoom || currentRoute is WatchRoute.PrivateMedia
+    if (isImmersiveRoute) {
         content(Modifier.fillMaxSize())
         return
     }
@@ -273,7 +273,7 @@ private fun WatchTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
+
                 .height(60.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

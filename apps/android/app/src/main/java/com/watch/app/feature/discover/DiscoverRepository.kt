@@ -18,12 +18,14 @@ private data class SavedPersonalWatchlistItemResponse(val item: PersonalWatchlis
 @Serializable
 private data class SavedRoomWatchlistItemResponse(val item: RoomWatchlistItem)
 class DiscoverRepository(private val http: WatchHttpClient) {
+    internal val refreshCache = DiscoveryRefreshCache()
+
     suspend fun trending(page: Int, window: String): DiscoveryPageResponse =
         http.get("/discovery/trending?page=$page&window=$window")
 
     suspend fun search(query: String, mediaType: String, page: Int): DiscoveryPageResponse {
         val encoded = URLEncoder.encode(query, "UTF-8")
-        return http.get("/discovery/search?q=$encoded&mediaType=$mediaType&page=$page")
+        return http.get("/discovery/search?query=$encoded&mediaType=$mediaType&page=$page")
     }
 
     suspend fun genres(mediaType: String): DiscoveryGenresResponse =

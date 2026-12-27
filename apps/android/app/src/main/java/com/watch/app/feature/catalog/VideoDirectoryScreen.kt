@@ -48,11 +48,13 @@ internal fun VideoDirectoryScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf<String?>(null) }
     var selectionJob by remember { mutableStateOf<Job?>(null) }
-    val term = if (live) "" else query
-    val batch = if (live) 1 else page
+    var channelCategories by remember { mutableStateOf<List<String>>(emptyList()) }
+    var channelTotal by remember { mutableIntStateOf(0) }
+    val term = query
+    val batch = page
 
     DisposableEffect(Unit) { onDispose { selectionJob?.cancel() } }
-    LaunchedEffect(provider, term, batch, retry) {
+    LaunchedEffect(provider, term, category, batch, retry) {
         selectionJob?.cancel()
         opening = null
         loading = true
@@ -60,8 +62,12 @@ internal fun VideoDirectoryScreen(
         items = featuredDirectoryVideos(provider, term, batch)
         try {
             if (term.isNotBlank()) delay(350)
-            val results = if (live) repository.channels() else repository.films(term, batch)
-            items = if (live && results.isEmpty()) featuredDirectoryVideos(provider, term, batch) else results
+            if (live) {
+                val result = repository.channels(term, category.takeUnless { it == "All" }, batch)
+                items = result.items
+                channelCategories = result.categories
+                channelTotal = result.total
+            } else items = repository.films(term, batch)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
@@ -87,19 +93,15 @@ internal fun VideoDirectoryScreen(
             }
         }
     }
-    val filtered = if (live) items.filter {
-        (category == "All" || category in it.categories || category == it.category) &&
-            it.title.contains(query.trim(), ignoreCase = true)
-    } else items
-    val entries = if (live) filtered.drop((page - 1) * 24).take(24) else filtered
+    val entries = items
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         WatchSecondaryButton("Back to catalog", onBack)
         Text(if (live) "IPTV" else "Internet Archive", style = MaterialTheme.typography.titleLarge)
         WatchTextField(query, { query = it.take(100); page = 1 }, if (live) "Search channels" else "Search feature films")
-        if (live && items.isNotEmpty()) {
+        if (live && channelCategories.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (listOf("All") + items.flatMap { it.categories.ifEmpty { listOf(it.category) } }.distinct().sorted()).forEach { option ->
+                (listOf("All") + channelCategories).forEach { option ->
                     FilterChip(selected = category == option, onClick = { category = option; page = 1 }, label = { Text(option) })
                 }
             }
@@ -114,13 +116,13 @@ internal fun VideoDirectoryScreen(
         if (!loading && error == null && entries.isEmpty()) Text("No matches found.")
         entries.forEach { item ->
             CatalogArtworkCard(item.title, if (opening == item.id) "Opening…" else item.category,
-                onClick = { choose(item) })
+                imageUrl = item.logo, onClick = { choose(item) })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WatchSecondaryButton("Previous", { page-- }, enabled = !loading && opening == null && page > 1)
             Text("Page $page", Modifier.padding(8.dp))
             WatchSecondaryButton("Next", { page++ }, enabled = !loading && opening == null &&
-                if (live) filtered.size > page * 24 else entries.size == 24)
+                if (live) channelTotal > page * 24 else entries.size == 24)
         }
     }
 }

@@ -74,6 +74,7 @@ fun AccountSettingsScreen(
     var confirmClearGuest by remember { mutableStateOf(false) }
     var showEmailChange by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(user.id) {
         photoUrl = repository.profilePhotoUrl(user.id)
@@ -254,11 +255,11 @@ fun AccountSettingsScreen(
                 onExportJson = {
                     runAction {
                         pendingExportJson = repository.exportAccountJson()
-                        exportDocumentLauncher.launch("watch-account-export-v6.json")
+                        exportDocumentLauncher.launch("watch-account-export-v7.json")
                     }
                 },
                 onSignOut = onSignedOut,
-                onDeleteAccount = { showDeleteAccount = true },
+                onDeleteAccount = { deleteError = null; showDeleteAccount = true },
             )
         }
 
@@ -335,12 +336,20 @@ fun AccountSettingsScreen(
     if (showDeleteAccount) {
         DeleteAccountDialog(
             busy = busy,
+            error = deleteError,
             onDismiss = { showDeleteAccount = false },
             onDelete = { currentPassword ->
                 runAction {
-                    repository.deleteAccount(user.id, currentPassword)
-                    showDeleteAccount = false
-                    onSignedOut()
+                    deleteError = null
+                    try {
+                        repository.deleteAccount(user.id, currentPassword)
+                        showDeleteAccount = false
+                        onSignedOut()
+                    } catch (e: ApiException) {
+                        deleteError = if (e.code == "ROOMS_REQUIRE_TRANSFER") {
+                            "Transfer or delete your owned rooms before deleting your account."
+                        } else e.message
+                    }
                 }
             },
         )

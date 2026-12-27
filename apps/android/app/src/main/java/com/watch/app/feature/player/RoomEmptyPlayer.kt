@@ -1,0 +1,96 @@
+package com.watch.app.feature.player
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.watch.app.core.design.WatchColors
+import com.watch.app.core.design.WatchIcon
+import com.watch.app.core.design.WatchIcons
+import com.watch.app.core.design.WatchPrimaryButton
+import com.watch.app.core.design.WatchSecondaryButton
+import com.watch.app.core.design.WatchTextField
+import kotlinx.coroutines.launch
+import java.net.URI
+
+@Composable
+internal fun RoomEmptyPlayer(
+    isOwner: Boolean,
+    locallyUnloaded: Boolean,
+    onResume: () -> Unit,
+    onChooseFile: () -> Unit,
+    onAddMedia: (() -> Unit)?,
+    onInvite: (() -> Unit)?,
+    onLoadUrl: suspend (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        WatchIcon(WatchIcons.WatchMark, null, size = 24.dp, tint = WatchColors.textSecondary)
+        Text(if (locallyUnloaded) "Video unloaded" else "Nothing playing yet",
+            style = MaterialTheme.typography.titleMedium)
+        Text(
+            when {
+                locallyUnloaded -> "The room's video is unloaded on this device."
+                isOwner -> "Paste a link to start watching together."
+                else -> "The room owner can choose what to watch."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = WatchColors.textSecondary,
+        )
+        if (locallyUnloaded) WatchSecondaryButton("Resume room video", onResume)
+        if (isOwner) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WatchTextField(url, { url = it; error = null }, "Paste a video link",
+                    modifier = Modifier.weight(1f), enabled = !busy)
+                WatchPrimaryButton("Play", enabled = !busy && url.isNotBlank(), busy = busy, onClick = {
+                    val link = url.trim()
+                    val valid = runCatching { URI(link).let { it.scheme.equals("https", true) && !it.host.isNullOrBlank() } }.getOrDefault(false)
+                    if (!valid) {
+                        error = "Check the HTTPS video link and try again."
+                    } else {
+                        busy = true
+                        scope.launch {
+                            try {
+                                onLoadUrl(link)
+                                url = ""
+                                error = null
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                error = e.message ?: "Could not load this video."
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WatchSecondaryButton("Stream a file", onChooseFile, modifier = Modifier.weight(1f))
+                if (onAddMedia != null) WatchSecondaryButton("Add media", onAddMedia, modifier = Modifier.weight(1f))
+            }
+            if (onInvite != null) WatchSecondaryButton("Invite people", onInvite)
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}

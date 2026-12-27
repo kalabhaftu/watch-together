@@ -69,7 +69,7 @@ class NotificationsRepository(private val http: WatchHttpClient) {
         includeScreenings: Boolean = true,
     ): ApiNotificationsPage {
         val boundedPage = page.coerceIn(1, 100)
-        val suffix = if (includeScreenings) "&includeScreenings=1" else ""
+        val suffix = (if (includeScreenings) "&includeScreenings=1" else "") + "&includeCalls=1"
         return http.get("/notifications?page=$boundedPage$suffix")
     }
 
@@ -77,7 +77,7 @@ class NotificationsRepository(private val http: WatchHttpClient) {
         http.postEmpty<ApiNotificationReadResponse>("/notifications/${notificationId.lowercase()}/read").notification
 
     suspend fun markAllRead(includeScreenings: Boolean = true): Int {
-        val suffix = if (includeScreenings) "?includeScreenings=1" else ""
+        val suffix = if (includeScreenings) "?includeScreenings=1&includeCalls=1" else "?includeCalls=1"
         return http.postEmpty<ApiMarkAllReadResponse>("/notifications/read-all$suffix").updatedCount
     }
 

@@ -48,6 +48,7 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.chat.NotificationSoundToggle
 import kotlinx.coroutines.launch
 
 @Composable
@@ -184,6 +185,9 @@ fun NotificationsScreen(
             }
         }
 
+        if (showPreferences) {
+            WatchSurfaceCard { NotificationSoundToggle() }
+        }
         if (showPreferences && preferences != null) {
             val prefs = preferences!!
             NotificationPreferencesCard(
@@ -233,6 +237,7 @@ fun NotificationsScreen(
                     val icon = when (item.kind) {
                         "friend_request" -> WatchIcons.UserAdd01
                         "direct_message" -> WatchIcons.Message01
+                        "missed_call" -> WatchIcons.ComputerVideo
                         "room_invitation" -> WatchIcons.MeetingRoom
                         "screening_reminder" -> WatchIcons.TimeQuarter
                         else -> WatchIcons.Notification02

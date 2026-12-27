@@ -129,6 +129,7 @@ sealed interface MediaUploadResult {
 }
 
 class MediaLibraryRepository(private val http: WatchHttpClient) {
+    internal fun watchlistArtworkLoader() = WatchlistArtworkLoader(http)
 
     suspend fun listAssets(): List<MediaAsset> =
         http.get<MediaLibraryResponse>("/media-library").items

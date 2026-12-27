@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,9 +48,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun WatchHistoryScreen(
     repository: MediaLibraryRepository,
-    onResumeItem: (sourceUrl: String, title: String, positionMs: Long) -> Unit,
+    onPlayPrivateAsset: (assetId: String, title: String, positionMs: Long) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     var loading by remember { mutableStateOf(true) }
     var items by remember { mutableStateOf<List<WatchHistoryItem>>(emptyList()) }
@@ -139,6 +141,7 @@ fun WatchHistoryScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(filtered, key = { it.id }) { item ->
+                    val assetId = privateMediaHistoryAssetId(item.sourceUrl)
                     WatchSurfaceCard(elevated = true) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
@@ -181,9 +184,16 @@ fun WatchHistoryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 WatchPrimaryButton(
-                                    text = "Resume",
+                                    text = if (assetId != null) "Resume" else "Open source",
                                     leadingIcon = WatchIcons.Play,
-                                    onClick = { onResumeItem(item.sourceUrl, item.title, item.positionMs) },
+                                    onClick = {
+                                        if (assetId != null) {
+                                            onPlayPrivateAsset(assetId, item.title, historyResumePosition(item.positionMs, item.durationMs ?: 0L))
+                                        } else if (!openExternalHistorySource(context, item.sourceUrl)) {
+                                            banner = "Unable to open this source."
+                                            bannerError = true
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f),
                                 )
                                 WatchDangerButton(

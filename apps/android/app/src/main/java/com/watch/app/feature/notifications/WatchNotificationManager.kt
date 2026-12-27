@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.watch.app.R
+import com.watch.app.feature.chat.NotificationSoundPreference
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -97,6 +98,7 @@ class WatchNotificationManager(private val context: Context) {
                 .setContentTitle(title)
                 .setContentText(body)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setSilent(!NotificationSoundPreference.isEnabled(context))
                 .setAutoCancel(true)
             if (pendingIntent != null) {
                 builder.setContentIntent(pendingIntent)
@@ -128,6 +130,7 @@ class WatchNotificationManager(private val context: Context) {
                 } else {
                     "Sent you a message"
                 }
+                "missed_call" -> "Missed call" to "$actorName called you."
                 "room_mention" -> "Mentioned in $roomLabel" to "$actorName mentioned you."
                 "room_invitation" -> "Room invitation" to "$actorName invited you to $roomLabel."
                 "screening_reminder" -> "Screening starting soon" to "$roomLabel screening reminder."

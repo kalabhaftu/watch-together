@@ -47,6 +47,7 @@ import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
+import com.watch.app.feature.chat.MessageLinkedText
 import java.util.Locale
 
 @Composable
@@ -169,8 +170,8 @@ internal fun DmMessageBubble(
                             )
                         }
                     } else if (message.content.isNotEmpty()) {
-                        Text(
-                            text = message.content,
+                        MessageLinkedText(
+                            content = message.content,
                             style = MaterialTheme.typography.bodyMedium,
                             color = WatchTokens.colorTextPrimary,
                         )

@@ -183,6 +183,10 @@ fun LegalDocumentScreen(
                         Text("Room hosts and members are responsible for the links, messages, and other material they share.", color = WatchColors.textSecondary)
                         Text("Third-party media", style = MaterialTheme.typography.titleMedium)
                         Text("Watch does not host YouTube videos. Embedded YouTube playback uses YouTube's official player subject to the YouTube Terms of Service.", color = WatchColors.textSecondary)
+                        Text("Metadata attribution", style = MaterialTheme.typography.titleMedium)
+                        Text("This product uses the TMDB API but is not endorsed or certified by TMDB.", color = WatchColors.textSecondary)
+                        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                        androidx.compose.material3.TextButton(onClick = { uriHandler.openUri("https://www.themoviedb.org") }) { Text("The Movie Database") }
                     } else {
                         Text("Watch processes account, session, room membership, playback state, messages, and social settings needed to operate the service.")
                         Text("When you load a YouTube video", style = MaterialTheme.typography.titleMedium)

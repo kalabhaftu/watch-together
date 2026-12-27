@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +51,9 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.core.network.rememberAndroidNetworkSnapshot
+import com.watch.app.feature.library.historyResumePosition
+import com.watch.app.feature.library.openExternalHistorySource
+import com.watch.app.feature.library.privateMediaHistoryAssetId
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -65,6 +69,7 @@ data class HomeDashboardState(
 )
 
 class HomeRepository(private val http: WatchHttpClient) {
+    internal val cache = HomeDashboardCache()
     suspend fun loadDashboard(): HomeDashboardState = coroutineScope {
         val healthDeferred = async { runCatching { http.get<HealthResponse>("/health/ready") }.isSuccess }
         val roomsDeferred = async { runCatching { http.get<RoomListResponse>("/rooms").rooms } }
@@ -84,7 +89,7 @@ class HomeRepository(private val http: WatchHttpClient) {
             onlineFriends = friendsRes.getOrDefault(emptyList())
                 .filter { it.presence.status == "online" }
                 .take(4),
-            error = roomsRes.exceptionOrNull()?.message,
+            error = (roomsRes.exceptionOrNull() ?: historyRes.exceptionOrNull() ?: friendsRes.exceptionOrNull())?.message,
         )
     }
 
@@ -94,6 +99,7 @@ class HomeRepository(private val http: WatchHttpClient) {
 @Composable
 fun HomeScreen(
     repository: HomeRepository,
+    viewerId: String,
     onCreateRoom: () -> Unit,
     onJoinRoom: () -> Unit,
     onOpenRooms: () -> Unit,
@@ -103,10 +109,13 @@ fun HomeScreen(
     onOpenFriends: () -> Unit,
     onOpenHistory: () -> Unit,
     onMessageFriend: (String) -> Unit,
+    onPlayPrivateAsset: (assetId: String, title: String, positionMs: Long) -> Unit,
 ) {
-    var state by remember { mutableStateOf(HomeDashboardState()) }
+    val context = LocalContext.current
+    var state by remember(viewerId) { mutableStateOf(repository.cache.read(viewerId) ?: HomeDashboardState()) }
+    var sourceError by remember(viewerId) { mutableStateOf(false) }
     var baseOrigin by remember { mutableStateOf<String?>(null) }
-    var refreshJob by remember { mutableStateOf<Job?>(null) }
+    var refreshJob by remember(viewerId) { mutableStateOf<Job?>(null) }
     val network = rememberAndroidNetworkSnapshot()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -127,12 +136,14 @@ fun HomeScreen(
         refreshJob?.cancel()
         refreshJob = scope.launch {
             state = state.copy(loading = true)
-            state = repository.loadDashboard()
+            val fresh = repository.loadDashboard()
+            if (fresh.error != null) repository.cache.clear(viewerId) else repository.cache.write(viewerId, fresh)
+            state = fresh
             baseOrigin = runCatching { repository.photoUrlFor("") }.getOrNull()?.trimEnd('/')
         }
     }
 
-    LaunchedEffect(network.online) {
+    LaunchedEffect(network.online, viewerId) {
         if (network.online) {
             refresh()
         } else {
@@ -186,6 +197,9 @@ fun HomeScreen(
             item {
                 WatchBanner(message = state.error!!, isError = true)
             }
+        }
+        if (sourceError) {
+            item { WatchBanner(message = "Unable to open this source.", isError = true) }
         }
 
         item {
@@ -268,7 +282,14 @@ fun HomeScreen(
                         }
                     }
                     state.recentHistory.forEach { item ->
-                        WatchSurfaceCard(modifier = Modifier.clickable(onClick = onOpenHistory)) {
+                        WatchSurfaceCard(modifier = Modifier.clickable {
+                            val assetId = privateMediaHistoryAssetId(item.sourceUrl)
+                            if (assetId != null) {
+                                onPlayPrivateAsset(assetId, item.title, historyResumePosition(item.positionMs, item.durationMs ?: 0L))
+                            } else {
+                                sourceError = !openExternalHistorySource(context, item.sourceUrl)
+                            }
+                        }) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),

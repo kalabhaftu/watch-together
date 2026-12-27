@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.design.WatchDangerButton
+import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTextField
@@ -144,6 +145,7 @@ fun EmailChangeDialog(
 @Composable
 fun DeleteAccountDialog(
     busy: Boolean,
+    error: String?,
     onDismiss: () -> Unit,
     onDelete: (currentPassword: String) -> Unit,
 ) {
@@ -157,7 +159,8 @@ fun DeleteAccountDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "This deletes your profile, sessions, rooms you own, media library, and history.",
+                    "This deletes your profile, sessions, private media, watch history and watchlist. " +
+                        "Transfer ownership or delete every room you own in Rooms → Room tools before deleting your account.",
                     style = MaterialTheme.typography.bodySmall,
                     color = WatchTokens.colorError,
                 )
@@ -173,6 +176,7 @@ fun DeleteAccountDialog(
                     label = "Type DELETE to confirm",
                     placeholder = "DELETE",
                 )
+                if (error != null) WatchBanner(message = error, isError = true)
             }
         },
         confirmButton = {

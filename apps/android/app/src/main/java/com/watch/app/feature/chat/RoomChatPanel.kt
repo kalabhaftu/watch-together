@@ -37,6 +37,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -265,6 +266,7 @@ fun RoomChatPanel(
         }
     }
 
+    var showChatSettings by remember(roomId) { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -293,14 +295,22 @@ fun RoomChatPanel(
                 IconButton(onClick = { showSearch = !showSearch }) {
                     WatchIcon(WatchIcons.Search01, "Search chat", size = 18.dp)
                 }
+                Box {
+                    IconButton(onClick = { showChatSettings = true }) {
+                        WatchIcon(WatchIcons.MoreHorizontal, "Chat settings", size = 18.dp)
+                    }
+                    DropdownMenu(expanded = showChatSettings, onDismissRequest = { showChatSettings = false }) {
+                        Box(Modifier.widthIn(min = 240.dp, max = 280.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            NotificationSoundToggle()
+                        }
+                    }
+                }
             }
         }
 
         if (feedback != null) {
             WatchBanner(message = feedback!!, isError = true)
         }
-        RoomChatSoundToggle()
-
         if (showPins) {
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -506,13 +516,6 @@ fun RoomChatPanel(
         if (!chatEnabled) {
             WatchBanner(message = "Room chat is disabled by the owner.")
         } else {
-            if (playbackAvailable) {
-                FilterChip(
-                    selected = includePlaybackTime,
-                    onClick = { includePlaybackTime = !includePlaybackTime },
-                    label = { Text("Include room playback time") },
-                )
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -531,6 +534,19 @@ fun RoomChatPanel(
                     maxLines = 3,
                     modifier = Modifier.weight(1f),
                 )
+                if (playbackAvailable) {
+                    IconToggleButton(
+                        checked = includePlaybackTime,
+                        onCheckedChange = { includePlaybackTime = it },
+                    ) {
+                        WatchIcon(
+                            WatchIcons.TimeQuarter,
+                            "Include room playback time",
+                            size = 18.dp,
+                            tint = if (includePlaybackTime) WatchTokens.colorTextPrimary else WatchColors.textMuted,
+                        )
+                    }
+                }
                 IconButton(
                     onClick = ::sendCurrent,
                     enabled = !sending && (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()),
@@ -713,7 +729,7 @@ private fun RoomChatMessageRow(
                             )
                         }
                         if (message.content.isNotBlank()) {
-                            Text(message.content, style = MaterialTheme.typography.bodyMedium)
+                            MessageLinkedText(message.content, style = MaterialTheme.typography.bodyMedium)
                         }
                         message.attachments.forEach { att ->
                             if (att.isImage && attachmentOrigin != null) {

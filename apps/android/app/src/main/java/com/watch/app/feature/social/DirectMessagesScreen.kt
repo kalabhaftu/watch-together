@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.watch.app.core.contracts.DirectMessageSummary
@@ -28,6 +29,9 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
 import com.watch.app.core.offline.MessageOutboxStore
+import com.watch.app.feature.chat.WatchNotificationSound
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
 
 @Composable
@@ -37,8 +41,11 @@ fun DirectMessagesScreen(
     outboxStore: MessageOutboxStore,
     currentUserId: String,
     initialUserId: String? = null,
+    onStartCall: (String, String, String) -> Unit = { _, _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
@@ -50,17 +57,27 @@ fun DirectMessagesScreen(
     var loading by remember { mutableStateOf(true) }
     var bannerMessage by remember { mutableStateOf<String?>(null) }
     var bannerIsError by remember { mutableStateOf(false) }
+    var lastUnreadCounts by remember(currentUserId) { mutableStateOf<Map<String, Int>?>(null) }
 
     var showStartDmSheet by remember { mutableStateOf(false) }
     var friends by remember { mutableStateOf<List<Friend>>(emptyList()) }
     var loadingFriends by remember { mutableStateOf(false) }
     var openingFriendId by remember { mutableStateOf<String?>(null) }
 
-    fun refreshConversations(silent: Boolean = false) {
+    fun refreshConversations(silent: Boolean = false, changedConversationId: String? = null) {
         scope.launch {
             if (!silent) loading = true
             try {
-                conversations = repository.listConversations()
+                val refreshed = repository.listConversations()
+                val previous = lastUnreadCounts
+                val changed = refreshed.firstOrNull { it.id.equals(changedConversationId, ignoreCase = true) }
+                val viewingChanged = changed != null && selectedConversationId.equals(changed.id, ignoreCase = true) &&
+                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                if (changed != null && previous != null && changed.unreadCount > (previous[changed.id] ?: 0) && !viewingChanged) {
+                    WatchNotificationSound.play(context)
+                }
+                lastUnreadCounts = refreshed.associate { it.id to it.unreadCount }
+                conversations = refreshed
                 if (photoBaseUrl == null) {
                     photoBaseUrl = runCatching { repository.photoBaseUrl() }.getOrNull()
                 }
@@ -110,7 +127,8 @@ fun DirectMessagesScreen(
             onState = {},
             onEvent = { event ->
                 when (event) {
-                    is DmAccountEvent.MessagesChanged,
+                    is DmAccountEvent.CallChanged -> Unit
+                    is DmAccountEvent.MessagesChanged -> refreshConversations(silent = true, changedConversationId = event.conversationId)
                     is DmAccountEvent.ReadPositionChanged -> refreshConversations(silent = true)
                     is DmAccountEvent.AccessRevoked -> {
                         bannerMessage = event.message
@@ -161,6 +179,7 @@ fun DirectMessagesScreen(
                 if (selectedConversation != null) {
                     DmThreadView(
                         conversation = selectedConversation,
+                        onStartCall = { kind -> onStartCall(selectedConversation.id, selectedConversation.peer.displayName, kind) },
                         repository = repository,
                         outboxStore = outboxStore,
                         currentUserId = currentUserId,
@@ -191,6 +210,7 @@ fun DirectMessagesScreen(
     } else if (selectedConversation != null) {
         DmThreadView(
             conversation = selectedConversation,
+            onStartCall = { kind -> onStartCall(selectedConversation.id, selectedConversation.peer.displayName, kind) },
             repository = repository,
             outboxStore = outboxStore,
             currentUserId = currentUserId,

@@ -68,6 +68,9 @@ fun YouTubePlayerStage(
     var userLoaded by remember(videoId) { mutableStateOf(false) }
     var webViewRef by remember(videoId, nativeControls, canControlPlayback) { mutableStateOf<WebView?>(null) }
     var playerReady by remember(videoId, nativeControls, canControlPlayback) { mutableStateOf(false) }
+    var apiUnavailable by remember(videoId, nativeControls, canControlPlayback) { mutableStateOf(false) }
+    var localPlayback by remember(videoId) { mutableStateOf(false) }
+    var attempt by remember(videoId) { mutableStateOf(0) }
     val latestSnapshot by rememberUpdatedState(snapshot)
     val latestOffset by rememberUpdatedState(serverOffsetMs)
     val latestPlay by rememberUpdatedState(onPlay)
@@ -119,7 +122,31 @@ fun YouTubePlayerStage(
                 )
             }
         }
+        localPlayback -> YouTubeDevicePlayback(videoId) { localPlayback = false }
+        apiUnavailable -> {
+            Column(
+                Modifier.fillMaxSize().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+            ) {
+                Text("YouTube’s room player could not initialize.")
+                WatchPrimaryButton("Play on this device only", onClick = { localPlayback = true })
+                Text("Room synchronization is unavailable in local playback.", style = MaterialTheme.typography.bodySmall)
+                WatchSecondaryButton("Retry room playback", onClick = {
+                    playerReady = false
+                    apiUnavailable = false
+                    attempt++
+                })
+            }
+        }
         else -> {
+            LaunchedEffect(videoId, attempt, playerReady) {
+                if (!playerReady) {
+                    delay(15_000)
+                    if (!playerReady) apiUnavailable = true
+                }
+            }
+            key(attempt) {
             val bridge: YouTubeJsBridge = remember(videoId, nativeControls, canControlPlayback) {
                 YouTubeJsBridge(
                     onReadyCallback = { playerReady = true },
@@ -210,6 +237,7 @@ fun YouTubePlayerStage(
                     view.destroy()
                 },
             ) }
+            }
         }
     }
 }

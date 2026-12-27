@@ -87,12 +87,13 @@ data class CallUiState(
     val screenShareAudioEnabled: Boolean = false,
     val cameraPosition: CameraPosition = CameraPosition.FRONT,
     val cameraQuality: CameraQualityProfile = CameraQualityProfile.STANDARD,
+    val screenShareQuality: ScreenShareQualityMode = ScreenShareQualityMode.AUTOMATIC,
     val pushToTalkEnabled: Boolean = false,
     val pushToTalkActive: Boolean = false,
     val audioOutput: CallAudioOutput = CallAudioOutput.AUTO,
     val audioFocus: CallAudioFocus = CallAudioFocus.GAINED,
     val autoJoinWhenHostCalls: Boolean = false,
-    val autoShutOffPoorCamera: Boolean = true,
+    val autoShutOffPoorCamera: Boolean = false,
     val participants: List<CallParticipantUi> = emptyList(),
     val videoTiles: List<CallVideoTile> = emptyList(),
     val remoteSpeakingActive: Boolean = false,
@@ -105,6 +106,7 @@ class LiveKitCallManager(
     private val roomId: String,
     private val http: WatchHttpClient,
     private val scope: CoroutineScope,
+    private val sessionProvider: (suspend () -> RoomLiveKitSession)? = null,
 ) {
     private val appContext = context.applicationContext
     private val audioRouter = CallAudioRouter(appContext, ::onAudioFocusChanged)
@@ -114,6 +116,8 @@ class LiveKitCallManager(
     private var eventsJob: Job? = null
     private var pollJob: Job? = null
     private var poorNetworkJob: Job? = null
+    private var lastLocalQuality: ConnectionQuality? = null
+    private var screenQualityOverridden = false
     private var manuallyLeft = false
 
     private val participantVolumes = mutableMapOf<String, Float>()
@@ -165,7 +169,7 @@ class LiveKitCallManager(
                 notice = null,
             )
             try {
-                val session = http.postJson<Map<String, String>, RoomLiveKitSession>(
+                val session = sessionProvider?.invoke() ?: http.postJson<Map<String, String>, RoomLiveKitSession>(
                     "/rooms/$roomId/livekit-token",
                     emptyMap(),
                 )
@@ -306,6 +310,7 @@ class LiveKitCallManager(
                         notice = null,
                     )
                     applyCameraOptionsIfActive()
+                    lastLocalQuality?.let(::handleLocalConnectionQuality)
                     rebuildParticipantSnapshot()
                 }
                 .onFailure { err ->
@@ -325,6 +330,29 @@ class LiveKitCallManager(
             ?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
         localTrack?.switchCamera(position = nextPos)
         rebuildParticipantSnapshot()
+    }
+
+    fun setAccountQualityMode(mode: String) {
+        if (!screenQualityOverridden && !_state.value.screenShareEnabled) {
+            _state.value = _state.value.copy(screenShareQuality = screenShareQualityForAccount(mode))
+        }
+    }
+
+    fun setScreenShareQuality(mode: ScreenShareQualityMode) {
+        if (_state.value.screenShareEnabled) return
+        screenQualityOverridden = true
+        _state.value = _state.value.copy(screenShareQuality = mode)
+    }
+
+    private fun applyScreenShareQuality(room: Room) {
+        val profile = screenShareQualityProfile(appContext, _state.value.screenShareQuality)
+        val participant = room.localParticipant
+        participant.screenShareTrackCaptureDefaults = participant.screenShareTrackCaptureDefaults.copy(
+            captureParams = io.livekit.android.room.track.VideoCaptureParameter(profile.width, profile.height, profile.fps),
+        )
+        participant.screenShareTrackPublishDefaults = participant.screenShareTrackPublishDefaults.copy(
+            videoEncoding = io.livekit.android.room.track.VideoEncoding(profile.bitrate, profile.fps),
+        )
     }
 
     fun setCameraQuality(profile: CameraQualityProfile) {
@@ -356,6 +384,7 @@ class LiveKitCallManager(
                     room.localParticipant.isMicrophoneEnabled && !_state.value.pushToTalkEnabled
                 ScreenShareService.start(appContext, shareAudio)
                 check(liveKitRoom === room) { "The call has ended." }
+                applyScreenShareQuality(room)
                 check(room.localParticipant.setScreenShareEnabled(
                     enabled = true,
                     screenCaptureParams = io.livekit.android.room.track.screencapture.ScreenCaptureParams(
@@ -434,6 +463,8 @@ class LiveKitCallManager(
         if (!enabled) {
             poorNetworkJob?.cancel()
             poorNetworkJob = null
+        } else {
+            lastLocalQuality?.let(::handleLocalConnectionQuality)
         }
     }
 
@@ -500,26 +531,33 @@ class LiveKitCallManager(
     }
 
     private fun handleLocalConnectionQuality(quality: ConnectionQuality) {
+        lastLocalQuality = quality
         val isPoor = quality == ConnectionQuality.POOR || quality == ConnectionQuality.LOST
         if (!isPoor || !_state.value.autoShutOffPoorCamera || !_state.value.cameraEnabled) {
             poorNetworkJob?.cancel()
             poorNetworkJob = null
             return
         }
-        if (poorNetworkJob != null) return
-        poorNetworkJob = scope.launch {
+        if (poorNetworkJob?.isActive == true) return
+        val job = scope.launch {
             delay(15_000L)
             val room = liveKitRoom ?: return@launch
             if (_state.value.autoShutOffPoorCamera && _state.value.cameraEnabled) {
                 runCatching { room.localParticipant.setCameraEnabled(false) }
-                _state.value = _state.value.copy(
-                    cameraEnabled = false,
-                    notice = "Camera paused after 15s of poor connection quality.",
-                )
-                rebuildParticipantSnapshot()
+                    .onSuccess {
+                        _state.value = _state.value.copy(
+                            cameraEnabled = false,
+                            notice = "Camera paused after 15 seconds of poor call connection quality.",
+                        )
+                        rebuildParticipantSnapshot()
+                    }
+                    .onFailure {
+                        _state.value = _state.value.copy(notice = "The camera shutoff could not be confirmed. Check the camera control.")
+                    }
             }
-            poorNetworkJob = null
         }
+        poorNetworkJob = job
+        job.invokeOnCompletion { if (poorNetworkJob === job) poorNetworkJob = null }
     }
 
     private fun rebuildParticipantSnapshot() {
@@ -600,6 +638,7 @@ class LiveKitCallManager(
         eventsJob = null
         poorNetworkJob?.cancel()
         poorNetworkJob = null
+        lastLocalQuality = null
         ScreenShareService.stop(appContext)
         audioRouter.release()
         _state.value = _state.value.copy(audioFocus = CallAudioFocus.GAINED)

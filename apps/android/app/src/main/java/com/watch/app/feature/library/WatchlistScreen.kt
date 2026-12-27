@@ -55,6 +55,7 @@ fun WatchlistScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val artwork = remember(repository) { repository.watchlistArtworkLoader() }
 
     var loading by remember { mutableStateOf(true) }
     var items by remember { mutableStateOf<List<PersonalWatchlistItem>>(emptyList()) }
@@ -147,25 +148,33 @@ fun WatchlistScreen(
                 items(filtered, key = { it.id }) { item ->
                     WatchSurfaceCard(elevated = true) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                item.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                item.sourceUrl,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = WatchColors.textMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                "Added ${item.addedAt.take(10)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = WatchColors.textSecondary,
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                WatchlistItemArtwork(item.sourceUrl, artwork)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        item.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        item.sourceUrl,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = WatchColors.textMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        "Added ${item.addedAt.take(10)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = WatchColors.textSecondary,
+                                    )
+                                }
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),

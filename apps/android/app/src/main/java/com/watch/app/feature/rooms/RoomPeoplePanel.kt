@@ -51,6 +51,9 @@ fun RoomPeoplePanel(
     val scope = rememberCoroutineScope()
     var feedback by remember { mutableStateOf<String?>(null) }
     val presenceById = remember(presence) { presence.associateBy { it.id.lowercase() } }
+    val presentMembers = remember(members, presenceById) {
+        members.filter { presenceById[it.userId.lowercase()]?.inRoom == true }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (feedback != null) {
@@ -60,7 +63,10 @@ fun RoomPeoplePanel(
             contentPadding = PaddingValues(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(members, key = { it.userId }) { member ->
+            if (presentMembers.isEmpty()) {
+                item { Text("No members are currently present.", color = WatchColors.textSecondary) }
+            }
+            items(presentMembers, key = { it.userId }) { member ->
                 val p = presenceById[member.userId.lowercase()]
                 val online = p?.presence?.status == "online"
                 val inRoom = p?.inRoom == true

@@ -1,6 +1,7 @@
 package com.watch.app.feature.catalog
 
 import androidx.annotation.DrawableRes
+import coil.compose.AsyncImage
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +29,15 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchTokens
 
 @DrawableRes
-private fun catalogArtwork(name: String, kind: String?): Int? = if (kind != null) when (kind) {
+internal fun catalogArtwork(name: String, kind: String?): Int? = if (kind != null) when (kind) {
     "chess" -> R.drawable.catalog_chess
+    "pool" -> R.drawable.catalog_pool
+    "party-cards" -> R.drawable.catalog_party_cards
+    "lawn-bowls" -> R.drawable.catalog_lawn_bowls
+    "shuffleboard" -> R.drawable.catalog_shuffleboard
+    "cornhole" -> R.drawable.catalog_cornhole
+    "piano" -> R.drawable.catalog_piano
+    "web-view" -> R.drawable.catalog_web_view
     "color-cards" -> R.drawable.catalog_color_cards
     "holdem" -> R.drawable.catalog_play_cards
     "table-tennis" -> R.drawable.catalog_table_tennis
@@ -42,6 +50,9 @@ private fun catalogArtwork(name: String, kind: String?): Int? = if (kind != null
     "whiteboard" -> R.drawable.catalog_whiteboard
     else -> null
 } else when (name) {
+    "IPTV" -> R.drawable.catalog_iptv
+    "Virtual browser" -> R.drawable.catalog_browser
+    "Camera and screen share" -> R.drawable.catalog_screen_share
     "Netflix" -> R.drawable.catalog_netflix
     "Tubi" -> R.drawable.catalog_tubi
     "Max" -> R.drawable.catalog_max
@@ -66,6 +77,7 @@ internal fun CatalogArtworkCard(
     description: String,
     kind: String? = null,
     fallbackIcon: ImageVector = WatchIcons.Film01,
+    imageUrl: String? = null,
     onClick: () -> Unit,
 ) {
     val artwork = catalogArtwork(name, kind)
@@ -73,7 +85,9 @@ internal fun CatalogArtworkCard(
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val artModifier = Modifier.size(width = 88.dp, height = 66.dp).clip(RoundedCornerShape(8.dp))
-            if (artwork != null) {
+            if (imageUrl != null) {
+                AsyncImage(imageUrl, contentDescription = null, modifier = artModifier.background(WatchTokens.colorHover), contentScale = ContentScale.Fit)
+            } else if (artwork != null) {
                 Image(painterResource(artwork), contentDescription = null, modifier = artModifier, contentScale = ContentScale.Crop)
             } else {
                 Box(artModifier.background(WatchTokens.colorHover), contentAlignment = Alignment.Center) {

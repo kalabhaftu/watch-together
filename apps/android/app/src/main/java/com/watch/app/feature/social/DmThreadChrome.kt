@@ -11,6 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -45,6 +51,7 @@ internal fun DmThreadHeader(
     onBack: () -> Unit,
     onToggleSearch: () -> Unit,
     onRequestBlock: () -> Unit,
+    onStartCall: (String) -> Unit,
 ) {
     Surface(color = WatchTokens.colorSurface) {
         Column {
@@ -80,6 +87,16 @@ internal fun DmThreadHeader(
                     WatchIcon(WatchIcons.Search01, contentDescription = "Search conversation")
                 }
                 if (!peer.isDeleted) {
+                    var callMenu by remember { mutableStateOf(false) }
+                    androidx.compose.foundation.layout.Box {
+                        IconButton(onClick = { callMenu = true }) {
+                            WatchIcon(WatchIcons.ComputerVideo, contentDescription = "Call contact")
+                        }
+                        DropdownMenu(expanded = callMenu, onDismissRequest = { callMenu = false }) {
+                            DropdownMenuItem(text = { Text("Audio call") }, onClick = { callMenu = false; onStartCall("audio") })
+                            DropdownMenuItem(text = { Text("Video call") }, onClick = { callMenu = false; onStartCall("video") })
+                        }
+                    }
                     IconButton(onClick = onRequestBlock) {
                         WatchIcon(
                             WatchIcons.Unavailable,

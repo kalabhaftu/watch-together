@@ -24,8 +24,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +55,16 @@ fun CallMediaStage(
 ) {
     val state by callManager.state.collectAsState()
     val room = callManager.currentRoom
+    val tiles = state.videoTiles.sortedWith(compareBy<CallVideoTile> { !it.isScreenShare }.thenBy { !it.isLocal })
+    val tileKeys = tiles.map { it.key }.toSet()
+    var focusedKey by remember { mutableStateOf<String?>(null) }
+    var fullscreenKey by remember { mutableStateOf<String?>(null) }
+    var previousKeys by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(tileKeys) {
+        if (tileKeys.any { it !in previousKeys } || focusedKey?.let { it !in tileKeys } == true) focusedKey = null
+        if (fullscreenKey?.let { it !in tileKeys } == true) fullscreenKey = null
+        previousKeys = tileKeys
+    }
 
     Box(
         modifier = modifier
@@ -115,13 +129,22 @@ fun CallMediaStage(
                 }
             }
             else -> {
-                val primary = state.videoTiles.first()
-                val secondary = state.videoTiles.drop(1)
+                val focused = tiles.firstOrNull { it.key == focusedKey }
+                val primary = focused ?: tiles.first()
+                val secondary = if (focused != null) emptyList() else tiles.drop(1)
                 Column(modifier = Modifier.fillMaxSize()) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        LiveKitVideoTileView(
+                        CallMediaTileCard(
                             room = room,
                             tile = primary,
+                            focused = focused != null,
+                            onToggleFocus = { focusedKey = if (focused == null) primary.key else null },
+                            onFullscreen = { fullscreenKey = primary.key },
+                            onToggleMute = if (primary.isLocal) null else ({
+                                val participant = state.participants.firstOrNull { it.identity == primary.identity }
+                                callManager.setParticipantVolume(primary.identity, if ((participant?.localVolume ?: 1f) > 0f) 0f else 1f)
+                            }),
+                            muted = state.participants.firstOrNull { it.identity == primary.identity }?.localVolume == 0f,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -135,9 +158,13 @@ fun CallMediaStage(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             items(secondary, key = { it.key }) { tile ->
-                                LiveKitVideoTileView(
+                                CallMediaTileCard(
                                     room = room,
                                     tile = tile,
+                                    focused = false,
+                                    thumbnail = true,
+                                    onToggleFocus = { focusedKey = tile.key },
+                                    onFullscreen = { fullscreenKey = tile.key },
                                     modifier = Modifier
                                         .aspectRatio(16f / 9f)
                                         .clip(RoundedCornerShape(8.dp)),
@@ -149,6 +176,10 @@ fun CallMediaStage(
             }
         }
     }
+    val fullscreenTile = tiles.firstOrNull { it.key == fullscreenKey }
+    if (room != null && fullscreenTile != null) {
+        FullscreenCallTile(room, fullscreenTile, onDismiss = { fullscreenKey = null })
+    }
 }
 
 @Composable
@@ -156,6 +187,7 @@ fun LiveKitVideoTileView(
     room: Room,
     tile: CallVideoTile,
     modifier: Modifier = Modifier,
+    fit: Boolean = tile.isScreenShare,
 ) {
     Surface(
         modifier = modifier,
@@ -176,7 +208,7 @@ fun LiveKitVideoTileView(
                         )
                         room.initVideoRenderer(this)
                         setScalingType(
-                            if (tile.isScreenShare) {
+                            if (fit) {
                                 RendererCommon.ScalingType.SCALE_ASPECT_FIT
                             } else {
                                 RendererCommon.ScalingType.SCALE_ASPECT_FILL

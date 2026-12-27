@@ -9,8 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
+import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.launch
@@ -43,6 +42,7 @@ fun RoomMediaPicksPanel(
     val state = rememberRoomMediaPicksState(roomId, httpClient, roomsRepository, queueRepository, suggestionsRepository)
     val scope = rememberCoroutineScope()
     var confirmReload by remember(roomId) { mutableStateOf(false) }
+    var search by remember(roomId) { mutableStateOf("") }
     LaunchedEffect(state) { state.reload() }
 
     LazyColumn(
@@ -99,13 +99,28 @@ fun RoomMediaPicksPanel(
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RoomMediaPicksAddControl(
-                            available = state.options.filterNot { it.id in state.selection },
-                            enabled = state.canEdit && state.selection.size < MAX_ROOM_MEDIA_PICKS,
-                            onAdd = state::add,
-                        )
-                        WatchPrimaryButton(text = "Save picks", enabled = state.canEdit && state.dirty, onClick = state::save)
+                        Text("Room watchlist", style = MaterialTheme.typography.titleSmall)
+                        WatchTextField(search, { search = it }, "Search watchlist", modifier = Modifier.fillMaxWidth())
                     }
+                }
+                val available = state.options.filter {
+                    it.id !in state.selection && it.title.contains(search.trim(), ignoreCase = true)
+                }
+                if (available.isEmpty()) item { Text(if (search.isBlank()) "No remaining watchlist items." else "No matching items.") }
+                items(available, key = { "available:${it.id}" }) { item ->
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                            runCatching { URI(item.sourceUrl).host }.getOrNull()?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        TextButton(onClick = { state.add(item.id) },
+                            enabled = state.canEdit && state.selection.size < MAX_ROOM_MEDIA_PICKS) { Text("Add") }
+                    }
+                }
+                item {
+                    WatchPrimaryButton(text = "Save picks", enabled = state.canEdit && state.dirty, onClick = state::save)
                 }
             }
         }
@@ -118,27 +133,5 @@ fun RoomMediaPicksPanel(
             confirmButton = { TextButton(onClick = { confirmReload = false; scope.launch { state.reload() } }) { Text("Reload") } },
             dismissButton = { TextButton(onClick = { confirmReload = false }) { Text("Cancel") } },
         )
-    }
-}
-
-@Composable
-private fun RoomMediaPicksAddControl(available: List<RoomMediaPick>, enabled: Boolean, onAdd: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<String?>(null) }
-    val choice = available.firstOrNull { it.id == selected }
-    Column {
-        Row {
-            TextButton(onClick = { expanded = true }, enabled = enabled && available.isNotEmpty()) {
-                Text(choice?.title ?: "Choose watchlist item")
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                available.forEach { item ->
-                    DropdownMenuItem(text = { Text(item.title) }, onClick = { selected = item.id; expanded = false })
-                }
-            }
-        }
-        TextButton(onClick = { choice?.let { onAdd(it.id) }; selected = null }, enabled = enabled && choice != null) {
-            Text("Add pick")
-        }
     }
 }

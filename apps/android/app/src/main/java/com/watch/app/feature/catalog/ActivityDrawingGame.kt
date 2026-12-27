@@ -13,7 +13,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.put
 
 @Composable
-internal fun ActivityDrawingGame(session: PlayActivitySession, state: JsonObject, disabled: Boolean, command: (JsonObject) -> Unit) {
+internal fun ActivityDrawingGame(session: PlayActivitySession, state: JsonObject, disabled: Boolean, command: (JsonObject) -> Unit, boardPending: Boolean) {
     val game = state.text("type") == "drawing"
     val drawingTurn = state.text("turnId") == session.viewerId
     if (game) Text("Round ${state.text("round")} · ${state.text("prompt") ?: "Guess the drawing"}",
@@ -21,8 +21,8 @@ internal fun ActivityDrawingGame(session: PlayActivitySession, state: JsonObject
     ActivityDrawing(
         state = state,
         disabled = disabled || (game && !drawingTurn),
-        canClear = !disabled && (session.hostId == session.viewerId || game && drawingTurn),
-        canUndo = !disabled,
+        canClear = !disabled && !boardPending && (session.hostId == session.viewerId || game && drawingTurn),
+        canUndo = !disabled && !boardPending,
         command = command,
     )
     if (game) {

@@ -1,7 +1,5 @@
 package com.watch.app.feature.rooms
 
-import com.watch.app.feature.tours.TourTarget
-import com.watch.app.feature.tours.tourTarget
 
 import com.watch.app.core.design.WatchColors
 
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,7 +38,7 @@ fun RoomHeader(
     onOpenSearch: () -> Unit,
     onOpenConnection: () -> Unit,
     onOpenAccount: () -> Unit,
-    onOpenTools: () -> Unit,
+    onJumpToChat: () -> Unit,
 ) {
     val net = rememberAndroidNetworkSnapshot()
     val wifiIcon = when {
@@ -53,7 +51,6 @@ fun RoomHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -70,10 +67,9 @@ fun RoomHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (room != null) {
-                    val label = if (room.memberCount == 1) "member" else "members"
+                if (room != null && LocalConfiguration.current.screenWidthDp > 720) {
                     Text(
-                        text = "${room.memberCount} / ${room.maxMembers} $label · ${room.role}",
+                        text = "${room.memberCount} / ${room.maxMembers} ${if (room.memberCount == 1) "member" else "members"} · ${room.role}",
                         style = MaterialTheme.typography.bodySmall,
                         color = WatchColors.textSecondary,
                         maxLines = 1,
@@ -81,19 +77,17 @@ fun RoomHeader(
                     )
                 }
             }
-            IconButton(onClick = onOpenTools, modifier = Modifier.tourTarget(TourTarget.ROOM_OPTIONS)) {
-                WatchIcon(WatchIcons.MoreHorizontal, "Room tools", size = 20.dp)
+            if (room != null) {
+                IconButton(onClick = onJumpToChat) {
+                    WatchIcon(WatchIcons.Message01, "Jump to chat", size = 19.dp)
+                }
             }
             IconButton(onClick = onOpenSearch) {
                 WatchIcon(WatchIcons.Search01, "Search Watch", size = 19.dp)
             }
             IconButton(onClick = onOpenConnection) {
-                WatchIcon(
-                    icon = wifiIcon,
-                    contentDescription = "Connection status",
-                    size = 19.dp,
-                    tint = if (net.online) WatchTokens.colorSuccess else WatchTokens.colorError,
-                )
+                WatchIcon(wifiIcon, "Connection status", size = 19.dp,
+                    tint = if (net.online) WatchTokens.colorSuccess else WatchTokens.colorError)
             }
             IconButton(onClick = onOpenAccount) {
                 WatchAvatar(

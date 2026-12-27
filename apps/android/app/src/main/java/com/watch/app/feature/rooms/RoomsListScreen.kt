@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +51,7 @@ import java.time.ZoneId
 @Composable
 fun RoomsListScreen(
     repository: RoomsRepository,
+    viewerId: String,
     openCreateInitially: Boolean = false,
     scheduleInitially: Boolean = false,
     prefillTitle: String? = null,
@@ -58,9 +60,10 @@ fun RoomsListScreen(
     onOpenJoinInvite: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var rooms by remember { mutableStateOf<List<RoomSummary>>(emptyList()) }
+    var rooms by remember(viewerId) { mutableStateOf(RoomListRefreshCache.read(viewerId).orEmpty()) }
+    var refreshVersion by remember(viewerId) { mutableIntStateOf(0) }
     var invitations by remember { mutableStateOf<List<TargetedInvitation>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
+    var loading by remember(viewerId) { mutableStateOf(RoomListRefreshCache.read(viewerId) == null) }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
 
@@ -73,21 +76,33 @@ fun RoomsListScreen(
     var createError by remember { mutableStateOf<String?>(null) }
 
     fun refresh() {
+        val version = ++refreshVersion
         scope.launch {
-            loading = true
+            if (RoomListRefreshCache.read(viewerId) == null && rooms.isEmpty()) loading = true
+            message = null
             try {
-                rooms = repository.listRooms()
-                invitations = runCatching { repository.listTargetedInvitations() }.getOrDefault(emptyList())
+                val updated = repository.listRooms()
+                if (version != refreshVersion) return@launch
+                rooms = updated
+                RoomListRefreshCache.write(viewerId, updated)
+                val invites = runCatching { repository.listTargetedInvitations() }.getOrDefault(emptyList())
+                if (version == refreshVersion) invitations = invites
             } catch (e: ApiException) {
+                if (version != refreshVersion) return@launch
+                if (e.status == 401 || e.status == 403) {
+                    RoomListRefreshCache.clear(viewerId)
+                    rooms = emptyList()
+                    invitations = emptyList()
+                }
                 message = e.message
                 isError = true
             } finally {
-                loading = false
+                if (version == refreshVersion) loading = false
             }
         }
     }
 
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(viewerId) { refresh() }
 
     Column(
         modifier = Modifier
@@ -197,7 +212,12 @@ fun RoomsListScreen(
                                     onClick = {
                                         scope.launch {
                                             runCatching { repository.toggleFavorite(room.id, !room.isFavorite) }
-                                                .onSuccess { refresh() }
+                                                .onSuccess { updated ->
+                                                    rooms = rooms.map { if (it.id == updated.id) updated else it }
+                                                        .sortedWith(compareByDescending<RoomSummary> { it.isFavorite }.thenByDescending { it.createdAt })
+                                                    RoomListRefreshCache.write(viewerId, rooms)
+                                                    refresh()
+                                                }
                                                 .onFailure { message = it.message; isError = true }
                                         }
                                     },

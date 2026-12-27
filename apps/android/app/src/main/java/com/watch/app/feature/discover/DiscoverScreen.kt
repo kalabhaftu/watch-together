@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DiscoverScreen(
     repository: DiscoverRepository,
+    viewerId: String,
     onCreateRoomFromTitle: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -95,40 +96,47 @@ fun DiscoverScreen(
     var selectedItem by remember { mutableStateOf<DiscoveryItem?>(null) }
     var detail by remember { mutableStateOf<DiscoveryDetail?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
+    var refreshVersion by remember { mutableIntStateOf(0) }
 
-    fun loadPage() {
-        scope.launch {
-            loading = true
-            error = null
-            try {
-                val res = when (mode) {
-                    "search" -> repository.search(activeQuery, mediaFilter, page)
-                    "genre" -> {
-                        val g = selectedGenre
-                        if (g != null) repository.browseByGenre(genreMediaType, g.id, page)
-                        else repository.trending(page, window)
-                    }
-                    else -> repository.trending(page, window)
+    LaunchedEffect(viewerId, mode, activeQuery, mediaFilter, window, page, selectedGenre, genreMediaType, refreshVersion) {
+        val key = DiscoveryViewKey(mode, activeQuery, mediaFilter, window, page, genreMediaType, selectedGenre?.id)
+        val cached = repository.refreshCache.read(viewerId, key)
+        loading = cached == null
+        error = null
+        available = true
+        items = cached?.results.orEmpty()
+        totalPages = cached?.totalPages?.coerceAtLeast(1) ?: 1
+        try {
+            val res = when (mode) {
+                "search" -> repository.search(activeQuery, mediaFilter, page)
+                "genre" -> {
+                    val g = selectedGenre
+                    if (g != null) repository.browseByGenre(genreMediaType, g.id, page)
+                    else repository.trending(page, window)
                 }
-                available = res.available
-                items = res.results
-                totalPages = res.totalPages.coerceAtLeast(1)
-            } catch (e: ApiException) {
+                else -> repository.trending(page, window)
+            }
+            repository.refreshCache.write(viewerId, key, res)
+            available = res.available
+            items = if (res.available) res.results else emptyList()
+            totalPages = res.totalPages.coerceAtLeast(1)
+        } catch (e: ApiException) {
+            if (e.status == 401) {
+                repository.refreshCache.clear(viewerId)
+                items = emptyList()
                 error = e.message
-            } finally {
-                loading = false
+            } else if (cached == null) {
+                error = e.message
             }
         }
+        loading = false
     }
 
     LaunchedEffect(genreMediaType) {
+        genres = emptyList()
         runCatching { repository.genres(genreMediaType) }.onSuccess {
             if (it.available) genres = it.genres
         }
-    }
-
-    LaunchedEffect(mode, activeQuery, mediaFilter, window, page, selectedGenre, genreMediaType) {
-        loadPage()
     }
 
     Column(
@@ -146,12 +154,12 @@ fun DiscoverScreen(
         ) {
             WatchTextField(
                 value = queryDraft,
-                onValueChange = { queryDraft = it },
+                onValueChange = { queryDraft = it.take(120) },
                 label = "Search movies and TV",
                 modifier = Modifier.weight(1f),
             )
             WatchPrimaryButton(
-                text = "Go",
+                text = "Search",
                 onClick = {
                     val q = queryDraft.trim()
                     if (q.isEmpty()) {
@@ -164,6 +172,20 @@ fun DiscoverScreen(
                     page = 1
                 },
             )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("all" to "Movies & TV", "movie" to "Movies", "tv" to "TV shows").forEach { (value, label) ->
+                FilterChip(
+                    selected = mediaFilter == value,
+                    onClick = { mediaFilter = value; if (mode == "search") page = 1 },
+                    label = { Text(label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = WatchTokens.colorAction,
+                        selectedLabelColor = WatchTokens.colorActionText,
+                    ),
+                )
+            }
         }
 
         Row(
@@ -190,13 +212,13 @@ fun DiscoverScreen(
             )
             FilterChip(
                 selected = genreMediaType == "movie" && mode == "genre",
-                onClick = { genreMediaType = "movie"; mode = "genre"; page = 1 },
+                onClick = { genreMediaType = "movie"; selectedGenre = null; mode = "genre"; page = 1 },
                 label = { Text("Movie genres") },
                 colors = chipColors,
             )
             FilterChip(
                 selected = genreMediaType == "tv" && mode == "genre",
-                onClick = { genreMediaType = "tv"; mode = "genre"; page = 1 },
+                onClick = { genreMediaType = "tv"; selectedGenre = null; mode = "genre"; page = 1 },
                 label = { Text("TV genres") },
                 colors = chipColors,
             )
@@ -216,6 +238,7 @@ fun DiscoverScreen(
 
         if (error != null) {
             WatchBanner(message = error!!, isError = true)
+            WatchSecondaryButton(text = "Retry discovery", onClick = { refreshVersion += 1 })
         }
 
         when {

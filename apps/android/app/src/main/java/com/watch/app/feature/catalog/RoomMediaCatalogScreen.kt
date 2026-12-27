@@ -98,42 +98,51 @@ internal fun RoomMediaCatalogScreen(
                 }
             }
             val query = search.trim().lowercase()
-            if (category == "Discover" || category == "Streaming") {
-                val sites = streamingSites.filter { it.name.lowercase().contains(query) }
-                if (sites.isNotEmpty()) Text("Streaming services", style = MaterialTheme.typography.titleMedium)
-                sites.forEach { item ->
-                    val archive = owner && item.name == "Internet Archive"
-                    CatalogArtworkCard(item.name, if (archive) "Browse films" else "Open the official site",
-                        onClick = { if (archive) onOpenDirectory(VideoDirectoryProvider.ARCHIVE) else site = item })
+            if (category == "Discover" || category == "Streaming" || category == "Activities") {
+                val services = buildList {
+                    if (category != "Activities") {
+                        streamingSites.filter { it.name.lowercase().contains(query) }.forEach { item ->
+                            val archive = owner && item.name == "Internet Archive"
+                            add(CatalogTile(item.name, if (archive) "Browse films" else "Open site and share") {
+                                if (archive) onOpenDirectory(VideoDirectoryProvider.ARCHIVE) else site = item
+                            })
+                        }
+                        if (owner && "iptv".contains(query)) {
+                            add(CatalogTile("IPTV", "Browse channels") { onOpenDirectory(VideoDirectoryProvider.IPTV) })
+                        }
+                    }
+                    if (owner && "youtube / video link".contains(query)) {
+                        add(CatalogTile("YouTube", "Search or paste a link") { youtubeSearchOpen = true })
+                    }
                 }
-                if (owner && "iptv".contains(query)) {
-                    CatalogArtworkCard("IPTV", "Browse public channels", fallbackIcon = WatchIcons.Film01,
-                        onClick = { onOpenDirectory(VideoDirectoryProvider.IPTV) })
+                if (services.isNotEmpty()) {
+                    Text(if (category == "Activities") "Video sources" else "Streaming services", style = MaterialTheme.typography.titleMedium)
+                    CatalogArtworkGrid(services)
                 }
-                if (owner && "youtube / video link".contains(query)) {
-                    CatalogArtworkCard("YouTube", "Search videos or paste a link", onClick = { youtubeSearchOpen = true })
+                if (category == "Streaming" && query.isEmpty() && owner) {
+                    WatchSecondaryButton("IPTV or direct stream link", { onSource(CatalogSource.LINK) })
                 }
-                if (owner && category == "Streaming" && query.isEmpty()) {
-                    CatalogArtworkCard("IPTV or direct stream link", "Enter a supported stream URL", fallbackIcon = WatchIcons.Link01,
-                        onClick = { onSource(CatalogSource.LINK) })
+            }
+            val tools = buildList {
+                if (category in setOf("Discover", "Activities") && "virtual browser".contains(query)) {
+                    add(CatalogTile("Virtual browser", "Open the shared browser stage", fallbackIcon = WatchIcons.Browser, onClick = onOpenBrowser))
                 }
+                if (category in setOf("Discover", "Activities", "Streaming") && "camera and screen share".contains(query)) {
+                    add(CatalogTile("Camera and screen share", "Open call media controls", fallbackIcon = WatchIcons.Browser, onClick = onOpenCall))
+                }
+            }
+            if (tools.isNotEmpty()) {
+                Text("Room tools", style = MaterialTheme.typography.titleMedium)
+                CatalogArtworkGrid(tools)
             }
             val activities = catalogActivities.filter {
                 (category == "Discover" || category == it.category) && it.name.lowercase().contains(query)
             }
-            if (activities.isNotEmpty()) Text("Games and activities", style = MaterialTheme.typography.titleMedium)
-            activities.forEach { item ->
-                CatalogArtworkCard(item.name, if (item.category == "Games") "Room game" else "Shared activity", item.kind,
-                    fallbackIcon = if (item.kind == "web-view") WatchIcons.Browser else WatchIcons.PlayCircle,
-                    onClick = { onOpenActivity(item.kind) })
-            }
-            if (category in setOf("Discover", "Activities") && "virtual browser".contains(query)) {
-                CatalogArtworkCard("Virtual browser", "Open the shared browser stage", fallbackIcon = WatchIcons.Browser,
-                    onClick = onOpenBrowser)
-            }
-            if (category in setOf("Discover", "Activities", "Streaming") && "camera and screen share".contains(query)) {
-                CatalogArtworkCard("Camera and screen share", "Open call media controls", fallbackIcon = WatchIcons.Browser,
-                    onClick = onOpenCall)
+            if (activities.isNotEmpty()) {
+                Text(if (category == "Discover") "Games and activities" else category, style = MaterialTheme.typography.titleMedium)
+                CatalogArtworkGrid(activities.map { item ->
+                    CatalogTile(item.name, item.category, item.kind) { onOpenActivity(item.kind) }
+                })
             }
             if (category == "Web search") {
                 WatchTextField(webQuery, { webQuery = it.take(200) }, "Search the web")
@@ -142,8 +151,11 @@ internal fun RoomMediaCatalogScreen(
                         .appendQueryParameter("q", webQuery.trim()).build().toString()
                     site = CatalogSite("Web search", url)
                 }, enabled = webQuery.isNotBlank())
-                newsSites.filter { it.name.lowercase().contains(query) }.forEach { item ->
-                    CatalogArtworkCard(item.name, "Open the official news site", onClick = { site = item })
+                val news = newsSites.filter { it.name.lowercase().contains(query) }
+                if (news.isNotEmpty()) {
+                    CatalogArtworkGrid(news.map { item ->
+                        CatalogTile(item.name, "Open website and share") { site = item }
+                    })
                 }
             }
             WatchSecondaryButton("Close catalog", onClose)

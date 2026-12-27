@@ -78,6 +78,12 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
         }
     }
 
+    suspend fun youtubeFeed(roomId: String): YouTubeSearchResponse =
+        http.get<YouTubeSearchResponse>("/rooms/$roomId/queue/youtube-feed").also {
+            require(it.status in setOf("available", "unavailable"))
+            validateYouTubeVideos(it.items, 15, unique = true)
+        }
+
     suspend fun browseYouTubePlaylist(roomId: String, playlistId: String, pageToken: String? = null): YouTubePlaylistResponse {
         require(youtubePlaylistId(playlistId) == playlistId && (pageToken == null || validPlaylistToken(pageToken)))
         val qs = if (pageToken != null) "?pageToken=${URLEncoder.encode(pageToken, "UTF-8")}" else ""

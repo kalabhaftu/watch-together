@@ -52,6 +52,7 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
+import com.watch.app.feature.library.WatchlistArtworkLoader
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.launch
 
@@ -136,7 +137,9 @@ fun RoomToolsSheet(
                     roomId = details.room.id,
                     isOwner = isOwner,
                     currentUserId = currentUserId,
+                    members = details.members,
                     repository = repository,
+                    httpClient = httpClient,
                     onQueueItem = onAddWatchlistItemToQueue,
                     onFeedback = { m, err -> statusMsg = m; isError = err },
                 )
@@ -229,7 +232,7 @@ private fun InvitesToolPanel(
             item {
                 WatchSurfaceCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Create invite link", style = MaterialTheme.typography.titleMedium)
+                        Text("Create invitation", style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = allowGuests, onCheckedChange = { allowGuests = it })
                             Text("Allow guest viewing without an account")
@@ -249,7 +252,7 @@ private fun InvitesToolPanel(
                             )
                         }
                         WatchPrimaryButton(
-                            text = if (locked) "Unlock room to invite" else "Create invite link",
+                            text = if (locked) "Unlock room to invite" else "Create and copy code",
                             enabled = !locked,
                             onClick = {
                                 scope.launch {
@@ -259,8 +262,13 @@ private fun InvitesToolPanel(
                                         .onSuccess { inv ->
                                             createdLink = inv.inviteUrl
                                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            cm.setPrimaryClip(ClipData.newPlainText("Watch invite", inv.inviteUrl))
-                                            onFeedback("Invite link created and copied.", false)
+                                            val code = roomInviteCode(inv.inviteUrl)
+                                            if (code != null) {
+                                                cm.setPrimaryClip(ClipData.newPlainText("Watch invite code", code))
+                                                onFeedback("Invitation code copied.", false)
+                                            } else {
+                                                onFeedback("Invitation created. Copy the link below.", false)
+                                            }
                                             load()
                                         }
                                         .onFailure { onFeedback(it.message ?: "Failed to create invite.", true) }
@@ -269,7 +277,13 @@ private fun InvitesToolPanel(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (createdLink != null) {
+                            roomInviteCode(createdLink!!)?.let { Text("Code $it", style = MaterialTheme.typography.bodyMedium) }
                             Text(createdLink!!, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorAccent)
+                            WatchSecondaryButton("Copy invitation link", onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("Watch invite", createdLink))
+                                onFeedback("Invitation link copied.", false)
+                            })
                         }
                     }
                 }
@@ -330,11 +344,14 @@ private fun RoomWatchlistToolPanel(
     roomId: String,
     isOwner: Boolean,
     currentUserId: String,
+    members: List<com.watch.app.core.contracts.RoomMember>,
     repository: RoomsRepository,
+    httpClient: WatchHttpClient,
     onQueueItem: (String, String) -> Unit,
     onFeedback: (String, Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val artwork = remember(httpClient) { WatchlistArtworkLoader(httpClient) }
     var items by remember { mutableStateOf<List<RoomWatchlistItem>>(emptyList()) }
     var url by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -375,37 +392,27 @@ private fun RoomWatchlistToolPanel(
             }
         }
         items(items, key = { it.id }) { item ->
-            val isCatalog = item.sourceUrl.contains("themoviedb.org", ignoreCase = true) || item.sourceUrl.contains("tmdb.org", ignoreCase = true)
-            WatchSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(item.title, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (isCatalog) "TMDB catalog link (metadata only)" else item.sourceUrl,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = WatchColors.textMuted,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (isOwner && !isCatalog) {
-                            WatchPrimaryButton(
-                                text = "Queue",
-                                onClick = { onQueueItem(item.sourceUrl, item.title) },
-                            )
-                        }
-                        if (isOwner || item.addedByUserId.equals(currentUserId, ignoreCase = true)) {
-                            WatchSecondaryButton(
-                                text = "Remove",
-                                onClick = {
-                                    scope.launch {
-                                        runCatching { repository.removeRoomWatchlistItem(roomId, item.id) }
-                                            .onSuccess { load() }
-                                            .onFailure { onFeedback(it.message ?: "Remove failed.", true) }
-                                    }
-                                },
-                            )
+            RoomWatchlistCard(
+                item = item,
+                members = members,
+                currentUserId = currentUserId,
+                isOwner = isOwner,
+                artwork = artwork,
+                onQueue = { onQueueItem(item.sourceUrl, item.title) },
+                onRemove = {
+                    scope.launch {
+                        try {
+                            repository.removeRoomWatchlistItem(roomId, item.id)
+                            load()
+                            onFeedback("Removed from watchlist.", false)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            onFeedback(e.message ?: "Could not remove item.", true)
                         }
                     }
-                }
-            }
+                },
+            )
         }
     }
 }

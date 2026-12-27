@@ -3,6 +3,7 @@ package com.watch.app.feature.player
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
+import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import kotlin.math.min
@@ -42,20 +43,25 @@ object LocalFileFingerprinter {
         val digest = MessageDigest.getInstance("SHA-256")
         digest.update("watchparty-local-video-v1:$sizeBytes:".toByteArray(Charsets.UTF_8))
 
-        contentResolver.openInputStream(uri)?.use { stream ->
-            if (sizeBytes <= SMALL_FILE_SAMPLE_BYTES) {
-                feedBytes(stream, digest, sizeBytes)
-            } else {
-                val middleOffset = (sizeBytes - EDGE_SAMPLE_BYTES) / 2L
-                val endOffset = sizeBytes - EDGE_SAMPLE_BYTES
-
-                feedBytes(stream, digest, EDGE_SAMPLE_BYTES.toLong())
-                skipExact(stream, middleOffset - EDGE_SAMPLE_BYTES)
-                feedBytes(stream, digest, EDGE_SAMPLE_BYTES.toLong())
-                skipExact(stream, endOffset - (middleOffset + EDGE_SAMPLE_BYTES))
-                feedBytes(stream, digest, EDGE_SAMPLE_BYTES.toLong())
+        val descriptor = contentResolver.openAssetFileDescriptor(uri, "r")
+            ?: error("Unable to open the selected file.")
+        descriptor.use { asset ->
+            asset.createInputStream().use { stream ->
+                if (sizeBytes <= SMALL_FILE_SAMPLE_BYTES) {
+                    feedBytes(stream, digest, sizeBytes)
+                } else {
+                    val offsets = listOf(0L, (sizeBytes - EDGE_SAMPLE_BYTES) / 2L, sizeBytes - EDGE_SAMPLE_BYTES)
+                    for (offset in offsets) {
+                        try {
+                            stream.channel.position(asset.startOffset + offset)
+                        } catch (e: IOException) {
+                            throw IllegalArgumentException("This provider cannot seek. Choose a video stored on this device.", e)
+                        }
+                        feedBytes(stream, digest, EDGE_SAMPLE_BYTES.toLong())
+                    }
+                }
             }
-        } ?: error("Unable to open the selected file.")
+        }
 
         val hex = digest.digest().joinToString("") { "%02x".format(it) }
         return FingerprintedFile(uri = uri, displayName = displayName, sizeBytes = sizeBytes, digestHex = hex)
@@ -66,24 +72,10 @@ object LocalFileFingerprinter {
         var remaining = count
         while (remaining > 0L) {
             val read = stream.read(buf, 0, min(buf.size.toLong(), remaining).toInt())
-            if (read <= 0) break
+            check(read > 0) { "The selected file changed or could not be read completely." }
             digest.update(buf, 0, read)
             remaining -= read
         }
     }
 
-    private fun skipExact(stream: InputStream, bytesToSkip: Long) {
-        var remaining = bytesToSkip
-        val scratch = ByteArray(16 * 1024)
-        while (remaining > 0L) {
-            val skipped = stream.skip(remaining)
-            if (skipped > 0L) {
-                remaining -= skipped
-            } else {
-                val read = stream.read(scratch, 0, min(scratch.size.toLong(), remaining).toInt())
-                if (read <= 0) break
-                remaining -= read
-            }
-        }
-    }
 }

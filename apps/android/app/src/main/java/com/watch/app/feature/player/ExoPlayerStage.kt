@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,6 +59,8 @@ fun ExoPlayerStage(
     onEnterPip: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onChooseLocalFile: (Boolean) -> Unit,
+    onAddMedia: (() -> Unit)? = null,
+    onInvite: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -70,31 +73,30 @@ fun ExoPlayerStage(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (isPipMode) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
+                .then(when {
+                    isPipMode -> Modifier.fillMaxSize()
+                    snap == null || state.locallyUnloaded -> Modifier.heightIn(min = 235.dp)
+                    else -> Modifier.aspectRatio(16f / 9f)
+                })
                 .pipSourceBounds(!isPipMode && state.userLoadedCurrentSource && state.youTubeVideoId == null)
                 .clip(RoundedCornerShape(if (isPipMode) 0.dp else 12.dp))
                 .background(Color(0xFF050505)),
             contentAlignment = Alignment.Center,
         ) {
             when {
-                snap == null -> {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(16.dp),
-                    ) {
-                        WatchIcon(WatchIcons.WatchMark, null, size = 32.dp, tint = WatchColors.textSecondary)
-                        Text("No video loaded", fontWeight = FontWeight.Medium)
-                        Text(
-                            if (isOwner) "Load a video link, YouTube video, or local file below."
-                            else "Waiting for the host to start playback.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WatchColors.textMuted,
-                        )
-                        if (isOwner) {
-                            WatchSecondaryButton(text = "Choose local video", onClick = { onChooseLocalFile(false) })
-                        }
-                    }
+                snap == null || state.locallyUnloaded -> {
+                    RoomEmptyPlayer(
+                        isOwner = isOwner,
+                        locallyUnloaded = state.locallyUnloaded,
+                        onResume = controller::resumeSourceOnDevice,
+                        onChooseFile = { onChooseLocalFile(false) },
+                        onAddMedia = onAddMedia,
+                        onInvite = onInvite,
+                        onLoadUrl = { url ->
+                            val response = controller.sendLoadUrlCommand(url, url)
+                            controller.playChosenMedia(response)
+                        },
+                    )
                 }
                 state.youTubeVideoId != null -> {
                     YouTubePlayerStage(

@@ -4,8 +4,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -14,17 +17,22 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Receives room events directly, including while Compose frames are suspended in the background. */
+/** Tracks room attention and sound across tabs and while the app is in the background. */
 class RoomChatSoundCoordinator(
     context: Context,
     private val roomId: String,
-    userId: String,
+    private val userId: String,
     private val repository: RoomChatRepository,
     private val scope: CoroutineScope,
 ) {
     private val appContext = context.applicationContext
     private val sound = RoomChatSound(appContext, roomId, userId)
     private var connected = false
+    private var foreground = true
+    private var viewingChat = true
+    private var latestSequence: Long? = null
+    var unreadCount by mutableIntStateOf(0)
+        private set
 
     fun onConnectionChanged(connected: Boolean) {
         this.connected = connected
@@ -33,7 +41,21 @@ class RoomChatSoundCoordinator(
     }
 
     fun onVisibilityChanged(visible: Boolean) {
-        sound.onVisibilityChanged(visible)
+        if (foreground == visible) return
+        foreground = visible
+        updateAttention()
+    }
+
+    fun onViewingChanged(viewing: Boolean) {
+        if (viewingChat == viewing) return
+        viewingChat = viewing
+        updateAttention()
+    }
+
+    private fun updateAttention() {
+        val reading = foreground && viewingChat
+        if (reading) unreadCount = 0
+        sound.onVisibilityChanged(reading)
         refreshBaseline()
     }
 
@@ -45,11 +67,24 @@ class RoomChatSoundCoordinator(
     fun onMessagesChanged() = refreshBaseline()
 
     private fun refreshBaseline() {
-        if (!connected || !RoomChatSoundPreference.isEnabled(appContext)) return
+        if (!connected) return
         val generation = sound.generation
         scope.launch {
             try {
                 val page = repository.loadMessages(roomId)
+                if (!connected || generation != sound.generation) return@launch
+                val latest = page.messages.filter { it.roomId.equals(roomId, ignoreCase = true) }
+                val highest = latest.maxOfOrNull { it.sequence } ?: 0L
+                val previous = latestSequence
+                latestSequence = maxOf(previous ?: 0L, highest)
+                if (foreground && viewingChat) {
+                    unreadCount = 0
+                } else if (previous != null && highest > previous) {
+                    val added = latest.count {
+                        it.sequence > previous && it.deletedAt == null && !it.sender.userId.equals(userId, ignoreCase = true)
+                    }
+                    unreadCount = (unreadCount.toLong() + added).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                }
                 sound.onLatest(page.messages, generation)
             } catch (e: CancellationException) {
                 throw e
@@ -85,7 +120,7 @@ fun rememberRoomChatSoundCoordinator(
                 else -> Unit
             }
         }
-        val preferences = RoomChatSoundPreference.preferences(context)
+        val preferences = NotificationSoundPreference.preferences(context)
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> coordinator.onPreferenceChanged() }
         lifecycle.addObserver(observer)
         preferences.registerOnSharedPreferenceChangeListener(listener)

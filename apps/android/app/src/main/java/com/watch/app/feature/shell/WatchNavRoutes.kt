@@ -32,6 +32,7 @@ sealed interface WatchRoute : NavKey {
 
     @Serializable data object MediaLibrary : WatchRoute
     @Serializable data object Watchlist : WatchRoute
+    @Serializable data class PrivateMedia(val assetId: String, val title: String, val positionMs: Long = 0L) : WatchRoute
     @Serializable data object WatchHistory : WatchRoute
     @Serializable data object Account : WatchRoute
 

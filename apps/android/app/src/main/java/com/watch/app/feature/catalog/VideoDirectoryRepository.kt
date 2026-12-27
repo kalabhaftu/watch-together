@@ -2,6 +2,7 @@ package com.watch.app.feature.catalog
 
 import android.util.JsonReader
 import android.util.JsonToken
+import com.watch.app.BuildConfig
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -24,11 +25,14 @@ internal data class DirectoryVideo(
     val category: String,
     val categories: List<String> = emptyList(),
     val url: String? = null,
+    val logo: String? = null,
 )
+
+internal data class ChannelPage(val items: List<DirectoryVideo>, val categories: List<String>, val total: Int)
 
 private data class DirectoryRow(val fields: Map<String, String>, val categories: List<String>)
 private const val MAX_DIRECTORY_BYTES = 32 * 1024 * 1024L
-private val rowFields = setOf("id", "name", "title", "year", "identifier", "channel", "url", "referrer", "user_agent", "is_nsfw", "closed", "private")
+private val rowFields = setOf("id", "name", "title", "year", "identifier", "channel", "url", "logo", "category", "referrer", "user_agent", "is_nsfw", "closed", "private")
 
 /** Public directory requests never use the Watch session or follow redirects. */
 internal class VideoDirectoryRepository {
@@ -78,30 +82,38 @@ internal class VideoDirectoryRepository {
         }
     }
 
-    suspend fun channels(): List<DirectoryVideo> {
-        val urls = fetch("https://iptv-org.github.io/api/streams.json") { reader ->
-            val result = mutableMapOf<String, String>()
-            reader.readRows { row ->
-                val channel = row.fields["channel"].orEmpty()
-                val url = row.fields["url"].orEmpty().takeIf { it.length <= 2048 }?.toHttpUrlOrNull()
-                if (channel.isNotBlank() && row.fields["referrer"].isNullOrEmpty() && row.fields["user_agent"].isNullOrEmpty() &&
-                    url != null && url.isHttps && url.username.isEmpty() && url.password.isEmpty() &&
-                    url.encodedPath.endsWith(".m3u8", ignoreCase = true)) result.putIfAbsent(channel, url.toString())
-            }
-            result
-        }
-        return fetch("https://iptv-org.github.io/api/channels.json") { reader ->
-            val result = mutableListOf<DirectoryVideo>()
-            reader.readRows { row ->
-                val id = row.fields["id"].orEmpty()
-                val name = row.fields["name"].orEmpty()
-                val url = urls[id]
-                if (url != null && name.isNotBlank() && !row.fields["is_nsfw"].isTruthy() &&
-                    !row.fields["closed"].isTruthy()) {
-                    result += DirectoryVideo(id, name, row.categories.firstOrNull() ?: "general", row.categories, url)
+    suspend fun channels(query: String, category: String?, page: Int): ChannelPage {
+        val url = (BuildConfig.WEB_ORIGIN.trimEnd('/') + "/api/media-catalog/channels").toHttpUrl().newBuilder()
+            .addQueryParameter("q", query.take(100))
+            .addQueryParameter("page", page.coerceIn(1, 1000).toString())
+            .apply { if (category != null) addQueryParameter("category", category.take(80)) }.build()
+        return fetch(url.toString()) { reader ->
+            val items = mutableListOf<DirectoryVideo>()
+            val categories = mutableListOf<String>()
+            var total = 0
+            reader.readObjectFields { name ->
+                when (name) {
+                    "items" -> reader.readRows { row ->
+                        val id = row.fields["id"].orEmpty()
+                        val title = row.fields["title"].orEmpty()
+                        val stream = row.fields["url"]?.safeDirectoryUrl()
+                        val logo = row.fields["logo"]?.safeDirectoryUrl()
+                        if (id.isNotBlank() && title.isNotBlank() && stream != null) {
+                            items += DirectoryVideo(id, title, row.fields["category"] ?: "general", row.categories, stream, logo)
+                        }
+                    }
+                    "categories" -> {
+                        reader.beginArray()
+                        while (reader.hasNext()) {
+                            if (reader.peek() == JsonToken.STRING) categories += reader.nextString().take(80) else reader.skipValue()
+                        }
+                        reader.endArray()
+                    }
+                    "total" -> total = reader.nextInt().coerceAtLeast(0)
+                    else -> reader.skipValue()
                 }
             }
-            result
+            ChannelPage(items.take(24), categories.distinct().take(500), total)
         }
     }
 
@@ -170,4 +182,10 @@ private class LimitedDirectoryStream(input: InputStream) : FilterInputStream(inp
         count += bytes
         require(count <= MAX_DIRECTORY_BYTES) { "The directory is too large." }
     }
+}
+
+private fun String.safeDirectoryUrl(): String? {
+    if (length > 2048) return null
+    val url = toHttpUrlOrNull() ?: return null
+    return if (url.isHttps && url.username.isEmpty() && url.password.isEmpty()) url.toString() else null
 }

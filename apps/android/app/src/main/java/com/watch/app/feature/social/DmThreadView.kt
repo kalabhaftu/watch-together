@@ -51,6 +51,7 @@ fun DmThreadView(
     repository: DirectMessagesRepository,
     outboxStore: MessageOutboxStore,
     currentUserId: String,
+    onStartCall: (String) -> Unit = {},
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
     onBlockPeer: suspend (peerId: String) -> Unit,
@@ -147,6 +148,7 @@ fun DmThreadView(
             photoUrl = if (isReadOnly) null else controller.photoBaseUrl?.let { "$it/${peer.id}" },
             showBackButton = showBackButton,
             onBack = onBack,
+            onStartCall = onStartCall,
             onToggleSearch = controller::toggleSearch,
             onRequestBlock = { confirmBlockPeer = true },
         )

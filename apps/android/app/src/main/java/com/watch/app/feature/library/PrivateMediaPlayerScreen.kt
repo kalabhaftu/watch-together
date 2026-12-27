@@ -1,0 +1,223 @@
+package com.watch.app.feature.library
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.PlayerView
+import com.watch.app.BuildConfig
+import com.watch.app.core.contracts.AccountSettingsResponse
+import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.feature.player.RoomMediaSessionBinding
+import com.watch.app.feature.player.SubtitleCue
+import com.watch.app.feature.player.SubtitleParser
+import com.watch.app.feature.player.readBoundedSubtitle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+private data class LocalPrivateSubtitles(val name: String, val cues: List<SubtitleCue>)
+
+private suspend fun readPrivateSubtitles(context: Context, uri: Uri): LocalPrivateSubtitles = withContext(Dispatchers.IO) {
+    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    } ?: uri.lastPathSegment.orEmpty()
+    val bytes = context.contentResolver.openInputStream(uri)?.use { readBoundedSubtitle(it) }
+        ?: error("Unable to read the subtitle file.")
+    val cues = SubtitleParser.parseToCues(name, bytes.toString(Charsets.UTF_8))
+    require(cues.isNotEmpty()) { "No subtitle cues were found." }
+    LocalPrivateSubtitles(name, cues)
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+fun PrivateMediaPlayerScreen(
+    assetId: String,
+    title: String,
+    initialPositionMs: Long,
+    accountId: String,
+    http: WatchHttpClient,
+    repository: MediaLibraryRepository,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val player = remember(assetId, http) { createPrivateMediaPlayer(context, http, assetId) }
+    val history = remember(assetId, accountId, repository) { PrivatePlaybackHistoryRecorder(repository, accountId, assetId, title) }
+    val baseUrl = "${BuildConfig.DEFAULT_API_ORIGIN}/media-library/${assetId.lowercase()}"
+    var usingHls by remember(assetId) { mutableStateOf(false) }
+    var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
+    var quality by remember(assetId) { mutableStateOf<Int?>(null) }
+    var error by remember(assetId) { mutableStateOf<String?>(null) }
+    var subtitles by remember(assetId) { mutableStateOf<LocalPrivateSubtitles?>(null) }
+    var subtitlesEnabled by remember(assetId) { mutableStateOf(true) }
+    var position by remember(assetId) { mutableLongStateOf(0L) }
+    var reload by remember(assetId) { mutableLongStateOf(0L) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            runCatching { readPrivateSubtitles(context, uri) }
+                .onSuccess { subtitles = it; subtitlesEnabled = true; error = null }
+                .onFailure { error = it.message ?: "Unable to load subtitles." }
+        }
+    }
+
+    fun setQuality(height: Int?) {
+        quality = height
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearVideoSizeConstraints()
+            .apply { if (height != null) setMaxVideoSize(Int.MAX_VALUE, height) }
+            .build()
+    }
+
+    fun loadSource(hls: Boolean, start: Long, play: Boolean) {
+        usingHls = hls
+        val item = MediaItem.Builder()
+            .setUri(if (hls) "$baseUrl/hls/master.m3u8" else "$baseUrl/playback")
+            .apply { if (hls) setMimeType(MimeTypes.APPLICATION_M3U8) }
+            .build()
+        player.setMediaItem(item, start.coerceIn(0L, 604_800_000L))
+        player.prepare()
+        player.playWhenReady = play
+    }
+
+    DisposableEffect(player, history) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(exception: PlaybackException) {
+                if (usingHls) {
+                    error = "Adaptive playback failed. Switching to the original video."
+                    loadSource(false, player.currentPosition, player.playWhenReady)
+                } else {
+                    error = "Unable to play this video. Try again."
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying && player.duration > 0 && player.currentPosition > 0) {
+                    history.record(player.currentPosition, player.duration, force = true)
+                }
+            }
+        }
+        player.addListener(listener)
+        val binding = RoomMediaSessionBinding.attach(player, onPlay = { player.play() }, onPause = { player.pause() }, onSeek = { player.seekTo(it) })
+        RoomMediaSessionBinding.start(context, binding)
+        onDispose {
+            player.removeListener(listener)
+            history.record(player.currentPosition, player.duration, force = true, closing = true)
+            RoomMediaSessionBinding.detach(context, binding)
+            player.release()
+        }
+    }
+
+    LaunchedEffect(player, reload) {
+        error = null
+        val status = withTimeoutOrNull(4_000L) { runCatching { repository.getProcessing(assetId) }.getOrNull() }
+        renditions = if (status?.job?.state == "ready") status.renditions.map { it.height }.filter { it > 0 }.distinct().sortedDescending() else emptyList()
+        val settings = withTimeoutOrNull(4_000L) { runCatching { http.get<AccountSettingsResponse>("/auth/settings") }.getOrNull() }
+        val initialHeight = when (settings?.settings?.dataSaverMode) {
+            "high" -> 1080
+            "balanced" -> 720
+            "data-saver" -> 480
+            "extreme" -> 240
+            else -> null
+        }
+        setQuality(initialHeight)
+        loadSource(renditions.isNotEmpty(), if (reload == 0L) initialPositionMs else player.currentPosition, true)
+    }
+
+    LaunchedEffect(player, history) {
+        while (true) {
+            position = player.currentPosition.coerceAtLeast(0L)
+            if (player.isPlaying) history.record(position, player.duration)
+            delay(if (subtitles != null && subtitlesEnabled) 200L else 1_000L)
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = onBack) { Text("Back to library") }
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+            AndroidView(
+                factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
+                update = { if (it.player !== player) it.player = player },
+                modifier = Modifier.fillMaxSize(),
+            )
+            val cue = if (subtitlesEnabled) SubtitleParser.activeTextAt(subtitles?.cues.orEmpty(), position) else null
+            if (!cue.isNullOrBlank()) {
+                Text(
+                    cue,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 42.dp)
+                        .background(Color.Black.copy(alpha = 0.8f)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (error != null) {
+            WatchBanner(message = error!!, isError = true)
+            TextButton(onClick = { reload += 1 }) { Text("Retry playback") }
+        }
+        if (usingHls) {
+            Text("Video quality", style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = quality == null, onClick = { setQuality(null) }, label = { Text("Auto") })
+                renditions.forEach { height ->
+                    FilterChip(selected = quality == height, onClick = { setQuality(height) }, label = { Text("${height}p") })
+                }
+            }
+        }
+        Text("Subtitles", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Choose .srt or .vtt") }
+            if (subtitles != null) {
+                TextButton(onClick = { subtitlesEnabled = !subtitlesEnabled }) { Text(if (subtitlesEnabled) "Turn off" else "Turn on") }
+            }
+        }
+        subtitles?.let { Text(it.name, style = MaterialTheme.typography.bodySmall) }
+    }
+}

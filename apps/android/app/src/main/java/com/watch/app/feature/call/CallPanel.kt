@@ -62,6 +62,7 @@ fun CallPanel(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    CallPushToTalkSafety(callManager)
     val state by callManager.state.collectAsState()
     var showScreenSharePreview by remember { mutableStateOf(false) }
     var includeScreenAudio by remember { mutableStateOf(false) }
@@ -228,8 +229,11 @@ fun CallPanel(
                                         detectTapGestures(
                                             onPress = {
                                                 callManager.setPushToTalkPressed(true)
-                                                tryAwaitRelease()
-                                                callManager.setPushToTalkPressed(false)
+                                                try {
+                                                    tryAwaitRelease()
+                                                } finally {
+                                                    callManager.setPushToTalkPressed(false)
+                                                }
                                             },
                                         )
                                     },
@@ -342,6 +346,25 @@ fun CallPanel(
                         }
                     }
 
+                    Text("Screen-share quality", style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ScreenShareQualityMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = state.screenShareQuality == mode,
+                                onClick = { callManager.setScreenShareQuality(mode) },
+                                enabled = !state.screenShareEnabled,
+                                label = { Text(mode.label) },
+                            )
+                        }
+                    }
+                    Text(
+                        if (state.screenShareEnabled) "Stop sharing to change quality."
+                        else "Capture and encoding targets may vary by device and network.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                     CallToggleRow(
                         title = "Push to talk",
                         checked = state.pushToTalkEnabled,
@@ -353,7 +376,7 @@ fun CallPanel(
                         onCheckedChange = { callManager.setAutoJoinWhenHostCalls(it) },
                     )
                     CallToggleRow(
-                        title = "Pause camera after 15s of poor connection",
+                        title = "Automatically pause camera after 15s of poor call connection",
                         checked = state.autoShutOffPoorCamera,
                         onCheckedChange = { callManager.setAutoShutOffPoorCamera(it) },
                     )

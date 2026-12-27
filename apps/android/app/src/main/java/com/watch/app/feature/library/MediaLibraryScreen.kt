@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 fun MediaLibraryScreen(
     accountId: String,
     repository: MediaLibraryRepository,
-    onPlayUrl: (url: String, title: String) -> Unit,
+    onPlayAsset: (assetId: String, title: String, positionMs: Long) -> Unit,
     onSharedToRoom: ((roomId: String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -317,12 +317,7 @@ fun MediaLibraryScreen(
                             } else null,
                             downloading = downloadingAssetId == asset.id,
                             downloadProgress = if (downloadingAssetId == asset.id) downloadProgress else null,
-                            onPlay = {
-                                scope.launch {
-                                    val url = repository.assetPlaybackUrl(asset.id)
-                                    onPlayUrl(url, asset.fileName)
-                                }
-                            },
+                            onPlay = { onPlayAsset(asset.id, asset.fileName, 0L) },
                             onShare = { shareAsset = asset },
                             onProcessing = { processingAsset = asset },
                             onSubtitles = { subtitlesAsset = asset },

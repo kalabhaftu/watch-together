@@ -53,6 +53,7 @@ data class PlayerUiState(
     val matchedLocalFileName: String? = null,
     val matchedLocalFileDigest: String? = null,
     val userLoadedCurrentSource: Boolean = false,
+    val locallyUnloaded: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isSeekable: Boolean = false,
@@ -156,6 +157,7 @@ class RoomPlaybackController(
             youTubeVideoId = ytId,
             isLocalFileSource = isLocal,
             userLoadedCurrentSource = if (changed) false else _state.value.userLoadedCurrentSource,
+            locallyUnloaded = if (changed) false else _state.value.locallyUnloaded,
             positionMs = if (changed) 0 else _state.value.positionMs,
             durationMs = if (changed) 0 else _state.value.durationMs,
             isSeekable = if (changed) false else _state.value.isSeekable,
@@ -232,6 +234,7 @@ class RoomPlaybackController(
             _state.value = _state.value.copy(
                 resolvedUrl = resolved,
                 userLoadedCurrentSource = true,
+                locallyUnloaded = false,
                 error = if (resolved == null && snap.source.kind == "url") "Unsupported source URL." else null,
             )
             if (resolved != null && _state.value.youTubeVideoId == null) {
@@ -249,7 +252,22 @@ class RoomPlaybackController(
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         RoomMediaSessionBinding.stop(appContext, mediaBinding)
-        _state.value = _state.value.copy(userLoadedCurrentSource = false, isPlayingLocal = false, isSeekable = false)
+        _state.value = _state.value.copy(userLoadedCurrentSource = false, locallyUnloaded = true, isPlayingLocal = false, isSeekable = false)
+    }
+
+    fun resumeSourceOnDevice() {
+        val source = _state.value.snapshot?.source ?: return
+        if (source.kind == "local-file") {
+            val digest = source.fingerprint?.digestHex
+            val file = digest?.let(localFiles::get)
+            if (digest != null && file != null) {
+                attachMatchedLocalFile(file.first, file.second, digest)
+            } else {
+                _state.value = _state.value.copy(locallyUnloaded = false)
+            }
+        } else {
+            loadCurrentSourceOnDevice()
+        }
     }
 
     fun attachMatchedLocalFile(uri: Uri, name: String, digestHex: String) {
@@ -260,6 +278,7 @@ class RoomPlaybackController(
         }
         rememberLocalFile(uri, name, digestHex)
         _state.value = _state.value.copy(
+            locallyUnloaded = false,
             matchedLocalFileUri = uri,
             matchedLocalFileName = name,
             matchedLocalFileDigest = digestHex,

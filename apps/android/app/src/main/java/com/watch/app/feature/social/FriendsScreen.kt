@@ -39,6 +39,7 @@ import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
+import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.async
@@ -63,6 +64,7 @@ fun FriendsScreen(
     var activeTab by remember { mutableStateOf(FriendsTab.FRIENDS) }
 
     var searchQuery by remember { mutableStateOf("") }
+    var friendFilter by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var hasSearched by remember { mutableStateOf(false) }
     var searchResults by remember { mutableStateOf<List<PublicFriendProfile>>(emptyList()) }
@@ -227,6 +229,11 @@ fun FriendsScreen(
         } else {
             when (activeTab) {
                 FriendsTab.FRIENDS -> {
+                    val query = friendFilter.trim().removePrefix("@").trim()
+                    val visibleFriends = friends.filter {
+                        query.isEmpty() || it.username.contains(query, ignoreCase = true) ||
+                            it.displayName.contains(query, ignoreCase = true)
+                    }
                     if (incoming.isNotEmpty()) {
                         item {
                             WatchSurfaceCard(borderColor = WatchTokens.colorAccent) {
@@ -257,7 +264,21 @@ fun FriendsScreen(
                             )
                         }
                     } else {
-                        items(friends, key = { it.id }) { friend ->
+                        item {
+                            WatchTextField(
+                                value = friendFilter,
+                                onValueChange = { friendFilter = it },
+                                label = "Search friends",
+                                placeholder = "Name or @username",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        if (visibleFriends.isEmpty()) {
+                            item {
+                                Text("No matches. Try another name.", color = WatchColors.textSecondary)
+                            }
+                        }
+                        items(visibleFriends, key = { it.id }) { friend ->
                             FriendRowCard(
                                 friend = friend,
                                 photoUrl = photoBaseUrl?.let { "$it/${friend.id}" },

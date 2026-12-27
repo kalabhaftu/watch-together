@@ -29,6 +29,7 @@ const val MAX_DM_ATTACHMENTS = 5
 const val MAX_DM_ATTACHMENT_BYTES = 4_194_304
 
 sealed interface DmAccountEvent {
+    data class CallChanged(val conversationId: String) : DmAccountEvent
     data class MessagesChanged(val conversationId: String) : DmAccountEvent
     data class ReadPositionChanged(val conversationId: String) : DmAccountEvent
     data class AccessRevoked(val message: String) : DmAccountEvent
@@ -338,6 +339,9 @@ class DirectMessagesRepository(
             http.json.decodeFromString<WireConversationWakePayload>(sseEvent.data)
         }.getOrNull()
         when (sseEvent.event) {
+            "call-changed" -> payload?.conversationId?.takeIf { it.isNotEmpty() }?.let {
+                onEvent(DmAccountEvent.CallChanged(it))
+            }
             "messages-changed" -> payload?.conversationId?.takeIf { it.isNotEmpty() }?.let {
                 onEvent(DmAccountEvent.MessagesChanged(it))
             }

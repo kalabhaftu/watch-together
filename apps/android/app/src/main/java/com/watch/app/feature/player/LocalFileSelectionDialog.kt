@@ -25,7 +25,7 @@ internal fun LocalFileSelectionDialog(
     onQueue: (String) -> Unit,
 ) {
     var title by remember(file) { mutableStateOf(file.displayName.take(120)) }
-    val chosenTitle = title.trim().ifBlank { "Local video" }
+    val chosenTitle = title.trim().ifBlank { file.displayName.take(120).ifBlank { "Local video" } }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Share local video") },

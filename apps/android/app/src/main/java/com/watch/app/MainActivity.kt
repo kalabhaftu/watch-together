@@ -8,15 +8,18 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +62,7 @@ import com.watch.app.feature.auth.VerifyEmailScreen
 import com.watch.app.feature.auth.ViewerState
 import com.watch.app.feature.discover.DiscoverScreen
 import com.watch.app.feature.home.HomeScreen
+import com.watch.app.feature.library.PrivateMediaPlayerScreen
 import com.watch.app.feature.library.MediaLibraryScreen
 import com.watch.app.feature.library.WatchHistoryScreen
 import com.watch.app.feature.library.WatchlistScreen
@@ -91,6 +95,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        WatchFullscreenWindow.hideStatusBar(window)
 
         pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
 
@@ -107,21 +112,28 @@ class MainActivity : ComponentActivity() {
             )
 
             WatchTheme {
-                WatchRootApp(
-                    activity = this@MainActivity,
-                    graph = graph,
-                    authViewModel = authViewModel,
-                    isPipMode = inPipMode.value,
-                    pipEligible = pipEligible.value,
-                    onPipEligibleChanged = { eligible ->
-                        pipEligible.value = eligible
-                        PipHelper.updateAutoEnter(this@MainActivity, eligible)
-                    },
-                    pendingDeepLinkRoute = pendingDeepLinkRoute.value,
-                    onConsumeDeepLink = { pendingDeepLinkRoute.value = null },
-                )
+                Box(Modifier.fillMaxSize().imePadding()) {
+                    WatchRootApp(
+                        activity = this@MainActivity,
+                        graph = graph,
+                        authViewModel = authViewModel,
+                        isPipMode = inPipMode.value,
+                        pipEligible = pipEligible.value,
+                        onPipEligibleChanged = { eligible ->
+                            pipEligible.value = eligible
+                            PipHelper.updateAutoEnter(this@MainActivity, eligible)
+                        },
+                        pendingDeepLinkRoute = pendingDeepLinkRoute.value,
+                        onConsumeDeepLink = { pendingDeepLinkRoute.value = null },
+                    )
+                }
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && !inPipMode.value) WatchFullscreenWindow.hideStatusBar(window)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -143,6 +155,7 @@ class MainActivity : ComponentActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPipMode.value = isInPictureInPictureMode
+        if (!isInPictureInPictureMode) WatchFullscreenWindow.hideStatusBar(window)
     }
 
 }
@@ -287,6 +300,13 @@ private fun WatchRootApp(
 
     val signedIn = viewerState as? ViewerState.SignedIn
     val signedInUser = signedIn?.user
+    val directCalls = remember(signedInUser?.id, graph.httpClient) {
+        signedInUser?.let { com.watch.app.feature.directcall.DirectCallController(activity, it.id, graph.httpClient, graph.directMessagesRepository) }
+    }
+    DisposableEffect(directCalls) {
+        directCalls?.monitor()
+        onDispose { directCalls?.release() }
+    }
     val avatarUrl = remember(signedInUser?.id, apiOrigin) {
         signedInUser?.let { "${apiOrigin.trimEnd('/')}/profile-photos/${it.id}" }
     }
@@ -421,6 +441,7 @@ private fun WatchRootApp(
                             ProductTourHost(TourKind.HOME, signedInUser.id) {
                             HomeScreen(
                                 repository = graph.homeRepository,
+                                viewerId = signedInUser.id,
                                 onCreateRoom = { navigateTab(WatchRoute.Rooms(openCreate = true)) },
                                 onJoinRoom = { navigateTo(WatchRoute.JoinInvite()) },
                                 onOpenRooms = { navigateTab(WatchRoute.Rooms()) },
@@ -430,6 +451,9 @@ private fun WatchRootApp(
                                 onOpenFriends = { navigateTab(WatchRoute.Friends) },
                                 onOpenHistory = { navigateTab(WatchRoute.WatchHistory) },
                                 onMessageFriend = { friendId -> navigateTab(WatchRoute.Messages(initialUserId = friendId)) },
+                                onPlayPrivateAsset = { id, title, position ->
+                                    navigateTo(WatchRoute.PrivateMedia(id, title, position))
+                                },
                             )
                             }
                         }
@@ -438,6 +462,7 @@ private fun WatchRootApp(
                         if (signedInUser != null) {
                             DiscoverScreen(
                                 repository = graph.discoverRepository,
+                                viewerId = signedInUser.id,
                                 onCreateRoomFromTitle = { title ->
                                     navigateTab(WatchRoute.Rooms(openCreate = true, prefillTitle = title))
                                 },
@@ -448,6 +473,7 @@ private fun WatchRootApp(
                         if (signedInUser != null) {
                             RoomsListScreen(
                                 repository = graph.roomsRepository,
+                                viewerId = signedInUser.id,
                                 openCreateInitially = key.openCreate,
                                 scheduleInitially = key.scheduleInitially,
                                 prefillTitle = key.prefillTitle,
@@ -551,6 +577,7 @@ private fun WatchRootApp(
                                 outboxStore = graph.outboxStore,
                                 currentUserId = signedInUser.id,
                                 initialUserId = key.initialUserId,
+                                onStartCall = { id, name, kind -> directCalls?.start(id, name, kind) },
                             )
                         }
                     }
@@ -561,7 +588,7 @@ private fun WatchRootApp(
                                 onOpenNotification = { item ->
                                     when (item.kind) {
                                         "friend_request" -> navigateTab(WatchRoute.Friends)
-                                        "direct_message" -> navigateTab(WatchRoute.Messages())
+                                        "direct_message", "missed_call" -> navigateTab(WatchRoute.Messages())
                                         "room_mention", "room_invitation", "screening_reminder" -> {
                                             if (item.resourceId.isNotBlank()) {
                                                 navigateTo(WatchRoute.RoomDetail(item.resourceId))
@@ -578,12 +605,25 @@ private fun WatchRootApp(
                             MediaLibraryScreen(
                                 accountId = signedInUser.id,
                                 repository = graph.mediaLibraryRepository,
-                                onPlayUrl = { url, title ->
-                                    navigateTab(WatchRoute.Rooms(openCreate = true, prefillTitle = title, prefillUrl = url))
+                                onPlayAsset = { id, title, position ->
+                                    navigateTo(WatchRoute.PrivateMedia(id, title, position))
                                 },
                                 onSharedToRoom = { roomId ->
                                     navigateTo(WatchRoute.RoomDetail(roomId))
                                 },
+                            )
+                        }
+                    }
+                    entry<WatchRoute.PrivateMedia> { key ->
+                        if (signedInUser != null) {
+                            PrivateMediaPlayerScreen(
+                                assetId = key.assetId,
+                                title = key.title,
+                                initialPositionMs = key.positionMs,
+                                accountId = signedInUser.id,
+                                http = graph.httpClient,
+                                repository = graph.mediaLibraryRepository,
+                                onBack = { popBack() },
                             )
                         }
                     }
@@ -601,8 +641,8 @@ private fun WatchRootApp(
                         if (signedInUser != null) {
                             WatchHistoryScreen(
                                 repository = graph.mediaLibraryRepository,
-                                onResumeItem = { url, title, _ ->
-                                    navigateTab(WatchRoute.Rooms(openCreate = true, prefillTitle = title, prefillUrl = url))
+                                onPlayPrivateAsset = { id, title, position ->
+                                    navigateTo(WatchRoute.PrivateMedia(id, title, position))
                                 },
                             )
                         }
@@ -689,6 +729,10 @@ private fun WatchRootApp(
         )
     } else {
         navDisplayContent(Modifier.fillMaxSize())
+    }
+
+    if (directCalls != null && signedInUser != null) {
+        com.watch.app.feature.directcall.DirectCallHost(directCalls, signedInUser.id)
     }
 
     if (showRoomCommandSearch) {

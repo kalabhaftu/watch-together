@@ -164,7 +164,7 @@ class AccountRepository(
     }
 
     suspend fun exportAccountJson(): String =
-        http.get("/auth/export/v6")
+        http.get("/auth/export/v7")
 
     suspend fun deleteAccount(accountId: String, currentPassword: String) {
         val payload = http.json.encodeToString(
