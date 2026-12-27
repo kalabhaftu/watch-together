@@ -59,6 +59,7 @@ import com.watch.app.core.contracts.RoomPlaybackPermissions
 import com.watch.app.core.contracts.RoomPresenceMember
 import com.watch.app.core.contracts.RoomQueueResponse
 import com.watch.app.core.contracts.TypingEvent
+import com.watch.app.core.design.WatchAdaptiveAction
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchBanner
@@ -183,7 +184,9 @@ fun RoomDetailScreen(
     var queue by remember(roomId) { mutableStateOf(RoomQueueResponse(items = emptyList(), revision = 0)) }
     var presence by remember(roomId) { mutableStateOf<List<RoomPresenceMember>>(emptyList()) }
     var playbackPerms by remember(roomId) { mutableStateOf(RoomPlaybackPermissions()) }
-    var chatPerms by remember(roomId) { mutableStateOf(RoomChatPermissions()) }
+    var chatPerms by remember(roomId) {
+        mutableStateOf(RoomChatPermissions(chatEnabled = false, canSend = false))
+    }
     var loading by remember(roomId) { mutableStateOf(true) }
     var fatalError by remember(roomId) { mutableStateOf<String?>(null) }
     var photoBaseUrl by remember { mutableStateOf<String?>(null) }
@@ -191,7 +194,17 @@ fun RoomDetailScreen(
     var stageMode by remember(roomId) { mutableStateOf(RoomStageMode.PLAYER) }
     var selectedActivity by remember(roomId) { mutableStateOf("current") }
     var selectedDirectory by remember(roomId) { mutableStateOf<VideoDirectoryProvider?>(null) }
-    val activeActivity = rememberRoomActivityAvailability(roomId, httpClient, isPipMode || stageMode == RoomStageMode.ACTIVITY)
+    val activeActivity = rememberRoomActivityAvailability(roomId, httpClient, isPipMode)
+    var seenActivityId by remember(roomId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeActivity?.id) {
+        val activity = activeActivity ?: return@LaunchedEffect
+        if (seenActivityId == activity.id) return@LaunchedEffect
+        seenActivityId = activity.id
+        if (stageMode == RoomStageMode.PLAYER) {
+            selectedActivity = "current"
+            stageMode = RoomStageMode.ACTIVITY
+        }
+    }
     var activeTab by remember(roomId) { mutableStateOf(RoomSideTab.CHAT) }
     var isFullscreen by remember(roomId) { mutableStateOf(false) }
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
@@ -246,18 +259,25 @@ fun RoomDetailScreen(
 
     fun refreshRoomData() {
         scope.launch {
-            try {
+            val loaded = try {
                 details = roomsRepository.getRoomDetails(roomId)
-                queue = runCatching { roomQueueRepository.getQueue(roomId) }.getOrDefault(queue)
-                presence = runCatching { roomsRepository.getRoomPresence(roomId).members }.getOrDefault(presence)
-                playbackPerms = runCatching { roomsRepository.getPlaybackPermissions(roomId) }.getOrDefault(playbackPerms)
-                chatPerms = runCatching { roomsRepository.getChatPermissions(roomId) }.getOrDefault(chatPerms)
                 fatalError = null
-            } catch (e: ApiException) {
-                fatalError = e.message
+                true
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fatalError = e.message ?: "Could not load this room."
+                false
             } finally {
                 loading = false
             }
+            if (!loaded) return@launch
+
+            // The room can render while its independent panels load.
+            launch { queue = loadRoomSupplementOrKeep(queue) { roomQueueRepository.getQueue(roomId) } }
+            launch { presence = loadRoomSupplementOrKeep(presence) { roomsRepository.getRoomPresence(roomId).members } }
+            launch { playbackPerms = loadRoomSupplementOrKeep(playbackPerms) { roomsRepository.getPlaybackPermissions(roomId) } }
+            launch { chatPerms = loadRoomSupplementOrKeep(chatPerms) { roomsRepository.getChatPermissions(roomId) } }
         }
     }
 
@@ -436,24 +456,32 @@ fun RoomDetailScreen(
     val chatPosition = remember { BringIntoViewRequester() }
     val stageContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (stageMode != RoomStageMode.PLAYER) {
-                    WatchSecondaryButton("Player", { stageMode = RoomStageMode.PLAYER })
-                }
-                Text(
-                    if (stageMode == RoomStageMode.PLAYER) "Player" else stageMode.label,
-                    modifier = Modifier.weight(1f),
-                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                )
-                if (stageMode == RoomStageMode.PLAYER) {
-                    WatchSecondaryButton("Browse media", { stageMode = RoomStageMode.CATALOG })
-                }
-                IconButton(onClick = { showToolsSheet = true }, modifier = Modifier.tourTarget(TourTarget.ROOM_OPTIONS)) {
-                    WatchIcon(WatchIcons.MoreHorizontal, "Room tools", size = 20.dp)
+            BoxWithConstraints(Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE)) {
+                val showLabels = maxWidth >= 420.dp
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (stageMode != RoomStageMode.PLAYER) {
+                        WatchAdaptiveAction("Player", WatchIcons.ArrowLeft01, showLabels) {
+                            stageMode = RoomStageMode.PLAYER
+                        }
+                    }
+                    Text(
+                        if (stageMode == RoomStageMode.PLAYER) "Player" else stageMode.label,
+                        modifier = Modifier.weight(1f),
+                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
+                    if (stageMode == RoomStageMode.PLAYER) {
+                        WatchAdaptiveAction("Browse media", WatchIcons.Film01, showLabels) {
+                            stageMode = RoomStageMode.CATALOG
+                        }
+                    }
+                    IconButton(onClick = { showToolsSheet = true }, modifier = Modifier.tourTarget(TourTarget.ROOM_OPTIONS)) {
+                        WatchIcon(WatchIcons.MoreHorizontal, "Room tools", size = 20.dp)
+                    }
                 }
             }
 
@@ -479,7 +507,7 @@ fun RoomDetailScreen(
                     roomId = roomId,
                     owner = isOwner,
                     http = httpClient,
-                    currentActivity = activeActivity,
+                    currentActivity = activeActivity?.kind,
                     onSource = { source ->
                         when (source) {
                             CatalogSource.LINK -> { activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
@@ -522,39 +550,18 @@ fun RoomDetailScreen(
 
     val panelContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod.bringIntoViewRequester(chatPosition), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlowRow(
+            RoomSideNavigation(
+                selectedTab = activeTab,
+                counts = mapOf(
+                    RoomSideTab.CHAT to chatSound.unreadCount,
+                    RoomSideTab.QUEUE to queue.items.size,
+                    RoomSideTab.PEOPLE to presence.count { it.inRoom },
+                    RoomSideTab.CALL to (callState.participants.size.takeIf { it > 0 }
+                        ?: callState.roomCallState?.participants?.size ?: 0),
+                ),
+                onSelect = { activeTab = it },
                 modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_SIDE),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                RoomSideTab.entries.forEach { tab ->
-                    val badge = when (tab) {
-                        RoomSideTab.CHAT -> if (chatSound.unreadCount > 0) " (${chatSound.unreadCount.coerceAtMost(99)}${if (chatSound.unreadCount > 99) "+" else ""})" else ""
-                        RoomSideTab.QUEUE -> if (queue.items.isNotEmpty()) " (${queue.items.size})" else ""
-                        RoomSideTab.PEOPLE -> {
-                            val count = presence.count { it.inRoom }
-                            if (count > 0) " ($count)" else ""
-                        }
-                        RoomSideTab.CALL -> {
-                            val cnt = callState.participants.size.takeIf { it > 0 }
-                                ?: callState.roomCallState?.participants?.size
-                                ?: 0
-                            if (cnt > 0) " ($cnt)" else ""
-                        }
-                    }
-                    FilterChip(
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        label = { Text("${tab.label}$badge") },
-                        border = null,
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            selectedContainerColor = WatchTokens.colorElevated,
-                            selectedLabelColor = WatchTokens.colorTextPrimary,
-                        ),
-                    )
-                }
-            }
+            )
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (activeTab) {
@@ -657,13 +664,14 @@ fun RoomDetailScreen(
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
             ) {
-                val panelHeight = (maxHeight - 12.dp).coerceAtLeast(320.dp)
+                val stageMaxHeight = (maxHeight - 12.dp).coerceAtLeast(320.dp)
+                val panelHeight = (maxHeight * 0.65f).coerceAtMost(560.dp)
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    stageContent(Modifier.fillMaxWidth().heightIn(max = panelHeight))
+                    stageContent(Modifier.fillMaxWidth().heightIn(max = stageMaxHeight))
                     panelContent(Modifier.fillMaxWidth().height(panelHeight))
                 }
             }
@@ -724,3 +732,12 @@ fun RoomDetailScreen(
             onPlay = { submitLocalFile(it, false) }, onQueue = { submitLocalFile(it, true) })
     }
 }
+
+private suspend fun <T> loadRoomSupplementOrKeep(current: T, load: suspend () -> T): T =
+    try {
+        load()
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        current
+    }

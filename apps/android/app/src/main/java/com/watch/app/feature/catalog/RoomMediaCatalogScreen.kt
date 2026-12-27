@@ -83,18 +83,9 @@ internal fun RoomMediaCatalogScreen(
             WatchSecondaryButton("Open room call", onOpenCall)
             WatchSecondaryButton("Return to room", onClose)
         } else {
-            Text("Media catalog", style = MaterialTheme.typography.titleLarge)
-            if (owner) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WatchSecondaryButton("Video link", { onSource(CatalogSource.LINK) }, Modifier.weight(1f))
-                    WatchSecondaryButton("Local file", { onSource(CatalogSource.FILE) }, Modifier.weight(1f))
-                    WatchSecondaryButton("Library", { onSource(CatalogSource.LIBRARY) }, Modifier.weight(1f))
-                }
-            }
-            WatchSecondaryButton(
-                currentActivity?.let { "Join ${it.replace('-', ' ')}" } ?: "Join current activity",
-                { onOpenActivity("current") },
-            )
+            Text("Explore media", style = MaterialTheme.typography.titleLarge)
+            Text("Choose a source, service or shared activity.", style = MaterialTheme.typography.bodySmall)
+            CatalogSourceActions(owner, currentActivity, onSource) { onOpenActivity("current") }
             WatchTextField(search, { search = it }, "Search media and activities")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Discover", "Streaming", "Games", "Activities", "Web search").forEach { item ->

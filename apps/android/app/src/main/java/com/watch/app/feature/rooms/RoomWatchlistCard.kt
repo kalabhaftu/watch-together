@@ -2,6 +2,7 @@ package com.watch.app.feature.rooms
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.RoomMember
 import com.watch.app.core.contracts.RoomWatchlistItem
 import com.watch.app.core.design.WatchColors
-import com.watch.app.core.design.WatchSecondaryButton
+import com.watch.app.core.design.WatchAdaptiveAction
+import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.feature.library.WatchlistArtworkLoader
 import com.watch.app.feature.library.WatchlistItemArtwork
@@ -67,10 +69,15 @@ internal fun RoomWatchlistCard(
                     Text("$author · $date", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isOwner && !catalog && uri != null) WatchSecondaryButton("Add to queue", onQueue)
-                if (isOwner || item.addedByUserId.equals(currentUserId, ignoreCase = true)) {
-                    WatchSecondaryButton("Remove", onRemove)
+            BoxWithConstraints {
+                val showLabels = maxWidth >= 280.dp
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isOwner && !catalog && uri != null) {
+                        WatchAdaptiveAction("Add to queue", WatchIcons.PlayList, showLabels, onClick = onQueue)
+                    }
+                    if (isOwner || item.addedByUserId.equals(currentUserId, ignoreCase = true)) {
+                        WatchAdaptiveAction("Remove from watchlist", WatchIcons.Delete02, showLabels, onClick = onRemove)
+                    }
                 }
             }
         }

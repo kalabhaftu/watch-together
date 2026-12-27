@@ -44,18 +44,31 @@ class AuthRepository(
         get() = (_viewer.value as? ViewerState.SignedIn)?.user
 
     suspend fun refreshViewer(): ViewerState {
-        val next = try {
-            val userRes: UserResponse = http.get("/auth/me")
-            val settings = runCatching {
-                http.get<AccountSettingsResponse>("/auth/settings").settings
-            }.getOrNull()
-            ViewerState.SignedIn(userRes.user, settings)
+        val user = try {
+            http.get<UserResponse>("/auth/me").user
         } catch (e: ApiException) {
-            if (e.status == 401) ViewerState.SignedOut
-            else ViewerState.Unavailable(e.message)
+            val next = if (e.status == 401) ViewerState.SignedOut else ViewerState.Unavailable(e.message)
+            _viewer.value = next
+            return next
+        } catch (_: IllegalArgumentException) {
+            val next = ViewerState.Unavailable("The server returned an invalid account response.")
+            _viewer.value = next
+            return next
         }
-        _viewer.value = next
-        return next
+        // Show the signed-in app as soon as the session is confirmed.
+        _viewer.value = ViewerState.SignedIn(user)
+        val settings = try {
+            http.get<AccountSettingsResponse>("/auth/settings").settings
+        } catch (_: ApiException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        val current = _viewer.value
+        if (settings != null && current is ViewerState.SignedIn && current.user.id == user.id) {
+            _viewer.value = current.copy(settings = settings)
+        }
+        return _viewer.value
     }
 
     suspend fun startGuestAccount(): PublicUser {

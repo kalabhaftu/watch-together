@@ -48,6 +48,9 @@ import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.offline.OutboxMessageEntry
 import com.watch.app.feature.chat.MessageEmojiPicker
 import com.watch.app.feature.chat.MessageDraftField
+import com.watch.app.feature.chat.MessageComposerFrame
+import com.watch.app.feature.chat.ComposerIconButton
+import com.watch.app.feature.chat.ComposerEmojiButton
 import com.watch.app.feature.chat.rememberMessageDraftEditor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -153,39 +156,30 @@ internal fun DmComposerBar(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                IconButton(
+            MessageComposerFrame { interactionSource ->
+                ComposerIconButton(
+                    icon = WatchIcons.Paperclip,
+                    label = "Attach files (max 5 × 4 MiB)",
                     onClick = onPickAttachments,
                     enabled = !uploadingAttachment && pendingAttachments.size < MAX_DM_ATTACHMENTS,
-                ) {
-                    if (uploadingAttachment) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else {
-                        WatchIcon(WatchIcons.Paperclip, contentDescription = "Attach files (max 5 × 4 MiB)")
-                    }
-                }
-                IconButton(onClick = { showEmojiPicker = true }) {
-                    Text("☺", fontSize = 18.sp)
-                }
+                )
                 MessageDraftField(
                     editor = draftEditor,
                     onChange = onDraftChange,
-                    label = "Message $peerDisplayName",
+                    interactionSource = interactionSource,
+                    label = "Message…",
                     maxLines = 4,
                     modifier = Modifier.weight(1f),
                 )
+                ComposerEmojiButton { showEmojiPicker = true }
                 val canSend = (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) &&
                     !sending && !uploadingAttachment
-                WatchPrimaryButton(
-                    text = "Send",
-                    leadingIcon = WatchIcons.Sent,
-                    busy = sending,
+                ComposerIconButton(
+                    icon = WatchIcons.Sent,
+                    label = "Send message",
                     enabled = canSend,
                     onClick = onSend,
+                    send = true,
                 )
             }
         }

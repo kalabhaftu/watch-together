@@ -107,17 +107,9 @@ fun RoomToolsSheet(
         ) {
             Text("Room tools", style = MaterialTheme.typography.headlineMedium)
 
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                tabs.forEach { tab ->
-                    FilterChip(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab; statusMsg = null },
-                        label = { Text(tab) },
-                    )
-                }
+            RoomToolsNavigation(tabs, selectedTab) { tab ->
+                selectedTab = tab
+                statusMsg = null
             }
 
             if (statusMsg != null) {
@@ -203,14 +195,10 @@ private fun InvitesToolPanel(
     httpClient: WatchHttpClient,
     onFeedback: (String, Boolean) -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var activeInvites by remember { mutableStateOf<List<RoomInvite>>(emptyList()) }
-    var friends by remember { mutableStateOf<List<Friend>>(emptyList()) }
-    var allowGuests by remember { mutableStateOf(true) }
-    var expiresMinutes by remember { mutableStateOf("1440") }
-    var maxUses by remember { mutableStateOf("5") }
-    var createdLink by remember { mutableStateOf<String?>(null) }
+    var activeInvites by remember(roomId) { mutableStateOf<List<RoomInvite>>(emptyList()) }
+    var friends by remember(roomId) { mutableStateOf<List<Friend>>(emptyList()) }
+    var createdInvite by remember(roomId) { mutableStateOf<RoomInvite?>(null) }
 
     fun load() {
         scope.launch {
@@ -220,6 +208,7 @@ private fun InvitesToolPanel(
             }
         }
     }
+
     LaunchedEffect(roomId, isOwner) { load() }
 
     LazyColumn(
@@ -230,63 +219,10 @@ private fun InvitesToolPanel(
             item { Text("Only the room owner can create and manage invitations.", color = WatchColors.textSecondary) }
         } else {
             item {
-                WatchSurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Create invitation", style = MaterialTheme.typography.titleMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = allowGuests, onCheckedChange = { allowGuests = it })
-                            Text("Allow guest viewing without an account")
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WatchTextField(
-                                value = expiresMinutes,
-                                onValueChange = { expiresMinutes = it },
-                                label = "Expires (mins)",
-                                modifier = Modifier.weight(1f),
-                            )
-                            WatchTextField(
-                                value = maxUses,
-                                onValueChange = { maxUses = it },
-                                label = "Max uses (1-50)",
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        WatchPrimaryButton(
-                            text = if (locked) "Unlock room to invite" else "Create and copy code",
-                            enabled = !locked,
-                            onClick = {
-                                scope.launch {
-                                    val exp = expiresMinutes.toIntOrNull()?.coerceIn(1, 10080) ?: 1440
-                                    val uses = maxUses.toIntOrNull()?.coerceIn(1, 50) ?: 5
-                                    runCatching { repository.createInviteLink(roomId, exp, uses, allowGuests) }
-                                        .onSuccess { inv ->
-                                            createdLink = inv.inviteUrl
-                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            val code = roomInviteCode(inv.inviteUrl)
-                                            if (code != null) {
-                                                cm.setPrimaryClip(ClipData.newPlainText("Watch invite code", code))
-                                                onFeedback("Invitation code copied.", false)
-                                            } else {
-                                                onFeedback("Invitation created. Copy the link below.", false)
-                                            }
-                                            load()
-                                        }
-                                        .onFailure { onFeedback(it.message ?: "Failed to create invite.", true) }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (createdLink != null) {
-                            roomInviteCode(createdLink!!)?.let { Text("Code $it", style = MaterialTheme.typography.bodyMedium) }
-                            Text(createdLink!!, style = MaterialTheme.typography.bodySmall, color = WatchTokens.colorAccent)
-                            WatchSecondaryButton("Copy invitation link", onClick = {
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("Watch invite", createdLink))
-                                onFeedback("Invitation link copied.", false)
-                            })
-                        }
-                    }
-                }
+                RoomInviteLinkForm(roomId, locked, repository, createdInvite, onCreated = {
+                    createdInvite = it
+                    load()
+                }, onFeedback = onFeedback)
             }
             if (friends.isNotEmpty()) {
                 item { Text("Invite a friend directly", style = MaterialTheme.typography.titleMedium) }
@@ -326,7 +262,7 @@ private fun InvitesToolPanel(
                                 onClick = {
                                     scope.launch {
                                         runCatching { repository.revokeInvite(roomId, inv.id) }
-                                            .onSuccess { load(); onFeedback("Invite revoked.", false) }
+                                            .onSuccess { if (createdInvite?.id == inv.id) createdInvite = null; load(); onFeedback("Invite revoked.", false) }
                                             .onFailure { onFeedback(it.message ?: "Revoke failed.", true) }
                                     }
                                 },

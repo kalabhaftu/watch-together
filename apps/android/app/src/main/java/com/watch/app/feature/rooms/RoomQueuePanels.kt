@@ -172,53 +172,35 @@ fun RoomQueueSection(
                         onValueChange = { titleDraft = it },
                         label = "Title (optional)",
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WatchPrimaryButton(
-                            text = "Play now",
-                            enabled = urlDraft.isNotBlank(),
-                            onClick = {
-                                onPlayNowUrl(urlDraft.trim(), titleDraft.trim())
-                                urlDraft = ""
-                                titleDraft = ""
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        WatchSecondaryButton(
-                            text = "Add to queue",
-                            enabled = urlDraft.isNotBlank(),
-                            onClick = {
-                                val sourceUrl = urlDraft.trim()
-                                val sourceTitle = titleDraft.trim().takeIf { it.isNotEmpty() }
-                                scope.launch {
-                                    try {
-                                        repository.addQueueItem(roomId, sourceUrl, sourceTitle)
-                                        urlDraft = ""
-                                        titleDraft = ""
-                                        onQueueUpdated()
-                                        feedback = "Added to queue."
-                                    } catch (e: kotlinx.coroutines.CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        feedback = e.message ?: "Failed to queue."
-                                    }
+                    QueueSourceActions(
+                        canSubmitUrl = urlDraft.isNotBlank(),
+                        showImport = showBulkImport,
+                        onPlay = {
+                            onPlayNowUrl(urlDraft.trim(), titleDraft.trim())
+                            urlDraft = ""
+                            titleDraft = ""
+                        },
+                        onQueue = {
+                            val sourceUrl = urlDraft.trim()
+                            val sourceTitle = titleDraft.trim().takeIf { it.isNotEmpty() }
+                            scope.launch {
+                                try {
+                                    repository.addQueueItem(roomId, sourceUrl, sourceTitle)
+                                    urlDraft = ""
+                                    titleDraft = ""
+                                    onQueueUpdated()
+                                    feedback = "Added to queue."
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    feedback = e.message ?: "Failed to queue."
                                 }
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WatchSecondaryButton(
-                            text = "Match local file",
-                            onClick = onPickLocalFile,
-                            modifier = Modifier.weight(1f),
-                        )
-                        WatchSecondaryButton(
-                            text = if (showBulkImport) "Hide import" else "Bulk import",
-                            onClick = { showBulkImport = !showBulkImport },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    WatchSecondaryButton("Choose a local video", onChooseNewLocalFile)
+                            }
+                        },
+                        onMatchFile = onPickLocalFile,
+                        onImport = { showBulkImport = !showBulkImport },
+                        onChooseFile = onChooseNewLocalFile,
+                    )
                     if (showBulkImport) {
                         QueueUrlImportPanel(roomId, queue.revision, repository, onQueueUpdated)
                     }

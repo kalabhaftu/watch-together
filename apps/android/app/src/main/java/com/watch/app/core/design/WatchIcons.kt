@@ -60,6 +60,7 @@ import me.rerere.hugeicons.stroke.SecurityCheck
 import me.rerere.hugeicons.stroke.Sent
 import me.rerere.hugeicons.stroke.Settings01
 import me.rerere.hugeicons.stroke.SidebarLeft01
+import me.rerere.hugeicons.stroke.Smile
 import me.rerere.hugeicons.stroke.Star
 import me.rerere.hugeicons.stroke.Tick02
 import me.rerere.hugeicons.stroke.TimeQuarter
@@ -139,6 +140,7 @@ object WatchIcons {
     val Sent: ImageVector get() = HugeIcons.Sent
     val Settings01: ImageVector get() = HugeIcons.Settings01
     val SidebarLeft01: ImageVector get() = HugeIcons.SidebarLeft01
+    val Smile: ImageVector get() = HugeIcons.Smile
     val Star: ImageVector get() = HugeIcons.Star
     val Tick02: ImageVector get() = HugeIcons.Tick02
     val TimeQuarter: ImageVector get() = HugeIcons.TimeQuarter

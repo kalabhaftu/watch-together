@@ -1,9 +1,10 @@
 package com.watch.app.feature.chat
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,8 +13,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import com.watch.app.core.design.WatchTokens
 
 /** Keeps the caret and selection when inserting an emoji into a message. */
@@ -50,24 +56,25 @@ fun MessageDraftField(
     editor: MessageDraftEditor,
     label: String,
     onChange: (String) -> Unit,
+    interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
     maxLines: Int = 4,
 ) {
-    OutlinedTextField(
+    BasicTextField(
         value = editor.value,
         onValueChange = { editor.update(it, onChange) },
-        label = { Text(label) },
-        modifier = modifier,
+        modifier = modifier.semantics { contentDescription = label },
         maxLines = maxLines,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = WatchTokens.colorTextPrimary),
-        shape = RoundedCornerShape(WatchTokens.radiusMedium),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = WatchTokens.colorFocus,
-            unfocusedBorderColor = WatchTokens.colorBorder,
-            focusedContainerColor = WatchTokens.colorBackground,
-            unfocusedContainerColor = WatchTokens.colorBackground,
-            focusedTextColor = WatchTokens.colorTextPrimary,
-            unfocusedTextColor = WatchTokens.colorTextPrimary,
-        ),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = WatchTokens.colorTextPrimary),
+        cursorBrush = SolidColor(WatchTokens.colorTextPrimary),
+        interactionSource = interactionSource,
+        decorationBox = { inner ->
+            Box(Modifier.padding(horizontal = 4.dp, vertical = 10.dp)) {
+                if (editor.value.text.isEmpty()) {
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, color = WatchTokens.colorTextMuted, style = MaterialTheme.typography.bodyMedium)
+                }
+                inner()
+            }
+        },
     )
 }

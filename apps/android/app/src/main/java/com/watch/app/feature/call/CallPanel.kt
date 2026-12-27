@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.watch.app.core.design.WatchAdaptiveAction
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchIcon
@@ -217,10 +219,12 @@ fun CallPanel(
                     }
 
                     if (state.status == CallConnectionStatus.CONNECTED) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val showLabels = maxWidth >= 560.dp
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                             if (state.pushToTalkEnabled) {
                                 Surface(
                                     shape = MaterialTheme.shapes.medium,
@@ -249,7 +253,7 @@ fun CallPanel(
                                             size = 18.dp,
                                             tint = if (state.pushToTalkActive) WatchTokens.colorActionText else WatchTokens.colorTextPrimary,
                                         )
-                                        Text(
+                                        if (showLabels) Text(
                                             text = if (state.pushToTalkActive) "Talking…" else "Hold to talk",
                                             color = if (state.pushToTalkActive) WatchTokens.colorActionText else WatchTokens.colorTextPrimary,
                                             fontWeight = FontWeight.SemiBold,
@@ -257,9 +261,10 @@ fun CallPanel(
                                     }
                                 }
                             } else {
-                                WatchSecondaryButton(
-                                    text = if (state.micEnabled) "Mic on" else "Mic muted",
-                                    leadingIcon = if (state.micEnabled) WatchIcons.Mic01 else WatchIcons.MicOff01,
+                                WatchAdaptiveAction(
+                                    label = if (state.micEnabled) "Mic on" else "Mic muted",
+                                    icon = if (state.micEnabled) WatchIcons.Mic01 else WatchIcons.MicOff01,
+                                    showLabel = showLabels,
                                     onClick = {
                                         val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                                             PackageManager.PERMISSION_GRANTED
@@ -269,9 +274,10 @@ fun CallPanel(
                                 )
                             }
 
-                            WatchSecondaryButton(
-                                text = if (state.cameraEnabled) "Camera on" else "Camera off",
-                                leadingIcon = if (state.cameraEnabled) WatchIcons.Video01 else WatchIcons.VideoOff,
+                            WatchAdaptiveAction(
+                                label = if (state.cameraEnabled) "Camera on" else "Camera off",
+                                icon = if (state.cameraEnabled) WatchIcons.Video01 else WatchIcons.VideoOff,
+                                showLabel = showLabels,
                                 onClick = ::requestToggleCamera,
                             )
 
@@ -281,9 +287,10 @@ fun CallPanel(
                                 }
                             }
 
-                            WatchSecondaryButton(
-                                text = if (state.screenShareEnabled) "Stop share" else "Share screen",
-                                leadingIcon = if (state.screenShareEnabled) WatchIcons.ScreenShareOff else WatchIcons.ScreenShare,
+                            WatchAdaptiveAction(
+                                label = if (state.screenShareEnabled) "Stop share" else "Share screen",
+                                icon = if (state.screenShareEnabled) WatchIcons.ScreenShareOff else WatchIcons.ScreenShare,
+                                showLabel = showLabels,
                                 onClick = {
                                     if (state.screenShareEnabled) {
                                         callManager.stopScreenShare()
@@ -293,9 +300,10 @@ fun CallPanel(
                                     }
                                 },
                             )
-                            if (state.screenShareAudioEnabled) {
-                                Text("Device audio is shared with your microphone.", style = MaterialTheme.typography.bodySmall)
                             }
+                        }
+                        if (state.screenShareAudioEnabled) {
+                            Text("Device audio is shared with your microphone.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

@@ -289,14 +289,14 @@ fun RoomChatPanel(
                 Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
             }
             Row {
-                IconButton(onClick = { showPins = !showPins }) {
+                IconButton(onClick = { showPins = !showPins }, modifier = Modifier.size(40.dp)) {
                     WatchIcon(WatchIcons.Pin, "Pinned messages (${pins.size})", size = 18.dp)
                 }
-                IconButton(onClick = { showSearch = !showSearch }) {
+                IconButton(onClick = { showSearch = !showSearch }, modifier = Modifier.size(40.dp)) {
                     WatchIcon(WatchIcons.Search01, "Search chat", size = 18.dp)
                 }
                 Box {
-                    IconButton(onClick = { showChatSettings = true }) {
+                    IconButton(onClick = { showChatSettings = true }, modifier = Modifier.size(40.dp)) {
                         WatchIcon(WatchIcons.MoreHorizontal, "Chat settings", size = 18.dp)
                     }
                     DropdownMenu(expanded = showChatSettings, onDismissRequest = { showChatSettings = false }) {
@@ -350,9 +350,7 @@ fun RoomChatPanel(
             state = listState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .background(WatchTokens.colorBackground, RoundedCornerShape(WatchTokens.radiusMedium))
-                .padding(8.dp),
+                .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (nextCursor != null) {
@@ -516,55 +514,28 @@ fun RoomChatPanel(
         if (!chatEnabled) {
             WatchBanner(message = "Room chat is disabled by the owner.")
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                IconButton(onClick = { attachLauncher.launch("*/*") }) {
-                    WatchIcon(WatchIcons.Paperclip, "Attach file", size = 20.dp)
-                }
-                IconButton(onClick = { showEmojiBar = !showEmojiBar }) {
-                    Text("☺", fontSize = 18.sp, color = WatchColors.textSecondary)
-                }
+            MessageComposerFrame { interactionSource ->
+                ComposerIconButton(WatchIcons.Paperclip, "Attach file", { attachLauncher.launch("*/*") })
                 MessageDraftField(
                     editor = draftEditor,
                     onChange = { draft = it },
-                    label = "Message room…",
+                    interactionSource = interactionSource,
+                    label = "Message…",
                     maxLines = 3,
                     modifier = Modifier.weight(1f),
                 )
                 if (playbackAvailable) {
-                    IconToggleButton(
-                        checked = includePlaybackTime,
-                        onCheckedChange = { includePlaybackTime = it },
-                    ) {
-                        WatchIcon(
-                            WatchIcons.TimeQuarter,
-                            "Include room playback time",
-                            size = 18.dp,
-                            tint = if (includePlaybackTime) WatchTokens.colorTextPrimary else WatchColors.textMuted,
-                        )
-                    }
+                    ComposerIconButton(WatchIcons.TimeQuarter, "Include room playback time",
+                        { includePlaybackTime = !includePlaybackTime }, highlighted = includePlaybackTime)
                 }
-                IconButton(
+                ComposerEmojiButton { showEmojiBar = !showEmojiBar }
+                ComposerIconButton(
+                    icon = WatchIcons.Sent,
+                    label = "Send message",
                     onClick = ::sendCurrent,
                     enabled = !sending && (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()),
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) WatchTokens.colorAction
-                            else WatchTokens.colorHover,
-                        ),
-                ) {
-                    WatchIcon(
-                        WatchIcons.Sent,
-                        "Send message",
-                        size = 18.dp,
-                        tint = if (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) WatchTokens.colorActionText else WatchColors.textMuted,
-                    )
-                }
+                    send = true,
+                )
             }
         }
     }
@@ -686,16 +657,25 @@ private fun RoomChatMessageRow(
                                             ) { Text(emoji) }
                                         }
                                     }
-                                    DropdownMenuItem(text = { Text("Reply") }, onClick = { menuExpanded = false; onReply() })
-                                    DropdownMenuItem(text = { Text("Copy") }, onClick = { menuExpanded = false; onCopy() })
+                                    DropdownMenuItem(text = { Text("Reply") }, leadingIcon = { WatchIcon(WatchIcons.Reply, null) },
+                                        onClick = { menuExpanded = false; onReply() })
                                     if (isOwner) {
-                                        DropdownMenuItem(text = { Text("Pin") }, onClick = { menuExpanded = false; onPin() })
+                                        DropdownMenuItem(text = { Text("Pin message") }, leadingIcon = { WatchIcon(WatchIcons.Pin, null) },
+                                            onClick = { menuExpanded = false; onPin() })
                                     }
                                     if (isOwn) {
-                                        DropdownMenuItem(text = { Text("Edit") }, onClick = { menuExpanded = false; onEdit() })
-                                        DropdownMenuItem(text = { Text("Delete", color = WatchTokens.colorError) }, onClick = { menuExpanded = false; onDelete() })
+                                        DropdownMenuItem(text = { Text("Edit message") }, leadingIcon = { WatchIcon(WatchIcons.PencilEdit01, null) },
+                                            onClick = { menuExpanded = false; onEdit() })
+                                        DropdownMenuItem(text = { Text("Delete message", color = WatchTokens.colorError) },
+                                            leadingIcon = { WatchIcon(WatchIcons.Delete02, null, tint = WatchTokens.colorError) },
+                                            onClick = { menuExpanded = false; onDelete() })
                                     } else {
-                                        DropdownMenuItem(text = { Text("Report") }, onClick = { menuExpanded = false; onReport() })
+                                        DropdownMenuItem(text = { Text("Report message") }, leadingIcon = { WatchIcon(WatchIcons.Flag01, null) },
+                                            onClick = { menuExpanded = false; onReport() })
+                                    }
+                                    if (message.content.isNotBlank()) {
+                                        DropdownMenuItem(text = { Text("Copy message") }, leadingIcon = { WatchIcon(WatchIcons.Copy01, null) },
+                                            onClick = { menuExpanded = false; onCopy() })
                                     }
                                 }
                             }

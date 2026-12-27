@@ -1,11 +1,11 @@
 package com.watch.app.feature.catalog
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +24,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.design.WatchIcon
+import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.network.WatchHttpClient
@@ -199,12 +201,20 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
             if (!joined) command(activityCommand("join"))
         }
     }
+    val active = session
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        WatchSecondaryButton("Close activity", onClose)
-        Text("Room activity", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { WatchIcon(WatchIcons.ArrowLeft01, "Close activity") }
+            Text("Room activity", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            if (active != null) {
+                RoomActivityOptions(active, roomOwner, busy || drawingQueue.hasPending) { type ->
+                    command(activityCommand(type))
+                }
+            }
+        }
         error?.let { WatchBanner(it, isError = true) }
         pollError?.let { message ->
             WatchBanner(message, isError = true)
@@ -215,7 +225,6 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
                 retrySignal++
             })
         }
-        val active = session
         if (accessRevoked) Unit
         else if (loading) Text("Loading activity…")
         else if (!hasLoaded) Unit
@@ -232,16 +241,7 @@ internal fun RoomPlayActivityScreen(roomId: String, http: WatchHttpClient, initi
                 Text("${active.status} · ${active.players.joinToString { it.name }}")
             }
             if (initialKind != "current" && initialKind != active.kind) Text("Another activity is already open. Join it or ask its host to end it.")
-            val isHost = active.hostId == active.viewerId
             val joined = active.players.any { it.id == active.viewerId }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                fun action(type: String) = command(activityCommand(type))
-                if (!joined && (active.status == "lobby" || active.kind in setOf("whiteboard", "piano", "web-view")))
-                    WatchSecondaryButton("Join", { action("join") }, enabled = !busy)
-                if (joined && !isHost) WatchSecondaryButton("Leave", { action("leave") }, enabled = !busy)
-                if (isHost && active.status == "finished") WatchSecondaryButton("Reset", { action("reset") }, enabled = !busy)
-                if (isHost || roomOwner) WatchSecondaryButton("End", { action("end") }, enabled = !busy)
-            }
             active.state?.let { state ->
                 RoomActivityBoard(active, drawingQueue.boardState(active.id, state), busy || !joined, ::command, drawingQueue.hasPending)
             }

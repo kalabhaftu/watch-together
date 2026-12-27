@@ -21,7 +21,6 @@ import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
-import com.watch.app.core.design.WatchTextField
 import kotlinx.coroutines.launch
 import java.net.URI
 
@@ -45,7 +44,7 @@ internal fun RoomEmptyPlayer(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        WatchIcon(WatchIcons.WatchMark, null, size = 24.dp, tint = WatchColors.textSecondary)
+        WatchIcon(WatchIcons.Film01, null, size = 22.dp, tint = WatchColors.textSecondary)
         Text(if (locallyUnloaded) "Video unloaded" else "Nothing playing yet",
             style = MaterialTheme.typography.titleMedium)
         Text(
@@ -60,7 +59,7 @@ internal fun RoomEmptyPlayer(
         if (locallyUnloaded) WatchSecondaryButton("Resume room video", onResume)
         if (isOwner) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WatchTextField(url, { url = it; error = null }, "Paste a video link",
+                RoomVideoLinkField(url, { url = it; error = null },
                     modifier = Modifier.weight(1f), enabled = !busy)
                 WatchPrimaryButton("Play", enabled = !busy && url.isNotBlank(), busy = busy, onClick = {
                     val link = url.trim()
@@ -86,10 +85,10 @@ internal fun RoomEmptyPlayer(
                 })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WatchSecondaryButton("Stream a file", onChooseFile, modifier = Modifier.weight(1f))
-                if (onAddMedia != null) WatchSecondaryButton("Add media", onAddMedia, modifier = Modifier.weight(1f))
+                WatchSecondaryButton("Stream a file", onChooseFile, modifier = Modifier.weight(1f), leadingIcon = WatchIcons.Film01)
+                if (onAddMedia != null) WatchSecondaryButton("Add media", onAddMedia, modifier = Modifier.weight(1f), leadingIcon = WatchIcons.PlusSign)
             }
-            if (onInvite != null) WatchSecondaryButton("Invite people", onInvite)
+            if (onInvite != null) WatchSecondaryButton("Invite people", onInvite, leadingIcon = WatchIcons.Link01)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }

@@ -11,6 +11,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +47,7 @@ fun RoomViewerPlayheadsPanel(roomId: String, player: PlayerUiState, http: WatchH
     var data by remember(roomId) { mutableStateOf<ViewerPlayheads?>(null) }
     var unavailable by remember(roomId) { mutableStateOf(false) }
     var showViewers by remember(roomId) { mutableStateOf(false) }
+    var expanded by remember(roomId) { mutableStateOf(false) }
 
     LaunchedEffect(roomId, enabled, lifecycle, repository) {
         if (!enabled) {
@@ -102,14 +104,17 @@ fun RoomViewerPlayheadsPanel(roomId: String, player: PlayerUiState, http: WatchH
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Share viewer playhead", style = MaterialTheme.typography.titleSmall)
-            Switch(checked = enabled, onCheckedChange = { enabled = it })
+        TextButton(onClick = { expanded = !expanded }) { Text("Viewer playheads") }
+        if (expanded) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Share my playback position", style = MaterialTheme.typography.titleSmall)
+                Switch(checked = enabled, onCheckedChange = { enabled = it })
+            }
+            Text("Other room members can see your position while sharing is enabled. Reports expire after 15 seconds.",
+                style = MaterialTheme.typography.bodySmall)
         }
-        Text("Other room members can see your position while sharing is enabled. Reports expire after 15 seconds.",
-            style = MaterialTheme.typography.bodySmall)
-        if (enabled) {
+        if (expanded && enabled) {
             if (unavailable) Text("Viewer playheads are temporarily unavailable.")
             data?.takeIf { it.revision == player.snapshot?.revision && player.snapshot.streamSessionId == null }?.let { reports ->
                 Text(reports.groupPositionMs?.let { "Group position ${formatPlayhead(it)}" } ?: "No positions shared yet.")

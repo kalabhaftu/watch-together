@@ -88,8 +88,7 @@ fun RoomSlugPanel(roomId: String, repository: RoomSlugRepository) {
             slug?.let { current ->
                 val link = try { repository.memberLink(current) } catch (_: IllegalStateException) { null }
                 if (link != null) {
-                    Text(link, style = MaterialTheme.typography.bodySmall)
-                    WatchSecondaryButton(text = "Copy link", enabled = !busy, onClick = {
+                    RoomCopyValueField("Member link", link, enabled = !busy, onCopy = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("Watch room link", link))
                         failed = false

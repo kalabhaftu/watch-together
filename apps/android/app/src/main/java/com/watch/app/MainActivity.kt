@@ -226,13 +226,13 @@ private fun WatchRootApp(
             is ViewerState.SignedIn -> {
                 OutboxRetryWorker.schedule(activity, viewer.user.id)
                 NotificationPollWorker.schedule(activity)
-                unreadNotifications = runCatching {
-                    graph.notificationsRepository.listNotifications(page = 1, includeScreenings = true).unreadCount
-                }.getOrDefault(0)
                 val top = backStack.lastOrNull() as? WatchRoute
                 if (top == null || top == WatchRoute.Landing || top == WatchRoute.Login || top == WatchRoute.Register) {
                     finishSignIn()
                 }
+                unreadNotifications = runCatching {
+                    graph.notificationsRepository.listNotifications(page = 1, includeScreenings = true).unreadCount
+                }.getOrDefault(0)
             }
             is ViewerState.SignedOut -> {
                 NotificationPollWorker.cancel(activity)
