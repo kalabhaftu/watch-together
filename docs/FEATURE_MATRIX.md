@@ -4,6 +4,10 @@
 
 Invite links are generated when the owner opens Invite, with configurable additional links and inline copy controls. Revocation uses a stable confirmation row. Activity controls match the toolbar and new activity navigation preserves other open stages. Catalog sizing and selector visibility have source-level fixes. Live responsive and invitation verification remains pending.
 
+**Shared-browser CPU preflight**
+
+The supervisor checks Docker CPU capacity before worker creation and reports an invalid worker CPU setting at startup. Supervisor typecheck and build passed. This revision has not been deployed or exercised on the VPS. See [ADR 0135](decisions/0135-shared-browser-cpu-preflight.md).
+
 **Shared access limits**
 
 Guest creation and upgrade, room password attempts and presence heartbeats use the shared limiter when Redis is configured. Successful password checks clear the matching bucket atomically. Short invitation redemption already uses shared limits. API typecheck and build passed. Redis expiry, outages and concurrent enforcement remain unverified. See [ADR 0134](decisions/0134-shared-guest-and-room-access-limits.md).
