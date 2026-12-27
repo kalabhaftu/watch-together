@@ -1,5 +1,9 @@
 # Remaining work
 
+**Administrative audit and desktop room picks**
+
+Audit history needs live authorization and pagination verification after migration 0084. Desktop room picks need native and live API verification. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).
+
 **Browser input and desktop room media**
 
 Two-account browser API permissions and gateway denial passed. Live second-client input, audio and filtering remain unverified. Desktop can view Web-created shares in source; creating shares from desktop and native runtime verification remain open. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).

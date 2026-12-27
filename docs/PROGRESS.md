@@ -1,5 +1,9 @@
 # Progress
 
+**Administrative audit history and desktop room picks**
+
+Web administration now provides a restricted, paginated view of five existing audit sources. Migration 0084 adds chronological indexes. API and Web typechecks, API compilation and Drizzle consistency passed. Desktop room owners can publish and reorder picks, and members can suggest them to the queue. Desktop TypeScript and offline Rust checks passed. Runtime verification remains open. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).
+
 **Browser controller verification and desktop room media**
 
 Two disposable staging accounts passed invitation, controller assignment and revocation, member removal and gateway denial. Desktop source now plays room-shared private videos and saved subtitles with native capabilities. TypeScript and offline Rust checks passed. Live desktop playback and second-client input remain unverified. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).

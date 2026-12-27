@@ -1,5 +1,9 @@
 # Next steps
 
+**Administrative audit and desktop room picks**
+
+Apply migration 0084 before staging the new indexes and verify audit authorization and pagination in PostgreSQL and Web. Verify desktop pick editing, revision conflicts and queue suggestions in the native client. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).
+
 **Browser input and desktop room media**
 
 Verify live input from a second browser account, audio and filtering. Verify room-shared video and subtitle playback in the native WebView, including access revocation. Desktop share creation needs a native authentication design. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).

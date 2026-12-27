@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Administrative audit history and desktop room picks**
+
+Web-only administration includes read-only audit history for flags, room suspension, session revocation, storage limits and browser termination. Desktop owners can manage published room picks and members can suggest them. Source checks passed. Runtime verification remains open. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).
+
 **Browser controller and desktop room media**
 
 Staging passed two-account browser permission and gateway denial checks. Desktop supports authorized playback and saved subtitle selection for room-shared private videos. Desktop share creation and native playback verification remain open. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).

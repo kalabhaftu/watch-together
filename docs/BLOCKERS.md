@@ -1,5 +1,9 @@
 # Blockers
 
+**Administrative audit and desktop room picks**
+
+Source checks passed. Audit query behavior and the Web interface remain unverified in staging, and desktop picks remain unverified in the native client. Migration 0084 has not been applied to staging. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).
+
 **Browser input and desktop room media**
 
 Browser permission smoke passed on staging. Second-client input, audio and filtering remain unverified. Desktop TypeScript and offline Rust checks passed. Native playback and desktop share creation remain open. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).
