@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android playback clock and ordering**
+
+Verify clock accuracy and snapshot ordering during reconnects and constrained network conditions on a device.
+
 **Web DASH data saver**
 
 Automatic quality caps are in source. Browser playback and data use under changing network conditions remain unverified. See [ADR 0197](decisions/0197-web-dash-data-saver.md).

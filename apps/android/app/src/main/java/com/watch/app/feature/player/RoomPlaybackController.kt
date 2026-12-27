@@ -123,6 +123,7 @@ class RoomPlaybackController(
 
     private var loadedSourceKey: String? = null
     private var roomHlsFallbackAttempted = false
+    private val clockEstimate = PlaybackClockEstimate()
     private var syncJob: Job? = null
     private var eligibilityJob: Job? = null
 
@@ -165,14 +166,25 @@ class RoomPlaybackController(
     }
 
     suspend fun loadInitialPlayback() {
-        runCatching { http.get<PlaybackResponse>("/rooms/$roomId/playback") }
+        runCatching { requestPlayback { http.get<PlaybackResponse>("/rooms/$roomId/playback") } }
             .onSuccess { applySnapshotResponse(it) }
     }
 
+    private suspend fun requestPlayback(request: suspend () -> PlaybackResponse): PlaybackResponse {
+        val sentAt = System.currentTimeMillis()
+        val response = request()
+        clockEstimate.recordRequest(response.serverTime, sentAt, System.currentTimeMillis())
+        return response
+    }
+
+    private suspend inline fun <reified T> requestPlaybackCommand(command: T): PlaybackResponse =
+        requestPlayback { http.sendPlaybackCommand("/rooms/$roomId/playback/command", command) }
+
     fun applySnapshotResponse(response: PlaybackResponse) {
-        val offset = PlaybackSyncClock.parseServerOffsetMs(response.serverTime)
+        val offset = clockEstimate.recordEvent(response.serverTime)
         val snap = response.playback
-        if (snap != null && (_state.value.snapshot?.revision ?: 0) > snap.revision) return
+        val current = _state.value.snapshot
+        if (current != null && (snap == null || current.revision > snap.revision)) return
         hostStream.updateSnapshot(snap)
         hostPublisher.update(snap, offset)
         val prevKey = loadedSourceKey
@@ -389,7 +401,7 @@ class RoomPlaybackController(
             source = PlaybackSource(kind = "url", url = url),
             title = title.ifBlank { url },
         )
-        return http.sendPlaybackCommand("/rooms/$roomId/playback/command", request)
+        return requestPlaybackCommand(request)
     }
 
     /** Start a selected source only when this device can use it. */
@@ -418,7 +430,7 @@ class RoomPlaybackController(
                 fileName = readLocalFileName(name)),
             title = title,
         )
-        val res: PlaybackResponse = http.sendPlaybackCommand("/rooms/$roomId/playback/command", request)
+        val res = requestPlaybackCommand(request)
         applySnapshotResponse(res)
     }
 
@@ -454,8 +466,7 @@ class RoomPlaybackController(
 
     suspend fun sendPlayPause(play: Boolean) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res: PlaybackResponse = http.sendPlaybackCommand(
-            "/rooms/$roomId/playback/command",
+        val res = requestPlaybackCommand(
             PlaybackCommandRequest(expectedRevision = rev, command = if (play) "play" else "pause"),
         )
         applySnapshotResponse(res)
@@ -463,8 +474,7 @@ class RoomPlaybackController(
 
     suspend fun sendSeek(positionMs: Long) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res: PlaybackResponse = http.sendPlaybackCommand(
-            "/rooms/$roomId/playback/command",
+        val res = requestPlaybackCommand(
             PlaybackCommandRequest(expectedRevision = rev, command = "seek", positionMs = positionMs.coerceAtLeast(0L)),
         )
         applySnapshotResponse(res)
@@ -473,8 +483,7 @@ class RoomPlaybackController(
     suspend fun sendRate(rate: Double) {
         val rev = _state.value.snapshot?.revision ?: return
         try {
-            val res: PlaybackResponse = http.sendPlaybackCommand(
-                "/rooms/$roomId/playback/command",
+            val res = requestPlaybackCommand(
                 PlaybackCommandRequest(expectedRevision = rev, command = "rate", playbackRate = rate),
             )
             applySnapshotResponse(res)
@@ -487,8 +496,7 @@ class RoomPlaybackController(
 
     suspend fun sendLoop(loop: Boolean) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res: PlaybackResponse = http.sendPlaybackCommand(
-            "/rooms/$roomId/playback/command",
+        val res = requestPlaybackCommand(
             PlaybackCommandRequest(expectedRevision = rev, command = "loop", loop = loop),
         )
         applySnapshotResponse(res)

@@ -1,5 +1,9 @@
 # Next steps
 
+**Android playback clock and ordering**
+
+Exercise synchronized playback across clients with delayed responses and reconnects.
+
 **Web DASH data saver**
 
 Verify account modes, network transitions and manual overrides with multi-resolution DASH manifests. Check behavior when no track meets the cap. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
