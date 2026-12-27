@@ -32,7 +32,7 @@ export async function loadCallAwareNotifications(page = 1) {
     throw new NotificationRequestError('Invalid notification page.', 400);
   }
   return readCallAwareNotificationPage(await request(
-    '/api/notifications?page=' + page + '&includeScreenings=1&includeCalls=1', 'GET',
+    '/api/notifications?page=' + page + '&includeScreenings=1&includeCalls=1&includeMedia=1', 'GET',
   )) ?? invalidResponse();
 }
 
@@ -44,6 +44,6 @@ export async function markCallAwareNotificationRead(id: string) {
 
 export async function markAllCallAwareNotificationsRead() {
   return readNotificationsReadAllResponse(await request(
-    '/api/notifications/read-all?includeScreenings=1&includeCalls=1', 'POST',
+    '/api/notifications/read-all?includeScreenings=1&includeCalls=1&includeMedia=1', 'POST',
   ))?.updatedCount ?? invalidResponse();
 }

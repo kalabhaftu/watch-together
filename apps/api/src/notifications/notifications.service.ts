@@ -31,21 +31,21 @@ export class NotificationsService {
     private readonly rateLimiter: AuthRateLimiter,
   ) {}
 
-  async list(userId: string, page: number, includeScreenings = false, includeCalls = false) {
+  async list(userId: string, page: number, includeScreenings = false, includeCalls = false, includeMedia = false) {
     const db = this.database.db;
     const offset = (page - 1) * PAGE_SIZE;
     const [totalRow] = await db
       .select({ count: sql<string>`count(*)::text` })
       .from(userNotifications)
-      .where(and(eq(userNotifications.userId, userId), visibleNotificationKinds(includeScreenings, includeCalls)));
+      .where(and(eq(userNotifications.userId, userId), visibleNotificationKinds(includeScreenings, includeCalls, includeMedia)));
     const [unreadRow] = await db
       .select({ count: sql<string>`coalesce(sum(${userNotifications.unreadCount}), 0)::text` })
       .from(userNotifications)
-      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt), visibleNotificationKinds(includeScreenings, includeCalls)));
+      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt), visibleNotificationKinds(includeScreenings, includeCalls, includeMedia)));
     const rows = await db
       .select()
       .from(userNotifications)
-      .where(and(eq(userNotifications.userId, userId), visibleNotificationKinds(includeScreenings, includeCalls)))
+      .where(and(eq(userNotifications.userId, userId), visibleNotificationKinds(includeScreenings, includeCalls, includeMedia)))
       .orderBy(desc(userNotifications.updatedAt), desc(userNotifications.id))
       .limit(PAGE_SIZE)
       .offset(offset);
@@ -72,7 +72,7 @@ export class NotificationsService {
         readAt: sql<Date>`coalesce(${userNotifications.readAt}, now())`,
         unreadCount: 0,
       })
-      .where(and(eq(userNotifications.id, notificationId), eq(userNotifications.userId, userId), visibleNotificationKinds(true, true)))
+      .where(and(eq(userNotifications.id, notificationId), eq(userNotifications.userId, userId), visibleNotificationKinds(true, true, true)))
       .returning();
     if (!row) throw new NotFoundException('Notification not found.');
     const actors = await this.actorsFor([row]);
@@ -86,12 +86,12 @@ export class NotificationsService {
     };
   }
 
-  async markAllRead(userId: string, includeScreenings = false, includeCalls = false): Promise<{ updatedCount: number }> {
+  async markAllRead(userId: string, includeScreenings = false, includeCalls = false, includeMedia = false): Promise<{ updatedCount: number }> {
     this.rateLimiter.consume('notification-read-all', userId, 20, 60_000);
     const updated = await this.database.db
       .update(userNotifications)
       .set({ readAt: new Date(), unreadCount: 0 })
-      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt), visibleNotificationKinds(includeScreenings, includeCalls)))
+      .where(and(eq(userNotifications.userId, userId), isNull(userNotifications.readAt), visibleNotificationKinds(includeScreenings, includeCalls, includeMedia)))
       .returning({ id: userNotifications.id });
     return { updatedCount: updated.length };
   }

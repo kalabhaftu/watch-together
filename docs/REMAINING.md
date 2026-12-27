@@ -1,5 +1,9 @@
 # Remaining work
 
+**Media processing notifications**
+
+Verify migration 0092 and completion notifications with a real processing job, including disabled preferences, push delivery and asset deletion. Staging transcoding remains disabled. See [ADR 0202](decisions/0202-media-processing-notifications.md).
+
 **Android shared-browser navigation**
 
 Input pacing and channel readiness are in the Android viewer. Live navigation and control revocation remain unverified.

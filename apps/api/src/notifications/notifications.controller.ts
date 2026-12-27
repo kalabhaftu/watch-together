@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -17,6 +18,8 @@ import {
   sessionFromCookieHeader,
   type SessionRequest,
 } from '../auth/session-http.js';
+import { readMediaProcessingNotificationPreference } from '../../../../packages/contracts/media-processing-notification-preference.js';
+import { MediaProcessingNotificationPreferenceService } from './media-processing-notification-preference.service.js';
 import { NotificationsService } from './notifications.service.js';
 import {
   notificationPreferencesPatch,
@@ -32,6 +35,7 @@ export class NotificationsController {
   constructor(
     private readonly auth: AuthService,
     private readonly notifications: NotificationsService,
+    private readonly mediaPreference: MediaProcessingNotificationPreferenceService,
   ) {}
 
   @Get()
@@ -39,7 +43,7 @@ export class NotificationsController {
   async list(@Query() query: unknown, @Req() request: SessionRequest) {
     const user = await this.currentUser(request);
     const input = notificationListInput(query);
-    return this.notifications.list(user.id, input.page, input.includeScreenings, input.includeCalls);
+    return this.notifications.list(user.id, input.page, input.includeScreenings, input.includeCalls, input.includeMedia);
   }
 
   @Post(':id/read')
@@ -68,9 +72,9 @@ export class NotificationsController {
   ) {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
-    const { includeScreenings, includeCalls } = notificationReadAllInput(query);
+    const { includeScreenings, includeCalls, includeMedia } = notificationReadAllInput(query);
     rejectEmptyNotificationBody(body);
-    return this.notifications.markAllRead(user.id, includeScreenings, includeCalls);
+    return this.notifications.markAllRead(user.id, includeScreenings, includeCalls, includeMedia);
   }
 
   @Get('preferences')
@@ -92,6 +96,25 @@ export class NotificationsController {
     const user = await this.currentUser(request);
     rejectEmptyNotificationQuery(query);
     return this.notifications.updatePreferences(user.id, notificationPreferencesPatch(body));
+  }
+
+  @Get('media-processing-preference')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  async mediaProcessingPreference(@Query() query: unknown, @Req() request: SessionRequest) {
+    const user = await this.currentUser(request);
+    rejectEmptyNotificationQuery(query);
+    return this.mediaPreference.get(user.id);
+  }
+
+  @Patch('media-processing-preference')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  async updateMediaProcessingPreference(@Body() body: unknown, @Query() query: unknown, @Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.currentUser(request);
+    rejectEmptyNotificationQuery(query);
+    const preference = readMediaProcessingNotificationPreference(body);
+    if (!preference) throw new BadRequestException('Provide an enabled boolean.');
+    return this.mediaPreference.update(user.id, preference.enabled);
   }
 
   private currentUser(request: SessionRequest) {

@@ -10,7 +10,7 @@ export class AccountExportRequestError extends Error {
 export async function downloadAccountExportFile(): Promise<void> {
   let response: Response;
   try {
-    response = await fetch('/api/account-export/v7', {
+    response = await fetch('/api/account-export/v8', {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',

@@ -1,5 +1,9 @@
 # Progress
 
+**Media processing notifications**
+
+The worker creates an owner-scoped notification when a video reaches ready state. Web displays it in the inbox and offers a preference. Account export v8 includes the preference and notification; older exports omit the new kind. API, worker and Web builds and Drizzle consistency passed. Migration 0092 and live processing remain unverified on staging. See [ADR 0202](decisions/0202-media-processing-notifications.md).
+
 **Android shared-browser navigation**
 
 The Android Neko viewer now waits for its input channel and paces keyboard shortcuts and address entry like Web. Address entry rejects custom ports. The checked-in viewer bundle was regenerated, and offline assembly, unit checks and lint passed. The APK installed on the Tecno. Live navigation remains unverified.

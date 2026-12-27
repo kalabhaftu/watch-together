@@ -5,15 +5,16 @@ import {
   type NotificationPage,
 } from '@/app/notifications/notifications-contract';
 
-export type CallAwareNotificationItem = NotificationItem | (Omit<NotificationItem, 'kind'> & { kind: 'missed_call' });
+export type CallAwareNotificationItem = NotificationItem | (Omit<NotificationItem, 'kind'> & { kind: 'missed_call' | 'media_processing_complete' });
 export type CallAwareNotificationPage = Omit<NotificationPage, 'items'> & { items: CallAwareNotificationItem[] };
 
-function isMissedCall(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'kind' in value && value.kind === 'missed_call';
+function extendedKind(value: unknown): 'missed_call' | 'media_processing_complete' | null {
+  if (typeof value !== 'object' || value === null || !('kind' in value)) return null;
+  return value.kind === 'missed_call' || value.kind === 'media_processing_complete' ? value.kind : null;
 }
 
 function asLegacyKind(value: unknown): unknown {
-  return isMissedCall(value) ? { ...(value as Record<string, unknown>), kind: 'direct_message' } : value;
+  return extendedKind(value) ? { ...(value as Record<string, unknown>), kind: 'direct_message' } : value;
 }
 
 export function readCallAwareNotificationPage(value: unknown): CallAwareNotificationPage | null {
@@ -23,12 +24,12 @@ export function readCallAwareNotificationPage(value: unknown): CallAwareNotifica
   if (!page) return null;
   return {
     ...page,
-    items: page.items.map((item, index) => isMissedCall(original[index]) ? { ...item, kind: 'missed_call' } : item),
+    items: page.items.map((item, index) => extendedKind(original[index]) ? { ...item, kind: extendedKind(original[index])! } : item),
   };
 }
 
 export function readCallAwareNotificationResponse(value: unknown): { notification: CallAwareNotificationItem } | null {
   if (typeof value !== 'object' || value === null || !('notification' in value) || Object.keys(value).length !== 1) return null;
   const item = readNotificationItem(asLegacyKind(value.notification));
-  return item ? { notification: isMissedCall(value.notification) ? { ...item, kind: 'missed_call' } : item } : null;
+  return item ? { notification: extendedKind(value.notification) ? { ...item, kind: extendedKind(value.notification)! } : item } : null;
 }

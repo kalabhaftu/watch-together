@@ -6,7 +6,7 @@ import { MAX_MEDIA_LIBRARY_ITEMS, type MediaAsset } from '../../../../packages/c
 import { MAX_MEDIA_THUMBNAIL_BYTES, type MediaProcessingRendition, type MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs } from '../database/schema.js';
+import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs, userNotifications, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
 
@@ -229,9 +229,16 @@ export class MediaLibraryService {
     } catch {
       throw new ConflictException('Media file could not be removed. Retry the deletion.');
     }
-    await this.database.db
-      .delete(mediaAssets)
-      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)));
+    await this.database.db.transaction(async (tx) => {
+      // Match the worker's owner lock so a concurrent completion cannot recreate the notification.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update').limit(1);
+      await tx.delete(userNotifications).where(and(
+        eq(userNotifications.userId, userId),
+        eq(userNotifications.kind, 'media_processing_complete'),
+        eq(userNotifications.resourceId, assetId),
+      ));
+      await tx.delete(mediaAssets).where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)));
+    });
     return { deleted: true };
   }
 }

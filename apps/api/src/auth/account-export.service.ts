@@ -9,6 +9,7 @@ import {
 import type { AccountExportV3Response } from '../../../../packages/contracts/account-export-screenings.js';
 import type { AccountExportV4Response } from '../../../../packages/contracts/account-export-direct-reactions.js';
 import type { AccountExportV5Response } from '../../../../packages/contracts/account-export-room-reports.js';
+import type { AccountExportV8Response } from '../../../../packages/contracts/account-export-media-notifications.js';
 import type { AccountExportV7Response } from '../../../../packages/contracts/account-export-direct-calls.js';
 import type { AccountExportV6Response } from '../../../../packages/contracts/account-export-report-escalations.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -50,7 +51,8 @@ export class AccountExportService {
   create(sessionToken: string | null, version: 5): Promise<AccountExportV5Response>;
   create(sessionToken: string | null, version: 6): Promise<AccountExportV6Response>;
   create(sessionToken: string | null, version: 7): Promise<AccountExportV7Response>;
-  async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 | 6 | 7 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response | AccountExportV6Response | AccountExportV7Response> {
+  create(sessionToken: string | null, version: 8): Promise<AccountExportV8Response>;
+  async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response | AccountExportV6Response | AccountExportV7Response | AccountExportV8Response> {
     const response = await this.database.db.transaction(async (query) => {
       const userId = await this.requireCurrentUserId(sessionToken, query);
       const [account, exportedSessions, social, rooms, personal, allNotifications, screenings, directMessageReactions, messageReports, reportEscalations, directCalls] = await Promise.all([
@@ -59,7 +61,7 @@ export class AccountExportService {
         this.socialCollector.collect(userId, query),
         this.roomsCollector.collect(userId, query),
         this.personalCollector.collect(userId, query),
-        this.notificationsCollector.collect(userId, query, version >= 3, version >= 7),
+        this.notificationsCollector.collect(userId, query, version >= 3, version >= 7, version >= 8),
         version >= 3 ? this.screeningsCollector.collect(userId, query) : Promise.resolve([]),
         version >= 4 ? this.directReactions.collect(userId, query) : Promise.resolve([]),
         version >= 5 ? this.roomReports.collect(userId, query) : Promise.resolve([]),
@@ -75,14 +77,24 @@ export class AccountExportService {
         rooms,
         personal,
       };
-      const notifications = {
-        ...allNotifications,
+      const previousNotifications = {
+        preferences: allNotifications.preferences,
         records: allNotifications.records.filter(
+          (record): record is AccountExportV7Response['notifications']['records'][number] => record.kind !== 'media_processing_complete',
+        ),
+      };
+      const notifications = {
+        preferences: previousNotifications.preferences,
+        records: previousNotifications.records.filter(
           (record): record is AccountExportV6Response['notifications']['records'][number] => record.kind !== 'missed_call',
         ),
       };
+      if (version === 8) {
+        return { ...base, formatVersion: 8 as const, screenings, notifications: allNotifications,
+          rooms: { ...rooms, messageReports, reportEscalations }, social: { ...social, directMessageReactions, directCalls } };
+      }
       if (version === 7) {
-        return { ...base, formatVersion: 7 as const, screenings, notifications: allNotifications,
+        return { ...base, formatVersion: 7 as const, screenings, notifications: previousNotifications,
           rooms: { ...rooms, messageReports, reportEscalations }, social: { ...social, directMessageReactions, directCalls } };
       }
       if (version === 6) {

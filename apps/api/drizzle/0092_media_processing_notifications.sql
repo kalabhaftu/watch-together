@@ -1,0 +1,2 @@
+ALTER TYPE "public"."notification_kind" ADD VALUE 'media_processing_complete';--> statement-breakpoint
+ALTER TABLE "user_notification_preferences" ADD COLUMN "media_processing_enabled" boolean DEFAULT true NOT NULL;

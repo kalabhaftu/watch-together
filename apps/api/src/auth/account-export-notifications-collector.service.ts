@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, ne } from 'drizzle-orm';
-import type { AccountExportV7Response } from '../../../../packages/contracts/account-export-direct-calls.js';
+import type { AccountExportV8Response } from '../../../../packages/contracts/account-export-media-notifications.js';
 import { userNotificationPreferences, userNotifications } from '../database/schema.js';
 import { collectAccountExportRows, type AccountExportQueryExecutor } from './account-export-page.js';
 
@@ -11,7 +11,8 @@ export class AccountExportNotificationsCollectorService {
     query: AccountExportQueryExecutor,
     includeScreenings: boolean,
     includeCalls = false,
-  ): Promise<AccountExportV7Response['notifications']> {
+    includeMedia = false,
+  ): Promise<AccountExportV8Response['notifications']> {
     const [preferenceRows, notificationRows] = await Promise.all([
       query
         .select({
@@ -19,6 +20,7 @@ export class AccountExportNotificationsCollectorService {
           directMessagesEnabled: userNotificationPreferences.directMessagesEnabled,
           roomMentionsEnabled: userNotificationPreferences.roomMentionsEnabled,
           roomInvitationsEnabled: userNotificationPreferences.roomInvitationsEnabled,
+          mediaProcessingEnabled: userNotificationPreferences.mediaProcessingEnabled,
           updatedAt: userNotificationPreferences.updatedAt,
         })
         .from(userNotificationPreferences)
@@ -39,6 +41,7 @@ export class AccountExportNotificationsCollectorService {
           .where(and(
             eq(userNotifications.userId, userId),
             includeCalls ? undefined : ne(userNotifications.kind, 'missed_call'),
+            includeMedia ? undefined : ne(userNotifications.kind, 'media_processing_complete'),
             includeScreenings ? undefined : ne(userNotifications.kind, 'screening_reminder'),
           ))
           .orderBy(desc(userNotifications.updatedAt), desc(userNotifications.id))
@@ -49,8 +52,16 @@ export class AccountExportNotificationsCollectorService {
     ]);
 
     const preference = preferenceRows[0];
+    const mediaProcessingEnabled = preference?.mediaProcessingEnabled ?? true;
     return {
-      preferences: preference ? { ...preference, updatedAt: preference.updatedAt.toISOString() } : null,
+      mediaProcessingEnabled,
+      preferences: preference ? {
+        friendRequestsEnabled: preference.friendRequestsEnabled,
+        directMessagesEnabled: preference.directMessagesEnabled,
+        roomMentionsEnabled: preference.roomMentionsEnabled,
+        roomInvitationsEnabled: preference.roomInvitationsEnabled,
+        updatedAt: preference.updatedAt.toISOString(),
+      } : null,
       records: notificationRows.map((row) => ({
         ...row,
         kind: row.kind,

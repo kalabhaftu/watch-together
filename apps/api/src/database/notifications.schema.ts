@@ -19,6 +19,7 @@ export const notificationKindEnum = pgEnum('notification_kind', [
   'room_invitation',
   'screening_reminder',
   'missed_call',
+  'media_processing_complete',
 ]);
 
 export const userNotificationPreferences = pgTable(
@@ -29,6 +30,7 @@ export const userNotificationPreferences = pgTable(
     directMessagesEnabled: boolean('direct_messages_enabled').notNull().default(true),
     roomMentionsEnabled: boolean('room_mentions_enabled').notNull().default(true),
     roomInvitationsEnabled: boolean('room_invitations_enabled').notNull().default(true),
+    mediaProcessingEnabled: boolean('media_processing_enabled').notNull().default(true),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
 );

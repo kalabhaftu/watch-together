@@ -1,5 +1,9 @@
 # Next steps
 
+**Media processing notifications**
+
+When the isolated processor can be built within the download budget, verify completion, preference changes, push delivery and deletion on staging. Apply migration 0092 before activating the new worker. See [ADR 0202](decisions/0202-media-processing-notifications.md).
+
 **Android shared-browser navigation**
 
 Verify address entry, back, forward and refresh against the staging browser from a signed-in Android device.

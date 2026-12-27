@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ACCOUNT_EXPORT_MAX_BYTES } from '../../../../../../packages/contracts/account-export';
 import { readAccountExportV6 } from '../../../../../../packages/contracts/account-export-report-escalations';
+import { readAccountExportV8 } from '../../../../../../packages/contracts/account-export-media-notifications';
 import { readAccountExportV7 } from '../../../../../../packages/contracts/account-export-direct-calls';
 import { readAuthSessionCookies } from '@/lib/auth/proxy-request';
 import { requestOriginMatches } from '../proxy-http';
@@ -14,7 +15,7 @@ const PRIVATE_HEADERS = {
 
 class ExportBodyTooLarge extends Error {}
 
-export async function proxyAccountExport(request: NextRequest, version: 6 | 7 = 6): Promise<NextResponse> {
+export async function proxyAccountExport(request: NextRequest, version: 6 | 7 | 8 = 6): Promise<NextResponse> {
   const fetchSite = request.headers.get('sec-fetch-site');
   const origin = request.headers.get('origin');
   if (fetchSite === 'cross-site') return errorResponse('This request is not allowed.', 403);
@@ -71,7 +72,7 @@ export async function proxyAccountExport(request: NextRequest, version: 6 | 7 = 
     const bytes = await readBoundedBody(upstream);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     const payload: unknown = JSON.parse(text);
-    const validated = version === 7 ? readAccountExportV7(payload) : readAccountExportV6(payload);
+    const validated = version === 8 ? readAccountExportV8(payload) : version === 7 ? readAccountExportV7(payload) : readAccountExportV6(payload);
     if (!validated) return errorResponse('The account service returned an invalid export.', 502);
     return new NextResponse(text, {
       status: 200,

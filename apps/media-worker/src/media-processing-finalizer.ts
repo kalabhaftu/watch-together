@@ -3,6 +3,7 @@ import { MAX_MEDIA_LIBRARY_BYTES } from '../../../packages/contracts/media-libra
 import type { MediaProbeJobPayload, MediaProbeResult } from '../../../packages/contracts/media-processing.js';
 import { clearRenditionPromotionMarker, cleanupRenditionAttempt, installRenditions, removeInstalledRenditions } from './media-rendition-storage.js';
 import { lockStorageAccounting } from './media-processing-quota.js';
+import { notifyMediaProcessingComplete } from './media-processing-notification.js';
 
 const MAX_DERIVED_BYTES_PER_ASSET = 2 * 1024 * 1024 * 1024;
 
@@ -170,6 +171,7 @@ export async function finalizeProbeResult(
       [payload.jobId, payload.ownerId, payload.assetId, attemptId],
     );
     if (completed.rowCount !== 1) throw new Error('MEDIA_JOB_STATE_CHANGED_DURING_FINALIZE');
+    await notifyMediaProcessingComplete(client, payload);
     await client.query('COMMIT');
     await clearRenditionPromotionMarker(storageRoot, payload, attemptId).catch(() => undefined);
   } catch (error) {
