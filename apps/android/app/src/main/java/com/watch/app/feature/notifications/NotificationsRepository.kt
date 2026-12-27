@@ -1,6 +1,7 @@
 package com.watch.app.feature.notifications
 
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.core.network.ApiException
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -63,7 +64,12 @@ data class ApiNotificationPreferencesPatch(
 )
 
 @Serializable
-data class MediaProcessingNotificationPreference(val enabled: Boolean)
+data class NotificationEventPreference(val enabled: Boolean)
+
+internal enum class NotificationEvent(val endpoint: String, val label: String) {
+    MEDIA_PROCESSING("media-processing-preference", "Media processing complete"),
+    ACCOUNT_SECURITY("account-security-preference", "Account security changes"),
+}
 
 class NotificationsRepository(private val http: WatchHttpClient) {
 
@@ -73,13 +79,7 @@ class NotificationsRepository(private val http: WatchHttpClient) {
     ): ApiNotificationsPage {
         val boundedPage = page.coerceIn(1, 100)
         val suffix = (if (includeScreenings) "&includeScreenings=1" else "") + "&includeCalls=1"
-        return try {
-            http.get("/notifications?page=$boundedPage$suffix&includeMedia=1")
-        } catch (e: com.watch.app.core.network.ApiException) {
-            // Older servers reject the new opt-in parameter.
-            if (e.status != 400) throw e
-            http.get("/notifications?page=$boundedPage$suffix")
-        }
+        return withEventOptIns { events -> http.get("/notifications?page=$boundedPage$suffix$events") }
     }
 
     suspend fun markRead(notificationId: String): ApiNotificationItem =
@@ -87,12 +87,20 @@ class NotificationsRepository(private val http: WatchHttpClient) {
 
     suspend fun markAllRead(includeScreenings: Boolean = true): Int {
         val suffix = if (includeScreenings) "?includeScreenings=1&includeCalls=1" else "?includeCalls=1"
-        return try {
-            http.postEmpty<ApiMarkAllReadResponse>("/notifications/read-all$suffix&includeMedia=1").updatedCount
-        } catch (e: com.watch.app.core.network.ApiException) {
-            if (e.status != 400) throw e
-            http.postEmpty<ApiMarkAllReadResponse>("/notifications/read-all$suffix").updatedCount
+        return withEventOptIns { events ->
+            http.postEmpty<ApiMarkAllReadResponse>("/notifications/read-all$suffix$events").updatedCount
         }
+    }
+
+    // Older servers reject newer opt-in parameters. Retain the newest supported feed.
+    private suspend fun <T> withEventOptIns(request: suspend (String) -> T): T {
+        try { return request("&includeMedia=1&includeSecurity=1") } catch (e: ApiException) {
+            if (e.status != 400) throw e
+        }
+        try { return request("&includeMedia=1") } catch (e: ApiException) {
+            if (e.status != 400) throw e
+        }
+        return request("")
     }
 
     suspend fun getPreferences(): ApiNotificationPreferences =
@@ -104,9 +112,9 @@ class NotificationsRepository(private val http: WatchHttpClient) {
             patch,
         ).preferences
 
-    suspend fun getMediaProcessingPreference(): MediaProcessingNotificationPreference =
-        http.get("/notifications/media-processing-preference")
+    internal suspend fun getEventPreference(event: NotificationEvent): NotificationEventPreference =
+        http.get("/notifications/${event.endpoint}")
 
-    suspend fun updateMediaProcessingPreference(enabled: Boolean): MediaProcessingNotificationPreference =
-        http.patchJson("/notifications/media-processing-preference", MediaProcessingNotificationPreference(enabled))
+    internal suspend fun updateEventPreference(event: NotificationEvent, enabled: Boolean): NotificationEventPreference =
+        http.patchJson("/notifications/${event.endpoint}", NotificationEventPreference(enabled))
 }

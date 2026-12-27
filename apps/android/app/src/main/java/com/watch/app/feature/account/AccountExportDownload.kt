@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonObject
 
 /** Read and validate the complete export before opening the document picker. */
 internal suspend fun WatchHttpClient.downloadAccountExport(): String =
-    executeRaw("GET", "/auth/export/v8", null) { response ->
+    executeRaw("GET", "/auth/export/v9", null) { response ->
         if (!response.isSuccessful) throw toApiException(response)
         val body = requireNotNull(response.body) { "Account export is missing." }
         require(body.contentLength() <= ACCOUNT_EXPORT_MAX_BYTES) { "Export exceeds the size limit." }
@@ -36,7 +36,7 @@ internal suspend fun WatchHttpClient.downloadAccountExport(): String =
         } catch (_: IllegalArgumentException) {
             throw IllegalArgumentException("Invalid account export.")
         }
-        require(isValidAccountExportV8(document) && hasUniqueReportedMessages(document)) { "Invalid account export." }
+        require(isValidAccountExportV9(document) && hasUniqueReportedMessages(document)) { "Invalid account export." }
         text
     }
 

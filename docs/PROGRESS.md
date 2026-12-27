@@ -1,5 +1,9 @@
 # Progress
 
+**Android account-security notifications and export**
+
+The native feed and background alerts now include password and email changes, with account navigation and a separate preference. Export requests and validates version 9. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Live delivery and export remain unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).
+
 **Account security notifications**
 
 Confirmed password resets and email changes create grouped, owner-scoped notifications when enabled. Web displays them and offers a preference. Account export v9 includes the new preference and records. API and Web builds, typechecks and migration consistency passed. Live delivery and migration remain unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).

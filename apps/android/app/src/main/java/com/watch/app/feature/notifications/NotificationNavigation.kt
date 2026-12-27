@@ -24,11 +24,14 @@ internal object NotificationNavigation {
         "room_mention" -> resourceId.takeIf(idPattern::matches)?.let { WatchRoute.RoomDetail(it) }
         "screening_reminder" -> resourceId.takeIf(idPattern::matches)?.let { WatchRoute.Screenings(it) }
         "media_processing_complete" -> resourceId.takeIf(idPattern::matches)?.let { WatchRoute.MediaProcessing(it) }
+        "account_password_changed", "account_email_changed" -> resourceId.takeIf(idPattern::matches)?.let { WatchRoute.Account }
         else -> null
     }
 
     fun intent(context: Context, accountId: String, item: ApiNotificationItem): Intent? {
         if (!idPattern.matches(accountId) || !idPattern.matches(item.id) || route(item.kind, item.resourceId) == null) return null
+        if (item.kind in setOf("account_password_changed", "account_email_changed") &&
+            !item.resourceId.equals(accountId, ignoreCase = true)) return null
         return Intent(context, MainActivity::class.java).apply {
             action = ACTION
             data = Uri.Builder().scheme("watch-notification").authority("open")
@@ -45,6 +48,8 @@ internal object NotificationNavigation {
         val account = intent.getStringExtra(ACCOUNT)?.takeIf(idPattern::matches) ?: return null
         val kind = intent.getStringExtra(KIND) ?: return null
         val resource = intent.getStringExtra(RESOURCE) ?: return null
+        if (kind in setOf("account_password_changed", "account_email_changed") &&
+            !resource.equals(account, ignoreCase = true)) return null
         val uri = intent.data ?: return null
         if (uri.scheme != "watch-notification" || uri.authority != "open" || uri.pathSegments.size != 2 ||
             !uri.pathSegments[0].equals(account, ignoreCase = true)) return null

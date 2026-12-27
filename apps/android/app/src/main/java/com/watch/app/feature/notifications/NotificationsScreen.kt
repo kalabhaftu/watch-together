@@ -218,7 +218,8 @@ fun NotificationsScreen(
 
         if (showPreferences) {
             WatchSurfaceCard { NotificationSoundToggle() }
-            MediaProcessingNotificationSetting(repository)
+            NotificationEventSetting(repository, NotificationEvent.MEDIA_PROCESSING)
+            NotificationEventSetting(repository, NotificationEvent.ACCOUNT_SECURITY)
         }
         if (showPreferences && preferences != null) {
             val prefs = preferences!!
@@ -274,6 +275,7 @@ fun NotificationsScreen(
                         "room_invitation" -> WatchIcons.MeetingRoom
                         "screening_reminder" -> WatchIcons.TimeQuarter
                         "media_processing_complete" -> WatchIcons.FolderVideo
+                        "account_password_changed", "account_email_changed" -> WatchIcons.SecurityCheck
                         else -> WatchIcons.Notification02
                     }
                     WatchSurfaceCard(

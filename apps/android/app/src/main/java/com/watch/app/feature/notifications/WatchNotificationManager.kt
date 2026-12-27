@@ -138,6 +138,8 @@ class WatchNotificationManager(private val context: Context) {
                 "media_processing_complete" -> "Media processing complete" to
                     (item.resourceName?.takeIf { it.isNotBlank() }?.let { "$it is ready in your media library." }
                         ?: "Your video is ready in your media library.")
+                "account_password_changed" -> "Account security" to "Your password was changed. Review your account settings."
+                "account_email_changed" -> "Account security" to "Your email address was changed. Review your account settings."
                 else -> "Watch notification" to "$actorName · $roomLabel"
             }
         }

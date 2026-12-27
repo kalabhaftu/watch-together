@@ -18,21 +18,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun MediaProcessingNotificationSetting(repository: NotificationsRepository) {
+internal fun NotificationEventSetting(repository: NotificationsRepository, event: NotificationEvent) {
     val scope = rememberCoroutineScope()
     var attempt by remember { mutableIntStateOf(0) }
     var enabled by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(repository, attempt) {
+    LaunchedEffect(repository, event, attempt) {
         busy = true
         error = null
         try {
-            enabled = repository.getMediaProcessingPreference().enabled
+            enabled = repository.getEventPreference(event).enabled
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            error = "Media processing notification settings are unavailable."
+            error = "Notification settings are unavailable."
         } finally {
             busy = false
         }
@@ -41,22 +41,23 @@ internal fun MediaProcessingNotificationSetting(repository: NotificationsReposit
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val checked = enabled
             if (checked != null) {
-                PreferenceToggleRow("Media processing complete", checked, !busy) { next ->
+                PreferenceToggleRow(event.label, checked, !busy) { next ->
                     scope.launch {
                         busy = true
                         error = null
                         try {
-                            enabled = repository.updateMediaProcessingPreference(next).enabled
+                            enabled = repository.updateEventPreference(event, next).enabled
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: Exception) {
-                            error = "Could not update the media processing preference."
+                            enabled = null
+                            error = "Could not confirm this preference. Refresh to check its current value."
                         } finally {
                             busy = false
                         }
                     }
                 }
-            } else if (busy) Text("Loading media notification preference…")
+            } else if (busy) Text("Loading notification preference…")
             error?.let {
                 Text(it)
                 WatchSecondaryButton("Retry", { attempt++ }, enabled = !busy)

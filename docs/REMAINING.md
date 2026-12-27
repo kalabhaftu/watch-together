@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android account-security notifications and export**
+
+Native security alerts, preferences and version 9 validation are in source. Live delivery and export remain unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).
+
 **Account security notifications**
 
 Verify migration 0093, password-reset and email-change notifications, preference enforcement and generic push delivery in a staging environment. See [ADR 0203](decisions/0203-account-security-notifications.md).

@@ -1,5 +1,9 @@
 # Next steps
 
+**Android account-security notifications and export**
+
+Verify password and email change alerts, preference updates and version 9 export against an updated API. See [ADR 0203](decisions/0203-account-security-notifications.md).
+
 **Account security notifications**
 
 Apply migration 0093 before activating the API release. Verify account-event notification delivery after credential changes and session revocation. See [ADR 0203](decisions/0203-account-security-notifications.md).
