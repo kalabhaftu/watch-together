@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android playback display**
+
+The player no longer displays raw sync diagnostics. Offline assembly, unit checks and lint passed. The latest badge removal has not been inspected on a device.
+
 **Mobile room height**
 
 The mobile Web room empty player fits its controls and the stacked chat keeps its composer within reach above the dock. Representative Chromium layouts were checked at four viewport sizes. Real-device keyboard behavior remains unverified.

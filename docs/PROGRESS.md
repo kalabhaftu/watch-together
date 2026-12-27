@@ -1,5 +1,9 @@
 # Progress
 
+**Android playback display**
+
+Removed the raw sync-status badge from the player. Drift correction continues without exposing internal state in the interface. Offline debug assembly, 11 Kotlin unit checks and lint passed with 0 errors, 50 warnings and 9 hints. The device was disconnected for this final cleanup.
+
 **Mobile room height**
 
 The mobile room empty player now sizes to its contents. The stacked conversation panel uses the dynamic viewport height and reserves space for the existing dock and safe area, with scrolling confined to message history. Chromium layout was inspected at 320×568, 440×956, 768×1024 and 860×400 using a representative local layout. Real-device keyboard behavior remains unverified.
