@@ -1,5 +1,9 @@
 # Progress
 
+**Android room chat history**
+
+Room chat retains loaded pages, scroll position and drafts across tabs. New messages are fetched incrementally, with a jump-to-latest control while reading older messages. Edits and visibility changes reconcile loaded messages. Device interaction remains unverified.
+
 **Shared-browser Web credential renewal**
 
 Web reissues its gateway grant on an observed control-role change and before a renewable grant expires. Typechecking passed. Live reconnection and multiple-tab behavior remain unverified. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
