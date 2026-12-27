@@ -41,6 +41,15 @@ export const MAX_MEDIA_RENDITION_OUTPUT_BYTES = 2 * 1024 * 1024 * 1024;
 export const MAX_MEDIA_THUMBNAIL_BYTES = 1024 * 1024;
 export const MAX_MEDIA_RENDITION_DURATION_MS = 24 * 60 * 60 * 1_000;
 export const MEDIA_RENDITION_SEGMENT_SECONDS = 6;
+export const MAX_MEDIA_AUDIO_TRACKS = 4;
+
+// Separate audio playlists are stored beside the lowest video rendition.
+export type MediaProcessingAudioTrack = {
+  id: number;
+  language: string | null;
+  name: string | null;
+  segmentCount: number;
+};
 
 export type MediaProcessingRendition = {
   profile: MediaRenditionProfile;
@@ -52,6 +61,7 @@ export type MediaProcessingRendition = {
   audioBitrateBps: number | null;
   segmentCount: number;
   totalBytes: number;
+  audioTracks?: MediaProcessingAudioTrack[];
 };
 
 export type MediaProcessingThumbnail = {
@@ -183,12 +193,15 @@ function isMetadata(value: unknown): value is MediaProcessingMetadata {
 }
 
 function isRendition(value: unknown): value is MediaProcessingRendition {
-  if (!isRecord(value) || !hasExactKeys(value, [
+  const keys = [
     'profile', 'width', 'height', 'videoCodec', 'audioCodec', 'videoBitrateBps', 'audioBitrateBps',
     'segmentCount', 'totalBytes',
-  ]) || typeof value.profile !== 'string' || !RENDITION_PROFILES.includes(value.profile as MediaRenditionProfile)) {
+  ];
+  if (!isRecord(value) || !hasExactKeys(value, Object.hasOwn(value, 'audioTracks') ? [...keys, 'audioTracks'] : keys) ||
+    typeof value.profile !== 'string' || !RENDITION_PROFILES.includes(value.profile as MediaRenditionProfile)) {
     return false;
   }
+  if (Object.hasOwn(value, 'audioTracks') && (value.audioCodec !== 'aac' || !isMediaProcessingAudioTracks(value.audioTracks))) return false;
   const profileHeight = Number(value.profile.slice(0, -1));
   const profileWidth = profileHeight === 240 ? 426 : profileHeight === 480 ? 854 : profileHeight === 720 ? 1_280 : 1_920;
   return Number.isSafeInteger(value.width) && (value.width as number) >= 2 && (value.width as number) <= profileWidth &&
@@ -200,6 +213,22 @@ function isRendition(value: unknown): value is MediaProcessingRendition {
     Number.isSafeInteger(value.segmentCount) && (value.segmentCount as number) >= 1 && (value.segmentCount as number) <= 14_400 &&
     Number.isSafeInteger(value.totalBytes) && (value.totalBytes as number) > 0 &&
     (value.totalBytes as number) <= MAX_MEDIA_RENDITION_OUTPUT_BYTES;
+}
+
+function isAudioTrack(value: unknown, id: number): value is MediaProcessingAudioTrack {
+  return isRecord(value) && hasExactKeys(value, ['id', 'language', 'name', 'segmentCount']) && value.id === id &&
+    (value.language === null || (typeof value.language === 'string' && /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})?$/.test(value.language))) &&
+    (value.name === null || (typeof value.name === 'string' && /^[A-Za-z0-9 ._()-]{1,64}$/.test(value.name))) &&
+    Number.isSafeInteger(value.segmentCount) && (value.segmentCount as number) >= 1 && (value.segmentCount as number) <= 14_400;
+}
+
+export function isMediaProcessingAudioTracks(value: unknown): value is MediaProcessingAudioTrack[] {
+  return Array.isArray(value) && value.length >= 2 && value.length <= MAX_MEDIA_AUDIO_TRACKS &&
+    value.every((track: unknown, id: number) => isAudioTrack(track, id));
+}
+
+function hasValidAudioTrackPlacement(renditions: MediaProcessingRendition[]): boolean {
+  return renditions.every((rendition, index) => index === 0 || rendition.audioTracks === undefined);
 }
 
 function isThumbnail(value: unknown): value is MediaProcessingThumbnail {
@@ -249,6 +278,7 @@ export function readMediaProbeResult(value: unknown): MediaProbeResult | null {
     'jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'metadata', 'renditions', 'thumbnail',
   ]) && isMetadata(value.metadata) && Array.isArray(value.renditions) &&
     value.renditions.length <= RENDITION_PROFILES.length && value.renditions.every(isRendition) &&
+    hasValidAudioTrackPlacement(value.renditions) &&
     new Set(value.renditions.map((rendition) => rendition.profile)).size === value.renditions.length &&
     (value.thumbnail === null || isThumbnail(value.thumbnail)) &&
     value.renditions.reduce((sum, rendition) => sum + rendition.totalBytes, 0) +
@@ -290,6 +320,7 @@ export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJ
   if (value.metadata !== null && !isMetadata(value.metadata)) return null;
   if (!Array.isArray(value.renditions) || value.renditions.length > RENDITION_PROFILES.length ||
     !value.renditions.every(isRendition) ||
+    !hasValidAudioTrackPlacement(value.renditions) ||
     new Set(value.renditions.map((rendition) => (rendition as MediaProcessingRendition).profile)).size !== value.renditions.length ||
     (value.thumbnail !== null && !isThumbnail(value.thumbnail)) ||
     value.renditions.reduce((sum, rendition) => sum + (rendition as MediaProcessingRendition).totalBytes, 0) +

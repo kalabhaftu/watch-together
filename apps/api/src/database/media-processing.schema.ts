@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type {
+  MediaProcessingAudioTrack,
   MediaProcessingErrorCode,
   MediaRenditionProfile,
 } from '../../../../packages/contracts/media-processing.js';
@@ -9,6 +10,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   timestamp,
@@ -106,6 +108,7 @@ export const mediaAssetRenditions = pgTable(
     videoBitrateBps: bigint('video_bitrate_bps', { mode: 'number' }).notNull(),
     audioBitrateBps: bigint('audio_bitrate_bps', { mode: 'number' }),
     segmentCount: integer('segment_count').notNull(),
+    audioTracks: jsonb('audio_tracks').$type<MediaProcessingAudioTrack[]>(),
     totalBytes: bigint('total_bytes', { mode: 'number' }).notNull(),
     storageKey: varchar('storage_key', { length: 200 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -143,6 +146,10 @@ export const mediaAssetRenditions = pgTable(
     segmentCountRange: check(
       'media_asset_renditions_segment_count_range_check',
       sql`${table.segmentCount} BETWEEN 1 AND 14400`,
+    ),
+    audioTracksShape: check(
+      'media_asset_renditions_audio_tracks_shape_check',
+      sql`${table.audioTracks} IS NULL OR (${table.audioCodec} IS NOT DISTINCT FROM 'aac' AND jsonb_typeof(${table.audioTracks}) = 'array' AND jsonb_array_length(${table.audioTracks}) BETWEEN 2 AND 4)`,
     ),
     totalBytesRange: check(
       'media_asset_renditions_total_bytes_range_check',

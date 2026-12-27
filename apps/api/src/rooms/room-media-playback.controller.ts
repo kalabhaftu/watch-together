@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpStatus,
+  NotFoundException,
   Param,
   Query,
   Req,
@@ -14,6 +15,7 @@ import { sessionFromCookieHeader, type SessionRequest } from '../auth/session-ht
 import { parseMediaRange } from '../media-library/media-download-range.js';
 import { RoomMediaPlaybackService } from './room-media-playback.service.js';
 import { buildHlsMasterPlaylist, hlsContentType, validateHlsVariantPlaylist } from '../media-library/hls-playlist.js';
+import { isHlsPlaylist, parseHlsFileName } from '../media-library/hls-file-policy.js';
 
 type RoomMediaRequest = SessionRequest & {
   headers: SessionRequest['headers'] & {
@@ -29,7 +31,6 @@ type MediaReply = {
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HLS_FILE_PATTERN = /^(?:index\.m3u8|init\.mp4|segment_\d{5}\.m4s)$/;
 
 function readId(value: string): string {
   if (!UUID_PATTERN.test(value)) throw new BadRequestException('Room media identifier is invalid.');
@@ -151,16 +152,19 @@ export class RoomMediaPlaybackController {
     @Res() response: MediaReply,
   ) {
     rejectQuery(query);
-    if (!HLS_FILE_PATTERN.test(fileName)) throw new BadRequestException('HLS file identifier is invalid.');
+    const fileKind = parseHlsFileName(fileName);
+    if (!fileKind) throw new BadRequestException('HLS file identifier is invalid.');
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
     const roomId = readId(rawRoomId);
     const assetId = readId(rawAssetId);
     const profile = readProfile(rawProfile);
-    if (fileName === 'index.m3u8') {
-      const { rendition, playlist } = await this.media.readHlsVariantPlaylist(roomId, user.id, assetId, profile);
-      const body = validateHlsVariantPlaylist(playlist, rendition.segmentCount);
+    if (isHlsPlaylist(fileKind)) {
+      const { rendition, playlist } = await this.media.readHlsVariantPlaylist(roomId, user.id, assetId, profile, fileName);
+      const track = 'trackId' in fileKind ? rendition.audioTracks?.find((item) => item.id === fileKind.trackId) : undefined;
+      if ('trackId' in fileKind && !track) throw new NotFoundException('HLS audio track is not available.');
+      const body = validateHlsVariantPlaylist(playlist, track?.segmentCount ?? rendition.segmentCount, track?.id);
       return response
         .header('cache-control', 'private, no-store')
         .header('content-type', hlsContentType(fileName))

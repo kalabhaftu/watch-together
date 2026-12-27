@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { MAX_MEDIA_AUDIO_TRACKS } from '../../../../../packages/contracts/media-processing';
 import { buildApiUrl, readSessionCookie, requestOriginMatches } from './proxy-http';
 import { hasNonEmptyBodyStream } from './proxy-empty-body';
 
 const PROFILES = new Set(['240p', '480p', '720p', '1080p']);
 const SEGMENT_PATTERN = /^segment_\d{5}\.m4s$/;
+const AUDIO_PLAYLIST_PATTERN = /^audio_(\d)\.m3u8$/;
+const AUDIO_MEDIA_PATTERN = /^audio_(\d)_(?:init\.mp4|segment_\d{5}\.m4s)$/;
 
 export type HlsStreamRoute = {
   path: string;
-  contentType: 'application/vnd.apple.mpegurl' | 'video/mp4' | 'video/iso.segment';
+  contentType: 'application/vnd.apple.mpegurl' | 'video/mp4' | 'video/iso.segment' | 'audio/mp4';
 };
 
 export function readHlsStreamRoute(basePath: string, segments: readonly string[]): HlsStreamRoute | null {
@@ -22,6 +25,15 @@ export function readHlsStreamRoute(basePath: string, segments: readonly string[]
   if (fileName === 'init.mp4') return { path: `${basePath}/${profile}/init.mp4`, contentType: 'video/mp4' };
   if (fileName && SEGMENT_PATTERN.test(fileName)) {
     return { path: `${basePath}/${profile}/${fileName}`, contentType: 'video/iso.segment' };
+  }
+  const audioPlaylist = fileName && AUDIO_PLAYLIST_PATTERN.exec(fileName);
+  const audioMedia = fileName && AUDIO_MEDIA_PATTERN.exec(fileName);
+  const audio = audioPlaylist || audioMedia;
+  if (audio && Number(audio[1]) < MAX_MEDIA_AUDIO_TRACKS) {
+    return {
+      path: `${basePath}/${profile}/${fileName}`,
+      contentType: audioPlaylist ? 'application/vnd.apple.mpegurl' : 'audio/mp4',
+    };
   }
   return null;
 }

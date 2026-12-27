@@ -20,6 +20,7 @@ import {
 import { HlsTranscodeError, stopHlsTranscode, transcodeHls } from './hls-transcoder.ts';
 import { generateThumbnail, stopThumbnailGeneration } from './thumbnail-generator.ts';
 import { cleanupAttemptProgress, createAttemptProgressWriter, type AttemptProgressWriter } from './attempt-progress-writer.ts';
+import { readSourceAudioTracks, type SourceAudioTrack } from './source-audio-tracks.ts';
 
 const POLL_INTERVAL_MS = 500;
 const MAX_STDOUT_BYTES = 1024 * 1024;
@@ -36,6 +37,7 @@ type ProbeDocument = {
     height?: number;
     bit_rate?: string;
     duration?: string;
+    tags?: Record<string, unknown>;
   }>;
 };
 
@@ -148,7 +150,7 @@ function parsedBitrate(value: unknown): number | null {
   return positiveMetadataNumber(parsed, Number.MAX_SAFE_INTEGER);
 }
 
-function parseMetadata(output: string): MediaProcessingMetadata {
+function parseMetadata(output: string): { metadata: MediaProcessingMetadata; audioTracks: SourceAudioTrack[] } {
   let document: ProbeDocument;
   try {
     const parsed: unknown = JSON.parse(output);
@@ -181,7 +183,7 @@ function parseMetadata(output: string): MediaProcessingMetadata {
   if (audioCodec !== undefined && (typeof audioCodec !== 'string' || !CODEC_PATTERN.test(audioCodec))) {
     throw new ProbeError('invalid_media');
   }
-  return {
+  const metadata: MediaProcessingMetadata = {
     durationMs,
     width,
     height,
@@ -190,6 +192,7 @@ function parseMetadata(output: string): MediaProcessingMetadata {
     videoBitrateBps: parsedBitrate(video.bit_rate) ?? parsedBitrate(document.format?.bit_rate),
     audioBitrateBps: parsedBitrate(audio?.bit_rate),
   };
+  return { metadata, audioTracks: metadata.audioCodec ? readSourceAudioTracks(streams) : [] };
 }
 
 async function markerExists(path: string): Promise<boolean> {
@@ -207,7 +210,7 @@ async function runProbe(inputPath: string, cancelPath: string): Promise<string |
   const child = spawn(ffprobePath, [
     '-v', 'error',
     '-protocol_whitelist', 'file,pipe',
-    '-show_entries', 'format=duration,bit_rate:stream=codec_type,codec_name,width,height,bit_rate,duration',
+    '-show_entries', 'format=duration,bit_rate:stream=codec_type,codec_name,width,height,bit_rate,duration:stream_tags=language,title',
     '-show_streams',
     '-show_format',
     '-of', 'json',
@@ -332,7 +335,7 @@ async function processJob(
       if (output === null) {
         result = { ...resultIds, outcome: 'canceled' };
       } else {
-        const metadata = parseMetadata(output);
+        const { metadata, audioTracks } = parseMetadata(output);
         const outputDirectory = join(ipcRoot, 'outbox', `renditions.${payload.jobId}.${payload.attemptId}`);
         await rm(outputDirectory, { recursive: true, force: true });
         const transcodeDeadline = Date.now() + transcodeTimeoutMs;
@@ -347,6 +350,7 @@ async function processJob(
             outputDirectory,
             cancelPath,
             metadata,
+            audioTracks,
             payload.outputBudgetBytes - thumbnailReserveBytes,
             transcodeTimeoutMs,
             reportProgress,
@@ -360,6 +364,7 @@ async function processJob(
             outputDirectory,
             cancelPath,
             metadata,
+            audioTracks,
             payload.outputBudgetBytes,
             Math.max(1, transcodeDeadline - Date.now()),
             reportProgress,

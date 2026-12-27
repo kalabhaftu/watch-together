@@ -142,8 +142,8 @@ export async function finalizeProbeResult(
       await client.query(
         `INSERT INTO media_asset_renditions (
            owner_id, asset_id, profile, width, height, video_codec, audio_codec,
-           video_bitrate_bps, audio_bitrate_bps, segment_count, total_bytes, storage_key
-         ) VALUES ($1, $2, $3, $4, $5, 'h264', $6, $7, $8, $9, $10, $11)`,
+           video_bitrate_bps, audio_bitrate_bps, segment_count, total_bytes, storage_key, audio_tracks
+         ) VALUES ($1, $2, $3, $4, $5, 'h264', $6, $7, $8, $9, $10, $11, $12::jsonb)`,
         [
           payload.ownerId,
           payload.assetId,
@@ -156,6 +156,7 @@ export async function finalizeProbeResult(
           rendition.segmentCount,
           rendition.totalBytes,
           `${payload.ownerId}/renditions/${payload.assetId}/${rendition.profile}`,
+          rendition.audioTracks ? JSON.stringify(rendition.audioTracks) : null,
         ],
       );
     }

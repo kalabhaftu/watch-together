@@ -12,6 +12,9 @@ import type {
   MediaProbeJobPayload,
   MediaRenditionProfile,
 } from '../../../packages/contracts/media-processing.js';
+import {
+  audioInitName, audioPlaylistName, audioSegmentPattern, isAudioRenditionFile, validateAudioRenditionPlaylist,
+} from '../../../packages/contracts/hls-audio-files.js';
 import { copyBoundedMediaFile, validateThumbnailFile } from './media-thumbnail-storage.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -108,7 +111,8 @@ export async function installRenditions(
           const entries = await readdir(sourceProfile, { withFileTypes: true });
           for (const entry of entries) {
             if (!entry.isFile() || entry.isSymbolicLink() ||
-              (entry.name !== 'index.m3u8' && entry.name !== 'init.mp4' && !SEGMENT_PATTERN.test(entry.name))) {
+              (entry.name !== 'index.m3u8' && entry.name !== 'init.mp4' && !SEGMENT_PATTERN.test(entry.name) &&
+                !isAudioRenditionFile(entry.name, rendition.audioTracks ?? []))) {
               throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
             }
             const sourcePath = join(sourceProfile, entry.name);
@@ -343,7 +347,8 @@ async function measureRendition(
   let totalBytes = 0;
   for (const entry of entries) {
     if (!entry.isFile() || entry.isSymbolicLink() ||
-      (entry.name !== 'index.m3u8' && entry.name !== 'init.mp4' && !SEGMENT_PATTERN.test(entry.name))) {
+      (entry.name !== 'index.m3u8' && entry.name !== 'init.mp4' && !SEGMENT_PATTERN.test(entry.name) &&
+        !isAudioRenditionFile(entry.name, expected.audioTracks ?? []))) {
       throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
     }
     if (files.has(entry.name)) throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
@@ -354,14 +359,27 @@ async function measureRendition(
     if (!Number.isSafeInteger(totalBytes)) throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
     if (SEGMENT_PATTERN.test(entry.name)) segmentCount += 1;
   }
-  if (entries.length !== expected.segmentCount + 2 || segmentCount !== expected.segmentCount ||
+  const expectedAudioFiles = (expected.audioTracks ?? []).reduce((count, track) => count + track.segmentCount + 2, 0);
+  if (entries.length !== expected.segmentCount + 2 + expectedAudioFiles || segmentCount !== expected.segmentCount ||
     !files.has('index.m3u8') || !files.has('init.mp4') || totalBytes !== expected.totalBytes) {
     throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
   }
 
-  const playlistPath = join(profileDirectory, 'index.m3u8');
+  const playlist = await readBoundedPlaylist(join(profileDirectory, 'index.m3u8'));
+  validatePlaylist(playlist, files, segmentCount);
+  for (const track of expected.audioTracks ?? []) {
+    if (!files.has(audioPlaylistName(track.id)) || !files.has(audioInitName(track.id)) ||
+      [...files].filter((file) => audioSegmentPattern(track.id).test(file)).length !== track.segmentCount) {
+      throw new Error('MEDIA_RENDITION_OUTPUT_INVALID');
+    }
+    const audioPlaylist = await readBoundedPlaylist(join(profileDirectory, audioPlaylistName(track.id)));
+    if (!validateAudioRenditionPlaylist(audioPlaylist, track, files)) throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');
+  }
+  return { ...expected, totalBytes };
+}
+
+async function readBoundedPlaylist(playlistPath: string): Promise<string> {
   const handle = await open(playlistPath, constants.O_RDONLY | constants.O_NOFOLLOW);
-  let playlist: string;
   try {
     const info = await handle.stat();
     if (!info.isFile() || info.size < 1 || info.size > MAX_PLAYLIST_BYTES) {
@@ -370,12 +388,10 @@ async function measureRendition(
     const buffer = Buffer.alloc(MAX_PLAYLIST_BYTES + 1);
     const { bytesRead } = await handle.read(buffer, 0, buffer.byteLength, 0);
     if (bytesRead > MAX_PLAYLIST_BYTES) throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');
-    playlist = buffer.subarray(0, bytesRead).toString('utf8');
+    return buffer.subarray(0, bytesRead).toString('utf8');
   } finally {
     await handle.close();
   }
-  validatePlaylist(playlist, files, segmentCount);
-  return { ...expected, totalBytes };
 }
 
 function validatePlaylist(playlist: string, files: Set<string>, segmentCount: number): void {

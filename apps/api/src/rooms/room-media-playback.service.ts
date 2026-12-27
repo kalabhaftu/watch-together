@@ -1,3 +1,5 @@
+import { authorizedHlsFile } from '../media-library/hls-file-policy.js';
+import { storedAudioTracks } from '../media-library/hls-stored-tracks.js';
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
@@ -95,6 +97,7 @@ export class RoomMediaPlaybackService {
           videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
           audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
           segmentCount: mediaAssetRenditions.segmentCount,
+          audioTracks: mediaAssetRenditions.audioTracks,
           totalBytes: mediaAssetRenditions.totalBytes,
           storageKey: mediaAssetRenditions.storageKey,
           sourceUrl: roomQueueItems.sourceUrl,
@@ -140,6 +143,7 @@ export class RoomMediaPlaybackService {
         audioBitrateBps: row.audioBitrateBps,
         segmentCount: row.segmentCount,
         totalBytes: row.totalBytes,
+        ...storedAudioTracks(row.audioTracks, row.audioCodec),
       };
     });
   }
@@ -152,6 +156,7 @@ export class RoomMediaPlaybackService {
     fileName: string,
   ) {
     const { ownerId, rendition } = await this.roomRendition(roomId, userId, assetId, profile);
+    if (!authorizedHlsFile(rendition, fileName)) throw new NotFoundException('HLS file is not available.');
     const file = await this.renditionStorage.openRenditionFile(ownerId, assetId, rendition.profile, fileName);
     if (file.sizeBytes < 1 || file.sizeBytes > rendition.totalBytes) {
       file.stream.destroy();
@@ -160,9 +165,11 @@ export class RoomMediaPlaybackService {
     return file;
   }
 
-  async readHlsVariantPlaylist(roomId: string, userId: string, assetId: string, profile: MediaRenditionProfile) {
+  async readHlsVariantPlaylist(roomId: string, userId: string, assetId: string, profile: MediaRenditionProfile, fileName = 'index.m3u8') {
     const { ownerId, rendition } = await this.roomRendition(roomId, userId, assetId, profile);
-    const playlist = await this.renditionStorage.readRenditionPlaylist(ownerId, assetId, profile);
+    const file = authorizedHlsFile(rendition, fileName);
+    if (!file || (file.kind !== 'video-playlist' && file.kind !== 'audio-playlist')) throw new NotFoundException('HLS playlist is not available.');
+    const playlist = await this.renditionStorage.readRenditionPlaylist(ownerId, assetId, profile, fileName);
     if (Buffer.byteLength(playlist) > rendition.totalBytes) {
       throw new InternalServerErrorException('Media rendition playlist size is invalid.');
     }
@@ -191,6 +198,7 @@ export class RoomMediaPlaybackService {
           videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
           audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
           segmentCount: mediaAssetRenditions.segmentCount,
+          audioTracks: mediaAssetRenditions.audioTracks,
           totalBytes: mediaAssetRenditions.totalBytes,
           storageKey: mediaAssetRenditions.storageKey,
           sourceUrl: roomQueueItems.sourceUrl,
@@ -239,6 +247,7 @@ export class RoomMediaPlaybackService {
         audioBitrateBps: row.audioBitrateBps,
         segmentCount: row.segmentCount,
         totalBytes: row.totalBytes,
+        ...storedAudioTracks(row.audioTracks, row.audioCodec),
       },
     };
   }

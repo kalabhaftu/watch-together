@@ -1,22 +1,31 @@
 import type { MediaProcessingRendition } from '../../../../packages/contracts/media-processing.js';
+import { audioInitName, audioPlaylistName, audioSegmentPattern } from '../../../../packages/contracts/hls-audio-files.js';
+import { parseHlsFileName } from './hls-file-policy.js';
 
 const SEGMENT_NAME_PATTERN = /^segment_\d{5}\.m4s$/;
 const TARGET_DURATION_SECONDS = 6;
 
 export function buildHlsMasterPlaylist(renditions: readonly MediaProcessingRendition[]): string {
   const lines = ['#EXTM3U', '#EXT-X-VERSION:7', '#EXT-X-INDEPENDENT-SEGMENTS'];
-  for (const rendition of [...renditions].sort((left, right) => left.height - right.height)) {
+  const ordered = [...renditions].sort((left, right) => left.height - right.height);
+  const audio = ordered.find((rendition) => rendition.audioTracks);
+  for (const track of audio?.audioTracks ?? []) {
+    const name = `${track.name ?? track.language ?? 'Audio'} (${track.id + 1})`;
+    const language = track.language ? `,LANGUAGE="${track.language}"` : '';
+    lines.push(`#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="${name}"${language},DEFAULT=${track.id === 0 ? 'YES' : 'NO'},AUTOSELECT=YES,URI="${audio!.profile}/${audioPlaylistName(track.id)}"`);
+  }
+  for (const rendition of ordered) {
     const averageBitrate = rendition.videoBitrateBps + (rendition.audioBitrateBps ?? 0);
     const peakBitrate = Math.ceil(averageBitrate * 1.15);
     lines.push(
-      `#EXT-X-STREAM-INF:BANDWIDTH=${peakBitrate},AVERAGE-BANDWIDTH=${averageBitrate},RESOLUTION=${rendition.width}x${rendition.height}`,
+      `#EXT-X-STREAM-INF:BANDWIDTH=${peakBitrate},AVERAGE-BANDWIDTH=${averageBitrate},RESOLUTION=${rendition.width}x${rendition.height}${audio ? ',AUDIO="audio"' : ''}`,
       `${rendition.profile}/index.m3u8`,
     );
   }
   return `${lines.join('\n')}\n`;
 }
 
-export function validateHlsVariantPlaylist(value: string, expectedSegmentCount: number): string {
+export function validateHlsVariantPlaylist(value: string, expectedSegmentCount: number, audioTrackId?: number): string {
   if (value.length > 1024 * 1024 || !Number.isSafeInteger(expectedSegmentCount) ||
     expectedSegmentCount < 1 || expectedSegmentCount > 14_400) {
     throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');
@@ -29,8 +38,11 @@ export function validateHlsVariantPlaylist(value: string, expectedSegmentCount: 
   let segmentCount = 0;
   let extensionPending = false;
   let mapCount = 0;
+  const segments = new Set<string>();
+  const initName = audioTrackId === undefined ? 'init.mp4' : audioInitName(audioTrackId);
+  const segmentPattern = audioTrackId === undefined ? SEGMENT_NAME_PATTERN : audioSegmentPattern(audioTrackId);
   for (const line of lines.slice(1)) {
-    if (line === '#EXT-X-MAP:URI="init.mp4"') {
+    if (line === `#EXT-X-MAP:URI="${initName}"`) {
       if (mapCount > 0 || extensionPending) throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');
       mapCount += 1;
       continue;
@@ -49,11 +61,12 @@ export function validateHlsVariantPlaylist(value: string, expectedSegmentCount: 
       extensionPending = true;
       continue;
     }
-    if (SEGMENT_NAME_PATTERN.test(line)) {
-      if (!extensionPending || segmentCount >= expectedSegmentCount) {
+    if (segmentPattern.test(line)) {
+      if (!extensionPending || segmentCount >= expectedSegmentCount || segments.has(line)) {
         throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');
       }
       segmentCount += 1;
+      segments.add(line);
       extensionPending = false;
       continue;
     }
@@ -67,7 +80,10 @@ export function validateHlsVariantPlaylist(value: string, expectedSegmentCount: 
 }
 
 export function hlsContentType(fileName: string): string {
-  if (fileName === 'index.m3u8' || fileName === 'master.m3u8') return 'application/vnd.apple.mpegurl; charset=utf-8';
-  if (fileName === 'init.mp4' || SEGMENT_NAME_PATTERN.test(fileName)) return 'video/mp4';
+  if (fileName === 'master.m3u8') return 'application/vnd.apple.mpegurl; charset=utf-8';
+  const file = parseHlsFileName(fileName);
+  if (file?.kind === 'video-playlist' || file?.kind === 'audio-playlist') return 'application/vnd.apple.mpegurl; charset=utf-8';
+  if (file?.kind === 'audio-init' || file?.kind === 'audio-segment') return 'audio/mp4';
+  if (file?.kind === 'video-init' || file?.kind === 'video-segment') return 'video/mp4';
   throw new Error('MEDIA_RENDITION_FILE_INVALID');
 }

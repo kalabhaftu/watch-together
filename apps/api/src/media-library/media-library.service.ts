@@ -1,3 +1,5 @@
+import { authorizedHlsFile } from './hls-file-policy.js';
+import { storedAudioTracks } from './hls-stored-tracks.js';
 import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { MAX_MEDIA_LIBRARY_ITEMS, type MediaAsset } from '../../../../packages/contracts/media-library.js';
@@ -105,6 +107,7 @@ export class MediaLibraryService {
         videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
         audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
         segmentCount: mediaAssetRenditions.segmentCount,
+        audioTracks: mediaAssetRenditions.audioTracks,
         totalBytes: mediaAssetRenditions.totalBytes,
         storageKey: mediaAssetRenditions.storageKey,
       })
@@ -141,6 +144,7 @@ export class MediaLibraryService {
         audioBitrateBps: row.audioBitrateBps,
         segmentCount: row.segmentCount,
         totalBytes: row.totalBytes,
+        ...storedAudioTracks(row.audioTracks, row.audioCodec),
       };
     });
   }
@@ -148,6 +152,7 @@ export class MediaLibraryService {
   async openHlsFile(userId: string, assetId: string, profile: MediaRenditionProfile, fileName: string) {
     const rendition = (await this.hlsRenditions(userId, assetId)).find((item) => item.profile === profile);
     if (!rendition) throw new NotFoundException('HLS rendition is not available.');
+    if (!authorizedHlsFile(rendition, fileName)) throw new NotFoundException('HLS file is not available.');
     const file = await this.renditionStorage.openRenditionFile(userId, assetId, rendition.profile, fileName);
     if (file.sizeBytes < 1 || file.sizeBytes > rendition.totalBytes) {
       file.stream.destroy();
@@ -156,10 +161,12 @@ export class MediaLibraryService {
     return file;
   }
 
-  async readHlsVariantPlaylist(userId: string, assetId: string, profile: MediaRenditionProfile): Promise<string> {
+  async readHlsVariantPlaylist(userId: string, assetId: string, profile: MediaRenditionProfile, fileName = 'index.m3u8'): Promise<string> {
     const rendition = (await this.hlsRenditions(userId, assetId)).find((item) => item.profile === profile);
     if (!rendition) throw new NotFoundException('HLS rendition is not available.');
-    const playlist = await this.renditionStorage.readRenditionPlaylist(userId, assetId, rendition.profile);
+    const file = authorizedHlsFile(rendition, fileName);
+    if (!file || (file.kind !== 'video-playlist' && file.kind !== 'audio-playlist')) throw new NotFoundException('HLS playlist is not available.');
+    const playlist = await this.renditionStorage.readRenditionPlaylist(userId, assetId, rendition.profile, fileName);
     if (Buffer.byteLength(playlist) > rendition.totalBytes) {
       throw new InternalServerErrorException('Media rendition playlist size is invalid.');
     }

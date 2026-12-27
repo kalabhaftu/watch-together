@@ -1,3 +1,4 @@
+import { parseHlsFileName } from './hls-file-policy.js';
 import { chmod, lstat, mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { MAX_MEDIA_ASSET_BYTES, MEDIA_UPLOAD_PART_BYTES } from '../../../../packages/contracts/media-library.js';
@@ -5,7 +6,6 @@ import { MEDIA_RENDITION_PROFILES, type MediaRenditionProfile } from '../../../.
 
 export const MEDIA_STORAGE_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MEDIA_PROCESSING_ATTEMPT_PATTERN = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
-export const MEDIA_RENDITION_FILE_PATTERN = /^(?:index\.m3u8|init\.mp4|segment_\d{5}\.m4s)$/;
 export const MAX_MEDIA_RENDITION_PLAYLIST_BYTES = 1024 * 1024;
 
 let mediaStorageRoot: string | undefined;
@@ -66,7 +66,7 @@ export function getMediaStorageRenditionFilePath(
   profile: MediaRenditionProfile,
   fileName: string,
 ): string {
-  if (!MEDIA_RENDITION_FILE_PATTERN.test(fileName)) throw new Error('MEDIA_RENDITION_FILE_INVALID');
+  if (!parseHlsFileName(fileName)) throw new Error('MEDIA_RENDITION_FILE_INVALID');
   return join(getMediaStorageRenditionProfilePath(ownerId, assetId, profile), fileName);
 }
 

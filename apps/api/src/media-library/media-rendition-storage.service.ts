@@ -197,8 +197,8 @@ export class LocalMediaRenditionStorageService {
     }
   }
 
-  async readRenditionPlaylist(ownerId: string, assetId: string, profile: MediaRenditionProfile): Promise<string> {
-    const opened = await this.openRenditionFile(ownerId, assetId, profile, 'index.m3u8');
+  async readRenditionPlaylist(ownerId: string, assetId: string, profile: MediaRenditionProfile, fileName = 'index.m3u8'): Promise<string> {
+    const opened = await this.openRenditionFile(ownerId, assetId, profile, fileName);
     if (opened.sizeBytes < 1 || opened.sizeBytes > MAX_MEDIA_RENDITION_PLAYLIST_BYTES) {
       opened.stream.destroy();
       throw new Error('MEDIA_RENDITION_PLAYLIST_INVALID');

@@ -5,6 +5,7 @@ import { MAX_MEDIA_THUMBNAIL_BYTES } from '../../../../packages/contracts/media-
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs, users } from '../database/schema.js';
 import { MediaProcessingQueueService } from './media-processing-queue.service.js';
+import { storedAudioTracks } from '../media-library/hls-stored-tracks.js';
 
 @Injectable()
 export class MediaProcessingService {
@@ -87,6 +88,7 @@ export class MediaProcessingService {
         videoBitrateBps: mediaAssetRenditions.videoBitrateBps,
         audioBitrateBps: mediaAssetRenditions.audioBitrateBps,
         segmentCount: mediaAssetRenditions.segmentCount,
+        audioTracks: mediaAssetRenditions.audioTracks,
         totalBytes: mediaAssetRenditions.totalBytes,
       })
       .from(mediaAssetRenditions)
@@ -99,8 +101,10 @@ export class MediaProcessingService {
       if (rendition.videoCodec !== 'h264' || (rendition.audioCodec !== null && rendition.audioCodec !== 'aac')) {
         throw new InternalServerErrorException('Media rendition codec metadata is invalid.');
       }
+      const { audioTracks, ...fields } = rendition;
       return {
-        ...rendition,
+        ...fields,
+        ...storedAudioTracks(audioTracks, rendition.audioCodec),
         videoCodec: 'h264' as const,
         audioCodec: rendition.audioCodec === 'aac' ? 'aac' as const : null,
       };
