@@ -12,7 +12,7 @@ Verify saved-track selection, switching, unauthorized access and playback on Web
 
 **Android verification**
 
-When the physical device reconnects, install the latest debug APK and verify the swipe-revealed status bar, narrow room layout, activity artwork and interactions, direct calls, playback, screen sharing and shared-browser controls against a second account. Verify the deployed API supports direct calls and version 7 export.
+On the connected device, verify narrow room layout, activity interactions, direct calls, playback, screen sharing and shared-browser controls against a second account. Check status-bar insets on other cutout configurations, fresh sign-in persistence and version 7 export delivery.
 
 **Direct-call verification**
 

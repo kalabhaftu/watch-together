@@ -1,5 +1,10 @@
 # Feature matrix
 
+**Android navigation and display**
+
+Validated sessions open Home without displaying the landing page. Main lists and direct-message threads use bounded account-scoped memory caches with refresh. Tab filters and scroll positions are saved. Discovery pagination follows the result grid. The system status bar uses Watch colors and reported display-cutout insets. Guest restart and discovery scroll restoration were checked on the connected Tecno. Other devices and fresh sign-in persistence remain unverified.
+
+Account export downloads validate the version 7 response before opening the document picker. The implementation builds and passes lint. End-to-end export delivery remains unverified.
 **Web interface review**
 
 Shared web controls and layouts were revised across discovery, social, account forms, administration, media library and watchlist. Public and signed-out layouts were checked at 320, 768 and 1280 pixels. Populated authenticated views and native pickers on touch devices remain unverified. See [Web interface review](WEB_UI_AUDIT.md).
