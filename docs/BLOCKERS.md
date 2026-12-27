@@ -1,5 +1,9 @@
 # Blockers
 
+**Native sharing and browser verification**
+
+Native room sharing and the new shared write limits have passed source checks only. Browser navigation showed the requested page on the second attempt, while the first showed an unavailable page. Audio, filtering and live second-account control remain unverified. See [ADR 0152](decisions/0152-browser-navigation-diagnostic.md).
+
 **Administrative audit and desktop room picks**
 
 Source checks passed. Audit query behavior and the Web interface remain unverified in staging, and desktop picks remain unverified in the native client. Migration 0084 has not been applied to staging. See [ADR 0148](decisions/0148-administrative-audit-history.md) and [ADR 0149](decisions/0149-desktop-room-media-picks.md).

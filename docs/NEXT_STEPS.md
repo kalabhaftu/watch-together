@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop sharing and browser navigation**
+
+Verify native room sharing and playback with a second account. Investigate intermittent destination-unavailable responses without weakening egress policy. Verify audio, filtering and live second-account control. Verify shared upload and history limits across API replicas and Redis outages. See [ADR 0150](decisions/0150-desktop-room-library-sharing.md) and [ADR 0152](decisions/0152-browser-navigation-diagnostic.md).
+
 **Android live verification**
 
 Verify the latest YouTube browse and queue import flows against the configured provider, including failures and revision conflicts. Exercise foreground alerts with a second account, then verify calls, screen sharing, playback and PiP with device consent. Check system insets on additional cutout configurations.

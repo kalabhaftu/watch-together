@@ -1,5 +1,9 @@
 # Remaining work
 
+**Desktop sharing and shared limits**
+
+Native room sharing and playback remain unverified. Shared attachment upload, profile photo save and watch-history limits need Redis runtime verification. Browser navigation succeeded on a second staging attempt after an earlier unavailable page. Audio, filtering and live second-account control remain open. See [ADR 0150](decisions/0150-desktop-room-library-sharing.md) and [ADR 0151](decisions/0151-shared-upload-and-history-limits.md).
+
 **Android live verification**
 
 The latest APK installed on the Tecno and the standard status bar was visible. Offline assembly, 11 unit checks and lint passed. Live multi-user playback, foreground notification delivery, provider-backed YouTube browsing, calls, screen sharing, PiP and additional cutout configurations still require runtime verification.

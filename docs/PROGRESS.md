@@ -1,5 +1,11 @@
 # Progress
 
+**Desktop room sharing and shared write limits**
+
+Desktop owners can add private MP4/WebM library videos to the room queue. Native requests use the configured public Web URL for playback links. API and desktop TypeScript checks, API compilation and offline Rust checking passed. Attachment uploads, profile photo saves and watch-history recording now use Redis-backed limits when configured. API checks passed.
+
+A staging browser navigation frame showed example.org after a second attempt. The first attempt showed a destination-unavailable page. The cause is unconfirmed. See [ADR 0150](decisions/0150-desktop-room-library-sharing.md), [ADR 0151](decisions/0151-shared-upload-and-history-limits.md) and [ADR 0152](decisions/0152-browser-navigation-diagnostic.md).
+
 **Android room browsing and system status bar**
 
 Android uses the visible system status bar with Android-reported cutout insets. YouTube discovery loads the live feed with a curated fallback, and search, playlist and link imports have separate views. Room queue imports use selectable tabs. The room panel fills the available narrow-screen height, queue previews show YouTube thumbnails, and membership changes refresh the roster. Foreground notifications use the message event stream and periodic notification refresh for other kinds.
