@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Media processing dispatch:** PostgreSQL accepts the grouped dispatch query. The isolated processor continues polling after each result. Typechecks and Compose configuration validation passed. VPS transcoding remains disabled and unverified. See [ADR 0200](decisions/0200-media-processing-dispatch.md).
+
 **Shared-browser staging:** Chromium decoded video over UDP TURN and visibly loaded the requested page. Two-account controller assignment and revocation passed. Audible output and effective filtering remain unverified. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).
 
 **Android network security:** Debug and release use system trust and restricted cleartext rules. Cloud backup and device transfer exclude app data. Device behavior remains unverified.

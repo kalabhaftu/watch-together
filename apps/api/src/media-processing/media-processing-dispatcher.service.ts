@@ -41,14 +41,19 @@ export class MediaProcessingDispatcherService implements OnApplicationBootstrap,
       const now = new Date();
       const retryBefore = new Date(now.getTime() - LOST_QUEUE_JOB_RETRY_MS);
       const owners = await this.database.db
-        .selectDistinct({ ownerId: mediaProcessingJobs.ownerId })
+        .select({ ownerId: mediaProcessingJobs.ownerId })
         .from(mediaProcessingJobs)
         .where(and(
           inArray(mediaProcessingJobs.state, ['waiting_capacity', 'queued']),
           lte(mediaProcessingJobs.nextDispatchAt, now),
           or(isNull(mediaProcessingJobs.dispatchedAt), lt(mediaProcessingJobs.dispatchedAt, retryBefore)),
         ))
-        .orderBy(asc(mediaProcessingJobs.nextDispatchAt), asc(mediaProcessingJobs.createdAt))
+        .groupBy(mediaProcessingJobs.ownerId)
+        .orderBy(
+          asc(sql`min(${mediaProcessingJobs.nextDispatchAt})`),
+          asc(sql`min(${mediaProcessingJobs.createdAt})`),
+          asc(mediaProcessingJobs.ownerId),
+        )
         .limit(DISPATCH_BATCH_SIZE);
 
       for (const { ownerId } of owners) await this.dispatchOne(ownerId, now);

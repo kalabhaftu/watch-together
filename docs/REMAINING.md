@@ -1,5 +1,9 @@
 # Remaining work
 
+**Media processing staging**
+
+Dispatch and processor lifetime fixes are in source. Container builds and end-to-end transcoding remain unverified on the VPS. See [ADR 0200](decisions/0200-media-processing-dispatch.md).
+
 **Shared-browser staging verification**
 
 Chromium video, navigation, permissions and cleanup passed on staging. Audible output and effective filtering remain unverified. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).

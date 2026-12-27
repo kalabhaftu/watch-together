@@ -1,5 +1,9 @@
 # Progress
 
+**Media processing dispatch**
+
+Fixed the PostgreSQL dispatch query and the isolated processor's lifetime after a completed job. Added a restricted staging Compose configuration. Source checks and read-only SQL verification passed. VPS transcoding remains disabled and unverified. See [ADR 0200](decisions/0200-media-processing-dispatch.md).
+
 **Android default status bar**
 
 The app and splash themes leave status-bar color and icon styling to Android. The system bar remains visible and the window uses the platform's reserved top inset. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. The device was locked during the latest visual check.

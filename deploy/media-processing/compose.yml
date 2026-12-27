@@ -1,0 +1,85 @@
+# Staging/production media processing. Supply the API environment file and
+# WATCH_MEDIA_UID, WATCH_MEDIA_GID, and WATCH_MEDIA_RELEASE to Compose.
+services:
+  worker:
+    image: watch-media-worker:${WATCH_MEDIA_RELEASE:?Set the release tag}
+    build:
+      context: ../..
+      dockerfile: apps/media-worker/Dockerfile
+    user: "${WATCH_MEDIA_UID:?Set the storage owner UID}:${WATCH_MEDIA_GID:?Set the storage owner GID}"
+    network_mode: host
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Set the API database URL}
+      REDIS_URL: ${REDIS_URL:?Set the API Redis URL}
+      MEDIA_STORAGE_PATH: /media
+      MEDIA_STORAGE_LIMIT_BYTES: ${MEDIA_STORAGE_LIMIT_BYTES:?Set the storage quota}
+      MEDIA_PROCESSING_IPC_PATH: /ipc
+      MEDIA_PROBE_TIMEOUT_MS: ${MEDIA_PROBE_TIMEOUT_MS:-120000}
+      MEDIA_TRANSCODE_TIMEOUT_MS: ${MEDIA_TRANSCODE_TIMEOUT_MS:-1800000}
+    volumes:
+      - type: bind
+        source: ${MEDIA_STORAGE_PATH:?Set the persistent media path}
+        target: /media
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PROCESSING_IPC_PATH:?Set the private IPC path}
+        target: /ipc
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 0.5
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "const f=require('node:fs'); for(const p of ['/media/.processing-input','/ipc/cancel','/ipc/outbox']) f.accessSync(p,f.constants.W_OK)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  processor:
+    image: watch-media-processor:${WATCH_MEDIA_RELEASE:?Set the release tag}
+    build:
+      context: ../..
+      dockerfile: apps/media-processor/Dockerfile
+    user: "${WATCH_MEDIA_UID:?Set the storage owner UID}:${WATCH_MEDIA_GID:?Set the storage owner GID}"
+    network_mode: none
+    environment:
+      MEDIA_PROCESSING_INPUT_PATH: /input
+      MEDIA_PROCESSING_IPC_PATH: /ipc
+      MEDIA_PROBE_TIMEOUT_MS: ${MEDIA_PROBE_TIMEOUT_MS:-120000}
+      MEDIA_TRANSCODE_TIMEOUT_MS: ${MEDIA_TRANSCODE_TIMEOUT_MS:-1800000}
+    volumes:
+      - type: bind
+        source: ${MEDIA_STORAGE_PATH:?Set the persistent media path}/.processing-input
+        target: /input
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PROCESSING_IPC_PATH:?Set the private IPC path}/cancel
+        target: /ipc/cancel
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PROCESSING_IPC_PATH:?Set the private IPC path}/outbox
+        target: /ipc/outbox
+        bind:
+          create_host_path: false
+    depends_on:
+      worker:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 1g
+    cpus: 1.0
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    restart: unless-stopped

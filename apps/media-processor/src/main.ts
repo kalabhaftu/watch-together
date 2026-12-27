@@ -309,8 +309,8 @@ async function processJob(
   attemptId: string,
   inputDirectory: string,
   manifestPath: string,
-): Promise<boolean> {
-  if (stopped) return false;
+): Promise<void> {
+  if (stopped) return;
   let payload: MediaProbeIpcPayload | null = null;
   let reportProgress: AttemptProgressWriter | undefined;
   let result: MediaProbeResult;
@@ -399,10 +399,10 @@ async function processJob(
   } catch (error) {
     await rm(join(ipcRoot, 'outbox', `renditions.${jobId}.${attemptId}`), { recursive: true, force: true })
       .catch(() => undefined);
-    if (stopped) return false;
+    if (stopped) return;
     if (!payload) {
       // The coordinator treats a malformed job manifest as a failed dispatch and can reconcile it.
-      return false;
+      return;
     }
     const code = isStorageExhaustion(error) ? 'storage_limit' : error instanceof ProbeError || error instanceof HlsTranscodeError
       ? error.code
@@ -412,7 +412,6 @@ async function processJob(
   await reportProgress?.flush().catch(() => undefined);
   await writeAtomicResult(result);
   if (payload) await cleanupAttemptProgress(ipcRoot, payload).catch(() => undefined);
-  return true;
 }
 
 function isMissing(error: unknown): boolean {
@@ -462,7 +461,7 @@ async function poll(): Promise<void> {
       }
       const manifestInfo = await lstat(manifestPath).catch((error: unknown) => isMissing(error) ? null : Promise.reject(error));
       if (!manifestInfo?.isFile() || manifestInfo.isSymbolicLink()) continue;
-      if (await processJob(jobId, attemptId, directory, manifestPath)) return;
+      await processJob(jobId, attemptId, directory, manifestPath);
     }
     await delay(POLL_INTERVAL_MS);
   }

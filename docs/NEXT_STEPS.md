@@ -1,5 +1,9 @@
 # Next steps
 
+**Media processing staging**
+
+Build the isolated processor images when the required download is authorized. After checking service health, enable processing on staging and verify upload, HLS playback, cancellation and cleanup. Disable the flag if a gate fails. See [ADR 0200](decisions/0200-media-processing-dispatch.md).
+
 **Shared-browser staging verification**
 
 Verify audible output and effective extension filtering on the active release. Continue the core Web/API port and retain the staging rollback artifacts. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).
