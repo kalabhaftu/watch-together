@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../../ui/theme-select';
+
 
 import { useId } from 'react';
 import styles from './room-camera-quality-controls.module.css';
@@ -19,7 +21,7 @@ export function RoomCameraQualityControls({ mode, profile, usingAccountDefault, 
   return (
     <div className={styles.controls}>
       <label className={styles.label} htmlFor={id}>Camera quality</label>
-      <select
+      <ThemeSelect
         id={id}
         className={styles.select}
         value={mode}
@@ -29,7 +31,7 @@ export function RoomCameraQualityControls({ mode, profile, usingAccountDefault, 
         {roomCameraQualityModes().map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
-      </select>
+      </ThemeSelect>
       <p className={styles.note} role="status" aria-live="polite">
         {applying
           ? 'Updating camera capture…'

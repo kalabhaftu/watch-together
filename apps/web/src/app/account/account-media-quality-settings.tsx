@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../ui/theme-select';
+
 
 import { useState } from 'react';
 import { AuthRequestError, authRequest, readAccountSettings, type DataSaverMode } from '../auth-client';
@@ -51,7 +53,7 @@ export function AccountMediaQualitySettings({
       <h3 id="data-saver-title">Media data use</h3>
       <div className="form-field">
         <label htmlFor="dataSaverMode">Default video quality</label>
-        <select
+        <ThemeSelect
           className="button-secondary"
           id="dataSaverMode"
           value={dataSaverMode}
@@ -63,7 +65,7 @@ export function AccountMediaQualitySettings({
               {label}
             </option>
           ))}
-        </select>
+        </ThemeSelect>
         <span className="field-hint">
           Applies to HLS video, camera and screen sharing. Camera and screen quality can be changed in each room.
         </span>

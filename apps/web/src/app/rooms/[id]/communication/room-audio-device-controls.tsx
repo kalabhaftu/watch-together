@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../../ui/theme-select';
+
 
 import { useId } from 'react';
 import type { Room } from 'livekit-client';
@@ -23,7 +25,7 @@ export function RoomAudioDeviceControls({ room }: { room: Room }) {
     <div className={styles.controls}>
       <div className={styles.field}>
         <label className={styles.label} htmlFor={microphoneId}>Microphone</label>
-        <select
+        <ThemeSelect
           className={styles.select}
           id={microphoneId}
           value={devices.activeInputDeviceId}
@@ -39,13 +41,13 @@ export function RoomAudioDeviceControls({ room }: { room: Room }) {
               {deviceLabel(device, 'microphone', index)}
             </option>
           ))}
-        </select>
+        </ThemeSelect>
       </div>
 
       {devices.supportsOutputSelection ? (
         <div className={styles.field}>
           <label className={styles.label} htmlFor={speakerId}>Speaker</label>
-          <select
+          <ThemeSelect
             className={styles.select}
             id={speakerId}
             value={devices.activeOutputDeviceId}
@@ -61,7 +63,7 @@ export function RoomAudioDeviceControls({ room }: { room: Room }) {
                 {deviceLabel(device, 'speaker', index)}
               </option>
             ))}
-          </select>
+          </ThemeSelect>
         </div>
       ) : (
         <p className={styles.note} role="status">

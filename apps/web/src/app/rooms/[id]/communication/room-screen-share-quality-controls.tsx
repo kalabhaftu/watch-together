@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../../ui/theme-select';
+
 
 import { useId } from 'react';
 import styles from './room-screen-share-quality-controls.module.css';
@@ -39,7 +41,7 @@ export function RoomScreenShareQualityControls({
   return (
     <div className={styles.controls}>
       <label className={styles.label} htmlFor={id}>Screen-share quality</label>
-      <select
+      <ThemeSelect
         id={id}
         className={styles.select}
         value={mode}
@@ -49,7 +51,7 @@ export function RoomScreenShareQualityControls({
         {roomScreenShareQualityModes().map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
-      </select>
+      </ThemeSelect>
       <p className={styles.note} role="status" aria-live="polite">
         {profile.label} targets {profile.targetLabel} with a maximum encoder bitrate of {Math.round(profile.maxBitrate / 1000)} Kbps. Browser and display limits may produce different capture settings.
         {mode === 'automatic' ? ' Automatic uses an approximate download estimate as a proxy for outgoing capacity.' : ''}

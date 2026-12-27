@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../../ui/theme-select';
+
 
 import { useId } from 'react';
 import styles from './room-camera-device-controls.module.css';
@@ -26,7 +28,7 @@ export function RoomCameraDeviceControls({
   return (
     <div className={styles.controls}>
       <label className={styles.label} htmlFor={`${id}-camera`}>Camera device</label>
-      <select
+      <ThemeSelect
         className={styles.select}
         id={`${id}-camera`}
         value={devices.activeDeviceId}
@@ -47,7 +49,7 @@ export function RoomCameraDeviceControls({
             {deviceLabel(device, index)}
           </option>
         ))}
-      </select>
+      </ThemeSelect>
       {devices.error ? <p className={styles.error} role="alert">{devices.error}</p> : null}
     </div>
   );

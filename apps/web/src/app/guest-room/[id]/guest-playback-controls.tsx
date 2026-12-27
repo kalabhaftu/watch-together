@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import { useEffect, useState } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
@@ -45,11 +47,11 @@ export function GuestPlaybackControls({ snapshot, offset, duration, enabled, bus
         onBlur={() => setDragPosition(null)}
         onPointerCancel={() => setDragPosition(null)}
       />
-      <select aria-label="Room playback speed" value={snapshot.playbackRate} disabled={busy}
+      <ThemeSelect aria-label="Room playback speed" value={snapshot.playbackRate} disabled={busy}
         onChange={(event) => onCommand({ command: 'rate', playbackRate: Number(event.target.value) })}>
         {[...new Set([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, snapshot.playbackRate])].sort((a, b) => a - b)
           .map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
-      </select>
+      </ThemeSelect>
     </div>
   );
 }

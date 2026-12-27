@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import type { SharedSubtitleTrack } from '../../../../../../packages/contracts/subtitles';
 
@@ -28,7 +30,7 @@ export function SharedSubtitleSelector({
   return (
     <div className="playback-shared-subtitle-selector">
       <label htmlFor={`saved-subtitle-${roomId}`}>Saved subtitles</label>
-      <select
+      <ThemeSelect
         id={`saved-subtitle-${roomId}`}
         value={selectedTrackId}
         disabled={disabled || loading || tracks.length === 0}
@@ -39,7 +41,7 @@ export function SharedSubtitleSelector({
         {tracks.map((track) => (
           <option key={track.id} value={track.id}>{track.label} ({track.language})</option>
         ))}
-      </select>
+      </ThemeSelect>
       {error ? <p className="playback-subtitle-error" id={`saved-subtitle-error-${roomId}`} role="alert">{error}</p> : null}
     </div>
   );

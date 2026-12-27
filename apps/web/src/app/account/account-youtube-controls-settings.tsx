@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../ui/theme-select';
+
 
 import { useState } from 'react';
 import { AuthRequestError, type YouTubeControlsMode } from '../auth-client';
@@ -50,7 +52,7 @@ export function AccountYouTubeControlsSettings({
       <h3 id="youtube-controls-title">YouTube controls</h3>
       <div className="form-field">
         <label htmlFor="accountYoutubeControlsMode">Player controls</label>
-        <select
+        <ThemeSelect
           className="button-secondary"
           id="accountYoutubeControlsMode"
           value={mode}
@@ -62,7 +64,7 @@ export function AccountYouTubeControlsSettings({
               {option.label}
             </option>
           ))}
-        </select>
+        </ThemeSelect>
         <span className="field-hint">
           Native controls let you choose quality and captions in the YouTube player. This setting applies to all rooms.
         </span>

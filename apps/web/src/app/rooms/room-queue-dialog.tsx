@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../ui/theme-select';
+
 
 import { ArrowRight01Icon, Cancel01Icon, PlayListIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -137,7 +139,7 @@ export function RoomQueueDialog({ target, onClose }: { target: QueueTarget; onCl
           ) : (
             <form onSubmit={submit} aria-busy={busy}>
               <label htmlFor={selectId}>Room</label>
-              <select
+              <ThemeSelect
                 id={selectId}
                 value={roomId}
                 disabled={busy}
@@ -152,7 +154,7 @@ export function RoomQueueDialog({ target, onClose }: { target: QueueTarget; onCl
                     {room.name}
                   </option>
                 ))}
-              </select>
+              </ThemeSelect>
               <p className="room-queue-note">
                 {target.kind === 'upload'
                   ? 'Room members can play this upload.'

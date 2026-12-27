@@ -1,4 +1,6 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
+
 
 import type { ChangeEvent } from 'react';
 import { SubtitleUrlInput } from './subtitle-url-input';
@@ -107,7 +109,7 @@ export function SubtitleControls({
 
         <label className="playback-subtitle-option" htmlFor={`subtitle-size-${roomId}`}>
           Text size
-          <select
+          <ThemeSelect
             id={`subtitle-size-${roomId}`}
             value={fontSize}
             disabled={disabled || !hasSelectedTrack}
@@ -116,12 +118,12 @@ export function SubtitleControls({
             <option value="small">Small</option>
             <option value="medium">Medium</option>
             <option value="large">Large</option>
-          </select>
+          </ThemeSelect>
         </label>
 
         <label className="playback-subtitle-option" htmlFor={`subtitle-appearance-${roomId}`}>
           Appearance
-          <select
+          <ThemeSelect
             id={`subtitle-appearance-${roomId}`}
             value={appearance}
             disabled={disabled || !hasSelectedTrack}
@@ -129,7 +131,7 @@ export function SubtitleControls({
           >
             <option value="standard">Standard</option>
             <option value="high-contrast">High contrast</option>
-          </select>
+          </ThemeSelect>
         </label>
 
         {hasSelectedTrack ? <button className="text-button" type="button" disabled={disabled} onClick={onClear}>Remove subtitles</button> : null}
