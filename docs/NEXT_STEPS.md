@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared-browser staging follow-up:** Verify audible output and effective filtering in an external browser. The supervisor private worker and public signaling smoke passed. Coordinate migration 0080 and the API/Web release before enabling display presets.
+
+**YouTube quota verification:** Verify Redis-backed counters across API replicas, Pacific-day rollover and fail-closed behavior during Redis outages.
+
 **Web room follow-up:** Verify two-member presence and local-file matching, YouTube search and playback, queue imports, and fullscreen with chat shown and hidden. A single guest and the discovery feed were verified locally.
 
 **Android verification follow-up:** Verify screen-share audio with a second participant, including microphone mute and background behavior. The VPS returned 404 for deletion of the private Android device verification room. Remove it once a server with the deletion route is available.

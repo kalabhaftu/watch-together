@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser supervisor staging release:** The active supervisor release has archive SHA-256 `a365d373c27b580d0983a1b9307f7f1dc6e617606720589e02c11339e02a9645`. Private worker start/stop and public session/WebSocket 101 passed. No session-labeled Docker resources remained, and all four services were active. The previous supervisor release is retained for rollback. API and Web were unchanged, so display presets still require migration 0080 and a coordinated release. Audible output and effective filtering remain unverified.
+
+**YouTube provider quotas:** Search, playlist and eligibility counters use Redis when configured, with bounded local fallback. Configured Redis failures return 503 before provider requests. API typecheck and build passed. Multi-replica Redis behavior remains unverified. The popular feed retains its per-process cache. See [ADR 0129](decisions/0129-youtube-shared-quotas.md).
+
 **Local room preview:** Web guest presence, typed mentions and the YouTube discovery feed were observed in the browser. Joined members remain visible during presence refresh. Web typecheck and API build passed. Multi-member playback, fullscreen, imports and provider playback remain unverified.
 
 **Shared-browser egress classification:** The deployed proxy reports DNS and policy failures separately without destinations. Public CONNECT returned 200, loopback and unresolved destinations returned 403, and the aggregate report recorded both categories.

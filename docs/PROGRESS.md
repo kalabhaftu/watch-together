@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser supervisor staging release:** The active supervisor release has archive SHA-256 `a365d373c27b580d0983a1b9307f7f1dc6e617606720589e02c11339e02a9645`. Private worker start/stop and public session/WebSocket 101 passed. No session-labeled Docker resources remained, and all four services were active. The previous supervisor release is retained for rollback. API and Web were unchanged, so display presets still require migration 0080 and a coordinated release. Audible output and effective filtering remain unverified.
+
+**YouTube provider quotas:** Search, playlist and eligibility counters use Redis when configured, with bounded local fallback. Configured Redis failures return 503 before provider requests. API typecheck and build passed. Multi-replica Redis behavior remains unverified. The popular feed retains its per-process cache. See [ADR 0129](decisions/0129-youtube-shared-quotas.md).
+
 **Local room preview:** The API now shares the browser-origin guard for social presence. A guest created a room and appeared in People and typed mention suggestions. The in-player YouTube discovery feed returned results. People keeps joined members visible while presence refreshes. Web typecheck and API build passed. Local preview migrations 0078–0081 were applied. Multi-member playback and fullscreen remain unverified.
 
 **Shared viewer positions:** API source now uses Redis when configured, with atomic revision checks, 15-second expiry and a 50-viewer cap. Without Redis it uses a bounded process-local store. Configured Redis failures return 503. API typecheck and build passed. Multi-replica runtime behavior remains unverified. See [ADR 0128](decisions/0128-redis-viewer-playheads.md).

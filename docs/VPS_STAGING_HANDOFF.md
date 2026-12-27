@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Shared-browser supervisor staging release:** The active supervisor release has archive SHA-256 `a365d373c27b580d0983a1b9307f7f1dc6e617606720589e02c11339e02a9645`. Private worker start/stop and public session/WebSocket 101 passed. No session-labeled Docker resources remained, and all four services were active. The previous supervisor release is retained for rollback. API and Web were unchanged, so display presets still require migration 0080 and a coordinated release. Audible output and effective filtering remain unverified.
+
 **Shared-browser egress diagnostics release:** Image `watch-shared-browser-egress:17672ff` is active and healthy. Rollback container `watch-shared-browser-egress-rollback-80f2a0d7d2` retains the previous configuration. Public CONNECT returned 200 and loopback and unresolved destinations returned 403. The minute report distinguished one DNS failure and one policy denial without recording destinations.
 
 **Shared-browser input readiness release:** Web `/opt/watch-web-releases/shared-browser-input-7757jYjG` is active through `zzzzzzz-shared-browser-input.conf`. Removing the drop-in and restarting watch-web after systemd reload restores the prior release. Staging Chromium received TURN media, navigated to Example Domain and sent pointer, wheel and button packets. Visual pointer effects and filtering remain unverified. A generic egress failure was observed; a later direct proxy check succeeded. Local egress counters await deployment.
