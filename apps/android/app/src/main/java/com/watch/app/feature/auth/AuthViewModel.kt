@@ -3,12 +3,9 @@ package com.watch.app.feature.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watch.app.core.network.ApiException
-import com.watch.app.core.network.ServerConfigStore
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -24,13 +21,9 @@ data class AuthUiState(
 
 class AuthViewModel(
     private val authRepository: AuthRepository,
-    private val serverConfig: ServerConfigStore,
 ) : ViewModel() {
 
     val viewerState: StateFlow<ViewerState> = authRepository.viewer
-    val apiOrigin: StateFlow<String> = serverConfig.apiOriginFlow
-        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
-
     private val _ui = MutableStateFlow(AuthUiState())
     val ui: StateFlow<AuthUiState> = _ui.asStateFlow()
 
@@ -53,27 +46,6 @@ class AuthViewModel(
     fun markSignedOutLocal() {
         authRepository.markSignedOutLocal()
         clearMessage()
-    }
-
-    fun updateServerOrigin(raw: String, onSaved: () -> Unit = {}) {
-        viewModelScope.launch {
-            val result = serverConfig.setOrigin(raw)
-            result.onSuccess { saved ->
-                _ui.value = _ui.value.copy(message = "Server set to $saved", isError = false)
-                authRepository.refreshViewer()
-                onSaved()
-            }.onFailure { err ->
-                _ui.value = _ui.value.copy(message = err.message ?: "Invalid server URL.", isError = true)
-            }
-        }
-    }
-
-    fun resetServerOrigin() {
-        viewModelScope.launch {
-            val origin = serverConfig.resetToDefault()
-            _ui.value = _ui.value.copy(message = "Reset server to $origin", isError = false)
-            authRepository.refreshViewer()
-        }
     }
 
     fun startGuest(onSuccess: () -> Unit) {

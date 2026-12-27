@@ -188,39 +188,3 @@ fun DeleteAccountDialog(
         },
     )
 }
-
-@Composable
-fun DebugServerUrlDialog(
-    currentOrigin: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-    onReset: () -> Unit,
-) {
-    var originText by remember(currentOrigin) { mutableStateOf(currentOrigin) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = WatchTokens.colorSurface,
-        title = { Text("Server URL (Debug)") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                WatchTextField(
-                    value = originText,
-                    onValueChange = { originText = it },
-                    label = "API origin",
-                    placeholder = "http://10.0.2.2:3001",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WatchSecondaryButton(text = "Reset default", onClick = onReset, modifier = Modifier.weight(1f))
-                }
-            }
-        },
-        confirmButton = {
-            WatchPrimaryButton(text = "Save", onClick = { onSave(originText) })
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
-        },
-    )
-}

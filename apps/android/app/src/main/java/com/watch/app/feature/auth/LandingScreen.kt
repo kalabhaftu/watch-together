@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -31,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.watch.app.BuildConfig
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchBrandLockup
 import com.watch.app.core.design.WatchIcon
@@ -39,7 +37,6 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
-import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 
 @Composable
@@ -55,8 +52,6 @@ fun LandingScreen(
 ) {
     val viewer by viewModel.viewerState.collectAsState()
     val ui by viewModel.ui.collectAsState()
-    val apiOrigin by viewModel.apiOrigin.collectAsState()
-    var showServerDialog by remember { mutableStateOf(false) }
 
     val hasSession = viewer is ViewerState.SignedIn
 
@@ -76,11 +71,6 @@ fun LandingScreen(
             ) {
                 WatchBrandLockup(iconSize = 30.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (BuildConfig.DEBUG) {
-                        TextButton(onClick = { showServerDialog = true }) {
-                            Text("Server", color = WatchColors.textSecondary)
-                        }
-                    }
                     WatchSecondaryButton(
                         text = if (hasSession) "Open Watch" else "Sign in",
                         onClick = if (hasSession) onOpenHome else onOpenLogin,
@@ -182,19 +172,6 @@ fun LandingScreen(
         }
     }
 
-    if (showServerDialog) {
-        ServerConfigDialog(
-            currentOrigin = apiOrigin,
-            onDismiss = { showServerDialog = false },
-            onSave = { origin ->
-                viewModel.updateServerOrigin(origin) { showServerDialog = false }
-            },
-            onReset = {
-                viewModel.resetServerOrigin()
-                showServerDialog = false
-            },
-        )
-    }
 }
 
 @Composable
@@ -227,44 +204,4 @@ private fun LandingFeatureCard(
             }
         }
     }
-}
-
-@Composable
-fun ServerConfigDialog(
-    currentOrigin: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-    onReset: () -> Unit,
-) {
-    var originText by remember(currentOrigin) { mutableStateOf(currentOrigin) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = WatchTokens.colorSurface,
-        titleContentColor = WatchTokens.colorTextPrimary,
-        textContentColor = WatchColors.textSecondary,
-        title = { Text("API Server URL") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Set the Watch API origin for this build (e.g. http://10.0.2.2:3001, http://192.168.1.x:3001, or https://172.233.12.170:8443).",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                WatchTextField(
-                    value = originText,
-                    onValueChange = { originText = it },
-                    label = "API origin",
-                    placeholder = "https://172.233.12.170:8443",
-                )
-            }
-        },
-        confirmButton = {
-            WatchPrimaryButton(text = "Save", onClick = { onSave(originText) })
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onReset) { Text("Reset", color = WatchColors.textSecondary) }
-                TextButton(onClick = onDismiss) { Text("Cancel", color = WatchColors.textSecondary) }
-            }
-        },
-    )
 }

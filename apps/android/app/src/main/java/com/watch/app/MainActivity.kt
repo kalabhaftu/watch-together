@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
                 factory = object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
                     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                        return AuthViewModel(graph.authRepository, graph.serverConfig) as T
+                        return AuthViewModel(graph.authRepository) as T
                     }
                 },
             )
@@ -159,7 +159,7 @@ private fun WatchRootApp(
     onConsumeDeepLink: () -> Unit,
 ) {
     val viewerState by authViewModel.viewerState.collectAsState()
-    val apiOrigin by authViewModel.apiOrigin.collectAsState()
+    val apiOrigin = com.watch.app.BuildConfig.DEFAULT_API_ORIGIN
     (viewerState as? ViewerState.SignedIn)?.user?.id?.let { userId ->
         AccountPresenceHeartbeat(userId, graph.httpClient)
     }
@@ -613,7 +613,6 @@ private fun WatchRootApp(
                                 user = signedInUser,
                                 initialSettings = signedIn.settings,
                                 repository = graph.accountRepository,
-                                serverConfig = graph.serverConfig,
                                 onViewerUpdated = { authViewModel.refreshSession() },
                                 onSignedOut = { authViewModel.refreshSession() },
                                 onOpenHelp = { navigateTo(WatchRoute.Help) },

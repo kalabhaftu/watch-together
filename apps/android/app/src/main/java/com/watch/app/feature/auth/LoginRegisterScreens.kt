@@ -51,11 +51,9 @@ fun LoginScreen(
     onOpenJoin: () -> Unit,
 ) {
     val ui by viewModel.ui.collectAsState()
-    val apiOrigin by viewModel.apiOrigin.collectAsState()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
-    var showServerDialog by remember { mutableStateOf(false) }
 
     Scaffold(containerColor = WatchTokens.colorBackground) { padding ->
         Column(
@@ -75,13 +73,6 @@ fun LoginScreen(
                     WatchIcon(WatchIcons.ArrowLeft01, contentDescription = "Back")
                 }
                 WatchBrandLockup(iconSize = 24.dp)
-                if (BuildConfig.DEBUG) {
-                    TextButton(onClick = { showServerDialog = true }) {
-                        Text("Server", color = WatchColors.textSecondary)
-                    }
-                } else {
-                    Spacer(Modifier.height(1.dp))
-                }
             }
 
             Text("Sign in", style = MaterialTheme.typography.headlineLarge)
@@ -161,17 +152,6 @@ fun LoginScreen(
         }
     }
 
-    if (showServerDialog) {
-        ServerConfigDialog(
-            currentOrigin = apiOrigin,
-            onDismiss = { showServerDialog = false },
-            onSave = { origin -> viewModel.updateServerOrigin(origin) { showServerDialog = false } },
-            onReset = {
-                viewModel.resetServerOrigin()
-                showServerDialog = false
-            },
-        )
-    }
 }
 
 @Composable

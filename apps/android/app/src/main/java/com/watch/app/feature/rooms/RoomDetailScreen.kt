@@ -64,6 +64,8 @@ import com.watch.app.feature.call.LiveKitCallManager
 import com.watch.app.feature.catalog.CatalogSource
 import com.watch.app.feature.catalog.RoomMediaCatalogScreen
 import com.watch.app.feature.catalog.RoomPlayActivityScreen
+import com.watch.app.feature.catalog.VideoDirectoryProvider
+import com.watch.app.feature.catalog.VideoDirectoryScreen
 import com.watch.app.feature.catalog.rememberRoomActivityAvailability
 import com.watch.app.feature.tours.TourTarget
 import com.watch.app.feature.tours.tourTarget
@@ -72,6 +74,8 @@ import com.watch.app.feature.chat.rememberRoomChatSoundCoordinator
 import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.player.ExoPlayerStage
 import com.watch.app.feature.player.LocalFileFingerprinter
+import com.watch.app.feature.player.LocalFileSelectionDialog
+import com.watch.app.feature.player.localFileQueueReference
 import com.watch.app.feature.player.RoomPlaybackController
 import com.watch.app.feature.player.RoomViewerPlayheadsPanel
 import com.watch.app.feature.player.SharedBrowserStage
@@ -87,6 +91,7 @@ import kotlinx.coroutines.withContext
 private enum class RoomStageMode(val label: String) {
     PLAYER("Player"),
     CATALOG("Media"),
+    DIRECTORY("Directory"),
     ACTIVITY("Activity"),
     CALL_MEDIA("Call media"),
     SHARED_BROWSER("Virtual browser"),
@@ -169,9 +174,10 @@ fun RoomDetailScreen(
     var photoBaseUrl by remember { mutableStateOf<String?>(null) }
 
     var stageMode by remember(roomId) { mutableStateOf(RoomStageMode.PLAYER) }
+    var selectedActivity by remember(roomId) { mutableStateOf("current") }
+    var selectedDirectory by remember(roomId) { mutableStateOf<VideoDirectoryProvider?>(null) }
     val activeActivity = rememberRoomActivityAvailability(roomId, httpClient, isPipMode || stageMode == RoomStageMode.ACTIVITY)
     var activeTab by remember(roomId) { mutableStateOf(RoomSideTab.CHAT) }
-    var catalogSelection by remember(roomId) { mutableStateOf<Pair<String, String>?>(null) }
     var isFullscreen by remember(roomId) { mutableStateOf(false) }
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
     var sseState by remember(roomId) { mutableStateOf(SseConnectionState.CONNECTING) }
@@ -187,6 +193,9 @@ fun RoomDetailScreen(
     val canControlPlayback = isOwner || playbackPerms.canControl || playbackPerms.memberPlaybackEnabled
 
     var chooseNewLocalFile by remember(roomId) { mutableStateOf(false) }
+    var pendingLocalFile by remember(roomId) { mutableStateOf<LocalFileFingerprinter.FingerprintedFile?>(null) }
+    var localFileBusy by remember(roomId) { mutableStateOf(false) }
+    var localFileError by remember(roomId) { mutableStateOf<String?>(null) }
     val localFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) {
             chooseNewLocalFile = false
@@ -198,7 +207,8 @@ fun RoomDetailScreen(
                     LocalFileFingerprinter.compute(context.contentResolver, uri)
                 }
                 if (isOwner && (chooseNewLocalFile || playerState.snapshot?.source?.kind != "local-file")) {
-                    playbackController.loadLocalFileAsOwner(fp.uri, fp.displayName, fp.digestHex)
+                    localFileError = null
+                    pendingLocalFile = fp
                 } else if (playerState.snapshot?.source?.kind == "local-file") {
                     playbackController.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
                 }
@@ -206,6 +216,12 @@ fun RoomDetailScreen(
             }.onFailure { playbackController.reportFileSelectionError(it.message ?: "Could not open this video.") }
             chooseNewLocalFile = false
         }
+    }
+
+    fun chooseLocalFile(newSource: Boolean) {
+        chooseNewLocalFile = newSource
+        isFullscreen = false
+        localFileLauncher.launch(arrayOf("video/*"))
     }
 
     fun refreshRoomData() {
@@ -331,6 +347,7 @@ fun RoomDetailScreen(
                 isPipMode = true,
                 onEnterPip = onEnterPip,
                 onToggleFullscreen = { },
+                onChooseLocalFile = ::chooseLocalFile,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -355,6 +372,7 @@ fun RoomDetailScreen(
                 isPipMode = false,
                 onEnterPip = onEnterPip,
                 onToggleFullscreen = { isFullscreen = false },
+                onChooseLocalFile = ::chooseLocalFile,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -386,6 +404,15 @@ fun RoomDetailScreen(
     val adaptiveInfo = currentWindowAdaptiveInfo()
     val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
+    fun playCatalogMedia(url: String, title: String) {
+        scope.launch {
+            runCatching {
+                val response = playbackController.sendLoadUrlCommand(url, title)
+                stageMode = RoomStageMode.PLAYER
+                playbackController.playChosenMedia(response)
+            }.onFailure { playbackController.reportFileSelectionError(it.message ?: "Could not play this source.") }
+        }
+    }
     val stageContent: @Composable (Modifier) -> Unit = { mod ->
         Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -393,6 +420,7 @@ fun RoomDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RoomStageMode.entries.forEach { mode ->
+                    if (mode == RoomStageMode.DIRECTORY && selectedDirectory == null) return@forEach
                     if (mode == RoomStageMode.ACTIVITY && activeActivity == null && stageMode != mode) return@forEach
                     val label = if (mode == RoomStageMode.CALL_MEDIA && callState.videoTiles.isNotEmpty()) {
                         "${mode.label} (${callState.videoTiles.size})"
@@ -424,6 +452,7 @@ fun RoomDetailScreen(
                         isPipMode = false,
                         onEnterPip = onEnterPip,
                         onToggleFullscreen = { isFullscreen = true },
+                        onChooseLocalFile = ::chooseLocalFile,
                         modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
                     )
                     RoomViewerPlayheadsPanel(roomId, playerState, httpClient)
@@ -435,26 +464,24 @@ fun RoomDetailScreen(
                     onSource = { source ->
                         when (source) {
                             CatalogSource.LINK -> { activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
-                            CatalogSource.FILE -> {
-                                chooseNewLocalFile = true
-                                localFileLauncher.launch(arrayOf("video/*"))
-                            }
+                            CatalogSource.FILE -> chooseLocalFile(true)
                             CatalogSource.LIBRARY -> onOpenLibrary()
                         }
                     },
-                    onPick = { url, title ->
-                        catalogSelection = url to title
-                        activeTab = RoomSideTab.QUEUE
-                        stageMode = RoomStageMode.PLAYER
-                    },
+                    onPick = ::playCatalogMedia,
+                    onOpenActivity = { selectedActivity = it; stageMode = RoomStageMode.ACTIVITY },
+                    onOpenDirectory = { selectedDirectory = it; stageMode = RoomStageMode.DIRECTORY },
                     onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
                     onOpenBrowser = { stageMode = RoomStageMode.SHARED_BROWSER },
                     onClose = { stageMode = RoomStageMode.PLAYER },
                 )
+                RoomStageMode.DIRECTORY -> selectedDirectory?.let { provider ->
+                    VideoDirectoryScreen(provider, onBack = { stageMode = RoomStageMode.PLAYER }, onPick = ::playCatalogMedia)
+                }
                 RoomStageMode.ACTIVITY -> RoomPlayActivityScreen(
                     roomId = roomId,
                     http = httpClient,
-                    initialKind = "current",
+                    initialKind = selectedActivity,
                     roomOwner = isOwner,
                     onClose = { stageMode = RoomStageMode.PLAYER },
                 )
@@ -529,8 +556,6 @@ fun RoomDetailScreen(
                             playbackRevision = playerState.snapshot?.revision ?: 0,
                             repository = roomQueueRepository,
                             suggestionsRepository = queueSuggestionsRepository,
-                            catalogSelection = catalogSelection,
-                            onCatalogSelectionConsumed = { catalogSelection = null },
                             onPlayNowUrl = { url, title ->
                                 scope.launch {
                                     runCatching {
@@ -544,7 +569,8 @@ fun RoomDetailScreen(
                                 stageMode = RoomStageMode.PLAYER
                                 playbackController.playChosenMedia(response)
                             },
-                            onPickLocalFile = { localFileLauncher.launch(arrayOf("video/*")) },
+                            onPickLocalFile = { chooseLocalFile(false) },
+                            onChooseNewLocalFile = { chooseLocalFile(true) },
                             onQueueUpdated = { refreshRoomData() },
                         )
                     }
@@ -633,5 +659,34 @@ fun RoomDetailScreen(
             },
             onDismiss = { showToolsSheet = false },
         )
+    }
+    val selectedFile = pendingLocalFile
+    if (selectedFile != null && isOwner) {
+        fun submitLocalFile(title: String, queueOnly: Boolean) {
+            if (localFileBusy) return
+            localFileBusy = true
+            localFileError = null
+            scope.launch {
+                try {
+                    if (queueOnly) {
+                        roomQueueRepository.addQueueItem(roomId, localFileQueueReference(selectedFile.digestHex), title)
+                        playbackController.rememberLocalFile(selectedFile.uri, selectedFile.displayName, selectedFile.digestHex)
+                        refreshRoomData()
+                        activeTab = RoomSideTab.QUEUE
+                    } else {
+                        playbackController.loadLocalFileAsOwner(selectedFile.uri, selectedFile.displayName, selectedFile.digestHex, title)
+                    }
+                    stageMode = RoomStageMode.PLAYER
+                    pendingLocalFile = null
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (e: Exception) {
+                    localFileError = e.message ?: "Could not share this local video."
+                } finally { localFileBusy = false }
+            }
+        }
+        LocalFileSelectionDialog(selectedFile, localFileBusy, localFileError,
+            onDismiss = { pendingLocalFile = null; localFileError = null },
+            onPlay = { submitLocalFile(it, false) }, onQueue = { submitLocalFile(it, true) })
     }
 }

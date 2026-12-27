@@ -87,6 +87,7 @@ class RoomPlaybackController(
     internal val hostStream = RoomPlaybackStreamSubscriber(appContext, roomId, http, scope)
     internal val hostPublisher = LocalFileStreamPublisher(appContext, roomId, http)
     private val history = PlaybackHistoryRecorder(http, scope, accountIdProvider)
+    private val localFiles = LinkedHashMap<String, Pair<Uri, String>>()
     private val httpFactory = OkHttpDataSource.Factory(http.mediaOkHttp)
     private val dataSourceFactory = DefaultDataSource.Factory(context.applicationContext, httpFactory)
 
@@ -162,6 +163,9 @@ class RoomPlaybackController(
             subtitleFileName = if (changed) null else _state.value.subtitleFileName,
             sharedSubtitleId = if (changed) null else _state.value.sharedSubtitleId,
             youTubeEligibility = if (changed) null else _state.value.youTubeEligibility,
+            matchedLocalFileUri = if (changed) null else _state.value.matchedLocalFileUri,
+            matchedLocalFileName = if (changed) null else _state.value.matchedLocalFileName,
+            matchedLocalFileDigest = if (changed) null else _state.value.matchedLocalFileDigest,
             error = null,
         )
 
@@ -173,6 +177,11 @@ class RoomPlaybackController(
             RoomMediaSessionBinding.stop(appContext, mediaBinding)
             if (ytId != null) {
                 checkYouTubeEligibility(ytId)
+            }
+            if (isLocal) {
+                val digest = snap.source.fingerprint?.digestHex
+                val file = digest?.let(localFiles::get)
+                if (digest != null && file != null) attachMatchedLocalFile(file.first, file.second, digest)
             }
         }
         if (_state.value.userLoadedCurrentSource && ytId == null) {
@@ -249,6 +258,7 @@ class RoomPlaybackController(
             _state.value = _state.value.copy(error = "Selected file does not match the room's video fingerprint.")
             return
         }
+        rememberLocalFile(uri, name, digestHex)
         _state.value = _state.value.copy(
             matchedLocalFileUri = uri,
             matchedLocalFileName = name,
@@ -260,6 +270,12 @@ class RoomPlaybackController(
         exoPlayer.setMediaItem(MediaItem.fromUri(uri))
         exoPlayer.prepare()
         syncExoToSnapshot(forceSeek = true)
+    }
+
+    fun rememberLocalFile(uri: Uri, name: String, digestHex: String) {
+        require(uri.scheme == "content" && digestHex.matches(Regex("[0-9a-f]{64}")))
+        localFiles[digestHex] = uri to name
+        if (localFiles.size > 100) localFiles.remove(localFiles.keys.first())
     }
 
     suspend fun sendLoadUrlCommand(url: String, title: String): PlaybackResponse {
@@ -279,11 +295,11 @@ class RoomPlaybackController(
         val selected = response.playback ?: return
         if (_state.value.snapshot?.revision != selected.revision) return
         if (selected.source.kind == "local-file") {
-            val current = _state.value
-            val uri = current.matchedLocalFileUri ?: return
-            val digest = current.matchedLocalFileDigest ?: return
-            if (digest != selected.source.fingerprint?.digestHex) return
-            attachMatchedLocalFile(uri, current.matchedLocalFileName ?: "Local video", digest)
+            if (!_state.value.userLoadedCurrentSource) {
+                val digest = selected.source.fingerprint?.digestHex ?: return
+                val file = localFiles[digest] ?: return
+                attachMatchedLocalFile(file.first, file.second, digest)
+            }
         } else if (selected.source.kind == "url" && _state.value.youTubeVideoId == null) {
             loadCurrentSourceOnDevice()
         }
@@ -306,9 +322,12 @@ class RoomPlaybackController(
         _state.value = _state.value.copy(error = message)
     }
 
-    suspend fun loadLocalFileAsOwner(uri: Uri, name: String, digestHex: String) {
-        sendLocalFingerprintCommand(digestHex, name)
-        attachMatchedLocalFile(uri, name, digestHex)
+    suspend fun loadLocalFileAsOwner(uri: Uri, name: String, digestHex: String, title: String) {
+        rememberLocalFile(uri, name, digestHex)
+        sendLocalFingerprintCommand(digestHex, title)
+        if (!_state.value.userLoadedCurrentSource || _state.value.matchedLocalFileDigest != digestHex) {
+            attachMatchedLocalFile(uri, name, digestHex)
+        }
     }
 
     fun startHostStream() {
@@ -532,7 +551,7 @@ class RoomPlaybackController(
 
     private suspend fun resolveMediaUrl(source: PlaybackSource): String? {
         if (source.kind == "local-file") {
-            return _state.value.matchedLocalFileUri?.toString()
+            return source.fingerprint?.digestHex?.let(localFiles::get)?.first?.toString()
         }
         val raw = source.url ?: return null
         val path = runCatching { Uri.parse(raw).encodedPath }.getOrNull().orEmpty()
@@ -550,6 +569,7 @@ class RoomPlaybackController(
     }
 
     fun release() {
+        localFiles.clear()
         scope.cancel()
         hostStream.disconnect()
         hostPublisher.stop()

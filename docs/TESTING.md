@@ -1,5 +1,7 @@
 # Testing
 
+Current Android verification uses the local Kotlin/Compose Gradle project. Run `.\gradlew.bat --offline assembleDebug lintDebug testDebugUnitTest` from `apps/android`. Offline debug assembly and lint passed with zero errors and 63 warnings. Unit tests were NO-SOURCE. Physical-device installation, initial navigation and API readiness passed on 2026-12-27. Media, service and visual verification remain separate. Historical verification notes below retain their original scope.
+
 Testing is a release requirement. Record commands, environment and results; a compile check alone does not prove a feature works.
 
 ## Verified now

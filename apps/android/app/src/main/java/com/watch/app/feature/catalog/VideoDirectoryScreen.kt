@@ -43,7 +43,7 @@ internal fun VideoDirectoryScreen(
     var category by remember { mutableStateOf("All") }
     var page by remember { mutableIntStateOf(1) }
     var retry by remember { mutableIntStateOf(0) }
-    var items by remember { mutableStateOf<List<DirectoryVideo>>(emptyList()) }
+    var items by remember { mutableStateOf(featuredDirectoryVideos(provider, "", 1)) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf<String?>(null) }
@@ -57,10 +57,11 @@ internal fun VideoDirectoryScreen(
         opening = null
         loading = true
         error = null
-        items = emptyList()
+        items = featuredDirectoryVideos(provider, term, batch)
         try {
             if (term.isNotBlank()) delay(350)
-            items = if (live) repository.channels() else repository.films(term, batch)
+            val results = if (live) repository.channels() else repository.films(term, batch)
+            items = if (live && results.isEmpty()) featuredDirectoryVideos(provider, term, batch) else results
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
@@ -104,7 +105,7 @@ internal fun VideoDirectoryScreen(
             }
         }
         Text(if (live) "Public HLS links from IPTV-org. Availability varies by region."
-            else "Choose an Internet Archive film to review its video link.", style = MaterialTheme.typography.bodySmall)
+            else "Choose an Internet Archive film to play in the room.", style = MaterialTheme.typography.bodySmall)
         if (loading) Text("Loading directory…")
         error?.let { message ->
             WatchBanner(message, isError = true)

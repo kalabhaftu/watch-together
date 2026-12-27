@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.watch.app.BuildConfig
 import com.watch.app.core.contracts.AccountSession
 import com.watch.app.core.contracts.AccountSettings
 import com.watch.app.core.contracts.PublicUser
@@ -293,22 +292,12 @@ internal fun AccountDataCard(
 
 @Composable
 internal fun SupportToolsCard(
-    currentOrigin: String,
-    onOpenServerDialog: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenDiagnostics: () -> Unit,
 ) {
     WatchSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Support & tools", style = MaterialTheme.typography.titleLarge)
-            if (BuildConfig.DEBUG) {
-                WatchSecondaryButton(
-                    text = "Server URL: $currentOrigin",
-                    leadingIcon = WatchIcons.Settings01,
-                    onClick = onOpenServerDialog,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
             WatchSecondaryButton(
                 text = "Help & FAQ",
                 leadingIcon = WatchIcons.InformationCircle,

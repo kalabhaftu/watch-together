@@ -39,7 +39,7 @@ class WatchApplication : Application(), ImageLoaderFactory {
 }
 
 class AppGraph(app: Application) {
-    val serverConfig = ServerConfigStore(app)
+    val serverConfig = ServerConfigStore()
     val cookieJar = EncryptedCookieJar(app)
     val httpClient = WatchHttpClient(serverConfig, cookieJar)
     val sseClient = WatchSseClient(httpClient)

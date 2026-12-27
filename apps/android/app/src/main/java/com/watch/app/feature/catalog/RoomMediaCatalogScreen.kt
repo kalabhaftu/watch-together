@@ -31,12 +31,14 @@ import com.watch.app.core.network.WatchHttpClient
 
 /** Room-local catalog. Official sites open in their own application or browser. */
 @Composable
-fun RoomMediaCatalogScreen(
+internal fun RoomMediaCatalogScreen(
     roomId: String,
     owner: Boolean,
     http: WatchHttpClient,
     onSource: (CatalogSource) -> Unit,
     onPick: (String, String) -> Unit,
+    onOpenActivity: (String) -> Unit,
+    onOpenDirectory: (VideoDirectoryProvider) -> Unit,
     onOpenCall: () -> Unit,
     onOpenBrowser: () -> Unit,
     onClose: () -> Unit,
@@ -48,19 +50,8 @@ fun RoomMediaCatalogScreen(
     var webQuery by remember(roomId) { mutableStateOf("") }
     var site by remember(roomId) { mutableStateOf<CatalogSite?>(null) }
     var siteOpened by remember(roomId, site) { mutableStateOf(false) }
-    var activity by remember(roomId) { mutableStateOf<String?>(null) }
-    var directory by remember(roomId) { mutableStateOf<VideoDirectoryProvider?>(null) }
     var youtubeSearchOpen by remember(roomId) { mutableStateOf(false) }
     var error by remember(roomId) { mutableStateOf<String?>(null) }
-    val currentActivity = activity
-    if (currentActivity != null) {
-        RoomPlayActivityScreen(roomId, http, currentActivity, owner) { activity = null }
-        return
-    }
-    directory?.let { provider ->
-        VideoDirectoryScreen(provider, onBack = { directory = null }, onPick = onPick)
-        return
-    }
     if (youtubeSearchOpen) {
         YouTubeCatalogSearch(roomId, http, onBack = { youtubeSearchOpen = false },
             onLink = { onSource(CatalogSource.LINK) }, onPick = onPick)
@@ -99,7 +90,7 @@ fun RoomMediaCatalogScreen(
                     WatchSecondaryButton("Library", { onSource(CatalogSource.LIBRARY) }, Modifier.weight(1f))
                 }
             }
-            WatchSecondaryButton("Join current activity", { activity = "current" })
+            WatchSecondaryButton("Join current activity", { onOpenActivity("current") })
             WatchTextField(search, { search = it }, "Search media and activities")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Discover", "Streaming", "Games", "Activities", "Web search").forEach { item ->
@@ -113,11 +104,11 @@ fun RoomMediaCatalogScreen(
                 sites.forEach { item ->
                     val archive = owner && item.name == "Internet Archive"
                     CatalogArtworkCard(item.name, if (archive) "Browse films" else "Open the official site",
-                        onClick = { if (archive) directory = VideoDirectoryProvider.ARCHIVE else site = item })
+                        onClick = { if (archive) onOpenDirectory(VideoDirectoryProvider.ARCHIVE) else site = item })
                 }
                 if (owner && "iptv".contains(query)) {
                     CatalogArtworkCard("IPTV", "Browse public channels", fallbackIcon = WatchIcons.Film01,
-                        onClick = { directory = VideoDirectoryProvider.IPTV })
+                        onClick = { onOpenDirectory(VideoDirectoryProvider.IPTV) })
                 }
                 if (owner && "youtube / video link".contains(query)) {
                     CatalogArtworkCard("YouTube", "Search videos or paste a link", onClick = { youtubeSearchOpen = true })
@@ -134,7 +125,7 @@ fun RoomMediaCatalogScreen(
             activities.forEach { item ->
                 CatalogArtworkCard(item.name, if (item.category == "Games") "Room game" else "Shared activity", item.kind,
                     fallbackIcon = if (item.kind == "web-view") WatchIcons.Browser else WatchIcons.PlayCircle,
-                    onClick = { activity = item.kind })
+                    onClick = { onOpenActivity(item.kind) })
             }
             if (category in setOf("Discover", "Activities") && "virtual browser".contains(query)) {
                 CatalogArtworkCard("Virtual browser", "Open the shared browser stage", fallbackIcon = WatchIcons.Browser,

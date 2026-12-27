@@ -99,11 +99,10 @@ fun RoomQueueSection(
     playbackRevision: Int,
     repository: RoomQueueRepository,
     suggestionsRepository: QueueSuggestionsRepository,
-    catalogSelection: Pair<String, String>?,
-    onCatalogSelectionConsumed: () -> Unit,
     onPlayNowUrl: (url: String, title: String) -> Unit,
     onQueueSelected: suspend (PlaybackResponse) -> Unit,
     onPickLocalFile: () -> Unit,
+    onChooseNewLocalFile: () -> Unit,
     onQueueUpdated: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -116,13 +115,6 @@ fun RoomQueueSection(
     var suggestionBusy by remember(roomId) { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(catalogSelection) {
-        if (catalogSelection != null && isOwner) {
-            urlDraft = catalogSelection.first
-            titleDraft = catalogSelection.second
-            onCatalogSelectionConsumed()
-        }
-    }
 
     suspend fun refreshSuggestions() {
         try {
@@ -220,6 +212,7 @@ fun RoomQueueSection(
                             modifier = Modifier.weight(1f),
                         )
                     }
+                    WatchSecondaryButton("Choose a local video", onChooseNewLocalFile)
                     if (showBulkImport) {
                         QueueUrlImportPanel(roomId, queue.revision, repository, onQueueUpdated)
                     }

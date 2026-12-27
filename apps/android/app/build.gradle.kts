@@ -15,15 +15,11 @@ val localProps = Properties().apply {
     }
 }
 
-val defaultApiOrigin = (localProps.getProperty("API_ORIGIN")
-    ?: System.getenv("WATCH_API_ORIGIN")
-    ?: "http://10.0.2.2:3001").trimEnd('/')
-val releaseApiOrigin = (localProps.getProperty("RELEASE_API_ORIGIN")
-    ?: System.getenv("WATCH_RELEASE_API_ORIGIN")
-    ?: defaultApiOrigin.takeIf { it.startsWith("https://") }.orEmpty()).trimEnd('/')
-val configuredLinkHost = localProps.getProperty("WEB_LINK_HOST") ?: System.getenv("WATCH_WEB_LINK_HOST")
-val configuredWebOrigin = (localProps.getProperty("WEB_ORIGIN") ?: System.getenv("WATCH_WEB_ORIGIN")).orEmpty().trimEnd('/')
-fun linkHost(origin: String): String = configuredLinkHost ?: runCatching { URI(origin).host }.getOrNull() ?: "localhost"
+// Watch production endpoints are fixed for every installed build.
+val defaultApiOrigin = "https://172.233.12.170:8443"
+val releaseApiOrigin = defaultApiOrigin
+val configuredWebOrigin = "https://172.233.12.170"
+fun linkHost(origin: String): String = requireNotNull(URI(origin).host)
 
 android {
     namespace = "com.watch.app"

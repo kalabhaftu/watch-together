@@ -2,11 +2,8 @@ package com.watch.app.feature.player
 
 import com.watch.app.core.design.WatchColors
 
-import android.net.Uri
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -34,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,9 +44,7 @@ import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -63,36 +57,12 @@ fun ExoPlayerStage(
     isPipMode: Boolean,
     onEnterPip: () -> Unit,
     onToggleFullscreen: () -> Unit,
+    onChooseLocalFile: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by controller.state.collectAsState()
     var showSettings by remember { mutableStateOf(false) }
-    var replacingLocalFile by remember { mutableStateOf(false) }
-
-    val localVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) {
-            replacingLocalFile = false
-            return@rememberLauncherForActivityResult
-        }
-        scope.launch {
-            try {
-                val fp = withContext(Dispatchers.IO) {
-                    LocalFileFingerprinter.compute(context.contentResolver, uri)
-                }
-                if (isOwner && (replacingLocalFile || state.snapshot?.source?.kind != "local-file")) {
-                    controller.loadLocalFileAsOwner(fp.uri, fp.displayName, fp.digestHex)
-                } else if (state.snapshot?.source?.kind == "local-file") {
-                    controller.attachMatchedLocalFile(fp.uri, fp.displayName, fp.digestHex)
-                }
-            } catch (e: Exception) {
-                controller.reportFileSelectionError(e.message ?: "Could not open this video.")
-            } finally {
-                replacingLocalFile = false
-            }
-        }
-    }
 
     val snap = state.snapshot
 
@@ -122,7 +92,7 @@ fun ExoPlayerStage(
                             color = WatchColors.textMuted,
                         )
                         if (isOwner) {
-                            WatchSecondaryButton(text = "Choose local video", onClick = { localVideoPicker.launch(arrayOf("video/*")) })
+                            WatchSecondaryButton(text = "Choose local video", onClick = { onChooseLocalFile(false) })
                         }
                     }
                 }
@@ -145,7 +115,7 @@ fun ExoPlayerStage(
                 }
                 !state.userLoadedCurrentSource && snap.source.kind == "local-file" && snap.streamSessionId != null -> {
                     HostPlaybackStreamStage(controller.hostStream, snap) {
-                        localVideoPicker.launch(arrayOf("video/*"))
+                        onChooseLocalFile(false)
                     }
                 }
                 !state.userLoadedCurrentSource -> {
@@ -159,7 +129,7 @@ fun ExoPlayerStage(
                         if (state.isLocalFileSource) {
                             WatchPrimaryButton(
                                 text = "Select matching local file",
-                                onClick = { localVideoPicker.launch(arrayOf("video/*")) },
+                                onClick = { onChooseLocalFile(false) },
                             )
                         } else {
                             WatchPrimaryButton(
@@ -288,8 +258,7 @@ fun ExoPlayerStage(
         if (!isPipMode && isOwner && snap?.source?.kind == "local-file" && state.userLoadedCurrentSource &&
             state.matchedLocalFileDigest == snap.source.fingerprint?.digestHex) {
             LocalFileStreamControls(controller) {
-                replacingLocalFile = true
-                localVideoPicker.launch(arrayOf("video/*"))
+                onChooseLocalFile(true)
             }
         }
 

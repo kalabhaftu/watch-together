@@ -1,22 +1,24 @@
 # Remaining work
 
-**Remote queue lists:** Verify browser cross-origin loading and cancellation. Desktop and Android controls remain open.
+**Android device verification:** Installation, initial navigation and API readiness passed on the connected device. Verify multi-user playback, calls, screen sharing, PiP, notifications and visual parity. Host-stream and screen-share audio remain open.
+
+**Remote queue lists:** Verify browser cross-origin loading and cancellation. Android preview controls are in source. Native network behavior remains unverified.
 
 **Shared-browser verification:** Staging Chromium displayed the requested remote page with an audio track. Audible output and effective filtering remain unverified. Display presets require migration 0080 and a coordinated release.
 
-**Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Native controls remain open.
+**Room title colors:** Apply migration 0079 and verify owner authorization, display contrast and updates. Android owner controls are in source. Live updates remain unverified.
 
-**Viewer playheads:** Verify live multi-user reporting and cleanup. Native controls and shared state across API replicas remain open. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
+**Viewer playheads:** Verify live multi-user reporting and cleanup. Android opt-in controls are in source. Live reporting and shared state across API replicas remain open. See [ADR 0122](decisions/0122-room-viewer-playheads.md).
 
-**Temporary rooms:** Apply migration 0078 and verify expiry, owner promotion and cleanup. Native creation and promotion controls remain open. The current lifetime is fixed from creation.
+**Temporary rooms:** Apply migration 0078 and verify expiry, owner promotion and cleanup. Android creation and promotion controls are in source. Device behavior remains unverified. The current lifetime is fixed from creation.
 
-**Room deletion:** Verify live deletion and external cleanup failures. Desktop and Android deletion controls remain open. See [ADR 0120](decisions/0120-explicit-room-deletion.md).
+**Room deletion:** Verify live deletion and external cleanup failures. Android deletion controls are in source. Native behavior remains unverified. See [ADR 0120](decisions/0120-explicit-room-deletion.md).
 
 **Room media picks:** Apply migration 0077 and verify live authorization, revision conflicts and queue actions. Picks currently use a separate Web page.
 
-**Private room links:** Apply migration 0076 and verify authorization, concurrent claims, rename and Web navigation. Desktop and Android link management remains open.
+**Private room links:** Apply migration 0076 and verify authorization, concurrent claims, rename and Web navigation. Android link management is in source. Native navigation remains unverified.
 
-**Room playback activity:** Apply migration 0075 and verify live authorization, event retention, coalescing and Web timeline behavior. Desktop and Android do not yet render the timeline.
+**Room playback activity:** Apply migration 0075 and verify live authorization, event retention, coalescing and Web timeline behavior. Android renders the timeline in source. Native behavior remains unverified.
 
 **Room chat timestamps:** Apply migration 0074 and verify live capture, authorization, offline delivery and deletion. No deployment was performed.
 

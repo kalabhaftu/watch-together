@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import coil.annotation.ExperimentalCoilApi
 import coil.imageLoader
 import coil.memory.MemoryCache
-import com.watch.app.BuildConfig
 import com.watch.app.core.contracts.AccountSession
 import com.watch.app.core.contracts.AccountSettings
 import com.watch.app.core.contracts.PublicUser
@@ -35,7 +34,6 @@ import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
-import com.watch.app.core.network.ServerConfigStore
 import com.watch.app.feature.tours.TourReplaySettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,7 +45,6 @@ fun AccountSettingsScreen(
     user: PublicUser,
     initialSettings: AccountSettings?,
     repository: AccountRepository,
-    serverConfig: ServerConfigStore,
     onViewerUpdated: () -> Unit,
     onSignedOut: () -> Unit,
     onOpenHelp: () -> Unit,
@@ -68,7 +65,6 @@ fun AccountSettingsScreen(
     var photoUrl by remember { mutableStateOf<String?>(null) }
     var photoRevision by remember { mutableIntStateOf(0) }
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
-    var currentOrigin by remember { mutableStateOf(BuildConfig.DEFAULT_API_ORIGIN) }
 
     var busy by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<String?>(null) }
@@ -78,10 +74,8 @@ fun AccountSettingsScreen(
     var confirmClearGuest by remember { mutableStateOf(false) }
     var showEmailChange by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
-    var showServerDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(user.id) {
-        currentOrigin = serverConfig.currentOrigin()
         photoUrl = repository.profilePhotoUrl(user.id)
         runCatching { repository.getSettings() }.onSuccess { loaded ->
             settings = loaded
@@ -270,8 +264,6 @@ fun AccountSettingsScreen(
 
         item {
             SupportToolsCard(
-                currentOrigin = currentOrigin,
-                onOpenServerDialog = { showServerDialog = true },
                 onOpenHelp = onOpenHelp,
                 onOpenDiagnostics = onOpenDiagnostics,
             )
@@ -354,33 +346,4 @@ fun AccountSettingsScreen(
         )
     }
 
-    if (showServerDialog) {
-        DebugServerUrlDialog(
-            currentOrigin = currentOrigin,
-            onDismiss = { showServerDialog = false },
-            onSave = { raw ->
-                scope.launch {
-                    serverConfig.setOrigin(raw).onSuccess { saved ->
-                        currentOrigin = saved
-                        showServerDialog = false
-                        banner = "Server URL set to $saved"
-                        bannerError = false
-                        onViewerUpdated()
-                    }.onFailure { err ->
-                        banner = err.message ?: "Invalid server URL."
-                        bannerError = true
-                    }
-                }
-            },
-            onReset = {
-                scope.launch {
-                    currentOrigin = serverConfig.resetToDefault()
-                    showServerDialog = false
-                    banner = "Server URL reset to $currentOrigin"
-                    bannerError = false
-                    onViewerUpdated()
-                }
-            },
-        )
-    }
 }

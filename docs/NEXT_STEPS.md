@@ -4,7 +4,7 @@
 
 **Private media queue verification:** Verify that an owner cannot remove the loaded private item or directly load a private URL, and can remove the item after switching sources.
 
-**Android device verification:** Connect a physical device and verify guest playback permissions, chess orientation, card actions, multiplayer synchronization and visual appearance against Web. Exercise calls, PiP and screen sharing with configured services.
+**Android device verification:** On the connected physical device, verify guest playback permissions, local-file selection and queueing, public video directories, YouTube imports, browser navigation, chess orientation, card actions, multiplayer synchronization and visual appearance against Web. Exercise calls, PiP and screen sharing with configured services.
 
 **Remote queue list verification:** Verify CORS, timeout, redirect rejection, size limits and preview confirmation with a controlled HTTPS text endpoint.
 
