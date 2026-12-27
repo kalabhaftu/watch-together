@@ -9,6 +9,7 @@ type DesktopMediaAssetListProps = {
   busyActionId: string | null;
   onDelete: (item: MediaAsset) => void;
   onDownload: (item: MediaAsset) => void;
+  onPlay: (item: MediaAsset) => void;
   downloadProgress: { assetId: string; downloadedBytes: number; totalBytes: number } | null;
 };
 
@@ -17,6 +18,7 @@ export function DesktopMediaAssetList({
   busyActionId,
   onDelete,
   onDownload,
+  onPlay,
   downloadProgress,
 }: DesktopMediaAssetListProps) {
   const [search, setSearch] = useState('');
@@ -74,6 +76,10 @@ export function DesktopMediaAssetList({
                   </div>
                 ) : null}
               </div>
+              {/\.(mp4|webm)$/iu.test(item.fileName) && (
+                <button className="secondary-button" type="button" disabled={busyActionId !== null}
+                  onClick={() => onPlay(item)}>Play privately</button>
+              )}
               <button
                 className="secondary-button"
                 type="button"

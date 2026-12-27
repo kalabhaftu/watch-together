@@ -1,0 +1,22 @@
+.desktop-private-player {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  margin-block: 14px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-surface);
+}
+
+.desktop-private-player header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.desktop-private-player h3 { margin: 0; overflow-wrap: anywhere; }
+.desktop-private-player video { display: block; width: 100%; max-height: 65vh; background: #090a0d; }
+.desktop-private-player label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.desktop-private-player select {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-small);
+  background: var(--watch-color-surface);
+  color: var(--watch-color-text-primary);
+}

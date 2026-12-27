@@ -170,7 +170,7 @@ pub(super) async fn desktop_download_media_asset(
     })
 }
 
-async fn ensure_active_account(
+pub(crate) async fn ensure_active_account(
     config: &crate::ApiConfig,
     expected_account_id: &str,
 ) -> Result<(), ApiError> {

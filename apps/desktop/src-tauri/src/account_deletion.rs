@@ -9,6 +9,7 @@ pub(super) async fn desktop_delete_account(
     confirmation: String,
     state: State<'_, DesktopApiState>,
 ) -> Result<(), ApiError> {
+    state.private_playback.revoke();
     validate_text(
         &current_password,
         1,

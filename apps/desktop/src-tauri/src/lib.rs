@@ -24,6 +24,7 @@ mod personal_watchlist;
 mod playback;
 mod playback_response;
 mod playback_stream;
+mod private_playback;
 mod profile_photos;
 mod queue;
 mod queue_response;
@@ -79,6 +80,7 @@ use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
     current_config, request_account_deletion, request_bounded_bytes, request_empty, request_json,
     request_json_with_limits, request_media_download, request_no_content, request_no_content_json,
+    request_playback_range,
     ApiConfig, ApiError,
 };
 use tauri::Manager;
@@ -97,6 +99,11 @@ fn desktop_runtime_info(app: tauri::AppHandle) -> String {
 
 pub fn run() {
     tauri::Builder::default()
+        .register_asynchronous_uri_scheme_protocol("watch-private", |context, request, responder| {
+            private_playback::protocol::handle_protocol(
+                context.app_handle().clone(), context.webview_label() == "main", request, responder,
+            );
+        })
         .on_permission_request(|_, kind| webview_media_permissions::permission_response(kind))
         .manage(DesktopApiState::default())
         .manage(media_upload_file::MediaUploadDropState::default())
@@ -152,6 +159,10 @@ pub fn run() {
             rooms::desktop_create_room,
             rooms::desktop_room_detail,
             room_livekit::desktop_room_livekit_token,
+            private_playback::commands::desktop_open_private_playback,
+            private_playback::commands::desktop_close_private_playback,
+            private_playback::commands::desktop_private_subtitle_list,
+            private_playback::commands::desktop_private_subtitle_content,
             direct_calls::desktop_open_direct_calls,
             direct_calls::desktop_start_direct_call,
             direct_calls::desktop_update_direct_call,

@@ -10,6 +10,62 @@ use super::{
 const MEDIA_PART_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 const MEDIA_DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(12 * 60 * 60);
 
+pub(crate) async fn request_playback_range(
+    config: &ApiConfig,
+    asset_id: &str,
+    content_type: &str,
+    start: u64,
+    end: u64,
+    total: u64,
+) -> Result<Vec<u8>, ApiError> {
+    crate::validate_room_id(asset_id)?;
+    let length = end
+        .checked_sub(start)
+        .and_then(|n| n.checked_add(1))
+        .filter(|n| *n <= 2 * 1024 * 1024 && end < total)
+        .ok_or_else(ApiError::response)?;
+    if !matches!(content_type, "video/mp4" | "video/webm") {
+        return Err(ApiError::response());
+    }
+    let url = config
+        .base_url
+        .join(&format!("media-library/{asset_id}/playback"))
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .get(url)
+        .timeout(Duration::from_secs(20))
+        .header(reqwest::header::ACCEPT, content_type)
+        .header(reqwest::header::RANGE, format!("bytes={start}-{end}"))
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    let headers = response.headers();
+    let expected_range = format!("bytes {start}-{end}/{total}");
+    if response.status() != reqwest::StatusCode::PARTIAL_CONTENT
+        || headers
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            != Some(content_type)
+        || headers
+            .get(reqwest::header::CONTENT_RANGE)
+            .and_then(|v| v.to_str().ok())
+            != Some(expected_range.as_str())
+        || response.content_length() != Some(length)
+    {
+        return Err(ApiError::response());
+    }
+    let bytes = read_bytes_bounded(
+        response,
+        usize::try_from(length).map_err(|_| ApiError::response())?,
+    )
+    .await?;
+    if bytes.len() as u64 != length {
+        return Err(ApiError::response());
+    }
+    Ok(bytes)
+}
+
 pub(crate) async fn request_media_upload_part(
     config: &ApiConfig,
     path: &str,

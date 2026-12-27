@@ -9,7 +9,7 @@ pub(crate) use attachments::{
     request_message_attachment_upload, MessageAttachmentDownloadResponse,
 };
 pub(crate) use events::open_event_stream;
-pub(crate) use media::{request_bounded_bytes, request_media_download, request_media_upload_part};
+pub(crate) use media::{request_bounded_bytes, request_media_download, request_media_upload_part, request_playback_range};
 
 use std::{
     sync::{Arc, Mutex},
@@ -33,6 +33,7 @@ pub(crate) struct ApiConfig {
 #[derive(Default)]
 pub(crate) struct DesktopApiState {
     config: Mutex<Option<ApiConfig>>,
+    pub(crate) private_playback: crate::private_playback::PrivatePlaybackState,
 }
 
 #[derive(Debug, Serialize)]
@@ -196,6 +197,7 @@ pub(crate) fn configure_api(state: &DesktopApiState, base_url: Url) -> Result<St
         .build()
         .map_err(|_| ApiError::internal())?;
 
+    state.private_playback.revoke();
     // Replacing the client also drops its in-memory cookie jar and any prior session.
     *config = Some(ApiConfig { base_url, client });
     Ok(display_origin)
