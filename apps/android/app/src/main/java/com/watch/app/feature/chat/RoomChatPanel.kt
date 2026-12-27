@@ -88,7 +88,7 @@ private val QUICK_REACTION_EMOJIS = listOf("👍", "❤️", "😂", "🎉", "�
 private const val MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
 
 @Composable
-fun RoomChatPanel(
+internal fun RoomChatPanel(
     roomId: String,
     currentUserId: String,
     isOwner: Boolean,
@@ -99,15 +99,17 @@ fun RoomChatPanel(
     typingLabel: String?,
     photoBaseUrl: String?,
     repository: RoomChatRepository,
+    session: RoomChatSession,
     outboxStore: MessageOutboxStore,
     modifier: Modifier = Modifier,
     historyHeight: Dp? = null,
     viewing: Boolean = true,
     readRefreshSignal: Int = 0,
+    mutationRefreshSignal: Int = 0,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val listState = rememberChatListState()
+    val listState = session.list
     val allOutbox by outboxStore.entriesFlow.collectAsState(initial = emptyList())
     val pendingForRoom = remember(allOutbox, roomId, currentUserId) {
         allOutbox.filter {
@@ -117,19 +119,22 @@ fun RoomChatPanel(
         }
     }
 
-    var messages by remember(roomId) { mutableStateOf<List<RoomMessage>>(emptyList()) }
-    var nextCursor by remember(roomId) { mutableStateOf<String?>(null) }
-    var historyLoaded by remember(roomId) { mutableStateOf(false) }
+    val history = session.history
+    val messages = history.messages
+    val nextCursor = history.olderCursor
+    val historyLoaded = history.loaded
+    val viewport = session.viewport
+    RoomChatViewportEffects(viewport, currentUserId, messages, listState)
     var reactions by remember(roomId) { mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap()) }
     var pins by remember(roomId) { mutableStateOf<List<RoomMessagePin>>(emptyList()) }
-    var draft by remember(roomId) { mutableStateOf("") }
+    var draft by session.draft
     val draftEditor = rememberMessageDraftEditor(draft)
     var typingSent by remember(roomId) { mutableStateOf(false) }
-    var replyTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
+    var replyTarget by session.replyTarget
     var editingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
     var editDraft by remember { mutableStateOf("") }
     var reportTarget by remember { mutableStateOf<RoomMessage?>(null) }
-    var pendingAttachments by remember(roomId) { mutableStateOf<List<MessageAttachment>>(emptyList()) }
+    var pendingAttachments by session.pendingAttachments
 
     var showPins by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
@@ -138,7 +143,7 @@ fun RoomChatPanel(
     var attachmentOrigin by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var sending by remember(roomId) { mutableStateOf(false) }
-    var includePlaybackTime by remember(roomId) { mutableStateOf(false) }
+    var includePlaybackTime by session.includePlaybackTime
     LaunchedEffect(playbackAvailable) {
         if (!playbackAvailable) includePlaybackTime = false
     }
@@ -146,13 +151,6 @@ fun RoomChatPanel(
         roomId, messages.filter { it.deletedAt == null }.map { it.id }, repository,
     )
     val readCounts = rememberRoomChatReadCounts(roomId, currentUserId, messages, listState, viewing, readRefreshSignal, repository.messageReads)
-    LaunchedEffect(roomId, messages.isNotEmpty()) {
-        if (messages.isNotEmpty()) {
-            androidx.compose.runtime.withFrameNanos { }
-            val lastIndex = listState.layoutInfo.totalItemsCount - 1
-            if (lastIndex >= 0) listState.scrollToItem(lastIndex)
-        }
-    }
     val historyExhausted = historyLoaded && nextCursor == null
     val activity = rememberRoomPlaybackActivity(
         roomId, messages, historyExhausted, refreshSignal, repository::loadPlaybackActivity,
@@ -176,23 +174,29 @@ fun RoomChatPanel(
         }
     }
 
-    fun loadLatest() {
+    fun loadLatest(reconcile: Boolean = true) {
         scope.launch {
-            runCatching { repository.loadMessages(roomId) }.onSuccess { page ->
-                messages = page.messages.sortedBy { it.sequence }
-                nextCursor = page.nextCursor
-                historyLoaded = true
-                val ids = page.messages.filter { it.deletedAt == null }.map { it.id }
+            try {
+                history.refresh()
+                if (reconcile) history.reconcile()
+                val ids = history.messages.filter { it.deletedAt == null }.takeLast(50).map { it.id }
                 if (ids.isNotEmpty()) {
                     runCatching { repository.listReactions(roomId, ids) }.onSuccess { reactions = it }
                 }
+                runCatching { repository.listPins(roomId) }.onSuccess { pins = it }
+                attachmentOrigin = runCatching { repository.attachmentUrl("") }.getOrNull()?.trimEnd('/')
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                feedback = e.message ?: "Chat could not be refreshed."
             }
-            runCatching { repository.listPins(roomId) }.onSuccess { pins = it }
-            attachmentOrigin = runCatching { repository.attachmentUrl("") }.getOrNull()?.trimEnd('/')
         }
     }
 
-    LaunchedEffect(roomId, refreshSignal) { loadLatest() }
+    LaunchedEffect(roomId, refreshSignal) { loadLatest(reconcile = false) }
+    LaunchedEffect(roomId, mutationRefreshSignal) {
+        if (mutationRefreshSignal > 0) loadLatest()
+    }
 
     LaunchedEffect(roomId, draft, chatEnabled) {
         if (chatEnabled) {
@@ -263,6 +267,7 @@ fun RoomChatPanel(
                 pendingAttachments = pendingAttachments.filterNot { it.id in attachIds }
                 includePlaybackTime = false
                 repository.sendMessage(roomId, text, clientId, currentUserId.lowercase(), replyId, attachIds, captureTime)
+                viewport.followLatest()
                 outboxStore.remove(clientId)
                 runCatching { repository.sendTyping(roomId, false) }
                 loadLatest()
@@ -369,9 +374,12 @@ fun RoomChatPanel(
                         text = "Load older messages",
                         onClick = {
                             scope.launch {
-                                runCatching { repository.loadMessages(roomId, nextCursor) }.onSuccess { older ->
-                                    messages = (older.messages + messages).distinctBy { it.id }.sortedBy { it.sequence }
-                                    nextCursor = older.nextCursor
+                                try {
+                                    history.loadOlder()
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    feedback = e.message ?: "Older messages could not be loaded."
                                 }
                             }
                         },
@@ -440,6 +448,12 @@ fun RoomChatPanel(
             }
         }
 
+        if (viewport.unreadCount > 0) {
+            TextButton(onClick = { scope.launch { viewport.jumpToLatest() } }) {
+                Text(viewport.unreadCount.toString() + (if (viewport.unreadCount == 1) " new message" else " new messages") + " · Jump to latest")
+            }
+        }
+
         if (pendingForRoom.isNotEmpty()) {
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -461,6 +475,7 @@ fun RoomChatPanel(
                                                 entry.includePlaybackTime,
                                             )
                                         }.onSuccess {
+                                            viewport.followLatest()
                                             outboxStore.remove(entry.clientMessageId)
                                             loadLatest()
                                         }.onFailure {

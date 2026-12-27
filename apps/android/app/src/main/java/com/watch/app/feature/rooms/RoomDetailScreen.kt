@@ -85,6 +85,7 @@ import com.watch.app.feature.catalog.rememberRoomActivityAvailability
 import com.watch.app.feature.tours.TourTarget
 import com.watch.app.feature.tours.tourTarget
 import com.watch.app.feature.chat.RoomChatPanel
+import com.watch.app.feature.chat.rememberRoomChatSession
 import com.watch.app.feature.chat.rememberRoomChatSoundCoordinator
 import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.player.ExoPlayerStage
@@ -214,6 +215,7 @@ fun RoomDetailScreen(
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
     var sseState by remember(roomId) { mutableStateOf(SseConnectionState.CONNECTING) }
     var chatRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
+    var chatMutationSignal by remember(roomId) { mutableIntStateOf(0) }
     var readRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
     var moderationRevision by remember(roomId) { mutableIntStateOf(0) }
     val typingUsers = remember(roomId) { mutableStateMapOf<String, Pair<String, Long>>() }
@@ -221,6 +223,7 @@ fun RoomDetailScreen(
 
     val playerState by playbackController.state.collectAsState()
     val chatSound = rememberRoomChatSoundCoordinator(roomId, currentUser.id, roomChatRepository)
+    val chatSession = rememberRoomChatSession(roomId, currentUser.id, roomChatRepository)
     var chatInViewport by remember(roomId) { mutableStateOf(false) }
     val minimumChatHeightPx = with(LocalDensity.current) { 48.dp.toPx() }
     SideEffect {
@@ -352,7 +355,11 @@ fun RoomDetailScreen(
             onState = { state ->
                 scope.launch(Dispatchers.Main.immediate) {
                     sseState = state
-                    if (state == SseConnectionState.CONNECTED) readRefreshSignal++
+                    if (state == SseConnectionState.CONNECTED) {
+                        readRefreshSignal++
+                        chatRefreshSignal++
+                        chatMutationSignal++
+                    }
                     chatSound.onConnectionChanged(state == SseConnectionState.CONNECTED)
                 }
             },
@@ -375,6 +382,7 @@ fun RoomDetailScreen(
                     "messages", "message-change", "message-reactions" -> {
                         scope.launch(Dispatchers.Main.immediate) {
                             chatRefreshSignal += 1
+                            if (ev.event == "message-change") chatMutationSignal++
                             if (ev.event == "messages") chatSound.onMessagesChanged()
                         }
                     }
@@ -625,10 +633,12 @@ fun RoomDetailScreen(
                         typingLabel = typingLabel,
                         photoBaseUrl = photoBaseUrl,
                         repository = roomChatRepository,
+                        session = chatSession,
                         outboxStore = outboxStore,
                         historyHeight = chatHistoryHeight,
                         viewing = chatInViewport && !isFullscreen && !isPipMode,
                         readRefreshSignal = readRefreshSignal,
+                        mutationRefreshSignal = chatMutationSignal,
                         modifier = (if (chatHistoryHeight == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).onGloballyPositioned { coordinates ->
                             val visible = coordinates.boundsInWindow().height >= minimumChatHeightPx
                             if (chatInViewport != visible) chatInViewport = visible

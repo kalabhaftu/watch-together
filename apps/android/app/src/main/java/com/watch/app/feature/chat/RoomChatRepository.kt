@@ -36,6 +36,14 @@ class RoomChatRepository(private val http: WatchHttpClient) {
         return http.get("/rooms/$roomId/messages$qs")
     }
 
+    suspend fun loadMessagesAfter(roomId: String, cursor: String): RoomMessagePageResponse =
+        http.get("/rooms/$roomId/messages?after=${URLEncoder.encode(cursor, "UTF-8")}")
+
+    suspend fun loadKnownMessages(roomId: String, ids: List<String>): RoomMessagePageResponse {
+        require(ids.size in 1..50)
+        return http.get("/rooms/$roomId/messages?ids=${ids.joinToString(",")}")
+    }
+
     suspend fun searchMessages(roomId: String, query: String, cursor: String? = null): RoomMessagePageResponse {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val c = if (cursor != null) "&cursor=${URLEncoder.encode(cursor, "UTF-8")}" else ""
