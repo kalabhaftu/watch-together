@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser egress classification:** The deployed proxy reports DNS and policy failures separately without destinations. Public CONNECT returned 200, loopback and unresolved destinations returned 403, and the aggregate report recorded both categories.
+
 **Web room presence and controls:** People now lists only members reported present by the room. Background chat sounds are in chat options, image attachments reveal together with a timeout, and the shared piano provides audio activation and narrow-screen octave selection. Web typecheck passed. Live presence, audio, touch, and layout remain unverified.
 
 **Web Push device receipts:** The API records accepted device IDs and fences claim updates. Retries skip recorded devices and recheck active subscriptions. Migration 0081 is generated. API typecheck and Drizzle consistency passed. A crash before receipt persistence can still duplicate a push; live delivery remains unverified.

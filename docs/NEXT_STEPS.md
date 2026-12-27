@@ -2,7 +2,7 @@
 
 **Web Push receipt verification:** Apply migration 0081 before the updated API. Verify multi-device retry, claim expiry, unsubscribe during delivery and recovery after a failed receipt write. Provider acceptance cannot be atomic with the database receipt.
 
-**Shared-browser filtering and pointer verification:** Staging confirmed navigation, TURN media and outgoing pointer, wheel and button packets. A visible pointer effect and effective filtering remain unverified. A proxy response was temporarily unavailable. Aggregate egress diagnostics are deployed; inspect the next nonzero failure report without logging destinations. Verify timeout recovery during an interrupted connection.
+**Shared-browser filtering and pointer verification:** Staging confirmed navigation, TURN media and outgoing pointer, wheel and button packets. A visible pointer effect and effective filtering remain unverified. A proxy response was temporarily unavailable. Aggregate egress diagnostics now distinguish DNS failures from policy denials. Inspect future reports without logging destinations. Verify timeout recovery during an interrupted connection.
 
 **Private media queue verification:** Verify that an owner cannot remove the loaded private item or directly load a private URL, and can remove the item after switching sources.
 

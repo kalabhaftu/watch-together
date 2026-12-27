@@ -1,6 +1,6 @@
 # VPS staging handoff
 
-**Shared-browser egress diagnostics release:** Image `watch-shared-browser-egress:8c8a6f6` is active and healthy. Rollback container `watch-shared-browser-egress-rollback-f5bfdb2ef9` is stopped and retains the previous configuration. Public CONNECT returned 200 and loopback returned 403. The new image logs only aggregate failure categories once per minute.
+**Shared-browser egress diagnostics release:** Image `watch-shared-browser-egress:17672ff` is active and healthy. Rollback container `watch-shared-browser-egress-rollback-80f2a0d7d2` retains the previous configuration. Public CONNECT returned 200 and loopback and unresolved destinations returned 403. The minute report distinguished one DNS failure and one policy denial without recording destinations.
 
 **Shared-browser input readiness release:** Web `/opt/watch-web-releases/shared-browser-input-7757jYjG` is active through `zzzzzzz-shared-browser-input.conf`. Removing the drop-in and restarting watch-web after systemd reload restores the prior release. Staging Chromium received TURN media, navigated to Example Domain and sent pointer, wheel and button packets. Visual pointer effects and filtering remain unverified. A generic egress failure was observed; a later direct proxy check succeeded. Local egress counters await deployment.
 
