@@ -86,9 +86,11 @@ internal fun YouTubeCatalogSearch(
         }
         request?.cancel()
         view = "Results"
+        val words = input.split(Regex("\\s+")).filter { it.isNotBlank() }
         results = curated.filter {
-            "${it.title} ${it.channelTitle} ${it.topic}".contains(input, ignoreCase = true)
-        }.map { it.candidate() }
+            val text = "${it.title} ${it.channelTitle} ${it.topic}"
+            words.all { word -> text.contains(word, ignoreCase = true) }
+        }.take(15).map { it.candidate() }
         busy = true
         message = null
         request = scope.launch {
