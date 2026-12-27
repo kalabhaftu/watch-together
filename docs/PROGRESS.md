@@ -1,5 +1,11 @@
 # Progress
 
+**Staged browser navigation validation**
+
+The isolated Web release `shared-browser-ports-my632xcl` is active on staging and passed the local readiness check. It rejects custom HTTP and HTTPS ports before sending input. The prior Web release remains available for rollback. No API or desktop release was changed.
+
+The disposable worker reached the HTTPS destination through the egress proxy and stopped with no labeled Docker resources remaining. Chromium page loading and automatic controller recovery remain unverified. See [ADR 0156](decisions/0156-browser-second-account-video.md) and [ADR 0160](decisions/0160-browser-navigation-ports.md).
+
 **Android playback quality and ducking**
 
 Voice ducking is opt-in per room and holds attenuation for 500 ms after speech. Host video publishing offers quality profiles and simulcast layers, and viewers can select a published quality. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live quality switching, voice attenuation and host-stream audio remain unverified or incomplete. Host publishing still sends video only.

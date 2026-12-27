@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser navigation and worker egress**
+
+Web validates default HTTP and HTTPS ports in the staged release. A disposable worker reached the public HTTPS probe through the egress proxy and cleaned up. Chromium page loading, audio, filtering and automatic controller recovery remain unverified. See [ADR 0156](decisions/0156-browser-second-account-video.md) and [ADR 0160](decisions/0160-browser-navigation-ports.md).
+
 **Android playback quality and ducking**
 
 Android supports per-room opt-in voice ducking and host and viewer stream quality controls. Offline assembly, unit checks and lint passed; the APK installed on the Tecno. Live switching and audio behavior remain unverified. Host publishing still sends video only.

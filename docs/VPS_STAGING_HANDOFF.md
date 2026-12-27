@@ -1,5 +1,13 @@
 # VPS staging handoff
 
+**Web navigation port validation release**
+
+The active Web release is `/opt/watch-web-releases/shared-browser-ports-my632xcl`. Its systemd override is `/etc/systemd/system/watch-web.service.d/zzzzzzzzz-shared-browser-ports.conf`. The previous release remains `/opt/watch-web-releases/shared-browser-webrtc-ZPqBiXLl`. Only the navigation transport changed in this release. The API, supervisor and other client releases were left unchanged.
+
+Web readiness returned 204 after activation. The private worker egress probe also passed and removed its disposable resources. This does not verify Chromium page loading or automatic controller recovery. See [ADR 0160](decisions/0160-browser-navigation-ports.md).
+
+To roll back, confirm the active override and previous release first. Move only the named override into the new release directory, reload systemd and restart `watch-web`. Confirm the working directory and `/api/ping` readiness before further changes.
+
 **Web shared-browser control verification**
 
 The deployed Web room UI started, joined and stopped a session in headless Chromium. It decoded 15 frames over UDP TURN at 1280 pixels wide. HTTPS requests used a loopback SSH tunnel because direct asset loading was slow. Audio, effective filtering and two-account control remain unverified. See [ADR 0144](decisions/0144-web-room-browser-playback.md).
