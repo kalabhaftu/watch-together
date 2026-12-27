@@ -1,5 +1,9 @@
 # Progress
 
+**Public Web build asset cache**
+
+The production worker now caches requested public immutable build assets within a bounded cache. Private responses remain excluded. JavaScript syntax checks passed. Browser behavior remains unverified. See [ADR 0181](decisions/0181-public-build-asset-cache.md).
+
 **Desktop playback request replay**
 
 Desktop playback commands and queue advancement now send stable request IDs and retry transient transport failures once. Desktop TypeScript and offline Rust checks passed. Live replay remains unverified. See [ADR 0175](decisions/0175-playback-request-replay.md).
