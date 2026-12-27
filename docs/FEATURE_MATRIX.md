@@ -6,7 +6,7 @@ Account settings include device-local low-memory mode. Discovery artwork can be 
 
 **Subtitle search**
 
-The API and Web proxy expose authenticated, bounded OpenSubtitles metadata search. Static checks passed. Provider access, download/import and client UI integration remain open. See [ADR 0164](decisions/0164-subtitle-search.md).
+The API and Web proxy expose authenticated OpenSubtitles search and explicit single-part downloads with short-lived tickets and application budgets. Static checks passed. Live provider access, downloads and client UI/import integration remain open. See [ADR 0164](decisions/0164-subtitle-search.md).
 
 **Android mobile room chat layout**
 

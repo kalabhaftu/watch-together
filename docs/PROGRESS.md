@@ -6,7 +6,7 @@ Device-local low-memory mode now defers discovery artwork until requested and di
 
 **Subtitle search**
 
-Authenticated OpenSubtitles metadata search is available in API source and through the Web proxy. It requires the optional server-only key. API typecheck/build and Web typecheck passed. Live provider access, download/import and UI integration remain unverified or unimplemented. See [ADR 0164](decisions/0164-subtitle-search.md).
+Authenticated OpenSubtitles search and explicit single-part downloads are available in API source and through the Web proxy. Downloads require a dedicated signing key and use bounded, account-bound tickets. API typecheck/build and Web typecheck passed. Live provider access, downloads and client import remain unverified or unimplemented. See [ADR 0164](decisions/0164-subtitle-search.md).
 
 **Android mobile room chat layout**
 

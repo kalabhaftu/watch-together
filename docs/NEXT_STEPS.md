@@ -2,7 +2,7 @@
 
 **Subtitle search integration**
 
-Configure the optional provider key in the API environment and verify search against OpenSubtitles. Add an authorized download/import workflow and integrate the search with the current Web subtitle interface. See [ADR 0164](decisions/0164-subtitle-search.md).
+Configure the optional provider and signing keys in the API environment and verify search and explicit downloads against OpenSubtitles. Integrate validated results into the current Web subtitle interface and existing authorized import flow. See [ADR 0164](decisions/0164-subtitle-search.md).
 
 **Processed audio and operational verification**
 
