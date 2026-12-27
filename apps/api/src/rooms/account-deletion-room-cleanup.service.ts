@@ -116,7 +116,7 @@ export class RoomAccountDeletionService {
     if (ownership === 'require-transfer' && ownedRooms.length) {
       const conflict: AccountDeletionConflict = {
         code: 'ROOMS_REQUIRE_TRANSFER',
-        message: 'Transfer ownership of your rooms before deleting your account.',
+        message: 'Transfer or delete your owned rooms before deleting your account.',
         roomCount: ownedRooms.length,
       };
       throw new ConflictException(conflict);
