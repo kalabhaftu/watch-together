@@ -752,7 +752,7 @@ private fun WatchRootApp(
                 }
             },
             content = { modifier ->
-                if (signedIn?.sessionError != null) {
+                if (signedIn.sessionError != null) {
                     Column(modifier) {
                         WatchBanner(message = "Your saved session could not be verified. ${signedIn.sessionError}", isError = true)
                         WatchSecondaryButton("Retry connection", { authViewModel.refreshSession() })

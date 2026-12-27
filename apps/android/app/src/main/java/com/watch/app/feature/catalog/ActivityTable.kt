@@ -49,7 +49,7 @@ internal fun ActivityTable(session: PlayActivitySession, state: JsonObject, disa
     }
     Slider(power, { power = it }, valueRange = 1f..100f, enabled = canShoot)
     WatchPrimaryButton("Take shot", {
-        if (canShoot && validAim && origin != null && aim != null) {
+        if (canShoot && validAim) {
             command(activityCommand("shot") {
                 put("from", buildJsonObject { put("x", origin.x); put("y", origin.y) })
                 put("to", buildJsonObject { put("x", aim.x); put("y", aim.y) })
