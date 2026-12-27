@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android subtitle search**
+
+Room and private playback include paginated subtitle search and confirmed local loading. Multi-part results cannot be downloaded. Download requires the API provider and signing configuration and consumes the provider allowance. Offline assembly, unit checks and lint passed. Live provider behavior remains unverified.
+
 **Android device performance**
 
 Account settings include device-local low-memory mode. Discovery artwork can be shown per page or title, and room and direct chat disable off-screen prefetch in this mode. Offline assembly, unit checks and lint passed. Device interaction remains unverified after the installed app opened to the landing screen.

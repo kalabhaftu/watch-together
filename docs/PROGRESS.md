@@ -1,5 +1,9 @@
 # Progress
 
+**Android subtitle search**
+
+Room and private playback can search OpenSubtitles through the Watch API and explicitly download a selected single-part track for local playback. The client validates the response and WebVTT before loading. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Provider configuration and live search/download remain unverified.
+
 **Android device performance**
 
 Device-local low-memory mode now defers discovery artwork until requested and disables off-screen chat prefetch for room and direct messages. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. The app opened to the landing screen after reinstall, so the setting and artwork interaction remain unverified on device.
