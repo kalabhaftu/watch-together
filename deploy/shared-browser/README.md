@@ -6,6 +6,8 @@ The [WebRTC diagnostic](webrtc-diagnostic.mjs) uses an isolated browser profile 
 
 **Shared-browser access:** When enabled, the API allows authenticated current room members to join a session. The room owner starts and stops sessions and assigns a member controller. There is no client-IP or account allowlist. The staging configuration uses one worker, so capacity is limited. The public IP is not a security boundary. Staging Chromium displayed the requested remote page with video and an audio track. Audible output and effective filtering remain unverified.
 
+The [controller smoke](controller-smoke.mjs) uses the same HTTPS origin variables as the WebRTC diagnostic. It creates two disposable accounts and checks invitation, assignment, revocation and gateway denial after member removal. Run it only against authorized staging. See [ADR 0146](../../docs/decisions/0146-shared-browser-controller-smoke.md).
+
 The supervisor deployment runs the authenticated private worker smoke before accepting the release. A failed smoke triggers the supervisor rollback. The smoke requires Python 3 and access to the staging environment, state and rootless Docker daemon.
 
 The staging deployment passed the private worker smoke, public shared-browser signaling, live `runsc` worker isolation, TURN UDP/TCP allocation, egress policy denials, and cleanup. The Web UI also passed start, join, video playback and stop in headless Chromium. Effective extension filtering, audible output and multi-account control remain unverified. Follow the [worker recovery runbook](VPS_RECOVERY.md) for staging and verification details.
