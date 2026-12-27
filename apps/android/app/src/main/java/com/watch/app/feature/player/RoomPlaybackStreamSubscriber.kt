@@ -11,6 +11,7 @@ import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.RemoteAudioTrack
+import io.livekit.android.room.track.RemoteTrackPublication
 import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -34,6 +35,8 @@ data class PlaybackStreamUiState(
     val room: Room? = null,
     val video: CallVideoTile? = null,
     val audioInterrupted: Boolean = false,
+    val maxVideoHeight: Int? = null,
+    val videoHeight: Int? = null,
     val error: String? = null,
 )
 
@@ -122,15 +125,37 @@ class RoomPlaybackStreamSubscriber(
 
     private fun updateVideo(room: Room) {
         applyAudioVolume(room)
-        val tile = room.remoteParticipants.values.asSequence().flatMap { participant ->
+        val publicationAndTile = room.remoteParticipants.values.asSequence().flatMap { participant ->
             participant.videoTrackPublications.asSequence().mapNotNull { (publication, track) ->
                 val video = track as? VideoTrack ?: return@mapNotNull null
                 if (publication.muted || publication.source != Track.Source.SCREEN_SHARE) return@mapNotNull null
                 val identity = participant.identity?.value ?: participant.sid.value
-                CallVideoTile(publication.sid, identity, "Host stream", false, true, video, false)
+                val remote = publication as? RemoteTrackPublication ?: return@mapNotNull null
+                remote to CallVideoTile(publication.sid, identity, "Host stream", false, true, video, false)
             }
         }.firstOrNull()
-        mutableState.value = mutableState.value.copy(room = room, video = tile)
+        val publication = publicationAndTile?.first
+        val tile = publicationAndTile?.second
+        val previous = mutableState.value
+        val sameTrack = tile != null && tile.key == previous.video?.key
+        val height = if (sameTrack) previous.videoHeight else null
+        if (publication != null && !sameTrack) {
+            publication.setVideoQuality(playbackStreamVideoQuality(null, playbackStreamHeight(publication.name)))
+        }
+        mutableState.value = previous.copy(room = room, video = tile,
+            maxVideoHeight = publication?.let { playbackStreamHeight(it.name) }, videoHeight = height)
+    }
+
+    fun setVideoHeight(height: Int?) {
+        val room = connection ?: return
+        val maxHeight = mutableState.value.maxVideoHeight ?: return
+        if (height != null && height !in playbackStreamQualities(maxHeight)) return
+        val key = mutableState.value.video?.key ?: return
+        val publication = room.remoteParticipants.values.asSequence()
+            .flatMap { it.videoTrackPublications.asSequence().map { pair -> pair.first } }
+            .filterIsInstance<RemoteTrackPublication>().firstOrNull { it.sid == key } ?: return
+        publication.setVideoQuality(playbackStreamVideoQuality(height, maxHeight))
+        mutableState.value = mutableState.value.copy(videoHeight = height)
     }
 
     private fun applyAudioVolume(room: Room) {

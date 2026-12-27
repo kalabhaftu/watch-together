@@ -109,8 +109,7 @@ fun ExoPlayerStage(
                         serverOffsetMs = state.serverOffsetMs,
                         canControlPlayback = canControlPlayback,
                         nativeControls = youTubeControlsMode != "watch",
-                        outputVolume = if (state.muted) 0f else state.localVolume *
-                            (if (state.voiceDuckingEnabled && state.remoteSpeakingActive) 0.35f else 1f),
+                        outputVolume = state.outputVolume(),
                         onPlay = { scope.launch { controller.sendPlayPause(true) } },
                         onPause = { scope.launch { controller.sendPlayPause(false) } },
                         onSeek = { pos -> scope.launch { controller.sendSeek(pos) } },

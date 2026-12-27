@@ -68,7 +68,7 @@ data class PlayerUiState(
     val subtitleAppearance: SubtitleAppearance = SubtitleAppearance.STANDARD,
     val audioTracks: List<AudioTrackOption> = emptyList(),
     val videoQuality: String = "account",
-    val voiceDuckingEnabled: Boolean = true,
+    val voiceDuckingEnabled: Boolean = false,
     val remoteSpeakingActive: Boolean = false,
     val localVolume: Float = 1f,
     val muted: Boolean = false,
@@ -105,8 +105,13 @@ class RoomPlaybackController(
         .setHandleAudioBecomingNoisy(true)
         .build()
 
-    private val _state = MutableStateFlow(PlayerUiState())
+    private val duckingPreference = PlaybackDuckingPreference(appContext, roomId)
+    private val _state = MutableStateFlow(PlayerUiState(voiceDuckingEnabled = duckingPreference.enabled()))
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+    private val ducking = PlaybackDucking(scope, duckingPreference.enabled()) { active ->
+        _state.value = _state.value.copy(remoteSpeakingActive = active)
+        applyDuckedVolume()
+    }
 
     private val mediaBinding = RoomMediaSessionBinding.attach(
         exoPlayer,
@@ -428,14 +433,14 @@ class RoomPlaybackController(
     }
 
     fun setVoiceDucking(enabled: Boolean) {
+        duckingPreference.setEnabled(enabled)
         _state.value = _state.value.copy(voiceDuckingEnabled = enabled)
+        ducking.setEnabled(enabled)
         applyDuckedVolume()
     }
 
     fun setRemoteSpeakingActive(speaking: Boolean) {
-        if (_state.value.remoteSpeakingActive == speaking) return
-        _state.value = _state.value.copy(remoteSpeakingActive = speaking)
-        applyDuckedVolume()
+        ducking.setSpeaking(speaking)
     }
 
     fun setLocalSubtitles(fileName: String, cues: List<SubtitleCue>) {
@@ -498,10 +503,7 @@ class RoomPlaybackController(
     }
 
     private fun applyDuckedVolume() {
-        val s = _state.value
-        val base = if (s.muted) 0f else s.localVolume
-        val duckFactor = if (s.voiceDuckingEnabled && s.remoteSpeakingActive) 0.35f else 1f
-        exoPlayer.volume = (base * duckFactor).coerceIn(0f, 1f)
+        exoPlayer.volume = _state.value.outputVolume()
     }
 
     private fun startSyncLoop() {
@@ -600,6 +602,7 @@ class RoomPlaybackController(
 
     fun release() {
         localFiles.clear()
+        ducking.close()
         scope.cancel()
         hostStream.disconnect()
         hostPublisher.stop()

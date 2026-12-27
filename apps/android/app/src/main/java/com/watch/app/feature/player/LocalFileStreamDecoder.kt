@@ -14,6 +14,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.watch.app.core.contracts.PlaybackSnapshot
+import com.watch.app.feature.call.ScreenShareQualityProfile
 import io.livekit.android.room.track.video.VideoFrameCapturer
 import livekit.org.webrtc.SurfaceTextureHelper
 import livekit.org.webrtc.VideoFrame
@@ -24,6 +25,7 @@ internal class LocalFileStreamDecoder(
     context: Context,
     uri: Uri,
     private val capturer: VideoFrameCapturer,
+    private val profile: ScreenShareQualityProfile,
     private val onError: (String) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
@@ -35,7 +37,7 @@ internal class LocalFileStreamDecoder(
     private var lastFrameNs = 0L
 
     init {
-        helper.setTextureSize(1280, 720)
+        helper.setTextureSize(profile.width, profile.height)
         surface = Surface(helper.surfaceTexture)
         player = ExoPlayer.Builder(context.applicationContext).build()
         player.volume = 0f
@@ -53,7 +55,7 @@ internal class LocalFileStreamDecoder(
         player.setMediaItem(MediaItem.fromUri(uri))
         helper.startListening { frame ->
             val now = System.nanoTime()
-            if (!closed && now - lastFrameNs >= 41_666_667L) {
+            if (!closed && now - lastFrameNs >= 1_000_000_000L / profile.fps) {
                 lastFrameNs = now
                 val buffer = runCatching { frame.buffer.toI420() }.getOrNull()
                 if (buffer != null) {

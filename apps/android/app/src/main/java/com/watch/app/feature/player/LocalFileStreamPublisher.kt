@@ -5,6 +5,8 @@ import android.net.Uri
 import com.watch.app.BuildConfig
 import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.feature.call.ScreenShareQualityMode
+import com.watch.app.feature.call.screenShareQualityProfile
 import io.livekit.android.ConnectOptions
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
@@ -12,6 +14,7 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.participant.VideoTrackPublishOptions
 import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.VideoEncoding
 import io.livekit.android.room.track.video.VideoFrameCapturer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,9 +43,10 @@ data class LocalFilePublisherState(
     val connecting: Boolean = false,
     val publishing: Boolean = false,
     val error: String? = null,
+    val qualityMode: ScreenShareQualityMode = ScreenShareQualityMode.AUTOMATIC,
 )
 
-/** Main-thread lifecycle for an explicitly selected, fingerprint-matched local file. Video only. */
+/** Main-thread lifecycle for an explicitly selected, fingerprint-matched local file. */
 class LocalFileStreamPublisher(
     context: Context,
     private val roomId: String,
@@ -65,6 +69,12 @@ class LocalFileStreamPublisher(
     private var latestSnapshot: PlaybackSnapshot? = null
     private var latestOffset = 0L
 
+    fun setQualityMode(mode: ScreenShareQualityMode) {
+        if (!mutableState.value.connecting && !mutableState.value.publishing) {
+            mutableState.value = mutableState.value.copy(qualityMode = mode)
+        }
+    }
+
     fun start(uri: Uri, matchedFingerprint: String, snapshot: PlaybackSnapshot, serverOffsetMs: Long) {
         if (mutableState.value.connecting || mutableState.value.publishing) return
         if (uri.scheme != "content" || snapshot.source.kind != "local-file" ||
@@ -79,7 +89,9 @@ class LocalFileStreamPublisher(
         observedSession = false
         latestSnapshot = snapshot
         latestOffset = serverOffsetMs
-        mutableState.value = LocalFilePublisherState(connecting = true)
+        val mode = mutableState.value.qualityMode
+        val profile = screenShareQualityProfile(appContext, mode)
+        mutableState.value = LocalFilePublisherState(connecting = true, qualityMode = mode)
         scope.launch {
             try {
                 val response = http.postJson<PublishStreamRequest, PublishStreamSession>(
@@ -100,13 +112,17 @@ class LocalFileStreamPublisher(
                 track = video
                 video.startCapture()
                 val published = connectedRoom.localParticipant.publishVideoTrack(
-                    video, VideoTrackPublishOptions(source = Track.Source.SCREEN_SHARE),
+                    video, VideoTrackPublishOptions(
+                        name = profile.streamTrackName(),
+                        source = Track.Source.SCREEN_SHARE,
+                        videoEncoding = VideoEncoding(profile.bitrate, profile.fps),
+                        simulcast = true,
+                        simulcastLayers = playbackStreamLayers(profile.height),
+                    ),
                 )
                 check(published) { "The host stream could not be published." }
                 if (operation != generation) return@launch
-                val fileDecoder = LocalFileStreamDecoder(appContext, uri, capturer) { message ->
-                    stop(message)
-                }
+                val fileDecoder = LocalFileStreamDecoder(appContext, uri, capturer, profile, onError = { stop(it) })
                 decoder = fileDecoder
                 latestSnapshot?.let { fileDecoder.sync(it, latestOffset) }
                 events = scope.launch {
@@ -116,7 +132,7 @@ class LocalFileStreamPublisher(
                         }
                     }
                 }
-                mutableState.value = LocalFilePublisherState(publishing = true)
+                mutableState.value = LocalFilePublisherState(publishing = true, qualityMode = mode)
             } catch (e: Exception) {
                 if (operation == generation) stop(e.message ?: "Could not start the host stream.")
             }
@@ -162,7 +178,7 @@ class LocalFileStreamPublisher(
         }
         val currentSession = session
         session = null
-        mutableState.value = LocalFilePublisherState(error = error)
+        mutableState.value = LocalFilePublisherState(error = error, qualityMode = mutableState.value.qualityMode)
         if (currentSession != null) scope.launch { stopRemote(currentSession) }
     }
 

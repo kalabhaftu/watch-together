@@ -32,6 +32,15 @@ internal fun HostPlaybackStreamStage(
     if (room != null && video != null) {
         Box(Modifier.fillMaxSize()) {
             LiveKitVideoTileView(room, video, Modifier.fillMaxSize())
+            state.maxVideoHeight?.let { maxHeight ->
+                val options = listOf<Int?>(null) + playbackStreamQualities(maxHeight)
+                Box(Modifier.align(Alignment.BottomStart)) {
+                    PlayerOptionSelector("Stream quality", state.videoHeight,
+                        state.videoHeight?.let { "${it}p" } ?: "Auto · up to ${maxHeight}p",
+                        options.map { it to (it?.let { height -> "${height}p" } ?: "Auto · up to ${maxHeight}p") },
+                        onSelect = subscriber::setVideoHeight)
+                }
+            }
             if (state.audioInterrupted) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     WatchBanner(message = "Stream audio is paused while another app uses audio.")
