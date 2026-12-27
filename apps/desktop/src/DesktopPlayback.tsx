@@ -1,3 +1,5 @@
+import { DesktopVideoDirectory } from './DesktopVideoDirectory';
+import type { Directory } from '../../../packages/media-catalog/video-directory';
 import { AddCircleIcon, Playlist01Icon } from '@hugeicons/core-free-icons';
 import { useEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -37,6 +39,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
 }) {
   const room = useDesktopPlaybackController({ roomId, role });
   const [activity, setActivity] = useState<RoomActivityKind | 'current' | null>(null);
+  const [directory, setDirectory] = useState<Directory | null>(null);
   const [activityControlsTarget, setActivityControlsTarget] = useState<HTMLDivElement | null>(null);
   const sourceDisclosure = useRef<HTMLDetailsElement>(null);
   const ducking = useDesktopPlaybackDucking(roomId, voiceConnected, remoteSpeaking);
@@ -164,7 +167,17 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
           initialKind={activity === 'current' ? undefined : activity} onClose={() => setActivity(null)}
           controlsTarget={activityControlsTarget} />
       </div>}
-      <div hidden={Boolean(activity)}>
+      {directory && <div className="desktop-activity-stage">
+        <DesktopVideoDirectory provider={directory} onBack={() => setDirectory(null)} busy={room.busy} message={room.actionError}
+          onPick={async (url, title) => {
+            const result = await room.loadSource(url, title);
+            const selected = room.getPlaybackSnapshot();
+            if (result !== 'success' || selected?.source.kind !== 'url' || selected.source.url !== url) return;
+            setDirectory(null); media.loadOnThisDevice(url);
+            if (!selected.isPlaying) await room.sendCommand('play');
+          }} />
+      </div>}
+      <div hidden={Boolean(activity || directory)}>
       {!isWatchingHostStream ? <DesktopPlaybackPlayer
         roomId={roomId}
         playback={room.playback}
@@ -292,14 +305,9 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       </div>
 
       <DesktopRoomMediaCatalog accountId={accountId} canAdd={room.isOwner}
-        onPick={(url, title) => {
-          setActivity(null);
-          sourceForm.setSourceUrlInput(url); sourceForm.setTitleInput(title);
-          if (sourceDisclosure.current) sourceDisclosure.current.open = true;
-          requestAnimationFrame(() => sourceDisclosure.current?.scrollIntoView({ block: 'nearest' }));
-        }}
-        onOpenActivity={(kind) => setActivity(kind ?? 'current')} onSource={(source) => {
-        setActivity(null);
+        onOpenDirectory={provider => { setActivity(null); setDirectory(provider); }}
+        onOpenActivity={(kind) => { setDirectory(null); setActivity(kind ?? 'current'); }} onSource={(source) => {
+        setActivity(null); setDirectory(null);
         if (source === 'call') {
           requestAnimationFrame(() => document.getElementById('desktop-room-voice-title')?.scrollIntoView({ block: 'start' }));
           return;

@@ -13,6 +13,7 @@ import { RoomPiano, playRoomPianoNote } from './room-piano';
 import { useRoomPianoSender } from './use-room-piano-sender';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { ArcadeBoard } from '../../../../../../packages/room-arcade-ui/arcade-board';
+import { SharedLinkStage } from '../../../../../../packages/room-activities-ui/shared-link-stage';
 import styles from './room-play-activity-panel.module.css';
 
 export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, controlsTarget, roomOwner }: {
@@ -196,10 +197,9 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
       {state?.type === 'party' && <RoomPartyBoard state={state} session={session} disabled={busy} onCommand={command} />}
       {state?.type === 'piano' && <RoomPiano disabled={!session.players.some(p => p.id === session.viewerId)}
         onNote={sendPianoNote} />}
-      {state?.type === 'web-view' && <form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
+      {state?.type === 'web-view' && <><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
         <input type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
-        {state.url && <p><a href={state.url} target="_blank" rel="noreferrer">Open shared link</a></p>}
-      </form>}
+      </form><SharedLinkStage url={state.url} /></>}
     </>}
   </section>;
 }

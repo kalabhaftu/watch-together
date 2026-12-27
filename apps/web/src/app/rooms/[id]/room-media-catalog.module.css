@@ -50,3 +50,24 @@
 }
 .guideStage .back, .guideStage > button { justify-self: start; }
 .guideStage .guideVideo video { width: min(100%, 640px); }
+
+.directory {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 24px);
+}
+.directory h3, .directory p { margin: 0; }
+.directory button {
+  color: inherit;
+  background: var(--watch-color-surface);
+  border: 1px solid var(--watch-color-border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.directory button:disabled { cursor: default; opacity: .65; }
+.directory button:focus-visible { outline: 2px solid #83b7ff; outline-offset: 2px; }
+.directory .grid button { display: grid; gap: 5px; align-content: start; padding: 8px; text-align: left; }
+.directory .filters button[aria-pressed="true"] { border-color: currentColor; }

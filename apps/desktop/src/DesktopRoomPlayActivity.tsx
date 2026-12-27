@@ -4,6 +4,7 @@ import { type ActivityPoint, type ActivityStroke, type RoomActivityCommand, type
 import { DesktopActivityControls } from './DesktopActivityControls';
 import { useDesktopRoomPlayActivity } from './useDesktopRoomPlayActivity';
 import { openDesktopCatalogLink } from './desktop-room-media-catalog-links';
+import { SharedLinkStage } from '../../../packages/room-activities-ui/shared-link-stage';
 import { DesktopRoomArcade } from './DesktopRoomArcade';
 import { useDesktopArcadePiano } from './useDesktopArcadePiano';
 
@@ -137,10 +138,9 @@ export function DesktopRoomPlayActivity({ roomId, accountId, roomOwner, initialK
         {!piano.enabled && <button type="button" onClick={() => void piano.enable()}>Enable piano audio</button>}
         <DesktopRoomPiano disabled={!joined || !piano.enabled} onPlay={pitch => { piano.play(pitch); void activity.sendPianoNote(pitch); }} />
       </>}
-      {state?.type === 'web-view' && <form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
+      {state?.type === 'web-view' && <><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
         <input type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
-        {state.url && <p><button type="button" onClick={() => void openDesktopCatalogLink(state.url!).catch(() => setLinkError(true))}>Open shared link</button></p>}
-      </form>}
+      </form><SharedLinkStage url={state.url} onOpen={url => { void openDesktopCatalogLink(url).catch(() => setLinkError(true)); }} /></>}
     </>}
   </section>;
 }
