@@ -12,6 +12,7 @@ import { SocialModule } from './social/social.module.js';
 import { PersonalWatchlistModule } from './watchlist/personal-watchlist.module.js';
 import { WatchHistoryModule } from './media/watch-history.module.js';
 import { DiscoveryModule } from './discovery/discovery.module.js';
+import { SubtitleSearchModule } from './subtitle-search/subtitle-search.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { AccountDeletionModule } from './account-deletion/account-deletion.module.js';
 import { MediaLibraryModule } from './media-library/media-library.module.js';
@@ -54,6 +55,7 @@ class HealthController {
     PersonalWatchlistModule,
     WatchHistoryModule,
     DiscoveryModule,
+    SubtitleSearchModule,
     NotificationsModule,
     AccountDeletionModule,
     MediaLibraryModule,
