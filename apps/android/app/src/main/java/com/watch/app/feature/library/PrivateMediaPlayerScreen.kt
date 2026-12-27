@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +65,8 @@ import com.watch.app.feature.player.PlaybackAudioTrackControl
 import com.watch.app.feature.player.hasManualAudioSelection
 import com.watch.app.feature.player.playbackAudioTracks
 import com.watch.app.feature.player.selectPlaybackAudioTrack
-import com.watch.app.feature.player.setPlaybackAudioOnly
+import com.watch.app.feature.player.PlaybackAudioOnly
+import com.watch.app.feature.player.PlaybackAudioOnlyTrackControl
 import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -100,15 +102,19 @@ fun PrivateMediaPlayerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val player = remember(assetId, http) { createPrivateMediaPlayer(context, http, assetId) }
+    var error by remember(assetId) { mutableStateOf<String?>(null) }
+    val audioOnlyPlayback = remember(player) { PlaybackAudioOnly(player) { playback ->
+        error = "Audio-only playback stalled. Switching back to video."
+        playback.exit()
+    } }
+    val audioOnly by audioOnlyPlayback.state.collectAsState()
     val history = remember(assetId, accountId, repository) { PrivatePlaybackHistoryRecorder(repository, accountId, assetId, title) }
     val baseUrl = "${BuildConfig.DEFAULT_API_ORIGIN}/media-library/${assetId.lowercase()}"
     var usingHls by remember(assetId) { mutableStateOf(false) }
     var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
     var quality by remember(assetId) { mutableStateOf<Int?>(null) }
-    var audioOnly by remember(assetId) { mutableStateOf(false) }
     var audioTracks by remember(assetId) { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
     var manualAudioSelection by remember(assetId) { mutableStateOf(false) }
-    var error by remember(assetId) { mutableStateOf<String?>(null) }
     var subtitles by remember(assetId) { mutableStateOf<LocalPrivateSubtitles?>(null) }
     var subtitlesEnabled by remember(assetId) { mutableStateOf(true) }
     var showSubtitleSearch by remember(assetId) { mutableStateOf(false) }
@@ -162,10 +168,7 @@ fun PrivateMediaPlayerScreen(
 
     fun setQuality(height: Int?) {
         quality = height
-        if (audioOnly) {
-            audioOnly = false
-            setPlaybackAudioOnly(player, false)
-        }
+        if (audioOnlyPlayback.state.value.active) audioOnlyPlayback.exit()
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearVideoSizeConstraints()
             .apply { if (height != null) setMaxVideoSize(Int.MAX_VALUE, height) }
@@ -173,10 +176,7 @@ fun PrivateMediaPlayerScreen(
     }
 
     fun loadSource(hls: Boolean, start: Long, play: Boolean) {
-        if (audioOnly) {
-            audioOnly = false
-            setPlaybackAudioOnly(player, false)
-        }
+        audioOnlyPlayback.reset()
         usingHls = hls
         selectPlaybackAudioTrack(player, null)
         audioTracks = emptyList()
@@ -192,7 +192,16 @@ fun PrivateMediaPlayerScreen(
 
     DisposableEffect(player, history) {
         val listener = object : Player.Listener {
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                audioOnlyPlayback.refresh()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) audioOnlyPlayback.onReady()
+            }
+
             override fun onTracksChanged(tracks: Tracks) {
+                audioOnlyPlayback.refresh()
                 audioTracks = playbackAudioTracks(tracks)
                 manualAudioSelection = hasManualAudioSelection(player)
             }
@@ -202,9 +211,9 @@ fun PrivateMediaPlayerScreen(
             }
 
             override fun onPlayerError(exception: PlaybackException) {
-                if (audioOnly) {
+                if (audioOnlyPlayback.state.value.active) {
                     error = "Audio-only playback failed. Switching back to video."
-                    loadSource(true, player.currentPosition, player.playWhenReady)
+                    audioOnlyPlayback.exit()
                 } else if (usingHls) {
                     error = "Adaptive playback failed. Switching to the original video."
                     loadSource(false, player.currentPosition, player.playWhenReady)
@@ -224,6 +233,7 @@ fun PrivateMediaPlayerScreen(
         RoomMediaSessionBinding.start(context, binding)
         onDispose {
             player.removeListener(listener)
+            audioOnlyPlayback.reset()
             history.record(player.currentPosition, player.duration, force = true, closing = true)
             RoomMediaSessionBinding.detach(context, binding)
             player.release()
@@ -265,7 +275,7 @@ fun PrivateMediaPlayerScreen(
                 factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
                 update = {
                     if (it.player !== player) it.player = player
-                    it.videoSurfaceView?.visibility = if (audioOnly) View.INVISIBLE else View.VISIBLE
+                    it.videoSurfaceView?.visibility = if (audioOnly.active) View.INVISIBLE else View.VISIBLE
                 },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -287,21 +297,17 @@ fun PrivateMediaPlayerScreen(
         if (usingHls) {
             Text("Playback quality", style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = quality == null && !audioOnly, onClick = { setQuality(null) }, label = { Text("Auto") })
+                FilterChip(selected = quality == null && !audioOnly.active, onClick = { setQuality(null) }, label = { Text("Auto") })
                 renditions.forEach { height ->
-                    FilterChip(selected = quality == height && !audioOnly, onClick = { setQuality(height) }, label = { Text("${height}p") })
+                    FilterChip(selected = quality == height && !audioOnly.active, onClick = { setQuality(height) }, label = { Text("${height}p") })
                 }
-                if (audioTracks.isNotEmpty()) {
-                    FilterChip(selected = audioOnly, onClick = {
-                        audioOnly = true
-                        setPlaybackAudioOnly(player, true)
-                    }, label = { Text("Audio only") })
+                if (audioOnly.selectedId != null) {
+                    FilterChip(selected = audioOnly.active, onClick = { audioOnlyPlayback.enter() }, label = { Text("Audio only") })
                 }
             }
         }
-        PlaybackAudioTrackControl(audioTracks, manualAudioSelection) { option ->
-            selectPlaybackAudioTrack(player, option)
-        }
+        if (audioOnly.active) PlaybackAudioOnlyTrackControl(audioOnly, audioOnlyPlayback::select)
+        else PlaybackAudioTrackControl(audioTracks, manualAudioSelection) { option -> selectPlaybackAudioTrack(player, option) }
         Text("Subtitles", style = MaterialTheme.typography.titleSmall)
         downloadedSubtitle?.let { selected ->
             DownloadedSubtitleSave(selected, "library") { subtitle ->

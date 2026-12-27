@@ -103,6 +103,7 @@ class RoomPlaybackController(
         )
         .setHandleAudioBecomingNoisy(true)
         .build()
+    internal val audioOnly = PlaybackAudioOnly(exoPlayer) { recoverAudioOnly() }
 
     private val duckingPreference = PlaybackDuckingPreference(appContext, roomId)
     private val _state = MutableStateFlow(PlayerUiState(voiceDuckingEnabled = duckingPreference.enabled()))
@@ -124,6 +125,14 @@ class RoomPlaybackController(
     private var eligibilityJob: Job? = null
 
     private val listener = object : Player.Listener {
+        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+            updateAudioTracks(exoPlayer.currentTracks)
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) audioOnly.onReady()
+        }
+
         override fun onTracksChanged(tracks: Tracks) {
             updateAudioTracks(tracks)
         }
@@ -137,14 +146,7 @@ class RoomPlaybackController(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            if (_state.value.videoQuality != "audio-only") return
-            _state.value = _state.value.copy(
-                videoQuality = "account",
-                error = "Audio-only playback failed. Switching back to video.",
-            )
-            applyVideoQuality("account")
-            exoPlayer.prepare()
-            syncExoToSnapshot(forceSeek = true)
+            recoverAudioOnly()
         }
     }
 
@@ -196,6 +198,7 @@ class RoomPlaybackController(
         if (changed) {
             eligibilityJob?.cancel()
             loadedSourceKey = nextKey
+            audioOnly.reset()
             if (_state.value.videoQuality == "audio-only") {
                 _state.value = _state.value.copy(videoQuality = "account")
                 applyVideoQuality("account")
@@ -272,6 +275,7 @@ class RoomPlaybackController(
                 error = if (resolved == null && snap.source.kind == "url") "Unsupported source URL." else null,
             )
             if (resolved != null && _state.value.youTubeVideoId == null && _state.value.embeddedUrl == null) {
+                resetAudioOnly()
                 RoomMediaSessionBinding.start(appContext, mediaBinding)
                 val item = MediaItem.fromUri(resolved)
                 exoPlayer.setMediaItem(item)
@@ -285,6 +289,7 @@ class RoomPlaybackController(
         val current = _state.value
         val url = current.resolvedUrl ?: return
         if (current.snapshot?.source?.kind != "url" || !canEmbedRoomSource(url)) return
+        resetAudioOnly()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         RoomMediaSessionBinding.stop(appContext, mediaBinding)
@@ -292,6 +297,7 @@ class RoomPlaybackController(
     }
 
     fun unloadSourceOnDevice() {
+        resetAudioOnly()
         hostPublisher.stop()
         hostStream.disconnect()
         exoPlayer.stop()
@@ -332,6 +338,7 @@ class RoomPlaybackController(
             error = null,
         )
         RoomMediaSessionBinding.start(appContext, mediaBinding)
+        resetAudioOnly()
         exoPlayer.setMediaItem(MediaItem.fromUri(uri))
         exoPlayer.prepare()
         syncExoToSnapshot(forceSeek = true)
@@ -339,6 +346,7 @@ class RoomPlaybackController(
 
     fun useHostPlayback(): Boolean {
         if (_state.value.snapshot?.source?.kind != "local-file" || !hostStream.setPlaybackActive(true)) return false
+        resetAudioOnly()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         RoomMediaSessionBinding.stop(appContext, mediaBinding)
@@ -525,9 +533,25 @@ class RoomPlaybackController(
 
     fun selectVideoQuality(mode: String) {
         if (mode !in setOf("account", "auto", "1080", "720", "480", "240", "audio-only")) return
-        if (mode == "audio-only" && !_state.value.audioOnlyAvailable) return
+        if (mode == "audio-only" && (!_state.value.audioOnlyAvailable || !audioOnly.enter())) return
+        if (mode != "audio-only" && _state.value.videoQuality == "audio-only") audioOnly.exit()
         _state.value = _state.value.copy(videoQuality = mode)
         applyVideoQuality(mode)
+    }
+
+    private fun resetAudioOnly() {
+        audioOnly.reset()
+        if (_state.value.videoQuality == "audio-only") {
+            _state.value = _state.value.copy(videoQuality = "account", audioOnlyAvailable = false)
+        }
+    }
+
+    private fun recoverAudioOnly() {
+        if (!audioOnly.state.value.active) return
+        _state.value = _state.value.copy(videoQuality = "account", error = "Audio-only playback failed. Switching back to video.")
+        audioOnly.exit()
+        applyVideoQuality("account")
+        syncExoToSnapshot(forceSeek = true)
     }
 
     private fun applyVideoQuality(mode: String) {
@@ -539,7 +563,6 @@ class RoomPlaybackController(
             else -> null
         }
         val builder = exoPlayer.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, mode == "audio-only")
         if (maxHeightPx == null) {
             builder.clearVideoSizeConstraints()
         } else {
@@ -618,12 +641,12 @@ class RoomPlaybackController(
 
 
     private fun updateAudioTracks(tracks: Tracks) {
+        audioOnly.refresh()
         val audioTracks = playbackAudioTracks(tracks)
-        val source = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         _state.value = _state.value.copy(
             audioTracks = audioTracks,
             manualAudioSelection = hasManualAudioSelection(exoPlayer),
-            audioOnlyAvailable = isWatchHlsMaster(source) && audioTracks.isNotEmpty(),
+            audioOnlyAvailable = audioOnly.state.value.selectedId != null,
         )
     }
 
@@ -647,6 +670,7 @@ class RoomPlaybackController(
     }
 
     fun release() {
+        audioOnly.reset()
         localFiles.clear()
         ducking.close()
         scope.cancel()
