@@ -6,7 +6,7 @@
 
 **YouTube quota verification:** Verify Redis-backed counters across API replicas, Pacific-day rollover and fail-closed behavior during Redis outages.
 
-**Web room follow-up:** Verify two-member presence and local-file matching, YouTube search and playback, queue imports, and fullscreen with chat shown and hidden. A single guest and the discovery feed were verified locally.
+**Web room follow-up:** Verify full multi-device local-file playback, queue import and embedded YouTube playback. Two-guest presence, typed mentions, shared file names and fingerprints, YouTube search and discovery, and fullscreen with chat shown and hidden were verified locally.
 
 **Android verification follow-up:** Verify screen-share audio with a second participant, including microphone mute and background behavior. The VPS returned 404 for deletion of the private Android device verification room. Remove it once a server with the deletion route is available.
 

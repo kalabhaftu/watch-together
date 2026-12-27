@@ -8,7 +8,7 @@
 
 **YouTube provider quotas:** Search, playlist and eligibility counters use Redis when configured, with bounded local fallback. Configured Redis failures return 503 before provider requests. API typecheck and build passed. Multi-replica Redis behavior remains unverified. The popular feed retains its per-process cache. See [ADR 0129](decisions/0129-youtube-shared-quotas.md).
 
-**Local room preview:** Web guest presence, typed mentions and the YouTube discovery feed were observed in the browser. Joined members remain visible during presence refresh. Web typecheck and API build passed. Multi-member playback, fullscreen, imports and provider playback remain unverified.
+**Local room preview:** Two guests appeared in People and typed mention suggestions. Fullscreen with chat shown and hidden, local filename and fingerprint sharing, and YouTube discovery and search cards were verified locally. Web and API typechecks passed. Full multi-device playback, queue import and embedded YouTube playback remain unverified.
 
 **Shared-browser egress classification:** The deployed proxy reports DNS and policy failures separately without destinations. Public CONNECT returned 200, loopback and unresolved destinations returned 403, and the aggregate report recorded both categories.
 
