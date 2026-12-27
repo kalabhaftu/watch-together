@@ -1,4 +1,5 @@
 'use client';
+import { ThemeSelect } from '../../ui/theme-select';
 
 
 import type { HlsAudioTrack } from '../../../../../../packages/contracts/hls-playback';
@@ -35,7 +36,7 @@ export function PlaybackAudioTrackControl({
   return (
     <div className="playback-audio-track-control">
       <label htmlFor={`playback-audio-track-${roomId}`}>Audio language</label>
-      <select
+      <ThemeSelect
         id={`playback-audio-track-${roomId}`}
         aria-label="Audio language"
         value={selectedTrackId ?? -1}
@@ -43,7 +44,7 @@ export function PlaybackAudioTrackControl({
       >
         <option value={-1}>Automatic</option>
         {tracks.map((track) => <option key={track.id} value={track.id}>{track.label}</option>)}
-      </select>
+      </ThemeSelect>
     </div>
   );
 }

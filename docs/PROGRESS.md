@@ -662,3 +662,5 @@ YouTube thumbnail cards now use a same-origin endpoint restricted to validated v
 The YouTube player now displays the selected title and poster during loading and recovery. Automatic loading waits for the room player to mount. A local preview confirmed loading and the provider-error recovery state. The production build passed.
 
 Queue YouTube thumbnails now load immediately and the dialog owns scrolling. The production build passed and live search results displayed thumbnails in the preview.
+
+HLS quality and room audio-track selectors use the shared themed menu. The web production build and TypeScript check passed. Multi-track HLS playback remains unverified.

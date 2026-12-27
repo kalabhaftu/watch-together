@@ -371,3 +371,5 @@ Web YouTube search and thumbnails were verified with the configured local API ke
 Web YouTube playback shows the selected poster and a retry action. Automatic startup and the provider-error state were verified in the preview. Synchronized playback remains unverified because the preview browser could not load the YouTube player script.
 
 Web queue YouTube search and playlist cards load thumbnails immediately. Production build passed and live search card layout was visually verified.
+
+Web HLS quality and audio selectors use themed menus. Production build passed; multi-track playback requires a suitable stream for runtime verification.
