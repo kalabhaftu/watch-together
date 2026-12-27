@@ -93,6 +93,7 @@ export function PlaybackPanel({
   const [active, setActive] = useState<SourceTab | null>(null);
   const [queueAddMode, setQueueAddMode] = useState(false);
   const [youtubeBrowse, setYoutubeBrowse] = useState(false);
+  const [youtubeInitialQuery, setYoutubeInitialQuery] = useState('');
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [directoryQueueMode, setDirectoryQueueMode] = useState(false);
   function changeMediaTab(tab: SourceTab | null) {
@@ -384,6 +385,16 @@ export function PlaybackPanel({
           else device.loadOnThisDevice();
         }}
         onLoadUrl={async value => {
+          const input = value.trim();
+          if (!/^[a-z][a-z\d+.-]*:\/\//i.test(input)) {
+            if (input.length < 2 || !room.isOwner) return false;
+            setYoutubeInitialQuery(input);
+            setDirectoryQueueMode(false);
+            setDirectory(null);
+            setActive(null);
+            setYoutubeBrowse(true);
+            return true;
+          }
           const url = validateMediaUrl(value);
           if (!url) return false;
           const loaded = await room.runCommand({ command: 'load', source: { kind: 'url', url }, title: inferTitle(url) });
@@ -406,6 +417,7 @@ export function PlaybackPanel({
             }} />
         ) : youtubeBrowse && room.isOwner ? (
           <YouTubePlayerBrowse roomId={roomId} busy={room.busy} message={room.message} queueMode={directoryQueueMode}
+            initialQuery={youtubeInitialQuery}
             revision={room.queue.revision} availableSlots={Math.max(0, 100 - room.queue.items.length)}
             onImport={async request => {
               await room.importQueue(request);
@@ -496,7 +508,7 @@ export function PlaybackPanel({
 
       <MediaShelf
         onOpenDirectory={provider => { setDirectoryQueueMode(queueAddMode); setActive(null); setYoutubeBrowse(false); setDirectory(provider); }}
-        onOpenYouTube={() => { setDirectoryQueueMode(queueAddMode); setActive(null); setDirectory(null); setYoutubeBrowse(true); }}
+        onOpenYouTube={() => { setYoutubeInitialQuery(''); setDirectoryQueueMode(queueAddMode); setActive(null); setDirectory(null); setYoutubeBrowse(true); }}
         onOpenActivity={onOpenActivity}
         onOpenService={onOpenService}
         onOpenCallMedia={onOpenCallMedia}

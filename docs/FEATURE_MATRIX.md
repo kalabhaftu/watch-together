@@ -399,3 +399,5 @@ Web YouTube search supports five requests per account per rolling hour and retai
 Room presence and typed guest mentions were checked in the local preview for the current member. Multi-device synchronized YouTube playback remains unverified in the preview browser.
 
 Web form controls use themed selectors and scheduling inputs. Production build passed. Room dropdown selection was verified in the local preview. Calendar interaction remains unverified.
+
+The empty room player accepts a link or YouTube search terms and routes searches to the in-player results. Production build passed. The transition remains unverified interactively.

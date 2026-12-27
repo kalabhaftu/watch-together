@@ -26,16 +26,18 @@ function shuffled<T>(items: readonly T[]): T[] {
   return copy;
 }
 
-export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, queueMode = false, revision, availableSlots, onImport }: {
+export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, queueMode = false, revision, availableSlots, onImport, initialQuery = '' }: {
   roomId: string; busy: boolean; message: string; queueMode?: boolean;
-  revision: number; availableSlots: number;
+  revision: number; availableSlots: number; initialQuery?: string;
   onClose(): void; onPlay(url: string, title: string): void;
   onImport(request: RoomQueueImportRequest): Promise<void>;
 }) {
   const [view, setView] = useState<'discover' | 'popular' | 'results' | 'playlist' | 'search' | 'links'>('discover');
   const [topic, setTopic] = useState('All');
   const [discoveryOrder, setDiscoveryOrder] = useState<ReadonlyArray<(typeof youtubeDiscovery)[number]>>(youtubeDiscovery);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  const searchForm = useRef<HTMLFormElement>(null);
+  const initialSearchStarted = useRef(false);
   const [items, setItems] = useState<Video[]>([]);
   const [heading, setHeading] = useState('Discover videos');
   const [loading, setLoading] = useState(false);
@@ -45,6 +47,12 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
 
   // Keep the server and first client render identical, then vary the feed per visit.
   useEffect(() => { setDiscoveryOrder(shuffled(youtubeDiscovery)); }, []);
+  useEffect(() => {
+    if (initialQuery && !initialSearchStarted.current && searchForm.current) {
+      initialSearchStarted.current = true;
+      searchForm.current.requestSubmit();
+    }
+  }, [initialQuery]);
 
   useEffect(() => {
     if (view !== 'popular') return;
@@ -100,7 +108,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
 
   return <section className="youtube-player-browse" aria-label="Browse YouTube in the player">
     <PlayerBrowseHeader title="YouTube" onBack={onClose} search={
-      (view === 'discover' || view === 'popular' || view === 'results') && <form className="youtube-player-search" onSubmit={search}>
+      (view === 'discover' || view === 'popular' || view === 'results') && <form ref={searchForm} className="youtube-player-search" onSubmit={search}>
         <input className="workspace-search-input" aria-label="Search YouTube or paste a video link" type="search" placeholder="Search YouTube or paste a link"
           value={query} maxLength={2048} onChange={event => setQuery(event.target.value)} />
         <button type="submit" disabled={!query.trim() || loading || busy}>
