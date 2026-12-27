@@ -1,5 +1,9 @@
 # Progress
 
+**Browser controller verification and desktop room media**
+
+Two disposable staging accounts passed invitation, controller assignment and revocation, member removal and gateway denial. Desktop source now plays room-shared private videos and saved subtitles with native capabilities. TypeScript and offline Rust checks passed. Live desktop playback and second-client input remain unverified. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).
+
 **Shared media upload limits**
 
 Upload creation, parts, completion and shared subtitle creation use Redis-backed limits when configured. Cancellation and deletion remain locally available. API typechecking and compilation passed. Cross-replica and outage behavior remain unverified. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).

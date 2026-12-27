@@ -1,5 +1,9 @@
 # Remaining work
 
+**Browser input and desktop room media**
+
+Two-account browser API permissions and gateway denial passed. Live second-client input, audio and filtering remain unverified. Desktop can view Web-created shares in source; creating shares from desktop and native runtime verification remain open. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).
+
 **Media upload limits**
 
 Verify shared upload and subtitle creation limits across replicas and check cancellation and deletion during Redis outages. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).

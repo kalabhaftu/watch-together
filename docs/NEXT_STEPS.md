@@ -1,5 +1,9 @@
 # Next steps
 
+**Browser input and desktop room media**
+
+Verify live input from a second browser account, audio and filtering. Verify room-shared video and subtitle playback in the native WebView, including access revocation. Desktop share creation needs a native authentication design. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).
+
 **Media upload limits**
 
 Verify concurrent uploads, limit expiry and Redis outages across API replicas. Confirm cancellation and deletion remain available during outages. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).

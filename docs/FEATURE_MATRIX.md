@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Browser controller and desktop room media**
+
+Staging passed two-account browser permission and gateway denial checks. Desktop supports authorized playback and saved subtitle selection for room-shared private videos. Desktop share creation and native playback verification remain open. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).
+
 **Shared media upload limits**
 
 Upload creation, parts, completion and shared subtitle creation use shared limits when Redis is configured. Cancellation and deletion retain local limits. Runtime enforcement remains unverified. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).

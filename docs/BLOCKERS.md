@@ -1,5 +1,9 @@
 # Blockers
 
+**Browser input and desktop room media**
+
+Browser permission smoke passed on staging. Second-client input, audio and filtering remain unverified. Desktop TypeScript and offline Rust checks passed. Native playback and desktop share creation remain open. See [ADR 0146](decisions/0146-shared-browser-controller-smoke.md) and [ADR 0147](decisions/0147-desktop-room-private-playback.md).
+
 **Media upload limits**
 
 API typechecking and compilation passed. Cross-replica and Redis outage behavior remain unverified. See [ADR 0145](decisions/0145-shared-media-upload-limits.md).
