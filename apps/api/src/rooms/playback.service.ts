@@ -34,6 +34,9 @@ import { lockRoomForGuestPlayback } from './room-guest-playback-access.js';
 import { readGuestPlaybackCommand } from '../../../../packages/contracts/room-guest-playback.js';
 import { recordRoomPlaybackActivity } from './room-playback-activity-writer.js';
 import { isPlaybackCommandSatisfied } from './playback-command-state.js';
+import { playbackRequestId } from './playback-input.js';
+import { hashOpaqueToken } from '../auth/crypto.js';
+import { findPlaybackRequest, playbackRequestReceipt, recordPlaybackRequest } from './playback-request-receipts.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -77,20 +80,21 @@ export class PlaybackService {
     });
   }
 
-  async command(roomId: string, userId: string, command: PlaybackCommand) {
-    return this.applyCommand(roomId, { kind: 'member', userId }, command);
+  async command(roomId: string, userId: string, command: PlaybackCommand, requestId?: string) {
+    return this.applyCommand(roomId, { kind: 'member', userId }, command, requestId);
   }
 
   async guestCommand(roomId: string, session: string | null, input: unknown) {
     const command = readGuestPlaybackCommand(input);
     if (!command) throw new BadRequestException('Invalid guest playback command.');
-    return this.applyCommand(roomId, { kind: 'guest', session }, command);
+    return this.applyCommand(roomId, { kind: 'guest', session }, command, playbackRequestId(input));
   }
 
   private async applyCommand(
     roomId: string,
     actor: { kind: 'member'; userId: string } | { kind: 'guest'; session: string | null },
     command: PlaybackCommand,
+    requestId?: string,
   ) {
     validateRevision(command.expectedRevision);
     let loadedSource: LoadedPlaybackSource | null = null;
@@ -136,13 +140,23 @@ export class PlaybackService {
         !current.source.url.startsWith('https://') || isRoomMediaPlaybackUrl(current.source.url))) {
         throw new ForbiddenException('This source is unavailable to guest viewers.');
       }
+      // Reauthorize before replaying. Guest tokens have been validated by the room lock.
+      const receipt = requestId ? playbackRequestReceipt(roomId, actor.kind === 'member' ? actor.userId : null,
+        actor.kind === 'guest' && actor.session ? hashOpaqueToken(actor.session) : null, requestId, command) : null;
+      if (receipt && await findPlaybackRequest(tx, receipt)) {
+        if (!current) throw new ConflictException({ code: 'PLAYBACK_NOT_INITIALIZED', message: 'Playback is no longer available.' });
+        return { playback: current, changed: false };
+      }
       assertExpectedRevision(command.expectedRevision, current?.revision ?? 0);
 
       if (command.command !== 'load' && !current) {
         throw new ConflictException({ code: 'PLAYBACK_NOT_INITIALIZED', message: 'Load a source before controlling playback.' });
       }
       // Keep the clock and revision stable when a current-revision command already holds.
-      if (current && isPlaybackCommandSatisfied(current, command)) return { playback: current, changed: false };
+      if (current && isPlaybackCommandSatisfied(current, command)) {
+        if (receipt) await recordPlaybackRequest(tx, receipt);
+        return { playback: current, changed: false };
+      }
       const revision = nextRevision(current?.revision ?? 0);
       const updatedAt = new Date();
       const [previousSource] = command.command === 'load'
@@ -228,6 +242,7 @@ export class PlaybackService {
       }
       const snapshot = await readPlayback(tx, roomId);
       if (!snapshot) throw new Error('Playback update did not return a snapshot');
+      if (receipt) await recordPlaybackRequest(tx, receipt);
       return { playback: snapshot, changed: true };
     });
 

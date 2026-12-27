@@ -1,5 +1,9 @@
 # Next steps
 
+**Playback request replay**
+
+Apply migration 0090 in the verification environment and check lost responses, permission revocation, conflicting IDs and concurrent requests. See [ADR 0175](decisions/0175-playback-request-replay.md).
+
 **Room chat read receipts**
 
 Apply migration 0089 in the verification environment. Verify read ordering, unread counts and block filtering across accounts and devices, including Android. Connect the author receipt counts to the current Web message design. See [ADR 0173](decisions/0173-room-message-read-positions.md).

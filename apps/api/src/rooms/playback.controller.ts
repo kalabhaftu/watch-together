@@ -12,7 +12,7 @@ import {
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { PlaybackService } from './playback.service.js';
-import { parsePlaybackCommand } from './playback-input.js';
+import { parsePlaybackCommand, playbackRequestId } from './playback-input.js';
 import { readQueuePlaybackInput } from '../../../../packages/contracts/room-playback.js';
 import { normalizeRoomId } from './playback-validation.js';
 
@@ -38,7 +38,7 @@ export class PlaybackController {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.playback.command(normalizeRoomId(id), user.id, parsePlaybackCommand(body));
+    return this.playback.command(normalizeRoomId(id), user.id, parsePlaybackCommand(body), playbackRequestId(body));
   }
 
   @Post(':id/queue/next')

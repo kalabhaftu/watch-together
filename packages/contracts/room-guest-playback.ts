@@ -1,4 +1,5 @@
 import type { PlaybackCommand } from './room-playback.js';
+import { readPlaybackRequestId } from './room-playback-request.js';
 
 export type GuestPlaybackCommand = Extract<PlaybackCommand, { command: 'play' | 'pause' | 'seek' | 'rate' }>;
 
@@ -6,9 +7,12 @@ export type GuestPlaybackCommand = Extract<PlaybackCommand, { command: 'play' | 
 export function readGuestPlaybackCommand(value: unknown): GuestPlaybackCommand | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
+  const requestId = readPlaybackRequestId(body);
+  if (requestId === null) return null;
   const revision = body.expectedRevision;
   if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0) return null;
-  const hasKeys = (...keys: string[]) => Object.keys(body).length === keys.length && keys.every((key) => Object.hasOwn(body, key));
+  const hasKeys = (...keys: string[]) => Object.keys(body).length === keys.length + (requestId ? 1 : 0) &&
+    keys.every((key) => Object.hasOwn(body, key));
   if ((body.command === 'play' || body.command === 'pause') && hasKeys('expectedRevision', 'command')) {
     return { expectedRevision: revision, command: body.command };
   }

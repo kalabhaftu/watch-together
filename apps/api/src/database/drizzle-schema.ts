@@ -21,6 +21,7 @@ import { roomPlayActivities } from './room-play-activities.schema.js';
 import { roomScreenings, roomScreeningRsvps } from './room-screenings.schema.js';
 import { roomQueueSuggestions } from './room-queue-suggestions.schema.js';
 import { roomPlayback, roomQueueItems } from './playback.schema.js';
+import { roomPlaybackRequests } from './room-playback-requests.schema.js';
 import { roomWatchlistItems, userWatchHistory, userWatchlistItems } from './watchlists.schema.js';
 import { notificationPushOutbox, notificationPushSubscriptions } from './notification-push.schema.js';
 import { userNotificationPreferences, userNotifications } from './notifications.schema.js';
@@ -81,6 +82,7 @@ export const schema = {
   userWatchlistItems,
   userWatchHistory,
   roomPlayback,
+  roomPlaybackRequests,
   mediaAssets,
   mediaAssetMetadata,
   mediaAssetRenditions,

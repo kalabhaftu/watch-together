@@ -11,6 +11,7 @@ import {
   type RoomQueue,
 } from '../../playback-contracts';
 import { roomRequest, RoomRequestError } from '../../room-request';
+import { requestPlaybackCommand } from '../../room-playback-request';
 import { importRoomQueue } from '../room-queue-client';
 import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
 import { youtubeVideoIdFromUrl } from '../../../../../../packages/contracts/youtube-playback';
@@ -110,7 +111,7 @@ export function useRoomPlaybackOwnerActions({
       setMessage('');
       const expectedRevision = getPlaybackSnapshot()?.revision ?? 0;
       try {
-        const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/playback/command`, 'POST', {
+        const result = await requestPlaybackCommand(`/api/rooms/${encodeURIComponent(roomId)}/playback/command`, {
           expectedRevision,
           ...command,
         });

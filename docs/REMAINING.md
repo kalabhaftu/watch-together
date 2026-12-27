@@ -1,5 +1,9 @@
 # Remaining work
 
+**Playback request replay verification**
+
+Apply migration 0090 in the verification environment and check lost responses, conflicting IDs, revoked access, concurrent commands and receipt expiry. Native clients still use revision checks without request IDs. See [ADR 0175](decisions/0175-playback-request-replay.md).
+
 **Room chat read receipts**
 
 API read positions, unread counts and author receipt queries are in source. Web and Android mark visible latest chat messages. Android displays author receipts and room unread counts. Web receipt display and migration/runtime verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).

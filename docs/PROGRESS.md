@@ -1,5 +1,9 @@
 # Progress
 
+**Playback request replay**
+
+Web member and guest playback commands retry a lost response once with the same request ID. The API reauthorizes and records bounded replay receipts in the playback transaction. Migration 0090 and live concurrency verification remain required. See [ADR 0175](decisions/0175-playback-request-replay.md).
+
 **Playback command no-ops**
 
 The API keeps the playback revision and clock unchanged for already-satisfied commands after authorization and revision checks. Source loads and active seeks still write a new revision. See [ADR 0174](decisions/0174-playback-command-no-ops.md).

@@ -1,8 +1,15 @@
 import { BadRequestException } from '@nestjs/common';
 import { readLocalFileName, readPlaybackSource } from '../../../../packages/contracts/room-playback.js';
 import type { PlaybackCommand } from './playback-contracts.js';
+import { readPlaybackRequestId } from '../../../../packages/contracts/room-playback-request.js';
 
 type JsonObject = Record<string, unknown>;
+
+export function playbackRequestId(value: unknown): string | undefined {
+  const id = readPlaybackRequestId(value);
+  if (id === null) throw new BadRequestException('requestId must be a version 4 UUID.');
+  return id;
+}
 
 function asObject(value: unknown): JsonObject {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {

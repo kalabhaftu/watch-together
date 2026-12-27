@@ -631,6 +631,13 @@
       "when": 1798401877057,
       "tag": "0089_room_message_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798402918998,
+      "tag": "0090_room_playback_requests",
+      "breakpoints": true
     }
   ]
 }

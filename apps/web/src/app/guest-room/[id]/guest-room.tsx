@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { readGuestRoom } from '../../../../../../packages/contracts/room-guest';
 import { readPlaybackResponse } from '../../../../../../packages/contracts/room-playback';
 import { roomRequest, RoomRequestError } from '../../room-request';
+import { requestPlaybackCommand } from '../../room-playback-request';
 import { GuestRoomTour, GuestRoomTourReplay } from '../../tours/product-tour';
 import { GuestAccountPrompt } from './guest-account-prompt';
 import { GuestRoomYouTube } from './guest-room-youtube';
@@ -34,7 +35,7 @@ export function GuestRoom({ roomId }: { roomId: string }) {
     setControlBusy(true);
     setControlError('');
     const sentAt = Date.now();
-    void roomRequest('/api/room-guest/' + roomId + '/playback/command', 'POST', {
+    void requestPlaybackCommand('/api/room-guest/' + roomId + '/playback/command', {
       ...command, expectedRevision: current.playback.revision,
     }).then((data) => {
       const response = readPlaybackResponse(data, roomId);

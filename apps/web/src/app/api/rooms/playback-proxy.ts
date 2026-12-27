@@ -4,12 +4,20 @@ import {
 } from '../../../../../../packages/contracts/room-playback';
 import type { PlaybackSnapshot } from '../../../../../../packages/contracts/room-playback';
 import type { ProxyValidationResult } from './room-proxy-utils';
+import { readPlaybackRequestId } from '../../../../../../packages/contracts/room-playback-request';
 
 export type { PlaybackSnapshot };
 
 const ALLOW_INSECURE_LOCALHOST = process.env.NODE_ENV === 'development';
 
 export function parsePlaybackCommandBody(value: Record<string, unknown>): ProxyValidationResult<Record<string, unknown>> {
+  const requestId = readPlaybackRequestId(value);
+  if (requestId === null) return { ok: false, message: 'Invalid playback request ID.' };
+  const parsed = parseCommand(value);
+  return parsed.ok && requestId ? { ok: true, value: { ...parsed.value, requestId } } : parsed;
+}
+
+function parseCommand(value: Record<string, unknown>): ProxyValidationResult<Record<string, unknown>> {
   const expectedRevision = value.expectedRevision;
   const command = value.command;
   if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {

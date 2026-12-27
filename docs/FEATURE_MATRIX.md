@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Playback request replay**
+
+Web member and guest commands carry request IDs for one transport retry. The API rechecks permissions and returns the current snapshot for a matching receipt. Migration 0090 and live database verification are required. Older clients retain revision checks. See [ADR 0175](decisions/0175-playback-request-replay.md).
+
 **Playback command handling**
 
 Authorized current-revision commands that already hold preserve the playback clock and revision. Loads and active seeks still advance the revision. Stale commands return a conflict. Live concurrency remains unverified. See [ADR 0174](decisions/0174-playback-command-no-ops.md).
