@@ -428,6 +428,7 @@ API and shared contract support audio and video call lifecycle and capability-ga
 
 | Area | Source status | Verification and limitations |
 | --- | --- | --- |
+| System status bar | Visible Android system bar with platform-default color and icon styling, including startup. | Offline assembly, unit checks and lint passed. APK installed on the Tecno; the locked device prevented a visual check of the latest styling. |
 | Account and guest access | Sign-in, registration, verification, recovery, guest upgrade, settings, sessions, export and deletion; link handling for account and room invitations | App Links require a configured host and hosted Digital Asset Links. Device and email delivery remain unverified. |
 | Rooms and social | Browse, create, join, manage, invite, schedule and export calendar events; room activity, moderation, confirmed chat clearing, foreground presence, friends, direct messages and watchlists; skippable Home and room tours | Live permissions, presence, calendar handoff and device interaction remain unverified. Platform administration is Web-only. |
 | Invited guest playback | Permission-gated play, pause, seek and rate commands for the current source, with revision checks and access-revocation handling | Offline assembly and lint passed. Live invitation, provider and device behavior remain unverified. |

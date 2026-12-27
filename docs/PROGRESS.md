@@ -1,5 +1,9 @@
 # Progress
 
+**Android default status bar**
+
+The app and splash themes leave status-bar color and icon styling to Android. The system bar remains visible and the window uses the platform's reserved top inset. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. The device was locked during the latest visual check.
+
 **VPS port and shared-browser activation**
 
 The Web/API and shared-browser stack are active on staging with migrations through 0091. Chromium decoded video over UDP TURN and visibly loaded the requested page. Two-account controller assignment and revocation passed. Audio output and effective filtering remain unverified. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).

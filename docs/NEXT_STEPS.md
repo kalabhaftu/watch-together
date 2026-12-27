@@ -42,7 +42,7 @@ Verify account modes, network transitions and manual overrides with multi-resolu
 
 **Android system status bar and room playback fallback**
 
-Verify the native status bar and display cutout spacing on the physical device. Check original-file fallback and retry with an unavailable HLS stream in a synchronized room.
+Visually confirm the platform-default status bar and display cutout spacing on the unlocked device. Check original-file fallback and retry with an unavailable HLS stream in a synchronized room.
 
 **Web event stream recovery**
 

@@ -42,7 +42,7 @@ Automatic quality caps are in source. Browser playback and data use under changi
 
 **Android system status bar and room playback fallback**
 
-Physical verification of the native status bar and synchronized HLS fallback remains outstanding.
+The platform-default status-bar styling is installed. Visual review on the unlocked device and synchronized HLS fallback remain outstanding.
 
 **Web event stream recovery**
 
