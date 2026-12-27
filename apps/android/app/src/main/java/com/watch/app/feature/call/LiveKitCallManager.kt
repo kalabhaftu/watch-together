@@ -20,11 +20,13 @@ import io.livekit.android.room.participant.ConnectionQuality
 import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.track.CameraPosition
 import io.livekit.android.room.track.LocalVideoTrack
+import io.livekit.android.room.track.LocalScreencastVideoTrack
 import io.livekit.android.room.track.LocalVideoTrackOptions
 import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoCaptureParameter
 import io.livekit.android.room.track.VideoTrack
+import io.livekit.android.room.participant.VideoTrackPublishOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -84,6 +86,9 @@ data class CallUiState(
     val micEnabled: Boolean = false,
     val cameraEnabled: Boolean = false,
     val screenShareEnabled: Boolean = false,
+    val screenPreview: CallVideoTile? = null,
+    val screenPreviewStarting: Boolean = false,
+    val screenPreviewReady: Boolean = false,
     val screenShareAudioEnabled: Boolean = false,
     val cameraPosition: CameraPosition = CameraPosition.FRONT,
     val cameraQuality: CameraQualityProfile = CameraQualityProfile.STANDARD,
@@ -113,6 +118,24 @@ class LiveKitCallManager(
     private val microphoneLock = Mutex()
     private val screenAudio = ScreenShareAudioMixer(appContext)
     private var liveKitRoom: Room? = null
+    private var sharedScreenTrack: LocalScreencastVideoTrack? = null
+    private var screenShareGeneration = 0L
+    private val screenPreview by lazy {
+        ScreenSharePreviewController(
+            context = appContext,
+            scope = scope,
+            currentRoom = { liveKitRoom },
+            quality = { screenShareQualityProfile(appContext, _state.value.screenShareQuality) },
+            onState = { preview ->
+                _state.value = _state.value.copy(
+                    screenPreview = preview.tile, screenPreviewStarting = preview.starting,
+                    screenPreviewReady = preview.ready,
+                )
+            },
+            onError = { message -> _state.value = _state.value.copy(error = message) },
+            onPublishedTrackStopped = { stopped -> if (sharedScreenTrack === stopped) stopScreenShare() },
+        )
+    }
     private var eventsJob: Job? = null
     private var pollJob: Job? = null
     private var poorNetworkJob: Job? = null
@@ -376,27 +399,34 @@ class LiveKitCallManager(
         )
     }
 
-    fun startScreenShare(permissionIntent: Intent, includeAudio: Boolean) {
+    fun prepareScreenShare(permissionIntent: Intent, includeAudio: Boolean) {
+        if (sharedScreenTrack != null) return
+        _state.value = _state.value.copy(error = null)
+        screenPreview.prepare(permissionIntent, includeAudio && !_state.value.pushToTalkEnabled)
+    }
+
+    fun cancelScreenSharePreview() = screenPreview.cancel()
+
+    fun confirmScreenShare() {
         val room = liveKitRoom ?: return
+        val prepared = screenPreview.take() ?: return
+        val track = prepared.track
+        val generation = ++screenShareGeneration
+        sharedScreenTrack = track
         scope.launch {
-            runCatching {
-                val shareAudio = includeAudio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                    room.localParticipant.isMicrophoneEnabled && !_state.value.pushToTalkEnabled
-                ScreenShareService.start(appContext, shareAudio)
-                check(liveKitRoom === room) { "The call has ended." }
+            try {
                 applyScreenShareQuality(room)
-                check(room.localParticipant.setScreenShareEnabled(
-                    enabled = true,
-                    screenCaptureParams = io.livekit.android.room.track.screencapture.ScreenCaptureParams(
-                        mediaProjectionPermissionResultData = permissionIntent,
-                        onStop = {
-                            stopScreenAudio()
-                            ScreenShareService.stop(appContext)
-                            _state.value = _state.value.copy(screenShareEnabled = false)
-                            rebuildParticipantSnapshot()
-                        },
-                    ),
-                )) { "Screen sharing could not be enabled." }
+                val published = room.localParticipant.publishVideoTrack(
+                    track, VideoTrackPublishOptions(source = Track.Source.SCREEN_SHARE),
+                )
+                check(published) { "Screen sharing could not be enabled." }
+                if (generation != screenShareGeneration || liveKitRoom !== room) {
+                    runCatching { room.localParticipant.unpublishTrack(track) }
+                    runCatching { track.stop() }
+                    return@launch
+                }
+                val shareAudio = prepared.includeAudio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    room.localParticipant.isMicrophoneEnabled && !_state.value.pushToTalkEnabled
                 if (shareAudio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     microphoneLock.withLock {
                         if (liveKitRoom === room && room.localParticipant.isMicrophoneEnabled &&
@@ -407,36 +437,36 @@ class LiveKitCallManager(
                                 screenShareAudioEnabled = attached,
                                 notice = if (attached) null else "Device audio could not be shared.",
                             )
-                        } else {
-                            _state.value = _state.value.copy(notice = "Device audio requires an active microphone.")
                         }
                     }
-                } else if (includeAudio) {
+                } else if (prepared.includeAudio) {
                     _state.value = _state.value.copy(notice = "Device audio requires an active microphone and Android 10 or newer.")
                 }
-            }.onSuccess {
-                _state.value = _state.value.copy(
-                    screenShareEnabled = room.localParticipant.isScreenShareEnabled,
-                    error = null,
-                )
+                if (generation != screenShareGeneration || liveKitRoom !== room) return@launch
+                _state.value = _state.value.copy(screenShareEnabled = true, error = null)
                 rebuildParticipantSnapshot()
-            }.onFailure { err ->
-                stopScreenAudio()
-                ScreenShareService.stop(appContext)
-                _state.value = _state.value.copy(
-                    screenShareEnabled = false,
-                    error = err.message ?: "Screen sharing failed to start.",
-                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (generation == screenShareGeneration) {
+                    stopScreenShare()
+                    _state.value = _state.value.copy(error = e.message ?: "Screen sharing failed to start.")
+                }
             }
         }
     }
 
     fun stopScreenShare() {
-        val room = liveKitRoom ?: return
+        screenPreview.cancel()
+        val room = liveKitRoom
+        val track = sharedScreenTrack ?: return
+        screenShareGeneration++
+        sharedScreenTrack = null
+        stopScreenAudio()
+        runCatching { track.stop() }
+        ScreenShareService.stop(appContext)
         scope.launch {
-            stopScreenAudio()
-            runCatching { room.localParticipant.setScreenShareEnabled(false) }
-            ScreenShareService.stop(appContext)
+            if (room != null) runCatching { room.localParticipant.unpublishTrack(track) }
             _state.value = _state.value.copy(screenShareEnabled = false)
             rebuildParticipantSnapshot()
         }
@@ -633,6 +663,11 @@ class LiveKitCallManager(
     }
 
     private fun cleanupRoom() {
+        screenShareGeneration++
+        screenPreview.cancel()
+        val shared = sharedScreenTrack
+        sharedScreenTrack = null
+        runCatching { shared?.stop() }
         stopScreenAudio()
         eventsJob?.cancel()
         eventsJob = null

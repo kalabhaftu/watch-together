@@ -34,6 +34,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,9 @@ fun CallPanel(
     val context = LocalContext.current
     CallPushToTalkSafety(callManager)
     val state by callManager.state.collectAsState()
+    DisposableEffect(callManager) {
+        onDispose { callManager.cancelScreenSharePreview() }
+    }
     var showScreenSharePreview by remember { mutableStateOf(false) }
     var includeScreenAudio by remember { mutableStateOf(false) }
     var pendingBluetoothOutput by remember { mutableStateOf<CallAudioOutput?>(null) }
@@ -115,8 +119,7 @@ fun CallPanel(
     ) { result ->
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && data != null) {
-            callManager.startScreenShare(data, includeScreenAudio)
-            onSwitchToCallMediaStage()
+            callManager.prepareScreenShare(data, includeScreenAudio)
         }
     }
 
@@ -453,6 +456,19 @@ fun CallPanel(
         }
     }
 
+    if (state.screenPreviewStarting || state.screenPreview != null) {
+        ScreenSharePreviewDialog(
+            room = callManager.currentRoom,
+            tile = state.screenPreview,
+            ready = state.screenPreviewReady,
+            onConfirm = {
+                callManager.confirmScreenShare()
+                onSwitchToCallMediaStage()
+            },
+            onCancel = callManager::cancelScreenSharePreview,
+        )
+    }
+
     if (showScreenSharePreview) {
         AlertDialog(
             onDismissRequest = { showScreenSharePreview = false },
@@ -462,7 +478,7 @@ fun CallPanel(
             title = { Text("Share your screen?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Everything shown on your screen, including notifications, will be visible to people in this Watch room while sharing is active.")
+                    Text("After you confirm the preview, people in the room can see the screen or app you select, including any content displayed there.")
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && state.micEnabled && !state.pushToTalkEnabled) {
                         CallToggleRow("Include device audio", includeScreenAudio) { includeScreenAudio = it }
                         Text("Device audio is mixed with your microphone and stops if you mute it.")
