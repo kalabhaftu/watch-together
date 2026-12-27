@@ -353,3 +353,5 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 Web player browsing and themed selectors: production build passed. Channel browser width and category menu layout verified in the local preview.
 
 Web YouTube discovery supports a shuffled curated feed and manual reshuffling. Both were checked in the local preview. Global search and playback eligibility require a configured YouTube Data API key.
+
+Web YouTube search and thumbnails were verified with the configured local API key. The thumbnail endpoint limits response size and time. The preview browser could not load the official player script, leaving synchronized playback unverified.

@@ -642,3 +642,5 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 Web player browsing now fills the available player width. Channel, audio and quality selectors use the themed controls, and dropdown menus size to their options. The production build passed and the channel browser and category menu were inspected in the running preview.
 
 YouTube discovery now shuffles the curated feed when opened and provides a Shuffle action. The production build passed and the local preview confirmed that the displayed order changes.
+
+YouTube thumbnail cards now use a same-origin endpoint restricted to validated video IDs and the official thumbnail host. The build passed. Live Google search and rendered thumbnail images were verified locally. The preview browser still could not load the official player script, so synchronized playback remains unverified.

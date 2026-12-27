@@ -13,6 +13,7 @@ import { QueueUrlImport } from './queue-url-import';
 import { youtubeDiscovery } from '../../../../../../packages/media-catalog/youtube-discovery';
 import { searchCuratedYouTube } from './youtube-curated-search';
 import { PlayerBrowseHeader } from './player-browse-header';
+import { youtubeThumbnailUrl } from '../youtube-thumbnail';
 
 type Video = Extract<YouTubeSearchResponse, { status: 'available' }>['items'][number];
 
@@ -151,7 +152,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
           const url = youtubeWatchUrlFromVideoId(video.videoId);
           if (url) onPlay(url, video.title);
         }}>
-          <img src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          <img src={youtubeThumbnailUrl(video.videoId)} alt="" loading="lazy" />
           <span><strong>{video.title}</strong>{video.channelTitle && <small>{video.channelTitle}</small>}</span>
         </button>
       </li>)}
