@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser input readiness:** Navigation waits for the authorized controller and open input data channel. Web typecheck passed. Live pointer and navigation verification remain pending.
+
 **Shared-browser address input pacing:** The Web client allows more time for address-bar focus and typing. Typecheck passed. A staging Chromium session reached Example Domain after the change and cleaned up successfully.
 
 **Shared-browser cleanup recovery:** Stale container references now fall back to the managed worker name before network and volume cleanup. Supervisor typecheck and build passed. Live recovery remains unverified.

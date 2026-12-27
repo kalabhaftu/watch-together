@@ -1,5 +1,7 @@
 # Progress
 
+**Shared-browser input readiness:** The SDK drops input while its separate WebRTC data channel is closed. Web now checks that channel and waits up to eight seconds for control before sending navigation. Typecheck passed. Staging verification remains pending.
+
 **Shared-browser address input pacing:** Web now waits 500 ms for Chromium address-bar focus and spaces subsequent characters by 20 ms. Web typecheck passed. The staging release displayed the requested Example Domain page in remote video; session stop and guest cleanup passed.
 
 **Shared-browser cleanup recovery:** The supervisor now checks the managed worker name when a stored container ID no longer exists. Existing identity and label checks remain in place. Supervisor typecheck and build passed. This fix is local and runtime recovery remains unverified.
