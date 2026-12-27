@@ -17,7 +17,7 @@ LiveKit grants last 120 seconds and permit microphone and, for video calls, came
 
 ## Web integration
 
-Mount useDirectCalls once for the signed-in account. Its controller starts, accepts, declines, ends and joins calls, and controls the microphone and camera. Render remote tracks from the media session room and use startAudio from a user gesture if playback is blocked. The hook owns polling and cleanup on sign-out or unmount.
+Mount useDirectCalls once for the signed-in account. Its controller starts, accepts, declines, ends and joins calls, and controls the microphone and camera. Render remote tracks from the media session room and use startAudio from a user gesture if playback is blocked. The hook listens for authenticated call-change events and polls every 15 seconds while connected or every 5 seconds when disconnected. It refreshes on reconnect and when the tab becomes visible. Rejoining enables audio only. The hook closes its event stream and stops polling on sign-out or unmount. Incoming calls do not currently send a ringing push to closed tabs.
 
 The call-aware notification client opts in to missed calls. The v7 export proxy is available at /api/account-export/v7 and its validator is readAccountExportV7. Existing presentation remains on the legacy notification and export clients until updated.
 

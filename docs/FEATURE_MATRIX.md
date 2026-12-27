@@ -4,7 +4,7 @@
 
 **Direct calls**
 
-API and shared contract support audio and video call lifecycle and capability-gated missed-call notifications. Web transport, media lifecycle, state orchestration and missed-call notification transport are implemented in source. Call controls, notification presentation and native interfaces remain pending. Version 7 account export includes call records. LiveKit and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).
+API and shared contract support audio and video call lifecycle and capability-gated missed-call notifications. Web transport, media lifecycle, state orchestration, authenticated call-change wake-ups with polling fallback, and missed-call notification transport are implemented in source. Call controls, notification presentation and native interfaces remain pending. Version 7 account export includes call records. LiveKit and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).
 
 **Web media browsing:** In-player IPTV search, categories, pagination and channel artwork use a cached server-side catalog. YouTube browsing includes discovery retry. Responsive chat and fullscreen action sizing were adjusted. Web typecheck passed; live provider and visual behavior remain unverified.
 
