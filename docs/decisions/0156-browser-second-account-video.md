@@ -1,0 +1,13 @@
+# Shared browser second-account video
+
+## Decision
+
+Keep the live two-account diagnostic in `deploy/shared-browser/controller-input-smoke.mjs`. It creates disposable guests and a private room on an explicitly configured staging origin. It checks decoded WebRTC video, viewer restrictions, controller assignment, navigation input and revocation. The assigned user reconnects to obtain the updated Neko profile. Cleanup checks room ownership and membership before stopping the session and deleting the disposable accounts.
+
+The diagnostic can use a loopback HTTP proxy for both Node and Chromium. An optional frame capture is disabled by default because it may contain browser content. A captured frame must be removed after inspection.
+
+## Verification
+
+The staging run through an SSH tunnel received 14 decoded frames on a relay candidate. The viewer lacked navigation controls, assignment and reconnection succeeded, navigation input was acknowledged, and revocation hid the controls. Cleanup completed and no worker containers remained.
+
+The captured frame showed a destination-unavailable page. Navigation acknowledgement and changed pixels do not prove the destination loaded. The cause remains unconfirmed. Audible output, effective filtering, ordinary client networking and automatic reconnection after a permission change remain unverified.

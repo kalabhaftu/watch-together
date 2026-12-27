@@ -1,5 +1,11 @@
 # Shared-browser VPS handoff
 
+**Second-account controller diagnostic**
+
+Run `node deploy/shared-browser/controller-input-smoke.mjs` against authorized staging with `WEB_ORIGIN`, `API_ORIGIN` and `BROWSER_EXECUTABLE` set. The origins must use HTTPS and share a hostname. Set `BROWSER_PROXY` to a loopback HTTP proxy when using an SSH tunnel. Node must support `--use-env-proxy` for that mode.
+
+The diagnostic creates two disposable guests and a private room, checks decoded video and control assignment, reconnects the assigned member, sends navigation input and checks revocation. It attempts guarded cleanup. An optional `WATCH_CONTROLLER_CAPTURE_FRAME=1` saves a browser-content screenshot in the temporary directory for manual inspection. Remove that file after inspection. A navigation acknowledgement alone does not establish that the destination loaded. See [ADR 0156](../../docs/decisions/0156-browser-second-account-video.md).
+
 **External media diagnostic**
 
 The [WebRTC diagnostic](webrtc-diagnostic.mjs) uses an isolated browser profile and creates a disposable guest, room and session on the configured staging host. Set `WEB_ORIGIN`, `API_ORIGIN` and `BROWSER_EXECUTABLE` in PowerShell before running `node deploy/shared-browser/webrtc-diagnostic.mjs`. Use trusted HTTPS origins on the same host and an installed Chromium-based executable. The default mode uses the installed Web adapter and Neko SDK on a local diagnostic page. Set `WATCH_WEB_UI=1` to start, join and stop through the deployed room UI instead. Both modes report decoded frames and candidate types without printing credentials or addresses. Cleanup checks ownership before deleting the disposable room. See [ADR 0139](../../docs/decisions/0139-shared-browser-external-media.md) and [ADR 0144](../../docs/decisions/0144-web-room-browser-playback.md).
