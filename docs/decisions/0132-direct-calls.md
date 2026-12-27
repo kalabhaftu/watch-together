@@ -23,6 +23,6 @@ The call-aware notification client opts in to missed calls. The v7 export proxy 
 
 ## Verification and limits
 
-Web transport is available under apps/web/src/lib/direct-calls. The media adapter connects only after an explicit call action and enables capture only on a device command. The Web v7 export proxy validates the new format. The existing download UI still requests v6. API v7 exports include participant call records and missed-call notifications without media tokens.
+Web transport is available under apps/web/src/lib/direct-calls. The media adapter connects only after an explicit call action and enables capture only on a device command. The Web v7 export proxy validates the new format. The Web download client reads and validates the bounded v7 response before creating a file. API v7 exports include participant call records and missed-call notifications without media tokens.
 
 Migration 0082 is required before running the API. API typecheck, build and Drizzle consistency checks passed. LiveKit, PostgreSQL concurrency, browser behavior and multi-instance operation remain unverified. Web and native call interfaces remain to be integrated. Account export versions 2 through 6 omit missed-call records. Version 7 includes them and the caller or callee records.
