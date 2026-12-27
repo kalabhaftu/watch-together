@@ -1,5 +1,9 @@
 # Progress
 
+**Android device performance**
+
+Device-local low-memory mode now defers discovery artwork until requested and disables off-screen chat prefetch for room and direct messages. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. The app opened to the landing screen after reinstall, so the setting and artwork interaction remain unverified on device.
+
 **Subtitle search**
 
 Authenticated OpenSubtitles metadata search is available in API source and through the Web proxy. It requires the optional server-only key. API typecheck/build and Web typecheck passed. Live provider access, download/import and UI integration remain unverified or unimplemented. See [ADR 0164](decisions/0164-subtitle-search.md).

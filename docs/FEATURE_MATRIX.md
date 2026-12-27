@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android device performance**
+
+Account settings include device-local low-memory mode. Discovery artwork can be shown per page or title, and room and direct chat disable off-screen prefetch in this mode. Offline assembly, unit checks and lint passed. Device interaction remains unverified after the installed app opened to the landing screen.
+
 **Subtitle search**
 
 The API and Web proxy expose authenticated, bounded OpenSubtitles metadata search. Static checks passed. Provider access, download/import and client UI integration remain open. See [ADR 0164](decisions/0164-subtitle-search.md).
