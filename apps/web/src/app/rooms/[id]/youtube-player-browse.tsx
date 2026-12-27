@@ -16,7 +16,7 @@ import { PlayerBrowseHeader } from './player-browse-header';
 
 type Video = Extract<YouTubeSearchResponse, { status: 'available' }>['items'][number];
 
-function shuffled(items: Video[]): Video[] {
+function shuffled<T>(items: readonly T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -33,6 +33,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
 }) {
   const [view, setView] = useState<'discover' | 'popular' | 'results' | 'playlist' | 'search' | 'links'>('discover');
   const [topic, setTopic] = useState('All');
+  const [discoveryOrder, setDiscoveryOrder] = useState<ReadonlyArray<(typeof youtubeDiscovery)[number]>>(youtubeDiscovery);
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<Video[]>([]);
   const [heading, setHeading] = useState('Discover videos');
@@ -40,6 +41,9 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
   const [error, setError] = useState('');
   const request = useRef(0);
   const [feedAttempt, setFeedAttempt] = useState(0);
+
+  // Keep the server and first client render identical, then vary the feed per visit.
+  useEffect(() => { setDiscoveryOrder(shuffled(youtubeDiscovery)); }, []);
 
   useEffect(() => {
     if (view !== 'popular') return;
@@ -130,14 +134,19 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
         else { setView('discover'); setError(''); }
     }}><HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={16} aria-hidden /> {view === 'popular' ? 'Retry popular' : 'Browse curated videos'}</button></p>}
     {message && <p role="status">{message}</p>}
-    <h3>{view === 'discover' ? 'Explore curated channels' : heading}</h3>
+    <div className="youtube-browse-heading">
+      <h3>{view === 'discover' ? 'Explore curated channels' : heading}</h3>
+      {view === 'discover' && <button type="button" onClick={() => setDiscoveryOrder(shuffled(youtubeDiscovery))}>
+        <HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={16} aria-hidden /> Shuffle
+      </button>}
+    </div>
     {view === 'discover' && <div className="queue-import-tabs" role="group" aria-label="Discovery topics">
       {['All', ...new Set(youtubeDiscovery.map(video => video.topic))].map(label =>
         <button key={label} type="button" aria-pressed={topic === label} onClick={() => setTopic(label)}>{label}</button>)}
     </div>}
     {queueMode && <p>Choose a video to add to the queue.</p>}
-    {(view !== 'discover' && loading) ? <p role="status">Loading videos…</p> : (view === 'discover' ? youtubeDiscovery.filter(video => topic === 'All' || video.topic === topic) : items).length ? <ul className="youtube-discovery-results">
-      {(view === 'discover' ? youtubeDiscovery.filter(video => topic === 'All' || video.topic === topic) : items).map(video => <li key={video.videoId}>
+    {(view !== 'discover' && loading) ? <p role="status">Loading videos…</p> : (view === 'discover' ? discoveryOrder.filter(video => topic === 'All' || video.topic === topic) : items).length ? <ul className="youtube-discovery-results">
+      {(view === 'discover' ? discoveryOrder.filter(video => topic === 'All' || video.topic === topic) : items).map(video => <li key={video.videoId}>
         <button type="button" disabled={busy} onClick={() => {
           const url = youtubeWatchUrlFromVideoId(video.videoId);
           if (url) onPlay(url, video.title);

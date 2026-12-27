@@ -632,3 +632,5 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 **Local file names:** The API persists an optional validated filename separately from the room title for direct and queued local sources. Web and desktop send the name, and Web restores it for previously saved selections. The preview showed the original name with a custom title. Two guest members verified direct and queued metadata through the local API. Migration 0083 was applied to the local preview database. Web production build, API and desktop typechecks, Drizzle consistency, and offline Rust check passed.
 
 Web player browsing now fills the available player width. Channel, audio and quality selectors use the themed controls, and dropdown menus size to their options. The production build passed and the channel browser and category menu were inspected in the running preview.
+
+YouTube discovery now shuffles the curated feed when opened and provides a Shuffle action. The production build passed and the local preview confirmed that the displayed order changes.

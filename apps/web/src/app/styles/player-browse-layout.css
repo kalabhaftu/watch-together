@@ -19,6 +19,8 @@
 .player-browse-search form { display:flex; align-items:stretch; gap:8px; min-width:0; }
 .player-browse-search form button { flex:0 0 auto; }
 .youtube-player-browse { container-type:inline-size; min-width:0; }
+.youtube-browse-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.youtube-browse-heading button { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
 .player-browse-header .workspace-search-input { min-height:44px; }
 
 @container (max-width:520px) {

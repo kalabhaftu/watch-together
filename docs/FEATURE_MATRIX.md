@@ -343,3 +343,5 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 **Local file names:** Web displays the shared filename independently of the room title. Direct and queued metadata were verified with two local guest members. Migration 0083 is required. Desktop TypeScript and offline Rust checks passed; native playback remains unverified. Older clients with strict source validation need the updated client before receiving filename-bearing sources.
 
 Web player browsing and themed selectors: production build passed. Channel browser width and category menu layout verified in the local preview.
+
+Web YouTube discovery supports a shuffled curated feed and manual reshuffling. Both were checked in the local preview. Global search and playback eligibility require a configured YouTube Data API key.
