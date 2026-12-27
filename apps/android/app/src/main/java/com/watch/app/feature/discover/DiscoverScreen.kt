@@ -2,23 +2,16 @@ package com.watch.app.feature.discover
 
 import com.watch.app.core.design.WatchColors
 
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,14 +21,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -50,13 +41,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.watch.app.core.contracts.DiscoveryDetail
 import com.watch.app.core.contracts.DiscoveryGenre
 import com.watch.app.core.contracts.DiscoveryItem
@@ -64,13 +50,11 @@ import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchEmptyState
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
-import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
-import com.watch.app.core.design.WatchSurfaceCard
-import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,9 +85,19 @@ fun DiscoverScreen(
     var selectedItem by remember { mutableStateOf<DiscoveryItem?>(null) }
     var detail by remember { mutableStateOf<DiscoveryDetail?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
+    var detailError by remember { mutableStateOf<String?>(null) }
+    var detailRetry by remember { mutableIntStateOf(0) }
     var refreshVersion by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(viewerId, mode, activeQuery, mediaFilter, window, page, selectedGenreId, genreMediaType, refreshVersion) {
+        if (mode == "genre" && selectedGenreId == null) {
+            items = emptyList()
+            totalPages = 1
+            available = true
+            loading = false
+            error = null
+            return@LaunchedEffect
+        }
         val key = DiscoveryViewKey(mode, activeQuery, mediaFilter, window, page, genreMediaType, selectedGenreId)
         val cached = repository.refreshCache.read(viewerId, key)
         loading = cached == null
@@ -133,8 +127,30 @@ fun DiscoverScreen(
             } else if (cached == null) {
                 error = e.message
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (cached == null) error = e.message ?: "Discovery could not be loaded. Try again."
         }
         loading = false
+    }
+
+    LaunchedEffect(repository, selectedItem, detailRetry) {
+        val item = selectedItem ?: return@LaunchedEffect
+        detail = null
+        detailError = null
+        detailLoading = true
+        try {
+            val response = repository.detail(item.mediaType, item.id)
+            detail = response.media?.takeIf { response.available && it.id == item.id && it.mediaType == item.mediaType }
+            if (detail == null) detailError = "Title details are unavailable."
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            detailError = e.message ?: "Could not load title details."
+        } finally {
+            if (selectedItem == item) detailLoading = false
+        }
     }
 
     LaunchedEffect(viewerId, genreMediaType) {
@@ -155,31 +171,11 @@ fun DiscoverScreen(
     ) {
         Text("Discover", style = MaterialTheme.typography.headlineLarge)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WatchTextField(
-                value = queryDraft,
-                onValueChange = { queryDraft = it.take(120) },
-                label = "Search movies and TV",
-                modifier = Modifier.weight(1f),
-            )
-            WatchPrimaryButton(
-                text = "Search",
-                onClick = {
-                    val q = queryDraft.trim()
-                    if (q.isEmpty()) {
-                        mode = "trending"
-                        activeQuery = ""
-                    } else {
-                        mode = "search"
-                        activeQuery = q
-                    }
-                    page = 1
-                },
-            )
+        DiscoverySearchControls(queryDraft, { queryDraft = it.take(120) }) {
+            val q = queryDraft.trim()
+            mode = if (q.isEmpty()) "trending" else "search"
+            activeQuery = q
+            page = 1
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -250,6 +246,11 @@ fun DiscoverScreen(
         }
 
         when {
+            mode == "genre" && selectedGenreId == null -> WatchEmptyState(
+                title = "Choose a genre",
+                description = "Select a genre above to browse titles.",
+                icon = WatchIcons.Compass,
+            )
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
             }
@@ -274,51 +275,11 @@ fun DiscoverScreen(
                     contentPadding = PaddingValues(bottom = 12.dp),
                 ) {
                     items(items, key = { "${it.mediaType}:${it.id}" }) { item ->
-                        Surface(
-                            shape = RoundedCornerShape(WatchTokens.radiusLarge),
-                            color = WatchTokens.colorSurface,
-                            border = BorderStroke(1.dp, WatchTokens.colorBorder),
-                            modifier = Modifier.clickable {
-                                selectedItem = item
-                                detail = null
-                                scope.launch {
-                                    detailLoading = true
-                                    runCatching { repository.detail(item.mediaType, item.id) }
-                                        .onSuccess { detail = it.media }
-                                    detailLoading = false
-                                }
-                            },
-                        ) {
-                            Column {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(2f / 3f)
-                                        .background(WatchTokens.colorElevated),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    if (item.posterUrl != null) {
-                                        AsyncImage(
-                                            model = item.posterUrl,
-                                            contentDescription = item.title,
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentScale = ContentScale.Crop,
-                                        )
-                                    } else {
-                                        WatchIcon(WatchIcons.Film01, null, size = 28.dp, tint = WatchColors.textMuted)
-                                    }
-                                }
-                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                    val year = item.releaseDate?.take(4) ?: ""
-                                    val rating = item.rating?.let { String.format("%.1f ★", it) } ?: ""
-                                    Text(
-                                        listOf(item.mediaType.uppercase(), year, rating).filter { it.isNotEmpty() }.joinToString(" · "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = WatchColors.textMuted,
-                                    )
-                                }
-                            }
+                        DiscoveryResultCard(item) {
+                            detail = null
+                            detailError = null
+                            detailLoading = true
+                            selectedItem = item
                         }
                     }
                     if (totalPages > 1) {
@@ -350,6 +311,8 @@ fun DiscoverScreen(
             item = item,
             detail = detail,
             loading = detailLoading,
+            error = detailError,
+            onRetry = { detailRetry++ },
             repository = repository,
             onDismiss = { selectedItem = null },
             onCreateRoom = onCreateRoomFromTitle,

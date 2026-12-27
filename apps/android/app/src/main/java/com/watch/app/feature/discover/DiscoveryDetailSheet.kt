@@ -51,6 +51,8 @@ fun DiscoveryDetailSheet(
     item: DiscoveryItem,
     detail: DiscoveryDetail?,
     loading: Boolean,
+    error: String?,
+    onRetry: () -> Unit,
     repository: DiscoverRepository,
     onDismiss: () -> Unit,
     onCreateRoom: (String) -> Unit,
@@ -79,7 +81,10 @@ fun DiscoveryDetailSheet(
             item {
                 Text(item.title, style = MaterialTheme.typography.headlineMedium)
                 if (loading) CircularProgressIndicator()
-                else if (detail == null) Text("Title details are unavailable.")
+                else if (error != null) {
+                    WatchBanner(message = error, isError = true)
+                    WatchSecondaryButton(text = "Retry details", onClick = onRetry)
+                } else if (detail == null) Text("Title details are unavailable.")
             }
             if (detail != null) {
                 item {
