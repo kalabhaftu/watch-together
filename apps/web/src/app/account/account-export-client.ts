@@ -1,3 +1,5 @@
+import { readValidatedAccountExportFile } from './account-export-file-validation';
+
 export class AccountExportRequestError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -8,7 +10,7 @@ export class AccountExportRequestError extends Error {
 export async function downloadAccountExportFile(): Promise<void> {
   let response: Response;
   try {
-    response = await fetch('/api/account-export', {
+    response = await fetch('/api/account-export/v7', {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
@@ -32,11 +34,16 @@ export async function downloadAccountExportFile(): Promise<void> {
     throw new AccountExportRequestError(message, response.status);
   }
 
-  const blob = await response.blob();
+  let blob: Blob;
+  try {
+    blob = await readValidatedAccountExportFile(response);
+  } catch {
+    throw new AccountExportRequestError('The account service returned an invalid or incomplete export.', 502);
+  }
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
-  anchor.download = 'watch-account-export-v6.json';
+  anchor.download = 'watch-account-export-v7.json';
   anchor.hidden = true;
   document.body.append(anchor);
   anchor.click();
