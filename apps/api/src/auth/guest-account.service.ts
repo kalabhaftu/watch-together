@@ -64,7 +64,7 @@ export class GuestAccountService {
       if (viewer?.isGuest) return { user: viewer };
       if (viewer) throw new ConflictException('Sign out before starting a guest account.');
     }
-    this.rateLimiter.consume('guest-start-ip', clientAddress, 12, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('guest-start-ip', clientAddress, 12, 15 * 60 * 1_000);
 
     const sessionToken = createOpaqueToken();
     const tokenHash = hashOpaqueToken(sessionToken);
@@ -110,10 +110,10 @@ export class GuestAccountService {
       });
     }
 
-    this.rateLimiter.consume('guest-upgrade-ip', clientAddress, 12, 15 * 60 * 1_000);
-    this.rateLimiter.consume('guest-upgrade-account', viewer.id, 5, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('guest-upgrade-ip', clientAddress, 12, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('guest-upgrade-account', viewer.id, 5, 60 * 60 * 1_000);
     const email = normalizeEmail(emailValue);
-    this.rateLimiter.consume('guest-upgrade-email', emailRateLimitKey(email), 20, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('guest-upgrade-email', emailRateLimitKey(email), 20, 60 * 60 * 1_000);
     validatePassword(password);
     const delivery = this.emailDelivery.getDelivery();
 

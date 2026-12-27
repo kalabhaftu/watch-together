@@ -19,6 +19,12 @@ redis.call('PEXPIRE', index, 86400000)
 return 1
 `;
 
+const RESET = `
+redis.call('DEL', KEYS[1])
+redis.call('ZREM', KEYS[2], KEYS[1])
+return 1
+`;
+
 export function authLimitIdentity(scope: string, identity: string): string {
   return createHash('sha256').update(JSON.stringify([scope, identity]), 'utf8').digest('hex');
 }
@@ -68,6 +74,16 @@ export class RedisAuthRateLimits {
   }
 
   async consume(identityHash: string, limit: number, windowMs: number, maxBuckets: number): Promise<boolean> {
+    const result = await this.evaluate(CONSUME, identityHash, [String(limit), String(windowMs), String(maxBuckets)]);
+    if (result !== 0 && result !== 1) throw new Error('Invalid rate limit response.');
+    return result === 1;
+  }
+
+  async reset(identityHash: string): Promise<void> {
+    if (await this.evaluate(RESET, identityHash, []) !== 1) throw new Error('Invalid rate limit response.');
+  }
+
+  private async evaluate(script: string, identityHash: string, args: string[]): Promise<unknown> {
     const client = await this.connection();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = new Promise<never>((_, reject) => {
@@ -77,13 +93,11 @@ export class RedisAuthRateLimits {
       }, 2_000);
       timer.unref();
     });
-    const command = client.withAbortSignal(AbortSignal.timeout(2_000)).eval(CONSUME, {
+    const command = client.withAbortSignal(AbortSignal.timeout(2_000)).eval(script, {
       keys: [`watch:auth-limit:{shared}:${identityHash}`, 'watch:auth-limit:{shared}:index'],
-      arguments: [String(limit), String(windowMs), String(maxBuckets)],
+      arguments: args,
     });
-    const result = await Promise.race([command, deadline]).finally(() => { if (timer) clearTimeout(timer); });
-    if (result !== 0 && result !== 1) throw new Error('Invalid rate limit response.');
-    return result === 1;
+    return Promise.race([command, deadline]).finally(() => { if (timer) clearTimeout(timer); });
   }
 
   close() {

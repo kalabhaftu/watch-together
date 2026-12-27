@@ -16,7 +16,7 @@ export class PresenceService {
 
   async heartbeat(userId: string, roomId: string | null, clientId: string | null): Promise<void> {
     // Count every attempt, including invalid room IDs, before doing optional lookup work.
-    this.rateLimiter.consume('presence-heartbeat', userId, HEARTBEATS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('presence-heartbeat', userId, HEARTBEATS_PER_USER_PER_MINUTE, 60_000);
     await this.database.db.transaction(async (tx) => {
       // Room-scoped heartbeat follows the same room → account order as membership
       // changes and account deletion. A no-room heartbeat needs only the account lock.

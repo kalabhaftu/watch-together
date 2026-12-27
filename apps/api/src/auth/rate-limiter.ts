@@ -27,6 +27,19 @@ export class AuthRateLimiter implements OnModuleDestroy {
     if (!allowed) throw new HttpException('Try again later.', HttpStatus.TOO_MANY_REQUESTS);
   }
 
+  async resetShared(scope: string, address: string): Promise<void> {
+    const identity = authLimitIdentity(scope, address);
+    if (!this.shared) {
+      this.buckets.delete(`${scope}:${identity}`);
+      return;
+    }
+    try {
+      await this.shared.reset(identity);
+    } catch {
+      throw new ServiceUnavailableException('Authentication is temporarily unavailable.');
+    }
+  }
+
   onModuleDestroy() { this.shared?.close(); }
 
   consume(scope: string, address: string, limit: number, windowMs: number): void {

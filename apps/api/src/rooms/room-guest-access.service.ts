@@ -36,7 +36,7 @@ export class RoomGuestAccessService {
 
   async redeem(inviteToken: string, attemptKey: string, password?: string, previousSession?: string | null) {
     await this.inviteAttempts.check(inviteToken, attemptKey);
-    this.attempts.begin(attemptKey, 'guest-invite', Date.now(), 250);
+    await this.attempts.begin(attemptKey, 'guest-invite', 250);
     const tokenHash = hashRoomInviteToken(inviteToken);
     const [candidate] = await this.database.db.select({
       id: roomInvites.id,

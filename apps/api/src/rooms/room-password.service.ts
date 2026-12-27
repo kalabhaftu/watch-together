@@ -91,11 +91,11 @@ export class RoomPasswordService {
   }
 
   private async checkJoinPassword(attemptKey: string, roomId: string, hash: string, password?: string): Promise<RoomPasswordProof> {
-    this.attempts.begin(attemptKey, roomId);
+    await this.attempts.begin(attemptKey, roomId);
     if (password === undefined || !(await verifyRoomPassword(password, hash))) {
       throw new ForbiddenException(INVALID_PASSWORD);
     }
-    this.attempts.clear(attemptKey, roomId);
+    await this.attempts.clear(attemptKey, roomId);
     return { hashSnapshot: hash };
   }
 
