@@ -51,6 +51,8 @@ import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.feature.player.RoomMediaSessionBinding
 import com.watch.app.feature.player.SubtitleCue
 import com.watch.app.feature.player.SubtitleParser
+import com.watch.app.feature.player.SubtitleSearchDialog
+import com.watch.app.feature.player.SubtitleSearchRepository
 import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -94,6 +96,8 @@ fun PrivateMediaPlayerScreen(
     var error by remember(assetId) { mutableStateOf<String?>(null) }
     var subtitles by remember(assetId) { mutableStateOf<LocalPrivateSubtitles?>(null) }
     var subtitlesEnabled by remember(assetId) { mutableStateOf(true) }
+    var showSubtitleSearch by remember(assetId) { mutableStateOf(false) }
+    val subtitleSearch = remember(http) { SubtitleSearchRepository(http) }
     var savedTracks by remember(assetId) { mutableStateOf<List<SharedSubtitleTrackItem>>(emptyList()) }
     var savedTrackId by remember(assetId) { mutableStateOf("") }
     var savedLoading by remember(assetId) { mutableStateOf(true) }
@@ -261,10 +265,24 @@ fun PrivateMediaPlayerScreen(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Choose .srt or .vtt") }
+            TextButton(onClick = { showSubtitleSearch = true }) { Text("Find subtitles") }
             if (subtitles != null) {
                 TextButton(onClick = { subtitlesEnabled = !subtitlesEnabled }) { Text(if (subtitlesEnabled) "Turn off" else "Turn on") }
             }
         }
         subtitles?.let { Text(it.name, style = MaterialTheme.typography.bodySmall) }
+    }
+    if (showSubtitleSearch) {
+        SubtitleSearchDialog(
+            repository = subtitleSearch,
+            initialQuery = title,
+            onLoaded = { subtitle ->
+                savedTrackId = ""
+                subtitles = LocalPrivateSubtitles(subtitle.name, subtitle.cues)
+                subtitlesEnabled = true
+                error = null
+            },
+            onDismiss = { showSubtitleSearch = false },
+        )
     }
 }

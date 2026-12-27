@@ -41,6 +41,7 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
     var error by remember(path) { mutableStateOf<String?>(null) }
     var url by remember(path) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var showSearch by remember(path, state.snapshot?.title) { mutableStateOf(false) }
     LaunchedEffect(path, revision) {
         if (path != null) {
             runCatching { controller.subtitles.list(path) }
@@ -69,6 +70,7 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Subtitles", style = MaterialTheme.typography.titleSmall)
         error?.let { WatchBanner(message = it, isError = true) }
+        WatchSecondaryButton(text = "Find subtitles", onClick = { showSearch = true })
         WatchSecondaryButton(text = "Choose SRT or VTT file", enabled = !busy, onClick = { picker.launch(arrayOf("*/*")) })
         WatchTextField(value = url, onValueChange = { url = it }, label = "HTTPS subtitle URL", singleLine = true)
         WatchSecondaryButton(text = "Load subtitle URL", enabled = !busy && url.isNotBlank(), onClick = {
@@ -112,5 +114,16 @@ internal fun SubtitleSettingsPanel(controller: RoomPlaybackController, state: Pl
                 }
             }
         }
+    }
+    if (showSearch) {
+        SubtitleSearchDialog(
+            repository = controller.subtitleSearch,
+            initialQuery = state.snapshot?.title.orEmpty(),
+            onLoaded = { subtitle ->
+                controller.setLocalSubtitles(subtitle.name, subtitle.cues)
+                error = null
+            },
+            onDismiss = { showSearch = false },
+        )
     }
 }

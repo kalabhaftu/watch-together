@@ -85,6 +85,7 @@ class RoomPlaybackController(
 ) {
     private val appContext = context.applicationContext
     internal val subtitles = RoomSubtitleRepository(http, roomId)
+    internal val subtitleSearch = SubtitleSearchRepository(http)
     internal val queueSubtitles = QueueSubtitleManagerRepository(http, roomId) { http.serverConfig.browserOrigin() }
     internal val hostStream = RoomPlaybackStreamSubscriber(appContext, roomId, http, scope)
     internal val hostPublisher = LocalFileStreamPublisher(appContext, roomId, http)

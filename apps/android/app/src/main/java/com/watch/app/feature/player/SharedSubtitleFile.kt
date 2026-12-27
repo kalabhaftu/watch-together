@@ -60,7 +60,7 @@ internal object SharedSubtitleFile {
         return ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
     }
 
-    private fun validate(content: String): String {
+    internal fun validate(content: String): String {
         require(content.toByteArray(Charsets.UTF_8).size <= MAX_TRACK_BYTES) { "The converted track exceeds 512 KiB." }
         require(Regex("^WEBVTT(?:[ \\t][^\\n]*)?\\n\\n").containsMatchIn(content) && !control.containsMatchIn(content)) {
             "Use a plain-text WebVTT header and cues."
