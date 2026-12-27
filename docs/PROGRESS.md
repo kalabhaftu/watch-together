@@ -1,5 +1,9 @@
 # Progress
 
+**Android discovery controls**
+
+Discovery uses a compact search action and Web-style poster rating badges and release dates. Detail requests follow the selected title, with retry on failure. Genre browsing waits for a selection. Offline assembly, 11 unit checks and lint passed with 0 errors, 49 warnings and 8 hints. The APK installed on the Tecno, but the locked device prevented visual verification.
+
 **Android playback source switching**
 
 Viewers can connect to a host stream while keeping a matching local file active, then switch between the two. Only the active host stream subscribes to audio. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live switching and audio remain unverified.

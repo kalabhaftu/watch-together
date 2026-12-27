@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android discovery controls**
+
+Discovery includes compact search, poster rating badges, release dates and retryable title details. Genre browsing waits for a selection. Offline assembly, unit checks and lint passed. Device visual verification remains open.
+
 **Android playback source switching**
 
 Viewers can switch between a matching local file and a connected host stream. Host audio is subscribed only while host playback is active. Offline assembly, unit checks and lint passed; live switching remains unverified. Host publishing still sends video only.
