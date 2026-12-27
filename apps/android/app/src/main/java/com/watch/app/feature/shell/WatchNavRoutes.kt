@@ -27,7 +27,7 @@ sealed interface WatchRoute : NavKey {
     @Serializable data class Screenings(val roomId: String? = null) : WatchRoute
 
     @Serializable data object Friends : WatchRoute
-    @Serializable data class Messages(val initialUserId: String? = null) : WatchRoute
+    @Serializable data class Messages(val initialUserId: String? = null, val conversationId: String? = null) : WatchRoute
     @Serializable data object Notifications : WatchRoute
 
     @Serializable data object MediaLibrary : WatchRoute

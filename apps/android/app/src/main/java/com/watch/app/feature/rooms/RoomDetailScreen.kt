@@ -183,6 +183,8 @@ fun RoomDetailScreen(
     var details by remember(roomId) { mutableStateOf<RoomDetailsResponse?>(null) }
     var queue by remember(roomId) { mutableStateOf(RoomQueueResponse(items = emptyList(), revision = 0)) }
     var presence by remember(roomId) { mutableStateOf<List<RoomPresenceMember>>(emptyList()) }
+    var rosterRefreshInFlight by remember(roomId) { mutableStateOf(false) }
+    var lastRosterMismatch by remember(roomId) { mutableStateOf<Pair<Set<String>, Set<String>>?>(null) }
     var playbackPerms by remember(roomId) { mutableStateOf(RoomPlaybackPermissions()) }
     var chatPerms by remember(roomId) {
         mutableStateOf(RoomChatPermissions(chatEnabled = false, canSend = false))
@@ -193,6 +195,7 @@ fun RoomDetailScreen(
 
     var stageMode by remember(roomId) { mutableStateOf(RoomStageMode.PLAYER) }
     var selectedActivity by remember(roomId) { mutableStateOf("current") }
+    var initialYouTubeQuery by remember(roomId) { mutableStateOf<String?>(null) }
     var selectedDirectory by remember(roomId) { mutableStateOf<VideoDirectoryProvider?>(null) }
     val activeActivity = rememberRoomActivityAvailability(roomId, httpClient, isPipMode)
     var seenActivityId by remember(roomId) { mutableStateOf<String?>(null) }
@@ -263,9 +266,8 @@ fun RoomDetailScreen(
                 details = roomsRepository.getRoomDetails(roomId)
                 fatalError = null
                 true
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 fatalError = e.message ?: "Could not load this room."
                 false
             } finally {
@@ -288,7 +290,30 @@ fun RoomDetailScreen(
         playbackController.loadInitialPlayback()
     }
 
-    RoomPresenceHeartbeat(roomId, roomsRepository) { presence = it }
+    RoomPresenceHeartbeat(roomId, roomsRepository) { members ->
+        presence = members
+        val roster = details?.members
+        if (roster != null && !rosterRefreshInFlight) {
+            val ids = roster.map { it.userId.lowercase() }.toSet()
+            val liveIds = members.map { it.id.lowercase() }.toSet()
+            val mismatch = ids to liveIds
+            if (ids != liveIds && lastRosterMismatch != mismatch) {
+                lastRosterMismatch = mismatch
+                rosterRefreshInFlight = true
+                scope.launch {
+                    try {
+                        details = roomsRepository.getRoomDetails(roomId)
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        lastRosterMismatch = null // Retry on the next presence heartbeat.
+                    } finally {
+                        rosterRefreshInFlight = false
+                    }
+                }
+            }
+        }
+    }
 
     LaunchedEffect(roomId) {
         while (isActive) {
@@ -376,6 +401,12 @@ fun RoomDetailScreen(
         onDispose { job.cancel() }
     }
 
+    fun searchYouTube(query: String) {
+        initialYouTubeQuery = query
+        isFullscreen = false
+        stageMode = RoomStageMode.CATALOG
+    }
+
     if (isPipMode) {
         Box(modifier = Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
             ExoPlayerStage(
@@ -388,6 +419,7 @@ fun RoomDetailScreen(
                 onEnterPip = onEnterPip,
                 onToggleFullscreen = { },
                 onChooseLocalFile = ::chooseLocalFile,
+                onSearchYouTube = ::searchYouTube,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -413,6 +445,7 @@ fun RoomDetailScreen(
                 onEnterPip = onEnterPip,
                 onToggleFullscreen = { isFullscreen = false },
                 onChooseLocalFile = ::chooseLocalFile,
+                onSearchYouTube = ::searchYouTube,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -448,6 +481,7 @@ fun RoomDetailScreen(
         scope.launch {
             runCatching {
                 val response = playbackController.sendLoadUrlCommand(url, title)
+                initialYouTubeQuery = null
                 stageMode = RoomStageMode.PLAYER
                 playbackController.playChosenMedia(response)
             }.onFailure { playbackController.reportFileSelectionError(it.message ?: "Could not play this source.") }
@@ -497,6 +531,7 @@ fun RoomDetailScreen(
                         onEnterPip = onEnterPip,
                         onToggleFullscreen = { isFullscreen = true },
                         onChooseLocalFile = ::chooseLocalFile,
+                        onSearchYouTube = ::searchYouTube,
                         onAddMedia = { stageMode = RoomStageMode.CATALOG },
                         onInvite = { showToolsSheet = true },
                         modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
@@ -508,9 +543,10 @@ fun RoomDetailScreen(
                     owner = isOwner,
                     http = httpClient,
                     currentActivity = activeActivity?.kind,
+                    initialYouTubeQuery = initialYouTubeQuery,
                     onSource = { source ->
                         when (source) {
-                            CatalogSource.LINK -> { activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
+                            CatalogSource.LINK -> { initialYouTubeQuery = null; activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
                             CatalogSource.FILE -> chooseLocalFile(true)
                             CatalogSource.LIBRARY -> onOpenLibrary()
                         }
@@ -520,7 +556,7 @@ fun RoomDetailScreen(
                     onOpenDirectory = { selectedDirectory = it; stageMode = RoomStageMode.DIRECTORY },
                     onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
                     onOpenBrowser = { stageMode = RoomStageMode.SHARED_BROWSER },
-                    onClose = { stageMode = RoomStageMode.PLAYER },
+                    onClose = { initialYouTubeQuery = null; stageMode = RoomStageMode.PLAYER },
                 )
                 RoomStageMode.DIRECTORY -> selectedDirectory?.let { provider ->
                     VideoDirectoryScreen(provider, onBack = { stageMode = RoomStageMode.CATALOG }, onPick = ::playCatalogMedia)
@@ -665,7 +701,7 @@ fun RoomDetailScreen(
                 modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
             ) {
                 val stageMaxHeight = (maxHeight - 12.dp).coerceAtLeast(320.dp)
-                val panelHeight = (maxHeight * 0.65f).coerceAtMost(560.dp)
+                val panelHeight = (maxHeight - 12.dp).coerceAtLeast(0.dp)
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 6.dp),

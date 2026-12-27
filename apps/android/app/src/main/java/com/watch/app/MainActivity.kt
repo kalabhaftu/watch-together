@@ -10,7 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
@@ -81,6 +80,8 @@ import com.watch.app.feature.library.WatchlistScreen
 import com.watch.app.feature.notifications.NotificationPollWorker
 import com.watch.app.feature.social.AccountPresenceHeartbeat
 import com.watch.app.feature.notifications.NotificationsScreen
+import com.watch.app.feature.notifications.ForegroundNotificationHost
+import com.watch.app.feature.notifications.ApiNotificationItem
 import com.watch.app.feature.player.PipHelper
 import com.watch.app.feature.rooms.GuestRoomScreen
 import com.watch.app.feature.rooms.RoomDetailScreen
@@ -106,11 +107,12 @@ class MainActivity : ComponentActivity() {
     private val pipEligible = mutableStateOf(false)
     private val pendingDeepLinkRoute = mutableStateOf<WatchRoute?>(null)
 
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        WatchSystemBars.show(window)
+        WatchSystemBars.configure(window)
 
         pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
 
@@ -127,16 +129,17 @@ class MainActivity : ComponentActivity() {
             )
 
             WatchTheme {
-                val systemInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                val cutoutInsets = WindowInsets.displayCutout
+                val barBackdrop = WindowInsets.statusBarsIgnoringVisibility.union(cutoutInsets)
                 Box(Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
                     Spacer(
-                        Modifier.fillMaxWidth().windowInsetsTopHeight(systemInsets).background(
+                        Modifier.fillMaxWidth().windowInsetsTopHeight(barBackdrop).background(
                             Brush.horizontalGradient(
                                 listOf(WatchTokens.colorSurface, WatchTokens.colorAccent.copy(alpha = 0.16f), WatchTokens.colorSurface),
                             ),
                         ),
                     )
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(systemInsets).imePadding()) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(cutoutInsets).imePadding()) {
                         WatchRootApp(
                             activity = this@MainActivity,
                             graph = graph,
@@ -158,7 +161,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && !inPipMode.value) WatchSystemBars.show(window)
+        if (hasFocus && !inPipMode.value) WatchSystemBars.configure(window)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -180,7 +183,7 @@ class MainActivity : ComponentActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPipMode.value = isInPictureInPictureMode
-        if (!isInPictureInPictureMode) WatchSystemBars.show(window)
+        if (!isInPictureInPictureMode) WatchSystemBars.configure(window)
     }
 
 }
@@ -255,9 +258,6 @@ private fun WatchRootApp(
                 if (top == null || top == WatchRoute.Landing || top == WatchRoute.Login || top == WatchRoute.Register) {
                     finishSignIn()
                 }
-                unreadNotifications = runCatching {
-                    graph.notificationsRepository.listNotifications(page = 1, includeScreenings = true).unreadCount
-                }.getOrDefault(0)
             }
             is ViewerState.SignedOut -> {
                 NotificationPollWorker.cancel(activity)
@@ -332,6 +332,21 @@ private fun WatchRootApp(
     }
     val avatarUrl = remember(signedInUser?.id, apiOrigin) {
         signedInUser?.let { "${apiOrigin.trimEnd('/')}/profile-photos/${it.id}" }
+    }
+
+    fun openNotification(item: ApiNotificationItem) {
+        when (item.kind) {
+            "friend_request" -> navigateTab(WatchRoute.Friends)
+            "direct_message" -> navigateTab(WatchRoute.Messages(conversationId = item.resourceId))
+            "missed_call" -> navigateTab(WatchRoute.Messages())
+            "room_invitation" -> navigateTab(WatchRoute.Rooms())
+            "room_mention" -> {
+                if (item.resourceId.isNotBlank()) navigateTo(WatchRoute.RoomDetail(item.resourceId))
+            }
+            "screening_reminder" -> {
+                if (item.resourceId.isNotBlank()) navigateTo(WatchRoute.Screenings(item.resourceId))
+            }
+        }
     }
 
     val navDisplayContent: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -600,6 +615,7 @@ private fun WatchRootApp(
                                 outboxStore = graph.outboxStore,
                                 currentUserId = signedInUser.id,
                                 initialUserId = key.initialUserId,
+                                initialConversationId = key.conversationId,
                                 onStartCall = { id, name, kind -> directCalls?.start(id, name, kind) },
                             )
                         }
@@ -608,17 +624,7 @@ private fun WatchRootApp(
                         if (signedInUser != null) {
                             NotificationsScreen(
                                 repository = graph.notificationsRepository,
-                                onOpenNotification = { item ->
-                                    when (item.kind) {
-                                        "friend_request" -> navigateTab(WatchRoute.Friends)
-                                        "direct_message", "missed_call" -> navigateTab(WatchRoute.Messages())
-                                        "room_mention", "room_invitation", "screening_reminder" -> {
-                                            if (item.resourceId.isNotBlank()) {
-                                                navigateTo(WatchRoute.RoomDetail(item.resourceId))
-                                            }
-                                        }
-                                    }
-                                },
+                                onOpenNotification = ::openNotification,
                                 onUnreadCountChanged = { unreadNotifications = it },
                             )
                         }
@@ -768,6 +774,18 @@ private fun WatchRootApp(
         )
     } else {
         cachedNavContent(Modifier.fillMaxSize())
+    }
+
+    if (signedInUser != null) {
+        ForegroundNotificationHost(
+            accountId = signedInUser.id,
+            route = currentRoute,
+            notifications = graph.notificationsRepository,
+            messages = graph.directMessagesRepository,
+            onUnreadCount = { unreadNotifications = it },
+            onOpen = ::openNotification,
+            onSessionExpired = { authViewModel.refreshSession() },
+        )
     }
 
     if (directCalls != null && signedInUser != null) {

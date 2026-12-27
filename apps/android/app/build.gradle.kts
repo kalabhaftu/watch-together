@@ -137,5 +137,7 @@ dependencies {
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.livekit.android)
 
+    testImplementation(libs.junit)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

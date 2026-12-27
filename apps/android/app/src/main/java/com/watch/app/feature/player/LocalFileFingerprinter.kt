@@ -12,9 +12,6 @@ import kotlin.math.min
  * Computes the exact sha-256-sampled-v1 fingerprint matching packages/contracts/local-file-fingerprint.ts.
  */
 object LocalFileFingerprinter {
-    private const val SMALL_FILE_SAMPLE_BYTES = 512L * 1024L
-    private const val EDGE_SAMPLE_BYTES = 128 * 1024
-
     data class FingerprintedFile(
         val uri: Uri,
         val displayName: String,
@@ -40,30 +37,22 @@ object LocalFileFingerprinter {
         }
         require(sizeBytes > 0L) { "The selected file is empty or its size cannot be read." }
 
-        val digest = MessageDigest.getInstance("SHA-256")
-        digest.update("watchparty-local-video-v1:$sizeBytes:".toByteArray(Charsets.UTF_8))
-
         val descriptor = contentResolver.openAssetFileDescriptor(uri, "r")
             ?: error("Unable to open the selected file.")
-        descriptor.use { asset ->
+        val hex = descriptor.use { asset ->
             asset.createInputStream().use { stream ->
-                if (sizeBytes <= SMALL_FILE_SAMPLE_BYTES) {
-                    feedBytes(stream, digest, sizeBytes)
-                } else {
-                    val offsets = listOf(0L, (sizeBytes - EDGE_SAMPLE_BYTES) / 2L, sizeBytes - EDGE_SAMPLE_BYTES)
-                    for (offset in offsets) {
+                LocalFileFingerprintAlgorithm.digest(sizeBytes) { offset, length, digest ->
+                    if (sizeBytes > LocalFileFingerprintAlgorithm.FULL_SAMPLE_LIMIT) {
                         try {
                             stream.channel.position(asset.startOffset + offset)
                         } catch (e: IOException) {
                             throw IllegalArgumentException("This provider cannot seek. Choose a video stored on this device.", e)
                         }
-                        feedBytes(stream, digest, EDGE_SAMPLE_BYTES.toLong())
                     }
+                    feedBytes(stream, digest, length.toLong())
                 }
             }
         }
-
-        val hex = digest.digest().joinToString("") { "%02x".format(it) }
         return FingerprintedFile(uri = uri, displayName = displayName, sizeBytes = sizeBytes, digestHex = hex)
     }
 

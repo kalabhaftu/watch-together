@@ -42,25 +42,12 @@ class MessageOutboxStore(private val context: Context) {
     }
 
     suspend fun listForScope(accountId: String, scopeType: String, scopeId: String): List<OutboxMessageEntry> {
-        return entriesFlow.first().filter {
-            it.expectedAccountId.equals(accountId, ignoreCase = true) &&
-                it.scopeType == scopeType &&
-                it.scopeId.equals(scopeId, ignoreCase = true)
-        }
+        return OutboxPolicy.forScope(entriesFlow.first(), accountId, scopeType, scopeId)
     }
 
     suspend fun enqueue(entry: OutboxMessageEntry) {
         context.outboxDataStore.edit { prefs ->
-            val current = decode(prefs[key]).toMutableList()
-            current.removeAll { it.clientMessageId == entry.clientMessageId }
-            val perScope = current.count {
-                it.expectedAccountId.equals(entry.expectedAccountId, true) &&
-                    it.scopeType == entry.scopeType &&
-                    it.scopeId.equals(entry.scopeId, true)
-            }
-            val perAccount = current.count { it.expectedAccountId.equals(entry.expectedAccountId, true) }
-            check(perScope < 20 && perAccount < 100) { "The pending message limit has been reached. Retry or remove a pending message first." }
-            current.add(entry)
+            val current = OutboxPolicy.enqueue(decode(prefs[key]), entry)
             prefs[key] = json.encodeToString(current)
         }
         OutboxRetryWorker.schedule(context, entry.expectedAccountId)

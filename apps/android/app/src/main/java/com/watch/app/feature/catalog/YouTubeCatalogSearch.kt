@@ -12,6 +12,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 internal fun YouTubeCatalogSearch(
     roomId: String,
     http: WatchHttpClient,
+    initialQuery: String = "",
     onBack: () -> Unit,
     onLink: () -> Unit,
     onPick: (String, String) -> Unit,
@@ -45,7 +47,8 @@ internal fun YouTubeCatalogSearch(
     val curated = remember(context) { loadCuratedYouTube(context) }
     val repository = remember(http) { RoomQueueRepository(http) }
     val scope = rememberCoroutineScope()
-    var query by remember(roomId) { mutableStateOf("") }
+    var thumbnailOrigin by remember(http) { mutableStateOf<String?>(null) }
+    var query by remember(roomId, initialQuery) { mutableStateOf(initialQuery) }
     var topic by remember(roomId) { mutableStateOf("All") }
     var view by remember(roomId) { mutableStateOf("Discover") }
     var busy by remember(roomId) { mutableStateOf(false) }
@@ -103,6 +106,10 @@ internal fun YouTubeCatalogSearch(
             finally { busy = false }
         }
     }
+    LaunchedEffect(http) { thumbnailOrigin = http.serverConfig.browserOrigin().trimEnd('/') }
+    LaunchedEffect(roomId, initialQuery) {
+        if (initialQuery.isNotBlank()) search()
+    }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         WatchSecondaryButton("Back to catalog", onBack)
@@ -113,7 +120,7 @@ internal fun YouTubeCatalogSearch(
             FilterChip(view == "Results", { switchView("Search") }, label = { Text("Search") }, enabled = view != "Results")
             if (view == "Search") FilterChip(true, {}, label = { Text("Search") })
         }
-        WatchTextField(query, { query = it.take(400) }, "Search or paste a YouTube link")
+        WatchTextField(query, { query = it.take(400) }, "Search YouTube or paste a link")
         WatchPrimaryButton("Search", onClick = ::search, enabled = !busy && query.isNotBlank())
         WatchSecondaryButton("Add another video link", onLink)
         message?.let { WatchBanner(it, isError = true) }
@@ -130,6 +137,7 @@ internal fun YouTubeCatalogSearch(
         if (!busy && view != "Search" && shown.isEmpty()) Text("No videos found.")
         shown.forEach { video ->
             CatalogArtworkCard(video.title, video.channelTitle ?: "YouTube",
+                imageUrl = thumbnailOrigin?.let { "$it/api/media-catalog/youtube-thumbnail/${video.videoId}" },
                 onClick = { onPick(video.watchUrl, video.title) })
         }
     }

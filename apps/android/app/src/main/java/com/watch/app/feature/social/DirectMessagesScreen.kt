@@ -50,6 +50,7 @@ fun DirectMessagesScreen(
     outboxStore: MessageOutboxStore,
     currentUserId: String,
     initialUserId: String? = null,
+    initialConversationId: String? = null,
     onStartCall: (String, String, String) -> Unit = { _, _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
@@ -135,6 +136,10 @@ fun DirectMessagesScreen(
 
     LaunchedEffect(currentUserId) {
         refreshConversations()
+    }
+
+    LaunchedEffect(initialConversationId) {
+        initialConversationId?.let { selectedConversationId = it }
     }
 
     LaunchedEffect(initialUserId) {

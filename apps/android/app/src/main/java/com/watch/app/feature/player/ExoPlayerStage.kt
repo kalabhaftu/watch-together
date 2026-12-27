@@ -60,6 +60,7 @@ fun ExoPlayerStage(
     onEnterPip: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onChooseLocalFile: (Boolean) -> Unit,
+    onSearchYouTube: (String) -> Unit,
     onAddMedia: (() -> Unit)? = null,
     onInvite: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -93,6 +94,7 @@ fun ExoPlayerStage(
                         onChooseFile = { onChooseLocalFile(false) },
                         onAddMedia = onAddMedia,
                         onInvite = onInvite,
+                        onSearchYouTube = onSearchYouTube,
                         onLoadUrl = { url ->
                             val response = controller.sendLoadUrlCommand(url, url)
                             controller.playChosenMedia(response)

@@ -36,6 +36,7 @@ internal fun RoomMediaCatalogScreen(
     owner: Boolean,
     http: WatchHttpClient,
     currentActivity: String?,
+    initialYouTubeQuery: String? = null,
     onSource: (CatalogSource) -> Unit,
     onPick: (String, String) -> Unit,
     onOpenActivity: (String) -> Unit,
@@ -51,10 +52,11 @@ internal fun RoomMediaCatalogScreen(
     var webQuery by remember(roomId) { mutableStateOf("") }
     var site by remember(roomId) { mutableStateOf<CatalogSite?>(null) }
     var siteOpened by remember(roomId, site) { mutableStateOf(false) }
-    var youtubeSearchOpen by remember(roomId) { mutableStateOf(false) }
+    var youtubeSearchOpen by remember(roomId, initialYouTubeQuery) { mutableStateOf(initialYouTubeQuery != null) }
+    var searchInitialQuery by remember(roomId, initialYouTubeQuery) { mutableStateOf(initialYouTubeQuery.orEmpty()) }
     var error by remember(roomId) { mutableStateOf<String?>(null) }
     if (youtubeSearchOpen) {
-        YouTubeCatalogSearch(roomId, http, onBack = { youtubeSearchOpen = false },
+        YouTubeCatalogSearch(roomId, http, initialQuery = searchInitialQuery, onBack = { youtubeSearchOpen = false; searchInitialQuery = "" },
             onLink = { onSource(CatalogSource.LINK) }, onPick = onPick)
         return
     }

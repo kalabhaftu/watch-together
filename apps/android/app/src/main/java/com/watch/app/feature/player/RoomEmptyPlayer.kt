@@ -33,6 +33,7 @@ internal fun RoomEmptyPlayer(
     onAddMedia: (() -> Unit)?,
     onInvite: (() -> Unit)?,
     onLoadUrl: suspend (String) -> Unit,
+    onSearchYouTube: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf("") }
@@ -50,7 +51,7 @@ internal fun RoomEmptyPlayer(
         Text(
             when {
                 locallyUnloaded -> "The room's video is unloaded on this device."
-                isOwner -> "Paste a link to start watching together."
+                isOwner -> "Search YouTube or paste a link to start watching together."
                 else -> "The room owner can choose what to watch."
             },
             style = MaterialTheme.typography.bodySmall,
@@ -61,8 +62,17 @@ internal fun RoomEmptyPlayer(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RoomVideoLinkField(url, { url = it; error = null },
                     modifier = Modifier.weight(1f), enabled = !busy)
-                WatchPrimaryButton("Play", enabled = !busy && url.isNotBlank(), busy = busy, onClick = {
+                val isLink = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(url.trim())
+                WatchPrimaryButton(if (isLink) "Play" else "Search", leadingIcon = if (isLink) WatchIcons.Play else WatchIcons.Search01, enabled = !busy && url.isNotBlank(), busy = busy, onClick = {
                     val link = url.trim()
+                    if (!isLink) {
+                        if (com.watch.app.feature.rooms.validYouTubeQuery(link)) {
+                            onSearchYouTube(link)
+                            url = ""
+                            error = null
+                        } else error = "Enter a video link or a search of 2-100 characters."
+                        return@WatchPrimaryButton
+                    }
                     val valid = runCatching { URI(link).let { it.scheme.equals("https", true) && !it.host.isNullOrBlank() } }.getOrDefault(false)
                     if (!valid) {
                         error = "Check the HTTPS video link and try again."

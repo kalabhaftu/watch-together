@@ -4,10 +4,8 @@ import com.watch.app.core.design.WatchColors
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,12 +17,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.AddQueueItemRequest
 import com.watch.app.core.contracts.QueueImportRequest
-import com.watch.app.core.contracts.QueueItem
 import com.watch.app.core.contracts.QueueMoveRequest
 import com.watch.app.core.contracts.QueueNextRequest
 import com.watch.app.core.contracts.QueueRemoveRequest
@@ -32,9 +27,8 @@ import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.contracts.RoomQueueResponse
 import com.watch.app.core.contracts.YouTubePlaylistResponse
 import com.watch.app.core.contracts.YouTubeSearchResponse
-import com.watch.app.core.design.WatchBanner
-import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
+import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
@@ -246,12 +240,28 @@ fun RoomQueueSection(
         }
 
         Text("Up next (${queue.items.size})", style = MaterialTheme.typography.titleMedium)
+        if (isOwner && queue.items.isNotEmpty()) {
+            WatchSecondaryButton("Play next", onClick = {
+                scope.launch {
+                    try {
+                        val response = repository.playQueueItem(roomId, playbackRevision)
+                        onQueueSelected(response)
+                        onQueueUpdated()
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (e: Exception) {
+                        feedback = e.message ?: "Could not play the next item."
+                    }
+                }
+            }, leadingIcon = WatchIcons.Play)
+        }
         if (queue.items.isEmpty()) {
             Text("The queue is empty.", color = WatchColors.textMuted)
         } else {
             queue.items.forEachIndexed { index, item ->
                 QueueRowCard(
                     index = index + 1,
+                    roomId = roomId,
                     item = item,
                     isCurrent = item.id == queue.currentQueueItemId,
                     isOwner = isOwner,
@@ -282,47 +292,6 @@ fun RoomQueueSection(
                         }
                     },
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QueueRowCard(
-    index: Int,
-    item: QueueItem,
-    isCurrent: Boolean,
-    isOwner: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onPlay: () -> Unit,
-    onMove: (String) -> Unit,
-    onRemove: () -> Unit,
-) {
-    WatchSurfaceCard(
-        borderColor = if (isCurrent) WatchTokens.colorSuccess else WatchTokens.colorBorder,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("$index.", color = WatchColors.textMuted, fontWeight = FontWeight.SemiBold)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                Text(
-                    if (item.sourceUrl.startsWith("watch-local-file://")) "Local matched file" else item.sourceUrl,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = WatchColors.textMuted,
-                )
-            }
-            if (isOwner) {
-                IconButton(onClick = onPlay) { WatchIcon(WatchIcons.Play, "Play item", size = 18.dp) }
-                if (canMoveUp) IconButton(onClick = { onMove("up") }) { WatchIcon(WatchIcons.ArrowUp01, "Move up", size = 18.dp) }
-                if (canMoveDown) IconButton(onClick = { onMove("down") }) { WatchIcon(WatchIcons.ArrowDown01, "Move down", size = 18.dp) }
-                IconButton(onClick = onRemove) { WatchIcon(WatchIcons.Delete02, "Remove", size = 18.dp, tint = WatchTokens.colorError) }
             }
         }
     }

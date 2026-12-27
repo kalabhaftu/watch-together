@@ -86,7 +86,7 @@ internal fun FullscreenCallTile(room: Room, tile: CallVideoTile, onDismiss: () -
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         DisposableEffect(window) {
-            if (window != null) WatchSystemBars.show(window)
+            if (window != null) WatchSystemBars.configure(window)
             onDispose { }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {

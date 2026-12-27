@@ -36,13 +36,13 @@ internal fun RoomVideoLinkField(value: String, onChange: (String) -> Unit, enabl
             WatchIcon(WatchIcons.Link01, null, size = 18.dp, tint = WatchTokens.colorTextSecondary)
             BasicTextField(
                 value = value, onValueChange = onChange, enabled = enabled, singleLine = true,
-                modifier = Modifier.weight(1f).semantics { contentDescription = "Video link" },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.weight(1f).semantics { contentDescription = "Search YouTube or paste a video link" },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = WatchTokens.colorTextPrimary),
                 cursorBrush = SolidColor(WatchTokens.colorTextPrimary),
                 decorationBox = { inner ->
                     Box {
-                        if (value.isEmpty()) Text("Paste a video link", color = WatchTokens.colorTextMuted,
+                        if (value.isEmpty()) Text("Search YouTube or paste a link", color = WatchTokens.colorTextMuted,
                             style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                         inner()
                     }
