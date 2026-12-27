@@ -5,14 +5,8 @@ import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
@@ -106,9 +100,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        WatchSystemBars.configure(window)
 
         pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
 
@@ -125,9 +117,8 @@ class MainActivity : ComponentActivity() {
             )
 
             WatchTheme {
-                val systemInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout)
                 Box(Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(systemInsets).imePadding()) {
+                    Box(Modifier.fillMaxSize().imePadding()) {
                         WatchRootApp(
                             activity = this@MainActivity,
                             graph = graph,
@@ -145,11 +136,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && !inPipMode.value) WatchSystemBars.configure(window)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -171,7 +157,6 @@ class MainActivity : ComponentActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPipMode.value = isInPictureInPictureMode
-        if (!isInPictureInPictureMode) WatchSystemBars.configure(window)
     }
 
 }
