@@ -26,6 +26,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 let guestId, roomId, sessionId, browser, profile, socket;
 const browserFailures = [];
 const requestPaths = new Map();
+const roomResponses = [];
 
 function safePath(url) {
   try { return new URL(url).pathname.replace(/[0-9a-f-]{36}/gi, ':id').slice(0, 140); }
@@ -89,8 +90,15 @@ async function connectCdp() {
       browserFailures.push({ path: safePath(message.params.response.url), status: message.params.response.status });
     } else if (webUi && message.method === 'Network.loadingFailed' && !message.params.canceled) {
       browserFailures.push({ path: requestPaths.get(message.params.requestId), error: message.params.errorText });
+      requestPaths.delete(message.params.requestId);
+    } else if (webUi && message.method === 'Network.loadingFinished') {
+      const path = requestPaths.get(message.params.requestId);
+      if (path?.startsWith('/api/rooms/')) roomResponses.push(path);
+      requestPaths.delete(message.params.requestId);
     } else if (webUi && message.method === 'Runtime.exceptionThrown') {
       browserFailures.push({ exception: message.params.exceptionDetails.exception?.className || 'JavaScript error' });
+    } else if (webUi && message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      browserFailures.push({ consoleError: message.params.args[0]?.className || 'console error' });
     }
     if (message.method === 'Fetch.requestPaused') {
       void serveDiagnosticModule(send, message.params);
@@ -184,6 +192,12 @@ async function cleanup() {
 }
 
 async function cleanupRemote() {
+  if (webUi && roomId && !sessionId) {
+    try {
+      const session = (await request('/rooms/' + roomId + '/shared-browser/session')).session;
+      if (session?.roomId === roomId) sessionId = identifier(session.id);
+    } catch {}
+  }
   if (sessionId && roomId) {
     let stopped = false;
     for (let attempt = 0; attempt < 3 && !stopped; attempt++) {
@@ -223,9 +237,11 @@ try {
   const room = (await request('/rooms', 'POST', { name: 'Shared browser WebRTC diagnostic' })).room;
   if (room.ownerId !== guestId) throw new Error('The disposable room has an unexpected owner.');
   roomId = identifier(room.id);
-  const session = (await request('/rooms/' + roomId + '/shared-browser/session', 'PUT', { requestId: randomUUID() })).session;
-  if (session.roomId !== roomId) throw new Error('The browser session belongs to another room.');
-  sessionId = identifier(session.id);
+  if (!webUi) {
+    const session = (await request('/rooms/' + roomId + '/shared-browser/session', 'PUT', { requestId: randomUUID() })).session;
+    if (session.roomId !== roomId) throw new Error('The browser session belongs to another room.');
+    sessionId = identifier(session.id);
+  }
   const joinResponse = webUi ? null : await request('/rooms/' + roomId + '/shared-browser/session/' + sessionId + '/join-credential', 'POST');
   if (joinResponse && !/^\/shared-browser\/[A-Za-z0-9_/-]+$/.test(joinResponse.gatewayPath)) throw new Error('Invalid gateway path.');
   profile = await mkdtemp(join(tmpdir(), 'watch-browser-smoke-'));
@@ -273,10 +289,11 @@ try {
     if (result.exceptionDetails) throw new Error('Browser diagnostic evaluation failed.');
     return result.result.value;
   };
+  let clickUi;
   if (webUi) {
-    const click = async (selector, text) => {
+    clickUi = async (selector, text) => {
       let point;
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 160; i++) {
         point = await evaluate(`(() => {
           const button = [...document.querySelectorAll(${JSON.stringify(selector)})]
             .find(el => !el.disabled && (${JSON.stringify(text)} === null || el.textContent.trim() === ${JSON.stringify(text)}));
@@ -298,13 +315,19 @@ try {
           buttons: [...document.querySelectorAll('main button')].slice(0, 20).map(el => (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 70))})`);
         console.error('Web UI state:', JSON.stringify(state));
         console.error('Browser failures:', JSON.stringify(browserFailures.slice(-12)));
+        console.error('Pending requests:', JSON.stringify([...requestPaths.values()].slice(-12)));
+        console.error('Room responses:', JSON.stringify(roomResponses.slice(-8)));
         throw new Error('Web UI control was unavailable: ' + (text || selector));
       }
       await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...point });
       await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...point });
     };
-    await click('button[aria-label="Virtual browser"]', null);
-    await click('section[aria-label="Virtual browser"] button', 'Join browser');
+    await clickUi('button[aria-label="Virtual browser"]', null);
+    await clickUi('section[aria-label="Virtual browser"] button', 'Start virtual browser');
+    await clickUi('section[aria-label="Virtual browser"] button', 'Join browser');
+    const session = (await request('/rooms/' + roomId + '/shared-browser/session')).session;
+    if (session?.roomId !== roomId) throw new Error('The browser session belongs to another room.');
+    sessionId = identifier(session.id);
   } else {
     let ready = false;
     for (let i = 0; i < 30; i++) {
@@ -341,7 +364,19 @@ try {
     await sleep(1000);
   }
   console.log(JSON.stringify(report));
-  if (!report?.video?.width || !report.peers.some((peer) => peer.frames > 0) || (webUi && !report.uiPlaying)) process.exitCode = 1;
+  if (!report?.video?.width || !report.peers.some((peer) => peer.frames > 0) || (webUi && !report.uiPlaying)) {
+    process.exitCode = 1;
+  } else if (webUi) {
+    await clickUi('section[aria-label="Virtual browser"] button', 'Stop browser');
+    let stopped = false;
+    for (let i = 0; i < 30; i++) {
+      if ((await request('/rooms/' + roomId + '/shared-browser/session')).session === null) { stopped = true; break; }
+      await sleep(1000);
+    }
+    if (!stopped) throw new Error('Web UI stop was not confirmed.');
+    sessionId = null;
+    console.log('Web UI start, join and stop confirmed.');
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
