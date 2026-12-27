@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser remote media**
+
+The Web SDK patch combines incoming audio and video tracks even when signaled separately. Live audio delivery and autoplay remain unverified. See [ADR 0178](decisions/0178-neko-remote-media-tracks.md).
+
 **Shared-browser gateway activity**
 
 The gateway reconciles activity across pending handshakes and registered connections. Failed handshakes do not deactivate other viewers. Concurrent staging behavior remains unverified. See [ADR 0177](decisions/0177-gateway-handshake-activity.md).

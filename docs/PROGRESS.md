@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser remote audio tracks**
+
+The pinned Neko transport patch now combines separately signaled or streamless audio and video tracks. The patch applies cleanly and JavaScript syntax checks passed. Live audio and reconnect verification remain open. See [ADR 0178](decisions/0178-neko-remote-media-tracks.md).
+
 **Shared-browser gateway activity**
 
 Pending WebSocket handshakes and registered connections now jointly determine session activity. Failed handshakes no longer mark an otherwise active session idle. Socket errors are handled while authentication is pending. Live verification remains open. See [ADR 0177](decisions/0177-gateway-handshake-activity.md).

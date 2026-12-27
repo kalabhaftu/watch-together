@@ -62,10 +62,9 @@ index 2823e9f..15fac60 100644
      on<K extends keyof TransportEvents>(event: K, cb: TransportEvents[K]): () => void;
      connect(session: SessionInfo): Promise<void>;
 diff --git a/dist/transport/webrtc.js b/dist/transport/webrtc.js
-index 51fe3dc..36d13f9 100644
 --- a/dist/transport/webrtc.js
 +++ b/dist/transport/webrtc.js
-@@ -29,7 +29,11 @@ export class WebRTCTransport {
+@@ -29,7 +29,11 @@
      failures = 0;
      retryTimer = 0;
      offerTimer = 0;
@@ -78,12 +77,51 @@ index 51fe3dc..36d13f9 100644
          this.input.onCursorPosition = (p) => this.events.emit('cursor.position', p);
          this.input.onCursorImage = (img) => this.events.emit('cursor.image', img);
      }
-@@ -100,7 +104,7 @@ export class WebRTCTransport {
+@@ -95,12 +99,13 @@
+         clearTimeout(this.offerTimer);
+         this.pc?.close();
+         this.pc = null;
++        this.remoteMedia = null;
+         this.input.bind(null);
+         this.events.emit('cursor.position', null);
      }
      async onProvide({ sdp, iceservers }) {
          this.closePeer();
 -        const pc = (this.pc = new RTCPeerConnection({ iceServers: iceservers ?? [] }));
 +        const pc = (this.pc = new RTCPeerConnection({ iceServers: iceservers ?? [], iceTransportPolicy: this.iceTransportPolicy }));
          pc.onicecandidate = (e) => e.candidate && this.session?.send('signal/candidate', e.candidate.toJSON());
-         pc.ontrack = (e) => this.onTrack(e);
+-        pc.ontrack = (e) => this.onTrack(e);
++        pc.ontrack = (e) => { if (this.pc === pc) this.onTrack(e); };
          pc.ondatachannel = (e) => this.input.bind(e.channel);
+@@ -149,15 +154,25 @@
+             this.retryTimer = window.setTimeout(() => this.requestPeer(), RECONNECT_BACKOFF_MS * Math.min(this.failures, 4));
+         }
+     }
+-    onTrack({ track, streams, receiver }) {
+-        // ask the browser for the smallest jitter buffer: interactive desktop, not a movie
++    onTrack({ track, receiver }) {
++        // Combine separately signaled or streamless remote tracks.
+         if ('jitterBufferTarget' in receiver)
+             receiver.jitterBufferTarget = 0;
+-        if (track.kind !== 'video' || !this.video)
++        if (!this.video || (track.kind !== 'video' && track.kind !== 'audio'))
+             return;
+-        this.video.srcObject = streams[0];
+-        // a replaced peer keeps playing; starting (autoplay, after a socket loss) is the client's call
+-        if (this.state.video.playing)
++        const stream = this.remoteMedia ?? (this.remoteMedia = new MediaStream());
++        for (const previous of stream.getTracks()) {
++            if (previous.kind === track.kind && previous.id !== track.id)
++                stream.removeTrack(previous);
++        }
++        if (!stream.getTracks().some((existing) => existing.id === track.id)) {
++            stream.addTrack(track);
++            track.addEventListener('ended', () => stream.removeTrack(track), { once: true });
++        }
++        if (stream.getVideoTracks().length && this.video.srcObject !== stream)
++            this.video.srcObject = stream;
++        // A replaced peer keeps playing; starting after a socket loss is the client's call.
++        if (this.state.video.playing && this.video.srcObject === stream)
+             this.play().catch(() => { });
+     }
+     // share local media (microphone); renegotiation happens via onnegotiationneeded
