@@ -6,7 +6,7 @@ Invite links are generated when the owner opens Invite, with configurable additi
 
 **Shared-browser access limits**
 
-Join credentials and controller changes have separate shared per-account limits. Session stop remains available independently. API typecheck and build passed. Redis outage and cross-replica behavior remain unverified. See [ADR 0136](decisions/0136-shared-browser-credential-limits.md).
+Join credentials and controller assignments have separate shared per-account limits. Controller revocation and session stop remain available independently. API typecheck and build passed. Redis outage and cross-replica behavior remain unverified. See [ADR 0136](decisions/0136-shared-browser-credential-limits.md).
 
 **Shared-browser CPU preflight**
 
