@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser overlapping grants:** API and gateway source supports bounded overlapping grants and grant-specific Neko identities. Typechecks passed. Live multi-tab and permission verification remains open. See [ADR 0183](decisions/0183-shared-browser-overlapping-grants.md).
+
 **Conditional Web queues:** Authorized proxy responses support content-hash revalidation without sending unchanged queue bodies. Web typechecking passed. Live verification remains open. See [ADR 0182](decisions/0182-conditional-web-queue-requests.md).
 
 **Web build asset cache:** Requested public immutable Next.js assets are cached within size and entry limits. Private data is excluded. Browser cache and offline behavior remain unverified. See [ADR 0181](decisions/0181-public-build-asset-cache.md).

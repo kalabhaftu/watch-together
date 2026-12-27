@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import {
   readSharedBrowserGrantIntrospectionResponse,
   type SharedBrowserGatewayGrant,
@@ -32,6 +32,7 @@ type StoredIdentity = GatewayNekoIdentity & {
   readonly adminToken: string;
   readonly nekoSessionId: string;
   revoking: boolean;
+  lastUsedAt: number;
 };
 
 function unavailable(): Error {
@@ -42,8 +43,8 @@ function isCanonicalOpaqueToken(value: unknown): value is string {
   return typeof value === 'string' && OPAQUE_TOKEN_PATTERN.test(value);
 }
 
-function identityKey(grant: SharedBrowserGatewayGrant): string {
-  return `${grant.sessionId}:${grant.userId}`;
+function identityKey(grant: SharedBrowserGatewayGrant, token: string): string {
+  return `${grant.sessionId}:${grant.userId}:${createHash('sha256').update(token).digest('hex')}`;
 }
 
 function copyGrant(grant: SharedBrowserGatewayGrant): SharedBrowserGatewayGrant {
@@ -120,7 +121,7 @@ export class GatewaySessionRegistry {
     this.maxConnections = options.maxConnections;
   }
 
-  async ensure(token: string, value: SharedBrowserGatewayGrant): Promise<GatewayNekoIdentity> {
+  async ensure(token: string, value: SharedBrowserGatewayGrant, touch = true): Promise<GatewayNekoIdentity> {
     let grant: SharedBrowserGatewayGrant;
     try {
       grant = validateGrant(token, value);
@@ -130,7 +131,7 @@ export class GatewaySessionRegistry {
     }
     if (this.closing) throw unavailable();
 
-    const key = identityKey(grant);
+    const key = identityKey(grant, token);
     return this.withIdentityLock(key, async () => {
       if (this.closing) throw unavailable();
       this.identityKeyByGrant.set(token, key);
@@ -155,6 +156,8 @@ export class GatewaySessionRegistry {
         }
 
         const current = this.identities.get(key);
+        // Reconciliation must not recreate an identity retired or revoked during inspection.
+        if (!touch && !current) throw unavailable();
         if (current) {
           if (
             grant.revision < current.grant.revision ||
@@ -180,17 +183,19 @@ export class GatewaySessionRegistry {
             ...current,
             grantToken: token,
             grant: copyGrant(grant),
+            lastUsedAt: touch ? Date.now() : current.lastUsedAt,
           };
           this.identities.set(key, updated);
           this.identityKeyByGrant.set(token, key);
           return this.publicIdentity(updated);
         }
 
-        if (this.identities.size + this.pendingIdentities >= this.maxConnections) throw unavailable();
+        // Allow a bounded overlap while a tab rotates its grant.
+        if (this.identities.size + this.pendingIdentities >= this.maxConnections * 2) throw unavailable();
         this.pendingIdentities += 1;
         try {
-          const username = this.deriveIdentity('username', grant);
-          const password = this.deriveIdentity('password', grant);
+          const username = this.deriveIdentity('username', grant, token);
+          const password = this.deriveIdentity('password', grant, token);
           const profile = profileFor(grant);
           const admin = new NekoAdminClient({ origin, adminToken: lease.nekoAdminToken });
           let sessionId: string | undefined;
@@ -219,6 +224,7 @@ export class GatewaySessionRegistry {
             adminToken: lease.nekoAdminToken,
             nekoSessionId: sessionId!,
             revoking: false,
+            lastUsedAt: Date.now(),
           };
           this.identities.set(key, identity);
           this.identityKeyByGrant.set(token, key);
@@ -244,6 +250,7 @@ export class GatewaySessionRegistry {
     }
 
     if (this.activeConnectionCount() >= this.maxConnections) throw unavailable();
+    identity.lastUsedAt = Date.now();
     const connections = this.connectionsByGrant.get(token) ?? new Set<NekoWebSocketProxyConnection>();
     connections.add(connection);
     this.connectionsByGrant.set(token, connections);
@@ -295,6 +302,26 @@ export class GatewaySessionRegistry {
     });
   }
 
+  async retireIdleIdentities(): Promise<void> {
+    const cutoff = Date.now() - 30_000;
+    const candidates = [...this.identities.values()].filter((identity) => identity.lastUsedAt <= cutoff);
+    // Bound concurrent Neko admin requests during cleanup.
+    for (let offset = 0; offset < candidates.length; offset += 50) {
+      await Promise.all(candidates.slice(offset, offset + 50).map((candidate) =>
+        this.withIdentityLock(candidate.key, async () => {
+          const identity = this.identities.get(candidate.key);
+          if (!identity || identity.lastUsedAt > cutoff) return;
+          const connections = this.connectionsByGrant.get(identity.grantToken);
+          if (connections && [...connections].some((connection) => !connection.closed)) {
+            identity.lastUsedAt = Date.now();
+            return;
+          }
+          await this.destroyIdentity(identity);
+        }).catch(() => undefined),
+      ));
+    }
+  }
+
   async closeAll(): Promise<void> {
     this.closing = true;
     for (const token of this.connectionsByGrant.keys()) this.closeGrantConnections(token);
@@ -308,8 +335,8 @@ export class GatewaySessionRegistry {
     for (const token of this.connectionsByGrant.keys()) this.closeGrantConnections(token);
   }
 
-  private deriveIdentity(kind: 'username' | 'password', grant: SharedBrowserGatewayGrant): string {
-    const message = `watch-shared-browser/v1/${kind}\0${grant.sessionId}\0${grant.userId}`;
+  private deriveIdentity(kind: 'username' | 'password', grant: SharedBrowserGatewayGrant, token: string): string {
+    const message = `watch-shared-browser/v2/${kind}\0${grant.sessionId}\0${grant.userId}\0${token}`;
     const digest = createHmac('sha256', this.secret).update(message, 'utf8').digest('base64url');
     return kind === 'username' ? `wb_${digest}` : digest;
   }

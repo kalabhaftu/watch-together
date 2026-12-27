@@ -54,6 +54,7 @@ export class SharedBrowserGrantReconciler {
   }
 
   private async reconcileActiveGrants(): Promise<void> {
+    await this.sessions.retireIdleIdentities();
     const snapshots = this.sessions.activeGrantSnapshots();
     for (let offset = 0; offset < snapshots.length; offset += MAX_GRANTS_PER_BATCH) {
       if (this.stopped) return;
@@ -74,7 +75,7 @@ export class SharedBrowserGrantReconciler {
           return;
         }
         try {
-          await this.sessions.ensure(snapshot.grantToken, current);
+          await this.sessions.ensure(snapshot.grantToken, current, false);
         } catch {
           await this.sessions.revokeGrant(snapshot.grantToken).catch(() => undefined);
         }

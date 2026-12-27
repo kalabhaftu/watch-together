@@ -1,11 +1,13 @@
 import {
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';
 import type { SharedBrowserSession } from '../../../../packages/contracts/shared-browser.js';
 import type { ApplicationDatabase } from '../database/database.service.js';
@@ -29,6 +31,7 @@ export type SharedBrowserJoinCredential = { token: string; gatewayPath: string; 
 type SessionReply = { session: SharedBrowserSession };
 
 const MAX_DATABASE_REVISION = 2_147_483_647;
+const MAX_ACTIVE_GRANTS_PER_ACCOUNT_SESSION = 16;
 
 function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException('Shared browser is not available.');
@@ -104,12 +107,22 @@ export class SharedBrowserPermissionsService {
       const expiresAt = new Date(Math.min(session.expiresAt.getTime(), now.getTime() + grantLifetimeMs));
       if (expiresAt.getTime() <= now.getTime()) throw new ConflictException('Shared browser session has expired.');
 
-      await tx
-        .delete(sharedBrowserGatewayGrants)
-        .where(and(
-          eq(sharedBrowserGatewayGrants.sessionId, sessionId),
-          eq(sharedBrowserGatewayGrants.userId, userId),
-        ));
+      const grantOwner = and(
+        eq(sharedBrowserGatewayGrants.sessionId, sessionId),
+        eq(sharedBrowserGatewayGrants.userId, userId),
+      );
+      await tx.delete(sharedBrowserGatewayGrants).where(and(grantOwner, or(
+        lte(sharedBrowserGatewayGrants.expiresAt, now),
+        // Revoked grants cannot be used again.
+        isNotNull(sharedBrowserGatewayGrants.revokedAt),
+      )));
+      const activeGrants = await tx.select({ id: sharedBrowserGatewayGrants.id })
+        .from(sharedBrowserGatewayGrants)
+        .where(and(grantOwner, isNull(sharedBrowserGatewayGrants.revokedAt), gt(sharedBrowserGatewayGrants.expiresAt, now)))
+        .limit(MAX_ACTIVE_GRANTS_PER_ACCOUNT_SESSION);
+      if (activeGrants.length >= MAX_ACTIVE_GRANTS_PER_ACCOUNT_SESSION) {
+        throw new HttpException('Too many active browser connections for this account.', HttpStatus.TOO_MANY_REQUESTS);
+      }
       await tx.insert(sharedBrowserGatewayGrants).values({
         sessionId: session.id,
         userId,

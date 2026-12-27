@@ -1,8 +1,12 @@
 # Next steps
 
+**Shared-browser overlapping grants**
+
+Verify concurrent tabs, grant rotation, idle identity retirement and permission revocation in staging. Exercise the grant and gateway connection limits. See [ADR 0183](decisions/0183-shared-browser-overlapping-grants.md).
+
 **Shared-browser credential renewal**
 
-Verify control assignment and revocation, grant expiry renewal, and media recovery on Web and Android with two accounts. Check same-account tabs because issuing a grant replaces the previous grant. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
+Verify control assignment and revocation, grant expiry renewal, and media recovery on Web and Android with two accounts. Check same-account tabs with overlapping grants. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
 
 **Playback request replay**
 

@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser overlapping grants**
+
+API issuance preserves existing grants within a per-account limit. The gateway isolates Neko identities by grant and retires idle identities. API and gateway typechecks passed. Live rotation and revocation remain unverified. See [ADR 0183](decisions/0183-shared-browser-overlapping-grants.md).
+
 **Conditional Web queue requests**
 
 The Web client can reuse a queue snapshot after the authorized proxy confirms its content hash. Typechecking passed. Live browser and authorization checks remain open. See [ADR 0182](decisions/0182-conditional-web-queue-requests.md).
