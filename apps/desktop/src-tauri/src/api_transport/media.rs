@@ -19,6 +19,94 @@ pub(crate) async fn request_playback_range(
     total: u64,
 ) -> Result<Vec<u8>, ApiError> {
     crate::validate_room_id(asset_id)?;
+    request_video_range(
+        config,
+        &format!("media-library/{asset_id}/playback"),
+        content_type,
+        start,
+        end,
+        total,
+    )
+    .await
+}
+
+pub(crate) async fn request_room_playback_range(
+    config: &ApiConfig,
+    room_id: &str,
+    asset_id: &str,
+    content_type: &str,
+    start: u64,
+    end: u64,
+    total: u64,
+) -> Result<Vec<u8>, ApiError> {
+    crate::validate_room_id(room_id)?;
+    crate::validate_room_id(asset_id)?;
+    request_video_range(
+        config,
+        &format!("room-media/{room_id}/{asset_id}/playback"),
+        content_type,
+        start,
+        end,
+        total,
+    )
+    .await
+}
+
+pub(crate) async fn request_room_playback_info(
+    config: &ApiConfig,
+    room_id: &str,
+    asset_id: &str,
+) -> Result<(&'static str, u64), ApiError> {
+    crate::validate_room_id(room_id)?;
+    crate::validate_room_id(asset_id)?;
+    let url = config
+        .base_url
+        .join(&format!("room-media/{room_id}/{asset_id}/playback"))
+        .map_err(|_| ApiError::internal())?;
+    let response = config
+        .client
+        .get(url)
+        .timeout(Duration::from_secs(20))
+        .header(reqwest::header::RANGE, "bytes=0-0")
+        .send()
+        .await
+        .map_err(map_request_error)?;
+    if !response.status().is_success() {
+        return Err(ApiError::http(response.status()));
+    }
+    let content_type = match response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+    {
+        Some("video/mp4") => "video/mp4",
+        Some("video/webm") => "video/webm",
+        _ => return Err(ApiError::response()),
+    };
+    let total = response
+        .headers()
+        .get(reqwest::header::CONTENT_RANGE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("bytes 0-0/"))
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|v| *v > 0 && *v <= 2 * 1024 * 1024 * 1024)
+        .ok_or_else(ApiError::response)?;
+    if response.status() != reqwest::StatusCode::PARTIAL_CONTENT
+        || response.content_length() != Some(1)
+    {
+        return Err(ApiError::response());
+    }
+    Ok((content_type, total))
+}
+
+async fn request_video_range(
+    config: &ApiConfig,
+    path: &str,
+    content_type: &str,
+    start: u64,
+    end: u64,
+    total: u64,
+) -> Result<Vec<u8>, ApiError> {
     let length = end
         .checked_sub(start)
         .and_then(|n| n.checked_add(1))
@@ -29,7 +117,7 @@ pub(crate) async fn request_playback_range(
     }
     let url = config
         .base_url
-        .join(&format!("media-library/{asset_id}/playback"))
+        .join(path)
         .map_err(|_| ApiError::internal())?;
     let response = config
         .client

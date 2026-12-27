@@ -81,7 +81,7 @@ use api_transport::DesktopApiState;
 pub(crate) use api_transport::{
     current_config, request_account_deletion, request_bounded_bytes, request_empty, request_json,
     request_json_with_limits, request_media_download, request_no_content, request_no_content_json,
-    request_playback_range,
+    request_playback_range, request_room_playback_info, request_room_playback_range,
     ApiConfig, ApiError,
 };
 use tauri::Manager;
@@ -161,6 +161,7 @@ pub fn run() {
             rooms::desktop_room_detail,
             room_livekit::desktop_room_livekit_token,
             private_playback::commands::desktop_open_private_playback,
+            private_playback::room_commands::desktop_open_room_media_playback,
             private_playback::commands::desktop_close_private_playback,
             private_playback::commands::desktop_private_subtitle_list,
             private_playback::commands::desktop_private_subtitle_content,

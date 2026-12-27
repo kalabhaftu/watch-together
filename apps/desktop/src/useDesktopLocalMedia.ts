@@ -26,12 +26,14 @@ function isVideoVisibleForPlayback(video: HTMLVideoElement): boolean {
 export function useDesktopLocalMedia({
   playback,
   localFileUrl,
+  roomMedia,
   getPlaybackSnapshot,
   getServerOffsetMs,
   ducking,
 }: {
   playback: PlaybackSnapshot | null;
   localFileUrl: string | null;
+  roomMedia: { isRoomMedia: boolean; url: string | null };
   getPlaybackSnapshot(): PlaybackSnapshot | null;
   getServerOffsetMs(): number;
   ducking: boolean;
@@ -44,7 +46,7 @@ export function useDesktopLocalMedia({
   const [metadataRevision, setMetadataRevision] = useState(0);
   const [localVolume, setLocalVolume] = useState(1);
   const playbackUrl = playback?.source.kind === 'url' ? playback.source.url : null;
-  const mediaUrl = playbackUrl
+  const mediaUrl = roomMedia.isRoomMedia ? roomMedia.url : playbackUrl
     ? (localSource === playbackUrl ? playbackUrl : null)
     : playback?.source.kind === 'local-file'
       ? localFileUrl

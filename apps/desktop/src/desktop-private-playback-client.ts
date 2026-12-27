@@ -5,6 +5,15 @@ export type DesktopPrivatePlaybackAccess = { capability: string; url: string };
 
 export async function openDesktopPrivatePlayback(assetId: string, accountId: string): Promise<DesktopPrivatePlaybackAccess> {
   const result: unknown = await invoke('desktop_open_private_playback', { assetId, expectedAccountId: accountId });
+  return readDesktopPrivatePlaybackAccess(result);
+}
+
+export async function openDesktopRoomMediaPlayback(roomId: string, assetId: string, accountId: string): Promise<DesktopPrivatePlaybackAccess> {
+  const result: unknown = await invoke('desktop_open_room_media_playback', { roomId, assetId, expectedAccountId: accountId });
+  return readDesktopPrivatePlaybackAccess(result);
+}
+
+function readDesktopPrivatePlaybackAccess(result: unknown): DesktopPrivatePlaybackAccess {
   if (typeof result !== 'object' || result === null || !('capability' in result) || !('url' in result) ||
     typeof result.capability !== 'string' || !/^[a-f0-9]{64}$/u.test(result.capability) || typeof result.url !== 'string') {
     throw new Error('Private playback returned invalid access information.');

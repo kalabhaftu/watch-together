@@ -33,6 +33,8 @@ type DesktopPlaybackMediaSurfaceProps = {
   onSeekDraftChange(value: number): void;
   onCommitSeek(): void;
   subtitles: DesktopLocalSubtitleTrack;
+  isRoomMedia: boolean;
+  sharedTrack: { url: string; label: string; language: string; onError(): void } | null;
 };
 
 function hostLabel(sourceUrl: string): string {
@@ -66,6 +68,8 @@ export function DesktopPlaybackMediaSurface({
   onSeekDraftChange,
   onCommitSeek,
   subtitles,
+  isRoomMedia,
+  sharedTrack,
 }: DesktopPlaybackMediaSurfaceProps) {
   const attachSubtitleTrack = useCallback((element: HTMLTrackElement | null) => {
     if (element) subtitles.setTextTrack(element.track);
@@ -92,7 +96,10 @@ export function DesktopPlaybackMediaSurface({
       onError={onVideoError}
       onEnded={onEnded}
     >
-      {subtitles.trackUrl ? (
+      {sharedTrack ? (
+        <track key={sharedTrack.url} kind="subtitles" src={sharedTrack.url} srcLang={sharedTrack.language}
+          label={sharedTrack.label} default onLoad={(event) => { event.currentTarget.track.mode = 'showing'; }} onError={sharedTrack.onError} />
+      ) : subtitles.trackUrl ? (
         <track
           key={subtitles.trackUrl}
           kind="subtitles"
@@ -128,11 +135,11 @@ export function DesktopPlaybackMediaSurface({
               <span className="playback-icon" aria-hidden="true">▶</span>
               <div>
                 <strong>{playback.title}</strong>
-                <p>{playback.source.kind === 'url'
+                <p>{isRoomMedia ? 'Opening authorized room video…' : playback.source.kind === 'url'
                   ? `${hostLabel(playback.source.url)} · ${playback.isPlaying ? 'Playing in the room' : 'Paused in the room'}`
                   : 'Choose a matching video file in the local playback panel below.'}</p>
               </div>
-              {playbackSourceUrl ? (
+              {playbackSourceUrl && !isRoomMedia ? (
                 <button className="primary-button" type="button" onClick={() => onLoadOnThisDevice(playbackSourceUrl)}>
                   Load on this device
                 </button>

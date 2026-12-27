@@ -1,6 +1,6 @@
 use super::session::valid_capability;
 use crate::media_library_download::ensure_active_account;
-use crate::{current_config, request_playback_range, DesktopApiState};
+use crate::{current_config, request_playback_range, request_room_playback_range, DesktopApiState};
 use tauri::{
     http::{self, Request, Response},
     Manager,
@@ -123,16 +123,32 @@ async fn serve(app: &tauri::AppHandle, request: &Request<Vec<u8>>) -> Response<V
     {
         return failure(403);
     }
-    let Ok(bytes) = request_playback_range(
-        &config,
-        &session.asset_id,
-        session.content_type,
-        start,
-        end,
-        session.size,
-    )
-    .await
-    else {
+    let result = match &session.room_id {
+        Some(room_id) => {
+            request_room_playback_range(
+                &config,
+                room_id,
+                &session.asset_id,
+                session.content_type,
+                start,
+                end,
+                session.size,
+            )
+            .await
+        }
+        None => {
+            request_playback_range(
+                &config,
+                &session.asset_id,
+                session.content_type,
+                start,
+                end,
+                session.size,
+            )
+            .await
+        }
+    };
+    let Ok(bytes) = result else {
         return failure(502);
     };
     if state.private_playback.session(capability).is_err() {

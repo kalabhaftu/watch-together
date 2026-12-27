@@ -8,6 +8,8 @@ import { useDesktopPlaybackKeyboardShortcuts } from './useDesktopPlaybackKeyboar
 import { DesktopPlaybackMediaSurface } from './DesktopPlaybackMediaSurface';
 import type { DesktopYouTubePlaybackController } from './useDesktopYouTubePlayback';
 import type { DesktopYouTubeExternalDestination } from './desktop-youtube-external-links';
+import type { DesktopRoomMediaSubtitles } from './useDesktopRoomMediaPlayback';
+import { DesktopRoomSavedSubtitles } from './DesktopRoomSavedSubtitles';
 
 type DesktopPlaybackPlayerProps = {
   roomId: string;
@@ -38,10 +40,15 @@ type DesktopPlaybackPlayerProps = {
   onSeekDraftChange(value: number): void;
   onCommitSeek(): void;
   subtitles: DesktopLocalSubtitleTrack;
+  isRoomMedia: boolean;
+  sharedSubtitles?: DesktopRoomMediaSubtitles;
 };
 
 export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
-  const { roomId, ...surfaceProps } = props;
+  const { roomId, sharedSubtitles, ...surfaceProps } = props;
+  const selectedSharedTrack = sharedSubtitles?.tracks.find((track) => track.id === sharedSubtitles.selectedId);
+  const sharedTrack = sharedSubtitles?.trackUrl && selectedSharedTrack
+    ? { url: sharedSubtitles.trackUrl, label: selectedSharedTrack.label, language: selectedSharedTrack.language, onError: sharedSubtitles.failed } : null;
   const cinemaMode = useDesktopCinemaMode();
   const youtubePlayerReady = props.youtubeVideoId !== null &&
     props.youtubePlayback.phase === 'ready' && props.youtubePlayback.loadedVideoId === props.youtubeVideoId;
@@ -89,8 +96,9 @@ export function DesktopPlaybackPlayer(props: DesktopPlaybackPlayerProps) {
           {cinemaMode.isFullscreen ? 'Exit cinema mode' : 'Cinema mode'}
         </button>
       </div>
-      <DesktopPlaybackMediaSurface {...surfaceProps} />
-      {props.playback && props.localPlayerReady ? (
+      <DesktopPlaybackMediaSurface {...surfaceProps} sharedTrack={sharedTrack} />
+      {sharedSubtitles && props.localPlayerReady && <DesktopRoomSavedSubtitles subtitles={sharedSubtitles} />}
+      {props.playback && props.localPlayerReady && !sharedSubtitles ? (
         <DesktopSubtitleControls roomId={roomId} subtitles={props.subtitles} disabled={!props.localPlayerReady} />
       ) : null}
       {cinemaMode.error ? <p className="desktop-cinema-error" role="alert">{cinemaMode.error}</p> : null}

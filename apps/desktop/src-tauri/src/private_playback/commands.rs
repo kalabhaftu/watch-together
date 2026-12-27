@@ -51,6 +51,7 @@ pub(crate) async fn desktop_open_private_playback(
             capability: capability.clone(),
             account_id,
             asset_id,
+            room_id: None,
             content_type,
             size: asset.file_size_bytes,
         },
@@ -85,7 +86,10 @@ pub(crate) async fn desktop_private_subtitle_list(
     let response = request_json(
         &config,
         Method::GET,
-        &format!("media-library/{}/subtitles", session.asset_id),
+        &match &session.room_id {
+            Some(room_id) => format!("room-media/{room_id}/{}/subtitles", session.asset_id),
+            None => format!("media-library/{}/subtitles", session.asset_id),
+        },
         None,
     )
     .await?;
@@ -110,11 +114,18 @@ pub(crate) async fn desktop_private_subtitle_content(
     let bytes = request_bounded_bytes(
         &config,
         Method::GET,
-        &format!(
-            "media-library/{}/subtitles/{}",
-            session.asset_id,
-            subtitle_id.to_ascii_lowercase()
-        ),
+        &match &session.room_id {
+            Some(room_id) => format!(
+                "room-media/{room_id}/{}/subtitles/{}",
+                session.asset_id,
+                subtitle_id.to_ascii_lowercase()
+            ),
+            None => format!(
+                "media-library/{}/subtitles/{}",
+                session.asset_id,
+                subtitle_id.to_ascii_lowercase()
+            ),
+        },
         None,
         "text/vtt",
         None,

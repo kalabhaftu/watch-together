@@ -32,6 +32,7 @@ import { getDuckedPlaybackVolume } from '../../../packages/contracts/playback-du
 import { DesktopRoomMediaCatalog } from './DesktopRoomMediaCatalog';
 import { DesktopRoomPlayActivity } from './DesktopRoomPlayActivity';
 import type { RoomActivityKind } from '../../../packages/contracts/room-activities';
+import { useDesktopRoomMediaPlayback } from './useDesktopRoomMediaPlayback';
 
 export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voiceConnected, remoteSpeaking }: {
   roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState;
@@ -75,9 +76,11 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       ? `${room.playback.currentQueueItemId ?? ''}|${room.playback.source.fingerprint.digestHex}|${localFile.objectUrl}`
       : null;
   const subtitles = useDesktopLocalSubtitleTrack(subtitleMediaKey);
+  const roomMedia = useDesktopRoomMediaPlayback(roomId, room.playback?.source.kind === 'url' ? room.playback.source.url : null, accountId);
   const media = useDesktopLocalMedia({
     playback: room.playback,
     localFileUrl: localFile.objectUrl,
+    roomMedia: { isRoomMedia: roomMedia.isRoomMedia, url: roomMedia.access?.url ?? null },
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
     ducking: shouldDuck,
@@ -228,7 +231,10 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
           } else void actions.commitSeek();
         }}
         subtitles={subtitles}
+        isRoomMedia={roomMedia.isRoomMedia}
+        sharedSubtitles={roomMedia.isRoomMedia && roomMedia.access ? roomMedia.subtitles : undefined}
       /> : null}
+      {roomMedia.error && !isWatchingHostStream && <p role="alert">{roomMedia.error} <button className="text-button" type="button" onClick={roomMedia.retry}>Retry</button></p>}
 
       {room.playback && !isWatchingHostStream ? <DesktopPlaybackCatchUp
         videoRef={media.videoRef}

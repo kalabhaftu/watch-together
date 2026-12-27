@@ -9,7 +9,7 @@ pub(crate) use attachments::{
     request_message_attachment_upload, MessageAttachmentDownloadResponse,
 };
 pub(crate) use events::open_event_stream;
-pub(crate) use media::{request_bounded_bytes, request_media_download, request_media_upload_part, request_playback_range};
+pub(crate) use media::{request_bounded_bytes, request_media_download, request_media_upload_part, request_playback_range, request_room_playback_info, request_room_playback_range};
 
 use std::{
     sync::{Arc, Mutex},
