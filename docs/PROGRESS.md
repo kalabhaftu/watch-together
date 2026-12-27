@@ -9,6 +9,7 @@ Room and direct-message posts, edits, deletions, reactions and typing now use Re
 Signed-in and guest sessions route directly to Home after session validation. Account-scoped memory caches retain list data and message threads during tab changes, and saved state preserves filters and scroll positions. Discovery pagination now follows the result grid. The visible system status bar uses a Watch-colored background and Android-reported cutout insets. Secure cookie writes complete before authentication returns.
 
 Account export downloads now validate the bounded version 7 response against the shared contract. Offline debug assembly and lint passed with 0 errors, 49 warnings and 9 hints. The unit-test task was `NO-SOURCE`. On the connected Tecno, a guest restart returned to Home and discovery pagination and scroll restoration were inspected. Export delivery, fresh sign-in persistence and other cutout configurations remain unverified.
+
 **Shared-browser external media**
 
 The Web-only staging release now reports missing WebRTC support and gives network recovery guidance. Public signaling returned 101 and session cleanup passed. An isolated Brave/Chromium probe using the Web adapter received a UDP TURN relay and decoded 1280-pixel-wide video after activation. The in-app browser failed before deployment, and its cause remains unconfirmed. Audible output, effective filtering and external multi-user controls remain unverified. See [ADR 0139](decisions/0139-shared-browser-external-media.md).
