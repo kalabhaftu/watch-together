@@ -1,5 +1,5 @@
 import { readCallAwareNotificationPage, readCallAwareNotificationResponse } from '@/lib/direct-calls/notification-contract';
-import { readMediaProcessingNotificationPreference } from '../../../../../../packages/contracts/media-processing-notification-preference';
+import { readNotificationEventPreference } from '../../../../../../packages/contracts/notification-event-preference';
 import { hasUnexpectedBody } from '../proxy-empty-body';
 import { NextRequest } from 'next/server';
 import {
@@ -25,7 +25,7 @@ type NotificationRoute =
   | { kind: 'read-all'; path: string }
   | { kind: 'preferences-read'; path: string }
   | { kind: 'preferences-patch'; path: string }
-  | { kind: 'media-preference'; path: string };
+  | { kind: 'event-preference'; path: string };
 
 function pageNumber(value: string | null): number | null {
   if (value === null || !/^[1-9]\d{0,2}$/.test(value)) return null;
@@ -43,19 +43,20 @@ function hasOnlyUniqueParams(params: URLSearchParams, allowed: readonly string[]
 function routeFor(method: string, segments: string[], request: NextRequest): NotificationRoute | null {
   const params = request.nextUrl.searchParams;
   if (segments.length === 0 && method === 'GET') {
-    if (!hasOnlyUniqueParams(params, ['page', 'includeScreenings', 'includeCalls', 'includeMedia']) ||
+    if (!hasOnlyUniqueParams(params, ['page', 'includeScreenings', 'includeCalls', 'includeMedia', 'includeSecurity']) ||
         (params.has('includeScreenings') && params.get('includeScreenings') !== '1') ||
         (params.has('includeCalls') && params.get('includeCalls') !== '1') ||
-        (params.has('includeMedia') && params.get('includeMedia') !== '1')) return null;
+        (params.has('includeMedia') && params.get('includeMedia') !== '1') ||
+        (params.has('includeSecurity') && params.get('includeSecurity') !== '1')) return null;
     const page = pageNumber(params.get('page') ?? '1');
     return page === null ? null : {
       kind: 'list',
-      path: `/notifications?page=${page}${params.has('includeScreenings') ? '&includeScreenings=1' : ''}${params.has('includeCalls') ? '&includeCalls=1' : ''}${params.has('includeMedia') ? '&includeMedia=1' : ''}`,
+      path: `/notifications?page=${page}${params.has('includeScreenings') ? '&includeScreenings=1' : ''}${params.has('includeCalls') ? '&includeCalls=1' : ''}${params.has('includeMedia') ? '&includeMedia=1' : ''}${params.has('includeSecurity') ? '&includeSecurity=1' : ''}`,
     };
   }
-  if (segments.length === 1 && segments[0] === 'media-processing-preference' &&
+  if (segments.length === 1 && (segments[0] === 'media-processing-preference' || segments[0] === 'account-security-preference') &&
       params.size === 0 && (method === 'GET' || method === 'PATCH')) {
-    return { kind: 'media-preference', path: '/notifications/media-processing-preference' };
+    return { kind: 'event-preference', path: '/notifications/' + segments[0] };
   }
   if (segments.length === 1 && segments[0] === 'preferences') {
     if (params.size > 0) return null;
@@ -63,14 +64,16 @@ function routeFor(method: string, segments: string[], request: NextRequest): Not
     if (method === 'PATCH') return { kind: 'preferences-patch', path: '/notifications/preferences' };
   }
   if (segments.length === 1 && segments[0] === 'read-all' && method === 'POST' &&
-      hasOnlyUniqueParams(params, ['includeScreenings', 'includeCalls', 'includeMedia']) &&
+      hasOnlyUniqueParams(params, ['includeScreenings', 'includeCalls', 'includeMedia', 'includeSecurity']) &&
       (!params.has('includeScreenings') || params.get('includeScreenings') === '1') &&
       (!params.has('includeCalls') || params.get('includeCalls') === '1') &&
-      (!params.has('includeMedia') || params.get('includeMedia') === '1')) {
+      (!params.has('includeMedia') || params.get('includeMedia') === '1') &&
+      (!params.has('includeSecurity') || params.get('includeSecurity') === '1')) {
     const query = new URLSearchParams();
     if (params.has('includeScreenings')) query.set('includeScreenings', '1');
     if (params.has('includeCalls')) query.set('includeCalls', '1');
     if (params.has('includeMedia')) query.set('includeMedia', '1');
+    if (params.has('includeSecurity')) query.set('includeSecurity', '1');
     return { kind: 'read-all', path: '/notifications/read-all' + (query.size ? '?' + query : '') };
   }
   if (
@@ -110,7 +113,7 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
   if (!endpoint) return errorResponse();
 
   let body: string | undefined;
-  if (route.kind === 'preferences-patch' || (route.kind === 'media-preference' && request.method === 'PATCH')) {
+  if (route.kind === 'preferences-patch' || (route.kind === 'event-preference' && request.method === 'PATCH')) {
     let value: unknown;
     try {
       value = await readLimitedJson(request, 2_048);
@@ -119,7 +122,7 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
         ? errorResponse(413)
         : proxyJson({ message: 'Send valid notification preferences as JSON.' }, 400);
     }
-    const patch = route.kind === 'media-preference' ? readMediaProcessingNotificationPreference(value) : readNotificationPreferencesPatch(value);
+    const patch = route.kind === 'event-preference' ? readNotificationEventPreference(value) : readNotificationPreferencesPatch(value);
     if (!patch) return proxyJson({ message: 'Choose at least one valid notification preference.' }, 400);
     body = JSON.stringify(patch);
   } else if (request.method !== 'GET') {
@@ -160,11 +163,11 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
   }
 
   const valid = route.kind === 'list'
-    ? ((route.path.includes('includeCalls=1') || route.path.includes('includeMedia=1')) ? readCallAwareNotificationPage(payload) : readNotificationPage(payload))
+    ? ((route.path.includes('includeCalls=1') || route.path.includes('includeMedia=1') || route.path.includes('includeSecurity=1')) ? readCallAwareNotificationPage(payload) : readNotificationPage(payload))
     : route.kind === 'mark-one'
       ? readCallAwareNotificationResponse(payload)
       : route.kind === 'read-all'
         ? readNotificationsReadAllResponse(payload)
-        : route.kind === 'media-preference' ? readMediaProcessingNotificationPreference(payload) : readNotificationPreferences(payload);
+        : route.kind === 'event-preference' ? readNotificationEventPreference(payload) : readNotificationPreferences(payload);
   return valid ? proxyJson(valid, upstream.status) : errorResponse(502);
 }

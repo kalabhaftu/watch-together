@@ -5,12 +5,13 @@ import {
   type NotificationPage,
 } from '@/app/notifications/notifications-contract';
 
-export type CallAwareNotificationItem = NotificationItem | (Omit<NotificationItem, 'kind'> & { kind: 'missed_call' | 'media_processing_complete' });
+export type CallAwareNotificationItem = NotificationItem | (Omit<NotificationItem, 'kind'> & { kind: 'missed_call' | 'media_processing_complete' | 'account_password_changed' | 'account_email_changed' });
 export type CallAwareNotificationPage = Omit<NotificationPage, 'items'> & { items: CallAwareNotificationItem[] };
 
-function extendedKind(value: unknown): 'missed_call' | 'media_processing_complete' | null {
+function extendedKind(value: unknown): 'missed_call' | 'media_processing_complete' | 'account_password_changed' | 'account_email_changed' | null {
   if (typeof value !== 'object' || value === null || !('kind' in value)) return null;
-  return value.kind === 'missed_call' || value.kind === 'media_processing_complete' ? value.kind : null;
+  return value.kind === 'missed_call' || value.kind === 'media_processing_complete' ||
+    value.kind === 'account_password_changed' || value.kind === 'account_email_changed' ? value.kind : null;
 }
 
 function asLegacyKind(value: unknown): unknown {

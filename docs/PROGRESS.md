@@ -1,5 +1,9 @@
 # Progress
 
+**Account security notifications**
+
+Confirmed password resets and email changes create grouped, owner-scoped notifications when enabled. Web displays them and offers a preference. Account export v9 includes the new preference and records. API and Web builds, typechecks and migration consistency passed. Live delivery and migration remain unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).
+
 **Android media-processing notifications and export**
 
 Android includes media completion alerts in the feed and background polling, offers the account preference, and opens the owned asset's processing details. Account export now requests and validates version 8, including the media preference and notification records. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Live delivery and export remain unverified.

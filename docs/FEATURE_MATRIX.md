@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Account security notifications:** API and Web source support password-reset and confirmed-email-change alerts, an account preference, generic push and export v9. Older export versions omit security alerts. API and Web builds, typechecks and Drizzle consistency passed. Runtime delivery remains unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).
+
 **Media processing notifications:** API, worker and Web source support an owner-scoped completion alert, a preference, generic push delivery and account export v8. Builds and Drizzle consistency passed. Migration 0092, real transcoding and push delivery remain unverified. Older export versions omit the new notification kind. See [ADR 0202](decisions/0202-media-processing-notifications.md).
 
 **Staging Web room calls:** Two Chromium profiles received bidirectional audio with nonzero energy and playing audio elements. Owner camera video rendered for the member and cleared on stop. Owner departure disconnected the member. Synthetic devices were used. Physical devices, screen sharing, direct calls and network recovery remain unverified. See [ADR 0201](decisions/0201-staging-room-call-verification.md).

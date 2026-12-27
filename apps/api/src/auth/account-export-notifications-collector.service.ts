@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, ne } from 'drizzle-orm';
-import type { AccountExportV8Response } from '../../../../packages/contracts/account-export-media-notifications.js';
+import type { AccountExportV9Response } from '../../../../packages/contracts/account-export-security-notifications.js';
 import { userNotificationPreferences, userNotifications } from '../database/schema.js';
 import { collectAccountExportRows, type AccountExportQueryExecutor } from './account-export-page.js';
 
@@ -12,7 +12,8 @@ export class AccountExportNotificationsCollectorService {
     includeScreenings: boolean,
     includeCalls = false,
     includeMedia = false,
-  ): Promise<AccountExportV8Response['notifications']> {
+    includeSecurity = false,
+  ): Promise<AccountExportV9Response['notifications']> {
     const [preferenceRows, notificationRows] = await Promise.all([
       query
         .select({
@@ -21,6 +22,7 @@ export class AccountExportNotificationsCollectorService {
           roomMentionsEnabled: userNotificationPreferences.roomMentionsEnabled,
           roomInvitationsEnabled: userNotificationPreferences.roomInvitationsEnabled,
           mediaProcessingEnabled: userNotificationPreferences.mediaProcessingEnabled,
+          accountSecurityEnabled: userNotificationPreferences.accountSecurityEnabled,
           updatedAt: userNotificationPreferences.updatedAt,
         })
         .from(userNotificationPreferences)
@@ -42,6 +44,8 @@ export class AccountExportNotificationsCollectorService {
             eq(userNotifications.userId, userId),
             includeCalls ? undefined : ne(userNotifications.kind, 'missed_call'),
             includeMedia ? undefined : ne(userNotifications.kind, 'media_processing_complete'),
+            includeSecurity ? undefined : ne(userNotifications.kind, 'account_password_changed'),
+            includeSecurity ? undefined : ne(userNotifications.kind, 'account_email_changed'),
             includeScreenings ? undefined : ne(userNotifications.kind, 'screening_reminder'),
           ))
           .orderBy(desc(userNotifications.updatedAt), desc(userNotifications.id))
@@ -55,6 +59,7 @@ export class AccountExportNotificationsCollectorService {
     const mediaProcessingEnabled = preference?.mediaProcessingEnabled ?? true;
     return {
       mediaProcessingEnabled,
+      accountSecurityEnabled: preference?.accountSecurityEnabled ?? true,
       preferences: preference ? {
         friendRequestsEnabled: preference.friendRequestsEnabled,
         directMessagesEnabled: preference.directMessagesEnabled,

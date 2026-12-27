@@ -2,7 +2,7 @@ import { and, sql } from 'drizzle-orm';
 import { userNotifications } from '../database/schema.js';
 
 /** Screening notifications are room-scoped and must disappear when membership ends. */
-export function visibleNotificationKinds(includeScreenings: boolean, includeCalls = false, includeMedia = false) {
+export function visibleNotificationKinds(includeScreenings: boolean, includeCalls = false, includeMedia = false, includeSecurity = false) {
   const screenings = includeScreenings ? sql`(${userNotifications.kind} <> 'screening_reminder' OR EXISTS (
     SELECT 1 FROM room_members AS screening_member
     WHERE screening_member.room_id = ${userNotifications.resourceId}
@@ -24,5 +24,7 @@ export function visibleNotificationKinds(includeScreenings: boolean, includeCall
     SELECT 1 FROM media_assets AS asset
     WHERE asset.id = ${userNotifications.resourceId} AND asset.owner_id = ${userNotifications.userId}
   ))` : sql`${userNotifications.kind} <> 'media_processing_complete'`;
-  return and(screenings, calls, media);
+  const security = includeSecurity ? sql`(${userNotifications.kind} NOT IN ('account_password_changed', 'account_email_changed') OR ${userNotifications.resourceId} = ${userNotifications.userId})`
+    : sql`${userNotifications.kind} NOT IN ('account_password_changed', 'account_email_changed')`;
+  return and(screenings, calls, media, security);
 }

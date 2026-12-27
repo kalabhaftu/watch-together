@@ -1,11 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { readMediaProcessingNotificationPreference } from '../../../../../packages/contracts/media-processing-notification-preference';
+import { readNotificationEventPreference } from '../../../../../packages/contracts/notification-event-preference';
 
-const endpoint = '/api/notifications/media-processing-preference';
+const events = {
+  mediaProcessing: {
+    endpoint: '/api/notifications/media-processing-preference',
+    title: 'Video processing',
+    label: 'Video processing complete',
+    description: 'When a video in your library is ready',
+  },
+  accountSecurity: {
+    endpoint: '/api/notifications/account-security-preference',
+    title: 'Account security',
+    label: 'Account security changes',
+    description: 'When your password or email address changes',
+  },
+} as const;
 
-async function requestPreference(enabled?: boolean) {
+async function requestPreference(endpoint: string, enabled?: boolean) {
   const response = await fetch(endpoint, {
     method: enabled === undefined ? 'GET' : 'PATCH',
     credentials: 'same-origin',
@@ -13,12 +26,13 @@ async function requestPreference(enabled?: boolean) {
     signal: AbortSignal.timeout(15_000),
     ...(enabled === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled }) }),
   });
-  const preference = response.ok ? readMediaProcessingNotificationPreference(await response.json()) : null;
+  const preference = response.ok ? readNotificationEventPreference(await response.json()) : null;
   if (!preference) throw new Error('Notification preference could not be saved or loaded.');
   return preference.enabled;
 }
 
-export function MediaProcessingNotificationPreference() {
+export function NotificationEventPreferencePanel({ event }: { event: keyof typeof events }) {
+  const config = events[event];
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -27,13 +41,13 @@ export function MediaProcessingNotificationPreference() {
 
   useEffect(() => {
     let active = true;
-    void requestPreference().then((value) => {
+    void requestPreference(config.endpoint).then((value) => {
       if (active) { setEnabled(value); setError(''); }
     }).catch(() => {
-      if (active) setError('Could not load video notification preferences.');
+      if (active) setError('Could not load this notification preference.');
     });
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, config.endpoint]);
 
   async function update(value: boolean) {
     if (busy.current) return;
@@ -41,9 +55,9 @@ export function MediaProcessingNotificationPreference() {
     setSaving(true);
     setError('');
     try {
-      setEnabled(await requestPreference(value));
+      setEnabled(await requestPreference(config.endpoint, value));
     } catch {
-      setError('Could not save the video notification preference. Refresh to check its current value.');
+      setError('Could not save this notification preference. Refresh to check its current value.');
     } finally {
       busy.current = false;
       setSaving(false);
@@ -51,15 +65,15 @@ export function MediaProcessingNotificationPreference() {
   }
 
   return (
-    <section className="notification-preferences" aria-labelledby="media-notification-preference-title">
+    <section className="notification-preferences" aria-label={config.title}>
       <div>
-        <h2 id="media-notification-preference-title">Video processing</h2>
-        <p>Choose whether to receive a notification when your video is ready.</p>
+        <h2>{config.title}</h2>
+        <p>Choose whether to receive these notifications.</p>
       </div>
       {enabled !== null ? (
         <div className="notification-preference-list">
           <label>
-            <span><strong>Video processing complete</strong><small>When a video in your library is ready</small></span>
+            <span><strong>{config.label}</strong><small>{config.description}</small></span>
             <input type="checkbox" checked={enabled} disabled={saving} onChange={(event) => void update(event.currentTarget.checked)} />
           </label>
         </div>

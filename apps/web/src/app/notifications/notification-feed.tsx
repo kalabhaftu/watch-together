@@ -23,6 +23,9 @@ function notificationHref(item: NotificationItem): string {
       return '/rooms';
     case 'screening_reminder':
       return `/rooms/${encodeURIComponent(item.resourceId)}/screenings`;
+    case 'account_password_changed':
+    case 'account_email_changed':
+      return '/account';
     case 'media_processing_complete':
       return '/media-library/playback/' + encodeURIComponent(item.resourceId);
     case 'direct_message':
@@ -38,6 +41,8 @@ function notificationPresentation(item: NotificationItem) {
     case 'screening_reminder': return { title: `Screening reminder for ${item.resourceName ?? 'a room'}`, category: 'Screening reminder', action: 'View screenings', unread: 'unread reminders' };
     case 'room_mention': return { title: `Mentioned in ${item.resourceName ?? 'a room'} by ${actor}`, category: 'Room mention', action: 'Open room', unread: 'unread mentions' };
     case 'room_invitation': return { title: `${actor} invited you to ${item.resourceName ?? 'a room'}`, category: 'Room invitation', action: 'Review invitations', unread: 'pending invitations' };
+    case 'account_password_changed': return { title: 'Your password was changed', category: 'Account security', action: 'Review account', unread: 'security updates' };
+    case 'account_email_changed': return { title: 'Your email address was changed', category: 'Account security', action: 'Review account', unread: 'security updates' };
     case 'media_processing_complete': return { title: 'Video processing finished', category: 'Media library', action: 'Open video', unread: 'completed videos' };
     case 'missed_call': return { title: `Missed call from ${actor}`, category: 'Missed call', action: 'Open messages', unread: 'missed calls' };
     case 'direct_message': return { title: item.unreadCount > 1 ? `${item.unreadCount} new messages from ${actor}` : `New message from ${actor}`, category: 'Direct message', action: 'Open messages', unread: 'unread messages' };
@@ -80,7 +85,7 @@ function NotificationGroup({
                       ? UserAdd01Icon
                       : item.kind === 'screening_reminder'
                         ? Notification02Icon
-                        : item.kind === 'room_mention' || item.kind === 'missed_call' || item.kind === 'media_processing_complete'
+                        : item.kind === 'room_mention' || item.kind === 'missed_call' || item.kind === 'media_processing_complete' || item.kind === 'account_password_changed' || item.kind === 'account_email_changed'
                         ? Notification02Icon
                         : item.kind === 'room_invitation'
                           ? MeetingRoomIcon
@@ -161,6 +166,8 @@ export function NotificationFeed({
   const callsRead = feed.items.filter((item) => item.kind === 'missed_call' && item.readAt !== null);
   const mediaUnread = feed.items.filter((item) => item.kind === 'media_processing_complete' && item.readAt === null);
   const mediaRead = feed.items.filter((item) => item.kind === 'media_processing_complete' && item.readAt !== null);
+  const securityUnread = feed.items.filter((item) => (item.kind === 'account_password_changed' || item.kind === 'account_email_changed') && item.readAt === null);
+  const securityRead = feed.items.filter((item) => (item.kind === 'account_password_changed' || item.kind === 'account_email_changed') && item.readAt !== null);
   const hasAnyItems = feed.items.length > 0;
 
   return (
@@ -209,6 +216,7 @@ export function NotificationFeed({
       ) : null}
       {hasAnyItems ? (
         <div className="notification-groups">
+          <NotificationGroup title="Account security" kind="account_password_changed" items={securityUnread} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Completed videos" kind="media_processing_complete" items={mediaUnread} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Unread missed calls" kind="missed_call" items={callsUnread} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup
@@ -253,6 +261,7 @@ export function NotificationFeed({
             onMarkRead={onMarkRead}
             action={action}
           />
+          <NotificationGroup title="Read account security" kind="account_password_changed" items={securityRead} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Read completed videos" kind="media_processing_complete" items={mediaRead} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup title="Read missed calls" kind="missed_call" items={callsRead} onMarkRead={onMarkRead} action={action} />
           <NotificationGroup

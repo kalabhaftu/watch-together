@@ -6,14 +6,15 @@ const MAX_PAGES = 100;
 
 export function notificationListInput(value: unknown) {
   const query = asObject(value, 'Notification pagination parameters are invalid.');
-  if (Object.keys(query).some((key) => key !== 'page' && key !== 'includeScreenings' && key !== 'includeCalls' && key !== 'includeMedia')) {
+  if (Object.keys(query).some((key) => key !== 'page' && key !== 'includeScreenings' && key !== 'includeCalls' && key !== 'includeMedia' && key !== 'includeSecurity')) {
     throw new BadRequestException('Notification pagination parameters are invalid.');
   }
   const includeScreenings = screeningOptIn(query);
   const includeCalls = callsOptIn(query);
   const includeMedia = mediaOptIn(query);
+  const includeSecurity = securityOptIn(query);
   const pageValue = query.page;
-  if (pageValue === undefined) return { page: 1, includeScreenings, includeCalls, includeMedia };
+  if (pageValue === undefined) return { page: 1, includeScreenings, includeCalls, includeMedia, includeSecurity };
   if (typeof pageValue !== 'string' || !/^[1-9]\d{0,2}$/.test(pageValue)) {
     throw new BadRequestException('Page must be between 1 and 100.');
   }
@@ -21,7 +22,14 @@ export function notificationListInput(value: unknown) {
   if (!Number.isSafeInteger(page) || page > MAX_PAGES) {
     throw new BadRequestException('Page must be between 1 and 100.');
   }
-  return { page, includeScreenings, includeCalls, includeMedia };
+  return { page, includeScreenings, includeCalls, includeMedia, includeSecurity };
+}
+
+function securityOptIn(query: Record<string, unknown>): boolean {
+  if (query.includeSecurity !== undefined && query.includeSecurity !== '1') {
+    throw new BadRequestException('Account security notification opt-in is invalid.');
+  }
+  return query.includeSecurity === '1';
 }
 
 function mediaOptIn(query: Record<string, unknown>): boolean {
@@ -47,10 +55,10 @@ function callsOptIn(query: Record<string, unknown>): boolean {
 
 export function notificationReadAllInput(value: unknown) {
   const query = asObject(value, 'Notification parameters are invalid.');
-  if (Object.keys(query).some((key) => key !== 'includeScreenings' && key !== 'includeCalls' && key !== 'includeMedia')) {
+  if (Object.keys(query).some((key) => key !== 'includeScreenings' && key !== 'includeCalls' && key !== 'includeMedia' && key !== 'includeSecurity')) {
     throw new BadRequestException('Notification parameters are invalid.');
   }
-  return { includeScreenings: screeningOptIn(query), includeCalls: callsOptIn(query), includeMedia: mediaOptIn(query) };
+  return { includeScreenings: screeningOptIn(query), includeCalls: callsOptIn(query), includeMedia: mediaOptIn(query), includeSecurity: securityOptIn(query) };
 }
 
 export function notificationPreferencesPatch(value: unknown): Partial<NotificationPreferences> {

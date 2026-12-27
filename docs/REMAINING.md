@@ -1,5 +1,9 @@
 # Remaining work
 
+**Account security notifications**
+
+Verify migration 0093, password-reset and email-change notifications, preference enforcement and generic push delivery in a staging environment. See [ADR 0203](decisions/0203-account-security-notifications.md).
+
 **Android media-processing notifications and export**
 
 The native feed, preference and version 8 export are in source. Live processing delivery and export require verification against an updated API.

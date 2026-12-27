@@ -15,7 +15,8 @@ type NotificationPreferenceColumn =
   | 'friendRequestsEnabled'
   | 'directMessagesEnabled'
   | 'roomMentionsEnabled'
-  | 'roomInvitationsEnabled';
+  | 'roomInvitationsEnabled'
+  | 'accountSecurityEnabled';
 
 async function preferenceEnabled(
   tx: NotificationTransaction,
@@ -92,6 +93,25 @@ export async function createDirectMessageNotification(
       },
     });
   await queueGenericPushNotification(tx, recipientId, 'direct_message', now);
+}
+
+export async function createAccountSecurityNotification(
+  tx: NotificationTransaction,
+  userId: string,
+  kind: 'account_password_changed' | 'account_email_changed',
+  now: Date,
+): Promise<void> {
+  if (!(await preferenceEnabled(tx, userId, 'accountSecurityEnabled'))) return;
+  await tx.insert(userNotifications).values({
+    userId, kind, resourceId: userId, unreadCount: 1, createdAt: now, updatedAt: now,
+  }).onConflictDoUpdate({
+    target: [userNotifications.userId, userNotifications.kind, userNotifications.resourceId],
+    set: {
+      unreadCount: sql`LEAST(${userNotifications.unreadCount}::bigint + 1, 2147483647)::int`,
+      updatedAt: now, readAt: null,
+    },
+  });
+  await queueGenericPushNotification(tx, userId, kind, now);
 }
 
 /** Called once while transitioning an authorized ringing call to missed. */

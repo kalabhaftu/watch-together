@@ -6,7 +6,7 @@ import { SectionSwitcher } from '../ui/section-switcher';
 import Link from 'next/link';
 import { NotificationFeed } from './notification-feed';
 import { NotificationPreferencesPanel } from './notification-preferences-panel';
-import { MediaProcessingNotificationPreference } from './media-processing-notification-preference';
+import { NotificationEventPreferencePanel } from './notification-event-preference-panel';
 import { NotificationPushControls } from './notification-push-controls';
 import { useNotificationFeed } from './use-notification-feed';
 import { useNotificationPreferences } from './use-notification-preferences';
@@ -85,7 +85,8 @@ export function NotificationsDashboard() {
                   onChange={(key, value) => void preferences.updatePreference(key, value)}
                   onRetry={() => void preferences.refreshPreferences()}
                 />
-                <MediaProcessingNotificationPreference />
+                <NotificationEventPreferencePanel event="mediaProcessing" />
+                <NotificationEventPreferencePanel event="accountSecurity" />
                 <NotificationPushControls />
               </>
             ),

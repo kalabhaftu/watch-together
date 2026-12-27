@@ -1,3 +1,4 @@
+import { createAccountSecurityNotification } from '../notifications/notification-writer.js';
 import {
   Injectable,
   ServiceUnavailableException,
@@ -181,6 +182,7 @@ export class PasswordResetService {
         .update(sessions)
         .set({ revokedAt: consumedAt })
         .where(and(eq(sessions.userId, lockedUser.id), isNull(sessions.revokedAt)));
+      await createAccountSecurityNotification(tx, lockedUser.id, 'account_password_changed', consumedAt);
       return true;
     });
 

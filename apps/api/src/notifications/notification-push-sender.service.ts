@@ -62,7 +62,7 @@ export class NotificationPushSenderService {
         eq(userNotifications.userId, job.userId),
         eq(userNotifications.kind, job.kind),
         isNull(userNotifications.readAt),
-          visibleNotificationKinds(true, true, true),
+          visibleNotificationKinds(true, true, true, true),
       ))
       .limit(1);
     if (!unread || !preferenceEnabled(job.kind, preferences)) {
@@ -177,6 +177,7 @@ function preferenceEnabled(
   if (kind === 'room_mention') return preferences.roomMentionsEnabled;
   if (kind === 'screening_reminder') return true;
   if (kind === 'media_processing_complete') return preferences.mediaProcessingEnabled;
+  if (kind === 'account_password_changed' || kind === 'account_email_changed') return preferences.accountSecurityEnabled;
   return preferences.roomInvitationsEnabled;
 }
 

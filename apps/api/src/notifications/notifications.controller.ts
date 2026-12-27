@@ -18,8 +18,8 @@ import {
   sessionFromCookieHeader,
   type SessionRequest,
 } from '../auth/session-http.js';
-import { readMediaProcessingNotificationPreference } from '../../../../packages/contracts/media-processing-notification-preference.js';
-import { MediaProcessingNotificationPreferenceService } from './media-processing-notification-preference.service.js';
+import { readNotificationEventPreference } from '../../../../packages/contracts/notification-event-preference.js';
+import { NotificationEventPreferenceService } from './notification-event-preference.service.js';
 import { NotificationsService } from './notifications.service.js';
 import {
   notificationPreferencesPatch,
@@ -35,7 +35,7 @@ export class NotificationsController {
   constructor(
     private readonly auth: AuthService,
     private readonly notifications: NotificationsService,
-    private readonly mediaPreference: MediaProcessingNotificationPreferenceService,
+    private readonly eventPreferences: NotificationEventPreferenceService,
   ) {}
 
   @Get()
@@ -43,7 +43,7 @@ export class NotificationsController {
   async list(@Query() query: unknown, @Req() request: SessionRequest) {
     const user = await this.currentUser(request);
     const input = notificationListInput(query);
-    return this.notifications.list(user.id, input.page, input.includeScreenings, input.includeCalls, input.includeMedia);
+    return this.notifications.list(user.id, input.page, input.includeScreenings, input.includeCalls, input.includeMedia, input.includeSecurity);
   }
 
   @Post(':id/read')
@@ -72,9 +72,9 @@ export class NotificationsController {
   ) {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
-    const { includeScreenings, includeCalls, includeMedia } = notificationReadAllInput(query);
+    const { includeScreenings, includeCalls, includeMedia, includeSecurity } = notificationReadAllInput(query);
     rejectEmptyNotificationBody(body);
-    return this.notifications.markAllRead(user.id, includeScreenings, includeCalls, includeMedia);
+    return this.notifications.markAllRead(user.id, includeScreenings, includeCalls, includeMedia, includeSecurity);
   }
 
   @Get('preferences')
@@ -103,7 +103,7 @@ export class NotificationsController {
   async mediaProcessingPreference(@Query() query: unknown, @Req() request: SessionRequest) {
     const user = await this.currentUser(request);
     rejectEmptyNotificationQuery(query);
-    return this.mediaPreference.get(user.id);
+    return this.eventPreferences.get(user.id, 'mediaProcessing');
   }
 
   @Patch('media-processing-preference')
@@ -112,9 +112,28 @@ export class NotificationsController {
     assertAllowedBrowserOrigin(request);
     const user = await this.currentUser(request);
     rejectEmptyNotificationQuery(query);
-    const preference = readMediaProcessingNotificationPreference(body);
+    const preference = readNotificationEventPreference(body);
     if (!preference) throw new BadRequestException('Provide an enabled boolean.');
-    return this.mediaPreference.update(user.id, preference.enabled);
+    return this.eventPreferences.update(user.id, 'mediaProcessing', preference.enabled);
+  }
+
+  @Get('account-security-preference')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  async accountSecurityPreference(@Query() query: unknown, @Req() request: SessionRequest) {
+    const user = await this.currentUser(request);
+    rejectEmptyNotificationQuery(query);
+    return this.eventPreferences.get(user.id, 'accountSecurity');
+  }
+
+  @Patch('account-security-preference')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  async updateAccountSecurityPreference(@Body() body: unknown, @Query() query: unknown, @Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.currentUser(request);
+    rejectEmptyNotificationQuery(query);
+    const preference = readNotificationEventPreference(body);
+    if (!preference) throw new BadRequestException('Provide an enabled boolean.');
+    return this.eventPreferences.update(user.id, 'accountSecurity', preference.enabled);
   }
 
   private currentUser(request: SessionRequest) {

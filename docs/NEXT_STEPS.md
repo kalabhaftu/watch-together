@@ -1,5 +1,9 @@
 # Next steps
 
+**Account security notifications**
+
+Apply migration 0093 before activating the API release. Verify account-event notification delivery after credential changes and session revocation. See [ADR 0203](decisions/0203-account-security-notifications.md).
+
 **Android media-processing notifications and export**
 
 Verify the media preference, completion notification navigation and version 8 export against an updated API.

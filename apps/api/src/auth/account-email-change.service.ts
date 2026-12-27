@@ -1,3 +1,4 @@
+import { createAccountSecurityNotification } from '../notifications/notification-writer.js';
 import {
   ForbiddenException, Injectable, ServiceUnavailableException, UnauthorizedException,
 } from '@nestjs/common';
@@ -114,6 +115,7 @@ export class AccountEmailChangeService {
           .where(and(eq(authChallenges.userId, account.id), isNull(authChallenges.consumedAt)));
         await tx.update(sessions).set({ revokedAt: now })
           .where(and(eq(sessions.userId, account.id), isNull(sessions.revokedAt)));
+        await createAccountSecurityNotification(tx, account.id, 'account_email_changed', now);
         return true;
       });
     } catch (error) {
