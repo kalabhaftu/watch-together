@@ -1,5 +1,9 @@
 # Next steps
 
+**Android network and backup security**
+
+Verify device connectivity to the fixed HTTPS VPS using system trust and confirm backup exclusions on supported Android versions.
+
 **Android room chat and player layout**
 
 Review the player-to-chat spacing, host-stream settings access and composer on the physical phone.

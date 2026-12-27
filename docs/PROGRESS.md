@@ -1,5 +1,9 @@
 # Progress
 
+**Android network and backup security**
+
+Debug and release builds now share the system certificate trust configuration and restricted cleartext policy. App data is explicitly excluded from cloud backup and device transfer. The fixed VPS health endpoint responded successfully from the host. Device TLS and backup behavior remain unverified.
+
 **Android room chat and player layout**
 
 Host-stream configuration is available in player settings from a direct title-row action, keeping the full form out of the space between video and chat. Message composer actions use transparent backgrounds and the room placeholder matches Web.

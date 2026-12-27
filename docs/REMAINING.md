@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android network and backup security**
+
+Device TLS and backup/transfer behavior remain unverified.
+
 **Android room chat and player layout**
 
 Physical review of the compact composer and host-stream settings remains open.
