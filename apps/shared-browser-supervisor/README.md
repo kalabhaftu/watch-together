@@ -1,5 +1,7 @@
 # Shared-browser supervisor
 
+The managed uBlock Origin Lite policy also disables dashboard changes, filtering-mode changes, the picker and the zapper. These settings follow the [uBOL managed settings reference](https://github.com/uBlockOrigin/uBOL-home/wiki/Managed-settings). Extension file presence does not establish that the policy or filtering is effective in Chromium.
+
 This private Node service implements the mTLS control plane for short-lived Neko browser workers. API clients can start, update controller state, and stop sessions. The gateway can request a short-lived lease only while the recorded worker passes Docker and Neko health checks.
 
 The staging stack has passed worker, gateway, TURN and Chromium navigation checks. The current source changes still need a coordinated release and staging verification. Effective filtering, audible output and comprehensive isolation remain open. Keep production access disabled until the gates below pass.

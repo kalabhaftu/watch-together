@@ -39,6 +39,7 @@ const PINNED_Neko_Chromium_DEFAULT_POLICY = {
       [UBLOCK_ORIGIN_LITE_EXTENSION_ID]: {
         defaultFiltering: 'optimal',
         disableFirstRunPage: true,
+        disabledFeatures: ['dashboard', 'filteringMode', 'picker', 'zapper'],
       },
     },
   },
