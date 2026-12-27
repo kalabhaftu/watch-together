@@ -45,6 +45,7 @@ mod room_invite_management;
 mod room_invites;
 mod room_livekit;
 mod room_members;
+mod room_media_picks;
 mod room_message_mutations;
 mod room_message_report_contract;
 mod room_message_reports;
@@ -295,6 +296,8 @@ pub fn run() {
             room_invite_management::desktop_list_active_room_invites,
             room_invite_management::desktop_revoke_room_invite,
             room_metadata::desktop_update_room_metadata,
+            room_media_picks::desktop_get_room_media_picks,
+            room_media_picks::desktop_set_room_media_picks,
             room_title_color::desktop_get_room_title_color,
             room_title_color::desktop_update_room_title_color,
             room_password::desktop_set_room_password,

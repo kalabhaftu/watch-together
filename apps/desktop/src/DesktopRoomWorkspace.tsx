@@ -8,6 +8,7 @@ import { DesktopRoomOptions } from './DesktopRoomOptions';
 import { DesktopRoomActivityPanel } from './DesktopRoomActivityPanel';
 import { DesktopRoomScreenings } from './DesktopRoomScreenings';
 import { DesktopWatchlist } from './DesktopWatchlist';
+import { DesktopRoomMediaPicks } from './DesktopRoomMediaPicks';
 import { RoomChat } from './RoomChat';
 import { readableDesktopRoomTitleColor } from './desktop-room-title-color-display';
 import { useDesktopRoomTitleColor } from './useDesktopRoomTitleColor';
@@ -80,6 +81,7 @@ export function DesktopRoomWorkspace(props: DesktopRoomsProps & { selectedRoom: 
             </article>
             <DesktopRoomScreenings roomId={room.id} owner={room.role === 'owner'} />
             <DesktopWatchlist roomId={room.id} role={room.role} userId={userId} />
+            <DesktopRoomMediaPicks key={room.id} roomId={room.id} />
             <DesktopRoomActivityPanel roomId={room.id} />
           </div>
           <div className="desktop-room-panel-body desktop-room-panel-stack" hidden={panel !== 'settings'}>

@@ -1,0 +1,13 @@
+.desktop-room-media-picks { display: grid; gap: 10px; }
+.desktop-room-picks-list, .desktop-room-picks-order { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.desktop-room-picks-list li, .desktop-room-picks-order li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  padding: 8px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+}
+.desktop-room-picks-list li span, .desktop-room-picks-order li span { flex: 1 1 120px; overflow-wrap: anywhere; }
+.desktop-room-media-picks .field-label select { display: block; width: 100%; margin-top: 5px; }

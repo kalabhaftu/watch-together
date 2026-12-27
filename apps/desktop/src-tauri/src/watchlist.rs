@@ -101,7 +101,7 @@ fn validate_watchlist_item_response(
     Ok(value)
 }
 
-fn validate_watchlist_item(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
+pub(crate) fn validate_watchlist_item(value: &Value, expected_room_id: &str) -> Result<(), ApiError> {
     let item = value.as_object().ok_or_else(ApiError::response)?;
     if item.len() != 6 {
         return Err(ApiError::response());
