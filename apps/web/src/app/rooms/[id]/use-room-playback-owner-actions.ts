@@ -210,7 +210,7 @@ export function useRoomPlaybackOwnerActions({
       setBusy(true);
       setMessage('');
       try {
-        const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/queue/next`, 'POST', {
+        const result = await requestPlaybackCommand(`/api/rooms/${encodeURIComponent(roomId)}/queue/next`, {
           expectedRevision: getPlaybackSnapshot()?.revision ?? 0,
           ...(itemId ? { itemId } : {}),
         });

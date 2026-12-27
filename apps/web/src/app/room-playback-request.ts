@@ -16,7 +16,7 @@ export async function requestPlaybackCommand(path: string, command: Record<strin
   const body = requestId ? { ...command, requestId } : command;
   try { return await roomRequest(path, 'POST', body); }
   catch (error) {
-    if (!requestId || !(error instanceof RoomRequestError) || error.status !== 0) throw error;
+    if (!requestId || !(error instanceof RoomRequestError) || ![0, 502, 503, 504].includes(error.status)) throw error;
     return roomRequest(path, 'POST', body);
   }
 }

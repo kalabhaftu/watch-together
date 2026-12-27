@@ -50,6 +50,6 @@ export class PlaybackController {
     );
     const input = readQueuePlaybackInput(body);
     if (!input) throw new BadRequestException('Refresh the queue and choose a video.');
-    return this.playback.nextQueueItem(normalizeRoomId(id), user.id, input.expectedRevision, input.itemId);
+    return this.playback.nextQueueItem(normalizeRoomId(id), user.id, input.expectedRevision, input.itemId, playbackRequestId(body));
   }
 }

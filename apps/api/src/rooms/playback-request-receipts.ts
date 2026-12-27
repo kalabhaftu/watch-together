@@ -7,11 +7,12 @@ import type { PlaybackCommand } from './playback-contracts.js';
 
 type ReceiptQuery = Pick<ApplicationDatabase, 'select' | 'insert' | 'execute'>;
 type Receipt = { roomId: string; actorKey: string; userId: string | null; requestId: string; payloadHash: string };
+type QueuePlaybackRequest = { command: 'queue-next'; expectedRevision: number; itemId?: string };
 
 function digest(value: string) { return createHash('sha256').update(value).digest('hex'); }
 
 export function playbackRequestReceipt(
-  roomId: string, userId: string | null, guestTokenHash: string | null, requestId: string, command: PlaybackCommand,
+  roomId: string, userId: string | null, guestTokenHash: string | null, requestId: string, command: PlaybackCommand | QueuePlaybackRequest,
 ): Receipt {
   if (!userId && !guestTokenHash) throw new Error('A playback actor is required.');
   return { roomId, userId, requestId, actorKey: digest(userId ? `member:${userId}` : `guest:${guestTokenHash}`),

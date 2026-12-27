@@ -1,5 +1,9 @@
 # Progress
 
+**Queue playback replay**
+
+Web queue selection and advancement now retry with a stable request ID. The API checks ownership before replay and suppresses duplicate changes and broadcasts. Temporary gateway failures also trigger the single retry. See [ADR 0175](decisions/0175-playback-request-replay.md).
+
 **Playback request replay**
 
 Web member and guest playback commands retry a lost response once with the same request ID. The API reauthorizes and records bounded replay receipts in the playback transaction. Migration 0090 and live concurrency verification remain required. See [ADR 0175](decisions/0175-playback-request-replay.md).

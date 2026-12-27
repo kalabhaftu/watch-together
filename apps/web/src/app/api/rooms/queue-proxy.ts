@@ -1,4 +1,5 @@
 import { readLocalFileQueueReference, readQueuePlaybackInput } from '../../../../../../packages/contracts/room-playback';
+import { readPlaybackRequestId } from '../../../../../../packages/contracts/room-playback-request';
 import { dateField, ID_PATTERN, isRecord, safeMediaUrl, stringField, titleField, type ProxyValidationResult } from './room-proxy-utils';
 
 export type QueueItem = {
@@ -27,7 +28,9 @@ export function parseQueueMutationBody(
 
   if (kind === 'queue-next') {
     const body = readQueuePlaybackInput(value);
-    return body ? { ok: true, value: body } : { ok: false, message: 'Refresh the queue and choose a video.' };
+    const requestId = readPlaybackRequestId(value);
+    return body && requestId !== null ? { ok: true, value: { ...body, ...(requestId ? { requestId } : {}) } }
+      : { ok: false, message: 'Refresh the queue and choose a video.' };
   }
   const expectedRevision = value.expectedRevision;
   if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {

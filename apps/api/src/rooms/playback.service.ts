@@ -251,12 +251,18 @@ export class PlaybackService {
     return { playback: result.playback, serverTime };
   }
 
-  async nextQueueItem(roomId: string, userId: string, expectedRevision: number, itemId?: string) {
+  async nextQueueItem(roomId: string, userId: string, expectedRevision: number, itemId?: string, requestId?: string) {
     validateRevision(expectedRevision);
-    const playback = await this.database.db.transaction(async (tx) => {
+    const result = await this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
       assertPlaybackOwner(room, userId);
       const current = await readPlayback(tx, roomId);
+      const receipt = requestId ? playbackRequestReceipt(roomId, userId, null, requestId,
+        { command: 'queue-next', expectedRevision, ...(itemId ? { itemId } : {}) }) : null;
+      if (receipt && await findPlaybackRequest(tx, receipt)) {
+        if (!current) throw new ConflictException({ code: 'PLAYBACK_NOT_INITIALIZED', message: 'Playback is no longer available.' });
+        return { playback: current, changed: false };
+      }
       assertExpectedRevision(expectedRevision, current?.revision ?? 0);
       const items = await tx
         .select()
@@ -331,11 +337,12 @@ export class PlaybackService {
       await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, current?.streamSessionId ?? null);
       const snapshot = await readPlayback(tx, roomId);
       if (!snapshot) throw new Error('Playback update did not return a snapshot');
-      return snapshot;
+      if (receipt) await recordPlaybackRequest(tx, receipt);
+      return { playback: snapshot, changed: true };
     });
 
     const serverTime = new Date();
-    this.events.publishSnapshot(roomId, playback, serverTime);
-    return { playback, serverTime };
+    if (result.changed) this.events.publishSnapshot(roomId, result.playback, serverTime);
+    return { playback: result.playback, serverTime };
   }
 }
