@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, check, integer, pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { bigint, check, index, integer, pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
 // A singleton policy can lower the deployment's hard cap. A null limit restores the hard cap.
 export const adminMediaStoragePolicy = pgTable('admin_media_storage_policy', {
@@ -24,5 +24,6 @@ export const adminMediaStorageLimitAudit = pgTable('admin_media_storage_limit_au
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 }, (table) => ({
   revisionUnique: uniqueIndex('admin_media_storage_limit_audit_revision_unique').on(table.revision),
+  auditOrder: index('admin_media_storage_limit_audit_order_idx').on(table.createdAt, table.id),
   revisionRange: check('admin_media_storage_limit_audit_revision_range', sql`${table.revision} > 0`),
 }));

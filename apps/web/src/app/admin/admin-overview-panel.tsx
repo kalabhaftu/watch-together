@@ -44,6 +44,7 @@ export function AdminOverviewPanel() {
       <Link className="button-secondary" href="/admin/users">Manage user sessions</Link>
       <Link className="button-secondary" href="/admin/rooms">Manage rooms</Link>
       <Link className="button-secondary" href="/admin/feature-flags">Manage feature flags</Link>
+      <Link className="button-secondary" href="/admin/audit">Review audit history</Link>
     </section>
   );
 }

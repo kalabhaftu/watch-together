@@ -5,6 +5,8 @@ import { MediaProcessingQueueModule } from '../media-processing/media-processing
 import { AdminBrowserTerminationsController } from './admin-browser-terminations.controller.js';
 import { AdminBrowserTerminationsService } from './admin-browser-terminations.service.js';
 import { AdminAccessService } from './admin-access.service.js';
+import { AdminAuditController } from './admin-audit.controller.js';
+import { AdminAuditService } from './admin-audit.service.js';
 import { AdminReportEscalationController } from './admin-report-escalation.controller.js';
 import { AdminReportEscalationService } from './admin-report-escalation.service.js';
 import { AdminOverviewController } from './admin-overview.controller.js';
@@ -22,7 +24,7 @@ import { AdminFeatureFlagsService } from './admin-feature-flags.service.js';
 
 @Module({
   imports: [AuthModule, SharedBrowserModule, MediaProcessingQueueModule],
-  controllers: [AdminOverviewController, AdminReportEscalationController, AdminBrowserTerminationsController, AdminServiceHealthController, AdminStorageLimitController, AdminUsersController, AdminRoomsController, AdminFeatureFlagsController],
-  providers: [AdminOverviewService, AdminAccessService, AdminReportEscalationService, AdminBrowserTerminationsService, AdminServiceHealthService, AdminStorageLimitService, AdminUsersService, AdminRoomsService, AdminFeatureFlagsService],
+  controllers: [AdminOverviewController, AdminAuditController, AdminReportEscalationController, AdminBrowserTerminationsController, AdminServiceHealthController, AdminStorageLimitController, AdminUsersController, AdminRoomsController, AdminFeatureFlagsController],
+  providers: [AdminOverviewService, AdminAccessService, AdminAuditService, AdminReportEscalationService, AdminBrowserTerminationsService, AdminServiceHealthService, AdminStorageLimitService, AdminUsersService, AdminRoomsService, AdminFeatureFlagsService],
 })
 export class AdminModule {}

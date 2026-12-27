@@ -22,5 +22,6 @@ export const adminRoomSuspensionEvents = pgTable('admin_room_suspension_events',
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
 }, (table) => ({
   roomHistory: index('admin_room_suspension_events_room_idx').on(table.roomId, table.createdAt),
+  auditOrder: index('admin_room_suspension_events_audit_order_idx').on(table.createdAt, table.id),
   reasonLength: check('admin_room_suspension_events_reason_check', sql`length(trim(${table.reason})) BETWEEN 8 AND 240`),
 }));

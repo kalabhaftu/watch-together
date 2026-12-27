@@ -15,6 +15,7 @@ export const adminBrowserTerminations = pgTable('admin_browser_terminations', {
 }, (table) => ({
   sessionHistory: index('admin_browser_terminations_session_idx').on(table.sessionId, table.requestedAt),
   actorHistory: index('admin_browser_terminations_actor_idx').on(table.actorId, table.requestedAt),
+  auditOrder: index('admin_browser_terminations_audit_order_idx').on(table.requestedAt, table.id),
   reasonLength: check('admin_browser_terminations_reason_check', sql`length(trim(${table.reason})) BETWEEN 8 AND 240`),
   outcomeState: check('admin_browser_terminations_outcome_check', sql`
     (${table.outcome} = 'pending' AND ${table.resolvedAt} IS NULL) OR
