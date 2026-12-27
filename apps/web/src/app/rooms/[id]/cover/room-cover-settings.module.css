@@ -1,0 +1,19 @@
+.settings, .form, .actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.settings {
+  margin-block: 1rem;
+}
+
+.cover {
+  width: 100%;
+  max-height: 24rem;
+  object-fit: contain;
+  border-radius: 0.75rem;
+}
+
+.form input {
+  max-width: 100%;
+}

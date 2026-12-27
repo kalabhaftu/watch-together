@@ -1,5 +1,9 @@
 # Next steps
 
+**Room covers**
+
+Integrate the cover settings link and image into the current room workspace design. Apply migration 0088 in the verification environment and check owner changes, member access, nonmember denial and quota accounting. See [ADR 0171](decisions/0171-room-cover-images.md).
+
 **Room moderator verification**
 
 Link the Web moderation screen from the current room workspace. Apply migration 0087 in the verification environment and check owner assignment, moderator restrictions, removal, bans, message deletion and ownership handoff. Native controls remain a later platform task.

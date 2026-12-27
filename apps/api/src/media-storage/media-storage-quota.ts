@@ -1,7 +1,7 @@
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { and, eq, gt, or, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { adminMediaStoragePolicy, mediaAssets, mediaProcessingJobs, mediaUploadSessions, messageAttachments, profilePhotos } from '../database/schema.js';
+import { adminMediaStoragePolicy, mediaAssets, mediaProcessingJobs, mediaUploadSessions, messageAttachments, profilePhotos, roomCovers } from '../database/schema.js';
 
 export type PrivateMediaQuotaQuery = Pick<
   Parameters<Parameters<ApplicationDatabase['transaction']>[0]>[0],
@@ -11,6 +11,7 @@ export type PrivateMediaQuotaQuery = Pick<
 type StorageChange = {
   addedBytes: number;
   replacedProfilePhotoBytes?: number;
+  replacedRoomCoverBytes?: number;
 };
 
 const QUOTA_LOCK_CLASS = 1_196_447_044;
@@ -19,8 +20,10 @@ const QUOTA_LOCK_ID = 1;
 /** Reserve logical bytes across all private media writers in the current DB transaction. */
 export async function reservePrivateMediaStorage(query: PrivateMediaQuotaQuery, change: StorageChange): Promise<void> {
   const replacedProfilePhotoBytes = change.replacedProfilePhotoBytes ?? 0;
+  const replacedRoomCoverBytes = change.replacedRoomCoverBytes ?? 0;
   if (!Number.isSafeInteger(change.addedBytes) || change.addedBytes < 0 ||
-    !Number.isSafeInteger(replacedProfilePhotoBytes) || replacedProfilePhotoBytes < 0) {
+    !Number.isSafeInteger(replacedProfilePhotoBytes) || replacedProfilePhotoBytes < 0 ||
+    !Number.isSafeInteger(replacedRoomCoverBytes) || replacedRoomCoverBytes < 0) {
     throw new ServiceUnavailableException('Private media storage usage is unavailable.');
   }
 
@@ -42,6 +45,9 @@ export async function reservePrivateMediaStorage(query: PrivateMediaQuotaQuery, 
   const [photos] = await query
     .select({ value: sql<string>`coalesce(sum(${profilePhotos.sizeBytes}), 0)::text` })
     .from(profilePhotos);
+  const [covers] = await query
+    .select({ value: sql<string>`coalesce(sum(${roomCovers.sizeBytes}), 0)::text` })
+    .from(roomCovers);
   const [messageAttachmentBytes] = await query
     .select({ value: sql<string>`coalesce(sum(${messageAttachments.sizeBytes}), 0)::text` })
     .from(messageAttachments);
@@ -50,9 +56,9 @@ export async function reservePrivateMediaStorage(query: PrivateMediaQuotaQuery, 
     .from(mediaProcessingJobs)
     .where(gt(mediaProcessingJobs.reservedOutputBytes, 0));
 
-  const currentBytes = [assets?.value, uploads?.value, photos?.value, messageAttachmentBytes?.value, processingReservations?.value]
+  const currentBytes = [assets?.value, uploads?.value, photos?.value, covers?.value, messageAttachmentBytes?.value, processingReservations?.value]
     .reduce((sum, value) => sum + Number(value ?? 0), 0);
-  const projectedBytes = currentBytes - replacedProfilePhotoBytes + change.addedBytes;
+  const projectedBytes = currentBytes - replacedProfilePhotoBytes - replacedRoomCoverBytes + change.addedBytes;
   if (!Number.isSafeInteger(currentBytes) || !Number.isSafeInteger(projectedBytes) || projectedBytes < 0) {
     throw new ServiceUnavailableException('Private media storage usage is unavailable.');
   }

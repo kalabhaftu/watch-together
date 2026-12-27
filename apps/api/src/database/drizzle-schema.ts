@@ -15,6 +15,7 @@ import { roomMessageReports } from './room-message-reports.schema.js';
 import { roomReportEscalations } from './room-report-escalations.schema.js';
 import { profilePhotos, profiles, users } from './identity.schema.js';
 import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
+import { roomCovers } from './room-covers.schema.js';
 import { roomPresenceSessions } from './room-presence.schema.js';
 import { roomPlayActivities } from './room-play-activities.schema.js';
 import { roomScreenings, roomScreeningRsvps } from './room-screenings.schema.js';
@@ -61,6 +62,7 @@ export const schema = {
   authChallenges,
   authEmailOutbox,
   rooms,
+  roomCovers,
   userPresence,
   roomPresenceSessions,
   roomPlayActivities,

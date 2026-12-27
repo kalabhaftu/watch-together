@@ -1,5 +1,9 @@
 # Remaining work
 
+**Room covers**
+
+API and standalone Web settings are in source. Workspace display and navigation, native controls, migration application and live access checks remain open. See [ADR 0171](decisions/0171-room-cover-images.md).
+
 **Room moderators**
 
 API permissions and a standalone Web moderation screen are implemented under [ADR 0170](decisions/0170-room-moderator-permissions.md). Workspace navigation, native controls and live verification remain open. Migration 0087 is required.
