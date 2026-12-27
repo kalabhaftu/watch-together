@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android runtime verification**
+
+Verify the current native APK on a physical device with a second account. Direct-call permissions, connection recovery, media and screen-share behavior, live room synchronization and visual parity remain open. Private library subtitle content retrieval needs API support before saved tracks can be selected in standalone playback.
+
 **Direct calls**
 
 Integrate Web call controls and notification presentation with the existing hook and transport. Native interfaces remain open. Verify LiveKit, missed-call notifications, relationship revocation and provider cleanup after migration 0082. See [ADR 0132](decisions/0132-direct-calls.md).

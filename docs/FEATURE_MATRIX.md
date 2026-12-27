@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Android parity follow-up**
+
+Native source includes responsive room layout, Web activity artwork, drawing erasure and queued strokes, game lobbies, present-member filtering, invitation codes, chat links and notification sound preferences. Room and discovery lists use short-lived account-scoped caches. Private media playback includes resume and history, local subtitle selection and quality controls. Watchlist cards use catalog artwork when available.
+
+Direct audio and video calls use short-lived API grants, Android device permissions, LiveKit and account-event wake-ups with polling recovery. Missed-call notifications and version 7 account export are wired. IPTV uses the paginated Web catalog and YouTube offers curated topics and the provider feed.
+
+Live calls, media switching, projection, multi-user sync and visual parity remain unverified on the current APK. Private library subtitles can be selected locally; the private subtitle API lists metadata without a content retrieval route. Screen-share audio uses the existing microphone mix and requires device verification.
+
 **Invitation codes and web media discovery:** Code-first invitation creation and joining retain full-link compatibility. In-player IPTV discovery has a searchable, paginated saved directory with background refresh. YouTube curated discovery works without a Data API key; popular and remote search require one. Web and desktop typechecks passed. Live streams, clipboard access and responsive rendering remain unverified.
 
 **Direct calls**

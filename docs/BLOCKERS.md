@@ -1,5 +1,9 @@
 # Blockers
 
+**Android device availability**
+
+The current APK has not been installed or exercised on the physical device since the latest changes. ADB was disconnected at the user's request. Resume device verification when the user confirms it is available.
+
 Older feature-specific notes retain their historical status. Current Android source and runtime limits are tracked in the [feature matrix](FEATURE_MATRIX.md#native-android-status).
 
 **Android verification:** Physical installation and initial API readiness passed on a connected Android device. Multi-user playback, calls and other service-dependent behavior still require runtime verification. Host streams currently publish video only. Screen-share audio is opt-in through the active microphone and awaits live verification. Immediate push delivery remains open. See the [Android feature status](FEATURE_MATRIX.md#native-android-status).

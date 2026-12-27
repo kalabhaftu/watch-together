@@ -1,5 +1,9 @@
 # Next steps
 
+**Android verification**
+
+When the physical device reconnects, install the latest debug APK and verify the swipe-revealed status bar, narrow room layout, activity artwork and interactions, direct calls, playback, screen sharing and shared-browser controls against a second account. Verify the deployed API supports direct calls and version 7 export.
+
 **Direct-call integration**
 
 Integrate the Web useDirectCalls hook into call controls and incoming-call presentation. Adopt the call-aware notification client with missed-call presentation. Switch account export to the version 7 proxy once the download client validates version 7. Apply migration 0082 and verify authorization, provider cleanup and multi-device calls in the target environment. See [ADR 0132](decisions/0132-direct-calls.md).

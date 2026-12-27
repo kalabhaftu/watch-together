@@ -1,5 +1,13 @@
 # Progress
 
+**Android Web parity follow-up**
+
+Android source now uses the Web activity artwork and responsive catalog, includes drawing erasure and queued strokes, and keeps room chat alongside the player on wide screens and below it on narrow screens. The status bar can be revealed by swiping. The room also includes an empty-player entry point, unread chat indicators, shared notification sounds, present-member filtering and invitation-code copying.
+
+Native source adds private library playback and history, watchlist artwork, account deletion guidance, call media controls and direct-call initiation and reception. Direct calls use account event wake-ups with polling recovery. Account export requests version 7. IPTV uses the paginated Web catalog and YouTube includes curated topics and the popular feed. Physical installation and multi-user behavior for this revision remain unverified while the device is disconnected.
+
+The offline Gradle debug build and lint passed. Lint reported zero errors and 49 warnings. The unit-test task had no test sources.
+
 **Web invitation and media discovery:** New invitations copy the private code by default. The join page accepts codes and invitation links, including legacy links. Existing rooms issue short codes when creating a new invitation. Web IPTV discovery includes a saved 4,336-entry directory from public IPTV-org playlists, category filtering, pagination and background refresh. URLs with credential-like query parameters are excluded. YouTube offers 32 curated channel-feed entries without an API key. Popular videos and remote search still require the YouTube Data API. Stacked chat sizing and toolbar heights were adjusted. Web and desktop typechecks passed. Live playback, clipboard permissions and responsive visuals remain unverified.
 
 **Direct calls**
