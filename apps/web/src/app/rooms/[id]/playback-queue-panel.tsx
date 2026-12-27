@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CatalogYouTubeSearch } from './catalog-youtube-search';
+import { RoomVideoSourceInput } from './room-video-source-input';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowUpRight01Icon,
@@ -9,7 +9,6 @@ import {
   ArrowDown01Icon,
   Delete02Icon,
   PlayIcon,
-  PlusSignIcon,
 } from '@hugeicons/core-free-icons';
 import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
 import { readLocalFileQueueReference } from '../../../../../../packages/contracts/room-playback';
@@ -62,65 +61,13 @@ export function PlaybackQueuePanel({
   onNextItem,
   onChangeQueueItem,
 }: PlaybackQueuePanelProps) {
-  const [showSearch, setShowSearch] = useState(false);
   const [importMode, setImportMode] = useState<'links' | 'search' | 'playlist'>('links');
   return (
     <div className="queue-sheet">
-      {isOwner && view === 'link' ? (
-        <form
-          className="media-queue-add"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (queueMode) onAddQueueItem();
-            else onPlayLink();
-          }}
-        >
-          <label htmlFor={`source-${roomId}`}>Video link</label>
-          <div className="queue-entry">
-            <input
-              id={`source-${roomId}`}
-              type="url"
-              value={sourceUrlInput}
-              onChange={(event) => onSourceUrlChange(event.currentTarget.value)}
-              placeholder="Paste a video or YouTube link"
-              autoComplete="off"
-              maxLength={2048}
-              required
-            />
-            <button className="button-primary" type="submit" disabled={busy}>
-              <HugeiconsIcon icon={queueMode ? PlusSignIcon : PlayIcon} size={18} aria-hidden />
-              {queueMode ? 'Add to queue' : 'Play now'}
-            </button>
-          </div>
-          <details>
-            <summary>Add a title</summary>
-            <label className="visually-hidden" htmlFor={`title-${roomId}`}>
-              Title
-            </label>
-            <input
-              id={`title-${roomId}`}
-              placeholder="Video title"
-              value={titleInput}
-              onChange={(event) => onTitleChange(event.currentTarget.value)}
-              maxLength={120}
-            />
-          </details>
-          {!queueMode ? (
-            <button className="button-secondary queue-add-later" type="button" onClick={onAddQueueItem} disabled={busy}>
-              <HugeiconsIcon icon={PlusSignIcon} size={16} aria-hidden /> Add to queue
-            </button>
-          ) : null}
-        </form>
-      ) : null}
-
-      {isOwner && view === 'link' && <div className="queue-import-tools">
-        <button className="button-secondary" type="button" aria-expanded={showSearch}
-          onClick={() => setShowSearch(!showSearch)}>{showSearch ? 'Hide YouTube search' : 'Search YouTube'}</button>
-        {showSearch && <CatalogYouTubeSearch roomId={roomId} onClose={() => setShowSearch(false)}
-          onLink={() => setShowSearch(false)} onPick={(url, title) => {
-            onSourceUrlChange(url); onTitleChange(title); setShowSearch(false);
-          }} />}
-      </div>}
+      {isOwner && view === 'link' && <RoomVideoSourceInput
+        roomId={roomId} value={sourceUrlInput} title={titleInput} queueMode={queueMode} busy={busy}
+        onChange={onSourceUrlChange} onTitleChange={onTitleChange} onPlay={onPlayLink} onAdd={onAddQueueItem}
+      />}
       {view === 'queue' && (
         <section className="playback-queue" aria-label="Queued videos">
           {isOwner ? (

@@ -373,3 +373,5 @@ Web YouTube playback shows the selected poster and a retry action. Automatic sta
 Web queue YouTube search and playlist cards load thumbnails immediately. Production build passed and live search card layout was visually verified.
 
 Web HLS quality and audio selectors use themed menus. Production build passed; multi-track playback requires a suitable stream for runtime verification.
+
+Web video source entry supports search and direct links in one field. The production build passed. Search failures and limits are surfaced with curated fallback.

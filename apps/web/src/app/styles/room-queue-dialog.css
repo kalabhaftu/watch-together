@@ -69,13 +69,10 @@ body:has(.room-queue-dialog[open]) { overflow: hidden; }
 .youtube-result-card small { color:var(--watch-color-text-secondary); }
 .youtube-result-card:has(input:checked) { border-color:white; background:var(--watch-color-elevated); }
 
-.catalog-youtube-search { display:grid; gap:12px; padding:16px 0; border-top:1px solid var(--watch-color-border); }
-.catalog-youtube-search header { display:flex; justify-content:space-between; align-items:center; }
-.catalog-youtube-search form { display:grid; gap:10px; padding:8px 0; }
-.catalog-youtube-search .youtube-keyword-input { width:100%; min-height:44px; padding:12px; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-background); color:white; font:inherit; }
-.catalog-youtube-search ul { display:grid; gap:8px; list-style:none; padding:0; margin:0; }
+.room-video-source-input { display:grid; gap:12px; }
+.room-video-source-results { display:grid; gap:8px; list-style:none; padding:0; margin:0; }
 .youtube-result-card span { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
-.catalog-youtube-search .youtube-result-card { display:flex; align-items:center; gap:10px; width:100%; padding:8px; text-align:left; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-surface); color:var(--watch-color-text-primary); cursor:pointer; }
+.room-video-source-results .youtube-result-card { display:flex; align-items:center; gap:10px; width:100%; padding:8px; text-align:left; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-surface); color:var(--watch-color-text-primary); cursor:pointer; }
 
 .queue-import-tools .youtube-result-card {
   display:grid;
