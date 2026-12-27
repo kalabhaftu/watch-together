@@ -20,7 +20,7 @@ export class ProfilePhotosService {
   ) {}
 
   async save(userId: string, body: Readable): Promise<{ saved: true }> {
-    this.rateLimiter.consume('profile-photo-mutation', userId, PROFILE_PHOTO_MUTATIONS_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('profile-photo-save', userId, PROFILE_PHOTO_MUTATIONS_PER_HOUR, 60 * 60 * 1_000);
     const staged = await this.storage.stage(userId, body);
     let previousStorageKey: string | null;
 

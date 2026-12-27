@@ -51,7 +51,7 @@ export class WatchHistoryService {
   async record(userId: string, input: RecordWatchHistoryInput) {
     const { sourceUrl, title } = normalizeMediaSource(input);
     const sourceHash = createHash('sha256').update(sourceUrl, 'utf8').digest('hex');
-    this.rateLimiter.consume('watch-history-record', userId, HISTORY_WRITES_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('watch-history-record', userId, HISTORY_WRITES_PER_HOUR, 60 * 60 * 1_000);
 
     return this.database.db.transaction(async (tx) => {
       const [user] = await tx

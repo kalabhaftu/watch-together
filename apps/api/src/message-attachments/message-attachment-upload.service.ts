@@ -103,7 +103,7 @@ export class MessageAttachmentUploadService {
     if (expectedSizeBytes > MAX_MESSAGE_ATTACHMENT_BYTES) {
       throw new PayloadTooLargeException('Each message attachment must be 4 MiB or smaller.');
     }
-    this.rateLimiter.consume('message-attachment-upload', ownerId, UPLOADS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('message-attachment-upload', ownerId, UPLOADS_PER_USER_PER_MINUTE, 60_000);
 
     const id = randomUUID();
     const now = new Date();
