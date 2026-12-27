@@ -490,3 +490,15 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
 }
 .room-workspace.is-chat-hidden > .room-side,
 .room-workspace.is-chat-hidden > .room-resize-handle { display:none; }
+
+/* Match the stage action target to the surrounding toolbar controls. */
+.room-workspace .room-fullscreen-toggle { width:46px; height:46px; min-height:46px; }
+.room-workspace .room-fullscreen-toggle.has-label { width:auto; }
+.room-workspace .room-stage-switch { min-height:46px; }
+@media (max-width:1099px) {
+  .room-workspace:not(:fullscreen):not(:-webkit-full-screen):not(.is-theater) .room-side {
+    height:min(65dvh, 560px);
+    min-height:min(320px, 55dvh);
+    max-height:calc(100dvh - 88px - env(safe-area-inset-bottom, 0px));
+  }
+}

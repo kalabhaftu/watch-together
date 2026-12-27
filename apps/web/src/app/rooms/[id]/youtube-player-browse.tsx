@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon, PlayIcon, ArrowReloadHorizontalIcon, Playlist01Icon, Link01Icon } from '@hugeicons/core-free-icons';
 import { readYouTubeSearchQuery, type YouTubeSearchResponse } from '../../../../../../packages/contracts/youtube-search';
 import { youtubeVideoIdFromUrl, youtubeWatchUrlFromVideoId } from '../../../../../../packages/contracts/youtube-playback';
 import { fetchRoomYouTubeFeed, searchRoomYouTube } from '../room-youtube-search-client';
@@ -33,6 +35,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const request = useRef(0);
+  const [feedAttempt, setFeedAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -51,7 +54,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
       if (active && sequence === request.current) setLoading(false);
     });
     return () => { active = false; };
-  }, [roomId]);
+  }, [roomId, feedAttempt]);
 
   async function search(event: FormEvent) {
     event.preventDefault();
@@ -88,10 +91,12 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
       <button type="button" onClick={onClose}>Back to player</button>
     </header>
     <div className="queue-import-tabs" role="group" aria-label="YouTube browsing options">
-      <button type="button" aria-pressed={view === 'discover'} onClick={() => setView('discover')}>Discover</button>
-      <button type="button" aria-pressed={view === 'playlist'} onClick={() => setView('playlist')}>Playlist</button>
-      <button type="button" aria-pressed={view === 'search'} onClick={() => setView('search')}>Search and select</button>
-      <button type="button" aria-pressed={view === 'links'} onClick={() => setView('links')}>Import links</button>
+      <button type="button" aria-pressed={view === 'discover'} onClick={() => {
+        setView('discover'); setHeading('Discover videos'); setQuery(''); setFeedAttempt(n => n + 1);
+      }}><HugeiconsIcon icon={PlayIcon} size={16} aria-hidden /> Discover</button>
+      <button type="button" aria-pressed={view === 'playlist'} onClick={() => setView('playlist')}><HugeiconsIcon icon={Playlist01Icon} size={16} aria-hidden /> Playlist</button>
+      <button type="button" aria-pressed={view === 'search'} onClick={() => setView('search')}><HugeiconsIcon icon={Search01Icon} size={16} aria-hidden /> Search</button>
+      <button type="button" aria-pressed={view === 'links'} onClick={() => setView('links')}><HugeiconsIcon icon={Link01Icon} size={16} aria-hidden /> Import links</button>
     </div>
     {view === 'playlist' && <div className="youtube-player-import queue-import-tools">
       <YouTubePlaylistImport roomId={roomId} busy={busy} revision={revision} availableSlots={availableSlots}
@@ -111,7 +116,9 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
         {youtubeVideoIdFromUrl(query.trim()) ? 'Play' : 'Search'}
       </button>
     </form>
-    {error && <p role="status">{error}</p>}
+    {error && <p role="status">{error} <button type="button" onClick={() => {
+      setHeading('Discover videos'); setFeedAttempt(n => n + 1);
+    }}><HugeiconsIcon icon={ArrowReloadHorizontalIcon} size={16} aria-hidden /> Retry discovery</button></p>}
     {message && <p role="status">{message}</p>}
     <h3>{heading}</h3>
     {queueMode && <p>Choose a video to add to the queue.</p>}

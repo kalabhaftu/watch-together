@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web media browsing:** In-player IPTV search, categories, pagination and channel artwork use a cached server-side catalog. YouTube browsing includes discovery retry. Responsive chat and fullscreen action sizing were adjusted. Web typecheck passed; live provider and visual behavior remain unverified.
+
 **Discovery request limits:** Per-user and global discovery limits use Redis when configured. API typecheck and build passed. Multi-instance behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
 
 **Account deletion:** Explicit deletion and guest clearing require transfer of all owned rooms first. The API returns a structured 409 before destructive writes. Automatic guest expiry retains its separate handoff behavior. API typecheck and build passed. Database concurrency and client guidance remain unverified. See [ADR 0044](decisions/0044-account-deletion.md).

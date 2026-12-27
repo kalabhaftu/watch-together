@@ -71,3 +71,11 @@
 .directory button:focus-visible { outline: 2px solid #83b7ff; outline-offset: 2px; }
 .directory .grid button { display: grid; gap: 5px; align-content: start; padding: 8px; text-align: left; }
 .directory .filters button[aria-pressed="true"] { border-color: currentColor; }
+
+.directory { padding:clamp(16px, 3vw, 32px); gap:16px; }
+.directory .grid { grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr)); gap:12px; }
+.directory .filters { flex-wrap:nowrap; overflow-x:auto; padding-bottom:5px; }
+.directory .filters button { flex:none; }
+.channelMark { display:grid; place-items:center; width:100%; aspect-ratio:16 / 9; border-radius:7px; background:var(--watch-color-elevated); color:var(--watch-color-text-secondary); font-size:22px; font-weight:650; letter-spacing:.02em; }
+
+.channelMark img { width:100%; height:100%; object-fit:contain; padding:10px; border-radius:7px; }

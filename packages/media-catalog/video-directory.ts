@@ -1,4 +1,4 @@
-export type VideoEntry = { title: string; category: string; categories?: string[]; id: string; url?: string };
+export type VideoEntry = { title: string; category: string; categories?: string[]; id: string; url?: string; logo?: string; country?: string };
 export type Directory = 'Internet Archive' | 'IPTV';
 
 async function read(url: string, signal: AbortSignal) {
@@ -35,7 +35,13 @@ export async function channels(signal: AbortSignal): Promise<VideoEntry[]> {
     const url = urls.get(station.id);
     if (!url || station.is_nsfw || station.closed || typeof station.name !== 'string') continue;
     const categories = Array.isArray(station.categories) ? station.categories.filter((value: unknown): value is string => typeof value === 'string') : [];
-    results.push({ id: station.id, title: station.name, category: categories[0] || 'general', categories, url });
+    let logo: string | undefined;
+    try {
+      const image = new URL(station.logo);
+      if (image.protocol === 'https:' && !image.username && !image.password && image.href.length <= 2048) logo = image.href;
+    } catch { /* Some stations have no logo. */ }
+    results.push({ id: station.id, title: station.name, category: categories[0] || 'general', categories, url,
+      logo, country: typeof station.country === 'string' ? station.country : undefined });
   }
   return results;
 }
