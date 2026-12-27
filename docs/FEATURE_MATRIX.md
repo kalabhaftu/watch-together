@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Friends-only room joins**
+
+The API checks friendship with the room owner on new joins and disables anonymous guests while enabled. The Web proxy and client are available. Visible settings integration and live verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
+
 **Shared-browser diagnostic safety**
 
 Staging diagnostics check room-deletion route availability before creating resources and confirm room cleanup before deleting guests. The deployed API returned 404 for the route probe. Syntax checks passed. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).

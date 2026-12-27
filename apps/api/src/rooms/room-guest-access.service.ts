@@ -18,6 +18,7 @@ import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
 import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
+import { assertRoomFriendJoin } from './room-friends-join-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
 export const ROOM_GUEST_MAX_AGE_SECONDS = 4 * 60 * 60;
@@ -41,9 +42,10 @@ export class RoomGuestAccessService {
     const [candidate] = await this.database.db.select({
       id: roomInvites.id,
       roomId: roomInvites.roomId,
-    }).from(roomInvites).where(and(
+    }).from(roomInvites).innerJoin(rooms, eq(rooms.id, roomInvites.roomId)).where(and(
       eq(roomInvites.tokenHash, tokenHash),
       eq(roomInvites.allowGuests, true),
+      eq(rooms.friendsOnly, false),
       isNull(roomInvites.revokedAt),
       gt(roomInvites.expiresAt, new Date()),
     )).limit(1);
@@ -106,6 +108,7 @@ export class RoomGuestAccessService {
         eq(roomGuestSessions.tokenHash, hashOpaqueToken(session)),
         eq(rooms.id, roomId),
         eq(roomInvites.allowGuests, true),
+        eq(rooms.friendsOnly, false),
         isNull(roomInvites.revokedAt),
         gt(roomInvites.expiresAt, now),
         gt(roomGuestSessions.expiresAt, now),
@@ -141,7 +144,7 @@ export class RoomGuestAccessService {
     let membershipAdded = false;
     const result = await this.database.db.transaction(async (tx) => {
         const [room] = await tx
-          .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers })
+          .select({ id: rooms.id, ownerId: rooms.ownerId, friendsOnly: rooms.friendsOnly, locked: rooms.locked, maxMembers: rooms.maxMembers })
           .from(rooms)
           .where(eq(rooms.id, roomId))
           .for('update')
@@ -182,6 +185,7 @@ export class RoomGuestAccessService {
 
         if (!existing) {
           await assertRoomAcceptsNewJoins(tx, roomId);
+          await assertRoomFriendJoin(tx, room, viewer.id);
           const [membershipCount] = await tx
             .select({ value: sql<number>`count(*)::int` })
             .from(roomMembers)

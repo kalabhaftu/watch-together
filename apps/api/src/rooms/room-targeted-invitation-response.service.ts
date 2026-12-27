@@ -13,6 +13,7 @@ import { RoomPasswordService, type RoomPasswordProof } from './room-password.ser
 import { roomSummaryWith, type RoomSummary } from './room-summary.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
 import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
+import { assertRoomFriendJoin } from './room-friends-join-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
 @Injectable()
@@ -63,6 +64,8 @@ export class RoomTargetedInvitationResponseService {
       const [roomRow] = await tx
         .select({
           id: rooms.id,
+          ownerId: rooms.ownerId,
+          friendsOnly: rooms.friendsOnly,
           locked: rooms.locked,
           maxMembers: rooms.maxMembers,
           passwordHash: rooms.passwordHash,
@@ -145,6 +148,7 @@ export class RoomTargetedInvitationResponseService {
         return roomSummaryWith(tx, invitation.roomId, inviteeId);
       }
       await assertRoomAcceptsNewJoins(tx, invitation.roomId);
+      await assertRoomFriendJoin(tx, roomRow, inviteeId);
       if (roomRow.locked) {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'This room is locked and cannot accept new members.' });
       }

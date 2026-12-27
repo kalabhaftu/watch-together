@@ -603,6 +603,13 @@
       "when": 1798391170669,
       "tag": "0085_media_rendition_audio_tracks",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798398282615,
+      "tag": "0086_room_friends_only",
+      "breakpoints": true
     }
   ]
 }

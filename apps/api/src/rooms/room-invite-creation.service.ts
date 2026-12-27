@@ -58,7 +58,7 @@ export class RoomInviteCreationService {
     await this.rate.consumeShared('room-invite-create', userId, INVITE_CREATIONS_PER_OWNER_PER_HOUR, 60 * 60 * 1_000);
     const invite = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
-        .select({ ownerId: rooms.ownerId, locked: rooms.locked })
+        .select({ ownerId: rooms.ownerId, locked: rooms.locked, friendsOnly: rooms.friendsOnly })
         .from(rooms)
         .where(eq(rooms.id, roomId))
         .for('update')
@@ -66,6 +66,9 @@ export class RoomInviteCreationService {
       if (!room || room.ownerId !== userId) throw new NotFoundException('Room not found.');
       if (room.locked) {
         throw new ConflictException({ code: 'ROOM_LOCKED', message: 'Unlock the room before creating invitations.' });
+      }
+      if (room.friendsOnly && input.allowGuests === true) {
+        throw new ConflictException({ code: 'ROOM_FRIENDS_ONLY', message: 'Guest invitations are disabled for friends-only rooms.' });
       }
 
       const [creator] = await tx
@@ -112,7 +115,7 @@ export class RoomInviteCreationService {
 
       const [created] = await tx
         .insert(roomInvites)
-        .values({ roomId, createdBy: userId, tokenHash, expiresAt, maxUses, allowGuests: input.allowGuests ?? true })
+        .values({ roomId, createdBy: userId, tokenHash, expiresAt, maxUses, allowGuests: input.allowGuests ?? !room.friendsOnly })
         .returning({ id: roomInvites.id, expiresAt: roomInvites.expiresAt });
       if (!created) throw new Error('Invite creation did not return an identifier');
       await recordRoomActivity(tx, { roomId, type: 'invite_created', actorId: userId });

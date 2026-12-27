@@ -1,5 +1,9 @@
 # Progress
 
+**Friends-only room joins**
+
+API enforcement, migration 0086 and the Web permissions transport are in source. Owners can restrict new joins to their friends. Anonymous guest sessions are revoked when enabled. The visible Web control and live database verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
+
 **Shared-browser diagnostic cleanup preflight**
 
 Browser diagnostics now require the room-deletion route before creating disposable resources. The live staging API returned 404, so the full diagnostic was not run. Syntax checks passed. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).

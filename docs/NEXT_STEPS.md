@@ -1,5 +1,9 @@
 # Next steps
 
+**Friends-only room settings**
+
+Connect the Web room settings control to `room-join-permissions-client.ts` using the current design. Apply migration 0086 in the verification environment and verify both invitation paths, guest revocation and ownership transfer.
+
 **Stage the current API before browser diagnostics**
 
 Review and apply the pending database migrations with a backup and rollback plan, then stage the API and confirm room deletion. The current staging API at `9f243ea` returns 404 for the deletion route. Resume browser media and controller checks after the preflight passes.

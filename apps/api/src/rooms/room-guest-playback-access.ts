@@ -19,8 +19,9 @@ export async function lockRoomForGuestPlayback(
     ownerId: rooms.ownerId,
     queueRevision: rooms.queueRevision,
     memberPlaybackEnabled: rooms.memberPlaybackEnabled,
+    friendsOnly: rooms.friendsOnly,
   }).from(rooms).where(eq(rooms.id, roomId)).for('update').limit(1);
-  if (!room) throw new UnauthorizedException('Guest access expired or was revoked.');
+  if (!room || room.friendsOnly) throw new UnauthorizedException('Guest access expired or was revoked.');
   const now = new Date();
   const [grant] = await query.select({ id: roomGuestSessions.inviteId })
     .from(roomGuestSessions)
@@ -35,5 +36,5 @@ export async function lockRoomForGuestPlayback(
     )).limit(1);
   if (!grant) throw new UnauthorizedException('Guest access expired or was revoked.');
   if (!room.memberPlaybackEnabled) throw new ForbiddenException('The host has disabled guest playback controls.');
-  return room;
+  return { id: room.id, ownerId: room.ownerId, queueRevision: room.queueRevision, memberPlaybackEnabled: room.memberPlaybackEnabled };
 }

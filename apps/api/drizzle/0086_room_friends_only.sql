@@ -1,0 +1,1 @@
+ALTER TABLE "rooms" ADD COLUMN "friends_only" boolean DEFAULT false NOT NULL;

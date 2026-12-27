@@ -27,7 +27,7 @@ export function readSessionCookie(request: NextRequest): string | null {
   return selected.length ? selected.join('; ') : null;
 }
 
-export async function readLimitedJson(request: NextRequest, maxBytes = 16 * 1024): Promise<unknown> {
+export async function readLimitedJson(request: Pick<Request, 'headers' | 'body'>, maxBytes = 16 * 1024): Promise<unknown> {
   const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
   if (contentType !== 'application/json' || !request.body) throw new ProxyInvalidJsonError();
 

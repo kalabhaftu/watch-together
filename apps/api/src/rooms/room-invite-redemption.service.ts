@@ -11,6 +11,7 @@ import { RoomPasswordService, type RoomPasswordProof } from './room-password.ser
 import { recordRoomActivity } from './room-activity-writer.js';
 import { assertRoomJoinNotBanned } from './room-ban-access.js';
 import { assertRoomAcceptsNewJoins } from './room-platform-join-access.js';
+import { assertRoomFriendJoin } from './room-friends-join-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
 @Injectable()
@@ -63,7 +64,7 @@ export class RoomInviteRedemptionService {
     const result = await this.database.db.transaction(async (tx) => {
       // Room-first lock order matches invite creation/pruning and member leave.
       const [room] = await tx
-        .select({ id: rooms.id, locked: rooms.locked, maxMembers: rooms.maxMembers, passwordHash: rooms.passwordHash })
+        .select({ id: rooms.id, ownerId: rooms.ownerId, friendsOnly: rooms.friendsOnly, locked: rooms.locked, maxMembers: rooms.maxMembers, passwordHash: rooms.passwordHash })
         .from(rooms)
         .where(eq(rooms.id, candidate.roomId))
         .for('update')
@@ -108,6 +109,7 @@ export class RoomInviteRedemptionService {
         .limit(1);
       if (existing) return roomSummaryWith(tx, invite.roomId, userId);
       await assertRoomAcceptsNewJoins(tx, invite.roomId);
+      await assertRoomFriendJoin(tx, room, userId);
 
       const now = new Date();
       if (
