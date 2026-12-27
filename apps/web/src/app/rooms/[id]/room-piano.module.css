@@ -1,5 +1,8 @@
 .piano { display: grid; gap: 12px; }
 .piano p { margin: 0; color: var(--watch-color-text-secondary); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tools:empty { display: none; }
+.tools button[aria-pressed=true] { background: var(--watch-color-action); color: var(--watch-color-action-text); }
 .keys { position: relative; height: clamp(120px, 20vw, 230px); border: 5px solid #26262a; border-radius: 9px; overflow: hidden; background: #222; }
 .keys:focus-visible { outline: 2px solid #83b7ff; outline-offset: 3px; }
 .keys .whiteKey, .keys .blackKey { position: absolute; top: 0; padding: 0; border-radius: 0 0 4px 4px; cursor: pointer; touch-action: none; }

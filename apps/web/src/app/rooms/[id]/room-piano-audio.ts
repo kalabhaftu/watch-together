@@ -1,6 +1,18 @@
 let context: AudioContext | undefined;
 const strikes = new EventTarget();
 
+export function isRoomPianoAudioEnabled() {
+  return context?.state === 'running';
+}
+
+export async function enableRoomPianoAudio(): Promise<boolean> {
+  try {
+    const audio = context ??= new AudioContext();
+    if (audio.state !== 'running') await audio.resume();
+    return audio.state === 'running';
+  } catch { return false; }
+}
+
 export function observePiano(listener: (note: number) => void) {
   const handler = (event: Event) => listener((event as CustomEvent<number>).detail);
   strikes.addEventListener('note', handler);
@@ -10,8 +22,8 @@ export function observePiano(listener: (note: number) => void) {
 export function playRoomPianoNote(pitch: number) {
   strikes.dispatchEvent(new CustomEvent('note', { detail: pitch }));
   try {
-    const audio = context ??= new AudioContext();
-    if (audio.state === 'suspended') void audio.resume().catch(() => {});
+    const audio = context;
+    if (!audio || audio.state !== 'running') return;
     const start = audio.currentTime;
     const fundamental = 440 * 2 ** ((pitch - 69) / 12);
     const decay = 2.3 * 2 ** ((60 - pitch) / 36);
