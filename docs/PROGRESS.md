@@ -1,5 +1,9 @@
 # Progress
 
+**Android automatic playback quality**
+
+Room and private-library playback now combine account quality limits with the device's reported default-network link bandwidth. Explicit quality choices override the automatic limit. Offline assembly, unit checks and lint passed. Network transitions and actual data use remain unverified.
+
 **Android playback clock and ordering**
 
 Room playback estimates server offset from recent request round trips and retains the lowest-latency sample. Empty or older responses no longer replace a loaded playback snapshot. Live timing remains unverified.

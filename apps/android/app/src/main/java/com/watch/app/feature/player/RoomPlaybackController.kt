@@ -124,6 +124,12 @@ class RoomPlaybackController(
     private var loadedSourceKey: String? = null
     private var roomHlsFallbackAttempted = false
     private val clockEstimate = PlaybackClockEstimate()
+    private var accountQualityMode = "auto"
+    private var networkQualityCap: Int? = null
+    private val networkQuality = PlaybackNetworkQualityMonitor(appContext) { cap ->
+        networkQualityCap = cap
+        if (_state.value.videoQuality in setOf("account", "auto")) applyVideoQuality(_state.value.videoQuality)
+    }
     private var syncJob: Job? = null
     private var eligibilityJob: Job? = null
 
@@ -162,6 +168,7 @@ class RoomPlaybackController(
 
     init {
         exoPlayer.addListener(listener)
+        networkQuality.start()
         startSyncLoop()
     }
 
@@ -545,8 +552,6 @@ class RoomPlaybackController(
         hostPublisher.updateTrackSelection(exoPlayer.trackSelectionParameters)
     }
 
-    private var accountQualityMode: String = "auto"
-
     fun setAccountQualityMode(mode: String) {
         accountQualityMode = mode
         if (_state.value.videoQuality == "account") applyVideoQuality("account")
@@ -593,20 +598,16 @@ class RoomPlaybackController(
     }
 
     private fun applyVideoQuality(mode: String) {
-        val maxHeightPx = when (if (mode == "account") accountQualityMode else mode) {
-            "high", "1080" -> 1080
-            "balanced", "720" -> 720
-            "data-saver", "480" -> 480
-            "extreme", "240" -> 240
+        val maxHeightPx = when (mode) {
+            "account" -> automaticPlaybackMaxHeight(accountQualityMode, networkQualityCap)
+            "auto" -> automaticPlaybackMaxHeight("auto", networkQualityCap)
+            "1080" -> 1080
+            "720" -> 720
+            "480" -> 480
+            "240" -> 240
             else -> null
         }
-        val builder = exoPlayer.trackSelectionParameters.buildUpon()
-        if (maxHeightPx == null) {
-            builder.clearVideoSizeConstraints()
-        } else {
-            builder.setMaxVideoSize(Int.MAX_VALUE, maxHeightPx)
-        }
-        exoPlayer.trackSelectionParameters = builder.build()
+        applyPlaybackHeightLimit(exoPlayer, maxHeightPx)
     }
 
     private fun applyDuckedVolume() {
@@ -708,6 +709,7 @@ class RoomPlaybackController(
     }
 
     fun release() {
+        networkQuality.close()
         audioOnly.reset()
         localFiles.clear()
         ducking.close()

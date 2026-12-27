@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android automatic playback quality**
+
+Verify quality changes and actual data use on devices as network conditions change. Reported link bandwidth is an approximate platform hint.
+
 **Android playback clock and ordering**
 
 Verify clock accuracy and snapshot ordering during reconnects and constrained network conditions on a device.

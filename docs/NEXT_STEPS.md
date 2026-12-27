@@ -1,5 +1,9 @@
 # Next steps
 
+**Android automatic playback quality**
+
+Check room and library playback with low-bandwidth networks, account modes and manual quality overrides.
+
 **Android playback clock and ordering**
 
 Exercise synchronized playback across clients with delayed responses and reconnects.

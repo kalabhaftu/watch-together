@@ -67,6 +67,9 @@ import com.watch.app.feature.player.playbackAudioTracks
 import com.watch.app.feature.player.selectPlaybackAudioTrack
 import com.watch.app.feature.player.PlaybackAudioOnly
 import com.watch.app.feature.player.PlaybackAudioOnlyTrackControl
+import com.watch.app.feature.player.PlaybackNetworkQualityMonitor
+import com.watch.app.feature.player.applyPlaybackHeightLimit
+import com.watch.app.feature.player.automaticPlaybackMaxHeight
 import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -113,6 +116,8 @@ fun PrivateMediaPlayerScreen(
     var usingHls by remember(assetId) { mutableStateOf(false) }
     var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
     var quality by remember(assetId) { mutableStateOf<Int?>(null) }
+    var accountQualityMode by remember(assetId) { mutableStateOf("auto") }
+    var networkQualityCap by remember(assetId) { mutableStateOf<Int?>(null) }
     var audioTracks by remember(assetId) { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
     var manualAudioSelection by remember(assetId) { mutableStateOf(false) }
     var subtitles by remember(assetId) { mutableStateOf<LocalPrivateSubtitles?>(null) }
@@ -169,10 +174,16 @@ fun PrivateMediaPlayerScreen(
     fun setQuality(height: Int?) {
         quality = height
         if (audioOnlyPlayback.state.value.active) audioOnlyPlayback.exit()
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .clearVideoSizeConstraints()
-            .apply { if (height != null) setMaxVideoSize(Int.MAX_VALUE, height) }
-            .build()
+    }
+
+    DisposableEffect(context, player) {
+        val monitor = PlaybackNetworkQualityMonitor(context) { networkQualityCap = it }
+        monitor.start()
+        onDispose { monitor.close() }
+    }
+
+    LaunchedEffect(player, quality, accountQualityMode, networkQualityCap) {
+        applyPlaybackHeightLimit(player, quality ?: automaticPlaybackMaxHeight(accountQualityMode, networkQualityCap))
     }
 
     fun loadSource(hls: Boolean, start: Long, play: Boolean) {
@@ -245,14 +256,8 @@ fun PrivateMediaPlayerScreen(
         val status = withTimeoutOrNull(4_000L) { runCatching { repository.getProcessing(assetId) }.getOrNull() }
         renditions = if (status?.job?.state == "ready") status.renditions.map { it.height }.filter { it > 0 }.distinct().sortedDescending() else emptyList()
         val settings = withTimeoutOrNull(4_000L) { runCatching { http.get<AccountSettingsResponse>("/auth/settings") }.getOrNull() }
-        val initialHeight = when (settings?.settings?.dataSaverMode) {
-            "high" -> 1080
-            "balanced" -> 720
-            "data-saver" -> 480
-            "extreme" -> 240
-            else -> null
-        }
-        setQuality(initialHeight)
+        accountQualityMode = settings?.settings?.dataSaverMode ?: "auto"
+        setQuality(null)
         loadSource(renditions.isNotEmpty(), if (reload == 0L) initialPositionMs else player.currentPosition, true)
     }
 
