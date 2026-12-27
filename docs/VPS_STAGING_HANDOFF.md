@@ -1,5 +1,7 @@
 # VPS staging handoff
 
+**Shared-browser input readiness release:** Web `/opt/watch-web-releases/shared-browser-input-7757jYjG` is active through `zzzzzzz-shared-browser-input.conf`. Removing the drop-in and restarting watch-web after systemd reload restores the prior release. Staging Chromium received TURN media, navigated to Example Domain and sent pointer, wheel and button packets. Visual pointer effects and filtering remain unverified. A generic egress failure was observed; a later direct proxy check succeeded. Local egress counters await deployment.
+
 **Shared-browser navigation release, 2026-12-27:** Web `/opt/watch-web-releases/shared-browser-navigation-z9HDUL1B` is active through `zzzzzz-shared-browser-navigation.conf`. Removing this drop-in, reloading systemd and restarting watch-web restores the previous release. Chromium displayed the requested Example Domain page after the address-focus delay and typing pace changes. Stop returned 200 and guest cleanup returned 204. Audible output and filtering remain unverified.
 
 **Shared-browser Web connection deadline, 2026-12-27:** Active Web release `/opt/watch-web-releases/shared-browser-connection-VAFNlc9e` adds the 30-second peer connection deadline. Drop-in `zzzzz-shared-browser-connection.conf` selects it. Removing that drop-in, reloading systemd and restarting watch-web restores the previous Web release. Web readiness returned 204; Web, API, Nginx and supervisor were active. The API, database and supervisor were unchanged. Live timeout recovery, audible output and filtering remain unverified.

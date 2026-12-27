@@ -1,6 +1,6 @@
 # Next steps
 
-**Shared-browser filtering and pointer verification:** A staging ad-blocker check did not show a result after a simulated remote click, and a subsequent session did not reach video within 25 seconds. Verify pointer delivery and filtering with a connected browser. The Web connection deadline is staged; verify timeout recovery during an interrupted connection.
+**Shared-browser filtering and pointer verification:** Staging confirmed navigation, TURN media and outgoing pointer, wheel and button packets. A visible pointer effect and effective filtering remain unverified. A proxy response was temporarily unavailable; local aggregate egress diagnostics are ready for deployment. Verify timeout recovery during an interrupted connection.
 
 **Private media queue verification:** Verify that an owner cannot remove the loaded private item or directly load a private URL, and can remove the item after switching sources.
 

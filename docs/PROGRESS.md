@@ -1,6 +1,6 @@
 # Progress
 
-**Shared-browser input readiness:** The SDK drops input while its separate WebRTC data channel is closed. Web now checks that channel and waits up to eight seconds for control before sending navigation. Typecheck passed. Staging verification remains pending.
+**Shared-browser input readiness:** Web checks the separate input data channel and waits up to eight seconds for control before navigation. Staging Chromium connected over TURN, reached the requested address, and sent pointer, wheel and button packets. A visual pointer effect and effective filtering remain unverified. Stop returned 200 and guest cleanup 204. Egress failure counters are implemented locally and the egress build passed.
 
 **Shared-browser address input pacing:** Web now waits 500 ms for Chromium address-bar focus and spaces subsequent characters by 20 ms. Web typecheck passed. The staging release displayed the requested Example Domain page in remote video; session stop and guest cleanup passed.
 

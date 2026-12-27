@@ -3,17 +3,20 @@ import { createConnection, type LookupFunction, type Socket } from 'node:net';
 import { resolvePinnedDestination, type PinnedDestination } from './destination-resolver.js';
 import type { EgressConfiguration } from './config.js';
 import { isLoopbackAddress } from './ip-policy.js';
+import type { EgressFailure } from './egress-failure-counters.js';
 
 const PROXY_HEADERS = new Set(['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'proxy-connection', 'te', 'trailer', 'transfer-encoding', 'upgrade']);
 const SAFE_METHOD = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,32}$/u;
 
 export class ProxyHandler {
   private readonly configuration: EgressConfiguration;
+  private readonly recordFailure: (failure: EgressFailure) => void;
   private activeConnections = 0;
   private readonly activeByWorker = new Map<string, number>();
 
-  constructor(configuration: EgressConfiguration) {
+  constructor(configuration: EgressConfiguration, recordFailure: (failure: EgressFailure) => void) {
     this.configuration = configuration;
+    this.recordFailure = recordFailure;
   }
 
   handleRequest(request: IncomingMessage, response: ServerResponse): void {
@@ -24,6 +27,7 @@ export class ProxyHandler {
     }
     const release = this.acquire(request.socket.remoteAddress);
     if (!release) {
+      this.recordFailure('capacity');
       respond(response, 503, 'Proxy capacity is unavailable.');
       request.resume();
       return;
@@ -35,6 +39,7 @@ export class ProxyHandler {
     client.pause();
     const release = this.acquire(client.remoteAddress);
     if (!release) {
+      this.recordFailure('capacity');
       rejectSocket(client, 503, 'Proxy capacity is unavailable.');
       return;
     }
@@ -45,6 +50,7 @@ export class ProxyHandler {
     client.pause();
     const release = this.acquire(client.remoteAddress);
     if (!release) {
+      this.recordFailure('capacity');
       rejectSocket(client, 503, 'Proxy capacity is unavailable.');
       return;
     }
@@ -52,9 +58,11 @@ export class ProxyHandler {
   }
 
   private async forwardHttp(request: IncomingMessage, response: ServerResponse, release: () => void): Promise<void> {
+    let stage: EgressFailure = 'request';
     try {
       if (hasHeader(request.headers, 'proxy-authorization') || hasHeader(request.headers, 'expect')) {
         request.resume();
+        this.recordFailure('request');
         respond(response, 400, 'Proxy request is invalid.');
         release();
         return;
@@ -62,6 +70,7 @@ export class ProxyHandler {
       const method = request.method ?? '';
       if (!SAFE_METHOD.test(method) || method.toUpperCase() === 'CONNECT' || method.toUpperCase() === 'TRACE') {
         request.resume();
+        this.recordFailure('request');
         respond(response, 405, 'Proxy request is invalid.');
         release();
         return;
@@ -69,10 +78,12 @@ export class ProxyHandler {
       const target = parseHttpTarget(request.url);
       if (!target) {
         request.resume();
+        this.recordFailure('request');
         respond(response, 400, 'Proxy request is invalid.');
         release();
         return;
       }
+      stage = 'destination';
       const destination = await resolvePinnedDestination(
         target.host,
         80,
@@ -82,6 +93,7 @@ export class ProxyHandler {
         release();
         return;
       }
+      stage = 'upstream';
       const headers = filteredHeaders(request.headers);
       headers.host = target.hostHeader;
       headers.connection = 'close';
@@ -117,6 +129,7 @@ export class ProxyHandler {
         upstreamResponse.pipe(response);
       });
       upstream.once('error', () => {
+        this.recordFailure('upstream');
         clearTimeout(connectTimer);
         agent.destroy();
         if (!response.headersSent && !response.destroyed) respond(response, 502, 'Destination is unavailable.');
@@ -138,6 +151,7 @@ export class ProxyHandler {
       request.once('aborted', () => upstream.destroy());
       request.pipe(upstream);
     } catch {
+      this.recordFailure(stage);
       if (!response.destroyed && !response.headersSent) respond(response, 403, 'Destination is unavailable.');
       else response.destroy();
       release();
@@ -146,15 +160,18 @@ export class ProxyHandler {
 
   private async tunnel(request: IncomingMessage, client: Socket, head: Buffer, release: () => void): Promise<void> {
     let upstream: Socket | null = null;
+    let stage: EgressFailure = 'request';
     try {
       if (hasHeader(request.headers, 'proxy-authorization')) throw new Error('Proxy request is invalid.');
       const target = parseConnectTarget(request.url);
       if (!target) throw new Error('Proxy request is invalid.');
+      stage = 'destination';
       const destination = await resolvePinnedDestination(target.host, 443, this.configuration.resolveTimeoutMs);
       if (client.destroyed) {
         release();
         return;
       }
+      stage = 'upstream';
       upstream = await connectPinned(destination, this.configuration.connectTimeoutMs);
       if (client.destroyed) {
         upstream.destroy();
@@ -165,6 +182,7 @@ export class ProxyHandler {
       if (head.length) upstream.write(head);
       this.pipeTunnel(client, upstream, release);
     } catch {
+      this.recordFailure(stage);
       if (upstream) upstream.destroy();
       rejectSocket(client, 403, 'Destination is unavailable.');
       release();
@@ -173,6 +191,7 @@ export class ProxyHandler {
 
   private async upgrade(request: IncomingMessage, client: Socket, head: Buffer, release: () => void): Promise<void> {
     let upstream: Socket | null = null;
+    let stage: EgressFailure = 'request';
     try {
       if (
         hasHeader(request.headers, 'proxy-authorization') ||
@@ -181,11 +200,13 @@ export class ProxyHandler {
       ) throw new Error('Proxy request is invalid.');
       const target = parseWebSocketTarget(request.url);
       if (!target) throw new Error('Proxy request is invalid.');
+      stage = 'destination';
       const destination = await resolvePinnedDestination(target.host, 80, this.configuration.resolveTimeoutMs);
       if (client.destroyed) {
         release();
         return;
       }
+      stage = 'upstream';
       upstream = await connectPinned(destination, this.configuration.connectTimeoutMs);
       if (client.destroyed) {
         upstream.destroy();
@@ -208,6 +229,7 @@ export class ProxyHandler {
       if (head.length) upstream.write(head);
       this.pipeTunnel(client, upstream, release);
     } catch {
+      this.recordFailure(stage);
       if (upstream) upstream.destroy();
       rejectSocket(client, 400, 'Proxy request is invalid.');
       release();

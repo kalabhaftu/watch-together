@@ -2,9 +2,16 @@ import { createServer } from 'node:http';
 import type { Socket } from 'node:net';
 import { loadEgressConfiguration } from './config.js';
 import { ProxyHandler } from './proxy-handler.js';
+import { EgressFailureCounters } from './egress-failure-counters.js';
 
 const configuration = loadEgressConfiguration();
-const proxy = new ProxyHandler(configuration);
+const failures = new EgressFailureCounters();
+const proxy = new ProxyHandler(configuration, failures.record);
+const reportInterval = setInterval(() => {
+  const counts = failures.flush();
+  if (counts) process.stderr.write(JSON.stringify({ event: 'shared-browser-egress-failures', counts }) + '\n');
+}, 60_000);
+reportInterval.unref();
 const server = createServer({ maxHeaderSize: 16 * 1024 }, (request, response) => proxy.handleRequest(request, response));
 server.maxHeadersCount = 64;
 server.maxConnections = configuration.maxConnections + 16;

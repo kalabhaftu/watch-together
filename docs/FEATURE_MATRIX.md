@@ -1,6 +1,6 @@
 # Feature matrix
 
-**Shared-browser input readiness:** Navigation waits for the authorized controller and open input data channel. Web typecheck passed. Live pointer and navigation verification remain pending.
+**Shared-browser input readiness:** Navigation waits for the authorized controller and open input data channel. Web typecheck passed. Staging navigation and TURN media passed; pointer, wheel and button packets were sent. Visual pointer effects and filtering remain unverified.
 
 **Shared-browser address input pacing:** The Web client allows more time for address-bar focus and typing. Typecheck passed. A staging Chromium session reached Example Domain after the change and cleaned up successfully.
 
