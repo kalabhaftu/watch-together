@@ -148,8 +148,17 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
         const removed = await atWorkerStopStage('container-remove', () => this.request('DELETE', `${API}/containers/${id}?force=1&v=0`));
         if (![204, 404].includes(removed.status)) throw new WorkerStopError('container-remove', removed.status);
       }
-      await atWorkerStopStage('policy', () => this.policyVolumes.remove(sessionId));
-      await atWorkerStopStage('network', () => this.networks.removeSessionNetwork(sessionId));
+      // Once the worker is gone, revoke its network even if policy-volume cleanup fails.
+      // Attempt both resources and keep the session stopping until both are confirmed gone.
+      let cleanupFailure: unknown;
+      try { await atWorkerStopStage('network', () => this.networks.removeSessionNetwork(sessionId)); }
+      catch (error) { cleanupFailure = error; }
+      try { await atWorkerStopStage('policy', () => this.policyVolumes.remove(sessionId)); }
+      catch (error) {
+        if (cleanupFailure) logWorkerStopFailure(error);
+        else cleanupFailure = error;
+      }
+      if (cleanupFailure) throw cleanupFailure;
     })).catch((error: unknown) => { logWorkerStopFailure(error); throw error; });
   }
 
