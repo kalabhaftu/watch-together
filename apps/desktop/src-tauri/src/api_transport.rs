@@ -49,6 +49,11 @@ pub(crate) struct ApiError {
 }
 
 impl ApiError {
+    pub(crate) fn is_transient_request(&self) -> bool {
+        matches!(self.code, "network_error" | "request_timeout")
+            || matches!(self.status, Some(502..=504))
+    }
+
     fn configuration_required() -> Self {
         Self {
             code: "api_not_configured",

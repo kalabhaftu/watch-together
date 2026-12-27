@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Desktop playback replay:** Playback commands and queue advancement support identified retries in source. TypeScript and offline Rust checks passed. Live replay remains unverified. See [ADR 0175](decisions/0175-playback-request-replay.md).
+
 **Shared-browser credential renewal:** Web source renews grants on observed role changes and before renewable grant expiry. Typechecking passed. Live media recovery and multiple-tab behavior remain unverified. See [ADR 0180](decisions/0180-browser-credential-renewal.md).
 
 **Shared-browser worker health**

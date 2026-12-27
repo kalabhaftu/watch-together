@@ -25,6 +25,7 @@ mod notifications;
 mod password_recovery;
 mod personal_watchlist;
 mod playback;
+mod playback_request;
 mod playback_response;
 mod playback_stream;
 mod private_playback;

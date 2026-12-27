@@ -2,6 +2,7 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
+use super::playback_request::request_identified_playback;
 use super::playback_response::{normalize_playback_source, validate_playback_response};
 use crate::validation::validate_room_id;
 use crate::{current_config, request_json, validate_media_title, ApiError, DesktopApiState};
@@ -24,6 +25,7 @@ pub(super) async fn desktop_get_playback(
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_control_playback(
     room_id: String,
+    request_id: String,
     command: String,
     expected_revision: u64,
     source: Option<Value>,
@@ -100,11 +102,11 @@ pub(super) async fn desktop_control_playback(
         _ => return Err(ApiError::validation("Playback command is invalid.")),
     };
 
-    let result = request_json(
+    let result = request_identified_playback(
         &current_config(&state)?,
-        Method::POST,
         &format!("rooms/{room_id}/playback/command"),
-        Some(command_body),
+        command_body,
+        &request_id,
     )
     .await?;
     validate_playback_response(result, &room_id)

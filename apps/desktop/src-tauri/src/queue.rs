@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use super::playback::validate_api_revision;
+use super::playback_request::request_identified_playback;
 use super::playback_response::validate_playback_response;
 use super::queue_response::{validate_queue_item_response, validate_room_queue};
 use crate::validation::validate_room_id;
@@ -144,6 +145,7 @@ pub(super) async fn desktop_move_queue_item(
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_next_queue_item(
     room_id: String,
+    request_id: String,
     expected_revision: u64,
     item_id: Option<String>,
     state: State<'_, DesktopApiState>,
@@ -155,11 +157,11 @@ pub(super) async fn desktop_next_queue_item(
         validate_room_id(&item_id)?;
         body["itemId"] = Value::String(item_id);
     }
-    let result = request_json(
+    let result = request_identified_playback(
         &current_config(&state)?,
-        Method::POST,
         &format!("rooms/{room_id}/queue/next"),
-        Some(body),
+        body,
+        &request_id,
     )
     .await?;
     validate_playback_response(result, &room_id)

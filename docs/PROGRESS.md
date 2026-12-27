@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop playback request replay**
+
+Desktop playback commands and queue advancement now send stable request IDs and retry transient transport failures once. Desktop TypeScript and offline Rust checks passed. Live replay remains unverified. See [ADR 0175](decisions/0175-playback-request-replay.md).
+
 **Android room chat history**
 
 Room chat retains loaded pages, scroll position and drafts across tabs. New messages are fetched incrementally, with a jump-to-latest control while reading older messages. Edits and visibility changes reconcile loaded messages. Device interaction remains unverified.

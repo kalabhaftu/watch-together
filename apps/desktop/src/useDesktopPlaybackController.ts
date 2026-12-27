@@ -151,6 +151,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
       const sentAt = Date.now();
       const response = await invoke<PlaybackResponse>('desktop_control_playback', {
         roomId,
+        requestId: crypto.randomUUID(),
         command,
         expectedRevision: playbackRef.current?.revision ?? 0,
         source: fields.source ?? null,

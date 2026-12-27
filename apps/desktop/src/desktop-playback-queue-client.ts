@@ -52,7 +52,9 @@ export async function moveDesktopPlaybackQueueItem(
 }
 
 export async function advanceDesktopPlaybackQueue(roomId: string, expectedRevision: number, itemId?: string): Promise<PlaybackResponse> {
-  const result = await invoke<unknown>('desktop_next_queue_item', { roomId, expectedRevision, itemId: itemId ?? null });
+  const result = await invoke<unknown>('desktop_next_queue_item', {
+    roomId, expectedRevision, itemId: itemId ?? null, requestId: crypto.randomUUID(),
+  });
   const response = readPlaybackResponse(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
   if (!response) throw new Error('The playback service returned an unexpected response.');
   return response;
