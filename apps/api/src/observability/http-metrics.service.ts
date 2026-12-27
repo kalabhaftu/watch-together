@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { HTTP_LATENCY_BOUNDS, httpLatencyBucket, httpP95UpperBound } from './http-metrics-latency.js';
+import { HttpMetricsClusterService } from './http-metrics-cluster.service.js';
 
 const WINDOW_SECONDS = 300;
 const SERIES_BUCKET_SECONDS = 60;
 const MAX_ROUTES = 256;
 const MAX_RETURNED_ROUTES = 20;
-const LATENCY_BOUNDS = [25, 100, 250, 500, 1_000, 2_500, 5_000] as const;
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
 type RouteCounts = { requests: number; serverErrors: number; durationMs: number };
@@ -35,6 +36,8 @@ export class HttpMetricsService {
   private readonly started = new WeakMap<object, bigint>();
   private readonly buckets: WindowBucket[] = [];
 
+  constructor(private readonly cluster: HttpMetricsClusterService) {}
+
   begin(request: object): void { this.started.set(request, process.hrtime.bigint()); }
 
   finish(request: object, method: string, template: string | undefined, status: number): void {
@@ -46,14 +49,14 @@ export class HttpMetricsService {
     const slot = second % WINDOW_SECONDS;
     let bucket = this.buckets[slot];
     if (!bucket || bucket.second !== second) {
-      bucket = { ...emptyCounts(), second, clientErrors: 0, latency: Array<number>(LATENCY_BOUNDS.length + 1).fill(0), routes: new Map() };
+      bucket = { ...emptyCounts(), second, clientErrors: 0, latency: Array<number>(HTTP_LATENCY_BOUNDS.length + 1).fill(0), routes: new Map() };
       this.buckets[slot] = bucket;
     }
     const counts = { requests: 1, serverErrors: status >= 500 ? 1 : 0, durationMs };
     addCounts(bucket, counts);
     if (status >= 400 && status < 500) bucket.clientErrors++;
-    const index = LATENCY_BOUNDS.findIndex((bound) => durationMs <= bound);
-    bucket.latency[index < 0 ? LATENCY_BOUNDS.length : index]!++;
+    bucket.latency[httpLatencyBucket(durationMs)]!++;
+    this.cluster.record(second, durationMs, status);
     let key = routeKey(method, template);
     if (!bucket.routes.has(key) && bucket.routes.size >= MAX_ROUTES) key = 'OTHER <overflow>';
     const route = bucket.routes.get(key) ?? emptyCounts();
@@ -64,7 +67,7 @@ export class HttpMetricsService {
   snapshot() {
     const now = Math.floor(Date.now() / 1_000);
     const totals = emptyCounts();
-    const latency = Array<number>(LATENCY_BOUNDS.length + 1).fill(0);
+    const latency = Array<number>(HTTP_LATENCY_BOUNDS.length + 1).fill(0);
     const routes = new Map<string, RouteCounts>();
     const seriesStart = now - WINDOW_SECONDS + 1;
     const series = Array.from({ length: WINDOW_SECONDS / SERIES_BUCKET_SECONDS }, (_, index) => ({
@@ -89,15 +92,7 @@ export class HttpMetricsService {
         routes.set(key, route);
       }
     }
-    let cumulative = 0;
-    let p95UpperBoundMs: number | null = null;
-    for (let i = 0; i < LATENCY_BOUNDS.length; i++) {
-      cumulative += latency[i]!;
-      if (totals.requests > 0 && cumulative >= Math.ceil(totals.requests * 0.95)) {
-        p95UpperBoundMs = LATENCY_BOUNDS[i]!;
-        break;
-      }
-    }
+    const p95UpperBoundMs = httpP95UpperBound(latency, totals.requests);
     const summarize = (counts: RouteCounts) => ({
       requests: counts.requests, serverErrors: counts.serverErrors,
       meanMs: counts.requests ? Math.round(counts.durationMs / counts.requests * 10) / 10 : null,
