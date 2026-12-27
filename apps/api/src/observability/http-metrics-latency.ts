@@ -1,4 +1,6 @@
-export const HTTP_LATENCY_BOUNDS = [25, 100, 250, 500, 1_000, 2_500, 5_000] as const;
+import { HTTP_LATENCY_BOUNDS } from '../../../../packages/contracts/admin-http-metrics.js';
+
+export { HTTP_LATENCY_BOUNDS };
 
 export function httpLatencyBucket(durationMs: number): number {
   const index = HTTP_LATENCY_BOUNDS.findIndex((bound) => durationMs <= bound);

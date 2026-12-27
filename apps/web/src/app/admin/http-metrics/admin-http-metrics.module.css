@@ -1,0 +1,9 @@
+.panel { display: grid; gap: 12px; min-width: 0; }
+.panel > button { justify-self: start; }
+.actions, .scopes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.scopes button[aria-pressed="true"] { border-color: var(--watch-color-text-primary); }
+.tableWrap { overflow-x: auto; min-width: 0; }
+.table { width: 100%; border-collapse: collapse; text-align: start; }
+.table caption { text-align: start; font-weight: 600; padding: 10px 0; }
+.table th, .table td { padding: 8px 10px; border-bottom: 1px solid var(--watch-color-border); text-align: start; white-space: nowrap; }
+.table th[scope="row"] { font-weight: 500; }
