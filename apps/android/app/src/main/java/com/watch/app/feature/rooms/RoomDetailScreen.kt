@@ -334,12 +334,12 @@ fun RoomDetailScreen(
         playbackController.setRemoteSpeakingActive(callState.remoteSpeakingActive)
     }
 
-    LaunchedEffect(playerState.userLoadedCurrentSource, playerState.youTubeVideoId, stageMode, loading, fatalError) {
+    LaunchedEffect(playerState.userLoadedCurrentSource, playerState.youTubeVideoId, playerState.embeddedUrl, stageMode, loading, fatalError) {
         val eligible = !loading &&
             fatalError == null &&
             stageMode == RoomStageMode.PLAYER &&
             playerState.userLoadedCurrentSource &&
-            playerState.youTubeVideoId == null
+            playerState.youTubeVideoId == null && playerState.embeddedUrl == null
         onPipEligibleChanged(eligible)
     }
 

@@ -79,7 +79,7 @@ fun ExoPlayerStage(
                     snap == null || state.locallyUnloaded -> Modifier.heightIn(min = 235.dp)
                     else -> Modifier.aspectRatio(16f / 9f)
                 })
-                .pipSourceBounds(!isPipMode && state.userLoadedCurrentSource && state.youTubeVideoId == null)
+                .pipSourceBounds(!isPipMode && state.userLoadedCurrentSource && state.youTubeVideoId == null && state.embeddedUrl == null)
                 .clip(RoundedCornerShape(if (isPipMode) 0.dp else 12.dp))
                 .background(Color(0xFF050505)),
             contentAlignment = Alignment.Center,
@@ -99,6 +99,11 @@ fun ExoPlayerStage(
                             controller.playChosenMedia(response)
                         },
                     )
+                }
+                state.embeddedUrl != null -> {
+                    androidx.compose.runtime.key(state.embeddedUrl) {
+                        RoomEmbeddedPlayer(state.embeddedUrl!!, Modifier.fillMaxSize())
+                    }
                 }
                 state.youTubeVideoId != null -> {
                     YouTubePlayerStage(
@@ -192,7 +197,7 @@ fun ExoPlayerStage(
                 }
             }
 
-            if (!isPipMode && snap != null) {
+            if (!isPipMode && snap != null && state.embeddedUrl == null) {
                 if (state.userLoadedCurrentSource) {
                     Row(
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
@@ -235,10 +240,19 @@ fun ExoPlayerStage(
                         WatchIcon(WatchIcons.Settings01, "Player settings", size = 18.dp)
                     }
                 }
-                WatchSecondaryButton(
-                    text = "Catch up",
-                    onClick = { controller.catchUpOnThisDevice() },
-                )
+                if (state.embeddedUrl == null) {
+                    WatchSecondaryButton(text = "Catch up", onClick = { controller.catchUpOnThisDevice() })
+                }
+            }
+        }
+
+        if (!isPipMode && state.userLoadedCurrentSource && snap?.source?.kind == "url" && state.youTubeVideoId == null) {
+            if (state.embeddedUrl != null) {
+                Text("Embedded player · Room synchronization is unavailable", style = MaterialTheme.typography.bodySmall,
+                    color = WatchColors.textSecondary)
+                WatchSecondaryButton("Unload player", { controller.unloadSourceOnDevice() })
+            } else if (canEmbedRoomSource(state.resolvedUrl)) {
+                WatchSecondaryButton("Try embedded player", { controller.useEmbeddedPlayer() })
             }
         }
 
@@ -257,7 +271,7 @@ fun ExoPlayerStage(
             HostStreamSelectionControls(controller, snap, state.userLoadedCurrentSource) { onChooseLocalFile(false) }
         }
 
-        if (!isPipMode && snap != null && state.userLoadedCurrentSource &&
+        if (!isPipMode && snap != null && state.userLoadedCurrentSource && state.embeddedUrl == null &&
             (state.youTubeVideoId == null || youTubeControlsMode != "youtube")) {
             PlayerControlsBar(
                 state = state,

@@ -41,6 +41,7 @@ data class PlayerUiState(
     val snapshot: PlaybackSnapshot? = null,
     val serverOffsetMs: Long = 0L,
     val resolvedUrl: String? = null,
+    val embeddedUrl: String? = null,
     val youTubeVideoId: String? = null,
     val youTubeEligibility: YouTubeEligibilityResponse? = null,
     val youTubeRates: List<Double>? = null,
@@ -159,6 +160,7 @@ class RoomPlaybackController(
 
         _state.value = _state.value.copy(
             snapshot = snap,
+            embeddedUrl = if (changed) null else _state.value.embeddedUrl,
             serverOffsetMs = offset,
             youTubeVideoId = ytId,
             isLocalFileSource = isLocal,
@@ -247,11 +249,12 @@ class RoomPlaybackController(
             if (_state.value.snapshot?.source != snap.source) return@launch
             _state.value = _state.value.copy(
                 resolvedUrl = resolved,
+                embeddedUrl = resolved?.takeIf { snap.source.kind == "url" && isKnownRoomEmbed(it) },
                 userLoadedCurrentSource = true,
                 locallyUnloaded = false,
                 error = if (resolved == null && snap.source.kind == "url") "Unsupported source URL." else null,
             )
-            if (resolved != null && _state.value.youTubeVideoId == null) {
+            if (resolved != null && _state.value.youTubeVideoId == null && _state.value.embeddedUrl == null) {
                 RoomMediaSessionBinding.start(appContext, mediaBinding)
                 val item = MediaItem.fromUri(resolved)
                 exoPlayer.setMediaItem(item)
@@ -261,13 +264,23 @@ class RoomPlaybackController(
         }
     }
 
+    fun useEmbeddedPlayer() {
+        val current = _state.value
+        val url = current.resolvedUrl ?: return
+        if (current.snapshot?.source?.kind != "url" || !canEmbedRoomSource(url)) return
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+        RoomMediaSessionBinding.stop(appContext, mediaBinding)
+        _state.value = current.copy(embeddedUrl = url, error = null, isPlayingLocal = false, isSeekable = false)
+    }
+
     fun unloadSourceOnDevice() {
         hostPublisher.stop()
         hostStream.disconnect()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         RoomMediaSessionBinding.stop(appContext, mediaBinding)
-        _state.value = _state.value.copy(userLoadedCurrentSource = false, locallyUnloaded = true, isPlayingLocal = false, isSeekable = false)
+        _state.value = _state.value.copy(userLoadedCurrentSource = false, locallyUnloaded = true, embeddedUrl = null, isPlayingLocal = false, isSeekable = false)
     }
 
     fun resumeSourceOnDevice() {
@@ -531,7 +544,7 @@ class RoomPlaybackController(
 
     private fun updateLocalPlayback() {
         val state = _state.value
-        if (!state.userLoadedCurrentSource || state.youTubeVideoId != null) {
+        if (!state.userLoadedCurrentSource || state.youTubeVideoId != null || state.embeddedUrl != null) {
             return
         }
         val position = exoPlayer.currentPosition.coerceAtLeast(0L)
@@ -547,7 +560,7 @@ class RoomPlaybackController(
 
     private fun syncExoToSnapshot(forceSeek: Boolean) {
         val snap = _state.value.snapshot ?: return
-        if (!_state.value.userLoadedCurrentSource || _state.value.youTubeVideoId != null) return
+        if (!_state.value.userLoadedCurrentSource || _state.value.youTubeVideoId != null || _state.value.embeddedUrl != null) return
         if (exoPlayer.playbackState == Player.STATE_IDLE) return
 
         exoPlayer.repeatMode = if (snap.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF

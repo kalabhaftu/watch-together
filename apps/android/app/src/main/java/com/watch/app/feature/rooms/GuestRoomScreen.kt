@@ -61,6 +61,9 @@ import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.feature.auth.AuthRepository
 import com.watch.app.feature.player.PlaybackSyncClock
+import com.watch.app.feature.player.RoomEmbeddedPlayer
+import com.watch.app.feature.player.canEmbedRoomSource
+import com.watch.app.feature.player.isKnownRoomEmbed
 import com.watch.app.feature.player.YouTubePlayerStage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -83,6 +86,7 @@ fun GuestRoomScreen(
     var guestView by remember(roomId) { mutableStateOf<GuestRoomViewResponse?>(null) }
     var serverOffsetMs by remember(roomId) { mutableLongStateOf(0L) }
     var approvedUrl by remember(roomId) { mutableStateOf<String?>(null) }
+    var manualEmbeddedUrl by remember(roomId) { mutableStateOf<String?>(null) }
     var ytEligibility by remember(roomId, guestView?.youTubeVideoId) { mutableStateOf<YouTubeEligibilityResponse?>(null) }
     var eligibilityRetry by remember(roomId) { mutableStateOf(0) }
     var failure by remember(roomId) { mutableStateOf<String?>(null) }
@@ -138,6 +142,7 @@ fun GuestRoomScreen(
                 } else res
                 if (guestView?.playback?.source != effective.playback?.source) {
                     approvedUrl = null
+                    manualEmbeddedUrl = null
                     mediaDuration = 0L
                     exoPlayer.stop()
                     exoPlayer.clearMediaItems()
@@ -146,7 +151,8 @@ fun GuestRoomScreen(
                 failure = null
                 val snap = effective.playback
                 val url = if (snap?.source?.kind == "url") snap.source.url else null
-                if (snap != null && url != null && approvedUrl == url && effective.youTubeVideoId == null) {
+                if (snap != null && url != null && approvedUrl == url && effective.youTubeVideoId == null &&
+                    !isKnownRoomEmbed(url) && manualEmbeddedUrl != url) {
                     if (exoPlayer.playbackState != Player.STATE_IDLE) {
                         mediaDuration = exoPlayer.duration.takeIf { it > 0 && exoPlayer.isCurrentMediaItemSeekable && !exoPlayer.isCurrentMediaItemLive } ?: 0L
                         val target = PlaybackSyncClock.expectedPositionMs(snap, serverOffsetMs)
@@ -161,6 +167,7 @@ fun GuestRoomScreen(
                 failure = if (e.status in setOf(401, 403)) {
                     guestView = null
                     approvedUrl = null
+                    manualEmbeddedUrl = null
                     mediaDuration = 0L
                     exoPlayer.stop()
                     exoPlayer.clearMediaItems()
@@ -246,6 +253,12 @@ fun GuestRoomScreen(
                             onProgress = { _, duration -> if (guestView?.youTubeVideoId == ytId) mediaDuration = duration.coerceAtLeast(0) },
                         )
                     }
+                    snap != null && url != null && approvedUrl == url &&
+                        (isKnownRoomEmbed(url) || manualEmbeddedUrl == url) -> {
+                        androidx.compose.runtime.key(url) {
+                            RoomEmbeddedPlayer(url, Modifier.fillMaxSize())
+                        }
+                    }
                     snap != null && url != null && approvedUrl == url -> {
                         AndroidView(
                             factory = { ctx ->
@@ -269,9 +282,11 @@ fun GuestRoomScreen(
                                 leadingIcon = WatchIcons.Play,
                                 onClick = {
                                     approvedUrl = url
-                                    exoPlayer.setMediaItem(MediaItem.fromUri(url))
-                                    exoPlayer.prepare()
-                                    exoPlayer.playWhenReady = snap.isPlaying
+                                    if (!isKnownRoomEmbed(url)) {
+                                        exoPlayer.setMediaItem(MediaItem.fromUri(url))
+                                        exoPlayer.prepare()
+                                        exoPlayer.playWhenReady = snap.isPlaying
+                                    }
                                 },
                             )
                         }
@@ -290,8 +305,19 @@ fun GuestRoomScreen(
                 }
             }
 
+            if (url != null && approvedUrl == url && (isKnownRoomEmbed(url) || manualEmbeddedUrl == url)) {
+                Text("Embedded player · Room synchronization is unavailable", style = MaterialTheme.typography.bodySmall,
+                    color = WatchColors.textSecondary)
+            } else if (url != null && approvedUrl == url && canEmbedRoomSource(url)) {
+                WatchSecondaryButton("Try embedded player", {
+                    exoPlayer.stop()
+                    exoPlayer.clearMediaItems()
+                    manualEmbeddedUrl = url
+                })
+            }
             if (view?.canControlPlayback == true && snap != null &&
-                (view.youTubeVideoId != null && ytEligibility?.status == "allowed" || url != null && approvedUrl == url)) {
+                (view.youTubeVideoId != null && ytEligibility?.status == "allowed" ||
+                    url != null && approvedUrl == url && !isKnownRoomEmbed(url) && manualEmbeddedUrl != url)) {
                 GuestPlaybackControls(snap, serverOffsetMs, mediaDuration, controlBusy, ::sendControl)
             }
             controlError?.let { WatchBanner(it, isError = true) }
