@@ -1,5 +1,9 @@
 # Progress
 
+**Android shared-browser navigation**
+
+The Android Neko viewer now waits for its input channel and paces keyboard shortcuts and address entry like Web. Address entry rejects custom ports. The checked-in viewer bundle was regenerated, and offline assembly, unit checks and lint passed. The APK installed on the Tecno. Live navigation remains unverified.
+
 **Staging Web room calls**
 
 Two Chromium profiles connected through LiveKit Cloud with synthetic capture devices. Bidirectional audio energy, playing remote audio elements, camera rendering and removal, and owner-leave recovery passed. Disposable resources were removed. Physical devices and screen sharing remain unverified. See [ADR 0201](decisions/0201-staging-room-call-verification.md).

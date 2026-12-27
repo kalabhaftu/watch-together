@@ -1,5 +1,9 @@
 # Next steps
 
+**Android shared-browser navigation**
+
+Verify address entry, back, forward and refresh against the staging browser from a signed-in Android device.
+
 **Staging Web room calls**
 
 Verify physical microphone and speaker behavior, screen sharing with explicit permission, direct calls and network recovery. See [ADR 0201](decisions/0201-staging-room-call-verification.md).

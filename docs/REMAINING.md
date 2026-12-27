@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android shared-browser navigation**
+
+Input pacing and channel readiness are in the Android viewer. Live navigation and control revocation remain unverified.
+
 **Staging Web room calls**
 
 Two-account Web audio and camera passed with synthetic devices. Physical devices, screen sharing, direct calls and network recovery remain unverified. See [ADR 0201](decisions/0201-staging-room-call-verification.md).

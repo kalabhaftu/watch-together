@@ -29,6 +29,7 @@ internal fun normalizeBrowserAddress(value: String): String? {
     if (authority.isEmpty() || '@' in authority) return null
     val url = trimmed.toHttpUrlOrNull() ?: return null
     if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
+    if (url.port != if (url.scheme == "https") 443 else 80) return null
     return url.toString().takeIf { it.length <= 2048 && it.all { c -> c.code in 33..126 } }
 }
 
@@ -51,7 +52,7 @@ internal fun SharedBrowserNavigationControls(
             label = "Remote browser address",
             enabled = !busy,
             isError = invalid,
-            supportingText = if (invalid) "Enter an HTTP or HTTPS address without credentials." else null,
+        supportingText = if (invalid) "Enter an HTTP or HTTPS address without credentials or a custom port." else null,
         )
         WatchSecondaryButton("Go", {
             val normalized = normalizeBrowserAddress(address)

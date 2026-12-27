@@ -3,9 +3,14 @@ import { NekoClient, WebRTCTransport } from '@m1k1o/neko';
 // This entry is bundled locally for the Android WebView. The gateway cookie
 // remains HttpOnly and is supplied by Android's cookie manager.
 const config = window.watchNekoConfig;
+const nekoTransport = new WebRTCTransport({ iceTransportPolicy: 'relay' });
+// The SDK drops input before its data channel opens.
+let inputChannel = null;
+const bindInput = nekoTransport.input.bind.bind(nekoTransport.input);
+nekoTransport.input.bind = channel => { inputChannel = channel; bindInput(channel); };
 const client = new NekoClient({
   autologin: false, autoconnect: false, autoplay: true, clipboard: false,
-  transport: new WebRTCTransport({ iceTransportPolicy: 'relay' }),
+  transport: nekoTransport,
 });
 const frame = document.getElementById('screen');
 const input = document.getElementById('text-entry');
@@ -17,6 +22,7 @@ let detach;
 let video;
 let audioFailure = false;
 let pressed = new Set();
+const navigationKeys = new Set();
 let pointer = null;
 let buttonDown = false;
 let navigating = false;
@@ -37,15 +43,16 @@ function keysym(key) {
 }
 function canInput() {
   return !disposed && authorized && transport === 'connected' &&
-    client.connected && client.controlling && client.session?.profile.can_host === true &&
+    inputChannel?.readyState === 'open' && client.connected && client.controlling && client.session?.profile.can_host === true &&
     !client.state.control.locked;
 }
 function releaseInputs() {
   if (client.connected && client.controlling && transport === 'connected') {
     for (const key of pressed) client.input.key(key, false);
+    for (const key of navigationKeys) client.input.key(key, false);
     if (buttonDown) client.input.button(1, false);
   }
-  pressed.clear(); buttonDown = false; pointer = null;
+  pressed.clear(); navigationKeys.clear(); buttonDown = false; pointer = null;
 }
 function synchronize() {
   if (disposed) return;
@@ -87,17 +94,21 @@ const shiftedKeys = {
   '*': '8', '(': '9', ')': '0', '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\',
   ':': ';', '"': "'", '<': ',', '>': '.', '?': '/',
 };
-function remoteChord(keys) {
+const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+async function remoteChord(keys) {
   const held = [];
   try {
     for (const key of keys) {
       if (!canInput()) throw new Error('Control unavailable');
       client.input.key(key, true);
+      navigationKeys.add(key);
       held.push(key);
+      if (held.length < keys.length) await pause(20);
     }
+    await pause(45);
   } finally {
     for (const key of held.reverse()) {
-      if (client.connected && client.controlling && transport === 'connected') client.input.key(key, false);
+      if (navigationKeys.delete(key) && client.connected && client.controlling && transport === 'connected') client.input.key(key, false);
     }
   }
 }
@@ -106,32 +117,37 @@ function remoteAddress(value) {
       /[^\x21-\x7e]/.test(value) || /^https?:\/\/[^/?#]*@/i.test(value)) return null;
   try {
     const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) && url.hostname && !url.username && !url.password &&
+    return ['http:', 'https:'].includes(url.protocol) && url.hostname && !url.username && !url.password && !url.port &&
       url.href.length <= 2048 ? url.href : null;
   } catch { return null; }
 }
 window.watchNekoNavigate = async (sequence, action, value) => {
-  if (navigating || !canInput()) {
+  if (navigating || !authorized || disposed) {
     window.WatchNekoHost?.navigationStatus(sequence, 'failed');
     return;
   }
   navigating = true;
   try {
-    if (action === 'back') remoteChord([0xffe9, 0xff51]);
-    else if (action === 'forward') remoteChord([0xffe9, 0xff53]);
-    else if (action === 'refresh') remoteChord([0xffe3, 0x72]);
+    const deadline = Date.now() + 8000;
+    while (!canInput()) {
+      if (disposed || !authorized || Date.now() >= deadline) throw new Error('Control unavailable');
+      await pause(100);
+    }
+    if (action === 'back') await remoteChord([0xffe9, 0xff51]);
+    else if (action === 'forward') await remoteChord([0xffe9, 0xff53]);
+    else if (action === 'refresh') await remoteChord([0xffe3, 0x72]);
     else if (action === 'address') {
       const address = remoteAddress(value);
       if (!address) throw new Error('Invalid address');
-      remoteChord([0xffe3, 0x6c]);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await remoteChord([0xffe3, 0x6c]);
+      await pause(1500);
       for (const ch of address) {
-        if (/^[A-Z]$/.test(ch)) remoteChord([0xffe1, ch.toLowerCase().charCodeAt(0)]);
-        else if (Object.hasOwn(shiftedKeys, ch)) remoteChord([0xffe1, shiftedKeys[ch].charCodeAt(0)]);
-        else remoteChord([ch.charCodeAt(0)]);
-        await new Promise(resolve => setTimeout(resolve, 10));
+        if (/^[A-Z]$/.test(ch)) await remoteChord([0xffe1, ch.toLowerCase().charCodeAt(0)]);
+        else if (Object.hasOwn(shiftedKeys, ch)) await remoteChord([0xffe1, shiftedKeys[ch].charCodeAt(0)]);
+        else await remoteChord([ch.charCodeAt(0)]);
+        await pause(45);
       }
-      remoteChord([0xff0d]);
+      await remoteChord([0xff0d]);
     } else throw new Error('Unknown action');
     window.WatchNekoHost?.navigationStatus(sequence, 'sent');
   } catch {
