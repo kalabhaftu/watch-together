@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android playback audio selection**
+
+Room and private players expose supported alternate audio tracks and automatic selection. Media3 formats are grouped by language and label. Offline assembly, unit checks and lint passed. Live switching with processed multi-audio HLS remains unverified.
+
 **Shared-browser isolated media check:**
 
 Staging Chromium decoded 16 video frames over a relay and the disposable worker resources were removed. Audible output, ordinary Web UI networking, destination navigation and effective filtering remain unverified. The policy inspection lost its SSH channel. See [ADR 0156](decisions/0156-browser-second-account-video.md).

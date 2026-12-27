@@ -1,5 +1,9 @@
 # Progress
 
+**Android playback audio selection**
+
+Room and private playback share a Media3 audio selector with automatic selection and supported alternate tracks. Adaptive formats for the same language and label stay grouped. Source changes clear the previous override. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live multi-track playback remains unverified.
+
 **Shared-browser isolated media check**
 
 Staging Chromium decoded 16 video frames over a relay and the disposable worker resources were removed. Audible output, ordinary Web UI networking, destination navigation and effective filtering remain unverified. The policy inspection lost its SSH channel. See [ADR 0156](decisions/0156-browser-second-account-video.md).
