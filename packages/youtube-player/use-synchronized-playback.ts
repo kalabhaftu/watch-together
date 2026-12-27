@@ -3,7 +3,7 @@
 import { readYouTubeEmbedEligibility, youtubeVideoIdFromUrl } from '../contracts/youtube-playback';
 import type { PlaybackSnapshot } from '../contracts/room-playback';
 import { mountYouTubeIframePlayer, type YouTubePlayerHandle } from './iframe-adapter';
-import type { YouTubePlayer } from './iframe-api';
+import { YouTubeApiUnavailableError, type YouTubePlayer } from './iframe-api';
 
 export type YouTubePlaybackPhase = 'off' | 'idle' | 'checking' | 'loading' | 'ready' | 'blocked' | 'error';
 export type YouTubePlaybackCommand =
@@ -122,6 +122,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const [synchronizedRevision, setSynchronizedRevision] = useState<number | null>(null);
     const [progressFlushSequence, setProgressFlushSequence] = useState(0);
     const [error, setError] = useState('');
+    const [apiUnavailable, setApiUnavailable] = useState(false);
     const [autoplayBlocked, setAutoplayBlocked] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
@@ -429,6 +430,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       const abortController = new AbortController();
       abortRef.current = abortController;
       setError('');
+      setApiUnavailable(false);
       setAutoplayBlocked(false);
       setSynchronizedRevision(null);
       setPhase('checking');
@@ -498,6 +500,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       } catch (cause) {
         if (generationRef.current !== generation || abortController.signal.aborted) return;
         setPhase('error');
+        setApiUnavailable(cause instanceof YouTubeApiUnavailableError);
         setLoadedVideoId(null);
         setSynchronizedRevision(null);
         setError(cause instanceof Error ? cause.message : 'YouTube could not load this video.');
@@ -784,6 +787,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       isSynchronized,
       progressFlushSequence,
       error,
+      apiUnavailable,
       autoplayBlocked,
       isPlaying,
       currentTime,

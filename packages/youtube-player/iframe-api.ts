@@ -45,6 +45,13 @@ declare global {
 const API_READY_TIMEOUT_MS = 15_000;
 let apiPromise: Promise<YouTubePlayerApi> | null = null;
 
+export class YouTubeApiUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'YouTubeApiUnavailableError';
+  }
+}
+
 export function loadYouTubeIframeApi(): Promise<YouTubePlayerApi> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   if (apiPromise) return apiPromise;
@@ -62,11 +69,11 @@ export function loadYouTubeIframeApi(): Promise<YouTubePlayerApi> {
       restoreCallback();
       try { priorReady?.(); } catch { /* Keep this player independent of other page callbacks. */ }
       if (window.YT?.Player) resolve(window.YT);
-      else reject(new Error('The YouTube player API did not become available.'));
+      else reject(new YouTubeApiUnavailableError('The YouTube player API did not become available.'));
     };
     const onError = () => {
       restoreCallback();
-      reject(new Error('The YouTube player API could not be loaded.'));
+      reject(new YouTubeApiUnavailableError('The YouTube player API could not be loaded.'));
     };
 
     window.onYouTubeIframeAPIReady = onReady;

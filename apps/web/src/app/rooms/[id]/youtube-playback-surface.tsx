@@ -2,13 +2,15 @@
 
 import { Film01Icon, PlayIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import type { YouTubePlaybackPhase } from './use-youtube-playback';
+import { YouTubeLocalPlayback } from './youtube-local-playback';
 
 type YouTubePlaybackSurfaceProps = {
   videoId: string;
   phase: YouTubePlaybackPhase;
   error: string;
+  apiUnavailable: boolean;
   autoplayBlocked: boolean;
   showIdleAction?: boolean;
   hostRef: RefObject<HTMLDivElement | null>;
@@ -29,6 +31,7 @@ export function YouTubePlaybackSurface({
   videoId,
   phase,
   error,
+  apiUnavailable,
   autoplayBlocked,
   showIdleAction = true,
   hostRef,
@@ -37,16 +40,19 @@ export function YouTubePlaybackSurface({
   onRetrySynchronization,
   onReloadPlayer,
 }: YouTubePlaybackSurfaceProps) {
+  const [localVideoId, setLocalVideoId] = useState<string | null>(null);
+  const localPlayback = phase === 'error' && apiUnavailable && localVideoId === videoId;
   const loading = phase === 'checking' || phase === 'loading';
   const playerReady = phase === 'ready';
   // Keep the iframe's container laid out while the provider initializes it;
   // mounting into a hidden (display:none) host can leave YouTube's player blank.
   const mountVisible = phase === 'loading' || playerReady;
-  const showNotice = !playerReady && (phase !== 'idle' || showIdleAction);
+  const showNotice = !localPlayback && !playerReady && (phase !== 'idle' || showIdleAction);
 
   return (
     <div className="youtube-playback-surface" aria-busy={loading}>
       <div className="youtube-player-viewport" hidden={!mountVisible} ref={hostRef} />
+      {localPlayback ? <YouTubeLocalPlayback videoId={videoId} onClose={() => setLocalVideoId(null)} /> : null}
       {showNotice ? (
         <div
           className="youtube-player-notice"
@@ -66,9 +72,14 @@ export function YouTubePlaybackSurface({
           {(phase === 'idle' && showIdleAction) || phase === 'error' || phase === 'blocked' ? (
             <div className="youtube-player-actions">
               {phase !== 'blocked' ? (
-                <button className="button-primary" type="button" onClick={onLoad}>
+                <button className="button-primary" type="button" onClick={() => { setLocalVideoId(null); onLoad(); }}>
                   <HugeiconsIcon icon={PlayIcon} size={18} aria-hidden />
                   {phase === 'error' ? 'Try again' : 'Watch in room'}
+                </button>
+              ) : null}
+              {phase === 'error' && apiUnavailable ? (
+                <button className="text-button" type="button" onClick={() => setLocalVideoId(videoId)}>
+                  Play on this device only
                 </button>
               ) : null}
               <a href={openOnYouTube(videoId)} target="_blank" rel="noopener noreferrer">

@@ -339,6 +339,7 @@ export function PlaybackPlayerView({
               phase={youtubePhase}
               showIdleAction={showYouTubeLoadAction}
               error={youtubePlayback.error}
+              apiUnavailable={youtubePlayback.apiUnavailable}
               autoplayBlocked={youtubePlayback.autoplayBlocked}
               hostRef={youtubePlayback.hostRef}
               onLoad={onLoadYouTube}

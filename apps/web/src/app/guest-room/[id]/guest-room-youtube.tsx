@@ -45,6 +45,7 @@ export function GuestRoomYouTube({ roomId, videoId, snapshot, offset, canControl
       showIdleAction={false}
       hostRef={player.hostRef}
       error={player.error}
+      apiUnavailable={player.apiUnavailable}
       autoplayBlocked={player.autoplayBlocked}
       onLoad={() => void player.load()}
       onStartPlayback={player.startPlayback}
