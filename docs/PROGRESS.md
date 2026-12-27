@@ -1,5 +1,9 @@
 # Progress
 
+**Android host-stream joining**
+
+Non-owners now join each advertised host stream automatically. A loaded matching local file remains the active playback source until the viewer switches. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Live multi-account switching remains unverified.
+
 **Media processing dispatch**
 
 Fixed the PostgreSQL dispatch query and the isolated processor's lifetime after a completed job. Added a restricted staging Compose configuration. Source checks and read-only SQL verification passed. VPS transcoding remains disabled and unverified. See [ADR 0200](decisions/0200-media-processing-dispatch.md).

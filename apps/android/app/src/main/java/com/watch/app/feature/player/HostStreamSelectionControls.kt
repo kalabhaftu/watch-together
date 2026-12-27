@@ -3,6 +3,7 @@ package com.watch.app.feature.player
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,10 @@ internal fun HostStreamSelectionControls(
 ) {
     val subscriber = controller.hostStream
     val state by subscriber.state.collectAsState()
+    // Join each newly advertised stream once, as Web does. A matching local file stays audible.
+    LaunchedEffect(subscriber, snapshot.source.fingerprint?.digestHex, snapshot.streamSessionId) {
+        if (snapshot.streamSessionId != null) subscriber.connect(snapshot, playImmediately = !localLoaded)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         state.error?.let { WatchBanner(message = it, isError = true) }
         when {

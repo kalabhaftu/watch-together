@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android host-stream joining**
+
+Automatic joining is in source. Live multi-account playback and audio switching remain unverified.
+
 **Media processing staging**
 
 Dispatch and processor lifetime fixes are in source. Container builds and end-to-end transcoding remain unverified on the VPS. See [ADR 0200](decisions/0200-media-processing-dispatch.md).

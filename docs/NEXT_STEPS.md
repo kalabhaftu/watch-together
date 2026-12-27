@@ -1,5 +1,9 @@
 # Next steps
 
+**Android host-stream joining**
+
+Verify automatic joining, manual disconnect and switching between matching local playback and host playback with a second account.
+
 **Media processing staging**
 
 Build the isolated processor images when the required download is authorized. After checking service health, enable processing on staging and verify upload, HLS playback, cancellation and cleanup. Disable the flag if a gate fails. See [ADR 0200](decisions/0200-media-processing-dispatch.md).
