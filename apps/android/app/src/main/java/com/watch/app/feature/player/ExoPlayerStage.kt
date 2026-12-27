@@ -260,6 +260,9 @@ fun ExoPlayerStage(
 
         if (!isPipMode && state.error != null) {
             WatchBanner(message = state.error!!, isError = true)
+            if (state.playbackFailed) {
+                WatchSecondaryButton(text = "Retry playback", onClick = controller::loadCurrentSourceOnDevice)
+            }
         }
 
         if (!isPipMode && isOwner && snap?.source?.kind == "local-file" && state.userLoadedCurrentSource &&

@@ -4,6 +4,10 @@
 
 Verify account modes, network transitions and manual overrides with multi-resolution DASH manifests. Check behavior when no track meets the cap. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
 
+**Android system status bar and room playback fallback**
+
+Verify the native status bar and display cutout spacing on the physical device. Check original-file fallback and retry with an unavailable HLS stream in a synchronized room.
+
 **Web event stream recovery**
 
 Verify terminal stream failures, reconnection and missed-message recovery with multiple accounts. Check visibility and access revocation during a pending retry. See [ADR 0196](decisions/0196-web-event-source-recovery.md).

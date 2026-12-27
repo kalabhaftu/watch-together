@@ -71,6 +71,7 @@ data class PlayerUiState(
     val localVolume: Float = 1f,
     val muted: Boolean = false,
     val error: String? = null,
+    val playbackFailed: Boolean = false,
 )
 
 @OptIn(UnstableApi::class)
@@ -121,6 +122,7 @@ class RoomPlaybackController(
     )
 
     private var loadedSourceKey: String? = null
+    private var roomHlsFallbackAttempted = false
     private var syncJob: Job? = null
     private var eligibilityJob: Job? = null
 
@@ -146,7 +148,14 @@ class RoomPlaybackController(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            recoverAudioOnly()
+            if (audioOnly.state.value.active) {
+                recoverAudioOnly()
+                return
+            }
+            if (tryRoomHlsOriginal()) return
+            if (_state.value.userLoadedCurrentSource) {
+                _state.value = _state.value.copy(error = "Unable to play this video. Try again.", playbackFailed = true)
+            }
         }
     }
 
@@ -192,12 +201,14 @@ class RoomPlaybackController(
             matchedLocalFileUri = if (changed) null else _state.value.matchedLocalFileUri,
             matchedLocalFileName = if (changed) null else _state.value.matchedLocalFileName,
             matchedLocalFileDigest = if (changed) null else _state.value.matchedLocalFileDigest,
-            error = null,
+            error = if (!changed && _state.value.playbackFailed) _state.value.error else null,
+            playbackFailed = !changed && _state.value.playbackFailed,
         )
 
         if (changed) {
             eligibilityJob?.cancel()
             loadedSourceKey = nextKey
+            roomHlsFallbackAttempted = false
             audioOnly.reset()
             if (_state.value.videoQuality == "audio-only") {
                 _state.value = _state.value.copy(videoQuality = "account")
@@ -273,8 +284,10 @@ class RoomPlaybackController(
                 userLoadedCurrentSource = true,
                 locallyUnloaded = false,
                 error = if (resolved == null && snap.source.kind == "url") "Unsupported source URL." else null,
+                playbackFailed = false,
             )
             if (resolved != null && _state.value.youTubeVideoId == null && _state.value.embeddedUrl == null) {
+                roomHlsFallbackAttempted = false
                 resetAudioOnly()
                 RoomMediaSessionBinding.start(appContext, mediaBinding)
                 val item = MediaItem.fromUri(resolved)
@@ -552,6 +565,23 @@ class RoomPlaybackController(
         audioOnly.exit()
         applyVideoQuality("account")
         syncExoToSnapshot(forceSeek = true)
+    }
+
+    private fun tryRoomHlsOriginal(): Boolean {
+        if (roomHlsFallbackAttempted) return false
+        val source = _state.value.resolvedUrl ?: return false
+        val current = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() ?: return false
+        if (current != source) return false
+        val original = roomPrivateHlsOriginalUrl(source, roomId) ?: return false
+        roomHlsFallbackAttempted = true
+        val position = exoPlayer.currentPosition.coerceAtLeast(0)
+        val playing = exoPlayer.playWhenReady
+        resetAudioOnly()
+        exoPlayer.setMediaItem(MediaItem.fromUri(original), position)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = playing
+        syncExoToSnapshot(forceSeek = true)
+        return true
     }
 
     private fun applyVideoQuality(mode: String) {

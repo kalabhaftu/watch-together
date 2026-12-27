@@ -4,6 +4,10 @@
 
 Automatic DASH quality now follows the account preference and available network caps. Manual choices remain available. Web TypeScript passed. Live playback remains unverified. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
 
+**Android system status bar and room playback fallback**
+
+The Android theme explicitly keeps the native status bar visible with light system icons on the app's black background, including during startup. Room playback can retry an authorized original file after its HLS master fails. Offline debug assembly, unit checks and lint passed with zero lint errors. The APK was installed over ADB. The device was locked, so appearance and live fallback still need verification.
+
 **Web event stream recovery**
 
 Room and direct-message streams retry terminal failures with bounded backoff and jitter. Direct-message state refreshes on connection. Web TypeScript passed. Live recovery remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).

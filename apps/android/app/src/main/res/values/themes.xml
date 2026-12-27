@@ -3,12 +3,16 @@
     <style name="Theme.Watch.Base" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:windowFullscreen">false</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Theme.Watch" parent="Theme.Watch.Base" />
 
     <style name="Theme.Watch.Starting" parent="Theme.SplashScreen">
         <item name="android:windowFullscreen">false</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="windowSplashScreenBackground">#000000</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_watch_adaptive_fg</item>
         <item name="postSplashScreenTheme">@style/Theme.Watch</item>
