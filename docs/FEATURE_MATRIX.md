@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser egress**
+
+Pending socket and HTTP stream errors are handled locally. Repeated public DNS answers are collapsed after validation. Live navigation and isolation verification remain open. See [ADR 0176](decisions/0176-egress-disconnect-handling.md).
+
 **Queue playback replay**
 
 Web queue selection and advancement use the same bounded request receipts as direct playback commands. Ownership is checked before replay. Migration 0090 and live verification remain required. See [ADR 0175](decisions/0175-playback-request-replay.md).

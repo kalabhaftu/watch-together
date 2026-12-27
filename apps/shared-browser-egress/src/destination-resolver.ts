@@ -38,9 +38,12 @@ export async function resolvePinnedDestination(
   for (const record of records) {
     if (
       !record || (record.family !== 4 && record.family !== 6) ||
-      !isGloballyRoutableAddress(record.address) || seen.has(`${record.family}:${record.address}`)
+      !isGloballyRoutableAddress(record.address)
     ) throw destinationDenied();
-    seen.add(`${record.family}:${record.address}`);
+    const key = `${record.family}:${record.address}`;
+    // System resolvers may return the same public address more than once.
+    if (seen.has(key)) continue;
+    seen.add(key);
     candidates.push({ address: record.address, family: record.family });
   }
   if (candidates.length === 0) throw destinationDenied();

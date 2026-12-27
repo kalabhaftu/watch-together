@@ -20,6 +20,10 @@ export class ProxyHandler {
   }
 
   handleRequest(request: IncomingMessage, response: ServerResponse): void {
+    // A client may disconnect while DNS or the upstream connection is pending.
+    // IncomingMessage can emit an error after the abort notification.
+    request.on('error', () => response.destroy());
+    response.on('error', () => request.destroy());
     if (this.isLocalHealthCheck(request)) {
       response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', connection: 'close' });
       response.end('ok\n');
@@ -36,6 +40,7 @@ export class ProxyHandler {
   }
 
   handleConnect(request: IncomingMessage, client: Socket, head: Buffer): void {
+    protectPendingSocket(client);
     client.pause();
     const release = this.acquire(client.remoteAddress);
     if (!release) {
@@ -47,6 +52,7 @@ export class ProxyHandler {
   }
 
   handleUpgrade(request: IncomingMessage, client: Socket, head: Buffer): void {
+    protectPendingSocket(client);
     client.pause();
     const release = this.acquire(client.remoteAddress);
     if (!release) {
@@ -123,6 +129,7 @@ export class ProxyHandler {
       });
       upstream.once('response', (upstreamResponse) => {
         gotResponse = true;
+        upstreamResponse.once('error', () => response.destroy());
         const responseHeaders = filteredHeaders(upstreamResponse.headers);
         responseHeaders.connection = 'close';
         response.writeHead(upstreamResponse.statusCode ?? 502, responseHeaders);
@@ -284,6 +291,12 @@ export class ProxyHandler {
       request.headers.host === `127.0.0.1:${this.configuration.port}` &&
       isLoopbackAddress(request.socket.remoteAddress);
   }
+}
+
+// The tunnel owns its capacity slot until its pending work finishes. Keep an
+// error handler installed before any await, including on rejected connections.
+function protectPendingSocket(socket: Socket): void {
+  socket.on('error', () => socket.destroy());
 }
 
 function workerAddressKey(rawAddress: string | undefined): string {

@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser egress disconnect handling**
+
+The proxy now handles client disconnect errors during pending connections and deduplicates validated public DNS answers. Destination restrictions remain in force. The staging navigation failure remains unverified. See [ADR 0176](decisions/0176-egress-disconnect-handling.md).
+
 **Queue playback replay**
 
 Web queue selection and advancement now retry with a stable request ID. The API checks ownership before replay and suppresses duplicate changes and broadcasts. Temporary gateway failures also trigger the single retry. See [ADR 0175](decisions/0175-playback-request-replay.md).
