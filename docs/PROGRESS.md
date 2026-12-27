@@ -590,3 +590,5 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 **YouTube player recovery:** When an eligible video’s synchronization API fails to load, Web offers an explicit device-only provider embed and a link to YouTube. Room synchronization is unavailable in this mode. Web typecheck and production build passed. The in-app browser displayed a blank provider frame, so actual embedded playback remains unverified.
 
 **Web file and attribution follow-up:** Web local-file picker reopening now restores the selected filename as the default room title, including queue adds. The TMDB attribution and logo live in Terms. Web production build passed.
+
+**Themed local video controls:** Web private library playback and the streaming guide now use shared themed play, seek, volume, speed and fullscreen controls. Provider YouTube controls remain available through the explicit preference and device-only fallback. Browser interaction with the new controls remains unverified.

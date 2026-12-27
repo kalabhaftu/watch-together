@@ -9,6 +9,7 @@ import { mediaLibraryPlaybackPath } from './media-library-playback-route';
 import { useHlsMediaSource } from '../media-playback/use-hls-media-source';
 import { useAccountDataSaverPreference } from '../media-playback/use-account-data-saver-preference';
 import { HlsQualityControl } from '../media-playback/hls-quality-control';
+import { LocalVideoStage } from '../media-playback/local-video-stage';
 import styles from './media-library-player.module.css';
 
 type MediaLibraryPlayerProps = { assetId: string; initialPositionMs: number | null };
@@ -142,12 +143,12 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
           {error}
         </p>
       )}
+      <LocalVideoStage videoRef={videoRef}>
       <video
         ref={videoRef}
         src={hlsEnabled ? undefined : originalSource}
         aria-label="Private media library video"
         className={styles.video}
-        controls
         playsInline
         preload="metadata"
         onEmptied={() => setIsLoaded(false)}
@@ -185,6 +186,7 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
       >
         Your browser does not support video playback.
       </video>
+      </LocalVideoStage>
       <HlsQualityControl
         id={assetId}
         isHlsMediaSource={useHls}

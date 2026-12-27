@@ -1,0 +1,13 @@
+.stage { min-width:0; display:grid; gap:8px; }
+.stage:fullscreen { display:flex; width:100%; height:100%; box-sizing:border-box; flex-direction:column; justify-content:center; padding:16px; background:#080808; }
+.stage:fullscreen > video { width:100%; height:100%; max-height:none; min-height:0; object-fit:contain; }
+.controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; padding:10px 12px; border:1px solid var(--watch-color-border); border-radius:10px; background:var(--watch-color-surface); color:var(--watch-color-text-primary); }
+.controls > button { min-height:36px; padding:0 10px; border:0; border-radius:8px; background:var(--watch-color-elevated); color:inherit; cursor:pointer; }
+.controls button:focus-visible { outline:2px solid white; outline-offset:2px; }
+.controls :global(.theme-select) { min-width:70px; }
+.controls :global(.theme-select > button) { min-height:36px; }
+.controls :global(.theme-select-options) { top:auto; bottom:calc(100% + 4px); }
+.seek { flex:1 0 100%; width:100%; margin:0; }
+.volume { width:80px; }
+.clock { margin-inline-end:auto; font-size:var(--watch-font-caption); white-space:nowrap; }
+.error { margin:0; color:var(--watch-color-text-secondary); font-size:var(--watch-font-caption); }

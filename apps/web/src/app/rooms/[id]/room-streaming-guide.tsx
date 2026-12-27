@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BrowserIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import styles from './room-media-catalog.module.css';
+import { LocalVideoStage } from '../../media-playback/local-video-stage';
 
 export type RoomStreamingService = readonly [string, string];
 
@@ -37,9 +38,11 @@ export function RoomStreamingGuide({ service, visible, onBack, onShare }: {
       {blocked && <p role="status">Your browser blocked the popup. <a href={service[1]} target="_blank" rel="noopener noreferrer" onClick={() => setLaunched(true)}>Open the official site</a>.</p>}
     </> : <>
       <figure className={styles.guideVideo}>
-        <video ref={video} controls autoPlay muted playsInline loop preload="metadata" aria-label="Example of selecting a browser tab and sharing tab audio">
-          <source src="/guides/share-tab-audio.mp4" type="video/mp4" />
-        </video>
+        <LocalVideoStage videoRef={video}>
+          <video ref={video} autoPlay muted playsInline loop preload="metadata" aria-label="Example of selecting a browser tab and sharing tab audio">
+            <source src="/guides/share-tab-audio.mp4" type="video/mp4" />
+          </video>
+        </LocalVideoStage>
         <figcaption>Example in Chrome. Your browser’s sharing window may look different.</figcaption>
       </figure>
       <p>Return to this room and choose Share screen. Select the {service[0]} tab or window, then enable tab audio if offered.</p>

@@ -303,3 +303,5 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 **YouTube recovery:** Web offers an opt-in device-only embed after an eligible video’s player API fails, with a direct provider link. Synchronization is unavailable in this mode. The preview frame remained blank in the in-app browser.
 
 **Web file and attribution follow-up:** Web local-file title defaults survive reopening the picker, and the TMDB attribution and logo are in Terms. Web production build passed.
+
+**Themed local video controls:** Web private library and streaming-guide videos use themed transport controls. The controls have not been verified in a browser.
