@@ -20,6 +20,7 @@ import { MessageAttachmentsModule } from './message-attachments/message-attachme
 import { ScreeningsModule } from './screenings/screenings.module.js';
 import { RoomMessageReportReviewModule } from './rooms/room-message-report-review.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { ObservabilityModule } from './observability/observability.module.js';
 
 @Controller('health')
 class HealthController {
@@ -43,6 +44,7 @@ class HealthController {
 @Module({
   imports: [
     DatabaseModule,
+    ObservabilityModule,
     AuthModule,
     AdminModule,
     RoomsModule,

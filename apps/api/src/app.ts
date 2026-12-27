@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { MEDIA_UPLOAD_PART_BYTES } from '../../../packages/contracts/media-library.js';
 import { AppModule } from './app.module.js';
+import { HttpMetricsService } from './observability/http-metrics.service.js';
 
 export async function createApp(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({ bodyLimit: MEDIA_UPLOAD_PART_BYTES });
@@ -14,6 +15,15 @@ export async function createApp(): Promise<NestFastifyApplication> {
     AppModule,
     adapter,
   );
+  const metrics = app.get(HttpMetricsService);
+  adapter.getInstance().addHook('onRequest', (request, _reply, done) => {
+    metrics.begin(request);
+    done();
+  });
+  adapter.getInstance().addHook('onResponse', (request, reply, done) => {
+    metrics.finish(request, request.method, request.routeOptions.url, reply.statusCode);
+    done();
+  });
   app.enableShutdownHooks();
   return app;
 }
