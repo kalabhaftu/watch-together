@@ -1,8 +1,12 @@
 # VPS staging handoff
 
+**Media dispatch API release**
+
+The API now uses `/opt/watch-release-staging.mr0AJaZd/release` through `zzzzzzzzzzzz-media-dispatch.conf`. Its previous override remains in place for rollback. API readiness returned 200, Web returned 204, and the supervisor and Nginx remained active. `MEDIA_PROCESSING_ENABLED` remains false. See [ADR 0200](decisions/0200-media-processing-dispatch.md).
+
 **Current release, 2026-12-27**
 
-The API and supervisor use `/opt/watch-release-staging.fEMr9oer`. Web uses `/opt/watch-release-staging.ZYX2rAed/release/apps/web`. The `zzzzzzzzzz-port-32889b7.conf` service overrides select the API and supervisor, and `zzzzzzzzzzz-navigation-pacing.conf` selects Web. Gateway and egress use the `port-32889b7` images. Their previous containers remain under the corresponding `-rollback-port-32889b7` names.
+The supervisor uses `/opt/watch-release-staging.fEMr9oer`. Web uses `/opt/watch-release-staging.ZYX2rAed/release/apps/web`. The `zzzzzzzzzz-port-32889b7.conf` overrides select the prior API and current supervisor, and `zzzzzzzzzzz-navigation-pacing.conf` selects Web. Gateway and egress use the `port-32889b7` images. Their previous containers remain under the corresponding `-rollback-port-32889b7` names.
 
 Migration 0091 is applied, with 92 journal entries. The private pre-release backup is `/opt/watch-release-staging.fEMr9oer/pre-port.dump`. Do not automatically restore it over newer writes. The previous Web release remains available by removing the navigation-pacing override through the documented rollback procedure, reloading systemd and restarting `watch-web`.
 
