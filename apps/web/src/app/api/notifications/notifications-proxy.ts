@@ -1,9 +1,9 @@
+import { readCallAwareNotificationPage, readCallAwareNotificationResponse } from '@/lib/direct-calls/notification-contract';
 import { hasUnexpectedBody } from '../proxy-empty-body';
 import { NextRequest } from 'next/server';
 import {
   readNotificationPage,
   readNotificationPreferences,
-  readNotificationResponse,
   readNotificationsReadAllResponse,
   readNotificationPreferencesPatch,
 } from '../../notifications/notifications-contract';
@@ -41,12 +41,13 @@ function hasOnlyUniqueParams(params: URLSearchParams, allowed: readonly string[]
 function routeFor(method: string, segments: string[], request: NextRequest): NotificationRoute | null {
   const params = request.nextUrl.searchParams;
   if (segments.length === 0 && method === 'GET') {
-    if (!hasOnlyUniqueParams(params, ['page', 'includeScreenings']) ||
-        (params.has('includeScreenings') && params.get('includeScreenings') !== '1')) return null;
+    if (!hasOnlyUniqueParams(params, ['page', 'includeScreenings', 'includeCalls']) ||
+        (params.has('includeScreenings') && params.get('includeScreenings') !== '1') ||
+        (params.has('includeCalls') && params.get('includeCalls') !== '1')) return null;
     const page = pageNumber(params.get('page') ?? '1');
     return page === null ? null : {
       kind: 'list',
-      path: `/notifications?page=${page}${params.has('includeScreenings') ? '&includeScreenings=1' : ''}`,
+      path: `/notifications?page=${page}${params.has('includeScreenings') ? '&includeScreenings=1' : ''}${params.has('includeCalls') ? '&includeCalls=1' : ''}`,
     };
   }
   if (segments.length === 1 && segments[0] === 'preferences') {
@@ -55,9 +56,13 @@ function routeFor(method: string, segments: string[], request: NextRequest): Not
     if (method === 'PATCH') return { kind: 'preferences-patch', path: '/notifications/preferences' };
   }
   if (segments.length === 1 && segments[0] === 'read-all' && method === 'POST' &&
-      hasOnlyUniqueParams(params, ['includeScreenings']) &&
-      (!params.has('includeScreenings') || params.get('includeScreenings') === '1')) {
-    return { kind: 'read-all', path: `/notifications/read-all${params.has('includeScreenings') ? '?includeScreenings=1' : ''}` };
+      hasOnlyUniqueParams(params, ['includeScreenings', 'includeCalls']) &&
+      (!params.has('includeScreenings') || params.get('includeScreenings') === '1') &&
+      (!params.has('includeCalls') || params.get('includeCalls') === '1')) {
+    const query = new URLSearchParams();
+    if (params.has('includeScreenings')) query.set('includeScreenings', '1');
+    if (params.has('includeCalls')) query.set('includeCalls', '1');
+    return { kind: 'read-all', path: '/notifications/read-all' + (query.size ? '?' + query : '') };
   }
   if (
     segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'read' &&
@@ -146,9 +151,9 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
   }
 
   const valid = route.kind === 'list'
-    ? readNotificationPage(payload)
+    ? (route.path.includes('includeCalls=1') ? readCallAwareNotificationPage(payload) : readNotificationPage(payload))
     : route.kind === 'mark-one'
-      ? readNotificationResponse(payload)
+      ? readCallAwareNotificationResponse(payload)
       : route.kind === 'read-all'
         ? readNotificationsReadAllResponse(payload)
         : readNotificationPreferences(payload);
