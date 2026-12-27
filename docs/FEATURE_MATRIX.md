@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Discovery request limits:** Per-user and global discovery limits use Redis when configured. API typecheck and build passed. Multi-instance behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
+
 **Account deletion:** Explicit deletion and guest clearing require transfer of all owned rooms first. The API returns a structured 409 before destructive writes. Automatic guest expiry retains its separate handoff behavior. API typecheck and build passed. Database concurrency and client guidance remain unverified. See [ADR 0044](decisions/0044-account-deletion.md).
 
 **Shared authentication limits:** Login, registration, verification, password reset, email changes and account settings use Redis when configured. Redis failure returns 503 before protected operations. Guest, room, invitation and presence limits remain process-local. API typecheck and build passed. Shared-browser start and status limits also use Redis when configured. Redis runtime behavior remains unverified. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
