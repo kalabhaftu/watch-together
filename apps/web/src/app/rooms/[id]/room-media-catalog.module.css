@@ -16,9 +16,9 @@
 .catalog button:hover, .guide button:hover { background: var(--watch-color-hover, #292929); }
 .catalog button:focus-visible, .guide button:focus-visible { outline: 2px solid #83b7ff; outline-offset: 2px; }
 .filters button[aria-pressed="true"] { background: var(--watch-color-hover, #303030); border-color: currentColor; }
-.searchBox { display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid var(--watch-color-border, #393939); border-radius: 10px; }
-.searchBox:focus-within { outline: 2px solid #83b7ff; }
-.search { width: 100%; min-width: 0; padding: 11px 0; border: 0; background: transparent; color: inherit; outline: none; }
+.searchBox { position:relative; display:block; min-width:0; }
+.searchBox > svg { position:absolute; inset-inline-start:12px; top:50%; transform:translateY(-50%); pointer-events:none; }
+.searchBox .search[type="search"] { width:100%; min-width:0; padding-inline-start:40px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr)); gap: 10px; }
 .grid button { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 8px; }
 .grid strong, .grid small { padding: 0 3px; overflow-wrap: anywhere; }
@@ -53,6 +53,7 @@
 .guideStage .guideVideo > div { width:min(100%, 640px); }
 
 .directory {
+  container-type:inline-size;
   display: grid;
   align-content: start;
   gap: 14px;
@@ -74,12 +75,12 @@
 .directory .filters button[aria-pressed="true"] { border-color: currentColor; }
 
 .directory { padding:clamp(16px, 3vw, 32px); gap:16px; }
-.directory .grid { grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr)); gap:12px; }
-.directory .filters { flex-wrap:nowrap; overflow-x:auto; padding-bottom:5px; }
-.directory .filters button { flex:none; }
-.channelMark { display:grid; place-items:center; width:100%; aspect-ratio:16 / 9; border-radius:7px; background:var(--watch-color-elevated); color:var(--watch-color-text-secondary); font-size:22px; font-weight:650; letter-spacing:.02em; }
+.directory .grid { grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:12px; min-width:0; }
+.directory .grid button { grid-template-columns:minmax(0,1fr); overflow:hidden; }
+.directory .filters { flex-wrap:wrap; padding:0; }
+.channelMark { position:relative; display:grid; place-items:center; width:100%; min-width:0; aspect-ratio:16 / 9; overflow:hidden; border-radius:7px; background:var(--watch-color-elevated); color:var(--watch-color-text-secondary); font-size:22px; font-weight:650; letter-spacing:.02em; }
 
-.channelMark img { width:100%; height:100%; object-fit:contain; padding:10px; border-radius:7px; }
+.channelMark img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; padding:10px; }
 
 .directoryHeading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; }
 .directoryHeading span { color:var(--watch-color-text-secondary); font-size:13px; }
@@ -87,3 +88,6 @@
 .directory .categoryPicker .filters { flex-wrap:wrap; overflow:visible; }
 .categorySelect { display:flex; align-items:center; gap:8px; }
 .categorySelect label { color:var(--watch-color-text-secondary); font-size:13px; }
+.categorySelect select { min-width:0; max-width:100%; min-height:44px; padding:0 10px; border:1px solid var(--watch-color-border); border-radius:10px; background:var(--watch-color-surface); color:var(--watch-color-text-primary); }
+.directoryNotes { display:grid; gap:4px; color:var(--watch-color-text-secondary); }
+.pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; }

@@ -36,9 +36,11 @@ export function RoomEmptyPlayer({ isOwner, busy, onAddMedia, onChooseFile, onLoa
       </button>}
       {isOwner && <>
         <form className="room-empty-player-form" onSubmit={submit}>
-          <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden />
-          <input aria-label="Video link" type="url" placeholder="Paste a video link" value={url}
-            onChange={event => { setUrl(event.currentTarget.value); setError(''); }} disabled={busy} required />
+          <label className="room-empty-player-input">
+            <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden />
+            <input aria-label="Video link" type="url" placeholder="Paste a video link" value={url}
+              onChange={event => { setUrl(event.currentTarget.value); setError(''); }} disabled={busy} required />
+          </label>
           <button className="button-primary" type="submit" disabled={busy || !url.trim()}>Play</button>
         </form>
         <div className="room-empty-player-actions">

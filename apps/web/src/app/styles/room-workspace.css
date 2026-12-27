@@ -129,12 +129,15 @@
 .room-workspace .room-empty-player strong { font-size:clamp(22px, 2.2vw, 32px); font-weight:650; }
 .room-workspace .room-empty-player > .video-empty-mark { width:42px; height:42px; }
 .room-empty-player-form {
-  display:flex; align-items:center; gap:10px; width:min(100%, 620px);
-  padding:5px 5px 5px 16px; border:1px solid var(--watch-color-border);
+  display:flex; align-items:center; gap:8px; width:min(100%, 620px); min-width:0;
+  padding:5px 5px 5px 14px; border:1px solid var(--watch-color-border);
   border-radius:999px; background:var(--watch-color-surface);
 }
-.room-empty-player-form input { flex:1; width:0; min-width:0; border:0; background:transparent; color:var(--watch-color-text-primary); }
-.room-empty-player-form button { flex:none; margin:0; border-radius:999px; }
+.room-empty-player-input { display:flex; align-items:center; flex:1 1 0; min-width:0; gap:10px; color:var(--watch-color-text-secondary); cursor:text; }
+.room-workspace .room-empty-player-input input { flex:1 1 0; width:100%; min-width:0; min-height:44px; padding:0 4px; border:0; background:transparent; color:var(--watch-color-text-primary); }
+.room-workspace .room-empty-player-form:focus-within { outline:2px solid var(--watch-color-focus); outline-offset:2px; }
+.room-workspace .room-empty-player-input input:focus-visible { outline:none; }
+.room-workspace .room-empty-player-form .button-primary { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; min-width:72px; min-height:44px; padding:0 16px; margin:0; border-radius:999px; }
 .room-empty-player-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .room-empty-player-invite { display:flex; align-items:center; gap:8px; margin-top:12px; padding:6px; color:var(--watch-color-text-secondary); background:transparent; border:0; cursor:pointer; }
 .room-empty-player-invite code { font-size:13px; }
@@ -507,3 +510,16 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
 .room-workspace .room-toolbar .room-stage-switch { padding:0; min-height:46px; }
 .room-workspace .room-toolbar .room-stage-switch > button { min-height:44px; }
 .room-workspace .room-toolbar [aria-label='Room call'] [role='group'] > button { min-height:46px; }
+
+@media (max-width:1099px) {
+  .room-workspace:not(:fullscreen):not(:-webkit-full-screen):not(.is-theater) .room-side {
+    height:min(65dvh, 560px);
+    min-height:0;
+    max-height:calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+    scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .room-workspace:not(:fullscreen):not(:-webkit-full-screen):not(.is-theater) .room-chat {
+    min-height:0;
+    flex:1 1 0;
+  }
+}

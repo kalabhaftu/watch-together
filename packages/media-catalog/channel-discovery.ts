@@ -2,6 +2,13 @@ import type { VideoEntry } from './video-directory';
 
 const FEATURED_CATEGORIES = ['news', 'sports', 'movies', 'entertainment', 'general', 'music', 'documentary', 'kids'];
 
+/** Keep saved channels available when the live directory omits a stream. */
+export function mergeChannelDirectories(live: VideoEntry[], saved: VideoEntry[]): VideoEntry[] {
+  const urls = new Set(live.map(item => item.url));
+  const titles = new Set(live.map(item => item.title.trim().toLowerCase()));
+  return [...live, ...saved.filter(item => !urls.has(item.url) && !titles.has(item.title.trim().toLowerCase()))];
+}
+
 /** Interleave categories so the first page offers a useful cross-section. */
 export function orderChannelDiscovery(items: VideoEntry[]): VideoEntry[] {
   const groups = new Map<string, VideoEntry[]>();

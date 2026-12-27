@@ -1,5 +1,7 @@
 # Progress
 
+**Web player browsing layout:** IPTV and YouTube use a shared header with search beside the title when space permits. IPTV pagination and source notes sit below the responsive channel grid. Artwork is contained within each card, and the directory retains saved channels alongside refreshed entries. Playback loading, access and service errors remain inside the player surface. Search fields and stacked room panels have updated sizing. Quality and audio selectors use native menus to avoid clipping. The empty-player link field and Play button share a centered layout. Web typecheck and an isolated production build passed. Live playback and responsive browser behavior remain unverified.
+
 **Android room browsing and local filenames**
 
 The room player uses a compact browse header while chat remains in the room layout. The catalog identifies active activities. Local video requests include a validated filename when available, and matching-file playback displays the shared name. The filename requires the corresponding API changes. Offline debug assembly and the unit-test task completed, with no unit-test sources. Lint for this revision is still running. Physical verification remains pending.

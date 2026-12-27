@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { films, resolveFilm, type Directory, type VideoEntry } from './video-directory';
 import { matchingFeaturedFilms } from '../../../../../../packages/media-catalog/featured-films';
-import { ThemeSelect } from '../../ui/theme-select';
+import { PlayerBrowseHeader } from './player-browse-header';
 import styles from './room-media-catalog.module.css';
 
 function ChannelArtwork({ item }: { item: VideoEntry }) {
@@ -31,7 +31,7 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
   const selection = useRef<AbortController | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [total, setTotal] = useState<number | null>(null);
-  const [source, setSource] = useState<'snapshot' | 'live' | null>(null);
+  const [source, setSource] = useState<'snapshot' | 'combined' | null>(null);
   const term = query;
   const batch = page;
   useEffect(() => {
@@ -44,7 +44,7 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
             q: term, category: genre === 'All' ? '' : genre, page: String(batch)
           }), { signal, cache: 'no-store' }).then(async response => {
             if (!response.ok) throw new Error('Directory unavailable');
-            const data = await response.json() as { items: VideoEntry[]; categories: string[]; total: number; source: 'snapshot' | 'live' };
+            const data = await response.json() as { items: VideoEntry[]; categories: string[]; total: number; source: 'snapshot' | 'combined' };
             if (!signal.aborted) { setCategories(data.categories); setTotal(data.total); setSource(data.source); }
             return data.items;
           })
@@ -79,20 +79,19 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
   }
   const entries = items;
   return <section className={styles.directory} aria-label={provider}>
-    <div className={styles.actions}><button type="button" onClick={onBack}>← Player</button><h3>{provider}</h3></div>
-    <label className={styles.searchBox}><input type="search" className={styles.search} placeholder={live ? 'Search channels' : 'Search feature films'}
-      aria-label={'Search ' + provider} value={query} maxLength={100} onChange={e => { setQuery(e.target.value); setPage(1); }} /></label>
+    <PlayerBrowseHeader title={provider} onBack={onBack} search={
+      <input type="search" className="workspace-search-input" placeholder={live ? 'Search channels' : 'Search feature films'}
+        aria-label={'Search ' + provider} value={query} maxLength={100} onChange={e => { setQuery(e.target.value); setPage(1); }} />
+    } />
     {live && <div className={styles.categoryPicker}>
       <div className={styles.filters}>{['All', ...['news', 'sports', 'movies', 'entertainment', 'music'].filter(label => categories.includes(label))].map(label =>
         <button key={label} type="button" aria-pressed={genre === label} onClick={() => { setGenre(label); setPage(1); }}>{label}</button>)}</div>
       <div className={styles.categorySelect}><label htmlFor="channel-category">Category</label>
-      <ThemeSelect id="channel-category" value={genre} onChange={event => { setGenre(event.target.value); setPage(1); }}>
+      <select id="channel-category" value={genre} onChange={event => { setGenre(event.target.value); setPage(1); }}>
         <option value="All">All categories</option>
         {categories.map(category => <option key={category} value={category}>{category}</option>)}
-      </ThemeSelect></div>
+      </select></div>
     </div>}
-    <small>{live ? 'Public HLS links from IPTV-org. Availability varies by region and browser.' : 'Internet Archive feature films.'} {queueMode ? 'Choose an item to add to the queue.' : 'Choose an item to play in the room.'}</small>
-    {live && source === 'snapshot' && <small role="status">Showing the saved directory. Checking for updates automatically.</small>}
     {loading && <p role="status">Loading {provider}…</p>}
     {error && <p role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
     {!loading && !entries.length && <p role="status">No matches found.</p>}
@@ -102,21 +101,21 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
       <h3>{query.trim() ? 'Results' : live ? 'Discover channels' : 'Discover films'}</h3>
       {live && total !== null && <span>{total.toLocaleString()} channels</span>}
     </div>
-    {live && total !== null && total > 24 && <nav className={styles.actions} aria-label="Channel pages">
-      <button type="button" disabled={loading || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-      <span>Page {page} of {Math.ceil(total / 24)}</span>
-      <button type="button" disabled={loading || page * 24 >= total} onClick={() => setPage(page + 1)}>Next page</button>
-    </nav>}
     <div className={styles.grid} aria-busy={loading || !!opening || busy}>{entries.map(item =>
       <button type="button" key={item.id} disabled={!!opening || busy} onClick={() => void choose(item)}>
         {live && <ChannelArtwork key={item.id} item={item} />}
         {!live && <span className={styles.art}><img className={styles.artImage} loading="lazy" alt="" src={'https://archive.org/services/img/' + item.id} /></span>}
         <strong>{item.title}</strong><small>{opening === item.id ? 'Opening…' : [item.category, item.country].filter(Boolean).join(' · ')}</small>
       </button>)}</div>
-    <div className={styles.actions}>
-      <button type="button" disabled={loading || !!opening || busy || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-      <span>Page {page}</span>
-      <button type="button" disabled={loading || !!opening || busy || (live ? total === null || total <= page * 24 : entries.length < 24)} onClick={() => setPage(page + 1)}>Next</button>
+    <div className={styles.directoryNotes}>
+      <small>{live ? 'Public HLS links from IPTV-org. Availability varies by region and browser.' : 'Internet Archive feature films.'} {queueMode ? 'Choose an item to add to the queue.' : 'Choose an item to play in the room.'}</small>
+      {live && source === 'snapshot' && <small role="status">Showing the saved directory. Checking for updates automatically.</small>}
+      {live && source === 'combined' && <small>Includes saved channels. Some streams may be offline.</small>}
     </div>
+    <nav className={styles.pagination} aria-label={live ? 'Channel pages' : 'Film pages'}>
+      <button type="button" disabled={loading || !!opening || busy || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+      <span>Page {page}{live && total !== null ? ` of ${Math.max(1, Math.ceil(total / 24))}` : ''}</span>
+      <button type="button" disabled={loading || !!opening || busy || (live ? total === null || total <= page * 24 : entries.length < 24)} onClick={() => setPage(page + 1)}>Next</button>
+    </nav>
   </section>;
 }

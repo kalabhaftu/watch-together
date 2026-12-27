@@ -12,6 +12,7 @@ import { YouTubeSearchImport } from './youtube-search-import';
 import { QueueUrlImport } from './queue-url-import';
 import { youtubeDiscovery } from '../../../../../../packages/media-catalog/youtube-discovery';
 import { searchCuratedYouTube } from './youtube-curated-search';
+import { PlayerBrowseHeader } from './player-browse-header';
 
 type Video = Extract<YouTubeSearchResponse, { status: 'available' }>['items'][number];
 
@@ -93,10 +94,15 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
   }
 
   return <section className="youtube-player-browse" aria-label="Browse YouTube in the player">
-    <header>
-      <strong>YouTube</strong>
-      <button type="button" onClick={onClose}>Back to player</button>
-    </header>
+    <PlayerBrowseHeader title="YouTube" onBack={onClose} search={
+      (view === 'discover' || view === 'popular' || view === 'results') && <form className="youtube-player-search" onSubmit={search}>
+        <input className="workspace-search-input" aria-label="Search YouTube or paste a video link" type="search" placeholder="Search YouTube or paste a link"
+          value={query} maxLength={2048} onChange={event => setQuery(event.target.value)} />
+        <button type="submit" disabled={!query.trim() || loading || busy}>
+          {youtubeVideoIdFromUrl(query.trim()) ? queueMode ? 'Queue' : 'Play' : 'Search'}
+        </button>
+      </form>
+    } />
     <div className="queue-import-tabs" role="group" aria-label="YouTube browsing options">
       <button type="button" aria-pressed={view === 'discover'} onClick={() => {
         setView('discover'); setHeading('Discover videos'); setQuery(''); setError(''); setLoading(false);
@@ -119,13 +125,6 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
       <QueueUrlImport busy={busy} revision={revision} availableSlots={availableSlots} onImport={onImport} />
     </div>}
     {(view === 'discover' || view === 'popular' || view === 'results') && <>
-    <form className="youtube-player-search" onSubmit={search}>
-      <input aria-label="Search YouTube or paste a video link" type="search" placeholder="Search YouTube or paste a video link"
-        value={query} maxLength={2048} onChange={event => setQuery(event.target.value)} />
-      <button type="submit" disabled={!query.trim() || loading || busy}>
-        {youtubeVideoIdFromUrl(query.trim()) ? queueMode ? 'Queue' : 'Play' : 'Search'}
-      </button>
-    </form>
     {error && <p role="status">{error} <button type="button" onClick={() => {
         if (view === 'popular') setFeedAttempt(n => n + 1);
         else { setView('discover'); setError(''); }

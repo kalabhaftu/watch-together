@@ -49,6 +49,13 @@
 }
 .player-settings-panel .media-source-options > summary { padding:10px 12px; }
 .player-settings-panel .youtube-player-feature-note { margin:0; }
+.player-settings-panel .theme-select-options {
+  position:static;
+  width:100%;
+  max-height:min(220px, 35dvh);
+  margin-top:4px;
+  box-shadow:none;
+}
 .youtube-controls-setting { display:grid; gap:8px; }
 .youtube-controls-setting .form-field { gap:6px; }
 .youtube-controls-setting label { font-size:var(--watch-font-small); }

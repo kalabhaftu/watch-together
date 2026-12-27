@@ -1,7 +1,7 @@
 import { after, NextRequest, NextResponse } from 'next/server';
 import { channels, type VideoEntry } from '../../../../../../../packages/media-catalog/video-directory';
 import { iptvSnapshot } from '../../../../../../../packages/media-catalog/iptv-snapshot';
-import { orderChannelDiscovery } from '../../../../../../../packages/media-catalog/channel-discovery';
+import { mergeChannelDirectories, orderChannelDiscovery } from '../../../../../../../packages/media-catalog/channel-discovery';
 
 export const dynamic = 'force-dynamic';
 let cached: { items: VideoEntry[]; expires: number } | null = null;
@@ -13,7 +13,7 @@ async function refreshCatalog() {
   if (!loading) {
     loading = channels(new AbortController().signal, 180_000).then(items => {
       if (!items.length) throw new Error('Empty catalog');
-      cached = { items: orderChannelDiscovery(items), expires: Date.now() + 15 * 60_000 };
+      cached = { items: orderChannelDiscovery(mergeChannelDirectories(items, savedCatalog)), expires: Date.now() + 15 * 60_000 };
     }).catch(() => { retryAt = Date.now() + 2 * 60_000; })
       .finally(() => { loading = null; });
   }
@@ -33,6 +33,6 @@ export async function GET(request: NextRequest) {
   const matches = all.filter(item => (!category || item.category === category || item.categories?.includes(category)) &&
     (!query || item.title.toLowerCase().includes(query)));
   return NextResponse.json({ items: matches.slice((page - 1) * 24, page * 24), categories, total: matches.length,
-    source: cached ? 'live' : 'snapshot' },
+    source: cached ? 'combined' : 'snapshot' },
     { headers: { 'Cache-Control': 'no-store' } });
 }

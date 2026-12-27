@@ -7,6 +7,7 @@ import type { Directory } from './video-directory';
 import { useEffect, useState, type RefObject } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { YouTubePlayerBrowse } from './youtube-player-browse';
+import { PlaybackStatusSurface } from './playback-status-surface';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
 import { LocalFileSourcePicker } from './local-file-source-picker';
@@ -318,19 +319,16 @@ export function PlaybackPanel({
 
   if (room.loadState === 'loading') {
     return (
-      <section className="playback-panel">
+      <PlaybackStatusSurface title="Playback">
         <p className="auth-status" role="status" aria-live="polite">
           Connecting to room playback…
         </p>
-      </section>
+      </PlaybackStatusSurface>
     );
   }
   if (room.loadState === 'signed-out') {
     return (
-      <section className="playback-panel" aria-labelledby="playback-title">
-        <div className="playback-section-heading">
-          <h3 id="playback-title">Playback</h3>
-        </div>
+      <PlaybackStatusSurface title="Playback">
         <p className="form-message" role="alert">
           Sign in to view room playback.
         </p>
@@ -340,38 +338,31 @@ export function PlaybackPanel({
         >
           Sign in
         </Link>
-      </section>
+      </PlaybackStatusSurface>
     );
   }
   if (room.loadState === 'no-access') {
     return (
-      <section className="playback-panel" aria-labelledby="playback-title">
-        <div className="playback-section-heading">
-          <h3 id="playback-title">Playback</h3>
-        </div>
+      <PlaybackStatusSurface title="Playback">
         <p className="form-message" role="status">
           Your access to this room has ended.
         </p>
         <Link className="button-secondary auth-action-link" href="/rooms">
           Back to rooms
         </Link>
-      </section>
+      </PlaybackStatusSurface>
     );
   }
   if (room.loadState === 'unavailable' || !room.queue) {
     return (
-      <section className="playback-panel" aria-labelledby="playback-title">
-        <div className="playback-section-heading">
-          <h3 id="playback-title">Playback</h3>
-          <span className="sync-state">Unavailable</span>
-        </div>
+      <PlaybackStatusSurface title="Playback unavailable">
         <p className="form-message" role="status">
           {room.message || 'Playback service is unavailable.'}
         </p>
         <button className="button-secondary" type="button" onClick={room.retry}>
           Try again
         </button>
-      </section>
+      </PlaybackStatusSurface>
     );
   }
 
