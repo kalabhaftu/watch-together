@@ -13,6 +13,7 @@ import {
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { importRoomQueue } from '../room-queue-client';
 import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
+import { youtubeVideoIdFromUrl } from '../../../../../../packages/contracts/youtube-playback';
 
 type Command =
   | { command: 'load'; source: PlaybackSource; title: string }
@@ -60,6 +61,8 @@ export function mediaUrl(value: string): string | null {
 }
 
 export function inferTitle(sourceUrl: string): string {
+  const videoId = youtubeVideoIdFromUrl(sourceUrl);
+  if (videoId) return `YouTube ${videoId}`;
   try {
     const url = new URL(sourceUrl);
     const tail = url.pathname.split('/').filter(Boolean).at(-1);

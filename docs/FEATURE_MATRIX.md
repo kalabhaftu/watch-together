@@ -457,3 +457,5 @@ The room list favorite control and room icon use matching 48-pixel boxes. The pr
 Two local guest sessions confirmed mutual room presence and removal from live presence after leaving. The temporary owner account remains subject to automatic expiry.
 
 **Web playback speed selector:** Shared themed selector integrated with available playback rates. TypeScript and production build passed. The local room preview showed the file name and accepted a 1.25× speed selection.
+
+**Pasted YouTube links:** Web and API use a YouTube video ID for untitled links. Web production build and API compilation passed. The fallback does not fetch the video title.

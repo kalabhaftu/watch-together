@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import { youtubeVideoIdFromUrl } from '../../../../packages/contracts/youtube-playback.js';
 
 export const MAX_REVISION = 2_147_483_646;
 export const MAX_QUEUE_LENGTH = 100;
@@ -59,6 +60,8 @@ export function isTmdbCatalogPageUrl(value: string): boolean {
 export function cleanTitle(value: string | undefined, url: URL): string {
   let title = value?.replace(/[\u0000-\u001f\u007f]/g, '').trim() ?? '';
   if (!title) {
+    const videoId = youtubeVideoIdFromUrl(url.toString());
+    if (videoId) return `YouTube ${videoId}`;
     const finalPathPart = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
     try {
       title = decodeURIComponent(finalPathPart).replace(/\.[a-z0-9]{1,8}$/i, '').replace(/[-_]+/g, ' ').trim();
