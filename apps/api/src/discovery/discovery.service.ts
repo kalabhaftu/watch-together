@@ -26,7 +26,7 @@ export class DiscoveryService {
     window: 'day' | 'week',
   ): Promise<DiscoveryPage> {
     if (!this.tmdb.isAvailable()) return unavailablePage(page);
-    this.consumeLimits(userId);
+    await this.consumeLimits(userId);
     const [payload, images] = await Promise.all([
       this.tmdb.trending(page, window),
       this.tmdb.getImageConfiguration(),
@@ -41,7 +41,7 @@ export class DiscoveryService {
     page: number,
   ): Promise<DiscoveryPage> {
     if (!this.tmdb.isAvailable()) return unavailablePage(page);
-    this.consumeLimits(userId);
+    await this.consumeLimits(userId);
     const [payload, images] = await Promise.all([
       this.tmdb.search(query, mediaType, page),
       this.tmdb.getImageConfiguration(),
@@ -51,13 +51,13 @@ export class DiscoveryService {
 
   async genres(userId: string, mediaType: DiscoveryMediaType): Promise<DiscoveryGenresResponse> {
     if (!this.tmdb.isAvailable()) return { available: false, genres: [] };
-    this.consumeLimits(userId);
+    await this.consumeLimits(userId);
     return mapDiscoveryGenres(await this.tmdb.genres(mediaType));
   }
 
   async byGenre(userId: string, mediaType: DiscoveryMediaType, genreId: number, page: number): Promise<DiscoveryPage> {
     if (!this.tmdb.isAvailable()) return unavailablePage(page);
-    this.consumeLimits(userId);
+    await this.consumeLimits(userId);
     const [payload, images] = await Promise.all([
       this.tmdb.byGenre(mediaType, genreId, page),
       this.tmdb.getImageConfiguration(),
@@ -67,17 +67,17 @@ export class DiscoveryService {
 
   async details(userId: string, mediaType: DiscoveryMediaType, id: number): Promise<DiscoveryDetailResponse> {
     if (!this.tmdb.isAvailable()) return { available: false, media: null };
-    this.consumeLimits(userId);
+    await this.consumeLimits(userId);
     const payload = await this.tmdb.details(mediaType, id);
     if (!payload || payload.adult === true) return { available: true, media: null };
     const images = await this.tmdb.getImageConfiguration();
     return { available: true, media: mapDetail(payload, mediaType, images) };
   }
 
-  private consumeLimits(userId: string): void {
+  private async consumeLimits(userId: string): Promise<void> {
     const windowMs = 60 * 1_000;
-    this.rateLimiter.consume('discovery-user', userId, USER_REQUESTS_PER_MINUTE, windowMs);
-    this.rateLimiter.consume('discovery-global', 'process', GLOBAL_REQUESTS_PER_MINUTE, windowMs);
+    await this.rateLimiter.consumeShared('discovery-user', userId, USER_REQUESTS_PER_MINUTE, windowMs);
+    await this.rateLimiter.consumeShared('discovery-global', 'all', GLOBAL_REQUESTS_PER_MINUTE, windowMs);
   }
 }
 
