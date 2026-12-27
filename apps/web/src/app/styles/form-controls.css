@@ -51,3 +51,20 @@ input[type="datetime-local"], input[type="color"] {
 @media (forced-colors:active) {
   input[type="range"], input[type="checkbox"], input[type="radio"] { appearance:auto; }
 }
+
+.theme-select { min-width:0; max-width:100%; }
+.theme-select > select {
+  display:block;
+  width:100%;
+  min-height:40px;
+  padding:8px 12px;
+  border:1px solid var(--watch-color-border);
+  border-radius:8px;
+  background:var(--watch-color-elevated);
+  color:var(--watch-color-text-primary);
+  font:inherit;
+  color-scheme:dark;
+  cursor:pointer;
+}
+.theme-select > select:disabled { opacity:.6; cursor:not-allowed; }
+.theme-select > select:focus-visible { outline:2px solid var(--watch-color-focus); outline-offset:2px; }

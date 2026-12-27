@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthFrame } from '../../auth-frame';
+import { AdminFrame } from '../admin-frame';
 import { AdminUsersPanel } from './admin-users-panel';
 
 export const metadata: Metadata = {
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function AdminUsersPage() {
   return (
-    <AuthFrame title="User sessions" description="Search accounts and manage Watch sign-in sessions.">
+    <AdminFrame title="User sessions" description="Search accounts and manage Watch sign-in sessions.">
       <AdminUsersPanel />
-    </AuthFrame>
+    </AdminFrame>
   );
 }

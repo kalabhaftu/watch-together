@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthFrame } from '../../auth-frame';
+import { AdminFrame } from '../admin-frame';
 import { AdminStorageLimitPanel } from './admin-storage-limit-panel';
 
 export const metadata: Metadata = {
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function AdminStorageLimitPage() {
   return (
-    <AuthFrame title="Storage limit" description="Manage the tracked media-library storage limit.">
+    <AdminFrame title="Storage limit" description="Manage the tracked media-library storage limit.">
       <AdminStorageLimitPanel />
-    </AuthFrame>
+    </AdminFrame>
   );
 }

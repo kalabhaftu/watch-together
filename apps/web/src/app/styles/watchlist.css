@@ -89,17 +89,16 @@
 .saved-list .watchlist-item-more > summary:hover,
 .saved-list .watchlist-item-more[open] > summary { color:var(--watch-color-text-primary); background:var(--watch-color-elevated); }
 .saved-list .watchlist-item-more > summary:focus-visible { outline:var(--watch-state-focus-width) solid var(--watch-color-focus); outline-offset:var(--watch-state-focus-offset); }
+.saved-list .room-watchlist-list > li:has(.watchlist-item-more[open]) { flex-wrap:wrap; }
+.saved-list .room-watchlist-actions:has(.watchlist-item-more[open]) { width:100%; flex-wrap:wrap; flex:1 1 100%; }
+.saved-list .watchlist-item-more[open] { flex:1 1 100%; }
+.saved-list .watchlist-item-more[open] > summary { margin-inline-start:auto; }
 .saved-list .watchlist-item-menu {
-  position:absolute;
-  z-index:8;
-  top:calc(100% + 4px);
-  right:0;
-  min-width:190px;
+  margin-top:4px;
   padding:5px;
   border:1px solid var(--watch-color-border);
   border-radius:var(--watch-radius-medium);
   background:var(--watch-color-elevated);
-  box-shadow:var(--watch-shadow-elevated);
 }
 .saved-list .watchlist-item-menu .text-action { display:flex; width:100%; min-height:40px; align-items:center; padding:0 10px; text-align:left; }
 .saved-list .room-watchlist-actions :is(a, button) {

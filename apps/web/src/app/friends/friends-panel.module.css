@@ -288,3 +288,10 @@
   font-size: var(--watch-font-small);
   line-height: 1.5;
 }
+
+.panel { min-width:0; container-type:inline-size; }
+@container (max-width:360px) {
+  .addControls { flex-wrap:wrap; }
+  .usernameField { flex:1 1 100%; }
+  .addControls :global(.button-primary) { min-height:44px; }
+}

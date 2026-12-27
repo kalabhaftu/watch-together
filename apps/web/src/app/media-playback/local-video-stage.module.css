@@ -5,8 +5,7 @@
 .controls > button { min-height:36px; padding:0 10px; border:0; border-radius:8px; background:var(--watch-color-elevated); color:inherit; cursor:pointer; }
 .controls button:focus-visible { outline:2px solid white; outline-offset:2px; }
 .controls :global(.theme-select) { min-width:70px; }
-.controls :global(.theme-select > button) { min-height:36px; }
-.controls :global(.theme-select-options) { top:auto; bottom:calc(100% + 4px); }
+.controls :global(.theme-select > select) { min-height:40px; }
 .seek { flex:1 0 100%; width:100%; margin:0; }
 .volume { width:80px; }
 .clock { margin-inline-end:auto; font-size:var(--watch-font-caption); white-space:nowrap; }

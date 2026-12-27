@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthFrame } from '../auth-frame';
+import { AdminFrame } from './admin-frame';
 import { AdminOverviewPanel } from './admin-overview-panel';
 
 export const metadata: Metadata = {
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function AdminPage() {
   return (
-    <AuthFrame title="Administration overview" description="Restricted service overview and administration tools.">
+    <AdminFrame title="Administration overview" description="Restricted service overview and administration tools.">
       <AdminOverviewPanel />
-    </AuthFrame>
+    </AdminFrame>
   );
 }

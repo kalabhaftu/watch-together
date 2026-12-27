@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthFrame } from '../../auth-frame';
+import { AdminFrame } from '../admin-frame';
 import { ReportEscalationsPanel } from './report-escalations-panel';
 
 export const metadata: Metadata = {
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function ReportEscalationsPage() {
   return (
-    <AuthFrame title="Platform report escalations" description="Restricted review of reports escalated by room owners.">
+    <AdminFrame title="Platform report escalations" description="Restricted review of reports escalated by room owners.">
       <ReportEscalationsPanel />
-    </AuthFrame>
+    </AdminFrame>
   );
 }

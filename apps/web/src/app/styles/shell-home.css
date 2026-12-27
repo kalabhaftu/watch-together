@@ -44,3 +44,12 @@
 .home-rooms li span { margin-left:auto; white-space:nowrap; }
 @media(hover:hover) { .home-rooms li a:hover { background:#1d1d1d; } }
 .home .home-recent-history { width:100%; margin:0; }
+
+.home-rooms li a { min-width:0; }
+.home-rooms li strong { min-width:0; flex:1 1 0; }
+.home-rooms li span { flex:0 0 auto; }
+@media (max-width:420px) {
+  .home-rooms li a { gap:10px; padding:12px; flex-wrap:wrap; }
+  .home-rooms li strong { flex-basis:calc(100% - 36px); }
+  .home-rooms li span { margin-inline-start:32px; }
+}

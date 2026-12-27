@@ -35,3 +35,20 @@ time, .playback-clock, progress { font-variant-numeric:tabular-nums; }
   :is(button:enabled,.button-primary,.button-secondary,.top-action) { transition:scale 120ms ease-out,background-color 140ms ease-out,border-color 140ms ease-out; }
   :is(button:enabled,.button-primary,.button-secondary,.top-action):not(.watch-nav-backdrop):active { scale:.97; }
 }
+
+/* Low-specificity defaults let each search field retain its own layout. */
+:where(input[type="search"]) {
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:0 12px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+  background:var(--watch-color-background);
+  color:var(--watch-color-text-primary);
+}
+:where(input[type="search"]):focus-visible {
+  outline:2px solid var(--watch-color-focus);
+  outline-offset:2px;
+}

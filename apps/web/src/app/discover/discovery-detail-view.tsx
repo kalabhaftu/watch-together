@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import type { DiscoveryDetail } from '../../../../../packages/contracts/discovery';
 import { DiscoverySaveActions } from './discovery-save-actions';
 import { DiscoveryCreateRoom } from './discovery-create-room';
+import { DiscoveryCastPortrait } from './discovery-cast-portrait';
 
 function dateLabel(value: string | null): string {
   if (!value) return 'Unknown';
@@ -97,13 +98,7 @@ export function DiscoveryDetailView({ media, lowMemoryMode }: { media: Discovery
             <ul className="discovery-cast-list" tabIndex={0} aria-labelledby="discovery-cast-title">
               {media.cast.map((member) => (
                 <li key={member.id}>
-                  {member.profileUrl && showArtwork ? (
-                    <img src={member.profileUrl} alt="" loading="lazy" />
-                  ) : (
-                    <span className="discovery-cast-fallback" aria-hidden="true">
-                      {member.name.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
+                  <DiscoveryCastPortrait url={showArtwork ? member.profileUrl : null} name={member.name} />
                   <span>
                     <strong>{member.name}</strong>
                     {member.character ? <small>{member.character}</small> : null}

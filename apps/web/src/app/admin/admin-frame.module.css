@@ -1,0 +1,84 @@
+.workspace { min-width:0; }
+.workspace :global(.auth-card) { min-width:0; }
+.workspace :global(.auth-card) > section,
+.workspace :global(.auth-card) section > form {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:start;
+  gap:12px;
+  min-width:0;
+}
+.workspace :global(.auth-card) > section > :is(p, ul, dl),
+.workspace :global(.auth-card) section > form > :is(p, fieldset) { flex-basis:100%; }
+.workspace :global(.auth-card) ul {
+  display:grid;
+  gap:12px;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.workspace :global(.auth-card) li {
+  min-width:0;
+  padding:16px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-large);
+  background:var(--watch-color-surface);
+}
+.workspace :global(.auth-card) li > :is(h2, p) { margin:0 0 10px; }
+.workspace :global(.account-details) {
+  display:grid;
+  gap:0;
+  width:100%;
+  margin:0 0 12px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+}
+.workspace :global(.account-details) > div {
+  display:grid;
+  grid-template-columns:minmax(90px, 0.4fr) minmax(0, 1fr);
+  gap:12px;
+  padding:10px 12px;
+}
+.workspace :global(.account-details) > div + div { border-top:1px solid var(--watch-color-border); }
+.workspace :global(.account-details) dt { color:var(--watch-color-text-secondary); }
+.workspace :global(.account-details) dd { margin:0; overflow-wrap:anywhere; }
+.workspace :global(.auth-card) form label:not(:has(input[type="checkbox"], input[type="radio"])) {
+  display:grid;
+  flex:1 1 15rem;
+  gap:6px;
+  min-width:0;
+}
+.workspace :global(.auth-card) form :is(input:not([type="checkbox"]):not([type="radio"]), textarea) {
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:8px 12px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+  background:var(--watch-color-background);
+  color:var(--watch-color-text-primary);
+  font:inherit;
+}
+.workspace :global(.auth-card) form fieldset {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px;
+  min-inline-size:0;
+  padding:14px;
+  border:1px solid var(--watch-color-border);
+  border-radius:var(--watch-radius-medium);
+}
+@media (max-width:480px) {
+  .workspace :global(.account-details) > div { grid-template-columns:minmax(0, 1fr); gap:4px; }
+  .workspace :global(.auth-card) li { padding:12px; }
+}
+
+.workspace :global(.auth-card) li form {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:end;
+  gap:12px;
+  min-width:0;
+}
+.workspace :global(.auth-card) li form > p { flex-basis:100%; }

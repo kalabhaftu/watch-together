@@ -375,21 +375,20 @@
 .assetMore > summary::-webkit-details-marker { display:none; }
 .assetMore[open] > summary { background:rgb(255 255 255 / 12%); }
 .assetMore > summary:focus-visible { outline:var(--watch-state-focus-width) solid var(--watch-color-focus); outline-offset:var(--watch-state-focus-offset); }
+/* Expanded actions stay inside the asset card, including nested subtitle controls. */
+.itemActions:has(.assetMore[open]) { flex:1 1 100%; }
+.assetMore[open] { flex:1 1 100%; min-width:0; }
+.assetMore[open] > summary { margin-inline-start:auto; }
 .assetMoreMenu {
-  position:absolute;
-  z-index:10;
-  top:calc(100% + .4rem);
-  right:0;
   display:grid;
-  width:min(28rem,calc(100vw - 2rem));
-  max-height:min(70vh,36rem);
+  width:100%;
+  min-width:0;
+  margin-top:.4rem;
   gap:.3rem;
-  overflow:auto;
   padding:.45rem;
   border:1px solid var(--watch-color-border);
   border-radius:var(--watch-radius-large);
   background:var(--watch-color-elevated);
-  box-shadow:var(--watch-shadow-elevated);
 }
 .menuAction {
   display:flex;
@@ -419,4 +418,5 @@
 .fileDetails > summary { width:fit-content; color:var(--watch-color-text-secondary); cursor:pointer; font-size:var(--watch-font-small); }
 .fileDetails .hash { max-width:100%; overflow-wrap:anywhere; font-size:.72rem; }
 @media (any-pointer:coarse) { .assetMore > summary { min-width:44px; min-height:44px; } }
-@media (max-width:700px) { .itemActions > .assetMore { flex:0 0 auto; margin-left:auto; } }
+@media (max-width:700px) { .itemActions > .assetMore { flex:0 0 auto; margin-left:auto; }
+  .itemActions > .assetMore[open] { flex:1 1 100%; margin-left:0; } }

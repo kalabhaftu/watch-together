@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web interface review**
+
+Shared web controls and layouts were revised across discovery, social, account forms, administration, media library and watchlist. Public and signed-out layouts were checked at 320, 768 and 1280 pixels. Populated authenticated views and native pickers on touch devices remain unverified. See [Web interface review](WEB_UI_AUDIT.md).
+
 **Web room request audit**
 
 The Web stage includes activity browsing, catalog discovery, inline invitation copy controls and responsive conversation layout. Native quality and audio menus avoid clipping inside the player settings panel. Web typechecking and standalone layout checks passed. Live multi-user behavior and Archive playback remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).

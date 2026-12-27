@@ -111,3 +111,5 @@
   .features ul { grid-template-columns: 1fr; gap: 24px; }
   .features p { max-width: 52ch; }
 }
+
+.footer, .footer nav { flex-wrap:wrap; }

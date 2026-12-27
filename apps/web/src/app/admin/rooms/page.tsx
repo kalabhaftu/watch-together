@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthFrame } from '../../auth-frame';
+import { AdminFrame } from '../admin-frame';
 import { AdminRoomsPanel } from './admin-rooms-panel';
 
 export const metadata: Metadata = {
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function AdminRoomsPage() {
   return (
-    <AuthFrame title="Room administration" description="Manage new joins to rooms.">
+    <AdminFrame title="Room administration" description="Manage new joins to rooms.">
       <AdminRoomsPanel />
-    </AuthFrame>
+    </AdminFrame>
   );
 }

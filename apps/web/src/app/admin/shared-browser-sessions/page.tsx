@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthFrame } from '../../auth-frame';
+import { AdminFrame } from '../admin-frame';
 import { AdminBrowserSessionsPanel } from './admin-browser-sessions-panel';
 
 export const metadata: Metadata = {
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function AdminBrowserSessionsPage() {
   return (
-    <AuthFrame title="Shared-browser sessions" description="Restricted platform session management.">
+    <AdminFrame title="Shared-browser sessions" description="Restricted platform session management.">
       <AdminBrowserSessionsPanel />
-    </AuthFrame>
+    </AdminFrame>
   );
 }

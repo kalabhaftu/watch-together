@@ -113,3 +113,6 @@
     padding-top: 8px;
   }
 }
+
+.footer { flex-wrap:wrap; justify-content:center; }
+.entry { min-width:0; overflow-wrap:anywhere; }

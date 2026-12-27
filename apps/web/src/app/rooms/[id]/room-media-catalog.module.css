@@ -90,10 +90,6 @@
 .directory .categoryPicker .filters { flex-wrap:wrap; overflow:visible; }
 .categorySelect { display:flex; align-items:center; gap:8px; }
 .categorySelect label { color:var(--watch-color-text-secondary); font-size:13px; }
-.categorySelect :global(.theme-select-options) { inset-inline-start:auto; inset-inline-end:0; }
-.directory :global(.theme-select-options) button { border:0; background:transparent; padding:8px; }
-.directory :global(.theme-select-options) button:hover,
-.directory :global(.theme-select-options) button[aria-pressed="true"] { background:var(--watch-color-elevated); }
 .categorySelect select { min-width:0; max-width:100%; min-height:44px; padding:0 10px; border:1px solid var(--watch-color-border); border-radius:10px; background:var(--watch-color-surface); color:var(--watch-color-text-primary); }
 .directoryNotes { display:grid; gap:4px; color:var(--watch-color-text-secondary); }
 .pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; }

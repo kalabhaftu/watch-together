@@ -14,6 +14,8 @@
   font-weight: 600;
 }
 
+.panel { container-type:inline-size; }
+
 .form {
   display: flex;
   flex-wrap: wrap;
@@ -22,9 +24,9 @@
 }
 
 .input {
-  min-width: min(100%, 190px);
-  min-height: 34px;
-  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 12rem;
   padding: 7px 9px;
   border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-medium);
@@ -109,4 +111,9 @@
   font-size: var(--watch-font-small);
   line-height: 1.5;
   white-space: pre-wrap;
+}
+
+@container (max-width: 340px) {
+  .input { flex-basis:100%; }
+  .form > button { min-height:44px; }
 }

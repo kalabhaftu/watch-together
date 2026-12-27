@@ -1,5 +1,9 @@
 # Progress
 
+**Web interface review**
+
+Reviewed shared web controls and page families. Updated selection and date controls, search sizing, discovery artwork, narrow forms, home room rows, administration, and media-library and watchlist actions. Public and signed-out Chrome checks covered 320, 768 and 1280 pixels. Protected populated views still require an authorized visual pass. See [Web interface review](WEB_UI_AUDIT.md).
+
 **Web room request audit**
 
 Activities now open from the stage toolbar, copy controls stay beside invitation values, and the offline logo is inline. The player uses native quality and audio menus, with updated search and narrow-screen layout. The Web typecheck and standalone Chrome layout checks passed. The local IPTV endpoint returned 4,336 saved channels. Authenticated multi-user playback and Internet Archive resolution remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).

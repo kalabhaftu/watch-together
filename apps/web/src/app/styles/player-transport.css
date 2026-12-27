@@ -49,13 +49,7 @@
 }
 .player-settings-panel .media-source-options > summary { padding:10px 12px; }
 .player-settings-panel .youtube-player-feature-note { margin:0; }
-.player-settings-panel .theme-select-options {
-  position:static;
-  width:100%;
-  max-height:min(220px, 35dvh);
-  margin-top:4px;
-  box-shadow:none;
-}
+
 .youtube-controls-setting { display:grid; gap:8px; }
 .youtube-controls-setting .form-field { gap:6px; }
 .youtube-controls-setting label { font-size:var(--watch-font-small); }
@@ -162,13 +156,7 @@
 ::selection { background:#fff; color:#111; }
 input[type=checkbox], input[type=range] { accent-color:#fff; }
 
-.theme-select { position:relative; min-width:0; }
-.theme-select > button { display:flex; width:100%; min-height:40px; align-items:center; justify-content:space-between; gap:12px; padding:8px 12px; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-elevated); color:var(--watch-color-text-primary); font:inherit; text-align:left; cursor:pointer; }
-.theme-select > button span:first-child { min-width:0; overflow-wrap:anywhere; }
-.theme-select-options { position:absolute; top:calc(100% + 4px); inset-inline-start:0; z-index:50; display:grid; box-sizing:border-box; width:max-content; min-width:100%; max-width:min(24rem, 85vw); max-height:220px; overflow:auto; padding:4px; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-surface); box-shadow:0 6px 20px #0006; }
-.theme-select-options button { width:100%; min-width:0; padding:8px; text-align:left; white-space:normal; overflow-wrap:anywhere; border:0; border-radius:6px; background:transparent; color:var(--watch-color-text-primary); cursor:pointer; }
-.theme-select-options button:hover, .theme-select-options button[aria-pressed=true] { background:var(--watch-color-elevated); }
-.theme-select button:focus-visible { outline:2px solid white; outline-offset:1px; }
+
 
 .player-surface:has(.playback-speed-menu [aria-expanded=true]),
 .player-surface:has(.player-settings-panel) { overflow:visible; z-index:10; }
@@ -217,7 +205,7 @@ input[type=radio]:checked::before { content:""; width:7px; height:7px; border-ra
 input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline:2px solid white; outline-offset:3px; }
 input[type=checkbox]:disabled, input[type=radio]:disabled { opacity:.55; cursor:not-allowed; }
 
-.theme-select > select[hidden] { display:none !important; }
+
 
 .player-settings-panel[hidden] { display:none !important; }
 .player-settings-panel .room-access { display:grid; gap:8px; }

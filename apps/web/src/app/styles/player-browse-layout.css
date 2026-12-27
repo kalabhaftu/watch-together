@@ -28,22 +28,6 @@
   .player-browse-search { grid-column:1 / -1; }
 }
 
-/* The input itself fills the field so its entire visible area accepts focus. */
-:root input[type="search"] {
-  display:block;
-  width:100%;
-  min-width:0;
-  min-height:44px;
-  padding:0 12px;
-  border:1px solid var(--watch-color-border);
-  border-radius:var(--watch-radius-medium);
-  background:var(--watch-color-background);
-  color:var(--watch-color-text-primary);
-}
-:root input[type="search"]:focus-visible {
-  outline:2px solid var(--watch-color-focus);
-  outline-offset:2px;
-}
 .player-browse-search form input[type="search"] { flex:1 1 0; }
 
 .playback-status-surface {

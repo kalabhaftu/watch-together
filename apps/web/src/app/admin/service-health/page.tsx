@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AuthFrame } from '../../auth-frame';
+import { AdminFrame } from '../admin-frame';
 import { AdminServiceHealthPanel } from './admin-service-health-panel';
 
 export const metadata: Metadata = {
@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function AdminServiceHealthPage() {
   return (
-    <AuthFrame title="Service health" description="Restricted database and media-queue diagnostics.">
+    <AdminFrame title="Service health" description="Restricted database and media-queue diagnostics.">
       <AdminServiceHealthPanel />
-    </AuthFrame>
+    </AdminFrame>
   );
 }
