@@ -2,7 +2,7 @@
 
 **Android device smoke (2026-12-27):** The debug APK installed and opened on a physical device. Rooms rendered and the fixed VPS health check returned Ready (ok). Multi-user media and visual parity remain unverified.
 
-**Shared-browser input readiness:** Navigation waits for the authorized controller and open input data channel. Web typecheck passed. Staging navigation and TURN media passed; pointer, wheel and button packets were sent. Visual pointer effects and filtering remain unverified.
+**Shared-browser input and egress diagnostics:** Staging navigation and TURN media passed, and pointer, wheel and button packets were sent. Visual pointer effects and filtering remain unverified. The deployed egress proxy passed public CONNECT and loopback-denial checks.
 
 **Shared-browser address input pacing:** The Web client allows more time for address-bar focus and typing. Typecheck passed. A staging Chromium session reached Example Domain after the change and cleaned up successfully.
 

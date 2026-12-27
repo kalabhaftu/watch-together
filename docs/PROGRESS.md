@@ -4,7 +4,7 @@
 
 Android now uses the fixed Watch VPS API and Web origins. Server editing and saved overrides are removed. Local files can be named, queued and matched on each device. Offline debug assembly and lint passed with zero lint errors. Unit tests were NO-SOURCE. The debug APK installed on the connected physical device. The app opened, Rooms rendered and Connection status reported Health Ready (ok). Multi-user playback, calls, screen sharing, PiP and visual parity remain unverified.
 
-**Shared-browser input readiness:** Web checks the separate input data channel and waits up to eight seconds for control before navigation. Staging Chromium connected over TURN, reached the requested address, and sent pointer, wheel and button packets. A visual pointer effect and effective filtering remain unverified. Stop returned 200 and guest cleanup 204. Egress failure counters are implemented locally and the egress build passed.
+**Shared-browser input and egress diagnostics:** Staging Chromium connected over TURN, reached the requested address and sent pointer, wheel and button packets. Visual pointer effects and filtering remain unverified. Stop returned 200 and guest cleanup 204. The aggregate egress failure counters are deployed; the proxy was healthy, public CONNECT returned 200 and loopback returned 403.
 
 **Shared-browser address input pacing:** Web now waits 500 ms for Chromium address-bar focus and spaces subsequent characters by 20 ms. Web typecheck passed. The staging release displayed the requested Example Domain page in remote video; session stop and guest cleanup passed.
 
