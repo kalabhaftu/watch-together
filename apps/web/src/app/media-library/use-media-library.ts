@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '../ui/confirm-action';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { authRequest, AuthRequestError, readPublicUser } from '../auth-client';
@@ -286,7 +287,7 @@ export function useMediaLibrary() {
   }, [busyAction, refresh, uploads]);
 
   const removeAsset = useCallback(async (item: MediaAsset) => {
-    if (busyAction || !window.confirm(`Permanently delete ${item.fileName} from your private library?`)) return;
+    if (busyAction || !await confirmAction(`Permanently delete ${item.fileName} from your private library?`, 'Delete file')) return;
     setBusyAction(`delete:${item.id}`);
     setError('');
     setNotice('');

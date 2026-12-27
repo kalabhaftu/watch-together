@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '../ui/confirm-action';
 
 import { useRef, type ChangeEvent } from 'react';
 import { MAX_PROFILE_PHOTO_SOURCE_BYTES } from '../../../../../packages/contracts/profile-photos';
@@ -24,7 +25,7 @@ export function ProfilePhotoSettings({ userId, displayName, onSessionExpired }: 
   }
 
   function confirmRemoval() {
-    if (window.confirm('Remove your profile photo?')) void photo.remove();
+    void confirmAction('Remove your profile photo?', 'Remove photo').then(confirmed => { if (confirmed) void photo.remove(); });
   }
 
   return (

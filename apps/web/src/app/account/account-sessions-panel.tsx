@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '../ui/confirm-action';
 
 import {
   ACCOUNT_SESSIONS_PAGE_LIMIT,
@@ -24,14 +25,14 @@ export function AccountSessionsPanel({ onSessionExpired }: AccountSessionsPanelP
   const sessions = useAccountSessions(onSessionExpired);
   const hasOtherSessions = sessions.hasMore || sessions.sessions.some((session) => !session.isCurrent);
 
-  function confirmRevokeOthers() {
-    if (window.confirm('Sign out every other active session? This browser will stay signed in.')) {
+  async function confirmRevokeOthers() {
+    if (await confirmAction('Sign out every other active session? This browser will stay signed in.', 'Sign out sessions')) {
       void sessions.revokeOthers();
     }
   }
 
-  function confirmRevoke(session: AccountSessionSummary) {
-    if (window.confirm(revokePrompt(session))) void sessions.revokeSession(session);
+  async function confirmRevoke(session: AccountSessionSummary) {
+    if (await confirmAction(revokePrompt(session), 'Sign out session')) void sessions.revokeSession(session);
   }
 
   return (

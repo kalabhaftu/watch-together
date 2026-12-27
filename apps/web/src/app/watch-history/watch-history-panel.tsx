@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '../ui/confirm-action';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -100,7 +101,7 @@ export function WatchHistoryPanel() {
   }
 
   async function clearAll() {
-    if (action || items.length === 0 || !window.confirm('Clear all items from your watch history?')) return;
+    if (action || items.length === 0 || !await confirmAction('Clear all items from your watch history?', 'Clear history')) return;
     setAction('clear');
     setRefreshing(false);
     requestVersionRef.current += 1;

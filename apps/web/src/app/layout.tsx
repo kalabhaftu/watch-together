@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { ServiceWorkerRegistration } from './service-worker-registration';
 import { ToastProvider } from './ui/toast-provider';
+import { ConfirmationProvider } from './ui/confirmation-provider';
 import { LocalFilePlaybackSessionProvider } from './rooms/local-file-playback-session';
 import './globals.css';
 
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <LocalFilePlaybackSessionProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider><ConfirmationProvider>{children}</ConfirmationProvider></ToastProvider>
         </LocalFilePlaybackSessionProvider>
         <ServiceWorkerRegistration />
       </body>

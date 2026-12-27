@@ -1,4 +1,5 @@
 'use client';
+import { confirmAction } from '../ui/confirm-action';
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
@@ -65,7 +66,7 @@ export function GuestAccountPanel({ user, onUserChange, onSessionExpired }: Gues
   async function clear() {
     if (
       clearing ||
-      !window.confirm(
+      !await confirmAction(
         "Permanently clear this guest account? You'll lose your profile, library, watchlist and history. All rooms you still own and their room data will be deleted, and members will be disconnected. Shared messages in other rooms remain. This can't be undone.",
       )
     )

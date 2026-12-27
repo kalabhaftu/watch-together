@@ -27,7 +27,7 @@ export function FriendsPanel({ showRequests = false }: { showRequests?: boolean 
   } = useBlockedAccounts({ enabled: friends.state === 'ready', onSignedOut: friends.markSignedOut });
 
   async function blockUser(userId: string, targetUsername: string) {
-    if (!confirmBlock(targetUsername)) return;
+    if (!await confirmBlock(targetUsername)) return;
     await friends.runExclusive(`block:${userId}`, async () => {
       const result = await blockAccount(userId);
       if (!result.ok) {

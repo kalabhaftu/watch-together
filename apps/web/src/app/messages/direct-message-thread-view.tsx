@@ -136,7 +136,7 @@ export function DirectMessageThreadView({
             aria-label={'Block @' + conversation.peer.username}
             disabled={blocking || queueing}
             onClick={() => {
-              if (confirmBlock(conversation.peer.username)) onBlock();
+              void confirmBlock(conversation.peer.username).then(confirmed => { if (confirmed) onBlock(); });
             }}
           >
             <HugeiconsIcon icon={UnavailableIcon} size={18} aria-hidden />
