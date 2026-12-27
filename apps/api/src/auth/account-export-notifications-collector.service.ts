@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, ne } from 'drizzle-orm';
-import type { AccountExportV3Response } from '../../../../packages/contracts/account-export-screenings.js';
+import type { AccountExportV7Response } from '../../../../packages/contracts/account-export-direct-calls.js';
 import { userNotificationPreferences, userNotifications } from '../database/schema.js';
 import { collectAccountExportRows, type AccountExportQueryExecutor } from './account-export-page.js';
 
@@ -10,7 +10,8 @@ export class AccountExportNotificationsCollectorService {
     userId: string,
     query: AccountExportQueryExecutor,
     includeScreenings: boolean,
-  ): Promise<AccountExportV3Response['notifications']> {
+    includeCalls = false,
+  ): Promise<AccountExportV7Response['notifications']> {
     const [preferenceRows, notificationRows] = await Promise.all([
       query
         .select({
@@ -37,6 +38,7 @@ export class AccountExportNotificationsCollectorService {
           .from(userNotifications)
           .where(and(
             eq(userNotifications.userId, userId),
+            includeCalls ? undefined : ne(userNotifications.kind, 'missed_call'),
             includeScreenings ? undefined : ne(userNotifications.kind, 'screening_reminder'),
           ))
           .orderBy(desc(userNotifications.updatedAt), desc(userNotifications.id))
@@ -51,6 +53,7 @@ export class AccountExportNotificationsCollectorService {
       preferences: preference ? { ...preference, updatedAt: preference.updatedAt.toISOString() } : null,
       records: notificationRows.map((row) => ({
         ...row,
+        kind: row.kind,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
         readAt: row.readAt?.toISOString() ?? null,

@@ -9,6 +9,7 @@ import {
 import type { AccountExportV3Response } from '../../../../packages/contracts/account-export-screenings.js';
 import type { AccountExportV4Response } from '../../../../packages/contracts/account-export-direct-reactions.js';
 import type { AccountExportV5Response } from '../../../../packages/contracts/account-export-room-reports.js';
+import type { AccountExportV7Response } from '../../../../packages/contracts/account-export-direct-calls.js';
 import type { AccountExportV6Response } from '../../../../packages/contracts/account-export-report-escalations.js';
 import { DatabaseService } from '../database/database.service.js';
 import { sessions } from '../database/schema.js';
@@ -21,6 +22,7 @@ import { AccountExportNotificationsCollectorService } from './account-export-not
 import { AccountExportScreeningsCollectorService } from './account-export-screenings-collector.service.js';
 import { AccountExportSocialCollectorService } from './account-export-social-collector.service.js';
 import { AccountExportRoomsCollectorService } from './account-export-rooms-collector.service.js';
+import { AccountExportDirectCallsCollectorService } from './account-export-direct-calls-collector.service.js';
 import { AccountExportDirectReactionsCollectorService } from './account-export-direct-reactions-collector.service.js';
 import { AccountExportRoomReportsCollectorService } from './account-export-room-reports-collector.service.js';
 import { AccountExportReportEscalationsCollectorService } from './account-export-report-escalations-collector.service.js';
@@ -36,6 +38,7 @@ export class AccountExportService {
     private readonly personalCollector: AccountExportPersonalCollectorService,
     private readonly notificationsCollector: AccountExportNotificationsCollectorService,
     private readonly screeningsCollector: AccountExportScreeningsCollectorService,
+    private readonly directCalls: AccountExportDirectCallsCollectorService,
     private readonly directReactions: AccountExportDirectReactionsCollectorService,
     private readonly roomReports: AccountExportRoomReportsCollectorService,
     private readonly reportEscalations: AccountExportReportEscalationsCollectorService,
@@ -46,20 +49,22 @@ export class AccountExportService {
   create(sessionToken: string | null, version: 4): Promise<AccountExportV4Response>;
   create(sessionToken: string | null, version: 5): Promise<AccountExportV5Response>;
   create(sessionToken: string | null, version: 6): Promise<AccountExportV6Response>;
-  async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 | 6 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response | AccountExportV6Response> {
+  create(sessionToken: string | null, version: 7): Promise<AccountExportV7Response>;
+  async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 | 6 | 7 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response | AccountExportV6Response | AccountExportV7Response> {
     const response = await this.database.db.transaction(async (query) => {
       const userId = await this.requireCurrentUserId(sessionToken, query);
-      const [account, exportedSessions, social, rooms, personal, notifications, screenings, directMessageReactions, messageReports, reportEscalations] = await Promise.all([
+      const [account, exportedSessions, social, rooms, personal, allNotifications, screenings, directMessageReactions, messageReports, reportEscalations, directCalls] = await Promise.all([
         this.identity.collect(userId, query),
         this.sessionsCollector.collect(userId, query),
         this.socialCollector.collect(userId, query),
         this.roomsCollector.collect(userId, query),
         this.personalCollector.collect(userId, query),
-        this.notificationsCollector.collect(userId, query, version >= 3),
+        this.notificationsCollector.collect(userId, query, version >= 3, version >= 7),
         version >= 3 ? this.screeningsCollector.collect(userId, query) : Promise.resolve([]),
         version >= 4 ? this.directReactions.collect(userId, query) : Promise.resolve([]),
         version >= 5 ? this.roomReports.collect(userId, query) : Promise.resolve([]),
         version >= 6 ? this.reportEscalations.collect(userId, query) : Promise.resolve([]),
+        version >= 7 ? this.directCalls.collect(userId, query) : Promise.resolve([]),
       ]);
 
       const base = {
@@ -70,6 +75,16 @@ export class AccountExportService {
         rooms,
         personal,
       };
+      const notifications = {
+        ...allNotifications,
+        records: allNotifications.records.filter(
+          (record): record is AccountExportV6Response['notifications']['records'][number] => record.kind !== 'missed_call',
+        ),
+      };
+      if (version === 7) {
+        return { ...base, formatVersion: 7 as const, screenings, notifications: allNotifications,
+          rooms: { ...rooms, messageReports, reportEscalations }, social: { ...social, directMessageReactions, directCalls } };
+      }
       if (version === 6) {
         return { ...base, formatVersion: 6 as const, screenings, notifications,
           rooms: { ...rooms, messageReports, reportEscalations }, social: { ...social, directMessageReactions } };
@@ -102,7 +117,8 @@ export class AccountExportService {
     }) + response.notifications.records.length + ('screenings' in response ? response.screenings.length : 0) +
       (response.formatVersion >= 4 && 'directMessageReactions' in response.social ? response.social.directMessageReactions.length : 0) +
       ('messageReports' in response.rooms ? response.rooms.messageReports.length : 0) +
-      ('reportEscalations' in response.rooms ? response.rooms.reportEscalations.length : 0);
+      ('reportEscalations' in response.rooms ? response.rooms.reportEscalations.length : 0) +
+      ('directCalls' in response.social ? response.social.directCalls.length : 0);
     if (recordCount > ACCOUNT_EXPORT_MAX_RECORDS) {
       throw new PayloadTooLargeException('The account export exceeds the total record limit. No export file was created.');
     }
