@@ -147,6 +147,7 @@ class WatchHttpClient(
         path: String,
         body: RequestBody?,
         extraHeaders: Map<String, String> = emptyMap(),
+        readTimeoutSeconds: Long? = null,
         handler: (Response) -> T,
     ): T = withContext(Dispatchers.IO) {
         val target = url(path)
@@ -156,7 +157,11 @@ class WatchHttpClient(
             .header("Accept", "application/json")
         for ((k, v) in extraHeaders) builder.header(k, v)
         try {
-            okHttp.newCall(builder.build()).execute().use(handler)
+            val client = if (readTimeoutSeconds == null) okHttp else {
+                require(readTimeoutSeconds in 1..120)
+                okHttp.newBuilder().readTimeout(readTimeoutSeconds, TimeUnit.SECONDS).build()
+            }
+            client.newCall(builder.build()).execute().use(handler)
         } catch (e: ApiException) {
             throw e
         } catch (e: IOException) {

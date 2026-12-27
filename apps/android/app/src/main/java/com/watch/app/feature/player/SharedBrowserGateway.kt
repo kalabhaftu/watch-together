@@ -12,26 +12,39 @@ import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.time.Instant
 import java.util.UUID
+import kotlinx.serialization.encodeToString
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 internal class SharedBrowserGateway(private val http: WatchHttpClient, private val roomId: String) {
     private val path = "/rooms/$roomId/shared-browser/session"
 
+    // Starting and stopping workers can take up to 30 seconds on the server.
+    private suspend fun request(method: String, path: String, body: RequestBody? = null): SharedBrowserSessionResponse =
+        http.executeRaw(method, path, body, readTimeoutSeconds = 45) { response ->
+            if (!response.isSuccessful) throw http.toApiException(response)
+            http.json.decodeFromString<SharedBrowserSessionResponse>(response.body?.string() ?: error("Empty browser response."))
+        }
+
+    private fun jsonBody(value: String) = value.toRequestBody("application/json".toMediaType())
+
     suspend fun session(): SharedBrowserSession? =
-        http.get<SharedBrowserSessionResponse>(path).session?.also(::validateSession)
+        request("GET", path).session?.also(::validateSession)
 
     suspend fun start(screen: SharedBrowserScreenPreset? = null): SharedBrowserSession =
-        requireNotNull(http.putJson<SharedBrowserStartRequest, SharedBrowserSessionResponse>(
-            path, SharedBrowserStartRequest(UUID.randomUUID().toString(), screen),
-        ).session).also(::validateSession)
+        requireNotNull(request("PUT", path, jsonBody(
+            http.json.encodeToString(SharedBrowserStartRequest(UUID.randomUUID().toString(), screen)),
+        )).session).also(::validateSession)
 
     suspend fun assign(session: SharedBrowserSession, userId: String?): SharedBrowserSession {
         val body = buildJsonObject {
             if (userId == null) put("targetUserId", JsonNull) else put("targetUserId", userId)
             put("expectedRevision", session.revision)
         }
-        return requireNotNull(http.putJson<kotlinx.serialization.json.JsonObject, SharedBrowserSessionResponse>(
-            "$path/${session.id}/controller", body,
-        ).session).also {
+        return requireNotNull(request("PUT", "$path/${session.id}/controller", jsonBody(
+            http.json.encodeToString(body),
+        )).session).also {
             validateSession(it)
             require(it.id.equals(session.id, ignoreCase = true) && it.revision >= session.revision) {
                 "The server returned an invalid browser controller assignment."
@@ -40,7 +53,7 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
     }
 
     suspend fun stop(session: SharedBrowserSession) {
-        val ended = requireNotNull(http.delete<SharedBrowserSessionResponse>("$path/${session.id}").session)
+        val ended = requireNotNull(request("DELETE", "$path/${session.id}").session)
         validateSession(ended)
         require(ended.id.equals(session.id, ignoreCase = true) && ended.status == "ended") {
             "The shared browser did not stop."
