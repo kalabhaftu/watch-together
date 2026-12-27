@@ -94,6 +94,7 @@ import { YouTubeSearchController } from './youtube-search.controller.js';
 import { YouTubeSearchService } from './youtube-search.service.js';
 import { YouTubePlaybackEligibilityController } from './youtube-playback-eligibility.controller.js';
 import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
+import { YouTubeQuotaService } from './youtube-quota.service.js';
 import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js';
 
 @Module({
@@ -183,6 +184,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     YouTubePlaylistService,
     YouTubeSearchService,
     YouTubePlaybackEligibilityService,
+    YouTubeQuotaService,
     RoomEventHub,
     RoomAccountDeletionService,
     RoomDeletionService,

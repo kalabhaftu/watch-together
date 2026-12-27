@@ -1,5 +1,6 @@
 import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { YouTubeQuotaService } from './youtube-quota.service.js';
 import { isExternalQueueSourceTitle } from '../../../../packages/contracts/external-queue-source.js';
 import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
 import {
@@ -10,26 +11,18 @@ import {
 
 const API_URL = 'https://youtube.googleapis.com/youtube/v3/search';
 const MAX_RESPONSE_BYTES = 64 * 1024;
-const MAX_PROCESS_SEARCHES_PER_DAY = 40;
-const MAX_USER_SEARCHES_PER_DAY = 5;
-const MAX_TRACKED_USERS = 5000;
 const PROVIDER_UNAVAILABLE: YouTubeSearchResponse = { status: 'unavailable', reason: 'provider-error' };
-const quotaDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit',
-});
 
 @Injectable()
 export class YouTubeSearchService {
-  private day = '';
-  private searchesToday = 0;
-  private readonly userSearches = new Map<string, number>();
+  constructor(private readonly quota: YouTubeQuotaService) {}
 
   async search(rawQuery: string, userId: string): Promise<YouTubeSearchResponse> {
     const query = readYouTubeSearchQuery(rawQuery);
     if (!query) return PROVIDER_UNAVAILABLE;
     const key = process.env.YOUTUBE_DATA_API_KEY?.trim();
     if (!key || key.length > 256 || /[\r\n]/u.test(key)) return { status: 'unavailable', reason: 'not-configured' };
-    this.consumeQuota(userId);
+    await this.quota.consume('search', userId);
 
     const url = new URL(API_URL);
     url.searchParams.set('part', 'snippet');
@@ -102,21 +95,6 @@ export class YouTubeSearchService {
     }
   }
 
-  private consumeQuota(userId: string): void {
-    const today = quotaDate.format(new Date());
-    if (today !== this.day) {
-      this.day = today;
-      this.searchesToday = 0;
-      this.userSearches.clear();
-    }
-    const userCount = this.userSearches.get(userId) ?? 0;
-    if (this.searchesToday >= MAX_PROCESS_SEARCHES_PER_DAY || userCount >= MAX_USER_SEARCHES_PER_DAY ||
-      (!this.userSearches.has(userId) && this.userSearches.size >= MAX_TRACKED_USERS)) {
-      throw new HttpException('YouTube search has reached its request limit. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
-    }
-    this.searchesToday += 1;
-    this.userSearches.set(userId, userCount + 1);
-  }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

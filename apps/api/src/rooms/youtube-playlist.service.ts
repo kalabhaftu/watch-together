@@ -1,28 +1,22 @@
 import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { YouTubeQuotaService } from './youtube-quota.service.js';
 import { isYouTubePlaylistId, isYouTubePlaylistPageToken, YOUTUBE_PLAYLIST_PAGE_SIZE, type YouTubePlaylistPage } from '../../../../packages/contracts/youtube-playlist.js';
 import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
 
 const API_URL = 'https://youtube.googleapis.com/youtube/v3/playlistItems';
 const MAX_BYTES = 64 * 1024;
-const WINDOW_MS = 60 * 60 * 1000;
-const MAX_USER_REQUESTS = 30;
-const MAX_TRACKED_USERS = 5000;
-const MAX_DAILY_REQUESTS = 1000;
 const UNAVAILABLE: YouTubePlaylistPage = { status: 'unavailable', reason: 'provider-error' };
 
 @Injectable()
 export class YouTubePlaylistService {
-  private readonly requests = new Map<string, number[]>();
-  private day = '';
-  private dailyRequests = 0;
-  private lastCleanup = 0;
+  constructor(private readonly quota: YouTubeQuotaService) {}
 
   async browse(playlistId: string, pageToken: string | undefined, userId: string): Promise<YouTubePlaylistPage> {
     if (!isYouTubePlaylistId(playlistId) || (pageToken !== undefined && !isYouTubePlaylistPageToken(pageToken))) return UNAVAILABLE;
     const key = process.env.YOUTUBE_DATA_API_KEY?.trim();
     if (!key || key.length > 256 || /[\r\n]/.test(key)) return { status: 'unavailable', reason: 'not-configured' };
-    this.consumeQuota(userId);
+    await this.quota.consume('playlist', userId);
     const url = new URL(API_URL);
     url.searchParams.set('part', 'snippet');
     url.searchParams.set('fields', 'nextPageToken,items(snippet(title,resourceId(kind,videoId)))');
@@ -66,23 +60,6 @@ export class YouTubePlaylistService {
     }
   }
 
-  private consumeQuota(userId: string): void {
-    const now = Date.now();
-    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-    if (day !== this.day) { this.day = day; this.dailyRequests = 0; }
-    if (now - this.lastCleanup >= WINDOW_MS) {
-      this.lastCleanup = now;
-      for (const [id, times] of this.requests) if (times.every((time) => now - time >= WINDOW_MS)) this.requests.delete(id);
-    }
-    const times = (this.requests.get(userId) ?? []).filter((time) => now - time < WINDOW_MS);
-    if (this.dailyRequests >= MAX_DAILY_REQUESTS || times.length >= MAX_USER_REQUESTS ||
-      (!this.requests.has(userId) && this.requests.size >= MAX_TRACKED_USERS)) {
-      throw new HttpException('YouTube playlist browsing has reached its request limit. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
-    }
-    times.push(now);
-    this.requests.set(userId, times);
-    this.dailyRequests++;
-  }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
