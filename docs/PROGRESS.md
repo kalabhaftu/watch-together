@@ -1,5 +1,9 @@
 # Progress
 
+**Android cached session startup**
+
+An encrypted profile cache lets existing member and guest sessions enter Home while the API revalidates the matching session cookie. A rejected session is cleared. Connection failures retain the cached shell with a retry action. Presence, call monitoring and notification workers start only after verification. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Signed-in startup was not visually verified because the device was locked.
+
 **Friends-only room joins**
 
 API enforcement, migration 0086 and the Web permissions transport are in source. Owners can restrict new joins to their friends. Anonymous guest sessions are revoked when enabled. The visible Web control and live database verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).

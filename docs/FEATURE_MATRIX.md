@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android cached session startup**
+
+The app restores an encrypted profile bound to the current session cookie and revalidates it with the API. Rejected sessions are cleared and network failures offer retry. Offline assembly, unit checks and lint passed. The APK installed on the Tecno. Signed-in startup remains unverified on the locked device.
+
 **Friends-only room joins**
 
 The API checks friendship with the room owner on new joins and disables anonymous guests while enabled. The Web proxy and client are available. Visible settings integration and live verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
