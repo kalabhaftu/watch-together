@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,7 +47,16 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.TabDataKey
 import kotlinx.coroutines.launch
+
+private data class MediaLibrarySnapshot(
+    val assets: List<MediaAsset>,
+    val uploads: List<MediaUploadSession>,
+    val baseApiOrigin: String?,
+)
+private val mediaLibraryCacheKey = TabDataKey<MediaLibrarySnapshot>()
 
 @Composable
 fun MediaLibraryScreen(
@@ -58,10 +68,13 @@ fun MediaLibraryScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var loading by remember { mutableStateOf(true) }
-    var assets by remember { mutableStateOf<List<MediaAsset>>(emptyList()) }
-    var uploads by remember { mutableStateOf<List<MediaUploadSession>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
+    val cache = LocalWatchTabDataCache.current
+    val cached = remember(cache) { cache.read(mediaLibraryCacheKey) }
+    var hasSnapshot by remember { mutableStateOf(cached != null) }
+    var loading by remember { mutableStateOf(cached == null) }
+    var assets by remember { mutableStateOf(cached?.assets.orEmpty()) }
+    var uploads by remember { mutableStateOf(cached?.uploads.orEmpty()) }
+    var query by rememberSaveable { mutableStateOf("") }
     var banner by remember { mutableStateOf<String?>(null) }
     var bannerError by remember { mutableStateOf(false) }
 
@@ -73,7 +86,7 @@ fun MediaLibraryScreen(
 
     var downloadingAssetId by remember { mutableStateOf<String?>(null) }
     var downloadProgress by remember { mutableStateOf<Pair<Long, Long>?>(null) }
-    var baseApiOrigin by remember { mutableStateOf<String?>(null) }
+    var baseApiOrigin by remember { mutableStateOf(cached?.baseApiOrigin) }
 
     var processingAsset by remember { mutableStateOf<MediaAsset?>(null) }
     var subtitlesAsset by remember { mutableStateOf<MediaAsset?>(null) }
@@ -82,12 +95,24 @@ fun MediaLibraryScreen(
 
     fun refresh() {
         scope.launch {
-            loading = true
+            loading = !hasSnapshot
             try {
-                assets = repository.listAssets()
-                uploads = repository.listUploads()
-                baseApiOrigin = repository.assetThumbnailUrl("").substringBefore("/media-library")
+                val freshAssets = repository.listAssets()
+                val freshUploads = repository.listUploads()
+                val freshOrigin = repository.assetThumbnailUrl("").substringBefore("/media-library")
+                assets = freshAssets
+                uploads = freshUploads
+                baseApiOrigin = freshOrigin
+                hasSnapshot = true
+                cache.write(mediaLibraryCacheKey, MediaLibrarySnapshot(assets, uploads, baseApiOrigin))
             } catch (e: ApiException) {
+                if (e.status == 401 || e.status == 403) {
+                    cache.remove(mediaLibraryCacheKey)
+                    assets = emptyList()
+                    uploads = emptyList()
+                    baseApiOrigin = null
+                    hasSnapshot = false
+                }
                 banner = e.message
                 bannerError = true
             } finally {

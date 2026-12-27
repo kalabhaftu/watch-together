@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,29 +80,31 @@ fun DiscoverScreen(
     onCreateRoomFromTitle: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var queryDraft by remember { mutableStateOf("") }
-    var activeQuery by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf("trending") } // trending | search | genre
-    var mediaFilter by remember { mutableStateOf("all") } // all | movie | tv
-    var window by remember { mutableStateOf("week") } // day | week
-    var page by remember { mutableIntStateOf(1) }
-    var totalPages by remember { mutableIntStateOf(1) }
-    var available by remember { mutableStateOf(true) }
-    var loading by remember { mutableStateOf(true) }
+    var queryDraft by rememberSaveable { mutableStateOf("") }
+    var activeQuery by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf("trending") } // trending | search | genre
+    var mediaFilter by rememberSaveable { mutableStateOf("all") } // all | movie | tv
+    var window by rememberSaveable { mutableStateOf("week") } // day | week
+    var page by rememberSaveable { mutableIntStateOf(1) }
+    var genreMediaType by rememberSaveable { mutableStateOf("movie") }
+    var selectedGenreId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val initialPage = remember(repository, viewerId) {
+        repository.refreshCache.read(viewerId, DiscoveryViewKey(mode, activeQuery, mediaFilter, window, page, genreMediaType, selectedGenreId))
+    }
+    var totalPages by remember { mutableIntStateOf(initialPage?.totalPages?.coerceAtLeast(1) ?: 1) }
+    var available by remember { mutableStateOf(initialPage?.available ?: true) }
+    var loading by remember { mutableStateOf(initialPage == null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var items by remember { mutableStateOf<List<DiscoveryItem>>(emptyList()) }
-
-    var genreMediaType by remember { mutableStateOf("movie") }
-    var genres by remember { mutableStateOf<List<DiscoveryGenre>>(emptyList()) }
-    var selectedGenre by remember { mutableStateOf<DiscoveryGenre?>(null) }
+    var items by remember { mutableStateOf(initialPage?.results.orEmpty()) }
+    var genres by remember { mutableStateOf(repository.refreshCache.readGenres(viewerId, genreMediaType).orEmpty()) }
 
     var selectedItem by remember { mutableStateOf<DiscoveryItem?>(null) }
     var detail by remember { mutableStateOf<DiscoveryDetail?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
     var refreshVersion by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(viewerId, mode, activeQuery, mediaFilter, window, page, selectedGenre, genreMediaType, refreshVersion) {
-        val key = DiscoveryViewKey(mode, activeQuery, mediaFilter, window, page, genreMediaType, selectedGenre?.id)
+    LaunchedEffect(viewerId, mode, activeQuery, mediaFilter, window, page, selectedGenreId, genreMediaType, refreshVersion) {
+        val key = DiscoveryViewKey(mode, activeQuery, mediaFilter, window, page, genreMediaType, selectedGenreId)
         val cached = repository.refreshCache.read(viewerId, key)
         loading = cached == null
         error = null
@@ -110,8 +115,8 @@ fun DiscoverScreen(
             val res = when (mode) {
                 "search" -> repository.search(activeQuery, mediaFilter, page)
                 "genre" -> {
-                    val g = selectedGenre
-                    if (g != null) repository.browseByGenre(genreMediaType, g.id, page)
+                    val genreId = selectedGenreId
+                    if (genreId != null) repository.browseByGenre(genreMediaType, genreId, page)
                     else repository.trending(page, window)
                 }
                 else -> repository.trending(page, window)
@@ -132,10 +137,13 @@ fun DiscoverScreen(
         loading = false
     }
 
-    LaunchedEffect(genreMediaType) {
-        genres = emptyList()
+    LaunchedEffect(viewerId, genreMediaType) {
+        genres = repository.refreshCache.readGenres(viewerId, genreMediaType).orEmpty()
         runCatching { repository.genres(genreMediaType) }.onSuccess {
-            if (it.available) genres = it.genres
+            if (it.available) {
+                genres = it.genres
+                repository.refreshCache.writeGenres(viewerId, genreMediaType, it.genres)
+            }
         }
     }
 
@@ -212,13 +220,13 @@ fun DiscoverScreen(
             )
             FilterChip(
                 selected = genreMediaType == "movie" && mode == "genre",
-                onClick = { genreMediaType = "movie"; selectedGenre = null; mode = "genre"; page = 1 },
+                onClick = { genreMediaType = "movie"; selectedGenreId = null; mode = "genre"; page = 1 },
                 label = { Text("Movie genres") },
                 colors = chipColors,
             )
             FilterChip(
                 selected = genreMediaType == "tv" && mode == "genre",
-                onClick = { genreMediaType = "tv"; selectedGenre = null; mode = "genre"; page = 1 },
+                onClick = { genreMediaType = "tv"; selectedGenreId = null; mode = "genre"; page = 1 },
                 label = { Text("TV genres") },
                 colors = chipColors,
             )
@@ -228,8 +236,8 @@ fun DiscoverScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(genres, key = { it.id }) { genre ->
                     FilterChip(
-                        selected = selectedGenre?.id == genre.id,
-                        onClick = { selectedGenre = genre; page = 1 },
+                        selected = selectedGenreId == genre.id,
+                        onClick = { selectedGenreId = genre.id; page = 1 },
                         label = { Text(genre.name) },
                     )
                 }
@@ -256,8 +264,10 @@ fun DiscoverScreen(
                 icon = WatchIcons.Search01,
             )
             else -> {
+                val gridState = rememberLazyGridState()
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(148.dp),
+                    state = gridState,
                     modifier = Modifier.weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -311,17 +321,24 @@ fun DiscoverScreen(
                             }
                         }
                     }
-                }
-
-                if (totalPages > 1) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        WatchSecondaryButton(text = "Previous", enabled = page > 1, onClick = { page -= 1 })
-                        Text("Page $page / $totalPages", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
-                        WatchSecondaryButton(text = "Next", enabled = page < totalPages, onClick = { page += 1 })
+                    if (totalPages > 1) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                WatchSecondaryButton(text = "Previous", enabled = page > 1, onClick = {
+                                    page -= 1
+                                    scope.launch { gridState.scrollToItem(0) }
+                                })
+                                Text("Page $page / $totalPages", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
+                                WatchSecondaryButton(text = "Next", enabled = page < totalPages, onClick = {
+                                    page += 1
+                                    scope.launch { gridState.scrollToItem(0) }
+                                })
+                            }
+                        }
                     }
                 }
             }

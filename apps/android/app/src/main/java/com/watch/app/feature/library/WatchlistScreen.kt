@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +46,11 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.TabDataKey
 import kotlinx.coroutines.launch
+
+private val watchlistCacheKey = TabDataKey<List<PersonalWatchlistItem>>()
 
 @Composable
 fun WatchlistScreen(
@@ -57,19 +62,29 @@ fun WatchlistScreen(
     val scope = rememberCoroutineScope()
     val artwork = remember(repository) { repository.watchlistArtworkLoader() }
 
-    var loading by remember { mutableStateOf(true) }
-    var items by remember { mutableStateOf<List<PersonalWatchlistItem>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
+    val cache = LocalWatchTabDataCache.current
+    val cached = remember(cache) { cache.read(watchlistCacheKey) }
+    var hasSnapshot by remember { mutableStateOf(cached != null) }
+    var loading by remember { mutableStateOf(cached == null) }
+    var items by remember { mutableStateOf(cached.orEmpty()) }
+    var query by rememberSaveable { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<String?>(null) }
     var bannerError by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch {
-            loading = true
+            loading = !hasSnapshot
             try {
                 items = repository.listWatchlist()
+                hasSnapshot = true
+                cache.write(watchlistCacheKey, items)
             } catch (e: ApiException) {
+                if (e.status == 401 || e.status == 403) {
+                    cache.remove(watchlistCacheKey)
+                    items = emptyList()
+                    hasSnapshot = false
+                }
                 banner = e.message
                 bannerError = true
             } finally {
@@ -208,6 +223,7 @@ fun WatchlistScreen(
                                             try {
                                                 repository.removeFromWatchlist(item.id)
                                                 items = items.filterNot { it.id == item.id }
+                                                cache.write(watchlistCacheKey, items)
                                                 banner = "Removed from watchlist."
                                                 bannerError = false
                                             } catch (e: ApiException) {
@@ -233,6 +249,7 @@ fun WatchlistScreen(
                     try {
                         val added = repository.addToWatchlist(url, title)
                         items = listOf(added) + items
+                        cache.write(watchlistCacheKey, items)
                         showAddDialog = false
                         banner = "Saved ${added.title} to your watchlist."
                         bannerError = false

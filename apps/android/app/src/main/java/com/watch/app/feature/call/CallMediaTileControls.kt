@@ -5,6 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import com.watch.app.WatchFullscreenWindow
+import com.watch.app.WatchSystemBars
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import io.livekit.android.room.Room
@@ -81,14 +86,14 @@ internal fun FullscreenCallTile(room: Room, tile: CallVideoTile, onDismiss: () -
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         DisposableEffect(window) {
-            if (window != null) WatchFullscreenWindow.hideStatusBar(window)
+            if (window != null) WatchSystemBars.show(window)
             onDispose { }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             LiveKitVideoTileView(room, tile, Modifier.fillMaxSize(), fit = true)
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).padding(12.dp),
             ) {
                 WatchIcon(WatchIcons.MinimizeScreen, "Exit fullscreen", size = 22.dp, tint = Color.White)
             }

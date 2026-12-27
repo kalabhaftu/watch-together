@@ -1,6 +1,7 @@
 package com.watch.app.feature.discover
 
 import android.os.SystemClock
+import com.watch.app.core.contracts.DiscoveryGenre
 import com.watch.app.core.contracts.DiscoveryPageResponse
 
 internal data class DiscoveryViewKey(
@@ -16,6 +17,8 @@ internal data class DiscoveryViewKey(
 /** In-memory results are scoped to the current viewer and refreshed after every visit. */
 internal class DiscoveryRefreshCache {
     private data class Entry(val page: DiscoveryPageResponse, val savedAt: Long)
+    private data class GenresEntry(val genres: List<DiscoveryGenre>, val savedAt: Long)
+    private val genres = mutableMapOf<String, GenresEntry>()
     private var viewer: String? = null
     private val entries = LinkedHashMap<DiscoveryViewKey, Entry>()
 
@@ -23,6 +26,7 @@ internal class DiscoveryRefreshCache {
     fun read(viewerId: String, key: DiscoveryViewKey): DiscoveryPageResponse? {
         if (viewer != viewerId) {
             entries.clear()
+            genres.clear()
             viewer = viewerId
         }
         val entry = entries[key] ?: return null
@@ -42,7 +46,26 @@ internal class DiscoveryRefreshCache {
     }
 
     @Synchronized
+    fun readGenres(viewerId: String, type: String): List<DiscoveryGenre>? {
+        if (viewer != viewerId) return null
+        val entry = genres[type] ?: return null
+        if (SystemClock.elapsedRealtime() - entry.savedAt > 120_000L) {
+            genres.remove(type)
+            return null
+        }
+        return entry.genres
+    }
+
+    @Synchronized
+    fun writeGenres(viewerId: String, type: String, values: List<DiscoveryGenre>) {
+        if (viewer == viewerId) genres[type] = GenresEntry(values, SystemClock.elapsedRealtime())
+    }
+
+    @Synchronized
     fun clear(viewerId: String) {
-        if (viewer == viewerId) entries.clear()
+        if (viewer == viewerId) {
+            entries.clear()
+            genres.clear()
+        }
     }
 }

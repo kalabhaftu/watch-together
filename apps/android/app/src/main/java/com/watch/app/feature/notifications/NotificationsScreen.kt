@@ -48,8 +48,19 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.TabDataKey
 import com.watch.app.feature.chat.NotificationSoundToggle
 import kotlinx.coroutines.launch
+
+private data class NotificationsSnapshot(
+    val items: List<ApiNotificationItem>,
+    val page: Int,
+    val totalPages: Int,
+    val unreadCount: Int,
+    val preferences: ApiNotificationPreferences?,
+)
+private val notificationsCacheKey = TabDataKey<NotificationsSnapshot>()
 
 @Composable
 fun NotificationsScreen(
@@ -61,13 +72,16 @@ fun NotificationsScreen(
     val scope = rememberCoroutineScope()
     val notificationManager = remember(context) { WatchNotificationManager(context) }
 
-    var loading by remember { mutableStateOf(true) }
+    val cache = LocalWatchTabDataCache.current
+    val cached = remember(cache) { cache.read(notificationsCacheKey) }
+    var hasSnapshot by remember { mutableStateOf(cached != null) }
+    var loading by remember { mutableStateOf(cached == null) }
     var busy by remember { mutableStateOf(false) }
-    var items by remember { mutableStateOf<List<ApiNotificationItem>>(emptyList()) }
-    var currentPage by remember { mutableIntStateOf(1) }
-    var totalPages by remember { mutableIntStateOf(0) }
-    var unreadCount by remember { mutableIntStateOf(0) }
-    var preferences by remember { mutableStateOf<ApiNotificationPreferences?>(null) }
+    var items by remember { mutableStateOf(cached?.items.orEmpty()) }
+    var currentPage by remember { mutableIntStateOf(cached?.page ?: 1) }
+    var totalPages by remember { mutableIntStateOf(cached?.totalPages ?: 0) }
+    var unreadCount by remember { mutableIntStateOf(cached?.unreadCount ?: 0) }
+    var preferences by remember { mutableStateOf(cached?.preferences) }
     var showPreferences by remember { mutableStateOf(false) }
     var hasOsPermission by remember { mutableStateOf(notificationManager.hasPostNotificationPermission()) }
     var banner by remember { mutableStateOf<String?>(null) }
@@ -82,9 +96,15 @@ fun NotificationsScreen(
         }
     }
 
+    fun saveSnapshot() {
+        if (hasSnapshot) cache.write(
+            notificationsCacheKey, NotificationsSnapshot(items, currentPage, totalPages, unreadCount, preferences),
+        )
+    }
+
     fun load(page: Int = 1, append: Boolean = false) {
         scope.launch {
-            if (!append) loading = true
+            if (!append) loading = !hasSnapshot
             try {
                 val res = repository.listNotifications(page = page, includeScreenings = true)
                 items = if (append) (items + res.items).distinctBy { it.id } else res.items
@@ -95,7 +115,16 @@ fun NotificationsScreen(
                 if (preferences == null) {
                     preferences = runCatching { repository.getPreferences() }.getOrNull()
                 }
+                hasSnapshot = true
+                saveSnapshot()
             } catch (e: ApiException) {
+                if (e.status == 401 || e.status == 403) {
+                    cache.remove(notificationsCacheKey)
+                    items = emptyList()
+                    unreadCount = 0
+                    preferences = null
+                    hasSnapshot = false
+                }
                 banner = e.message
                 bannerError = true
             } finally {
@@ -148,6 +177,7 @@ fun NotificationsScreen(
                                     repository.markAllRead(includeScreenings = true)
                                     items = items.map { it.copy(readAt = it.readAt ?: "now", unreadCount = 0) }
                                     unreadCount = 0
+                                    saveSnapshot()
                                     onUnreadCountChanged?.invoke(0)
                                 } catch (e: ApiException) {
                                     banner = e.message
@@ -198,6 +228,7 @@ fun NotificationsScreen(
                         busy = true
                         try {
                             preferences = repository.updatePreferences(patch)
+                            saveSnapshot()
                             banner = "Notification preferences updated."
                             bannerError = false
                         } catch (e: ApiException) {
@@ -251,6 +282,7 @@ fun NotificationsScreen(
                                     runCatching { repository.markRead(item.id) }.onSuccess { updated ->
                                         items = items.map { if (it.id == updated.id) updated else it }
                                         unreadCount = (unreadCount - item.unreadCount).coerceAtLeast(0)
+                                        saveSnapshot()
                                         onUnreadCountChanged?.invoke(unreadCount)
                                     }
                                 }
@@ -300,6 +332,7 @@ fun NotificationsScreen(
                                                 val updated = repository.markRead(item.id)
                                                 items = items.map { if (it.id == updated.id) updated else it }
                                                 unreadCount = (unreadCount - item.unreadCount).coerceAtLeast(0)
+                                                saveSnapshot()
                                                 onUnreadCountChanged?.invoke(unreadCount)
                                             } catch (e: ApiException) {
                                                 banner = e.message

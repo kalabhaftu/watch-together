@@ -6,7 +6,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
@@ -27,6 +36,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +95,9 @@ import com.watch.app.feature.shell.HelpScreen
 import com.watch.app.feature.shell.LegalDocumentScreen
 import com.watch.app.feature.shell.WatchAppShell
 import com.watch.app.feature.shell.WatchRoute
+import com.watch.app.feature.shell.WatchTabDataCache
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.tabStateKey
 import com.watch.app.feature.social.DirectMessagesScreen
 import com.watch.app.feature.social.FriendsScreen
 
@@ -95,7 +110,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        WatchFullscreenWindow.hideStatusBar(window)
+        WatchSystemBars.show(window)
 
         pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
 
@@ -112,20 +127,30 @@ class MainActivity : ComponentActivity() {
             )
 
             WatchTheme {
-                Box(Modifier.fillMaxSize().imePadding()) {
-                    WatchRootApp(
-                        activity = this@MainActivity,
-                        graph = graph,
-                        authViewModel = authViewModel,
-                        isPipMode = inPipMode.value,
-                        pipEligible = pipEligible.value,
-                        onPipEligibleChanged = { eligible ->
-                            pipEligible.value = eligible
-                            PipHelper.updateAutoEnter(this@MainActivity, eligible)
-                        },
-                        pendingDeepLinkRoute = pendingDeepLinkRoute.value,
-                        onConsumeDeepLink = { pendingDeepLinkRoute.value = null },
+                val systemInsets = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                Box(Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
+                    Spacer(
+                        Modifier.fillMaxWidth().windowInsetsTopHeight(systemInsets).background(
+                            Brush.horizontalGradient(
+                                listOf(WatchTokens.colorSurface, WatchTokens.colorAccent.copy(alpha = 0.16f), WatchTokens.colorSurface),
+                            ),
+                        ),
                     )
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(systemInsets).imePadding()) {
+                        WatchRootApp(
+                            activity = this@MainActivity,
+                            graph = graph,
+                            authViewModel = authViewModel,
+                            isPipMode = inPipMode.value,
+                            pipEligible = pipEligible.value,
+                            onPipEligibleChanged = { eligible ->
+                                pipEligible.value = eligible
+                                PipHelper.updateAutoEnter(this@MainActivity, eligible)
+                            },
+                            pendingDeepLinkRoute = pendingDeepLinkRoute.value,
+                            onConsumeDeepLink = { pendingDeepLinkRoute.value = null },
+                        )
+                    }
                 }
             }
         }
@@ -133,7 +158,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && !inPipMode.value) WatchFullscreenWindow.hideStatusBar(window)
+        if (hasFocus && !inPipMode.value) WatchSystemBars.show(window)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,7 +180,7 @@ class MainActivity : ComponentActivity() {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPipMode.value = isInPictureInPictureMode
-        if (!isInPictureInPictureMode) WatchFullscreenWindow.hideStatusBar(window)
+        if (!isInPictureInPictureMode) WatchSystemBars.show(window)
     }
 
 }
@@ -176,7 +201,7 @@ private fun WatchRootApp(
     (viewerState as? ViewerState.SignedIn)?.user?.id?.let { userId ->
         AccountPresenceHeartbeat(userId, graph.httpClient)
     }
-    val backStack = rememberNavBackStack(WatchRoute.Landing)
+    val backStack = rememberNavBackStack(WatchRoute.Home)
     var unreadNotifications by remember { mutableIntStateOf(0) }
     var showRoomCommandSearch by remember { mutableStateOf(false) }
 
@@ -238,20 +263,12 @@ private fun WatchRootApp(
                 NotificationPollWorker.cancel(activity)
                 unreadNotifications = 0
                 val top = backStack.lastOrNull() as? WatchRoute
-                val isPublicRoute = top is WatchRoute.Landing ||
-                    top is WatchRoute.Login ||
-                    top is WatchRoute.Register ||
-                    top is WatchRoute.VerifyEmail ||
-                    top is WatchRoute.ResetPassword ||
-                    top is WatchRoute.JoinInvite ||
-                    top is WatchRoute.RoomSlug ||
-                    top is WatchRoute.ConfirmEmailChange ||
-                    top is WatchRoute.GuestRoom ||
-                    top is WatchRoute.Help ||
-                    top is WatchRoute.Connection ||
-                    top is WatchRoute.Terms ||
-                    top is WatchRoute.Privacy
-                if (!isPublicRoute) {
+                if (!top.isPublicRoute()) {
+                    replaceAll(WatchRoute.Landing)
+                }
+            }
+            is ViewerState.Unavailable -> {
+                if (!((backStack.lastOrNull() as? WatchRoute).isPublicRoute())) {
                     replaceAll(WatchRoute.Landing)
                 }
             }
@@ -259,9 +276,9 @@ private fun WatchRootApp(
         }
     }
 
-    LaunchedEffect(pendingDeepLinkRoute, viewerState) {
+    LaunchedEffect(pendingDeepLinkRoute, viewerState, currentRoute) {
         val target = pendingDeepLinkRoute ?: return@LaunchedEffect
-        if (viewerState is ViewerState.Loading) return@LaunchedEffect
+        if (viewerState is ViewerState.Loading || (viewerState !is ViewerState.SignedIn && !currentRoute.isPublicRoute())) return@LaunchedEffect
         when (target) {
             is WatchRoute.RoomDetail -> {
                 if (viewerState is ViewerState.SignedIn) {
@@ -281,7 +298,13 @@ private fun WatchRootApp(
         }
     }
 
-    if (viewerState is ViewerState.Loading) {
+    val isRedirecting = when (viewerState) {
+        is ViewerState.SignedIn -> currentRoute == WatchRoute.Landing ||
+            currentRoute == WatchRoute.Login || currentRoute == WatchRoute.Register
+        is ViewerState.SignedOut, is ViewerState.Unavailable -> !currentRoute.isPublicRoute()
+        else -> false
+    }
+    if (viewerState is ViewerState.Loading || isRedirecting) {
         Scaffold(containerColor = WatchTokens.colorBackground) { padding ->
             Column(
                 modifier = Modifier
@@ -696,6 +719,22 @@ private fun WatchRootApp(
         }
     }
 
+    val accountId = signedInUser?.id
+    val tabCache = remember(accountId) { WatchTabDataCache() }
+    val tabStateHolder = key(accountId) { rememberSaveableStateHolder() }
+    val cachedNavContent: @Composable (Modifier) -> Unit = { modifier ->
+        CompositionLocalProvider(LocalWatchTabDataCache provides tabCache) {
+            val stateKey = currentRoute.tabStateKey()
+            if (accountId != null && stateKey != null) {
+                tabStateHolder.SaveableStateProvider("$accountId:$stateKey") {
+                    navDisplayContent(modifier)
+                }
+            } else {
+                navDisplayContent(modifier)
+            }
+        }
+    }
+
     val isAuthEntryRoute = currentRoute is WatchRoute.Landing ||
         currentRoute is WatchRoute.Login ||
         currentRoute is WatchRoute.Register ||
@@ -725,10 +764,10 @@ private fun WatchRootApp(
                     else -> navigateTo(route)
                 }
             },
-            content = navDisplayContent,
+            content = cachedNavContent,
         )
     } else {
-        navDisplayContent(Modifier.fillMaxSize())
+        cachedNavContent(Modifier.fillMaxSize())
     }
 
     if (directCalls != null && signedInUser != null) {
@@ -744,4 +783,13 @@ private fun WatchRootApp(
             },
         )
     }
+}
+
+
+private fun WatchRoute?.isPublicRoute(): Boolean = when (this) {
+    WatchRoute.Landing, WatchRoute.Login, WatchRoute.Register,
+    is WatchRoute.VerifyEmail, is WatchRoute.ResetPassword, is WatchRoute.JoinInvite,
+    is WatchRoute.RoomSlug, is WatchRoute.ConfirmEmailChange, is WatchRoute.GuestRoom,
+    WatchRoute.Help, WatchRoute.Connection, WatchRoute.Terms, WatchRoute.Privacy -> true
+    else -> false
 }

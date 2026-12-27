@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,11 +29,19 @@ import com.watch.app.core.design.WatchEmptyState
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.TabDataKey
 import com.watch.app.core.offline.MessageOutboxStore
 import com.watch.app.feature.chat.WatchNotificationSound
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.launch
+
+private data class ConversationSnapshot(
+    val conversations: List<DirectMessageSummary>,
+    val photoBaseUrl: String?,
+)
+private val conversationsCacheKey = TabDataKey<ConversationSnapshot>()
 
 @Composable
 fun DirectMessagesScreen(
@@ -51,10 +60,13 @@ fun DirectMessagesScreen(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
     )
 
-    var conversations by remember { mutableStateOf<List<DirectMessageSummary>>(emptyList()) }
-    var selectedConversationId by remember { mutableStateOf<String?>(null) }
-    var photoBaseUrl by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(true) }
+    val cache = LocalWatchTabDataCache.current
+    val cached = remember(cache) { cache.read(conversationsCacheKey) }
+    var hasSnapshot by remember { mutableStateOf(cached != null) }
+    var conversations by remember { mutableStateOf(cached?.conversations.orEmpty()) }
+    var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoBaseUrl by remember { mutableStateOf(cached?.photoBaseUrl) }
+    var loading by remember { mutableStateOf(cached == null) }
     var bannerMessage by remember { mutableStateOf<String?>(null) }
     var bannerIsError by remember { mutableStateOf(false) }
     var lastUnreadCounts by remember(currentUserId) { mutableStateOf<Map<String, Int>?>(null) }
@@ -66,7 +78,7 @@ fun DirectMessagesScreen(
 
     fun refreshConversations(silent: Boolean = false, changedConversationId: String? = null) {
         scope.launch {
-            if (!silent) loading = true
+            if (!silent) loading = !hasSnapshot
             try {
                 val refreshed = repository.listConversations()
                 val previous = lastUnreadCounts
@@ -81,10 +93,18 @@ fun DirectMessagesScreen(
                 if (photoBaseUrl == null) {
                     photoBaseUrl = runCatching { repository.photoBaseUrl() }.getOrNull()
                 }
+                hasSnapshot = true
+                cache.write(conversationsCacheKey, ConversationSnapshot(conversations, photoBaseUrl))
                 if (selectedConversationId != null && conversations.none { it.id == selectedConversationId }) {
                     selectedConversationId = null
                 }
             } catch (e: ApiException) {
+                if (e.status == 401 || e.status == 403) {
+                    cache.remove(conversationsCacheKey)
+                    conversations = emptyList()
+                    selectedConversationId = null
+                    hasSnapshot = false
+                }
                 bannerMessage = e.message
                 bannerIsError = true
             } finally {
@@ -101,6 +121,7 @@ fun DirectMessagesScreen(
                 val conv = repository.createOrOpenConversation(friendId)
                 conversations = listOf(conv) + conversations.filterNot { it.id == conv.id }
                 selectedConversationId = conv.id
+                cache.write(conversationsCacheKey, ConversationSnapshot(conversations, photoBaseUrl))
                 showStartDmSheet = false
                 bannerMessage = null
             } catch (e: ApiException) {

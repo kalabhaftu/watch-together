@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,11 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.TabDataKey
 import kotlinx.coroutines.launch
+
+private val historyCacheKey = TabDataKey<List<WatchHistoryItem>>()
 
 @Composable
 fun WatchHistoryScreen(
@@ -53,19 +58,29 @@ fun WatchHistoryScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    var loading by remember { mutableStateOf(true) }
-    var items by remember { mutableStateOf<List<WatchHistoryItem>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
+    val cache = LocalWatchTabDataCache.current
+    val cached = remember(cache) { cache.read(historyCacheKey) }
+    var hasSnapshot by remember { mutableStateOf(cached != null) }
+    var loading by remember { mutableStateOf(cached == null) }
+    var items by remember { mutableStateOf(cached.orEmpty()) }
+    var query by rememberSaveable { mutableStateOf("") }
     var confirmClear by remember { mutableStateOf(false) }
     var banner by remember { mutableStateOf<String?>(null) }
     var bannerError by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch {
-            loading = true
+            loading = !hasSnapshot
             try {
                 items = repository.listWatchHistory()
+                hasSnapshot = true
+                cache.write(historyCacheKey, items)
             } catch (e: ApiException) {
+                if (e.status == 401 || e.status == 403) {
+                    cache.remove(historyCacheKey)
+                    items = emptyList()
+                    hasSnapshot = false
+                }
                 banner = e.message
                 bannerError = true
             } finally {
@@ -203,6 +218,7 @@ fun WatchHistoryScreen(
                                             try {
                                                 repository.removeWatchHistoryItem(item.id)
                                                 items = items.filterNot { it.id == item.id }
+                                                cache.write(historyCacheKey, items)
                                                 banner = "Removed history entry."
                                                 bannerError = false
                                             } catch (e: ApiException) {
@@ -234,6 +250,7 @@ fun WatchHistoryScreen(
                             try {
                                 repository.clearWatchHistory()
                                 items = emptyList()
+                                cache.write(historyCacheKey, items)
                                 confirmClear = false
                                 banner = "Watch history cleared."
                                 bannerError = false

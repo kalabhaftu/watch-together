@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,8 +43,12 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.SseConnectionState
 import com.watch.app.core.offline.MessageOutboxStore
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.TabDataKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private val threadCacheKey = TabDataKey<Map<String, DmThreadSnapshot>>()
 
 @Composable
 fun DmThreadView(
@@ -64,7 +69,8 @@ fun DmThreadView(
     val peer = conversation.peer
     val isReadOnly = peer.isDeleted
 
-    val controller = remember(convId, currentUserId, isReadOnly) {
+    val cache = LocalWatchTabDataCache.current
+    val controller = remember(convId, currentUserId, isReadOnly, cache) {
         DmThreadController(
             conversationId = convId,
             currentUserId = currentUserId,
@@ -73,6 +79,7 @@ fun DmThreadView(
             outboxStore = outboxStore,
             scope = scope,
             onMessagesRead = onMessagesRead,
+            cached = cache.read(threadCacheKey)?.get(convId),
         )
     }
 
@@ -102,7 +109,24 @@ fun DmThreadView(
         if (targetUri != null) controller.saveAttachmentToUri(context, att, targetUri)
     }
 
-    LaunchedEffect(convId) { controller.loadInitial() }
+    fun saveThread(snapshot: DmThreadSnapshot) {
+        val previous = cache.read(threadCacheKey).orEmpty()
+        cache.write(threadCacheKey, (previous - convId + (convId to snapshot)).entries.toList().takeLast(8).associate { it.toPair() })
+    }
+
+    LaunchedEffect(controller) {
+        snapshotFlow { if (controller.hasSnapshot) controller.snapshot() else null }.collect { snapshot ->
+            if (snapshot != null) saveThread(snapshot)
+            else {
+                val previous = cache.read(threadCacheKey).orEmpty()
+                if (convId in previous) cache.write(threadCacheKey, previous - convId)
+            }
+        }
+    }
+    DisposableEffect(controller) {
+        onDispose { if (controller.hasSnapshot) saveThread(controller.snapshot()) }
+    }
+    LaunchedEffect(controller) { controller.loadInitial() }
 
     LaunchedEffect(controller.peerTyping) {
         if (controller.peerTyping) {

@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,8 +43,17 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.feature.shell.TabDataKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+
+private data class FriendsSnapshot(
+    val book: FriendBookResponse,
+    val blocks: List<BlockedAccount>,
+    val photoBaseUrl: String?,
+)
+private val friendsCacheKey = TabDataKey<FriendsSnapshot>()
 
 private enum class FriendsTab {
     FRIENDS,
@@ -57,14 +67,16 @@ fun FriendsScreen(
     onMessageFriend: (friendId: String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var book by remember { mutableStateOf<FriendBookResponse?>(null) }
-    var blocks by remember { mutableStateOf<List<BlockedAccount>>(emptyList()) }
-    var photoBaseUrl by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var activeTab by remember { mutableStateOf(FriendsTab.FRIENDS) }
+    val cache = LocalWatchTabDataCache.current
+    val cached = remember(cache) { cache.read(friendsCacheKey) }
+    var book by remember { mutableStateOf(cached?.book) }
+    var blocks by remember { mutableStateOf(cached?.blocks.orEmpty()) }
+    var photoBaseUrl by remember { mutableStateOf(cached?.photoBaseUrl) }
+    var loading by remember { mutableStateOf(cached == null) }
+    var activeTab by rememberSaveable { mutableStateOf(FriendsTab.FRIENDS) }
 
     var searchQuery by remember { mutableStateOf("") }
-    var friendFilter by remember { mutableStateOf("") }
+    var friendFilter by rememberSaveable { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var hasSearched by remember { mutableStateOf(false) }
     var searchResults by remember { mutableStateOf<List<PublicFriendProfile>>(emptyList()) }
@@ -83,7 +95,7 @@ fun FriendsScreen(
 
     fun refresh() {
         scope.launch {
-            loading = true
+            loading = book == null
             try {
                 val bookDeferred = async { repository.getFriendBook() }
                 val blocksDeferred = async { runCatching { repository.listBlocks() }.getOrDefault(emptyList()) }
@@ -91,7 +103,14 @@ fun FriendsScreen(
                 book = bookDeferred.await()
                 blocks = blocksDeferred.await()
                 photoBaseUrl = photoDeferred.await()
+                book?.let { cache.write(friendsCacheKey, FriendsSnapshot(it, blocks, photoBaseUrl)) }
             } catch (e: ApiException) {
+                if (e.status == 401 || e.status == 403) {
+                    cache.remove(friendsCacheKey)
+                    book = null
+                    blocks = emptyList()
+                    photoBaseUrl = null
+                }
                 setStatus(e.message, isError = true)
             } finally {
                 loading = false

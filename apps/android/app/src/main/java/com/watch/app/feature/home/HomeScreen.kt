@@ -135,10 +135,16 @@ fun HomeScreen(
     fun refresh() {
         refreshJob?.cancel()
         refreshJob = scope.launch {
-            state = state.copy(loading = true)
+            val previous = state
             val fresh = repository.loadDashboard()
-            if (fresh.error != null) repository.cache.clear(viewerId) else repository.cache.write(viewerId, fresh)
-            state = fresh
+            if (fresh.error == null) {
+                repository.cache.write(viewerId, fresh)
+                state = fresh
+            } else if (previous.loading) {
+                state = fresh
+            } else {
+                state = previous.copy(loading = false, healthOk = fresh.healthOk, error = fresh.error)
+            }
             baseOrigin = runCatching { repository.photoUrlFor("") }.getOrNull()?.trimEnd('/')
         }
     }

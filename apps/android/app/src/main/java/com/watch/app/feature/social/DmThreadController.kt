@@ -18,6 +18,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
+internal data class DmThreadSnapshot(
+    val messages: List<DirectMessage>,
+    val nextCursor: String?,
+    val newestPageCursor: String?,
+    val latestCursor: String,
+    val peerReadSequence: Long?,
+    val reactions: Map<String, List<ReactionCount>>,
+    val attachmentBaseUrl: String?,
+    val photoBaseUrl: String?,
+    val draft: String,
+)
+
 internal class DmThreadController(
     val conversationId: String,
     val currentUserId: String,
@@ -26,16 +38,20 @@ internal class DmThreadController(
     private val outboxStore: MessageOutboxStore,
     private val scope: CoroutineScope,
     private val onMessagesRead: () -> Unit,
+    cached: DmThreadSnapshot? = null,
 ) {
-    var messages by mutableStateOf<List<DirectMessage>>(emptyList())
-    var nextCursor by mutableStateOf<String?>(null)
-    var latestCursor by mutableStateOf("")
-    var peerReadSequence by mutableStateOf<Long?>(null)
-    var reactionsByMessage by mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap())
-    var attachmentBaseUrl by mutableStateOf<String?>(null)
-    var photoBaseUrl by mutableStateOf<String?>(null)
+    var messages by mutableStateOf(cached?.messages.orEmpty())
+    var nextCursor by mutableStateOf(cached?.nextCursor)
+    private var newestPageCursor = cached?.newestPageCursor
+    var latestCursor by mutableStateOf(cached?.latestCursor.orEmpty())
+    var peerReadSequence by mutableStateOf(cached?.peerReadSequence)
+    var reactionsByMessage by mutableStateOf(cached?.reactions.orEmpty())
+    var attachmentBaseUrl by mutableStateOf(cached?.attachmentBaseUrl)
+    var photoBaseUrl by mutableStateOf(cached?.photoBaseUrl)
 
-    var loading by mutableStateOf(true)
+    var loading by mutableStateOf(cached == null)
+    var hasSnapshot by mutableStateOf(cached != null)
+        private set
     var loadingOlder by mutableStateOf(false)
     var bannerMessage by mutableStateOf<String?>(null)
     var bannerIsError by mutableStateOf(false)
@@ -50,11 +66,21 @@ internal class DmThreadController(
     var peerTyping by mutableStateOf(false)
     private var lastTypingSentMs by mutableLongStateOf(0L)
 
-    var draft by mutableStateOf("")
+    var draft by mutableStateOf(cached?.draft.orEmpty())
     var replyTarget by mutableStateOf<DirectMessage?>(null)
     var pendingAttachments by mutableStateOf<List<MessageAttachment>>(emptyList())
     var uploadingAttachment by mutableStateOf(false)
     var sending by mutableStateOf(false)
+
+    fun snapshot(): DmThreadSnapshot {
+        val boundedMessages = if (messages.size > 200) messages.take(50) else messages
+        val ids = boundedMessages.mapTo(hashSetOf()) { it.id }
+        return DmThreadSnapshot(
+            boundedMessages, if (messages.size > 200) newestPageCursor else nextCursor,
+            newestPageCursor, latestCursor, peerReadSequence,
+            reactionsByMessage.filterKeys { it in ids }, attachmentBaseUrl, photoBaseUrl, draft,
+        )
+    }
 
     fun setStatus(msg: String?, isError: Boolean = false) {
         bannerMessage = msg
@@ -70,18 +96,29 @@ internal class DmThreadController(
 
     fun loadInitial() {
         scope.launch {
-            loading = true
+            loading = !hasSnapshot
             try {
                 val page = repository.listMessages(conversationId, limit = 50)
-                messages = page.messages.sortedByDescending { it.sequence }
-                nextCursor = page.nextCursor
+                val older = messages.size > 50
+                messages = if (older) {
+                    (page.messages + messages).distinctBy { it.id }.sortedByDescending { it.sequence }
+                } else page.messages.sortedByDescending { it.sequence }
+                newestPageCursor = page.nextCursor
+                if (!older) nextCursor = page.nextCursor
                 latestCursor = page.latestCursor
+                hasSnapshot = true
                 peerReadSequence = page.peerReadSequence
                 attachmentBaseUrl = runCatching { repository.attachmentUrl("") }.getOrNull()?.trimEnd('/')
                 photoBaseUrl = runCatching { repository.photoBaseUrl() }.getOrNull()
                 loadReactionsFor(messages)
                 onMessagesRead()
             } catch (e: ApiException) {
+                if (e.status == 401 || e.status == 403) {
+                    messages = emptyList()
+                    reactionsByMessage = emptyMap()
+                    draft = ""
+                    hasSnapshot = false
+                }
                 setStatus(e.message, isError = true)
             } finally {
                 loading = false

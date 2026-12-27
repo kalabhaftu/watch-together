@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -20,6 +22,7 @@ import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import java.security.KeyStore
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -37,6 +40,7 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
     private val json = Json { ignoreUnknownKeys = true }
     private val prefKey = stringPreferencesKey("encrypted_cookie_blob")
     private val store = ConcurrentHashMap<String, MutableList<Cookie>>()
+    private val persistenceMutex = Mutex()
 
     @Volatile
     private var loaded = false
@@ -100,7 +104,7 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
                 }
             }
         }
-        persistAsync()
+        persistNow()
     }
 
     override fun loadForRequest(url: HttpUrl): List<Cookie> {
@@ -129,7 +133,7 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
 
     fun clearAll() {
         synchronized(store) { store.clear() }
-        persistAsync()
+        persistNow()
     }
 
     fun cookieHeaderFor(url: HttpUrl): String? {
@@ -138,7 +142,19 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
         return matching.joinToString("; ") { "${it.name}=${it.value}" }
     }
 
+    private fun persistNow() {
+        try {
+            runBlocking(Dispatchers.IO) { persistCookies() }
+        } catch (e: Exception) {
+            throw IOException("Unable to save the secure session on this device.", e)
+        }
+    }
+
     private fun persistAsync() {
+        scope.launch { runCatching { persistCookies() } }
+    }
+
+    private suspend fun persistCookies() = persistenceMutex.withLock {
         val snapshot = synchronized(store) {
             store.values.flatten().map {
                 StoredCookie(
@@ -153,12 +169,9 @@ class EncryptedCookieJar(private val context: Context) : CookieJar {
                 )
             }
         }
-        scope.launch {
-            runCatching {
-                val payload = encrypt(json.encodeToString(snapshot))
-                context.cookieDataStore.edit { prefs -> prefs[prefKey] = payload }
-            }
-        }
+        val payload = encrypt(json.encodeToString(snapshot))
+        context.cookieDataStore.edit { prefs -> prefs[prefKey] = payload }
+        Unit
     }
 
     private fun getOrCreateKey(): SecretKey {
