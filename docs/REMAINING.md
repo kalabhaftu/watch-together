@@ -2,7 +2,7 @@
 
 **Friends-only room integration**
 
-API and Web transport are implemented under [ADR 0168](decisions/0168-friends-only-room-joins.md). The Web settings control, migration application and live authorization checks remain open. Existing room members retain access when the setting changes.
+The API and Web settings page are implemented under [ADR 0168](decisions/0168-friends-only-room-joins.md). Workspace navigation, migration application and live authorization checks remain open. Existing room members retain access when the setting changes.
 
 **Browser staging API revision**
 

@@ -6,7 +6,7 @@ An encrypted profile cache lets existing member and guest sessions enter Home wh
 
 **Friends-only room joins**
 
-API enforcement, migration 0086 and the Web permissions transport are in source. Owners can restrict new joins to their friends. Anonymous guest sessions are revoked when enabled. The visible Web control and live database verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
+API enforcement, migration 0086 and the Web settings page at `/rooms/{id}/join-settings` are in source. Owners can restrict new joins to their friends. Anonymous guest sessions are revoked when enabled. Web typechecking passed. A room workspace link and live database verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
 
 **Shared-browser diagnostic cleanup preflight**
 

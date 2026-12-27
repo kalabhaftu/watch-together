@@ -6,7 +6,7 @@ The app restores an encrypted profile bound to the current session cookie and re
 
 **Friends-only room joins**
 
-The API checks friendship with the room owner on new joins and disables anonymous guests while enabled. The Web proxy and client are available. Visible settings integration and live verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
+The API checks friendship with the room owner on new joins and disables anonymous guests while enabled. The Web settings page and proxy are available at `/rooms/{id}/join-settings`. Web typechecking passed. Workspace navigation and live verification remain open. See [ADR 0168](decisions/0168-friends-only-room-joins.md).
 
 **Shared-browser diagnostic safety**
 

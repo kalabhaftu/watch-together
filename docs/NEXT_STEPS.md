@@ -2,7 +2,7 @@
 
 **Friends-only room settings**
 
-Connect the Web room settings control to `room-join-permissions-client.ts` using the current design. Apply migration 0086 in the verification environment and verify both invitation paths, guest revocation and ownership transfer.
+Link `/rooms/{id}/join-settings` from the current room workspace settings. Apply migration 0086 in the verification environment and verify both invitation paths, guest revocation and ownership transfer.
 
 **Stage the current API before browser diagnostics**
 

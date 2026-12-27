@@ -6,7 +6,7 @@ Room owners can enable `friendsOnly` through the authenticated room join-permiss
 
 Anonymous guest access is disabled while the setting is enabled. Enabling it removes existing anonymous guest sessions in the same transaction. New guest-enabled invitations are rejected while the setting is on. The room lock, ban, password and capacity checks still apply.
 
-Migration 0086 defaults existing rooms to open joining. The Web proxy and typed client are available for the room settings interface. The setting is not yet connected to a visible Web control.
+Migration 0086 defaults existing rooms to open joining. The Web settings page at `/rooms/{id}/join-settings` uses the typed client and shows the guest-access consequences before saving. The room workspace does not yet link to this page.
 
 ## Verification
 
