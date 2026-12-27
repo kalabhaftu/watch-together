@@ -1,12 +1,13 @@
 import { ConflictException } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { mediaAssetRenditions, mediaProcessingJobs, roomMediaShares, roomQueueItems, rooms } from '../database/schema.js';
+import { roomQueueItems, rooms } from '../database/schema.js';
 import type { QueueItemView, QueueState } from './playback-contracts.js';
 import { MAX_REVISION } from './playback-validation.js';
 import type { RoomPlaybackLock } from './playback-room-access.js';
 import { readPlayback } from './playback-query.js';
 import { roomMediaAssetIdFromPlaybackUrl, roomMediaHlsMasterPath } from '../../../../packages/contracts/room-media.js';
+import { readyRoomMediaQueueItems } from './room-media-playback-source.js';
 
 export function queueItemView(row: typeof roomQueueItems.$inferSelect, hlsReady = false): QueueItemView {
   const sharedAssetId = roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, row.roomId);
@@ -34,31 +35,10 @@ export async function readQueueState(
     .from(roomQueueItems)
     .where(eq(roomQueueItems.roomId, roomId))
     .orderBy(asc(roomQueueItems.position));
-  const readyRenditions = await query
-    .select({
-      queueItemId: roomMediaShares.queueItemId,
-      assetId: roomMediaShares.assetId,
-      sourceUrl: roomQueueItems.sourceUrl,
-    })
-    .from(roomMediaShares)
-    .innerJoin(roomQueueItems, and(
-      eq(roomQueueItems.roomId, roomMediaShares.roomId),
-      eq(roomQueueItems.id, roomMediaShares.queueItemId),
-    ))
-    .innerJoin(mediaAssetRenditions, eq(mediaAssetRenditions.assetId, roomMediaShares.assetId))
-    .innerJoin(mediaProcessingJobs, and(
-      eq(mediaProcessingJobs.assetId, roomMediaShares.assetId),
-      eq(mediaProcessingJobs.state, 'ready'),
-    ))
-    .where(eq(roomMediaShares.roomId, roomId));
-  const hlsReadyQueueItemIds = new Set(
-    readyRenditions
-      .filter((row) => roomMediaAssetIdFromPlaybackUrl(row.sourceUrl, roomId) === row.assetId)
-      .map((row) => row.queueItemId),
-  );
+  const readySources = await readyRoomMediaQueueItems(query, roomId);
   const playback = await readPlayback(query, roomId);
   return {
-    items: rows.map((row) => queueItemView(row, hlsReadyQueueItemIds.has(row.id))),
+    items: rows.map((row) => queueItemView(row, readySources.has(row.id))),
     revision: queueRevision,
     currentQueueItemId: playback?.currentQueueItemId ?? null,
   };

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Stable room media source selection**
+
+Selection now persists the chosen source. Live processing and multi-client playback transitions remain unverified. See [ADR 0194](decisions/0194-stable-room-media-source.md).
+
 **Web playback clock and ordering**
 
 Snapshot ordering and round-trip clock estimation are in source. Live synchronization under constrained networks remains unverified. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).

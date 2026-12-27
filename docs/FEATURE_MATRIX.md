@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room media source stability:** The API chooses a ready HLS master or original file at queue selection and persists it for the playback revision. API TypeScript passed; live multi-client transitions remain unverified. See [ADR 0194](decisions/0194-stable-room-media-source.md).
+
 **Web playback clock:** Recent measured request round trips inform the server clock offset. Stale empty snapshots no longer clear a loaded source. TypeScript passed; live network behavior remains unverified. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).
 
 **Desktop room read receipts:** Chat advances read positions when the latest messages are visible and shows author-only read counts. TypeScript and offline Cargo checks passed. Native multi-account behavior remains unverified. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).

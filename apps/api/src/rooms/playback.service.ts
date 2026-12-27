@@ -37,6 +37,7 @@ import { isPlaybackCommandSatisfied } from './playback-command-state.js';
 import { playbackRequestId } from './playback-input.js';
 import { hashOpaqueToken } from '../auth/crypto.js';
 import { findPlaybackRequest, playbackRequestReceipt, recordPlaybackRequest } from './playback-request-receipts.js';
+import { readyRoomMediaQueueItems } from './room-media-playback-source.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -286,6 +287,7 @@ export class PlaybackService {
         });
       }
 
+      let selectedSourceUrl = nextItem.sourceUrl;
       if (!localFileFingerprint && isRoomMediaPlaybackUrl(nextItem.sourceUrl)) {
         const sharedAssetId = roomMediaAssetIdForQueueUrl(nextItem.sourceUrl, roomId);
         const [share] = sharedAssetId
@@ -305,6 +307,9 @@ export class PlaybackService {
             message: 'This private media share is no longer available. Remove it before continuing playback.',
           });
         }
+        // Select the rendition once. Later processing changes must not alter the
+        // source of an active playback revision or invalidate device consent.
+        selectedSourceUrl = (await readyRoomMediaQueueItems(tx, roomId, nextItem.id)).get(nextItem.id) ?? nextItem.sourceUrl;
       }
 
       const revision = nextRevision(current?.revision ?? 0);
@@ -313,7 +318,7 @@ export class PlaybackService {
         roomId,
         revision,
         sourceKind: localFileFingerprint ? 'local-file' : 'url',
-        sourceUrl: localFileFingerprint ? null : nextItem.sourceUrl,
+        sourceUrl: localFileFingerprint ? null : selectedSourceUrl,
         sourceFingerprint: localFileFingerprint?.digestHex ?? null,
         localFileName: localFileFingerprint ? nextItem.localFileName : null,
         streamSessionId: null,

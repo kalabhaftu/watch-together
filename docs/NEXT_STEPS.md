@@ -1,5 +1,9 @@
 # Next steps
 
+**Stable room media source selection**
+
+Verify queue selection before and after processing completes, including reconnect and reselect across clients. Review the rollout note for existing playback rows. See [ADR 0194](decisions/0194-stable-room-media-source.md).
+
 **Web playback clock and ordering**
 
 Verify initial-load races, reconnection and clock estimates under asymmetric or slow network conditions. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).

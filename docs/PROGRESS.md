@@ -1,5 +1,9 @@
 # Progress
 
+**Stable room media source selection**
+
+The API persists the private original or ready HLS URL when selecting a queue item. Processing completion no longer changes active playback without a revision. API TypeScript passed. See [ADR 0194](decisions/0194-stable-room-media-source.md).
+
 **Web playback clock and ordering**
 
 Web preserves loaded playback against stale empty responses and prefers recent low-round-trip clock samples over stream timestamps. TypeScript checking passed. Network timing and live synchronization remain unverified. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).
