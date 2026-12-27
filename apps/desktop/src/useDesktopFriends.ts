@@ -21,5 +21,6 @@ export function useDesktopFriends() {
     ...actions,
     loadFriends,
     error: list.error || actions.error,
+    errorAnnouncedByToast: !list.error && Boolean(actions.error),
   };
 }

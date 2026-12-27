@@ -7,6 +7,7 @@ import { useDesktopAccountSettings } from './useDesktopAccountSettings';
 import { useDesktopSession } from './useDesktopSession';
 import { readableDesktopError } from './desktop-error-message';
 import { DesktopDirectCallsProvider } from './DesktopDirectCallsProvider';
+import { DesktopToastProvider } from './DesktopToastProvider';
 
 type MainView = DesktopMainView;
 
@@ -178,6 +179,7 @@ export default function App() {
   }
 
   return (
+    <DesktopToastProvider key={user.id}>
     <DesktopDirectCallsProvider accountId={user.isGuest ? null : user.id}>
     <DesktopAuthenticatedWorkspace
       user={user}
@@ -286,5 +288,6 @@ export default function App() {
       onSignOut={() => void signOut()}
     />
     </DesktopDirectCallsProvider>
+    </DesktopToastProvider>
   );
 }

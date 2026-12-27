@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useState } from 'react';
 import type { BlockedAccount } from './desktop-social-contracts';
 import { notifyDesktopProfilePhotoAccessChanged } from './desktop-profile-photo-events';
+import { useDesktopToast } from './DesktopToastProvider';
 
 type BlockableAccount = { id: string; username: string };
 
@@ -21,6 +22,7 @@ export function useDesktopBlockActions({
   onBlockRemoved(userId: string): void;
   onRefreshWorkspace(): Promise<unknown>;
 }) {
+  const showToast = useDesktopToast();
   const [blockActionId, setBlockActionId] = useState<string | null>(null);
   const [blockFeedback, setBlockFeedback] = useState('');
 
@@ -33,13 +35,16 @@ export function useDesktopBlockActions({
       notifyDesktopProfilePhotoAccessChanged(account.id);
       onBlockCreated(account, result.block);
       setBlockFeedback(`Blocked @${account.username}. The friendship and pending requests were removed; shared rooms remain unchanged.`);
-      await onRefreshWorkspace();
+      showToast({ kind: 'success', title: `Blocked @${account.username}`, description: 'The friendship and pending requests were removed. Shared rooms remain unchanged.' });
+      await onRefreshWorkspace().catch(() => undefined);
     } catch (error) {
-      setBlockFeedback(readableError(error));
+      const message = readableError(error);
+      setBlockFeedback(message);
+      showToast({ kind: 'error', title: 'Could not block account', description: message });
     } finally {
       setBlockActionId(null);
     }
-  }, [blockActionId, onBlockCreated, onRefreshWorkspace]);
+  }, [blockActionId, onBlockCreated, onRefreshWorkspace, showToast]);
 
   const unblockAccount = useCallback(async (account: BlockedAccount) => {
     if (blockActionId) return;
@@ -50,13 +55,16 @@ export function useDesktopBlockActions({
       notifyDesktopProfilePhotoAccessChanged(account.userId);
       onBlockRemoved(account.userId);
       setBlockFeedback(`Unblocked @${account.username}. Friendship and requests were not restored.`);
-      await onRefreshWorkspace();
+      showToast({ kind: 'success', title: `Unblocked @${account.username}`, description: 'Friendship and requests were not restored.' });
+      await onRefreshWorkspace().catch(() => undefined);
     } catch (error) {
-      setBlockFeedback(readableError(error));
+      const message = readableError(error);
+      setBlockFeedback(message);
+      showToast({ kind: 'error', title: 'Could not unblock account', description: message });
     } finally {
       setBlockActionId(null);
     }
-  }, [blockActionId, onBlockRemoved, onRefreshWorkspace]);
+  }, [blockActionId, onBlockRemoved, onRefreshWorkspace, showToast]);
 
   return { blockActionId, blockFeedback, blockAccount, unblockAccount };
 }

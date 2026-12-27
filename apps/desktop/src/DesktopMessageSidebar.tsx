@@ -77,7 +77,7 @@ export function DesktopMessageSidebar({
         {friends.length === 0 ? <p className="field-hint">Add a friend in Friends to start a conversation.</p> : null}
       </form> : null}
       {workspaceError ? <p className="desktop-dm-feedback" role="status">{workspaceError}</p> : null}
-      {blockFeedback ? <p className="desktop-dm-feedback desktop-block-feedback" role="status" aria-live="polite">{blockFeedback}</p> : null}
+      {blockFeedback ? <p className="desktop-dm-feedback desktop-block-feedback">{blockFeedback}</p> : null}
       <div className="desktop-conversation-list-heading"><h3>Conversations</h3><span>{conversations.length}</span></div>
       {conversations.length ? (
         <ul className="desktop-conversation-list">

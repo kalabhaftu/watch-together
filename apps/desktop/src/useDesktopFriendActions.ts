@@ -13,6 +13,7 @@ import {
   removeDesktopFriendRequest,
   sendDesktopFriendRequest,
 } from './desktop-friends-client';
+import { useDesktopToast } from './DesktopToastProvider';
 
 type ActionInFlightRef = { current: boolean };
 
@@ -27,6 +28,7 @@ export function useDesktopFriendActions({
   loadFriends(initial?: boolean): Promise<boolean>;
   markSignedOut(): void;
 }) {
+  const showToast = useDesktopToast();
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -52,12 +54,15 @@ export function useDesktopFriendActions({
       await operation();
       if (mountedRef.current) {
         setFeedback(successMessage);
+        showToast({ kind: 'success', title: successMessage });
         succeeded = true;
       }
     } catch (cause) {
       if (mountedRef.current) {
         if (isDesktopUnauthorized(cause)) markSignedOut();
-        setError(desktopErrorMessage(cause));
+        const message = desktopErrorMessage(cause);
+        setError(message);
+        showToast({ kind: 'error', title: 'Friend action failed', description: message });
       }
     } finally {
       actionInFlightRef.current = false;
@@ -65,14 +70,16 @@ export function useDesktopFriendActions({
       if (succeeded && mountedRef.current) void loadFriends(false);
     }
     return succeeded;
-  }, [actionInFlightRef, loadFriends, markSignedOut]);
+  }, [actionInFlightRef, loadFriends, markSignedOut, showToast]);
 
   const clearError = useCallback(() => setError(''), []);
 
   const sendRequest = useCallback(async (username: string): Promise<boolean> => {
     const normalized = normalizeFriendSearchQuery(username);
     if (!normalized) {
-      setError('Enter a username with 3 to 24 lowercase letters, numbers, or underscores.');
+      const message = 'Enter a username with 3 to 24 lowercase letters, numbers, or underscores.';
+      setError(message);
+      showToast({ kind: 'error', title: 'Invalid username', description: message });
       setFeedback('');
       return false;
     }
@@ -83,7 +90,7 @@ export function useDesktopFriendActions({
         outgoingRequests: [request, ...current.outgoingRequests.filter((entry) => entry.id !== request.id)],
       }));
     });
-  }, [applyBookUpdate, runAction]);
+  }, [applyBookUpdate, runAction, showToast]);
 
   const acceptRequest = useCallback(async (request: FriendRequest) => {
     await runAction(`accept:${request.id}`, `You and @${request.user.username} are now friends.`, async () => {

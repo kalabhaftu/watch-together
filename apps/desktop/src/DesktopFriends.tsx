@@ -11,6 +11,7 @@ export function DesktopFriends({ accountId }: { accountId: string }) {
     refreshing,
     busyAction,
     error,
+    errorAnnouncedByToast,
     feedback,
     loadFriends,
     sendRequest,
@@ -70,8 +71,8 @@ export function DesktopFriends({ accountId }: { accountId: string }) {
         onUnauthorized={markSignedOut}
       /> : null}
 
-      {error ? <p className="desktop-friends-error" role="alert">{error}</p> : null}
-      {feedback ? <p className="desktop-friends-feedback" role="status" aria-live="polite">{feedback}</p> : null}
+      {error ? <p className="desktop-friends-error" role={errorAnnouncedByToast ? undefined : 'alert'}>{error}</p> : null}
+      {feedback ? <p className="desktop-friends-feedback">{feedback}</p> : null}
 
       {view === 'all' || view === 'online' ? <DesktopFriendsDirectory
         accountId={accountId}
