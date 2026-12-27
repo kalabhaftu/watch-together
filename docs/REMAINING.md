@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android room chat and player layout**
+
+Physical review of the compact composer and host-stream settings remains open.
+
 **Android room stage navigation**
 
 Verify compact toolbar accessibility and stage switching on the device.

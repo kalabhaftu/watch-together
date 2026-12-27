@@ -1,5 +1,9 @@
 # Next steps
 
+**Android room chat and player layout**
+
+Review the player-to-chat spacing, host-stream settings access and composer on the physical phone.
+
 **Android room stage navigation**
 
 Review toolbar sizing and stage switching on the physical phone, including room tools and the guided tour.

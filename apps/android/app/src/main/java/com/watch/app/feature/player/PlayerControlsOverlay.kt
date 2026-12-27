@@ -149,6 +149,7 @@ fun PlayerSettingsSheet(
     isOwner: Boolean,
     youTubeControlsMode: String,
     onYouTubeControlsChanged: () -> Unit,
+    onChooseAnotherLocalFile: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -207,6 +208,13 @@ fun PlayerSettingsSheet(
 
             SubtitleSettingsPanel(controller, state, isOwner)
             val snapshot = state.snapshot
+            if (isOwner && snapshot?.source?.kind == "local-file" && state.userLoadedCurrentSource &&
+                state.matchedLocalFileDigest == snapshot.source.fingerprint?.digestHex) {
+                LocalFileStreamControls(controller) {
+                    onDismiss()
+                    onChooseAnotherLocalFile()
+                }
+            }
             val itemId = snapshot?.currentQueueItemId
             if (isOwner && itemId != null && controller.subtitles.sourcePath(snapshot)?.startsWith("/room-queue-subtitles/") == true) {
                 QueueSubtitleManager(controller.queueSubtitles, controller.subtitleSearch, itemId, snapshot.title.orEmpty())

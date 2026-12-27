@@ -242,6 +242,12 @@ fun ExoPlayerStage(
                         WatchIcon(WatchIcons.Settings01, "Player settings", size = 18.dp)
                     }
                 }
+                if (isOwner && snap.source.kind == "local-file" && state.userLoadedCurrentSource &&
+                    state.matchedLocalFileDigest == snap.source.fingerprint?.digestHex) {
+                    IconButton(onClick = { showSettings = true }) {
+                        WatchIcon(WatchIcons.ScreenShare, "Host stream settings", size = 18.dp)
+                    }
+                }
                 if (state.embeddedUrl == null) {
                     WatchSecondaryButton(text = "Catch up", onClick = { controller.catchUpOnThisDevice() })
                 }
@@ -262,13 +268,6 @@ fun ExoPlayerStage(
             WatchBanner(message = state.error!!, isError = true)
             if (state.playbackFailed) {
                 WatchSecondaryButton(text = "Retry playback", onClick = controller::loadCurrentSourceOnDevice)
-            }
-        }
-
-        if (!isPipMode && isOwner && snap?.source?.kind == "local-file" && state.userLoadedCurrentSource &&
-            state.matchedLocalFileDigest == snap.source.fingerprint?.digestHex) {
-            LocalFileStreamControls(controller) {
-                onChooseLocalFile(true)
             }
         }
 
@@ -299,6 +298,7 @@ fun ExoPlayerStage(
             isOwner = isOwner,
             youTubeControlsMode = youTubeControlsMode,
             onYouTubeControlsChanged = onYouTubeControlsChanged,
+            onChooseAnotherLocalFile = { onChooseLocalFile(true) },
             onDismiss = { showSettings = false },
         )
     }

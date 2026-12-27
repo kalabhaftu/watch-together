@@ -546,7 +546,7 @@ internal fun RoomChatPanel(
                     editor = draftEditor,
                     onChange = { draft = it },
                     interactionSource = interactionSource,
-                    label = "Message…",
+                    label = "Message or @mention",
                     maxLines = 3,
                     modifier = Modifier.weight(1f),
                 )

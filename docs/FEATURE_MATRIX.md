@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Android room chat layout:** Host-stream configuration opens from the player title row in settings, leaving more room for chat. Composer action icons follow the Web treatment. Device layout remains unverified.
+
 **Android room stage navigation:** Direct stage controls use compact icons on narrow screens. Offline build and lint passed. Device layout remains unverified.
 
 **Android activity catalog artwork:** Web Watch illustrations are packaged as local WebP resources for activities and room tools. Offline build and lint passed. Device layout remains unverified.
