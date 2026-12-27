@@ -255,7 +255,7 @@ export function PlaybackPlayerView({
   const dashMediaSource = Boolean(
     !isYouTubePlayback && playback?.source.kind === 'url' && isDashMediaSourceUrl(playback.source.url),
   );
-  const accountQuality = useAccountDataSaverPreference(hlsMediaSource && localSourceLoaded);
+  const accountQuality = useAccountDataSaverPreference((hlsMediaSource || dashMediaSource) && localSourceLoaded);
   const subtitleSelection = usePlaybackSubtitleSelection({
     roomId,
     playback,
@@ -275,7 +275,8 @@ export function PlaybackPlayerView({
   });
   const dash = useDashMediaSource({
     sourceUrl: playback?.source.kind === 'url' ? playback.source.url : null,
-    enabled: localSourceLoaded && dashMediaSource && !usingHostPlayback,
+    enabled: localSourceLoaded && dashMediaSource && accountQuality.ready && !usingHostPlayback,
+    accountQualityMode: accountQuality.mode,
     videoRef,
     onPlaybackError: onVideoError,
   });

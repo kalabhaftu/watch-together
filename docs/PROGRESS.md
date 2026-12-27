@@ -1,5 +1,9 @@
 # Progress
 
+**Web DASH data saver**
+
+Automatic DASH quality now follows the account preference and available network caps. Manual choices remain available. Web TypeScript passed. Live playback remains unverified. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
+
 **Web event stream recovery**
 
 Room and direct-message streams retry terminal failures with bounded backoff and jitter. Direct-message state refreshes on connection. Web TypeScript passed. Live recovery remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).

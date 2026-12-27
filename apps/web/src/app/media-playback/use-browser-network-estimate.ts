@@ -58,10 +58,11 @@ async function readAppRoundTripSnapshot(): Promise<NetworkQualitySnapshot> {
   }
 }
 
-export function useBrowserNetworkEstimate(): NetworkQualitySnapshot {
+export function useBrowserNetworkEstimate(enabled = true): NetworkQualitySnapshot {
   const [snapshot, setSnapshot] = useState<NetworkQualitySnapshot>({ state: 'checking' });
 
   useEffect(() => {
+    if (!enabled) return;
     const connection = browserConnection();
     let disposed = false;
     const refresh = () => {
@@ -90,7 +91,7 @@ export function useBrowserNetworkEstimate(): NetworkQualitySnapshot {
       connection?.removeEventListener('change', refresh);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, []);
+  }, [enabled]);
 
   return snapshot;
 }

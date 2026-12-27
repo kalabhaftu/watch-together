@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web DASH data saver:** Automatic selection follows account and network quality caps, with manual overrides. TypeScript passed. Live playback remains unverified. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
+
 **Web event stream recovery:** Room and direct-message streams retry terminal failures with bounded backoff and jitter. TypeScript passed. Live recovery remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).
 
 **Web room private HLS fallback:** The player can recover from a first-party HLS failure using the authenticated original file on that device. TypeScript passed; live recovery remains unverified. See [ADR 0195](decisions/0195-web-room-private-hls-fallback.md).

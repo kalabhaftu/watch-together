@@ -52,7 +52,7 @@ export function useHlsMediaSource({
   setAudioTrack(trackId: number): void;
   tryOriginalFallback(): boolean;
 } {
-  const networkEstimate = useBrowserNetworkEstimate();
+  const networkEstimate = useBrowserNetworkEstimate(Boolean(enabled && sourceUrl && isHlsMediaSourceUrl(sourceUrl)));
   const networkQualityCap = useMemo(() => readAdaptiveNetworkQualityCap(networkEstimate), [networkEstimate]);
   const onPlaybackErrorRef = useRef(onPlaybackError);
   onPlaybackErrorRef.current = onPlaybackError;

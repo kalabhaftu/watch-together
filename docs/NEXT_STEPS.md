@@ -1,5 +1,9 @@
 # Next steps
 
+**Web DASH data saver**
+
+Verify account modes, network transitions and manual overrides with multi-resolution DASH manifests. Check behavior when no track meets the cap. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
+
 **Web event stream recovery**
 
 Verify terminal stream failures, reconnection and missed-message recovery with multiple accounts. Check visibility and access revocation during a pending retry. See [ADR 0196](decisions/0196-web-event-source-recovery.md).

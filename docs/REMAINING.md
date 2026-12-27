@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web DASH data saver**
+
+Automatic quality caps are in source. Browser playback and data use under changing network conditions remain unverified. See [ADR 0197](decisions/0197-web-dash-data-saver.md).
+
 **Web event stream recovery**
 
 Terminal stream retries and direct-message refresh are in source. Live failure and recovery behavior remains unverified. See [ADR 0196](decisions/0196-web-event-source-recovery.md).

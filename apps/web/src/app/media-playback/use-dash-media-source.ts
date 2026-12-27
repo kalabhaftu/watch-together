@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type shaka from 'shaka-player';
 import { isDashMediaSourceUrl } from '../../../../../packages/contracts/dash-playback';
+import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
+import { readAdaptiveNetworkQualityCap } from '../../../../../packages/contracts/hls-playback';
+import { dashAutomaticMaxHeight } from './dash-automatic-quality';
 import { DashTrackSelection, EMPTY_DASH_TRACK_CHOICES, type DashTrackChoices } from './dash-track-selection';
+import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
 
 export type DashMediaSourceStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 export type DashMediaSource = DashTrackChoices & {
@@ -17,18 +21,27 @@ type DashState = DashTrackChoices & { sourceUrl: string | null; status: DashMedi
 // A player can take time to release its media element. Wait before reusing it for another DASH source.
 const pendingTeardowns = new WeakMap<HTMLVideoElement, Promise<void>>();
 
-export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackError }: {
+export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackError, accountQualityMode = 'auto' }: {
   sourceUrl: string | null;
   enabled: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
   onPlaybackError(): void;
+  accountQualityMode?: DataSaverMode;
 }): DashMediaSource {
+  const networkEstimate = useBrowserNetworkEstimate(Boolean(enabled && sourceUrl && isDashMediaSourceUrl(sourceUrl)));
+  const maxHeight = dashAutomaticMaxHeight(accountQualityMode, readAdaptiveNetworkQualityCap(networkEstimate));
+  const maxHeightRef = useRef(maxHeight);
+  maxHeightRef.current = maxHeight;
   const errorCallback = useRef(onPlaybackError);
   errorCallback.current = onPlaybackError;
   const selectionRef = useRef<DashTrackSelection | null>(null);
   const [state, setState] = useState<DashState>({ sourceUrl: null, status: 'idle', ...EMPTY_DASH_TRACK_CHOICES });
   const selectQuality = useCallback((id: number | null) => selectionRef.current?.selectQuality(id), []);
   const selectAudio = useCallback((id: number) => selectionRef.current?.selectAudio(id), []);
+
+  useEffect(() => {
+    selectionRef.current?.setAutomaticMaxHeight(maxHeight);
+  }, [maxHeight]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -87,6 +100,7 @@ export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackErr
         if (!shaka.Player.isBrowserSupported()) { fail(); return; }
         const active = new shaka.Player();
         player = active;
+        active.configure('abr.restrictions.maxHeight', maxHeightRef.current);
         active.addEventListener('error', onError);
         await active.attach(video!);
         if (cancelled || failed) return;
@@ -95,6 +109,7 @@ export function useDashMediaSource({ sourceUrl, enabled, videoRef, onPlaybackErr
         selection = new DashTrackSelection(active, (choices) => {
           if (!cancelled && !failed) setState({ sourceUrl, status: 'ready', ...choices });
         });
+        selection.setAutomaticMaxHeight(maxHeightRef.current);
         selectionRef.current = selection;
         selection.start();
       } catch {

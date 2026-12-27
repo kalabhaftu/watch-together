@@ -46,6 +46,7 @@ export class DashTrackSelection {
   private videoIds = new Map<string, number>();
   private audioIds = new Map<string, number>();
   private manualQualityId: number | null = null;
+  private automaticMaxHeight = Infinity;
   private readonly events = ['trackschanged', 'audiotrackschanged', 'audiotrackchanged', 'adaptation', 'variantchanged'];
   private readonly refreshListener = () => this.refresh();
 
@@ -58,6 +59,11 @@ export class DashTrackSelection {
 
   dispose() {
     for (const event of this.events) this.player.removeEventListener(event, this.refreshListener);
+  }
+
+  setAutomaticMaxHeight(maxHeight: number) {
+    this.automaticMaxHeight = maxHeight;
+    this.player.configure('abr.restrictions.maxHeight', maxHeight);
   }
 
   private refresh() {
@@ -94,6 +100,7 @@ export class DashTrackSelection {
 
   selectQuality(id: number | null) {
     if (id === null) {
+      this.player.configure('abr.restrictions.maxHeight', this.automaticMaxHeight);
       if (this.player.configure('abr.enabled', true)) this.manualQualityId = null;
       this.refresh();
       return;
