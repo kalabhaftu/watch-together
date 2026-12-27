@@ -14,6 +14,7 @@ import { useRoomPlaybackOwnerActions } from './use-room-playback-owner-actions';
 import { useRoomPlaybackPermissions } from './use-room-playback-permissions';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { loadRoomQueueSnapshot } from './room-queue-snapshot-client';
+import { createPlaybackClockEstimate, recordPlaybackClockEvent, recordPlaybackClockRequest } from './playback-clock-estimate';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -28,7 +29,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   const queueTagRef = useRef<{ roomId: string; tag: string } | null>(null);
   const activeRoomRef = useRef(roomId);
   activeRoomRef.current = roomId;
-  const serverOffsetRef = useRef(0);
+  const clockRef = useRef(createPlaybackClockEstimate());
   const selectedItemRef = useRef('');
   const streamDisabledRef = useRef(false);
   const refreshRef = useRef<() => void>(() => {});
@@ -47,7 +48,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
 
   const getPlaybackSnapshot = useCallback(() => playbackRef.current, []);
   const getQueueSnapshot = useCallback(() => queueRef.current, []);
-  const getServerOffsetMs = useCallback(() => serverOffsetRef.current, []);
+  const getServerOffsetMs = useCallback(() => clockRef.current.offsetMs, []);
   const getSelectedItem = useCallback(() => {
     const selectedId = selectedItemRef.current;
     return queueRef.current?.items.find((item) => item.id === selectedId) ?? null;
@@ -57,15 +58,21 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     setSelectedItemId(value);
   }, []);
 
-  const acceptPlayback = useCallback((result: PlaybackResponse, receivedAt = Date.now()) => {
-    serverOffsetRef.current = Date.parse(result.serverTime) - receivedAt;
+  const acceptPlayback = useCallback((result: PlaybackResponse, timing?: { sentAt: number; receivedAt: number }) => {
+    if (activeRoomRef.current !== roomId) return;
+    if (timing) {
+      clockRef.current = recordPlaybackClockRequest(clockRef.current, result.serverTime, timing.sentAt, timing.receivedAt);
+    } else {
+      clockRef.current = recordPlaybackClockEvent(clockRef.current, Date.parse(result.serverTime), Date.now());
+    }
     const next = result.playback;
     const current = playbackRef.current;
-    if (current && next && current.revision > next.revision) return;
+    // A playback row persists after its first load. Ignore an earlier empty response.
+    if (current && (!next || current.revision > next.revision)) return;
     playbackRef.current = next;
     setPlayback(next);
     setRateInput(String(next?.playbackRate ?? 1));
-  }, []);
+  }, [roomId]);
 
   const acceptQueue = useCallback((next: RoomQueue) => {
     const current = queueRef.current;
@@ -97,7 +104,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     window.dispatchEvent(new CustomEvent('watch:room-members-changed', { detail: roomId }));
   }, [roomId]);
   const onHeartbeat = useCallback((serverTime: number | null) => {
-    if (serverTime !== null) serverOffsetRef.current = serverTime - Date.now();
+    if (serverTime !== null) clockRef.current = recordPlaybackClockEvent(clockRef.current, serverTime, Date.now());
   }, []);
   const onAccessRevoked = useCallback(() => {
     streamDisabledRef.current = true;
@@ -134,7 +141,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     const receivedAt = Date.now();
     const parsed = readPlaybackResponse(result, roomId);
     if (!parsed) throw new RoomRequestError('The playback service returned an unexpected response.', 502);
-    acceptPlayback(parsed, sentAt + (receivedAt - sentAt) / 2);
+    acceptPlayback(parsed, { sentAt, receivedAt });
   }, [acceptPlayback, roomId]);
 
   const loadQueue = useCallback(async () => {

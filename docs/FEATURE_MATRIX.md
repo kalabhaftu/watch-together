@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web playback clock:** Recent measured request round trips inform the server clock offset. Stale empty snapshots no longer clear a loaded source. TypeScript passed; live network behavior remains unverified. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).
+
 **Desktop room read receipts:** Chat advances read positions when the latest messages are visible and shows author-only read counts. TypeScript and offline Cargo checks passed. Native multi-account behavior remains unverified. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).
 
 **Desktop HLS audio only:** Room and private library playback offer local audio-only switching for authorized first-party HLS with separate audio playlists. TypeScript checks passed. Native WebView playback and network savings remain unverified. See [ADR 0191](decisions/0191-desktop-hls-audio-only.md).

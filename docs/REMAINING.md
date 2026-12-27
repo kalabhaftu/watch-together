@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web playback clock and ordering**
+
+Snapshot ordering and round-trip clock estimation are in source. Live synchronization under constrained networks remains unverified. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).
+
 **Desktop room read receipts**
 
 Read-position updates and author counts are in source. Native focus, scrolling and live multi-account behavior remain unverified. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).

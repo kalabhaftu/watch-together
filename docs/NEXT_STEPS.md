@@ -1,5 +1,9 @@
 # Next steps
 
+**Web playback clock and ordering**
+
+Verify initial-load races, reconnection and clock estimates under asymmetric or slow network conditions. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).
+
 **Desktop room read receipts**
 
 Verify focused-window and scroll behavior, account changes and live read counts with two accounts. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).

@@ -1,5 +1,9 @@
 # Progress
 
+**Web playback clock and ordering**
+
+Web preserves loaded playback against stale empty responses and prefers recent low-round-trip clock samples over stream timestamps. TypeScript checking passed. Network timing and live synchronization remain unverified. See [ADR 0193](decisions/0193-web-playback-clock-and-ordering.md).
+
 **Desktop room read receipts**
 
 Desktop chat now advances read positions while the latest messages are visible and displays read-through counts for the author's recent messages. TypeScript and offline Cargo checks passed. Native behavior remains unverified. See [ADR 0192](decisions/0192-desktop-room-read-receipts.md).
