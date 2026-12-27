@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Shared-browser staging:** Chromium decoded video over UDP TURN and visibly loaded the requested page. Two-account controller assignment and revocation passed. Audible output and effective filtering remain unverified. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).
+
 **Android network security:** Debug and release use system trust and restricted cleartext rules. Cloud backup and device transfer exclude app data. Device behavior remains unverified.
 
 **Android room chat layout:** Host-stream configuration opens from the player title row in settings, leaving more room for chat. Composer action icons follow the Web treatment. Device layout remains unverified.

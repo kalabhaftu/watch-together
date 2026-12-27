@@ -1,5 +1,9 @@
 # Progress
 
+**VPS port and shared-browser activation**
+
+The Web/API and shared-browser stack are active on staging with migrations through 0091. Chromium decoded video over UDP TURN and visibly loaded the requested page. Two-account controller assignment and revocation passed. Audio output and effective filtering remain unverified. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).
+
 **Android network and backup security**
 
 Debug and release builds now share the system certificate trust configuration and restricted cleartext policy. App data is explicitly excluded from cloud backup and device transfer. The fixed VPS health endpoint responded successfully from the host. Device TLS and backup behavior remain unverified.

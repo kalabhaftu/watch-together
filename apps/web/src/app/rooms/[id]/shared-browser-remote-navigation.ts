@@ -11,8 +11,10 @@ const SHIFTED_KEYS: Readonly<Record<string, string>> = {
   '*': '8', '(': '9', ')': '0', '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\',
   ':': ';', '"': "'", '<': ',', '>': '.', '?': '/',
 };
-const ADDRESS_FOCUS_DELAY_MS = 500;
-const ADDRESS_CHARACTER_DELAY_MS = 20;
+const ADDRESS_FOCUS_DELAY_MS = 1_500;
+const KEY_HOLD_MS = 45;
+const CHORD_KEY_DELAY_MS = 20;
+const ADDRESS_CHARACTER_DELAY_MS = 45;
 const CONTROL_READY_TIMEOUT_MS = 8_000;
 const activeSequences = new WeakSet<SharedBrowserNekoInput>();
 
@@ -40,14 +42,16 @@ function characterKeys(character: string): number[] {
   throw new Error('The address contains an unsupported character.');
 }
 
-function sendChord(input: SharedBrowserNekoInput, keys: number[], isActive: () => boolean) {
+async function sendChord(input: SharedBrowserNekoInput, keys: number[], isActive: () => boolean) {
   const held: number[] = [];
   let released = true;
   try {
     for (const key of keys) {
       if (!isActive() || !input.key(key, true)) throw new Error('Browser control is no longer available.');
       held.push(key);
+      if (held.length < keys.length) await pause(CHORD_KEY_DELAY_MS);
     }
+    await pause(KEY_HOLD_MS);
   } finally {
     for (const key of held.reverse()) {
       try {
@@ -81,18 +85,18 @@ export async function sendSharedBrowserNavigation(
       if (!isActive() || Date.now() >= deadline) throw new Error('Browser control is not ready. Try again.');
       await pause(100);
     }
-    if (navigation === 'back') sendChord(input, [ALT, LEFT], isActive);
-    else if (navigation === 'forward') sendChord(input, [ALT, RIGHT], isActive);
-    else if (navigation === 'refresh') sendChord(input, [CONTROL, 0x72], isActive);
+    if (navigation === 'back') await sendChord(input, [ALT, LEFT], isActive);
+    else if (navigation === 'forward') await sendChord(input, [ALT, RIGHT], isActive);
+    else if (navigation === 'refresh') await sendChord(input, [CONTROL, 0x72], isActive);
     else if (address) {
-      sendChord(input, [CONTROL, 0x6c], isActive);
+      await sendChord(input, [CONTROL, 0x6c], isActive);
       // Chromium may still be focusing its address bar after the shortcut.
       await pause(ADDRESS_FOCUS_DELAY_MS);
       for (const character of address) {
-        sendChord(input, characterKeys(character), isActive);
+        await sendChord(input, characterKeys(character), isActive);
         await pause(ADDRESS_CHARACTER_DELAY_MS);
       }
-      sendChord(input, [ENTER], isActive);
+      await sendChord(input, [ENTER], isActive);
     }
   } finally {
     activeSequences.delete(input);

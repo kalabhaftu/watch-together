@@ -1,5 +1,9 @@
 # Blockers
 
+**Shared-browser audio and filtering**
+
+The current staging release passed Chromium video, navigation, two-account permissions and cleanup. Audible output and effective extension filtering remain unverified. Earlier staging revision and route failures below are historical. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).
+
 **Browser diagnostic cleanup route**
 
 The live staging API at `9f243ea` returned 404 for the anonymous room-deletion route probe. Diagnostics now stop before creating guests or rooms when that route is unavailable. Updating the API requires a migration review. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).

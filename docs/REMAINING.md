@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared-browser staging verification**
+
+Chromium video, navigation, permissions and cleanup passed on staging. Audible output and effective filtering remain unverified. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).
+
 **Android network and backup security**
 
 Device TLS and backup/transfer behavior remain unverified.

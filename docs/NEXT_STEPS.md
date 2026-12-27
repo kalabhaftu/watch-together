@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared-browser staging verification**
+
+Verify audible output and effective extension filtering on the active release. Continue the core Web/API port and retain the staging rollback artifacts. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).
+
 **Android network and backup security**
 
 Verify device connectivity to the fixed HTTPS VPS using system trust and confirm backup exclusions on supported Android versions.
