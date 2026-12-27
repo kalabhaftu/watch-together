@@ -728,3 +728,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **YouTube result eligibility:** Search checks result statuses in a single videos.list request and the popular feed uses the same eligibility rules as playback. API compilation passed. The production room preview returned live NASA search results after the API restart.
 
 **Room list sizing:** Favorite controls and room icons now use matching 48-pixel boxes and 20-pixel icons. The production build passed and the room list preview confirmed both control dimensions.
+
+**Two-guest presence verification:** Separate local guest sessions joined a temporary room. Both saw the owner, the owner saw the guest after its heartbeat, and the guest's leave heartbeat cleared live presence. The joining guest was cleared. The owner could not be cleared while owning the temporary room and remains subject to guest expiry.

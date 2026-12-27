@@ -433,3 +433,5 @@ The local production preview confirmed fullscreen chat toggling, return to the n
 Web YouTube search and popular results now filter for explicit embeddable, non-kids status. API compilation and a live room search passed. Embedded playback remains unverified in the in-app browser.
 
 The room list favorite control and room icon use matching 48-pixel boxes. The production preview confirmed their dimensions.
+
+Two local guest sessions confirmed mutual room presence and removal from live presence after leaving. The temporary owner account remains subject to automatic expiry.
