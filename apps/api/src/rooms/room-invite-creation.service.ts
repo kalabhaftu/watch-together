@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { and, eq, gte, isNotNull, isNull, lt, lte, not, or, sql } from 'drizzle-orm';
-import { createOpaqueToken, hashOpaqueToken } from '../auth/crypto.js';
+import { createRoomInviteToken, hashRoomInviteToken } from './room-invite-token.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomInvites, rooms, users } from '../database/schema.js';
 import { hasActiveInviteGuests } from './room-invite-guest-query.js';
@@ -49,8 +49,8 @@ export class RoomInviteCreationService {
 
   async createInvite(roomId: string, userId: string, input: CreateInviteInput) {
     const webUrl = inviteWebUrl();
-    const rawToken = createOpaqueToken();
-    const tokenHash = hashOpaqueToken(rawToken);
+    const rawToken = createRoomInviteToken();
+    const tokenHash = hashRoomInviteToken(rawToken);
     const expiresInMinutes = input.expiresInMinutes ?? DEFAULT_INVITE_EXPIRY_MINUTES;
     const maxUses = input.maxUses ?? DEFAULT_INVITE_MAX_USES;
     if (!Number.isInteger(expiresInMinutes) || expiresInMinutes < 1 || expiresInMinutes > 7 * 24 * 60) {
@@ -116,7 +116,7 @@ export class RoomInviteCreationService {
 
       const [created] = await tx
         .insert(roomInvites)
-        .values({ roomId, createdBy: userId, tokenHash, expiresAt, maxUses, allowGuests: input.allowGuests ?? false })
+        .values({ roomId, createdBy: userId, tokenHash, expiresAt, maxUses, allowGuests: input.allowGuests ?? true })
         .returning({ id: roomInvites.id, expiresAt: roomInvites.expiresAt });
       if (!created) throw new Error('Invite creation did not return an identifier');
       await recordRoomActivity(tx, { roomId, type: 'invite_created', actorId: userId });
@@ -124,7 +124,7 @@ export class RoomInviteCreationService {
     });
 
     const inviteUrl = new URL('/join', webUrl);
-    inviteUrl.hash = `invite=${rawToken}`;
+    inviteUrl.hash = rawToken;
     return {
       invite: {
         id: invite.id,

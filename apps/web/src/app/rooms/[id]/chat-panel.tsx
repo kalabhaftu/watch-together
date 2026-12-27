@@ -17,8 +17,12 @@ import { useRoomMessagePins } from './use-room-message-pins';
 import { useRoomChatPermissions } from './use-room-chat-permissions';
 import { useRoomMessagePlaybackTimes } from './use-room-message-playback-times';
 import { useRoomPlaybackActivity } from './use-room-playback-activity';
+import { useRoomChatAttention } from './use-room-chat-attention';
 
-export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers }: { roomId: string; role: string; playbackAvailable: boolean; mentionMembers: RoomMember[] }) {
+export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers, viewingChat, onUnreadCountChange }: {
+  roomId: string; role: string; playbackAvailable: boolean; mentionMembers: RoomMember[];
+  viewingChat: boolean; onUnreadCountChange(count: number): void;
+}) {
   const { permissions, unavailable: permissionsUnavailable, refresh: refreshPermissions, onPermissionDenied } = useRoomChatPermissions(roomId, role);
   const canSend = permissions?.canSend === true;
   const history = useRoomChatHistory(roomId);
@@ -86,7 +90,8 @@ export function ChatPanel({ roomId, role, playbackAvailable, mentionMembers }: {
     handleTypingEvent: typing.handleTypingEvent,
     keepBackgroundConnection: sound.enabled,
   });
-  useRoomChatSound(roomId, history.messages, outbox.accountId, streamState === 'live', sound);
+  useRoomChatSound(roomId, history.messages, outbox.accountId, streamState === 'live', sound, viewingChat);
+  useRoomChatAttention(roomId, history.messages, outbox.accountId, history.loading, viewingChat, onUnreadCountChange);
   const composer = useRoomChatSend({
     roomId,
     disabled: history.signedOut || outbox.signedOut || history.accessRevoked || !canSend,

@@ -1,6 +1,8 @@
 import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { and, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import { createOpaqueToken, hashOpaqueToken } from '../auth/crypto.js';
+import { hashRoomInviteToken } from './room-invite-token.js';
+import { RoomInviteAttemptLimiter } from './room-invite-attempt-limiter.js';
 import { AuthService } from '../auth/auth.service.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomGuestSessions, roomInvites, roomMembers, roomPlayback, rooms, users } from '../database/schema.js';
@@ -29,11 +31,13 @@ export class RoomGuestAccessService {
     private readonly eligibility: YouTubePlaybackEligibilityService,
     private readonly auth: AuthService,
     private readonly events: RoomEventHub,
+    private readonly inviteAttempts: RoomInviteAttemptLimiter,
   ) {}
 
   async redeem(inviteToken: string, attemptKey: string, password?: string, previousSession?: string | null) {
+    await this.inviteAttempts.check(inviteToken, attemptKey);
     this.attempts.begin(attemptKey, 'guest-invite', Date.now(), 250);
-    const tokenHash = hashOpaqueToken(inviteToken);
+    const tokenHash = hashRoomInviteToken(inviteToken);
     const [candidate] = await this.database.db.select({
       id: roomInvites.id,
       roomId: roomInvites.roomId,

@@ -55,6 +55,14 @@
   flex: none;
   color: var(--watch-color-text-secondary);
 }
+.watchlist-card-link { display:flex; align-items:center; gap:14px; flex:1; min-width:0; border-radius:8px; color:inherit; text-decoration:none; }
+.watchlist-card-link:hover .room-watchlist-item-copy strong { text-decoration:underline; }
+.watchlist-card-link:focus-visible { outline:2px solid var(--watch-color-focus); outline-offset:3px; }
+.watchlist-artwork {
+  display:grid; place-items:center; width:56px; aspect-ratio:2 / 3; flex:none; overflow:hidden;
+  border-radius:6px; background:var(--watch-color-elevated); color:var(--watch-color-text-secondary);
+}
+.watchlist-artwork img { width:100%; height:100%; object-fit:cover; }
 .saved-list .room-watchlist-item-copy strong {
   font-size: 16px;
 }

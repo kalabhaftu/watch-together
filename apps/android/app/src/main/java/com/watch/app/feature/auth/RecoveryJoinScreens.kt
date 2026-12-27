@@ -232,10 +232,11 @@ fun JoinInviteScreen(
 
     fun extractInviteToken(raw: String): String? {
         val trimmed = raw.trim()
-        if (Regex("^[A-Za-z0-9_-]{43}$").matches(trimmed)) return trimmed
-        val fragMatch = Regex("#invite=([A-Za-z0-9_-]{43})").find(trimmed)
-        if (fragMatch != null) return fragMatch.groupValues[1]
-        return AuthViewModel.extractTokenFromUrl(trimmed)?.takeIf { Regex("^[A-Za-z0-9_-]{43}$").matches(it) }
+        val invitePattern = Regex("^(?:[A-Za-z0-9_-]{12}|[A-Za-z0-9_-]{21}[AQgw]|[A-Za-z0-9_-]{43})$")
+        if (invitePattern.matches(trimmed)) return trimmed
+        val fragMatch = Regex("#(?:invite=)?([A-Za-z0-9_-]+)$").find(trimmed)
+        if (fragMatch != null) return fragMatch.groupValues[1].takeIf { invitePattern.matches(it) }
+        return AuthViewModel.extractTokenFromUrl(trimmed)?.takeIf { invitePattern.matches(it) }
     }
 
     fun submit(asGuestLink: Boolean) {
@@ -312,7 +313,7 @@ fun JoinInviteScreen(
                         value = inviteInput,
                         onValueChange = { inviteInput = it; message = null; needsPassword = false; needsAuthChoice = false },
                         label = "Invitation link or token",
-                        placeholder = "https://.../join#invite=...",
+                        placeholder = "https://.../join#...",
                     )
                     if (needsPassword) {
                         WatchTextField(

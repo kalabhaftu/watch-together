@@ -3,6 +3,7 @@
 import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
 import type { RoomMember } from '../../room-contracts';
 import type { RoomWatchlistItem } from './watchlist-client';
+import { WatchlistItemArtwork } from '../../watchlist-item-artwork';
 
 function timeLabel(value: string): string {
   const date = new Date(value);
@@ -36,7 +37,10 @@ export function RoomWatchlistItems({
         const catalogLink = readTmdbCatalogLink(item.sourceUrl);
         return (
           <li key={item.id}>
-            <div className="room-watchlist-item-copy">
+            <a className="watchlist-card-link" href={item.sourceUrl} target="_blank" rel="noopener noreferrer"
+              aria-label={`Open ${item.title} in a new tab`}>
+            <WatchlistItemArtwork catalog={catalogLink} />
+            <span className="room-watchlist-item-copy">
               <strong>{item.title}</strong>
               {catalogLink ? (
                 <span className="discovery-catalog-mark">TMDB catalog · metadata only · not playable</span>
@@ -44,13 +48,9 @@ export function RoomWatchlistItems({
               <span className="room-watchlist-meta">
                 {item.addedByUserId === userId ? 'Added by you' : creator ? `Added by ${creator.displayName}` : 'Added by a room member'} · {timeLabel(item.addedAt)}
               </span>
-            </div>
+            </span>
+            </a>
             <div className="room-watchlist-actions">
-              {catalogLink ? (
-                <a className="button-secondary" href={item.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.title} TMDB catalog metadata page in a new tab; not playable media`}>
-                  Open catalog
-                </a>
-              ) : null}
               {isOwner && !catalogLink ? (
                 <button className="button-secondary" type="button" onClick={() => onAddToQueue(item)} disabled={itemAction !== null}>
                   {itemAction === `queue:${item.id}` ? 'Adding…' : 'Add to queue'}

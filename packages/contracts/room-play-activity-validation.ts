@@ -51,6 +51,8 @@ export function readRoomActivityCommand(value: unknown): RoomActivityCommand | n
         (value.color === undefined || ['red', 'blue', 'green', 'yellow'].includes(String(value.color))); break;
     case 'raise': valid = keys(value, ['type', 'amount']) && integer(value.amount, 1, 10000); break;
     case 'stroke': valid = keys(value, ['type', 'stroke']) && stroke(value.stroke); break;
+    case 'erase-strokes': valid = keys(value, ['type', 'strokeIds']) && Array.isArray(value.strokeIds) &&
+      value.strokeIds.length > 0 && list(value.strokeIds, 250, id); break;
     case 'guess': case 'answer': valid = keys(value, ['type', 'text']) && text(value.text, 80) && value.text.trim().length > 0; break;
     case 'vote': valid = keys(value, ['type', 'playerId']) && id(value.playerId); break;
     case 'note': valid = keys(value, ['type', 'pitch']) && integer(value.pitch, 48, 84); break;

@@ -39,6 +39,7 @@ import { useRoomDetails } from './use-room-details';
 import { createRoomDetailUpdates } from './room-detail-updates';
 import { useRoomPresence } from './use-room-presence';
 import { useRoomInviteLinks } from './use-room-invite-links';
+import { readInviteToken } from '../../join/invite-link';
 import { useRoomActiveInvites } from './use-room-active-invites';
 import { useRoomLeave } from './use-room-leave';
 import { useAutoDismiss } from './use-auto-dismiss';
@@ -55,6 +56,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
     details,
   );
   const toolsDialog = useRef<HTMLDialogElement>(null);
+  const [toolsSection, setToolsSection] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [roomBanRevision, setRoomBanRevision] = useState(0);
@@ -163,7 +165,14 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
         presenceState={presenceState}
         onMemberRemoved={roomUpdates.memberRemoved}
         onRefreshMembers={() => void refreshRoom()}
-        onOpenTools={() => toolsDialog.current?.showModal()}
+        onOpenTools={() => { setToolsSection(undefined); toolsDialog.current?.showModal(); }}
+        onInvite={canInvite ? () => {
+          if (inviteLinks.invite) { void inviteLinks.copyInvite(); return; }
+          setToolsSection('Invite');
+          toolsDialog.current?.showModal();
+        } : undefined}
+        inviteCode={inviteLinks.invite ? readInviteToken(inviteLinks.invite.inviteUrl, 'http://localhost') ?? undefined : undefined}
+        inviteCopied={inviteLinks.copied}
       />
       <dialog className="room-tools-dialog" ref={toolsDialog} aria-labelledby="room-tools-title">
         <header>
@@ -173,6 +182,8 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
           </button>
         </header>
         <SectionSwitcher
+          key={toolsSection ?? "default"}
+          initialSection={toolsSection}
           label="Room management"
           sections={[
             {

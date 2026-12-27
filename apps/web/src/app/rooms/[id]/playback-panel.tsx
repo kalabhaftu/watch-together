@@ -16,6 +16,7 @@ import { playbackSourceKey } from '../../../../../../packages/contracts/room-pla
 import { useWatchHistoryRecording } from '../../watch-history/use-watch-history-recording';
 import { useYouTubeWatchHistoryRecording } from '../../watch-history/use-youtube-watch-history-recording';
 import { useRoomPlaybackController } from './use-room-playback-controller';
+import { inferTitle, mediaUrl as validateMediaUrl } from './use-room-playback-owner-actions';
 import { addLocalFileToRoomQueue } from '../room-queue-client';
 import { SharedMediaQueuePicker } from './shared-media-queue-picker';
 import { PlaybackStreamControls } from './playback-stream-controls';
@@ -63,6 +64,7 @@ export function PlaybackPanel({
   role,
   ownerId,
   pictureInPictureActive,
+  onInvite, inviteCode, inviteCopied,
   onOpenCallMedia,
   onOpenBrowser,
   onOpenActivity,
@@ -76,6 +78,9 @@ export function PlaybackPanel({
   role: string;
   ownerId: string;
   pictureInPictureActive: boolean;
+  onInvite?: () => void;
+  inviteCode?: string;
+  inviteCopied?: boolean | null;
   onOpenCallMedia(): void;
   onOpenBrowser(): void;
   onOpenActivity(kind?: import('../../../../../../packages/contracts/room-activities').RoomActivityKind): void;
@@ -111,6 +116,8 @@ export function PlaybackPanel({
   }, [localFile.clear, room.loadState]);
   const [usingHostPlayback, setUsingHostPlayback] = useState(false);
   const currentSourceKey = room.playback ? playbackSourceKey(room.playback.source) : null;
+  const [localUnloadedKey, setLocalUnloadedKey] = useState<string | null>(null);
+  useEffect(() => { setLocalUnloadedKey(null); }, [currentSourceKey]);
   const localMediaUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : localFile.objectUrl;
   const mediaUrl = usingHostPlayback ? null : localMediaUrl;
   const device = useDevicePlayback({
@@ -371,12 +378,31 @@ export function PlaybackPanel({
   return (
     <section className="playback-panel" aria-labelledby="playback-title">
       <PlaybackPlayerView
-        onAddMedia={() => setActive('browse')}
+        onAddMedia={() => { setQueueAddMode(false); setActive('browse'); }}
+        onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied}
+        emptyMessage={room.message}
+        locallyUnloaded={Boolean(currentSourceKey && (localUnloadedKey === currentSourceKey ||
+          youtubeAutoLoadKey && youtubeUnloadedKey === youtubeAutoLoadKey))}
+        onResume={() => {
+          setLocalUnloadedKey(null);
+          if (youtubeVideoId) loadYouTubeFromPrompt();
+          else if (room.playback?.source.kind === 'local-file') setActive('file');
+          else device.loadOnThisDevice();
+        }}
+        onLoadUrl={async value => {
+          const url = validateMediaUrl(value);
+          if (!url) return false;
+          const loaded = await room.runCommand({ command: 'load', source: { kind: 'url', url }, title: inferTitle(url) });
+          const snapshot = room.getPlaybackSnapshot();
+          if (!loaded || !snapshot || snapshot.source.kind !== 'url' || snapshot.source.url !== url) return false;
+          await playChosenMedia(snapshot);
+          return true;
+        }}
         roomId={roomId}
         ownerId={ownerId}
         pictureInPictureActive={pictureInPictureActive}
         onOpenCallMedia={onOpenCallMedia}
-        onChooseLocalFile={() => setActive('file')}
+        onChooseLocalFile={() => { setQueueAddMode(false); setActive('file'); }}
         title={room.playback?.title || 'Player'}
         browseContent={directory && room.isOwner ? (
           <VideoDirectory provider={directory} onBack={() => setDirectory(null)} busy={room.busy} message={room.message}
@@ -433,7 +459,7 @@ export function PlaybackPanel({
         onLoadOnThisDevice={device.loadOnThisDevice}
         onPlayOnThisDevice={() => void device.startLocalPlayback()}
         onCatchUpLocally={() => youtubeVideoId ? youtubePlayback.catchUpLocally() : device.catchUpLocally()}
-        onUnloadOnThisDevice={device.unloadOnThisDevice}
+        onUnloadOnThisDevice={() => { setLocalUnloadedKey(currentSourceKey); device.unloadOnThisDevice(); }}
         onTogglePlayback={() => {
           if (youtubeVideoId) {
             const nextPlaying = youtubePlayback.togglePlayback();

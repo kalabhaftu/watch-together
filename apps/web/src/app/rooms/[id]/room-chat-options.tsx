@@ -39,7 +39,7 @@ export function RoomChatOptions({ sound }: {
         <button type="button" role="switch" aria-checked={sound.enabled}
           onClick={() => sound.changeEnabled(!sound.enabled)}>
           <HugeiconsIcon icon={VolumeHighIcon} size={18} aria-hidden />
-          <span>Background chat sounds</span>
+          <span>Notification sounds</span>
           <span className={styles.state}>{sound.enabled ? 'On' : 'Off'}</span>
         </button>
       </div>}

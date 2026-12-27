@@ -1,6 +1,8 @@
 'use client';
 
 import { ThemeColorInput } from '../../ui/theme-color-input';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PaintBrush01Icon, EraserIcon, ArrowTurnBackwardIcon, Delete02Icon } from '@hugeicons/core-free-icons';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { RoomActivityControls } from './room-activity-controls';
@@ -13,35 +15,42 @@ import { RoomChessBoard } from './room-chess-board';
 import { RoomTableGame } from './room-table-game';
 import { RoomPiano, playRoomPianoNote } from './room-piano';
 import { useRoomPianoSender } from './use-room-piano-sender';
+import { strokeHitsPoint, useRoomBoardCommands } from './use-room-board-commands';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { ArcadeBoard } from '../../../../../../packages/room-arcade-ui/arcade-board';
 import { SharedLinkStage } from '../../../../../../packages/room-activities-ui/shared-link-stage';
 import styles from './room-play-activity-panel.module.css';
+import { RoomActivityLobby } from './room-activity-lobby';
 
-export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, controlsTarget, roomOwner }: {
+export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, visible, onClose, onSessionOpened, controlsTarget, roomOwner }: {
   roomId: string; initialKind?: RoomActivityKind; visible: boolean; onClose: () => void;
-  controlsTarget: HTMLElement | null; roomOwner: boolean;
+  controlsTarget: HTMLElement | null; roomOwner: boolean; initialSession: RoomActivitySession | null;
+  onSessionOpened(id: string): void;
 }) {
   const entry = useRef(false);
   const seenSession = useRef(false);
   const joinedSessions = useRef(new Set<string>());
   const joinAttempts = useRef(new Set<string>());
-  const [session, setSession] = useState<RoomActivitySession | null>(null);
+  const [session, setSession] = useState<RoomActivitySession | null>(initialSession);
   const [error, setError] = useState('');
   useAutoDismiss(error, () => setError(''));
   const [loadError, setLoadError] = useState('');
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(initialSession));
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
   const [color, setColor] = useState('#e44747');
   const [inkWidth, setInkWidth] = useState(5);
   const [draft, setDraft] = useState<ActivityPoint[]>([]);
+  const [tool, setTool] = useState<'brush' | 'eraser'>('brush');
+  const erased = useRef(new Set<string>());
+  const [erasing, setErasing] = useState<Set<string>>(new Set());
   const drawing = useRef<ActivityPoint[]>([]);
   const lastPianoSequence = useRef<number | null>(null);
   const base = '/api/rooms/' + encodeURIComponent(roomId) + '/activities';
   const accept = (data: RoomActivityResponse) => setSession((old) =>
     old && data.session?.id === old.id && data.session.revision < old.revision ? old : data.session);
+  const board = useRoomBoardCommands(base, session, accept, setError);
   useEffect(() => {
     if (!visible) return;
     let alive = true;
@@ -79,6 +88,8 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
       const data = readRoomPlayActivityResponse(await r.json());
       if (!data) throw new Error('Invalid activity response.');
       accept(data);
+      if (data.session) onSessionOpened(data.session.id);
+      window.dispatchEvent(new CustomEvent('watch:room-activity-changed', { detail: roomId }));
       setText('');
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : 'Activity request failed.'); return false; }
@@ -129,12 +140,22 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
     return { x: Math.max(0, Math.min(1000, (e.clientX-r.left)*1000/r.width)), y: Math.max(0, Math.min(600, (e.clientY-r.top)*600/r.height)) };
   };
   const stroke = (points: ActivityPoint[]): ActivityStroke => ({ id: crypto.randomUUID(), color, width: inkWidth, points });
+  const eraseAt = (position: ActivityPoint) => {
+    for (const s of board.strokes) if (strokeHitsPoint(s, position, Math.max(8, inkWidth * 2))) erased.current.add(s.id);
+    setErasing(new Set(erased.current));
+  };
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     if (!e.isPrimary || e.button !== 0 || busy || state?.type === 'drawing' && state.turnId !== session?.viewerId || !session?.players.some(p => p.id === session.viewerId)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (tool === 'eraser') {
+      erased.current = new Set();
+      eraseAt(point(e));
+      return;
+    }
     drawing.current = [point(e)]; setDraft(drawing.current);
   };
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (tool === 'eraser' && e.currentTarget.hasPointerCapture(e.pointerId)) { eraseAt(point(e)); return; }
     if (!e.currentTarget.hasPointerCapture(e.pointerId) || !drawing.current.length) return;
     const next = point(e);
     const last = drawing.current[drawing.current.length - 1];
@@ -148,7 +169,9 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
   const onUp = (e: PointerEvent<SVGSVGElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     onMove(e);
-    if (drawing.current.length) command({ type: 'stroke', stroke: stroke(drawing.current) });
+    if (tool === 'eraser' && erased.current.size) board.enqueue({ type: 'erase-strokes', strokeIds: [...erased.current] });
+    else if (drawing.current.length) board.enqueue({ type: 'stroke', stroke: stroke(drawing.current) });
+    erased.current.clear(); setErasing(new Set());
     drawing.current = []; setDraft([]);
   };
   const polyline = (s: ActivityStroke) => s.points.length === 1 ? <circle key={s.id} cx={s.points[0].x} cy={s.points[0].y} r={s.width / 2} fill={s.color} /> : <polyline key={s.id} points={s.points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />;
@@ -163,10 +186,7 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
     {loaded && !loadError && !session && <p role="status">{busy || initialKind ? 'Opening activity…' : 'No activity is currently open.'}</p>}
     {session && <>
       {initialKind && initialKind !== session.kind && <p role="status">Another activity is already open. Use Activity options to end it if you have permission.</p>}
-      {session.status === 'lobby' && <div className={styles.lobby} role="status">
-        <strong>{session.players.length < 2 ? 'Waiting for another player' : 'Starting shortly'}</strong>
-        <p>{session.players.map(p => p.name).join(' · ')}</p>
-      </div>}
+      {session.status === 'lobby' && <RoomActivityLobby session={session} />}
       {state?.type === 'chess' && <RoomChessBoard state={state} session={session} disabled={busy} onCommand={command} />}
       {state?.type === 'table' && <RoomTableGame state={state} kind={session.kind}
         viewerId={session.viewerId} turnName={name(state.turnId)} disabled={busy} onCommand={command} />}
@@ -177,16 +197,18 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
       {(state?.type === 'whiteboard' || state?.type === 'drawing') && <>
         {state.type === 'drawing' && <p>Round {state.round} · {state.prompt ? 'Draw: '+state.prompt : 'Artist: '+name(state.turnId)}</p>}
         <div className={styles.inkTools} aria-label="Drawing tools">
+          <button type="button" aria-label="Brush" title="Brush" aria-pressed={tool === 'brush'} onClick={() => setTool('brush')}><HugeiconsIcon icon={PaintBrush01Icon} size={18} /></button>
+          <button type="button" aria-label="Stroke eraser" title="Stroke eraser" aria-pressed={tool === 'eraser'} onClick={() => setTool('eraser')}><HugeiconsIcon icon={EraserIcon} size={18} /></button>
           <div><label htmlFor="custom-ink-color">Ink color</label>
             <ThemeColorInput id="custom-ink-color" value={color}
               onChange={value => { if (/^#[0-9a-f]{6}$/i.test(value)) setColor(value); }} /></div>
           <label>Brush size <input type="range" min="1" max="24" value={inkWidth} onChange={e => setInkWidth(+e.target.value)} /></label>
         </div>
-        <svg className={styles.canvas} viewBox="0 0 1000 600" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={e => { if (!e.isPrimary) return; drawing.current = []; setDraft([]); }}>
-          {state.strokes.map(polyline)}{draft.length > 0 && polyline({ id: 'preview', color, width: inkWidth, points: draft })}
-        </svg><div className={styles.actions}><button disabled={busy || !session.players.some(p => p.id === session.viewerId)} onClick={() => command({type:'undo'})}>Undo my stroke</button>
+        <svg className={styles.canvas} viewBox="0 0 1000 600" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={e => { if (!e.isPrimary) return; drawing.current = []; erased.current.clear(); setErasing(new Set()); setDraft([]); }}>
+          {board.strokes.filter(s => !erasing.has(s.id)).map(polyline)}{draft.length > 0 && polyline({ id: 'preview', color, width: inkWidth, points: draft })}
+        </svg><div className={styles.actions}><button disabled={busy || board.hasPending || !session.players.some(p => p.id === session.viewerId)} onClick={() => command({type:'undo'})}><HugeiconsIcon icon={ArrowTurnBackwardIcon} size={16} /> Undo my stroke</button>
           {(session.hostId === session.viewerId || state.type === 'drawing' && state.turnId === session.viewerId) &&
-            <button disabled={busy} onClick={() => command({type:'clear'})}>Clear board</button>}</div>
+            <button disabled={busy || board.hasPending} onClick={() => command({type:'clear'})}><HugeiconsIcon icon={Delete02Icon} size={16} /> Clear board</button>}</div>
       </>}
       {state?.type === 'word' && <RoomWordBoard state={state} canGuess={!busy && state.turnId === session.viewerId}
         turnName={name(state.turnId)} onCommand={command} />}
@@ -198,8 +220,8 @@ export function RoomPlayActivityPanel({ roomId, initialKind, visible, onClose, c
       {state?.type === 'party' && <RoomPartyBoard state={state} session={session} disabled={busy} onCommand={command} />}
       {state?.type === 'piano' && <RoomPiano disabled={!session.players.some(p => p.id === session.viewerId)}
         onNote={sendPianoNote} />}
-      {state?.type === 'web-view' && <><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
-        <input type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
+      {state?.type === 'web-view' && <><p>Share an HTTPS page with the room. Each person opens the page in the stage. Some sites block embedding.</p><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
+        <input aria-label="Shared page URL" type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
       </form><SharedLinkStage url={state.url} /></>}
     </>}
   </section>;

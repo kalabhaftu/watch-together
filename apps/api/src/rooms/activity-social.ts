@@ -62,6 +62,7 @@ function safeUrl(raw: string): string | null {
 }
 type SocialAction =
   | { type: 'stroke'; stroke: ActivityStroke } | { type: 'clear' | 'undo' }
+  | { type: 'erase-strokes'; strokeIds: string[] }
   | { type: 'guess' | 'answer'; text: string } | { type: 'vote'; playerId: string }
   | { type: 'note'; pitch: number } | { type: 'navigate'; url: string };
 
@@ -72,6 +73,10 @@ export function playSocial(game: SocialGame, kind: RoomActivityKind, players: st
     if (kind === 'draw-battle' && actor !== turnId || !validStroke(action.stroke) || next.strokes.length >= 250 ||
       next.strokes.some((s) => s.stroke.id === action.stroke.id)) return null;
     next.strokes.push({ owner: actor, stroke: action.stroke });
+  } else if ((kind === 'whiteboard' || kind === 'draw-battle') && action.type === 'erase-strokes') {
+    if (kind === 'draw-battle' && actor !== turnId || !Array.isArray(action.strokeIds) || action.strokeIds.length > 250) return null;
+    const ids = new Set(action.strokeIds);
+    next.strokes = next.strokes.filter(s => !ids.has(s.stroke.id) || (kind === 'draw-battle' && s.owner !== actor));
   } else if ((kind === 'whiteboard' || kind === 'draw-battle') && action.type === 'undo') {
     let i = next.strokes.length - 1;
     while (i >= 0 && next.strokes[i]!.owner !== actor) i--;

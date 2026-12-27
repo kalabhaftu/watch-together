@@ -8,6 +8,7 @@ type Section = {
   label: string;
   icon: ComponentProps<typeof HugeiconsIcon>['icon'];
   content: ReactNode;
+  badge?: number;
 };
 
 function sectionId(section: Section) {
@@ -49,6 +50,7 @@ export function SectionSwitcher({
           >
             <HugeiconsIcon icon={section.icon} size={18} aria-hidden />
             {section.label}
+            {!!section.badge && <span className="section-badge" aria-label={section.badge + ' unread messages'}>{section.badge > 99 ? '99+' : section.badge}</span>}
           </button>
         ))}
       </div>

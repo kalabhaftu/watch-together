@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Ip, NotFoundException, Param, Post, Req, Res } from '@nestjs/common';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
+import { isRoomInviteToken } from '../../../../packages/contracts/room-invite-token.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js';
@@ -59,7 +60,7 @@ export class RoomGuestAccessController {
     assertAllowedBrowserOrigin(request);
     const input = asRoomObject(body);
     const token = requiredRoomString(input, 'token', 43);
-    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new BadRequestException('Invitation is invalid.');
+    if (!isRoomInviteToken(token)) throw new BadRequestException('Invitation is invalid.');
     const access = await this.guests.redeem(token, 'guest:' + ip, optionalRoomPassword(input.password), sessionFromCookieHeader(request.headers.cookie, sessionCookieName()));
     const maxAge = Math.floor(Math.max(0, access.expiresAt.getTime() - Date.now()) / 1000);
     const cookie = [`${sessionCookieName()}=${access.session}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${maxAge}`];

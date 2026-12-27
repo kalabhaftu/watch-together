@@ -3,12 +3,14 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Link01Icon, MeetingRoomIcon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readRoomList, type RoomSummary } from '../room-contracts';
 import { RoomRequestError, roomRequest } from '../room-request';
 import { CreateRoomDialog } from './create-room-dialog';
 import { RoomInvitationInbox } from './room-invitation-inbox';
 import { RoomFavoriteButton } from './room-favorite-button';
+import { useViewer } from '../viewer';
+import { clearRefreshCache, readRefreshCache, writeRefreshCache } from '../ui/refresh-cache';
 
 type State = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 
@@ -27,37 +29,56 @@ function sortFavoriteRooms(rooms: RoomSummary[]): RoomSummary[] {
 }
 
 export function RoomDashboard({ create }: { create: boolean }) {
+  const viewer = useViewer();
+  const viewerReady = viewer !== undefined;
+  const cacheKey = viewer ? 'rooms:' + viewer.id : null;
   const [state, setState] = useState<State>('loading');
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [message, setMessage] = useState('');
+  const requestVersion = useRef(0);
 
   const loadRooms = useCallback(async () => {
-    setState('loading');
+    const version = ++requestVersion.current;
+    const cached = cacheKey ? readRefreshCache<RoomSummary[]>(cacheKey) : undefined;
+    if (cached) { setRooms(cached); setState('ready'); }
+    else setState('loading');
     setMessage('');
     try {
       const result = await roomRequest('/api/rooms', 'GET');
+      if (version !== requestVersion.current) return;
       const list = readRoomList(result);
       if (!list) throw new RoomRequestError('The room service returned an unexpected response.', 502);
+      if (cacheKey) writeRefreshCache(cacheKey, list);
       setRooms(list);
       setState('ready');
     } catch (error) {
-      setRooms([]);
+      if (version !== requestVersion.current) return;
       if (error instanceof RoomRequestError && error.status === 401) {
+        if (cacheKey) clearRefreshCache(cacheKey);
+        setRooms([]);
         setState('signed-out');
         return;
       }
+      if (cached) return;
+      setRooms([]);
       setState('unavailable');
       setMessage(error instanceof RoomRequestError ? error.message : 'Could not load rooms. Try again.');
     }
-  }, []);
+  }, [cacheKey]);
 
   const updateFavoriteRoom = useCallback((updatedRoom: RoomSummary) => {
-    setRooms((current) => sortFavoriteRooms(current.map((room) => (room.id === updatedRoom.id ? updatedRoom : room))));
-  }, []);
+    setRooms((current) => {
+      const next = sortFavoriteRooms(current.map((room) => (room.id === updatedRoom.id ? updatedRoom : room)));
+      if (cacheKey) writeRefreshCache(cacheKey, next);
+      return next;
+    });
+  }, [cacheKey]);
 
   useEffect(() => {
+    if (!viewerReady) return;
     void loadRooms();
-  }, [loadRooms]);
+    return () => { requestVersion.current++; };
+  }, [loadRooms, viewerReady]);
 
   if (state === 'loading')
     return (

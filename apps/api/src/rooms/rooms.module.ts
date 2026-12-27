@@ -51,6 +51,7 @@ import { RoomReactionsController } from './room-reactions.controller.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomInviteCreationService } from './room-invite-creation.service.js';
 import { RoomInviteRedemptionService } from './room-invite-redemption.service.js';
+import { RoomInviteAttemptLimiter } from './room-invite-attempt-limiter.js';
 import { RoomMessagesService } from './room-messages.service.js';
 import { RoomTypingController } from './room-typing.controller.js';
 import { RoomTypingService } from './room-typing.service.js';
@@ -152,6 +153,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomPasswordAttemptLimiter,
     RoomInviteCreationService,
     RoomInviteRedemptionService,
+    RoomInviteAttemptLimiter,
     RoomInviteManagementService,
     RoomTargetedInvitationsService,
     RoomTargetedInvitationResponseService,

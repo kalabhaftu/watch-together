@@ -6,7 +6,7 @@ import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import {
   DiscoveryRequestError,
   browseDiscovery,
@@ -19,6 +19,8 @@ import { DiscoveryDetailView } from './discovery-detail-view';
 import { DiscoveryResultCard } from './discovery-result-card';
 import { DiscoveryGenreBrowser, type DiscoveryGenreSelection } from './discovery-genre-browser';
 import { useDeviceLowMemoryMode } from '../performance/device-performance-preferences';
+import { readRefreshCache, writeRefreshCache } from '../ui/refresh-cache';
+import type { DiscoveryPage } from '../../../../../packages/contracts/discovery';
 
 type ListState = 'loading' | 'ready' | 'disabled' | 'error';
 type DetailState = 'loading' | 'ready' | 'disabled' | 'error';
@@ -47,25 +49,29 @@ export function DiscoveryExperience() {
   const viewKey = JSON.stringify([mode, query, filter, genreSelection?.mediaType, genreSelection?.genre.id, window, page]);
   const showArtwork = !lowMemoryMode || artworkView === viewKey;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let current = true;
-    setListState('loading');
+    const cacheKey = 'discovery:' + viewKey;
+    const cached = readRefreshCache<DiscoveryPage>(cacheKey);
+    setListState(cached?.available ? 'ready' : 'loading');
     setListError('');
     setListNeedsSignIn(false);
-    setItems([]);
-    setTotalPages(0);
+    setItems(cached?.available ? cached.results : []);
+    setTotalPages(cached?.available ? cached.totalPages : 0);
     const request = mode === 'trending' ? loadTrendingDiscovery(page, window)
       : mode === 'genre' && genreSelection ? browseDiscovery(genreSelection.mediaType, genreSelection.genre.id, page)
         : searchDiscovery(query, filter, page);
     void request
       .then((result) => {
         if (!current) return;
+        if (result.available) writeRefreshCache(cacheKey, result);
         setItems(result.available ? result.results : []);
         setTotalPages(result.available ? result.totalPages : 0);
         setListState(result.available ? 'ready' : 'disabled');
       })
       .catch((cause: unknown) => {
         if (!current) return;
+        if (cached?.available && !(cause instanceof DiscoveryRequestError && cause.status === 401)) return;
         setListError(
           cause instanceof DiscoveryRequestError ? cause.message : 'Discovery could not be loaded. Try again.',
         );
@@ -75,7 +81,7 @@ export function DiscoveryExperience() {
     return () => {
       current = false;
     };
-  }, [filter, genreSelection, mode, page, query, reloadVersion, window]);
+  }, [filter, genreSelection, mode, page, query, reloadVersion, window, viewKey]);
 
   useEffect(() => {
     if (!selected) {

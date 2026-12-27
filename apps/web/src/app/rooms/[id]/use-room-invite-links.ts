@@ -35,7 +35,7 @@ export function useRoomInviteLinks({
       if (!created || !token) {
         throw new RoomRequestError('The room service returned an unexpected invitation.', 502);
       }
-      const nextInvite = { ...created, inviteUrl: `/join#invite=${token}` };
+      const nextInvite = { ...created, inviteUrl: token.length === 43 ? `/join#invite=${token}` : `/join#${token}` };
       setInvite(nextInvite);
       void copyInvite(nextInvite);
     } catch (error) {

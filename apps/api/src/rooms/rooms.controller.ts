@@ -6,6 +6,7 @@ import { asRoomObject, requiredRoomString, roomId } from './room-route-input.js'
 import { RoomsService, type CreateRoomInput } from './rooms.service.js';
 import { optionalRoomPassword } from './room-password-validation.js';
 import { readCreateRoomRequest } from '../../../../packages/contracts/room-create.js';
+import { isRoomInviteToken } from '../../../../packages/contracts/room-invite-token.js';
 
 function createRoomInput(value: unknown): CreateRoomInput {
   const input = readCreateRoomRequest(value, process.env.NODE_ENV === 'development');
@@ -19,7 +20,7 @@ function inviteJoinInput(value: unknown): { token: string; password?: string } {
     throw new BadRequestException('Only token and password are accepted.');
   }
   const token = requiredRoomString(body, 'token', 43);
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+  if (!isRoomInviteToken(token)) {
     throw new BadRequestException('Invite token is invalid.');
   }
   const password = optionalRoomPassword(body.password);

@@ -31,3 +31,7 @@
 .inkTools button { width: 30px; height: 30px; padding: 0; border-radius: 50%; }
 .inkTools button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
 .inkTools label { display: inline-flex; align-items: center; gap: 6px; }
+.lobby { display:flex; align-items:center; gap:16px; }
+.lobbyArt { width:100px; flex:none; overflow:hidden; border-radius:8px; }
+.lobby p { margin:4px 0; }
+.lobby span { display:inline-flex; align-items:center; gap:6px; }

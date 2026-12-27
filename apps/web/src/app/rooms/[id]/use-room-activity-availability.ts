@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { RoomActivityKind } from '../../../../../../packages/contracts/room-activities';
+import type { RoomActivitySession } from '../../../../../../packages/contracts/room-activities';
 import { readRoomPlayActivityResponse } from '../../../../../../packages/contracts/room-play-activity-validation';
 
 export function useRoomActivityAvailability(roomId: string, paused: boolean) {
-  const [kind, setKind] = useState<RoomActivityKind | null>(null);
+  const [session, setSession] = useState<RoomActivitySession | null>(null);
 
   useEffect(() => {
     if (paused) return;
@@ -16,15 +16,16 @@ export function useRoomActivityAvailability(roomId: string, paused: boolean) {
     const refresh = async () => {
       if (!alive || pending || stopped || document.hidden) return;
       pending = true;
-      let delay = 8000;
+      let delay = 3000;
       try {
         const response = await fetch('/api/rooms/' + encodeURIComponent(roomId) + '/activities/current', { cache: 'no-store' });
         if ([401, 403, 404].includes(response.status)) {
           stopped = true;
-          if (alive) setKind(null);
+          if (alive) setSession(null);
         } else if (response.ok) {
           const data = readRoomPlayActivityResponse(await response.json());
-          if (alive && data) setKind(data.session?.kind ?? null);
+          if (alive && data) setSession(previous => previous?.id === data.session?.id && previous?.revision === data.session?.revision
+            ? previous : data.session);
         } else delay = 20000;
       } catch { delay = 20000; }
       finally {
@@ -38,14 +39,22 @@ export function useRoomActivityAvailability(roomId: string, paused: boolean) {
         void refresh();
       }
     };
+    const onChanged = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === roomId) {
+        window.clearTimeout(timer);
+        void refresh();
+      }
+    };
     void refresh();
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('watch:room-activity-changed', onChanged);
     return () => {
       alive = false;
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('watch:room-activity-changed', onChanged);
     };
   }, [roomId, paused]);
 
-  return kind;
+  return session;
 }

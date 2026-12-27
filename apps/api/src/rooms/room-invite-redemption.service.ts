@@ -1,7 +1,8 @@
 import { countOccupiedRoomSeats } from './room-seat-count.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { hashOpaqueToken } from '../auth/crypto.js';
+import { hashRoomInviteToken } from './room-invite-token.js';
+import { RoomInviteAttemptLimiter } from './room-invite-attempt-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomInvites, roomMembers, rooms, users } from '../database/schema.js';
 import { MAX_ROOM_MEMBERSHIPS_PER_USER } from './room-limits.js';
@@ -18,12 +19,14 @@ export class RoomInviteRedemptionService {
     private readonly database: DatabaseService,
     private readonly passwords: RoomPasswordService,
     private readonly events: RoomEventHub,
+    private readonly attempts: RoomInviteAttemptLimiter,
   ) {}
 
   async joinWithInvite(userId: string, token: string, password?: string): Promise<RoomSummary> {
+    await this.attempts.check(token, 'account:' + userId);
     let tokenHash: string;
     try {
-      tokenHash = hashOpaqueToken(token);
+      tokenHash = hashRoomInviteToken(token);
     } catch {
       throw new NotFoundException('Invite not found or expired.');
     }

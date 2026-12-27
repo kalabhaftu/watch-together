@@ -1,4 +1,5 @@
 import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
+import { isRoomInviteToken } from '../../../../../../packages/contracts/room-invite-token';
 
 export function parseInviteBody(value: Record<string, unknown>): ProxyValidationResult<{
   expiresInMinutes?: number;
@@ -38,7 +39,7 @@ function inviteUrl(value: unknown, origin: string): string | null {
     if (link.protocol !== 'http:' && link.protocol !== 'https:') return null;
     if (!link.host || link.username || link.password) return null;
     if (link.pathname !== '/join' || link.search) return null;
-    if (!/^#invite=[A-Za-z0-9_-]{43}$/.test(link.hash)) return null;
+    if (!isRoomInviteToken(link.hash.replace(/^#(?:invite=)?/, ''))) return null;
     return `${link.pathname}${link.hash}`;
   } catch {
     return null;

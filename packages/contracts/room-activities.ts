@@ -34,6 +34,7 @@ export type RoomActivityCommand =
   | { type: 'draw-card' | 'fold' | 'check' | 'call' }
   | { type: 'raise'; amount: number }
   | { type: 'stroke'; stroke: ActivityStroke }
+  | { type: 'erase-strokes'; strokeIds: string[] }
   | { type: 'clear' | 'undo' }
   | { type: 'guess' | 'answer'; text: string }
   | { type: 'vote'; playerId: string }

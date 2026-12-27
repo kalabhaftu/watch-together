@@ -58,7 +58,7 @@ export function DesktopRoomJoinCard({ disabled, onJoined }: DesktopRoomJoinCardP
     <article className="action-card join-room-card">
       <div className="action-card-symbol join-symbol" aria-hidden="true">↗</div>
       <h2>Join a room</h2>
-      <p>Paste a room invite link or its 43-character token.</p>
+      <p>Paste a room invite link or its invitation code.</p>
       <form className="room-form" onSubmit={join}>
         <label className="field-label" htmlFor="invite-input">Invite link or token</label>
         <input
@@ -66,7 +66,7 @@ export function DesktopRoomJoinCard({ disabled, onJoined }: DesktopRoomJoinCardP
           autoComplete="off"
           required
           maxLength={2_048}
-          placeholder="https://…/join#invite=…"
+          placeholder="https://…/join#…"
           value={inviteInput}
           onChange={(event) => {
             setInviteInput(event.currentTarget.value);

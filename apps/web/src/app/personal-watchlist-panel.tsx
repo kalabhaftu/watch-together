@@ -6,8 +6,6 @@ import {
   PlusSignIcon,
   Refresh01Icon,
   Cancel01Icon,
-  ArrowUpRight01Icon,
-  Bookmark01Icon,
   PlayListIcon,
   MoreHorizontalIcon,
 } from '@hugeicons/core-free-icons';
@@ -16,6 +14,7 @@ import Link from 'next/link';
 import { RoomQueueDialog, type QueueTarget } from './rooms/room-queue-dialog';
 import { isPlainMediaTitle, normalizeMediaUrl } from './media-source';
 import { readTmdbCatalogLink } from '../../../../packages/contracts/discovery';
+import { WatchlistItemArtwork } from './watchlist-item-artwork';
 import {
   addPersonalWatchlistItem,
   loadPersonalWatchlist,
@@ -290,8 +289,10 @@ export function PersonalWatchlistPanel() {
                 const catalogLink = readTmdbCatalogLink(item.sourceUrl);
                 return (
                   <li key={item.id}>
-                    <HugeiconsIcon icon={Bookmark01Icon} size={20} aria-hidden />
-                    <div className="room-watchlist-item-copy">
+                    <a className="watchlist-card-link" href={item.sourceUrl} target="_blank" rel="noopener noreferrer"
+                      aria-label={`Open ${item.title} in a new tab`}>
+                    <WatchlistItemArtwork catalog={catalogLink} />
+                    <span className="room-watchlist-item-copy">
                       <strong>{item.title}</strong>
                       {catalogLink ? (
                         <span className="discovery-catalog-mark">TMDB · details only</span>
@@ -299,7 +300,8 @@ export function PersonalWatchlistPanel() {
                         <span className="room-watchlist-source">{sourceHost(item.sourceUrl)}</span>
                       )}
                       <span className="room-watchlist-meta">Added {addedAtLabel(item.addedAt)}</span>
-                    </div>
+                    </span>
+                    </a>
                     <div className="room-watchlist-actions">
                       {!catalogLink && (
                         <button
@@ -313,20 +315,6 @@ export function PersonalWatchlistPanel() {
                           <HugeiconsIcon icon={PlayListIcon} size={16} aria-hidden /> Add to room queue
                         </button>
                       )}
-                      <a
-                        className="button-secondary"
-                        href={item.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={
-                          catalogLink
-                            ? `Open ${item.title} details on TMDB in a new tab`
-                            : `Open ${item.title} in a new tab`
-                        }
-                      >
-                        {catalogLink ? 'Open catalog' : 'Open source'}{' '}
-                        <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden />
-                      </a>
                       <details className="watchlist-item-more">
                         <summary aria-label={`More actions for ${item.title}`} title="More actions">
                           <HugeiconsIcon icon={MoreHorizontalIcon} size={19} aria-hidden />

@@ -12,6 +12,7 @@ import {
   Link01Icon,
   PlayListIcon,
   PlusSignIcon,
+  GameController01Icon,
 } from '@hugeicons/core-free-icons';
 
 export type SourceTab = 'browse' | 'link' | 'queue' | 'file' | 'library';
@@ -87,7 +88,7 @@ export function MediaShelf({
           Queue {count > 0 && <span>{count}</span>}
         </button>
         {!owner && <button type="button" aria-haspopup="dialog" onClick={() => onChange('browse')}>
-          Activities
+          <HugeiconsIcon icon={GameController01Icon} size={18} aria-hidden /> Activities
         </button>}
       </div>
       <dialog className="media-dialog" ref={dialogRef} aria-labelledby={headingId} onClose={() => onChange(null)}>

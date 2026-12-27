@@ -54,6 +54,9 @@ type RoomWorkspaceProps = {
   onMemberRemoved(memberId: string): void;
   onRefreshMembers(): void;
   onOpenTools(): void;
+  onInvite?: () => void;
+  inviteCode?: string;
+  inviteCopied?: boolean | null;
 };
 
 const MIN_SIDE_WIDTH = 260;
@@ -87,6 +90,9 @@ function RoomWorkspaceLayout({
   onMemberRemoved,
   onRefreshMembers,
   onOpenTools,
+  onInvite,
+  inviteCode,
+  inviteCopied,
 }: RoomWorkspaceProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
@@ -96,12 +102,21 @@ function RoomWorkspaceLayout({
   const [activityControlsTarget, setActivityControlsTarget] = useState<HTMLDivElement | null>(null);
   const [streamingService, setStreamingService] = useState<RoomStreamingService | null>(null);
   const availableActivity = useRoomActivityAvailability(roomId, stageView === 'activity');
+  const seenActivityId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!availableActivity) { seenActivityId.current = null; return; }
+    if (seenActivityId.current === availableActivity.id) return;
+    seenActivityId.current = availableActivity.id;
+    setActivitySelection('current');
+    setStageView('activity');
+  }, [availableActivity]);
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [theaterMode, setTheaterMode] = useState(false);
   const cinemaMode = nativeFullscreen || theaterMode;
   const [chatHidden, setChatHidden] = useState(false);
+  const [chatUnread, setChatUnread] = useState(0);
   const [playbackAvailable, setPlaybackAvailable] = useState(false);
   useEffect(() => {
     const openChat = (event: Event) => {
@@ -308,13 +323,13 @@ function RoomWorkspaceLayout({
               Player
             </button>
             {(activitySelection || availableActivity) && (
-              <button type="button" aria-label={availableActivity?.replaceAll('-', ' ') ?? 'Activity'} aria-pressed={stageView === 'activity'}
+              <button type="button" aria-label={availableActivity?.kind.replaceAll('-', ' ') ?? 'Activity'} aria-pressed={stageView === 'activity'}
                 onClick={() => {
-                  if (stageView !== 'activity' && availableActivity) openActivity();
-                  else selectStage('activity');
+                  if (!activitySelection) setActivitySelection('current');
+                  selectStage('activity');
                 }}>
                 <HugeiconsIcon icon={GameController01Icon} size={16} aria-hidden />
-                {availableActivity ? availableActivity.replaceAll('-', ' ') : 'Activity'}
+                {availableActivity ? availableActivity.kind.replaceAll('-', ' ') : 'Activity'}
               </button>
             )}
             {streamingService && (
@@ -375,6 +390,7 @@ function RoomWorkspaceLayout({
               ownerId={ownerId}
               pictureInPictureActive={stageView === 'player'}
               onOpenCallMedia={() => selectStage('call')}
+              onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied}
               onOpenBrowser={() => selectStage('browser')}
               onOpenActivity={openActivity}
               onOpenService={openService}
@@ -388,6 +404,8 @@ function RoomWorkspaceLayout({
               <RoomPlayActivityPanel
                 key={activitySelection}
                 roomId={roomId}
+                initialSession={availableActivity}
+                onSessionOpened={id => { seenActivityId.current = id; }}
                 initialKind={activitySelection === 'current' ? undefined : activitySelection}
                 visible={stageView === 'activity'}
                 onClose={() => selectStage('player')}
@@ -464,7 +482,9 @@ function RoomWorkspaceLayout({
               id: 'chat',
               label: 'Chat',
               icon: Message01Icon,
-              content: <ChatPanel key={`chat:${roomId}`} roomId={roomId} role={role} playbackAvailable={playbackAvailable} mentionMembers={members} />,
+              badge: chatUnread,
+              content: <ChatPanel key={`chat:${roomId}`} roomId={roomId} role={role} playbackAvailable={playbackAvailable} mentionMembers={members}
+                viewingChat={activeSideTool === 'chat' && !(cinemaMode && chatHidden)} onUnreadCountChange={setChatUnread} />,
             },
             {
               id: 'people',

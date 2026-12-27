@@ -45,6 +45,7 @@ import { useDuckedVideoVolume } from './use-ducked-video-volume';
 import { playbackSourceKey } from '../../playback-contracts';
 import { PlaybackCatchUpControl } from './playback-catch-up-control';
 import { getDuckedPlaybackVolume } from '../../../../../../packages/contracts/playback-ducking';
+import { RoomEmptyPlayer } from './room-empty-player';
 
 type PlaybackPlayerViewProps = {
   roomId: string;
@@ -77,6 +78,13 @@ type PlaybackPlayerViewProps = {
   onVideoEnded(duration: number): void;
   onVideoError(): void;
   onAddMedia(): void;
+  onInvite?: () => void;
+  inviteCode?: string;
+  inviteCopied?: boolean | null;
+  onLoadUrl(url: string): Promise<boolean>;
+  emptyMessage: string;
+  locallyUnloaded: boolean;
+  onResume(): void;
   onChooseLocalFile(): void;
   onLoadOnThisDevice(): void;
   onPlayOnThisDevice(): void;
@@ -133,6 +141,11 @@ export function PlaybackPlayerView({
   onVideoEnded,
   onVideoError,
   onAddMedia,
+  onInvite, inviteCode, inviteCopied,
+  onLoadUrl,
+  emptyMessage,
+  locallyUnloaded,
+  onResume,
   onChooseLocalFile,
   onLoadOnThisDevice,
   onPlayOnThisDevice,
@@ -315,7 +328,10 @@ export function PlaybackPlayerView({
           {playback?.source.kind === 'local-file' && (localSourceLoaded || usingHostPlayback) && (
             <span className="playback-local-title" title={playback.title}>{playback.title}</span>
           )}
-          {usingHostPlayback ? (
+          {locallyUnloaded ? (
+            <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied} onLoadUrl={onLoadUrl}
+              message="" onResume={onResume} />
+          ) : usingHostPlayback ? (
             <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
           ) : isYouTubePlayback && youtubeVideoId ? (
             <YouTubePlaybackSurface
@@ -376,6 +392,8 @@ export function PlaybackPlayerView({
                 />
               ) : null}
             </video>
+          ) : !playback ? (
+            <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} inviteCode={inviteCode} inviteCopied={inviteCopied} onLoadUrl={onLoadUrl} message={emptyMessage} />
           ) : (
             <div className="video-empty">
               <span className="video-empty-mark" aria-hidden="true">
@@ -407,7 +425,7 @@ export function PlaybackPlayerView({
               ) : null}
             </div>
           )}
-          {(localMessage || fullscreen.cinemaError || (isYouTubePlayback && youtubePlayback.rateWarning)) && (
+          {!locallyUnloaded && (localMessage || fullscreen.cinemaError || (isYouTubePlayback && youtubePlayback.rateWarning)) && (
             <div className="player-feedback" role="status">
               {fullscreen.cinemaError && <span>{fullscreen.cinemaError}</span>}
               {localMessage && <span>{localMessage}</span>}
@@ -430,7 +448,7 @@ export function PlaybackPlayerView({
           {browseContent && <div className="player-browse-overlay" onKeyDown={event => event.stopPropagation()}>{browseContent}</div>}
         </div>
 
-        {isEmbedFrame ? (
+        {locallyUnloaded ? null : isEmbedFrame ? (
           <div className="player-transport player-transport-embed" role="group" aria-label="Embedded player controls">
             <span className="playback-embed-note">Third-party embed · use the player’s own controls</span>
             {embedFrameUrl ? (

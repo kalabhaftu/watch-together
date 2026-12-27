@@ -9,6 +9,7 @@ import { CommandPalette } from './ui/command-palette/command-palette';
 import { NetworkStatusIndicator } from './ui/network-status-indicator';
 import { ViewerProvider, ViewerLink } from './viewer';
 import { MainNavigation } from './main-navigation';
+import { NotificationSounds } from './notification-sounds';
 
 const shortcuts = [
   ['/home', 'Home', Home01Icon],
@@ -98,6 +99,7 @@ export function WebAppShell({ children }: { children: ReactNode }) {
 
   return (
     <ViewerProvider>
+      <NotificationSounds />
       <div className={`watch-app-shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}>
         <MainNavigation
           collapsed={collapsed}

@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isGuestRoomId, readGuestRoom, readGuestRoomId } from '../../../../../../../packages/contracts/room-guest';
+import { isRoomInviteToken } from '../../../../../../../packages/contracts/room-invite-token';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson } from '../../proxy-http';
 
 import { guestCookieHeader } from '../guest-cookie';
 
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 type Context = { params: Promise<{ action: string }> };
 
 export async function POST(request: NextRequest, { params }: Context) {
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     typeof value !== 'object' ||
     !('token' in value) ||
     typeof value.token !== 'string' ||
-    !TOKEN.test(value.token)
+    !isRoomInviteToken(value.token)
   ) {
     return proxyJson({ message: 'Invitation is invalid.' }, 400);
   }

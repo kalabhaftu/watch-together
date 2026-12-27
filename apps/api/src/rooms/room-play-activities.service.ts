@@ -41,7 +41,7 @@ function apply(game: Game, kind: RoomActivityKind, players: string[], host: stri
     return null;
   }
   if (game.type !== 'table' && game.type !== 'chess' &&
-    ['stroke','clear','undo','guess','answer','vote','note','navigate'].includes(command.type)) {
+    ['stroke','erase-strokes','clear','undo','guess','answer','vote','note','navigate'].includes(command.type)) {
     return playSocial(game, kind, players, host, actor, command as Parameters<typeof playSocial>[5]);
   }
   return null;

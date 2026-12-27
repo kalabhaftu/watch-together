@@ -32,7 +32,7 @@ pub(super) async fn desktop_create_invite(
     if let Some(value) = max_uses {
         body.insert("maxUses".into(), json!(value));
     }
-    body.insert("allowGuests".into(), json!(allow_guests.unwrap_or(false)));
+    body.insert("allowGuests".into(), json!(allow_guests.unwrap_or(true)));
     request_json(
         &current_config(&state)?,
         Method::POST,
@@ -48,7 +48,14 @@ pub(super) async fn desktop_join_invite(
     password: Option<String>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
-    if token.len() != 43
+    let valid_length = token.len() == 12
+        || token.len() == 43
+        || (token.len() == 22
+            && matches!(
+                token.as_bytes().last().copied(),
+                Some(b'A' | b'Q' | b'g' | b'w')
+            ));
+    if !valid_length
         || !token
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')

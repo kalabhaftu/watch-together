@@ -1,8 +1,8 @@
 import { readRoomSummary, type RoomSummary } from '../../../../../../packages/contracts/room-summary';
 import { readCreateRoomRequest, type CreateRoomRequest } from '../../../../../../packages/contracts/room-create';
 import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
+import { isRoomInviteToken } from '../../../../../../packages/contracts/room-invite-token';
 
-const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export type SummaryRoom = RoomSummary;
 
@@ -28,7 +28,7 @@ export function parseRoomJoinBody(value: Record<string, unknown>): ProxyValidati
     (Object.keys(value).length !== 1 && Object.keys(value).length !== 2) ||
     !Object.hasOwn(value, 'token') ||
     (Object.keys(value).length === 2 && !Object.hasOwn(value, 'password')) ||
-    typeof token !== 'string' || !INVITE_TOKEN_PATTERN.test(token) ||
+    !isRoomInviteToken(token) ||
     (password !== undefined && (typeof password !== 'string' || Array.from(password).length < 8 || Array.from(password).length > 128))
   ) {
     return { ok: false, message: 'This invitation link is invalid or expired.' };

@@ -111,17 +111,18 @@ export function JoinInviteFlow() {
         <h2>Watch this room</h2>
         <p>Watch with the invitation link, or use an account to chat, call and keep your rooms.</p>
         {message && <p role="status">{message}</p>}
-        {!message && (
-          <button type="button" className="button-primary" disabled={entryPending !== null} onClick={() => void redeem(inviteToken, undefined, true)}>
-            <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Watch with this link
-          </button>
-        )}
         <GuestEntry
-          label="Continue with a guest account"
+          primary
+          label="Continue as guest"
           disabled={entryPending === 'login'}
           onPendingChange={(pending) => setEntryPending(pending ? 'guest' : null)}
           onStarted={() => void redeem(inviteToken)}
         />
+        {!message && (
+          <button type="button" className="button-secondary" disabled={entryPending !== null} onClick={() => void redeem(inviteToken, undefined, true)}>
+            <HugeiconsIcon icon={MeetingRoomIcon} size={18} aria-hidden /> Watch with this link
+          </button>
+        )}
         <h2>Sign in with your account</h2>
         <LoginForm
           disabled={entryPending === 'guest'}

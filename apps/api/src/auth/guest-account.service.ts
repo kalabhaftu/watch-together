@@ -22,6 +22,9 @@ import { emailRateLimitKey, normalizeEmail, validatePassword } from './auth-vali
 const guestAdjectives = [
   'Sunny', 'Cozy', 'Kind', 'Sweet', 'Brave', 'Lucky', 'Rosy', 'Jolly', 'Fresh', 'Calm', 'Warm', 'Happy',
   'Silly', 'Merry', 'Fuzzy', 'Soft', 'Vivid', 'Juicy', 'Spicy', 'Swift', 'Chill', 'Noble', 'Peppy', 'Glowy',
+  'Quiet', 'Bright', 'Gentle', 'Mellow', 'Silver', 'Golden', 'Amber', 'Coral', 'Velvet', 'Clever', 'Breezy',
+  'Dreamy', 'Lively', 'Misty', 'Dusty', 'Tiny', 'Bold', 'Zesty', 'Frosty', 'Lunar', 'Solar', 'Dapper',
+  'Mighty', 'Bouncy', 'Neon', 'Wild', 'Dewy', 'Jazzy', 'Fierce', 'Sonic', 'Plucky', 'Dandy', 'Fluffy',
 ];
 const guestFruits = [
   'Peach', 'Apple', 'Mango', 'Kiwi', 'Berry', 'Lemon', 'Melon', 'Grape', 'Plum', 'Pear', 'Olive', 'Guava',
@@ -30,6 +33,11 @@ const guestFruits = [
 const guestTreats = [
   'Honey', 'Fudge', 'Cocoa', 'Mochi', 'Candy', 'Sugar', 'Maple', 'Donut', 'Jelly', 'Syrup', 'Latte', 'Chai',
   'Crumb', 'Torte', 'Taffy', 'Babka', 'Prune', 'Pecan', 'Cream', 'Wafer', 'Scone', 'Bun', 'Crepe', 'Choco',
+];
+const guestNouns = [...guestFruits, ...guestTreats,
+  'Willow', 'Clover', 'Mapleleaf', 'River', 'Meadow', 'Robin', 'Finch', 'Otter', 'Panda', 'Fox',
+  'Sparrow', 'Birch', 'Cloud', 'Pebble', 'Ripple', 'Star', 'Moon', 'Daisy', 'Tulip', 'Lark',
+  'Falcon', 'Fern', 'Ivy', 'Reed', 'Brook', 'Sage', 'Aspen', 'Juniper', 'Moss', 'Dove',
 ];
 const GENERIC_UPGRADE_MESSAGE = 'Check your email to verify this address. Your rooms, history and watchlist stay on this account.';
 class GeneratedUsernameConflict extends Error {}
@@ -61,13 +69,12 @@ export class GuestAccountService {
     const sessionToken = createOpaqueToken();
     const tokenHash = hashOpaqueToken(sessionToken);
     const expiresAt = new Date(Date.now() + AUTH_SESSION_LIFETIME_MS);
-    for (let attempt = 0; attempt < 16; attempt += 1) {
+    for (let attempt = 0; attempt < 32; attempt += 1) {
       const userId = randomUUID();
       const adjective = guestAdjectives[randomInt(guestAdjectives.length)]!;
-      const fruit = guestFruits[randomInt(guestFruits.length)]!;
-      const treat = guestTreats[randomInt(guestTreats.length)]!;
-      const displayName = `${adjective} ${fruit} ${treat}`;
-      const username = `guest_${adjective.toLowerCase()}_${fruit.toLowerCase()}_${treat.toLowerCase()}`;
+      const noun = guestNouns[randomInt(guestNouns.length)]!;
+      const displayName = `${adjective} ${noun}`;
+      const username = `${adjective.toLowerCase()}_${noun.toLowerCase()}`;
       try {
         const user = await this.database.db.transaction(async (tx) => {
           await tx.insert(users).values({ id: userId, isGuest: true });
