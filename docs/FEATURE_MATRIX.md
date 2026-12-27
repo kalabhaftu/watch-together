@@ -126,13 +126,13 @@ Account export downloads validate the version 7 response before opening the docu
 
 Shared web controls and layouts were revised across discovery, social, account forms, administration, media library and watchlist. Public and signed-out layouts were checked at 320, 768 and 1280 pixels. Populated authenticated views and native pickers on touch devices remain unverified. See [Web interface review](WEB_UI_AUDIT.md).
 
-**Web room request audit**
-
-The Web stage includes activity browsing, catalog discovery, inline invitation copy controls and responsive conversation layout. Native quality and audio menus avoid clipping inside the player settings panel. Web typechecking and standalone layout checks passed. Live multi-user behavior and Archive playback remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).
-
 **Android compact interface**
 
 Room tabs, catalog and queue actions, call controls, and tool navigation use icons at narrow widths. Room and direct-message input bars share a responsive inline field. Message menus, invitation copy controls, watchlist actions and the empty player have Web-aligned presentation. The connected device showed the room composer and icon layout. Offline assembly and lint passed with no errors. Multi-user and provider-dependent behavior remain unverified.
+
+**Web room request audit**
+
+The Web stage includes activity browsing, catalog discovery, inline invitation copy controls and responsive conversation layout. Native quality and audio menus avoid clipping inside the player settings panel. Web typechecking and standalone layout checks passed. Live multi-user behavior and Archive playback remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).
 
 **Shared-browser administration health**
 
@@ -158,9 +158,9 @@ Guest creation and upgrade, room password attempts and presence heartbeats use t
 
 Web, desktop and Android source supports selecting owner-saved WebVTT tracks during private playback. Desktop uses a revocable native capability and bounded authenticated ranges. Desktop TypeScript, offline Cargo and Vite builds passed. Native WebView behavior remains unverified. See [ADR 0137](decisions/0137-desktop-private-library-playback.md). The API restricts content to the asset owner and sends private, non-cacheable responses. API/Web typechecks and Android offline build and lint passed. Live playback and owner isolation remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
 
-**Web player browsing:** Shared IPTV and YouTube browse headers, responsive channel cards, bottom pagination and source notes, in-player playback status, full-width search fields, native quality and audio menus, and aligned link entry are implemented in source. Web typecheck and an isolated production build passed. Live streams and responsive rendering remain unverified.
-
 **Android room browsing and local files:** Compact player browsing, active-activity discovery and optional validated local filenames are implemented in source. Matching-file prompts display the shared name. The updated API is required for filename support. Debug assembly passed; current lint and physical verification remain pending.
+
+**Web player browsing:** Shared IPTV and YouTube browse headers, responsive channel cards, bottom pagination and source notes, in-player playback status, full-width search fields, native quality and audio menus, and aligned link entry are implemented in source. Web typecheck and an isolated production build passed. Live streams and responsive rendering remain unverified.
 
 **Android parity follow-up**
 
@@ -198,8 +198,6 @@ API and shared contract support audio and video call lifecycle and capability-ga
 
 **Shared-browser egress classification:** The deployed proxy reports DNS and policy failures separately without destinations. Public CONNECT returned 200, loopback and unresolved destinations returned 403, and the aggregate report recorded both categories.
 
-**Web room presence and controls:** People now lists only members reported present by the room. Background chat sounds are in chat options, image attachments reveal together with a timeout, and the shared piano provides audio activation and narrow-screen octave selection. Web typecheck passed. Live presence, audio, touch, and layout remain unverified.
-
 **Web Push device receipts:** Per-device receipts and fenced claims are implemented in API source. Migration 0081 is required. Typecheck and Drizzle consistency passed. Provider delivery and recovery remain unverified.
 
 **Web Push subscription retention:** API source preserves subscriptions on VAPID and request errors and removes expired endpoints on 404 or 410. Typecheck passed. Live provider behavior remains unverified.
@@ -214,15 +212,23 @@ API and shared contract support audio and video call lifecycle and capability-ga
 
 **Shared-browser Web connection deadline:** Deployed to staging with rollback through the previous Web release. Service readiness passed. Live timeout recovery, audible output and filtering remain unverified.
 
+**Catalog artwork:** Web and desktop use 18 individual illustrated activity banners and two room-tool banners in a consistent flat style. IPTV uses the supplied SVG. Brand artwork remains unchanged. Desktop typecheck passed. Visual layout in running clients remains unverified. The new PNG assets occupy approximately 25 MB per client.
+
 **Shared-browser connection recovery:** Web now reports a stalled peer connection after 30 seconds and recovers when it connects. Web typecheck passed. Live filtering remains unverified after an inconclusive click and a media timeout.
 
 **Shared-browser supervisor operations:** Fixed-stage startup diagnostics and 24-hour terminal-record retention are implemented. Supervisor typecheck and build passed. Live verification remains open.
 
 **Private room media queue safety:** The API preserves the active private share by rejecting its removal until another source is loaded. Private room-media URLs must be selected through the queue. Live behavior remains unverified.
 
+**Desktop media directories:** Internet Archive and IPTV directory browsing now uses shared client code with Web and fills the desktop source form. Web and desktop typechecks passed. Tauri CORS, provider availability and playback remain unverified.
+
+**Desktop shared piano:** The activity now presents a keyboard with pointer, drag and keyboard interaction and layered tones. Desktop typecheck passed. Audio, keyboard interaction and multiplayer timing remain unverified in Tauri. Notes are queued for sending with a bounded buffer and a refresh before retry. Rapid multiplayer input remains unverified.
+
 **Shared-browser display presets:** Server default and low-bandwidth selection are implemented in Web, API and supervisor. Migration 0080 is required. Typechecks and supervisor build passed. Staging behavior remains unverified.
 
 **Shared-browser staging:** Chromium received 1280×720 video with an audio track and displayed the requested Example Domain page. The audio control was already unmuted. Session stop and guest cleanup passed. Audible output and filtering remain unverified.
+
+**Web catalog and drawing work in progress:** Searchable Internet Archive and IPTV directories feed the existing media link form. Archive metadata returned results locally. IPTV requests timed out in this environment. Browser access, individual streams, and CORS remain unverified. Drawing handles single-point marks and compresses long gestures. Web typecheck passed.
 
 **Web DASH tracks:** Room and invited-guest playback now offers source-advertised video quality and audio selection. Web typecheck passed. Live switching remains unverified.
 
@@ -471,6 +477,22 @@ On 2026-12-20, Web typecheck and production build and the independent Desktop Ty
 | Web service status | Liveness and DB readiness view | Not applicable | Not applicable | Health endpoints | Web typecheck/build passed; browser behavior unverified |
 
 **Interface cleanup:** Web and Desktop copy, hierarchy and interaction states were refined. Web room and library loading use shared skeletons, and the command palette respects open dialogs. TypeScript checks passed for Web, API and Desktop. Runtime visual review remains unverified.
+
+## Web interface refinements
+
+| Feature | Status |
+| --- | --- |
+| Queue links, YouTube search cards and catalog search | Source implemented, provider and browser interaction unverified |
+| Room mentions and People fallback | Source implemented, live presence and guest interaction unverified |
+| Themed selects, player fullscreen and local file title | Source implemented, browser interaction unverified |
+| Web room conversation refinements | People lists members with Here and Away status. Typed @ suggestions include guests. Chat fills the side panel height. Fullscreen has separate chat and exit controls. A local guest appeared in People and typed suggestions after the API origin fix. Multi-member and fullscreen behavior remain unverified. |
+| Web confirmation dialogs | Destructive web actions use a themed, keyboard-dismissable confirmation dialog. Runtime interaction remains unverified. |
+| Web color and scheduling inputs | Room title colors and drawing ink use themed swatches and hex entry. Screening forms use a themed calendar and local time entry. Web typecheck passed; browser interaction remains unverified. |
+| Web YouTube player and queue | Player supports discovery, search, video links, playlist browsing, multi-select queue imports, and link imports. Search and playlist selections include thumbnail cards. A populated discovery feed was observed in the local guest browser. Playback and imports remain unverified. |
+
+**Player-stage directories:** Web and desktop source includes in-stage Archive/IPTV browsing and immediate curated Archive selections. Live provider and playback behavior remain unverified. Web supports queue selection from the directory.
+
+**Room catalog stage:** Web, desktop and Android include in-stage Archive/IPTV browsing and curated initial results. Web and desktop provide a sandboxed shared-link frame with an external fallback. Provider restrictions, actual playback and device behavior remain unverified.
 
 **YouTube recovery:** Web offers an opt-in device-only embed after an eligible video’s player API fails, with a direct provider link. Synchronization is unavailable in this mode. The preview frame remained blank in the in-app browser.
 

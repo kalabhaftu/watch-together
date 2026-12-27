@@ -44,6 +44,9 @@ export function PresenceHeartbeat({ roomId }: { roomId?: string }) {
       if (response.status === 401) {
         unauthenticated = true;
       }
+      if (response.ok && selectedRoomId && !stopped) {
+        window.dispatchEvent(new CustomEvent('watch:room-presence-updated', { detail: selectedRoomId }));
+      }
       // A 403 can be a transient origin/configuration mismatch or a stale room
       // membership; keep retrying so presence recovers without a reload.
       if (response.status === 404 && selectedRoomId !== null) await send(null);

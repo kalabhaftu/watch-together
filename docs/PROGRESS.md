@@ -140,15 +140,15 @@ The Web-only staging release now reports missing WebRTC support and gives networ
 
 Reviewed shared web controls and page families. Updated selection and date controls, search sizing, discovery artwork, narrow forms, home room rows, administration, and media-library and watchlist actions. Public and signed-out Chrome checks covered 320, 768 and 1280 pixels. Protected populated views still require an authorized visual pass. See [Web interface review](WEB_UI_AUDIT.md).
 
-**Web room request audit**
-
-Activities now open from the stage toolbar, copy controls stay beside invitation values, and the offline logo is inline. The player uses native quality and audio menus, with updated search and narrow-screen layout. The Web typecheck and standalone Chrome layout checks passed. The local IPTV endpoint returned 4,336 saved channels. Authenticated multi-user playback and Internet Archive resolution remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).
-
 **Android compact controls and conversation**
 
 Room, catalog, queue, call and tool actions now use compact icons when labels do not fit. Room and direct-message composers share an inline input surface. Message menus, the empty player, watchlist actions and invitation copy fields follow the Web patterns. Activity options use a menu, and newly discovered activities open only from the player. Room details render while supplementary requests load.
 
 Offline debug assembly and lint passed with 0 errors, 49 warnings and 9 hints. The unit-test task was `NO-SOURCE`. The APK was installed on the connected device and the room composer and icon layout were inspected. Live multi-user calls, playback and provider behavior remain unverified.
+
+**Web room request audit**
+
+Activities now open from the stage toolbar, copy controls stay beside invitation values, and the offline logo is inline. The player uses native quality and audio menus, with updated search and narrow-screen layout. The Web typecheck and standalone Chrome layout checks passed. The local IPTV endpoint returned 4,336 saved channels. Authenticated multi-user playback and Internet Archive resolution remain unverified. See [the request audit](WEB_REQUEST_AUDIT.md).
 
 **Shared-browser administration health**
 
@@ -174,11 +174,11 @@ Guest creation and upgrade, room password attempts and presence heartbeats use t
 
 Owners can retrieve saved subtitle content through an authenticated API route. Web, desktop and Android private playback can select saved tracks. Desktop uses a revocable native capability and bounded authenticated byte ranges. Desktop TypeScript, offline Cargo and Vite builds passed. Native WebView playback remains unverified. See [ADR 0137](decisions/0137-desktop-private-library-playback.md). API and Web typechecks and the API build passed. The offline Android debug build and lint passed with zero errors and 49 warnings. Browser and physical-device playback remain unverified. See [ADR 0133](decisions/0133-private-library-subtitle-content.md).
 
-**Web player browsing layout:** IPTV and YouTube use a shared header with search beside the title when space permits. IPTV pagination and source notes sit below the responsive channel grid. Artwork is contained within each card, and the directory retains saved channels alongside refreshed entries. Playback loading, access and service errors remain inside the player surface. Search fields and stacked room panels have updated sizing. Quality and audio selectors use native menus to avoid clipping. The empty-player link field and Play button share a centered layout. Web typecheck and an isolated production build passed. Live playback and responsive browser behavior remain unverified.
-
 **Android room browsing and local filenames**
 
 The room player uses a compact browse header while chat remains in the room layout. The catalog identifies active activities. Local video requests include a validated filename when available, and matching-file playback displays the shared name. The filename requires the corresponding API changes. Offline debug assembly and the unit-test task completed, with no unit-test sources. Lint for this revision is still running. Physical verification remains pending.
+
+**Web player browsing layout:** IPTV and YouTube use a shared header with search beside the title when space permits. IPTV pagination and source notes sit below the responsive channel grid. Artwork is contained within each card, and the directory retains saved channels alongside refreshed entries. Playback loading, access and service errors remain inside the player surface. Search fields and stacked room panels have updated sizing. Quality and audio selectors use native menus to avoid clipping. The empty-player link field and Play button share a centered layout. Web typecheck and an isolated production build passed. Live playback and responsive browser behavior remain unverified.
 
 **Android Web parity follow-up**
 
@@ -230,7 +230,7 @@ Added opt-in device audio to screen sharing through the LiveKit microphone mixer
 
 **Shared-browser egress classification:** The deployed proxy reports DNS and policy failures separately without destinations. Public CONNECT returned 200, loopback and unresolved destinations returned 403, and the aggregate report recorded both categories.
 
-**Web room presence and controls:** People now lists only members reported present by the room. Background chat sounds are in chat options, image attachments reveal together with a timeout, and the shared piano provides audio activation and narrow-screen octave selection. Web typecheck passed. Live presence, audio, touch, and layout remain unverified.
+**Web room refinements:** Background chat sounds are in chat options, image attachments reveal together with a timeout, and the shared piano offers audio activation and octave selection on narrow stages. Web typechecking covers the room UI. Audio, touch, and browser layout remain unverified.
 
 **Web Push device receipts:** The API records accepted device IDs and fences claim updates. Retries skip recorded devices and recheck active subscriptions. Migration 0081 is generated. API typecheck and Drizzle consistency passed. A crash before receipt persistence can still duplicate a push; live delivery remains unverified.
 
@@ -242,6 +242,12 @@ Android now uses the fixed Watch VPS API and Web origins. Server editing and sav
 
 **Shared-browser input and egress diagnostics:** Staging Chromium connected over TURN, reached the requested address and sent pointer, wheel and button packets. Visual pointer effects and filtering remain unverified. Stop returned 200 and guest cleanup 204. The aggregate egress failure counters are deployed; the proxy was healthy, public CONNECT returned 200 and loopback returned 403.
 
+## Web room conversation and controls
+
+The People tab lists room members with those currently here first and shows presence status when available. It reports when live presence is unavailable. The chat mention picker uses the membership list, and the dedicated @ button was removed. Room presence refreshes after successful heartbeats. Membership refreshes when opening Chat or People. The conversation panel fills the available viewport height. Room fullscreen starts with chat hidden and has separate chat visibility and exit controls. Room guide replay is in Settings under Help, and background chat sounds are in chat options.
+
+The player’s YouTube browser supports discovery, search, video links, playlist browsing, and multi-selection for the queue. Link imports are available there as well. Web confirmation prompts, color inputs, and screening date and time inputs now use themed controls. Queue playlist results now include thumbnails, and queue result selection, player settings, speed controls, and room cards have updated spacing and styling. Web and desktop TypeScript checks passed. After applying migrations 0078–0081 to the local preview database and correcting the social origin guard, a guest created a local room. Browser inspection confirmed the guest in People, typed mention suggestions, and a populated in-player YouTube discovery feed. Multi-member playback, fullscreen behavior and provider playback remain unverified.
+
 **Shared-browser address input pacing:** Web now waits 500 ms for Chromium address-bar focus and spaces subsequent characters by 20 ms. Web typecheck passed. The staging release displayed the requested Example Domain page in remote video; session stop and guest cleanup passed.
 
 **Shared-browser cleanup recovery:** The supervisor now checks the managed worker name when a stored container ID no longer exists. Existing identity and label checks remain in place. Supervisor typecheck and build passed. This fix is local and runtime recovery remains unverified.
@@ -251,6 +257,13 @@ Android now uses the fixed Watch VPS API and Web origins. Server editing and sav
 **Android YouTube browsing and import (2026-12-27)**
 
 Catalog search now opens YouTube results for source review. Queue search and paginated playlists support multi-selection and one revision-checked import. Responses and query bounds are validated. PiP eligibility also updates when room loading or errors change. Offline assembly and lint passed. Unit tests were `NO-SOURCE`; live provider and device interaction remain unverified.
+
+## YouTube player discovery
+
+The media catalog opens YouTube browsing inside the player. Owners can choose from a shuffled popular-video feed, search, or paste a YouTube link. Selecting a video loads it through room playback. The API caches the popular feed for ten minutes and filters videos marked non-embeddable or made for kids. Provider access and live playback require a configured YouTube API key and remain unverified locally.
+
+
+**Catalog artwork:** Web and desktop use 18 individual illustrated activity banners and two room-tool banners in a consistent flat style. IPTV uses the supplied SVG. Brand artwork remains unchanged. Desktop typecheck passed. Visual layout in running clients remains unverified. The new PNG assets occupy approximately 25 MB per client.
 
 **Shared-browser connection timeout:** The Web adapter reports a failed connection after 30 seconds without a WebRTC peer, and can recover if the peer subsequently connects. Web typecheck passed. A staging filtering check was inconclusive because a remote click did not produce a visible result; a retry did not reach video within 25 seconds. Both sessions stopped and guest cleanup returned 204.
 
@@ -262,9 +275,13 @@ Owners can browse Internet Archive feature films and IPTV-org public HLS channel
 
 **Private room media queue safety:** Removing the currently loaded private upload now returns a conflict until the room switches sources. Direct loading of private room-media URLs is rejected so shares remain tied to the queue. API typecheck passed. Live authorization and playback remain unverified.
 
+## Web player layout
+
+The player shows the shared title in the empty video surface while a member chooses a matching file. Catch-up, sync status and viewer position sharing now live in player settings. Room leave guidance lives in room options. Media actions remain below the player. Web typecheck passed for the layout changes before the final title visibility adjustment. Browser interaction remains unverified.
+
 ## Web interface refinements
 
-Source now includes room mention suggestions from live member IDs, separate player and room fullscreen controls, local filename display on the selecting device, themed select controls, and a consolidated queue import interface. YouTube search shows thumbnails and channel names and is available from the media catalog. TMDB attribution moved to Terms. Web production build and API typecheck passed. Browser interaction and provider requests remain unverified because the local browser session was signed out.
+Source now includes room mention suggestions from live member IDs, separate player and room fullscreen controls, local filename as the editable room title and a direct matching-file action, themed select controls, and a consolidated queue import interface. YouTube search shows thumbnails and channel names and is available from the media catalog. TMDB attribution moved to Terms. Web production build and API typecheck passed. Browser interaction and provider requests remain unverified because the local browser session was signed out.
 
 **Android browser display preset (2026-12-27)**
 
@@ -776,6 +793,10 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 **Latest relevant commit:** See `git log -1` for the latest committed milestone; this file is maintained in the same commit as its changes.
 
 **Interface cleanup:** Applied deslop, deslop-ui and unslop-ui in sequence. Simplified shared validation, removed redundant Web and Desktop copy and decoration, added shared loading states, and prevented the command palette from opening over a dialog. Web, API and Desktop TypeScript checks passed. Visual and assistive-technology review remains manual.
+
+**Player-stage media directories:** Web and desktop open Internet Archive and IPTV browsing in the player area. Archive shows curated films immediately while live results load, and retains them on request failure. Web preserves add-to-queue intent when browsing. Provider availability, stream playback and desktop runtime remain unverified.
+
+**In-stage catalog follow-up:** Web, desktop and Android open Archive and IPTV directories in the room stage. Catalogs show curated selections while fetching live results and retain recommendations on provider errors. Android selection now loads and plays the chosen media. Web and desktop shared links display in a sandboxed stage frame with an external fallback for sites that disallow embedding. France 24 English and DW News HLS endpoints returned HTTP 200 to HEAD requests during development. Playback, CORS and device behavior remain unverified.
 
 **YouTube player recovery:** When an eligible video’s synchronization API fails to load, Web offers an explicit device-only provider embed and a link to YouTube. Room synchronization is unavailable in this mode. Web typecheck and production build passed. The in-app browser displayed a blank provider frame, so actual embedded playback remains unverified.
 
