@@ -3,7 +3,6 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -12,6 +11,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
+import { assertAllowedBrowserOrigin } from '../auth/session-http.js';
 import { FriendRequestsService } from './friend-requests.service.js';
 import { FriendshipsService } from './friendships.service.js';
 import { PresenceService } from './presence.service.js';
@@ -78,53 +78,6 @@ function uuidParam(value: string, field: string): string {
     throw new BadRequestException(`${field} is invalid.`);
   }
   return value.toLowerCase();
-}
-
-function assertAllowedBrowserOrigin(request: SocialRequest): void {
-  const originHeader = request.headers.origin;
-  const fetchSiteHeader = request.headers['sec-fetch-site'];
-  if (Array.isArray(originHeader) || Array.isArray(fetchSiteHeader)) {
-    throw new ForbiddenException('Request origin is not allowed.');
-  }
-  const origin = originHeader;
-  const fetchSite = fetchSiteHeader;
-  if (origin === undefined) {
-    if (fetchSite === 'cross-site') throw new ForbiddenException('Cross-site requests are not allowed.');
-    return;
-  }
-
-  const allowedOrigins = new Set<string>();
-  const configured = process.env.WEB_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000');
-  if (configured) {
-    try {
-      const parsed = new URL(configured);
-      const secureInProduction = process.env.NODE_ENV !== 'production' || parsed.protocol === 'https:';
-      if (['http:', 'https:'].includes(parsed.protocol) && secureInProduction && !parsed.username && !parsed.password) {
-        allowedOrigins.add(parsed.origin);
-      }
-    } catch {
-      // Invalid configuration fails closed for browser requests.
-    }
-  }
-  if (process.env.NODE_ENV === 'development') {
-    allowedOrigins.add('http://localhost:3000');
-    allowedOrigins.add('http://127.0.0.1:3000');
-  }
-
-  let parsedOrigin: URL;
-  try {
-    parsedOrigin = new URL(origin);
-  } catch {
-    throw new ForbiddenException('Request origin is not allowed.');
-  }
-  if (
-    !allowedOrigins.has(parsedOrigin.origin) ||
-    origin !== parsedOrigin.origin ||
-    !['http:', 'https:'].includes(parsedOrigin.protocol) ||
-    fetchSite === 'cross-site'
-  ) {
-    throw new ForbiddenException('Request origin is not allowed.');
-  }
 }
 
 @Controller('friends')
