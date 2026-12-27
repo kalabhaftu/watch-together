@@ -103,7 +103,7 @@ fun RoomPeoplePanel(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("${member.displayName}${if (isSelf) " (you)" else ""}", fontWeight = FontWeight.Medium)
                             val meta = buildString {
-                                append("@${member.username} · ${member.role}")
+                                append("@${member.username} · ${if (member.isModerator) "moderator" else member.role}")
                                 if (inRoom) append(" · In room")
                                 else if (online) append(" · Online")
                             }

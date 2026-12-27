@@ -13,6 +13,8 @@ data class RoomSummary(
     val passwordProtected: Boolean = false,
     val isFavorite: Boolean = false,
     val role: String,
+    val coverRevision: Int? = null,
+    val isModerator: Boolean = false,
 )
 
 @Serializable
@@ -39,6 +41,8 @@ data class RoomDetailModel(
     val locked: Boolean = false,
     val role: String,
     val members: List<RoomMember>,
+    val coverRevision: Int? = null,
+    val isModerator: Boolean = false,
 )
 
 @Serializable
@@ -48,6 +52,7 @@ data class RoomMember(
     val displayName: String,
     val role: String,
     val joinedAt: String,
+    val isModerator: Boolean = false,
 )
 
 @Serializable
@@ -314,6 +319,7 @@ data class GuestRoomIdResponse(
 data class GuestRoomRef(
     val id: String,
     val name: String,
+    val coverRevision: Int? = null,
 )
 
 @Serializable

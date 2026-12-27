@@ -83,6 +83,7 @@ fun GuestRoomScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val playbackRepository = remember(httpClient) { GuestPlaybackRepository(httpClient) }
+    val coverRepository = remember(httpClient) { RoomCoverRepository(httpClient) }
     var guestView by remember(roomId) { mutableStateOf<GuestRoomViewResponse?>(null) }
     var serverOffsetMs by remember(roomId) { mutableLongStateOf(0L) }
     var approvedUrl by remember(roomId) { mutableStateOf<String?>(null) }
@@ -209,6 +210,9 @@ fun GuestRoomScreen(
             ) {
                 IconButton(onClick = onBackToLanding) {
                     WatchIcon(WatchIcons.ArrowLeft01, "Back")
+                }
+                guestView?.room?.coverRevision?.let { revision ->
+                    RoomCoverThumbnail(coverRepository, roomId, revision, guest = true)
                 }
                 Text(
                     guestView?.room?.name ?: "Watch room",

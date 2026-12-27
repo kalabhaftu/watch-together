@@ -31,26 +31,30 @@ internal class RoomCoverRepository(private val http: WatchHttpClient) {
 
     suspend fun settings(roomId: String) = validate(http.get(path(roomId) + "/settings"))
 
-    suspend fun image(roomId: String): Bitmap = http.executeRaw("GET", path(roomId), null) { response ->
-        if (!response.isSuccessful) throw http.toApiException(response)
-        require(response.header("Content-Type")?.substringBefore(';') == "image/png") { "Invalid room cover image." }
-        val bytes = response.body?.byteStream()?.use { input ->
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                require(output.size() + count <= MAX_ROOM_COVER_BYTES) { "Room cover is too large." }
-                output.write(buffer, 0, count)
+    suspend fun image(roomId: String, guest: Boolean = false): Bitmap {
+        val memberPath = path(roomId)
+        val imagePath = if (guest) "/room-guest/${roomId.lowercase()}/cover" else memberPath
+        return http.executeRaw("GET", imagePath, null) { response ->
+            if (!response.isSuccessful) throw http.toApiException(response)
+            require(response.header("Content-Type")?.substringBefore(';') == "image/png") { "Invalid room cover image." }
+            val bytes = response.body?.byteStream()?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    require(output.size() + count <= MAX_ROOM_COVER_BYTES) { "Room cover is too large." }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: error("Empty room cover.")
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            require(bounds.outWidth in 1..MAX_ROOM_COVER_DIMENSION && bounds.outHeight in 1..MAX_ROOM_COVER_DIMENSION) {
+                "Invalid room cover dimensions."
             }
-            output.toByteArray()
-        } ?: error("Empty room cover.")
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        require(bounds.outWidth in 1..MAX_ROOM_COVER_DIMENSION && bounds.outHeight in 1..MAX_ROOM_COVER_DIMENSION) {
-            "Invalid room cover dimensions."
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("Invalid room cover image.")
         }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: error("Invalid room cover image.")
     }
 
     suspend fun save(roomId: String, png: ByteArray): RoomCoverSettings {

@@ -90,10 +90,10 @@ fun RoomToolsSheet(
             moderationError = e.message ?: "Could not load room moderation."
         }
     }
-    val canModerate = isOwner || moderation?.isModerator == true
+    val canModerate = isOwner || details.room.isModerator || moderation?.isModerator == true
     val tabs = remember(isOwner, canModerate) {
         buildList {
-            add("Invites")
+            if (isOwner) add("Invites")
             add("Watchlist")
             add("Media picks")
             add("Screenings")
@@ -108,8 +108,8 @@ fun RoomToolsSheet(
             add("Settings")
         }
     }
-    var selectedTab by remember { mutableStateOf("Invites") }
-    LaunchedEffect(tabs) { if (selectedTab !in tabs) selectedTab = "Invites" }
+    var selectedTab by remember(details.room.id, isOwner) { mutableStateOf(if (isOwner) "Invites" else "Watchlist") }
+    LaunchedEffect(tabs) { if (selectedTab !in tabs) selectedTab = tabs.first() }
     var statusMsg by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
 
