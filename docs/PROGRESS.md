@@ -4,6 +4,14 @@
 
 Desktop library and room-shared private videos prefer authorized HLS when available and fall back to the original file on fatal playback errors. Desktop TypeScript, Vite build and offline Cargo check passed. Native playback remains unverified. See [ADR 0190](decisions/0190-desktop-private-hls.md).
 
+**Android room sources and browser recovery**
+
+The native room player and queue form offer the Web reference examples. Shared-browser start retries retain the request ID for uncertain outcomes and restore the selected display preset with saved UI state. Offline debug assembly, unit checks and lint passed, and the APK installed over ADB. Lint reports 0 errors, 50 warnings and 8 hints. Device playback and lost-response recovery remain unverified. See [ADR 0186](decisions/0186-room-example-sources.md) and [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).
+
+**Android HLS and shared-browser media**
+
+Watch-hosted HLS offers local Audio only mode through Media3 video-track selection, with a return to video on failure. The bundled Neko transport now includes the repository's remote audio and video patch. Network savings, audible output and live room synchronization remain unverified. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+
 **Web shared-browser start replay**
 
 The Web client retains a start request ID across uncertain failures and handles terminal replays. Live recovery remains unverified. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).

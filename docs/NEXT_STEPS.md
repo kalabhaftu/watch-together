@@ -4,6 +4,10 @@
 
 Verify native WebView loading, seeking, audio tracks, original-file fallback and access revocation for library and room-shared videos. See [ADR 0190](decisions/0190-desktop-private-hls.md).
 
+**Android shared-browser start recovery**
+
+Verify a lost start response, retry with the same display preset, and restoration after activity recreation. Check that changing the preset creates a new request. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).
+
 **Shared-browser start replay**
 
 Verify lost start responses, retries after rate limits and simultaneous starts in staging. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).
@@ -14,7 +18,7 @@ Verify room settings links and cover display for owners, moderators and members.
 
 **First-party HLS audio only**
 
-Review migration 0091 and verify single-track and multi-track playback, seeking, pause/resume, track selection and room synchronization in a browser. Reprocess existing single-track assets where needed. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+Review migration 0091 and verify single-track and multi-track playback, seeking, pause/resume, track selection and room synchronization on Web and Android. Check Android network use in audio-only mode. Reprocess existing single-track assets where needed. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
 
 **Shared room and social limits**
 

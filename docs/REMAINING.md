@@ -4,13 +4,17 @@
 
 The authorized HLS adapter is in source and desktop checks passed. Native WebView playback and revocation remain unverified. Desktop audio-only mode remains open. See [ADR 0190](decisions/0190-desktop-private-hls.md).
 
+**Android shared-browser start recovery**
+
+The native client retains uncertain start IDs and the display preset in saved UI state. Lost-response recovery and activity recreation remain unverified on device. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).
+
 **Web settings and subtitle navigation**
 
 Room settings links and cover preview are in source, as are subtitle search links in the library and queue managers. Verify browser navigation, permissions, cover display and provider imports. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).
 
 **HLS audio only**
 
-Verify the manual Web option on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Desktop and Android adapters, native HLS, external/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+Verify the manual Web and Android options on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Android disables video-track selection locally, and its network savings remain unverified. Desktop support, external/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
 
 **Shared room and social limits**
 
