@@ -1,5 +1,7 @@
 # Next steps
 
+**Realtime verification:** Verify room and direct-message wake-ups across API replicas, membership/block revocation, Redis reconnects, room stream retries and polling recovery. See [ADR 0130](decisions/0130-redis-realtime-events.md).
+
 **Shared-browser staging follow-up:** Verify audible output and effective filtering in an external browser. The supervisor private worker and public signaling smoke passed. Coordinate migration 0080 and the API/Web release before enabling display presets.
 
 **YouTube quota verification:** Verify Redis-backed counters across API replicas, Pacific-day rollover and fail-closed behavior during Redis outages.

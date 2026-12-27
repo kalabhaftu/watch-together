@@ -1,5 +1,7 @@
 # Progress
 
+**Realtime delivery:** Room and direct-message event relays use Redis when configured. Remote delivery rechecks access. Room streams close on relay failure and retry without reporting lost membership. Room reconciliation runs in staggered batches. Direct-message polling recovers missed wake-ups. API typecheck and build passed. Multi-instance runtime behavior remains unverified. See [ADR 0130](decisions/0130-redis-realtime-events.md).
+
 **Android network recovery (2026-12-27)**
 
 The header and connection screen now observe the default Android network. Home retries when connectivity returns and offers a manual retry when the API is unavailable. The fixed server address is no longer mentioned as an editable setting. Offline assembly and lint passed with zero errors and 63 warnings. Unit tests were NO-SOURCE. The APK installed on the physical device and the header reported Cellular after launch.
