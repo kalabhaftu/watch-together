@@ -413,3 +413,5 @@ Web queue entries show YouTube thumbnails and readable source labels. The produc
 Web room chat uses the available viewport height on narrow layouts. Production build passed. Narrow-screen rendering remains unverified.
 
 The configured YouTube API returned an eligible preview video. The in-app browser could not load the official player API, so synchronized embedded playback remains unverified.
+
+The Web YouTube player opens with a shuffled live popular feed when available and curated videos as fallback. The production preview displayed six loaded thumbnails.

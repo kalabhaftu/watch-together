@@ -708,3 +708,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Chat height:** The stacked room conversation now uses the available viewport height. The production build passed. Narrow-screen layout remains unverified interactively.
 
 **YouTube eligibility follow-up:** The configured key returned HTTP 200 and an embeddable, non-kids status for the preview video. The local room progressed to the official player loader, which failed in the in-app browser. Embedded playback and synchronization remain unverified.
+
+**Live YouTube player discovery:** The initial player view now loads the shuffled popular feed, retaining curated videos when the provider is unavailable. Thumbnail requests use a bounded cache and an alternate official host. The production build passed, and the local preview displayed six loaded thumbnails.

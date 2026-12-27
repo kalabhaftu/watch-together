@@ -221,6 +221,7 @@
 .youtube-player-browse .youtube-discovery-results li { min-width: 0; }
 .youtube-player-browse .youtube-discovery-results li button { display: grid; width: 100%; height: 100%; gap: 8px; align-content: start; padding: 8px; text-align: left; }
 .youtube-player-browse .youtube-discovery-results li img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+.youtube-player-browse .youtube-video-thumbnail { display:grid; place-items:center; width:100%; aspect-ratio:16 / 9; overflow:hidden; border-radius:6px; background:var(--watch-color-elevated); color:var(--watch-color-text-secondary); }
 .youtube-player-browse .youtube-discovery-results li span { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .youtube-player-browse .youtube-discovery-results li strong { font-size: 14px; font-weight: 600; }
 .youtube-player-browse .youtube-discovery-results li small { color: var(--watch-color-text-secondary); font-size: 12px; }
