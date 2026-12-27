@@ -32,7 +32,7 @@ import type {
   SupervisorWorkerRuntime,
   SupervisorWorkerStart,
 } from './model.js';
-import { atWorkerStartStage, WorkerStartError } from './worker-start-error.js';
+import { atWorkerStartStage, WorkerCapacityError, WorkerStartError } from './worker-start-error.js';
 
 const API = '/v1.45';
 const DOCKER_RUNTIME = 'runsc';
@@ -179,7 +179,7 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
     }
 
     if (await atWorkerStartStage('capacity', () => this.countManagedWorkers()) >= this.configuration.maxWorkers) {
-      throw new WorkerStartError('capacity');
+      throw new WorkerCapacityError();
     }
     await atWorkerStartStage('policy', () => this.policyVolumes.seed(input.sessionId));
     const created = await atWorkerStartStage('create', () => this.request(

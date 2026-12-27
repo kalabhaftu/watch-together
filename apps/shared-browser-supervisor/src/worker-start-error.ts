@@ -15,6 +15,14 @@ export class WorkerStartError extends Error {
   }
 }
 
+/** The daemon reported the configured worker pool is full. */
+export class WorkerCapacityError extends WorkerStartError {
+  constructor() {
+    super('capacity');
+    this.name = 'WorkerCapacityError';
+  }
+}
+
 export async function atWorkerStartStage<T>(stage: WorkerStartStage, operation: () => T | Promise<T>): Promise<T> {
   try {
     return await operation();

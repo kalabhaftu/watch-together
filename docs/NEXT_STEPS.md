@@ -26,7 +26,7 @@ Review and apply the pending database migrations with a backup and rollback plan
 
 **Shared-browser capacity verification**
 
-In staging, fill the configured session pool, confirm the Web capacity message, and verify failed-start cleanup and successful retry after stopping a session. Check runtime worker-limit failures separately.
+In staging, fill the configured session pool, confirm the Web capacity message, and verify failed-start cleanup and successful retry after stopping a session. Check Docker worker exhaustion and cleanup failure separately.
 
 **HTTP metrics verification**
 

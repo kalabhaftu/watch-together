@@ -26,7 +26,7 @@ The staging API lacks room deletion, so the guarded browser diagnostics cannot c
 
 **Shared-browser capacity**
 
-Configured session-limit feedback is implemented in supervisor, API and Web source. Verify exhaustion, compensating cleanup and retry in staging. Runtime worker-limit failures can still return a generic outage.
+Configured session and Docker worker-limit feedback is implemented in supervisor, API and Web source. Verify exhaustion, compensating cleanup and retry in staging. Cleanup failures remain generic outages.
 
 **Processed audio, account switching and cluster metrics**
 

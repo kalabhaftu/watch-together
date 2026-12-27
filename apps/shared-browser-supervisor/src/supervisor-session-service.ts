@@ -16,7 +16,7 @@ import type {
   SupervisorWorkerRuntime,
   SupervisorWorkerStart,
 } from './model.js';
-import { logWorkerStartFailure } from './worker-start-error.js';
+import { logWorkerStartFailure, WorkerCapacityError } from './worker-start-error.js';
 
 const MAX_SESSION_LIFETIME_MS = 24 * 60 * 60 * 1_000;
 const MAX_LEASE_LIFETIME_MS = 30_000;
@@ -155,8 +155,10 @@ export class SupervisorSessionService {
         const running = withStatus(record, 'running', { containerId: worker.containerId });
         await this.store.put(running);
       } catch (error) {
+        const cleaned = await this.cleanupWorker(record, worker);
+        // Only report a full pool after releasing this attempted session's resources.
+        if (error instanceof WorkerCapacityError && cleaned) throw new SupervisorCapacityError();
         logWorkerStartFailure(error);
-        await this.cleanupWorker(record, worker);
         throw unavailable();
       }
     }));
@@ -330,7 +332,7 @@ export class SupervisorSessionService {
   private async cleanupWorker(
     record: SupervisorSessionRecord,
     reference?: SupervisorWorkerReference,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const worker = reference ?? (record.containerId ? { containerId: record.containerId } : undefined);
     const stopping = withStatus(record, 'stopping', {
       nekoAdminToken: null,
@@ -339,9 +341,11 @@ export class SupervisorSessionService {
     try {
       await this.workers.stop(record.sessionId, worker);
       await this.store.put(withStatus(record, 'failed', { nekoAdminToken: null, containerId: null }));
+      return true;
     } catch {
       // Keep the slot reserved until Docker confirms removal on a later pass.
       await this.store.put(stopping);
+      return false;
     }
   }
 
