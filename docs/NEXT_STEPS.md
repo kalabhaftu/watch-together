@@ -2,7 +2,7 @@
 
 **Direct-call integration**
 
-Integrate the Web direct-call client and media adapter into call controls and incoming-call polling. Opt in to missed-call notifications after updating the client validator and presentation. Switch account export to the version 7 proxy once the client validates version 7. Apply migration 0082 and verify authorization, provider cleanup and multi-device calls in the target environment. See [ADR 0132](decisions/0132-direct-calls.md).
+Integrate the Web useDirectCalls hook into call controls and incoming-call presentation. Adopt the call-aware notification client with missed-call presentation. Switch account export to the version 7 proxy once the download client validates version 7. Apply migration 0082 and verify authorization, provider cleanup and multi-device calls in the target environment. See [ADR 0132](decisions/0132-direct-calls.md).
 
 **Shared authentication limits:** Verify Redis expiry and failure behavior across replicas. Guest, room, invitation and presence limits remain process-local. See [ADR 0131](decisions/0131-shared-auth-rate-limits.md).
 

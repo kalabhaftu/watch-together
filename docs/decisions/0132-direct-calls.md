@@ -15,6 +15,12 @@ LiveKit grants last 120 seconds and permit microphone and, for video calls, came
 - The shared contract and validators are in packages/contracts/direct-calls.ts.
 - Notification list and read-all requests accept includeCalls=1. Legacy clients omit it and do not receive missed-call records or counts. Missed calls use the direct-message notification preference and generic push delivery.
 
+## Web integration
+
+Mount useDirectCalls once for the signed-in account. Its controller starts, accepts, declines, ends and joins calls, and controls the microphone and camera. Render remote tracks from the media session room and use startAudio from a user gesture if playback is blocked. The hook owns polling and cleanup on sign-out or unmount.
+
+The call-aware notification client opts in to missed calls. The v7 export proxy is available at /api/account-export/v7 and its validator is readAccountExportV7. Existing presentation remains on the legacy notification and export clients until updated.
+
 ## Verification and limits
 
 Web transport is available under apps/web/src/lib/direct-calls. The media adapter connects only after an explicit call action and enables capture only on a device command. The Web v7 export proxy validates the new format. The existing download UI still requests v6. API v7 exports include participant call records and missed-call notifications without media tokens.

@@ -2,7 +2,7 @@
 
 **Direct calls**
 
-The API provides a one-to-one call lifecycle, short-lived LiveKit grants and missed-call notifications. Web transport and a LiveKit media adapter are in source. Version 7 exports include calls and missed-call notifications. Web call controls, notification presentation and native interfaces remain to be integrated. Migration 0082 is required. API typecheck, build and Drizzle consistency passed. Provider and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).
+The API provides a one-to-one call lifecycle, short-lived LiveKit grants and missed-call notifications. Web transport, a LiveKit media adapter, call-state orchestration and opt-in missed-call notification transport are in source. Web typecheck passed. Version 7 exports include calls and missed-call notifications. Web call controls, notification presentation and native interfaces remain to be integrated. Migration 0082 is required. API typecheck, build and Drizzle consistency passed. Provider and database behavior remain unverified. See [ADR 0132](decisions/0132-direct-calls.md).
 
 **Web media browsing and responsive layout:** IPTV discovery now queries a cached server-side catalog with category filters, search, pagination and optional channel artwork. Player browsing uses the viewing area. YouTube discovery offers retry and retains its provider configuration requirement. Stacked chat and fullscreen action sizing were adjusted. Web typecheck passed. Live catalog and visual behavior remain unverified.
 
