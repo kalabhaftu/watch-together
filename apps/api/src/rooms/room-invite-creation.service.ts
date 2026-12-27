@@ -1,6 +1,7 @@
-import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { and, eq, gte, isNotNull, isNull, lt, lte, not, or, sql } from 'drizzle-orm';
 import { createRoomInviteToken, hashRoomInviteToken } from './room-invite-token.js';
+import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomInvites, rooms, users } from '../database/schema.js';
 import { hasActiveInviteGuests } from './room-invite-guest-query.js';
@@ -9,10 +10,7 @@ import { recordRoomActivity } from './room-activity-writer.js';
 const MAX_ACTIVE_INVITES_PER_ROOM = 50;
 const DEFAULT_INVITE_EXPIRY_MINUTES = 24 * 60;
 const DEFAULT_INVITE_MAX_USES = 5;
-const MAX_TRACKED_INVITE_OWNERS = 8_192;
 const INVITE_CREATIONS_PER_OWNER_PER_HOUR = 30;
-
-type InviteCreationBucket = { count: number; resetsAt: number };
 
 export type CreateInviteInput = { expiresInMinutes?: number; maxUses?: number; allowGuests?: boolean };
 
@@ -43,9 +41,7 @@ function inviteWebUrl(): URL {
 
 @Injectable()
 export class RoomInviteCreationService {
-  private readonly inviteCreationBuckets = new Map<string, InviteCreationBucket>();
-
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly rate: AuthRateLimiter) {}
 
   async createInvite(roomId: string, userId: string, input: CreateInviteInput) {
     const webUrl = inviteWebUrl();
@@ -59,6 +55,7 @@ export class RoomInviteCreationService {
     if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 50) {
       throw new BadRequestException('Choose an invite use limit from 1 to 50.');
     }
+    await this.rate.consumeShared('room-invite-create', userId, INVITE_CREATIONS_PER_OWNER_PER_HOUR, 60 * 60 * 1_000);
     const invite = await this.database.db.transaction(async (tx) => {
       const [room] = await tx
         .select({ ownerId: rooms.ownerId, locked: rooms.locked })
@@ -80,7 +77,6 @@ export class RoomInviteCreationService {
       if (!creator || creator.deletedAt) throw new NotFoundException('Account not found.');
 
       const now = new Date();
-      this.consumeInviteCreation(userId, now.getTime());
       const expiresAt = new Date(now.getTime() + expiresInMinutes * 60_000);
       // Remove obsolete invite hashes while holding the room lock.
       await tx
@@ -136,28 +132,4 @@ export class RoomInviteCreationService {
     };
   }
 
-  private consumeInviteCreation(userId: string, now: number): void {
-    const existing = this.inviteCreationBuckets.get(userId);
-    if (existing && existing.resetsAt > now) {
-      if (existing.count >= INVITE_CREATIONS_PER_OWNER_PER_HOUR) {
-        throw new HttpException('Try again later.', HttpStatus.TOO_MANY_REQUESTS);
-      }
-      existing.count += 1;
-      return;
-    }
-
-    if (existing) this.inviteCreationBuckets.delete(userId);
-    if (this.inviteCreationBuckets.size >= MAX_TRACKED_INVITE_OWNERS) {
-      for (const [owner, bucket] of this.inviteCreationBuckets) {
-        if (bucket.resetsAt <= now) this.inviteCreationBuckets.delete(owner);
-      }
-    }
-    if (this.inviteCreationBuckets.size >= MAX_TRACKED_INVITE_OWNERS) {
-      throw new HttpException('Try again later.', HttpStatus.TOO_MANY_REQUESTS);
-    }
-    this.inviteCreationBuckets.set(userId, {
-      count: 1,
-      resetsAt: now + 60 * 60 * 1_000,
-    });
-  }
 }

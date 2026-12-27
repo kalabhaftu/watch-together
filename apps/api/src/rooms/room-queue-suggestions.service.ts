@@ -39,7 +39,7 @@ export class RoomQueueSuggestionsService {
   }
 
   async create(roomId: string, userId: string, input: { sourceUrl: string; title?: string }) {
-    this.rate.consume('room-queue-suggestion-create', userId, 20, 60_000);
+    await this.rate.consumeShared('room-queue-suggestion-create', userId, 20, 60_000);
     const { sourceUrl, title } = prepareExternalQueueSource(input);
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
