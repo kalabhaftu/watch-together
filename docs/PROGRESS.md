@@ -1,5 +1,13 @@
 # Progress
 
+**Processed HLS audio, desktop account binding and cluster metrics**
+
+The media processor now preserves up to four source audio streams as separate AAC playlists for newly processed assets. Worker validation, API authorization and Web proxy support are in source. Migration 0085 is required. Existing assets need reprocessing for alternate tracks. API, processor, worker and Web typechecks, API build and Drizzle checks passed. Live processing and playback remain unverified. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md).
+
+Desktop media operations now bind to the expected account and API connection. Desktop TypeScript and offline Cargo checks passed. Live account switching remains unverified. See [ADR 0162](decisions/0162-desktop-library-account-binding.md).
+
+The admin API can aggregate HTTP metrics across replicas through Redis. API typecheck and build passed. Live Redis behavior and authorization remain unverified. See [ADR 0161](decisions/0161-cluster-http-metrics.md).
+
 **Android discovery controls**
 
 Discovery uses a compact search action and Web-style poster rating badges and release dates. Detail requests follow the selected title, with retry on failure. Genre browsing waits for a selection. Offline assembly, 11 unit checks and lint passed with 0 errors, 49 warnings and 8 hints. The APK installed on the Tecno, but the locked device prevented visual verification.

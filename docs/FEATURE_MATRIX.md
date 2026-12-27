@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Processed audio, desktop account binding and cluster metrics**
+
+Newly processed HLS can expose up to four AAC audio tracks through the owner and room playback routes. Migration 0085 is required. Existing assets retain their original audio. Source checks passed; FFmpeg processing and live switching remain unverified. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md).
+
+Desktop media operations verify the expected account and API connection. TypeScript and offline Cargo checks passed. Live account switching remains unverified. See [ADR 0162](decisions/0162-desktop-library-account-binding.md).
+
+The restricted cluster HTTP metrics endpoint uses Redis for bounded cross-replica aggregation. API checks passed. Live Redis behavior remains unverified. See [ADR 0161](decisions/0161-cluster-http-metrics.md).
+
 **Android discovery controls**
 
 Discovery includes compact search, poster rating badges, release dates and retryable title details. Genre browsing waits for a selection. Offline assembly, unit checks and lint passed. Device visual verification remains open.

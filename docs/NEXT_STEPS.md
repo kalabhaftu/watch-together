@@ -1,5 +1,9 @@
 # Next steps
 
+**Processed audio and operational verification**
+
+Apply migration 0085 in the verification environment before deploying the updated media pipeline. Verify multi-track FFmpeg output, private and room playback, and audio selection. Verify desktop account switching during media operations and Redis cluster metrics during replica and connection changes. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md), [ADR 0162](decisions/0162-desktop-library-account-binding.md) and [ADR 0161](decisions/0161-cluster-http-metrics.md).
+
 **Core verification and reference gaps**
 
 Verify desktop library and room-queue subtitle mutations against the updated API and exercise native playback refresh. Verify restricted metrics authorization and time-series behavior in staging. Review remaining reference gaps by user value, including source-audio conversion, subtitle search, social integrations and interactive media cards. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).

@@ -1,8 +1,12 @@
 # Remaining work
 
+**Processed audio, account switching and cluster metrics**
+
+The multi-audio HLS pipeline, desktop account binding and Redis HTTP aggregation are implemented in source. Verify migration 0085, live processing and playback, native account switching, and Redis failure behavior. A restricted Web metrics view remains open. See [ADR 0163](decisions/0163-multiple-hls-audio-tracks.md), [ADR 0162](decisions/0162-desktop-library-account-binding.md) and [ADR 0161](decisions/0161-cluster-http-metrics.md).
+
 **Desktop subtitles and operational metrics**
 
-Native library and current URL queue subtitle management and restricted API time series are implemented in source. See [ADR 0159](decisions/0159-desktop-queue-subtitles.md). Verify native upload, removal and playback refresh, plus live metrics authorization and overhead. Cross-instance metrics aggregation and a restricted Web view remain open. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
+Native library and current URL queue subtitle management and restricted API time series are implemented in source. See [ADR 0159](decisions/0159-desktop-queue-subtitles.md). Verify native upload, removal and playback refresh, plus live metrics authorization and overhead. A restricted Web metrics view remains open. Cluster aggregation is implemented in source under ADR 0161. See [ADR 0157](decisions/0157-desktop-library-subtitle-management.md) and [ADR 0158](decisions/0158-http-metrics-time-series.md).
 
 **Shared-browser follow-up**
 
