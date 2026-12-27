@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { films, resolveFilm, type Directory, type VideoEntry } from './video-directory';
 import { matchingFeaturedFilms } from '../../../../../../packages/media-catalog/featured-films';
 import { PlayerBrowseHeader } from './player-browse-header';
+import { ThemeSelect } from '../../ui/theme-select';
 import styles from './room-media-catalog.module.css';
 
 function ChannelArtwork({ item }: { item: VideoEntry }) {
@@ -87,10 +88,10 @@ export function VideoDirectory({ provider, onBack, onPick, busy = false, message
       <div className={styles.filters}>{['All', ...['news', 'sports', 'movies', 'entertainment', 'music'].filter(label => categories.includes(label))].map(label =>
         <button key={label} type="button" aria-pressed={genre === label} onClick={() => { setGenre(label); setPage(1); }}>{label}</button>)}</div>
       <div className={styles.categorySelect}><label htmlFor="channel-category">Category</label>
-      <select id="channel-category" value={genre} onChange={event => { setGenre(event.target.value); setPage(1); }}>
+      <ThemeSelect id="channel-category" value={genre} onChange={event => { setGenre(event.target.value); setPage(1); }}>
         <option value="All">All categories</option>
         {categories.map(category => <option key={category} value={category}>{category}</option>)}
-      </select></div>
+      </ThemeSelect></div>
     </div>}
     {loading && <p role="status">Loading {provider}…</p>}
     {error && <p role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}

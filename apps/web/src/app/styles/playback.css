@@ -163,6 +163,7 @@
 
 .video-frame:has(> .player-browse-overlay) {
   display:block;
+  place-items:stretch;
   aspect-ratio:auto;
   min-height:clamp(360px, 55dvh, 680px);
   background:var(--watch-color-surface);
@@ -175,6 +176,11 @@
 .player-browse-overlay {
   position:relative;
   z-index:5;
+  box-sizing:border-box;
+  min-width:0;
+  display:block;
+  width:100%;
+  box-sizing:border-box;
   min-height:inherit;
   max-height:75dvh;
   overflow:auto;
