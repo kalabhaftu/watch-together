@@ -59,6 +59,7 @@ fun YouTubePlayerStage(
     onPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onProgress: (Long, Long) -> Unit,
+    onAvailableRates: (String, List<Double>) -> Unit = { _, _ -> },
 ) {
     if (!Regex("^[A-Za-z0-9_-]{11}$").matches(videoId)) {
         Text("Invalid YouTube video ID.")
@@ -77,6 +78,7 @@ fun YouTubePlayerStage(
     val latestPause by rememberUpdatedState(onPause)
     val latestSeek by rememberUpdatedState(onSeek)
     val latestProgress by rememberUpdatedState(onProgress)
+    val latestRates by rememberUpdatedState(onAvailableRates)
 
     when {
         eligibility == null -> {
@@ -162,6 +164,7 @@ fun YouTubePlayerStage(
                         }
                     },
                     onProgressCallback = { position, duration -> latestProgress(position, duration) },
+                    onRatesCallback = { rates -> latestRates(videoId, rates) },
                 )
             }
 
@@ -246,6 +249,7 @@ internal class YouTubeJsBridge(
     private val onReadyCallback: () -> Unit,
     private val onStateChangeCallback: (Int, Double, Boolean) -> Unit,
     private val onProgressCallback: (Long, Long) -> Unit,
+    private val onRatesCallback: (List<Double>) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var active = true
@@ -267,6 +271,12 @@ internal class YouTubeJsBridge(
         if (positionSec.isFinite() && durationSec.isFinite() && positionSec >= 0 && durationSec > 0) {
             dispatch { onProgressCallback((positionSec * 1000).toLong(), (durationSec * 1000).toLong()) }
         }
+    }
+
+    @JavascriptInterface
+    fun onRates(value: String) {
+        val rates = PlaybackRateOptions.parseYouTube(value)
+        if (rates.isNotEmpty()) dispatch { onRatesCallback(rates) }
     }
 }
 
@@ -294,11 +304,13 @@ private fun buildYouTubeEmbedHtml(videoId: String, nativeControls: Boolean): Str
                 events: {
                   onReady: function() {
                     WatchBridge.onReady();
+                    WatchBridge.onRates((window.watchPlayer.getAvailablePlaybackRates() || []).join(','));
                     setInterval(function() {
                       if (window.watchPlayer?.getDuration) WatchBridge.onProgress(window.watchPlayer.getCurrentTime(), window.watchPlayer.getDuration());
                     }, 1000);
                   },
                   onStateChange: function(e) {
+                    if (window.watchPlayer?.getAvailablePlaybackRates) WatchBridge.onRates((window.watchPlayer.getAvailablePlaybackRates() || []).join(','));
                     var t = window.watchPlayer && window.watchPlayer.getCurrentTime ? window.watchPlayer.getCurrentTime() : 0;
                     WatchBridge.onStateChange(e.data, t, Date.now() < (window.watchSyncUntil || 0));
                   }

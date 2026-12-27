@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +52,7 @@ fun PlayerControlsBar(
     canControl: Boolean,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
+    onRateChange: (Double) -> Unit,
     onToggleMute: () -> Unit,
     onVolumeChange: (Float) -> Unit,
     onOpenSettings: () -> Unit,
@@ -89,35 +91,53 @@ fun PlayerControlsBar(
             ),
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            IconButton(onClick = onPlayPause, enabled = canControl) {
-                WatchIcon(
-                    icon = if (state.snapshot?.isPlaying == true) WatchIcons.Pause else WatchIcons.Play,
-                    contentDescription = if (state.snapshot?.isPlaying == true) "Pause" else "Play",
-                )
-            }
-            Text(
-                text = "${formatClock(shownPos)} / ${formatClock(state.durationMs)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = WatchColors.textSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = onToggleMute) {
-                WatchIcon(
-                    icon = if (state.muted || state.localVolume <= 0.01f) WatchIcons.VolumeMute else WatchIcons.VolumeHigh,
-                    contentDescription = if (state.muted) "Unmute" else "Mute",
-                    size = 18.dp,
-                )
-            }
-            IconButton(onClick = onOpenSettings) {
-                WatchIcon(WatchIcons.Settings01, "Player settings", size = 18.dp)
-            }
-            IconButton(onClick = onToggleFullscreen) {
-                WatchIcon(WatchIcons.Maximize01, "Fullscreen", size = 18.dp)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 380.dp
+            val showRate = maxWidth >= 290.dp
+            Column {
+                if (compact) {
+                    Text(
+                        "${formatClock(shownPos)} / ${formatClock(state.durationMs)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WatchColors.textSecondary,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    IconButton(onClick = onPlayPause, enabled = canControl) {
+                        WatchIcon(
+                            icon = if (state.snapshot?.isPlaying == true) WatchIcons.Pause else WatchIcons.Play,
+                            contentDescription = if (state.snapshot?.isPlaying == true) "Pause" else "Play",
+                        )
+                    }
+                    if (!compact) {
+                        Text(
+                            text = "${formatClock(shownPos)} / ${formatClock(state.durationMs)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WatchColors.textSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    }
+                    IconButton(onClick = onToggleMute) {
+                        WatchIcon(
+                            icon = if (state.muted || state.localVolume <= 0.01f) WatchIcons.VolumeMute else WatchIcons.VolumeHigh,
+                            contentDescription = if (state.muted) "Unmute" else "Mute",
+                            size = 18.dp,
+                        )
+                    }
+                    if (showRate) PlaybackRateSelector(state, canControl, onRateChange)
+                    IconButton(onClick = onOpenSettings) {
+                        WatchIcon(WatchIcons.Settings01, "Player settings", size = 18.dp)
+                    }
+                    IconButton(onClick = onToggleFullscreen) {
+                        WatchIcon(WatchIcons.Maximize01, "Fullscreen", size = 18.dp)
+                    }
+                }
             }
         }
     }
@@ -155,15 +175,7 @@ fun PlayerSettingsSheet(
 
             if (canControl) {
                 Text("Playback speed", style = MaterialTheme.typography.titleSmall)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.5, 1.0, 1.25, 1.5, 2.0).forEach { rate ->
-                        FilterChip(
-                            selected = state.snapshot?.playbackRate == rate,
-                            onClick = { scope.launch { controller.sendRate(rate) } },
-                            label = { Text("${rate}x") },
-                        )
-                    }
-                }
+                PlaybackRateSelector(state, true) { rate -> scope.launch { controller.sendRate(rate) } }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Loop video")
                     Switch(

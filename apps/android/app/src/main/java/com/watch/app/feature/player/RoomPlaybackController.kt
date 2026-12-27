@@ -49,6 +49,7 @@ data class PlayerUiState(
     val resolvedUrl: String? = null,
     val youTubeVideoId: String? = null,
     val youTubeEligibility: YouTubeEligibilityResponse? = null,
+    val youTubeRates: List<Double>? = null,
     val isLocalFileSource: Boolean = false,
     val matchedLocalFileUri: Uri? = null,
     val matchedLocalFileName: String? = null,
@@ -165,6 +166,7 @@ class RoomPlaybackController(
             subtitleFileName = if (changed) null else _state.value.subtitleFileName,
             sharedSubtitleId = if (changed) null else _state.value.sharedSubtitleId,
             youTubeEligibility = if (changed) null else _state.value.youTubeEligibility,
+            youTubeRates = if (changed) null else _state.value.youTubeRates,
             matchedLocalFileUri = if (changed) null else _state.value.matchedLocalFileUri,
             matchedLocalFileName = if (changed) null else _state.value.matchedLocalFileName,
             matchedLocalFileDigest = if (changed) null else _state.value.matchedLocalFileDigest,
@@ -222,6 +224,12 @@ class RoomPlaybackController(
                 userLoadedCurrentSource = true,
             )
             history.record(_state.value.snapshot, positionMs.coerceAtMost(durationMs), durationMs)
+        }
+    }
+
+    fun updateYouTubeRates(videoId: String, rates: List<Double>) {
+        if (_state.value.youTubeVideoId == videoId && rates.isNotEmpty() && _state.value.youTubeRates != rates) {
+            _state.value = _state.value.copy(youTubeRates = rates)
         }
     }
 
@@ -387,11 +395,17 @@ class RoomPlaybackController(
 
     suspend fun sendRate(rate: Double) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res: PlaybackResponse = http.postJson(
-            "/rooms/$roomId/playback/command",
-            PlaybackCommandRequest(expectedRevision = rev, command = "rate", playbackRate = rate),
-        )
-        applySnapshotResponse(res)
+        try {
+            val res: PlaybackResponse = http.postJson(
+                "/rooms/$roomId/playback/command",
+                PlaybackCommandRequest(expectedRevision = rev, command = "rate", playbackRate = rate),
+            )
+            applySnapshotResponse(res)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.value = _state.value.copy(error = e.message ?: "Could not change playback speed.")
+        }
     }
 
     suspend fun sendLoop(loop: Boolean) {

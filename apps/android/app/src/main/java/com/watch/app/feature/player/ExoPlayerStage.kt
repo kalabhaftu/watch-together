@@ -115,6 +115,7 @@ fun ExoPlayerStage(
                         onPause = { scope.launch { controller.sendPlayPause(false) } },
                         onSeek = { pos -> scope.launch { controller.sendSeek(pos) } },
                         onProgress = { position, duration -> controller.updateYouTubeProgress(snap.source.url?.let { RoomPlaybackController.extractYouTubeVideoId(it) }.orEmpty(), position, duration) },
+                        onAvailableRates = controller::updateYouTubeRates,
                     )
                 }
                 !state.userLoadedCurrentSource && snap.source.kind == "local-file" && snap.streamSessionId != null -> {
@@ -262,6 +263,7 @@ fun ExoPlayerStage(
                 canControl = canControlPlayback,
                 onPlayPause = { scope.launch { controller.sendPlayPause(!snap.isPlaying) } },
                 onSeek = { pos -> scope.launch { controller.sendSeek(pos) } },
+                onRateChange = { rate -> scope.launch { controller.sendRate(rate) } },
                 onToggleMute = { controller.setVolume(state.localVolume, !state.muted) },
                 onVolumeChange = { v -> controller.setVolume(v, v <= 0f) },
                 onOpenSettings = { showSettings = true },
