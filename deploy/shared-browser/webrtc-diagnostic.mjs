@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
+import { requireRoomDeletionRoute } from './room-cleanup-preflight.mjs';
 
 // Run only against an authorized staging host. No credentials are written to disk.
 const web = new URL(process.env.WEB_ORIGIN);
@@ -222,11 +223,11 @@ async function cleanupRemote() {
         throw new Error('Cleanup guard failed.');
       }
     } catch { console.error('Room cleanup guard failed for', roomId); process.exitCode = 1; return; }
-    try { await request('/rooms/' + roomId, 'DELETE', { confirmation: 'DELETE' }); }
-    catch (error) {
-      if (error.status !== 404) { console.error('Room cleanup failed for', roomId); process.exitCode = 1; return; }
-      // Older staging APIs lack room deletion. Clear only our sole-member room.
+    try {
+      await request('/rooms/' + roomId, 'DELETE', { confirmation: 'DELETE' });
+      if ((await request('/rooms')).rooms.length !== 0) throw new Error('Room deletion was not confirmed.');
     }
+    catch { console.error('Room cleanup failed for', roomId); process.exitCode = 1; return; }
   }
   if (guestId) {
     try { await request('/auth/guest', 'DELETE', { accountId: guestId }); }
@@ -235,6 +236,7 @@ async function cleanupRemote() {
 }
 
 try {
+  await requireRoomDeletionRoute(api, web);
   const guest = (await request('/auth/guest', 'POST')).user;
   if (guest.isGuest !== true) throw new Error('A disposable guest account was not created.');
   guestId = identifier(guest.id);

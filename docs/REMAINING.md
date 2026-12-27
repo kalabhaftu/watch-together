@@ -1,5 +1,9 @@
 # Remaining work
 
+**Browser staging API revision**
+
+The staging API lacks room deletion, so the guarded browser diagnostics cannot create disposable resources safely. Stage the current API after reviewing migrations and rollback, then verify media, navigation and cleanup. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).
+
 **Shared-browser capacity**
 
 Configured session-limit feedback is implemented in supervisor, API and Web source. Verify exhaustion, compensating cleanup and retry in staging. Runtime worker-limit failures can still return a generic outage.

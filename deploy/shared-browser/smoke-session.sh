@@ -14,6 +14,15 @@ for tool in curl jq openssl; do
   command -v "$tool" >/dev/null || { printf 'Missing command: %s\n' "$tool" >&2; exit 1; }
 done
 
+# Check the authenticated route before creating any disposable resources.
+cleanup_route=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' \
+  -H "Origin: $WEB_ORIGIN" -H 'Content-Type: application/json' -X DELETE \
+  --data '{"confirmation":"DELETE"}' "$API_ORIGIN/rooms/00000000-0000-4000-8000-000000000000") || cleanup_route=000
+[[ "$cleanup_route" = 401 ]] || {
+  printf 'Room deletion must be available before running the smoke (HTTP %s).\n' "$cleanup_route" >&2
+  exit 1
+}
+
 workdir=$(mktemp -d)
 jar=$workdir/cookies
 guest_id=
@@ -52,17 +61,9 @@ cleanup() {
     room_status=$(curl -sS --max-time 45 -o /dev/null -w '%{http_code}' -b "$jar" \
       -H "Origin: $WEB_ORIGIN" -H 'Content-Type: application/json' \
       -X DELETE --data '{"confirmation":"DELETE"}' "$API_ORIGIN/rooms/$room_id") || room_status=000
-    if [[ "$room_status" = 404 ]]; then
-      # Older staging releases clear a guest's owned rooms with the account.
-      # Only use that path for this guest's sole room with no other members.
-      if ! curl -fsS --max-time 20 -b "$jar" "$API_ORIGIN/rooms/$room_id" |
-        jq -e --arg room "$room_id" --arg guest "$guest_id" \
-          '.room.id == $room and .room.ownerId == $guest and (.room.members | length) == 1 and .room.members[0].userId == $guest' >/dev/null ||
-        ! curl -fsS --max-time 20 -b "$jar" "$API_ORIGIN/rooms" |
-        jq -e --arg room "$room_id" '(.rooms | length) == 1 and .rooms[0].id == $room' >/dev/null; then
-        cleanup_failed=1
-      fi
-    elif [[ "$room_status" != 204 ]]; then
+    if [[ "$room_status" != 204 ]]; then
+      cleanup_failed=1
+    elif ! curl -fsS --max-time 20 -b "$jar" "$API_ORIGIN/rooms" | jq -e '.rooms | length == 0' >/dev/null; then
       cleanup_failed=1
     fi
     if [[ "$cleanup_failed" != 0 ]]; then

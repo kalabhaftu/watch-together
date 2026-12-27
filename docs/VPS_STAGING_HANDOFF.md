@@ -1,5 +1,9 @@
 # VPS staging handoff
 
+**Current staging check**
+
+The API working directory remains at `9f243ea`. API, Web, Nginx and supervisor were active, Web readiness returned 204, and the three trusted browser containers were healthy. The anonymous room-deletion route probe returned 404. Browser diagnostics now stop before creating resources on this revision. No release or migration was applied during this check. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).
+
 **Web navigation port validation release**
 
 The active Web release is `/opt/watch-web-releases/shared-browser-ports-my632xcl`. Its systemd override is `/etc/systemd/system/watch-web.service.d/zzzzzzzzz-shared-browser-ports.conf`. The previous release remains `/opt/watch-web-releases/shared-browser-webrtc-ZPqBiXLl`. Only the navigation transport changed in this release. The API, supervisor and other client releases were left unchanged.

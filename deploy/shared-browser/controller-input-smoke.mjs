@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
+import { requireRoomDeletionRoute } from './room-cleanup-preflight.mjs';
 
 // Authorized staging only. Node 22+ and an installed Chromium executable are required.
 const web = new URL(process.env.WEB_ORIGIN);
@@ -235,7 +236,8 @@ async function cleanup() {
       const sole = (await request(owner, '/rooms/' + roomId)).room;
       assert(sole.ownerId === owner.id && sole.members.length === 1 && sole.members[0].userId === owner.id,
         'Sole-owner cleanup guard failed.');
-      await request(owner, '/rooms/' + roomId, 'DELETE', { confirmation: 'DELETE' }, [200, 204, 404]);
+      await request(owner, '/rooms/' + roomId, 'DELETE', { confirmation: 'DELETE' }, [200, 204]);
+      assert((await request(owner, '/rooms')).rooms.length === 0, 'Room deletion was not confirmed.');
     } catch (error) {
       console.error('Disposable room or session cleanup failed for', roomId, '-', error.message);
       process.exitCode = 1;
@@ -255,6 +257,7 @@ async function cleanup() {
 
 let browser;
 try {
+  await requireRoomDeletionRoute(api, web);
   await guest(owner);
   await guest(member);
   console.log('Disposable staging guests created.');

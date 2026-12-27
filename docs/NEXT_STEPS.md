@@ -1,5 +1,9 @@
 # Next steps
 
+**Stage the current API before browser diagnostics**
+
+Review and apply the pending database migrations with a backup and rollback plan, then stage the API and confirm room deletion. The current staging API at `9f243ea` returns 404 for the deletion route. Resume browser media and controller checks after the preflight passes.
+
 **Shared-browser capacity verification**
 
 In staging, fill the configured session pool, confirm the Web capacity message, and verify failed-start cleanup and successful retry after stopping a session. Check runtime worker-limit failures separately.

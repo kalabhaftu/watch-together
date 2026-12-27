@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser diagnostic safety**
+
+Staging diagnostics check room-deletion route availability before creating resources and confirm room cleanup before deleting guests. The deployed API returned 404 for the route probe. Syntax checks passed. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).
+
 **Android host file audio**
 
 An explicit opt-in publishes decoded local-file audio through the room stream. The LiveKit clock requires microphone permission and the app replaces microphone samples before publication. Video-only streaming remains available. Offline assembly, unit checks and lint passed. Live audio delivery and synchronization remain unverified.

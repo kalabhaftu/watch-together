@@ -1,5 +1,9 @@
 # Blockers
 
+**Browser diagnostic cleanup route**
+
+The live staging API at `9f243ea` returned 404 for the anonymous room-deletion route probe. Diagnostics now stop before creating guests or rooms when that route is unavailable. Updating the API requires a migration review. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).
+
 **Shared-browser destination and media checks**
 
 An isolated staging probe decoded video over TURN. The latest Web diagnostic stalled on JavaScript assets before browser controls loaded, while VPS loopback assets responded quickly. The cause is unknown. Staging is on 9f243ea, which predates the room-deletion route used by diagnostic cleanup. The disposable room and guests were removed with guarded cleanup. Audio, filtering and ordinary client networking remain unverified. See [ADR 0156](decisions/0156-browser-second-account-video.md).

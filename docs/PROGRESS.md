@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser diagnostic cleanup preflight**
+
+Browser diagnostics now require the room-deletion route before creating disposable resources. The live staging API returned 404, so the full diagnostic was not run. Syntax checks passed. See [ADR 0167](decisions/0167-browser-diagnostic-cleanup-preflight.md).
+
 **Android host file audio**
 
 Hosts can opt into sharing decoded local-file audio alongside video. LiveKit's audio clock requires microphone permission, requested after an explanation. The callback replaces microphone samples with file PCM and outputs silence during pauses and underruns. Audio selection follows the local player. Offline assembly, unit checks and lint passed with 0 errors, 50 warnings and 8 hints. The APK installed on the Tecno. Live audio delivery and synchronization remain unverified.

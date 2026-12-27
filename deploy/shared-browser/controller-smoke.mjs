@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { requireRoomDeletionRoute } from './room-cleanup-preflight.mjs';
 
 // Run only on an authorized staging host. All accounts and rooms are disposable.
 const web = new URL(process.env.WEB_ORIGIN);
@@ -89,11 +90,9 @@ async function cleanup() {
       const sole = (await request(owner, '/rooms/' + roomId)).room;
       assert(sole.ownerId === owner.id && sole.members.length === 1 && sole.members[0].userId === owner.id,
         'Sole-owner cleanup guard failed.');
-      await request(owner, '/rooms/' + roomId, 'DELETE', { confirmation: 'DELETE' }, [200, 204, 404]);
-      // Older staging APIs may lack room deletion. Only the sole-owner room can be cleared with the guest.
+      await request(owner, '/rooms/' + roomId, 'DELETE', { confirmation: 'DELETE' }, [200, 204]);
       const remaining = (await request(owner, '/rooms')).rooms;
-      assert(remaining.length === 0 || (remaining.length === 1 && remaining[0].id === roomId),
-        'Unexpected rooms remain after cleanup.');
+      assert(remaining.length === 0, 'Room deletion was not confirmed.');
     } catch {
       console.error('Disposable room cleanup failed for', roomId);
       process.exitCode = 1;
@@ -115,6 +114,7 @@ async function cleanup() {
 }
 
 try {
+  await requireRoomDeletionRoute(api, web);
   await createGuest(owner);
   await createGuest(member);
   const room = (await request(owner, '/rooms', 'POST', { name: 'Shared browser controller diagnostic' })).room;

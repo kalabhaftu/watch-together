@@ -1,5 +1,9 @@
 # Shared-browser VPS handoff
 
+**Cleanup prerequisite**
+
+The public diagnostics require an authenticated room-deletion route. They check it with an anonymous sentinel request before creating disposable resources. An older API returning 404 must be updated before running the diagnostics. See [ADR 0167](../../docs/decisions/0167-browser-diagnostic-cleanup-preflight.md).
+
 **Second-account controller diagnostic**
 
 Run `node deploy/shared-browser/controller-input-smoke.mjs` against authorized staging with `WEB_ORIGIN`, `API_ORIGIN` and `BROWSER_EXECUTABLE` set. The origins must use HTTPS and share a hostname. Set `BROWSER_PROXY` to a loopback HTTP proxy when using an SSH tunnel. Node must support `--use-env-proxy` for that mode.
