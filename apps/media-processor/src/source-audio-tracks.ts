@@ -6,7 +6,7 @@ export type SourceAudioTrack = { id: number; ordinal: number; language: string |
 // FFmpeg's 0:a:N selector uses the audio ordinal, independent of other streams.
 export function readSourceAudioTracks(streams: readonly ProbeStream[]): SourceAudioTrack[] {
   const audio = streams.filter((stream) => stream?.codec_type === 'audio');
-  if (audio.length < 2) return [];
+  if (audio.length === 0) return [];
   return audio.slice(0, MAX_MEDIA_AUDIO_TRACKS).map((stream, ordinal) => {
     const tags = Object.fromEntries(Object.entries(stream.tags ?? {}).map(([key, value]) => [key.toLowerCase(), value]));
     const rawLanguage = typeof tags.language === 'string' ? tags.language.trim() : '';

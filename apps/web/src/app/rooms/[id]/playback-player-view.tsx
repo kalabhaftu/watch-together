@@ -638,6 +638,7 @@ export function PlaybackPlayerView({
                   qualityLevels={hlsQuality.qualityLevels}
                   currentLevelBitrateBps={hlsQuality.currentLevelBitrateBps}
                   qualityMode={hlsQuality.qualityMode}
+                  audioOnlyAvailable={hlsQuality.audioOnlyAvailable}
                   qualitySupport={hlsQuality.qualitySupport}
                   accountQualityMode={accountQuality.mode}
                   networkQualityCap={hlsQuality.networkQualityCap}

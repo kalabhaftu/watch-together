@@ -55,7 +55,9 @@ export function readAdaptiveNetworkQualityCap(
 
 export function isHlsMediaSourceUrl(value: string): boolean {
   try {
-    return new URL(value).pathname.toLowerCase().endsWith('.m3u8');
+    const url = value.startsWith('/') && !value.startsWith('//')
+      ? new URL(value, 'https://watch.invalid') : new URL(value);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && url.pathname.toLowerCase().endsWith('.m3u8');
   } catch {
     return false;
   }

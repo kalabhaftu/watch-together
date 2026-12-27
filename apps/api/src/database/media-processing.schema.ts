@@ -149,7 +149,7 @@ export const mediaAssetRenditions = pgTable(
     ),
     audioTracksShape: check(
       'media_asset_renditions_audio_tracks_shape_check',
-      sql`${table.audioTracks} IS NULL OR (${table.audioCodec} IS NOT DISTINCT FROM 'aac' AND jsonb_typeof(${table.audioTracks}) = 'array' AND jsonb_array_length(${table.audioTracks}) BETWEEN 2 AND 4)`,
+      sql`${table.audioTracks} IS NULL OR (${table.audioCodec} IS NOT DISTINCT FROM 'aac' AND jsonb_typeof(${table.audioTracks}) = 'array' AND jsonb_array_length(${table.audioTracks}) BETWEEN 1 AND 4)`,
     ),
     totalBytesRange: check(
       'media_asset_renditions_total_bytes_range_check',

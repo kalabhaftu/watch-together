@@ -1,0 +1,2 @@
+ALTER TABLE "media_asset_renditions" DROP CONSTRAINT "media_asset_renditions_audio_tracks_shape_check";--> statement-breakpoint
+ALTER TABLE "media_asset_renditions" ADD CONSTRAINT "media_asset_renditions_audio_tracks_shape_check" CHECK ("media_asset_renditions"."audio_tracks" IS NULL OR ("media_asset_renditions"."audio_codec" IS NOT DISTINCT FROM 'aac' AND jsonb_typeof("media_asset_renditions"."audio_tracks") = 'array' AND jsonb_array_length("media_asset_renditions"."audio_tracks") BETWEEN 1 AND 4));

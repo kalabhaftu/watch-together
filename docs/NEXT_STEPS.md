@@ -1,5 +1,9 @@
 # Next steps
 
+**First-party HLS audio only**
+
+Review migration 0091 and verify single-track and multi-track playback, seeking, pause/resume, track selection and room synchronization in a browser. Reprocess existing single-track assets where needed. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+
 **Shared room and social limits**
 
 Verify per-scope bucket expiry, reset, capacity and Redis failure behavior across API replicas. See [ADR 0184](decisions/0184-shared-room-social-limits.md).

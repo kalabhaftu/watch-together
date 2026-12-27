@@ -1,5 +1,9 @@
 # Remaining work
 
+**HLS audio only**
+
+Verify the manual Web option on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Desktop and Android adapters, native HLS, external/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+
 **Shared room and social limits**
 
 Verify Redis expiry, reset, scope isolation and failure behavior across replicas. Other domains retain their existing limiters. See [ADR 0184](decisions/0184-shared-room-social-limits.md).

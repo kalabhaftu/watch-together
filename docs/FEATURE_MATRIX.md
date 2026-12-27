@@ -1,5 +1,7 @@
 # Feature matrix
 
+**First-party HLS audio only:** Manual Web switching is in source for first-party VOD with separate audio. Typechecks and migration consistency passed. Native HLS, external/live sources, automatic fallback and other clients remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+
 **Shared room and social limits:** API source uses Redis-backed fixed-window limits when configured, with separate bucket indexes per scope. Cross-replica and outage behavior remain unverified. See [ADR 0184](decisions/0184-shared-room-social-limits.md).
 
 **Shared-browser overlapping grants:** API and gateway source supports bounded overlapping grants and grant-specific Neko identities. Typechecks passed. Live multi-tab and permission verification remains open. See [ADR 0183](decisions/0183-shared-browser-overlapping-grants.md).

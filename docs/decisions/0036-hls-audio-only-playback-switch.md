@@ -16,3 +16,5 @@ The master brief lists Audio only as a Data Saver mode and requires an audio-onl
 ## Consequences
 
 The web player does not claim audio-only fallback for mixed HLS manifests. Implementing it requires representative fixture coverage and browser playback verification before enabling automatic or manual child-playlist switching. Existing network estimates remain approximate and do not trigger active probes.
+
+[ADR 0185](0185-first-party-hls-audio-only.md) describes the narrower manual option for first-party VOD. External and live manifests remain deferred.

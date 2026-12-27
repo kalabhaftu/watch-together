@@ -223,7 +223,7 @@ function isAudioTrack(value: unknown, id: number): value is MediaProcessingAudio
 }
 
 export function isMediaProcessingAudioTracks(value: unknown): value is MediaProcessingAudioTrack[] {
-  return Array.isArray(value) && value.length >= 2 && value.length <= MAX_MEDIA_AUDIO_TRACKS &&
+  return Array.isArray(value) && value.length >= 1 && value.length <= MAX_MEDIA_AUDIO_TRACKS &&
     value.every((track: unknown, id: number) => isAudioTrack(track, id));
 }
 

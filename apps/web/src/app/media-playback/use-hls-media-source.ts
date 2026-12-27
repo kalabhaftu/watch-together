@@ -17,8 +17,10 @@ import {
 } from '../../../../../packages/contracts/hls-playback';
 import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
 import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
+import { firstPartyAudioSources, HlsAudioSourceSwitcher } from './hls-audio-source-switcher';
 
 export type HlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
+export type WebHlsQualitySelection = HlsQualitySelection | 'audio-only';
 
 export { isHlsMediaSourceUrl };
 
@@ -37,13 +39,14 @@ export function useHlsMediaSource({
 }): {
   qualityLevels: HlsQualityLevel[];
   currentLevelBitrateBps: number | null;
-  qualityMode: HlsQualitySelection;
+  qualityMode: WebHlsQualitySelection;
   qualitySupport: HlsQualitySupport;
   audioTracks: HlsAudioTrack[];
   selectedAudioTrackId: number | null;
   networkQualityCap: AdaptiveNetworkQualityCap | null;
   networkCapApplied: boolean;
-  setQualityMode(mode: HlsQualitySelection): void;
+  audioOnlyAvailable: boolean;
+  setQualityMode(mode: WebHlsQualitySelection): void;
   setAudioTrack(trackId: number): void;
 } {
   const networkEstimate = useBrowserNetworkEstimate();
@@ -55,20 +58,45 @@ export function useHlsMediaSource({
   const hlsPlayerRef = useRef<Hls | null>(null);
   const qualityLevelsRef = useRef<HlsQualityLevel[]>([]);
   const audioTrackIdsRef = useRef<Set<number>>(new Set());
-  const qualityModeRef = useRef<HlsQualitySelection>('account');
+  const qualityModeRef = useRef<WebHlsQualitySelection>('account');
+  const audioSourcesRef = useRef(new Map<number, string>());
+  const switcherRef = useRef<HlsAudioSourceSwitcher | null>(null);
+  const selectedAudioRef = useRef<number | null>(null);
+  const sourceUrlRef = useRef(sourceUrl);
+  sourceUrlRef.current = sourceUrl;
   const networkQualityCapRef = useRef(networkQualityCap);
   networkQualityCapRef.current = networkQualityCap;
   const [qualityLevels, setQualityLevels] = useState<HlsQualityLevel[]>([]);
   const [currentLevelBitrateBps, setCurrentLevelBitrateBps] = useState<number | null>(null);
-  const [qualityMode, setQualityModeState] = useState<HlsQualitySelection>('account');
+  const [qualityMode, setQualityModeState] = useState<WebHlsQualitySelection>('account');
+  const [audioOnlyAvailable, setAudioOnlyAvailable] = useState(false);
   const [qualitySupport, setQualitySupport] = useState<HlsQualitySupport>('idle');
   const [audioTracks, setAudioTracks] = useState<HlsAudioTrack[]>([]);
   const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<number | null>(null);
 
-  const setQualityMode = useCallback((mode: HlsQualitySelection) => {
+  const setQualityMode = useCallback((mode: WebHlsQualitySelection) => {
+    const previous = qualityModeRef.current;
+    const player = hlsPlayerRef.current;
+    const switcher = switcherRef.current;
+    if (mode === 'audio-only') {
+      const sources = audioSourcesRef.current;
+      const url = sources.get(selectedAudioRef.current ?? -1) ?? sources.values().next().value;
+      if (!url || !switcher || !sourceUrlRef.current) return;
+      qualityModeRef.current = mode;
+      setQualityModeState(mode);
+      switcher.switchTo(url, () => {
+        qualityModeRef.current = 'account';
+        setQualityModeState('account');
+        if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => onPlaybackErrorRef.current());
+      });
+      return;
+    }
     qualityModeRef.current = mode;
     setQualityModeState(mode);
-    const player = hlsPlayerRef.current;
+    if (previous === 'audio-only' && switcher && sourceUrlRef.current) {
+      switcher.switchTo(sourceUrlRef.current, () => onPlaybackErrorRef.current());
+      return;
+    }
     const effectiveMode = mode === 'account' ? accountQualityModeRef.current : mode;
     if (player) applyQualityMode(player, qualityLevelsRef.current, effectiveMode, networkQualityCapRef.current);
   }, []);
@@ -76,13 +104,27 @@ export function useHlsMediaSource({
   const setAudioTrack = useCallback((trackId: number) => {
     const player = hlsPlayerRef.current;
     if (!player || (trackId !== -1 && !audioTrackIdsRef.current.has(trackId))) return;
+    if (qualityModeRef.current === 'audio-only') {
+      const url = trackId === -1 ? audioSourcesRef.current.values().next().value : audioSourcesRef.current.get(trackId);
+      if (!url || !switcherRef.current) return;
+      selectedAudioRef.current = trackId === -1 ? null : trackId;
+      setSelectedAudioTrackId(selectedAudioRef.current);
+      const switcher = switcherRef.current;
+      switcher.switchTo(url, () => {
+        qualityModeRef.current = 'account';
+        setQualityModeState('account');
+        if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => onPlaybackErrorRef.current());
+      });
+      return;
+    }
     player.audioTrack = trackId;
+    selectedAudioRef.current = trackId === -1 ? null : trackId;
     setSelectedAudioTrackId(trackId === -1 ? null : trackId);
   }, []);
 
   useEffect(() => {
     const player = hlsPlayerRef.current;
-    if (!player || !qualityLevelsRef.current.length) return;
+    if (!player || !qualityLevelsRef.current.length || qualityModeRef.current === 'audio-only') return;
     const effectiveMode = accountQualitySelection(qualityModeRef.current, accountQualityMode);
     applyQualityMode(player, qualityLevelsRef.current, effectiveMode, networkQualityCap);
   }, [accountQualityMode, networkQualityCap]);
@@ -92,6 +134,9 @@ export function useHlsMediaSource({
     qualityModeRef.current = 'account';
     qualityLevelsRef.current = [];
     audioTrackIdsRef.current = new Set();
+    audioSourcesRef.current = new Map();
+    selectedAudioRef.current = null;
+    setAudioOnlyAvailable(false);
     hlsPlayerRef.current = null;
     setQualityLevels([]);
     setCurrentLevelBitrateBps(null);
@@ -127,17 +172,21 @@ export function useHlsMediaSource({
           const player = new Hls();
           hls = player;
           hlsPlayerRef.current = player;
+          switcherRef.current = new HlsAudioSourceSwitcher(player, video);
           let recoveredMediaError = false;
           const refreshAudioTracks = () => {
-            if (cancelled) return;
+            if (cancelled || qualityModeRef.current === 'audio-only') return;
+            audioSourcesRef.current = firstPartyAudioSources(sourceUrl, player.audioTracks);
+            setAudioOnlyAvailable(audioSourcesRef.current.size > 0);
             const tracks = readHlsAudioTracks(player.audioTracks);
             audioTrackIdsRef.current = new Set(tracks.map((track) => track.id));
             setAudioTracks(tracks);
             const selectedTrackId = player.audioTrack;
+            selectedAudioRef.current = audioTrackIdsRef.current.has(selectedTrackId) ? selectedTrackId : null;
             setSelectedAudioTrackId(audioTrackIdsRef.current.has(selectedTrackId) ? selectedTrackId : null);
           };
           const refreshSelectedAudioTrack = () => {
-            if (cancelled) return;
+            if (cancelled || qualityModeRef.current === 'audio-only') return;
             const selectedTrackId = player.audioTrack;
             setSelectedAudioTrackId(audioTrackIdsRef.current.has(selectedTrackId) ? selectedTrackId : null);
           };
@@ -152,6 +201,11 @@ export function useHlsMediaSource({
           });
           player.on(Hls.Events.MANIFEST_PARSED, () => {
             if (cancelled) return;
+            if (qualityModeRef.current === 'audio-only') return;
+            const previousAudio = selectedAudioRef.current;
+            if (previousAudio !== null && player.audioTracks.some((track) => track.id === previousAudio)) {
+              player.audioTrack = previousAudio;
+            }
             refreshAudioTracks();
             const levels = player.levels.map((level, id) => ({
               id,
@@ -173,6 +227,12 @@ export function useHlsMediaSource({
           });
           player.on(Hls.Events.ERROR, (_event, error) => {
             if (!error.fatal) return;
+            if (qualityModeRef.current === 'audio-only' && switcherRef.current) {
+              qualityModeRef.current = 'account';
+              setQualityModeState('account');
+              switcherRef.current.switchTo(sourceUrl, () => onPlaybackErrorRef.current());
+              return;
+            }
             if (error.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
               recoveredMediaError = true;
               player.recoverMediaError();
@@ -210,6 +270,8 @@ export function useHlsMediaSource({
     return () => {
       cancelled = true;
       hlsPlayerRef.current = null;
+      switcherRef.current?.dispose();
+      switcherRef.current = null;
       hls?.destroy();
       if (nativeSourceAttached) {
         video.pause();
@@ -219,8 +281,8 @@ export function useHlsMediaSource({
     };
   }, [enabled, sourceUrl, videoRef]);
 
-  const effectiveMode = accountQualitySelection(qualityMode, accountQualityMode);
-  const networkCapApplied = networkCapTightensMode(effectiveMode, networkQualityCap);
+  const effectiveMode = qualityMode === 'audio-only' ? null : accountQualitySelection(qualityMode, accountQualityMode);
+  const networkCapApplied = effectiveMode !== null && networkCapTightensMode(effectiveMode, networkQualityCap);
   return {
     qualityLevels,
     currentLevelBitrateBps,
@@ -230,6 +292,7 @@ export function useHlsMediaSource({
     selectedAudioTrackId,
     networkQualityCap,
     networkCapApplied,
+    audioOnlyAvailable,
     setQualityMode,
     setAudioTrack,
   };

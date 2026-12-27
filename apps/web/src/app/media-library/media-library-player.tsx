@@ -202,6 +202,7 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
         qualityLevels={quality.qualityLevels}
         currentLevelBitrateBps={quality.currentLevelBitrateBps}
         qualityMode={quality.qualityMode}
+        audioOnlyAvailable={quality.audioOnlyAvailable}
         qualitySupport={quality.qualitySupport}
         accountQualityMode={accountQuality.mode}
         networkQualityCap={quality.networkQualityCap}

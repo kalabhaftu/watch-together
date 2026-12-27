@@ -1,5 +1,9 @@
 # Progress
 
+**First-party Web audio-only playback**
+
+Web source offers manual audio-only playback for first-party HLS VOD with separate audio renditions. The processor now produces one even for single-track uploads. Web, API and processor typechecks and Drizzle consistency passed. Migration 0091, reprocessing existing single-track assets and browser verification remain pending. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
+
 **Shared room and social rate limits**
 
 Room and social operations now use the shared limiter when Redis is configured. Redis bucket tracking is separated by scope. API typechecking passed. Live Redis verification remains open. See [ADR 0184](decisions/0184-shared-room-social-limits.md).
