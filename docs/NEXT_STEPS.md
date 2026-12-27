@@ -18,7 +18,7 @@ Verify desktop library and room-queue subtitle mutations against the updated API
 
 **Shared-browser follow-up**
 
-Investigate the intermittent destination-unavailable response without weakening egress rules. Verify audible output, filtering, ordinary client networking and permission-change recovery. Verify native subtitle mutations against the updated API before releasing desktop changes. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+Investigate public Web asset loading and the intermittent destination-unavailable response without weakening egress rules. Align the staging API release with the room-deletion route before repeating the two-account diagnostic. Verify audible output, filtering and permission-change recovery. Verify native subtitle mutations before releasing desktop changes. See [ADR 0156](decisions/0156-browser-second-account-video.md).
 
 **Desktop sharing and browser navigation**
 
