@@ -1,3 +1,5 @@
+use super::access::PlaybackAccess;
+use super::hls;
 use super::session::{new_capability, Session};
 use crate::media_library_download::ensure_active_account;
 use crate::media_library_response::read_media_asset_by_id;
@@ -6,17 +8,9 @@ use crate::{
     DesktopApiState,
 };
 use reqwest::Method;
-use serde::Serialize;
 use tauri::State;
 
 const SUBTITLE_BYTES: usize = 512 * 1024;
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct PlaybackAccess {
-    capability: String,
-    url: String,
-}
 
 #[tauri::command(rename_all = "camelCase")]
 pub(crate) async fn desktop_open_private_playback(
@@ -43,6 +37,7 @@ pub(crate) async fn desktop_open_private_playback(
             "Private playback supports MP4 and WebM videos.",
         ));
     };
+    let has_hls = hls::available(&config, None, &asset_id).await?;
     ensure_active_account(&config, &account_id).await?;
     let capability = new_capability()?;
     state.private_playback.install(
@@ -54,13 +49,10 @@ pub(crate) async fn desktop_open_private_playback(
             room_id: None,
             content_type,
             size: asset.file_size_bytes,
+            has_hls,
         },
     )?;
-    #[cfg(windows)]
-    let url = format!("http://watch-private.localhost/{capability}");
-    #[cfg(not(windows))]
-    let url = format!("watch-private://localhost/{capability}");
-    Ok(PlaybackAccess { capability, url })
+    Ok(PlaybackAccess::new(capability, has_hls))
 }
 
 #[tauri::command(rename_all = "camelCase")]

@@ -86,7 +86,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
   const media = useDesktopLocalMedia({
     playback: room.playback,
     localFileUrl: localFile.objectUrl,
-    roomMedia: { isRoomMedia: roomMedia.isRoomMedia, url: roomMedia.access?.url ?? null },
+    roomMedia: { isRoomMedia: roomMedia.isRoomMedia, url: roomMedia.url },
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
     ducking: shouldDuck,
@@ -109,7 +109,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
     enabled: media.localPlayerReady,
     videoRef: media.videoRef,
     accountQualityMode: playbackSettings.dataSaverMode,
-    onPlaybackError: media.onVideoError,
+    onPlaybackError: () => { if (!roomMedia.fallbackToOriginal()) media.onVideoError(); },
   });
   const actions = useDesktopPlaybackActions({ room, media });
   async function playSelectedQueueItem(itemId: string) {
@@ -222,7 +222,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
         }}
         onTimeUpdate={media.onTimeUpdate}
         onLoadedMetadata={media.onLoadedMetadata}
-        onVideoError={media.onVideoError}
+        onVideoError={() => { if (!roomMedia.fallbackToOriginal()) media.onVideoError(); }}
         onEnded={() => {
           if (room.playback && !room.playback.loop && room.isOwner && room.playback.currentQueueItemId) void actions.playNext();
         }}

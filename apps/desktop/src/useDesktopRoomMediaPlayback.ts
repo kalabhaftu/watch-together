@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { roomMediaAssetIdFromPlaybackUrl } from '../../../packages/contracts/room-media';
 import { closeDesktopPrivatePlayback, openDesktopRoomMediaPlayback, type DesktopPrivatePlaybackAccess } from './desktop-private-playback-client';
 import { useDesktopPrivateSubtitles } from './useDesktopPrivateSubtitles';
@@ -8,7 +8,13 @@ export function useDesktopRoomMediaPlayback(roomId: string, sourceUrl: string | 
   const [access, setAccess] = useState<{ assetId: string; roomId: string; accountId: string; value: DesktopPrivatePlaybackAccess } | null>(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [originalCapability, setOriginalCapability] = useState<string | null>(null);
   const current = access?.assetId === assetId && access.roomId === roomId && access.accountId === accountId ? access.value : null;
+  const fallbackToOriginal = useCallback(() => {
+    if (!current?.hlsUrl || originalCapability === current.capability) return false;
+    setOriginalCapability(current.capability);
+    return true;
+  }, [current, originalCapability]);
   const subtitles = useDesktopPrivateSubtitles(current?.capability ?? null);
 
   useEffect(() => {
@@ -29,7 +35,8 @@ export function useDesktopRoomMediaPlayback(roomId: string, sourceUrl: string | 
     };
   }, [roomId, assetId, accountId, revision]);
 
-  return { isRoomMedia: Boolean(assetId), access: current, error, retry: () => setRevision((value) => value + 1), subtitles };
+  const url = current ? (originalCapability === current.capability ? current.url : current.hlsUrl ?? current.url) : null;
+  return { isRoomMedia: Boolean(assetId), access: current, url, fallbackToOriginal, error, retry: () => setRevision((value) => value + 1), subtitles };
 }
 
 export type DesktopRoomMediaSubtitles = ReturnType<typeof useDesktopPrivateSubtitles>;

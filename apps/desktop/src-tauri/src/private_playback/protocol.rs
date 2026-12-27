@@ -8,21 +8,23 @@ use tauri::{
 
 const RANGE_BYTES: u64 = 2 * 1024 * 1024;
 
-fn capability_from_request(request: &Request<Vec<u8>>) -> Option<&str> {
+fn valid_request(request: &Request<Vec<u8>>) -> bool {
     let uri = request.uri();
     let origin_ok = matches!(
         (uri.scheme_str(), uri.authority().map(|a| a.as_str())),
         (Some("watch-private"), Some("localhost"))
             | (Some("http" | "https"), Some("watch-private.localhost"))
     );
-    if request.method() != http::Method::GET
-        || !origin_ok
-        || uri.query().is_some()
-        || !request.body().is_empty()
-    {
-        return None;
-    }
-    uri.path()
+    request.method() == http::Method::GET
+        && origin_ok
+        && uri.query().is_none()
+        && request.body().is_empty()
+}
+
+fn capability_from_request(request: &Request<Vec<u8>>) -> Option<&str> {
+    request
+        .uri()
+        .path()
         .strip_prefix('/')
         .filter(|value| valid_capability(value))
 }
@@ -96,6 +98,17 @@ pub(crate) fn handle_protocol(
 }
 
 async fn serve(app: &tauri::AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    if !valid_request(request) {
+        return failure(404);
+    }
+    if let Some((capability, suffix)) = request
+        .uri()
+        .path()
+        .strip_prefix('/')
+        .and_then(|path| path.split_once("/hls/"))
+    {
+        return super::hls::serve(app, request, capability, suffix).await;
+    }
     let Some(capability) = capability_from_request(request) else {
         return failure(404);
     };

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Desktop private HLS playback**
+
+The authorized HLS adapter is in source and desktop checks passed. Native WebView playback and revocation remain unverified. Desktop audio-only mode remains open. See [ADR 0190](decisions/0190-desktop-private-hls.md).
+
 **Web settings and subtitle navigation**
 
 Room settings links and cover preview are in source, as are subtitle search links in the library and queue managers. Verify browser navigation, permissions, cover display and provider imports. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).

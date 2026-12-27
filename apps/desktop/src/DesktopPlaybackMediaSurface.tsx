@@ -2,7 +2,7 @@ import { useCallback, type RefObject, type SyntheticEvent } from 'react';
 import type { PlaybackSnapshot } from './desktop-playback-contracts';
 import type { DesktopLocalSubtitleTrack } from './useDesktopLocalSubtitleTrack';
 import { DesktopPlaybackTimeline } from './DesktopPlaybackTimeline';
-import { isHlsMediaSourceUrl } from '../../../packages/contracts/hls-playback';
+import { isDesktopHlsMediaSourceUrl } from './desktop-hls-source';
 import { DesktopYouTubePlaybackSurface } from './DesktopYouTubePlaybackSurface';
 import type { DesktopYouTubePlaybackController } from './useDesktopYouTubePlayback';
 import type { DesktopYouTubeExternalDestination } from './desktop-youtube-external-links';
@@ -85,7 +85,7 @@ export function DesktopPlaybackMediaSurface({
       key={`${mediaSourceKey ?? ''}:${mediaUrl}`}
       ref={videoRef}
       className="desktop-playback-video"
-      src={isHlsMediaSourceUrl(mediaUrl) ? undefined : mediaUrl}
+      src={isDesktopHlsMediaSourceUrl(mediaUrl) ? undefined : mediaUrl}
       preload="metadata"
       playsInline
       aria-label={playback.title}

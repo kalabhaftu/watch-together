@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop private HLS playback**
+
+Desktop library and room-shared private videos prefer authorized HLS when available and fall back to the original file on fatal playback errors. Desktop TypeScript, Vite build and offline Cargo check passed. Native playback remains unverified. See [ADR 0190](decisions/0190-desktop-private-hls.md).
+
 **Web shared-browser start replay**
 
 The Web client retains a start request ID across uncertain failures and handles terminal replays. Live recovery remains unverified. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).

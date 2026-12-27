@@ -4,7 +4,7 @@ use std::sync::{
     Mutex,
 };
 
-const MAX_REQUESTS: usize = 4;
+const MAX_REQUESTS: usize = 8;
 
 #[derive(Clone)]
 pub(super) struct Session {
@@ -14,6 +14,7 @@ pub(super) struct Session {
     pub(super) room_id: Option<String>,
     pub(super) content_type: &'static str,
     pub(super) size: u64,
+    pub(super) has_hls: bool,
 }
 
 #[derive(Default)]

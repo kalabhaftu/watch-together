@@ -1,0 +1,34 @@
+import { useRef, useState } from 'react';
+import type { DesktopPrivatePlaybackAccess } from './desktop-private-playback-client';
+import type { useDesktopPrivateSubtitles } from './useDesktopPrivateSubtitles';
+import { useDesktopHlsMediaSource } from './useDesktopHlsMediaSource';
+
+export function DesktopPrivateLibraryVideo({ access, title, subtitles, onFailure }: {
+  access: DesktopPrivatePlaybackAccess;
+  title: string;
+  subtitles: ReturnType<typeof useDesktopPrivateSubtitles>;
+  onFailure(): void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [original, setOriginal] = useState(false);
+  const hlsUrl = original ? null : access.hlsUrl;
+  const handleError = () => {
+    if (hlsUrl) setOriginal(true);
+    else onFailure();
+  };
+  useDesktopHlsMediaSource({
+    sourceUrl: hlsUrl,
+    enabled: Boolean(hlsUrl),
+    videoRef,
+    accountQualityMode: 'auto',
+    onPlaybackError: handleError,
+  });
+  const selected = subtitles.tracks.find((track) => track.id === subtitles.selectedId);
+  return <video key={hlsUrl ?? access.url} ref={videoRef} controls playsInline preload="metadata"
+    src={hlsUrl ? undefined : access.url} aria-label={title} onError={handleError}>
+    {subtitles.trackUrl && selected && <track key={subtitles.trackUrl} kind="subtitles" src={subtitles.trackUrl}
+      srcLang={selected.language} label={selected.label} default
+      onLoad={(event) => { event.currentTarget.track.mode = 'showing'; }}
+      onError={subtitles.failed} />}
+  </video>;
+}

@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop private HLS playback**
+
+Verify native WebView loading, seeking, audio tracks, original-file fallback and access revocation for library and room-shared videos. See [ADR 0190](decisions/0190-desktop-private-hls.md).
+
 **Shared-browser start replay**
 
 Verify lost start responses, retries after rate limits and simultaneous starts in staging. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).

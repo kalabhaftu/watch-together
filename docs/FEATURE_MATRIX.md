@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Desktop private HLS:** The library and room player prefer authorized HLS with original-file fallback. Desktop TypeScript, Vite and offline Cargo checks passed. Native WebView playback and revocation remain unverified. See [ADR 0190](decisions/0190-desktop-private-hls.md).
+
 **Shared-browser start replay:** Web retains the request ID for uncertain start failures and handles terminal responses. Live recovery remains unverified. See [ADR 0189](decisions/0189-web-shared-browser-start-replay.md).
 
 **Web settings navigation:** Existing settings link to room cover, join and moderation pages. Subtitle managers link to the authorized search pages. Browser behavior remains unverified. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).

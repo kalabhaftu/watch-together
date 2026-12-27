@@ -3,6 +3,7 @@ import {
   closeDesktopPrivatePlayback, openDesktopPrivatePlayback, type DesktopPrivatePlaybackAccess,
 } from './desktop-private-playback-client';
 import { useDesktopPrivateSubtitles } from './useDesktopPrivateSubtitles';
+import { DesktopPrivateLibraryVideo } from './DesktopPrivateLibraryVideo';
 
 export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitleRevision, onClose }: {
   assetId: string; accountId: string; title: string; subtitleRevision: number; onClose(): void;
@@ -30,7 +31,6 @@ export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitl
     };
   }, [assetId, accountId, revision]);
 
-  const selected = subtitles.tracks.find((track) => track.id === subtitles.selectedId);
   return <section className="desktop-private-player" aria-label="Private video player">
     <header>
       <h3>{title}</h3>
@@ -38,13 +38,8 @@ export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitl
     </header>
     {error ? <p role="alert">{error} <button className="text-button" type="button" onClick={() => setRevision((n) => n + 1)}>Retry</button></p>
       : !access ? <p role="status">Opening private video…</p> : <>
-        <video controls playsInline preload="metadata" src={access.url} aria-label={title}
-          onError={() => setError('The video could not be played. Its format or session may be unavailable.')}>
-          {subtitles.trackUrl && selected && <track key={subtitles.trackUrl} kind="subtitles" src={subtitles.trackUrl}
-            srcLang={selected.language} label={selected.label} default
-            onLoad={(event) => { event.currentTarget.track.mode = 'showing'; }}
-            onError={subtitles.failed} />}
-        </video>
+        <DesktopPrivateLibraryVideo key={access.capability} access={access} title={title} subtitles={subtitles}
+          onFailure={() => setError('The video could not be played. Its format or session may be unavailable.')} />
         <label>Saved subtitles
           <select value={subtitles.selectedId} disabled={subtitles.loading || !subtitles.tracks.length}
             onChange={(event) => subtitles.select(event.currentTarget.value)}>

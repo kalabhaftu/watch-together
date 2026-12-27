@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { readSafeSharedWebVtt, readSharedSubtitleTracksResponse } from '../../../packages/contracts/subtitles';
 
-export type DesktopPrivatePlaybackAccess = { capability: string; url: string };
+export type DesktopPrivatePlaybackAccess = { capability: string; url: string; hlsUrl: string | null };
 
 export async function openDesktopPrivatePlayback(assetId: string, accountId: string): Promise<DesktopPrivatePlaybackAccess> {
   const result: unknown = await invoke('desktop_open_private_playback', { assetId, expectedAccountId: accountId });
@@ -23,7 +23,11 @@ function readDesktopPrivatePlaybackAccess(result: unknown): DesktopPrivatePlayba
     'http://watch-private.localhost/' + result.capability,
   ];
   if (!validUrls.includes(result.url)) throw new Error('Private playback returned an invalid URL.');
-  return { capability: result.capability, url: result.url };
+  const hlsUrl = 'hlsUrl' in result ? result.hlsUrl : null;
+  if (hlsUrl !== null && hlsUrl !== result.url + '/hls/master.m3u8') {
+    throw new Error('Private playback returned an invalid HLS URL.');
+  }
+  return { capability: result.capability, url: result.url, hlsUrl };
 }
 
 export async function closeDesktopPrivatePlayback(capability: string) {

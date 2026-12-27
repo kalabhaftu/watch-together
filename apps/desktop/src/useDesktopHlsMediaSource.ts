@@ -4,7 +4,6 @@ import type { DataSaverMode } from '../../../packages/contracts/account-settings
 import {
   accountQualitySelection,
   applyQualityMode,
-  isHlsMediaSourceUrl,
   networkCapTightensMode,
   qualityLabel,
   readAdaptiveNetworkQualityCap,
@@ -15,6 +14,7 @@ import {
   type HlsQualitySelection,
 } from '../../../packages/contracts/hls-playback';
 import { useDesktopNetworkEstimate } from './useDesktopNetworkEstimate';
+import { isDesktopHlsMediaSourceUrl } from './desktop-hls-source';
 
 export type DesktopHlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
 
@@ -45,7 +45,7 @@ export function useDesktopHlsMediaSource({
   setQualityMode(mode: HlsQualitySelection): void;
   setAudioTrack(trackId: number): void;
 } {
-  const isHlsMediaSource = Boolean(sourceUrl && isHlsMediaSourceUrl(sourceUrl));
+  const isHlsMediaSource = Boolean(sourceUrl && isDesktopHlsMediaSourceUrl(sourceUrl));
   const networkEstimate = useDesktopNetworkEstimate();
   const networkQualityCap = useMemo(() => readAdaptiveNetworkQualityCap(networkEstimate), [networkEstimate]);
   const onPlaybackErrorRef = useRef(onPlaybackError);
@@ -110,7 +110,7 @@ export function useDesktopHlsMediaSource({
     setAudioTracks([]);
     setSelectedAudioTrackId(null);
 
-    if (!enabled || !sourceUrl || !video || !isHlsMediaSourceUrl(sourceUrl)) {
+    if (!enabled || !sourceUrl || !video || !isDesktopHlsMediaSourceUrl(sourceUrl)) {
       setQualitySupport('idle');
       return;
     }
