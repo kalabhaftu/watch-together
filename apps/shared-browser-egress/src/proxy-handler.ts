@@ -1,6 +1,6 @@
 import { Agent, request as httpRequest, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createConnection, type LookupFunction, type Socket } from 'node:net';
-import { resolvePinnedDestination, type PinnedDestination } from './destination-resolver.js';
+import { DestinationResolutionError, resolvePinnedDestination, type PinnedDestination } from './destination-resolver.js';
 import type { EgressConfiguration } from './config.js';
 import { isLoopbackAddress } from './ip-policy.js';
 import type { EgressFailure } from './egress-failure-counters.js';
@@ -150,8 +150,8 @@ export class ProxyHandler {
       });
       request.once('aborted', () => upstream.destroy());
       request.pipe(upstream);
-    } catch {
-      this.recordFailure(stage);
+    } catch (error) {
+      this.recordFailure(stage === 'destination' && error instanceof DestinationResolutionError ? error.reason : stage);
       if (!response.destroyed && !response.headersSent) respond(response, 403, 'Destination is unavailable.');
       else response.destroy();
       release();
@@ -181,8 +181,8 @@ export class ProxyHandler {
       client.write('HTTP/1.1 200 Connection Established\r\nProxy-Agent: Watch-Egress\r\n\r\n');
       if (head.length) upstream.write(head);
       this.pipeTunnel(client, upstream, release);
-    } catch {
-      this.recordFailure(stage);
+    } catch (error) {
+      this.recordFailure(stage === 'destination' && error instanceof DestinationResolutionError ? error.reason : stage);
       if (upstream) upstream.destroy();
       rejectSocket(client, 403, 'Destination is unavailable.');
       release();
@@ -228,8 +228,8 @@ export class ProxyHandler {
       upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
       if (head.length) upstream.write(head);
       this.pipeTunnel(client, upstream, release);
-    } catch {
-      this.recordFailure(stage);
+    } catch (error) {
+      this.recordFailure(stage === 'destination' && error instanceof DestinationResolutionError ? error.reason : stage);
       if (upstream) upstream.destroy();
       rejectSocket(client, 400, 'Proxy request is invalid.');
       release();

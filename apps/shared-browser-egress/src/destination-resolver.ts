@@ -5,6 +5,13 @@ import { isGloballyRoutableAddress, parseDestinationHost } from './ip-policy.js'
 export type PinnedAddress = Readonly<{ address: string; family: 4 | 6 }>;
 export type PinnedDestination = Readonly<{ host: string; addresses: readonly PinnedAddress[]; port: 80 | 443 }>;
 
+export class DestinationResolutionError extends Error {
+  constructor(readonly reason: 'policy' | 'dns') {
+    super('Destination is unavailable.');
+    this.name = 'DestinationResolutionError';
+  }
+}
+
 export async function resolvePinnedDestination(
   rawHost: string,
   port: 80 | 443,
@@ -22,9 +29,10 @@ export async function resolvePinnedDestination(
   try {
     records = await withTimeout(lookup(host, { all: true, verbatim: true }), timeoutMs);
   } catch {
-    throw destinationDenied();
+    throw new DestinationResolutionError('dns');
   }
-  if (records.length < 1 || records.length > 32) throw destinationDenied();
+  if (records.length === 0) throw new DestinationResolutionError('dns');
+  if (records.length > 32) throw destinationDenied();
   const seen = new Set<string>();
   const candidates: PinnedAddress[] = [];
   for (const record of records) {
@@ -48,6 +56,6 @@ function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
   });
 }
 
-function destinationDenied(): Error {
-  return new Error('Destination is unavailable.');
+function destinationDenied(): DestinationResolutionError {
+  return new DestinationResolutionError('policy');
 }
