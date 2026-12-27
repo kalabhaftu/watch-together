@@ -2,7 +2,7 @@
 
 **Room chat read receipts**
 
-Apply migration 0089 in the verification environment. Verify read ordering, unread counts and block filtering across accounts and devices. Connect the author receipt counts to the current Web message design. See [ADR 0173](decisions/0173-room-message-read-positions.md).
+Apply migration 0089 in the verification environment. Verify read ordering, unread counts and block filtering across accounts and devices, including Android. Connect the author receipt counts to the current Web message design. See [ADR 0173](decisions/0173-room-message-read-positions.md).
 
 **Room covers**
 

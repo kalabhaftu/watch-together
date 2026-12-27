@@ -2,11 +2,11 @@
 
 **Room chat read receipts**
 
-API read positions, unread counts and author receipt queries are in source. Web marks visible latest chat messages. Receipt display, native support and migration/runtime verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).
+API read positions, unread counts and author receipt queries are in source. Web and Android mark visible latest chat messages. Android displays author receipts and room unread counts. Web receipt display and migration/runtime verification remain open. See [ADR 0173](decisions/0173-room-message-read-positions.md).
 
 **Room covers**
 
-API, standalone Web settings and Android room tools are in source. Web workspace display and navigation, migration application and live access checks remain open. See [ADR 0171](decisions/0171-room-cover-images.md).
+API, standalone Web settings and Android room tools are in source. Web workspace display and navigation, migration application and live access checks remain open. Android includes authorized guest cover viewing. See [ADR 0171](decisions/0171-room-cover-images.md).
 
 **Room moderators**
 
