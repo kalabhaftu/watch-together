@@ -1,3 +1,4 @@
+import { decodeYouTubeSnippetText } from './youtube-snippet-text.js';
 import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
 import { Injectable } from '@nestjs/common';
 import { YouTubeQuotaService } from './youtube-quota.service.js';
@@ -79,11 +80,11 @@ export class YouTubeSearchService {
         const { kind, videoId } = id;
         if (kind !== 'youtube#video' || !isYouTubeVideoId(videoId) || seen.has(videoId) ||
           typeof item.snippet.title !== 'string') continue;
-        const title = Array.from(item.snippet.title.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('');
+        const title = Array.from(decodeYouTubeSnippetText(item.snippet.title).replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('');
         if (!isExternalQueueSourceTitle(title)) continue;
         seen.add(videoId);
         const channelTitle = typeof item.snippet.channelTitle === 'string'
-          ? Array.from(item.snippet.channelTitle.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('')
+          ? Array.from(decodeYouTubeSnippetText(item.snippet.channelTitle).replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('')
           : '';
         items.push({ videoId, title, ...(channelTitle ? { channelTitle } : {}) });
       }

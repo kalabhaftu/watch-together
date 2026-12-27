@@ -10,12 +10,13 @@ import { searchRoomYouTube } from '../room-youtube-search-client';
 
 type SearchVideo = Extract<YouTubeSearchResponse, { status: 'available' }>['items'][number];
 
-export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, onImport }: {
+export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, onImport, onPick }: {
   roomId: string;
   revision: number;
   availableSlots: number;
   busy: boolean;
   onImport(request: RoomQueueImportRequest): Promise<void>;
+  onPick?(url: string, title: string): void;
 }) {
   const inputId = useId();
   const pending = useRef(false);
@@ -105,7 +106,14 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
         <ul aria-label="YouTube search results">
           {results.items.map((video) => (
             <li key={video.videoId}>
-              <label className="youtube-result-card">
+              {onPick ? (
+                <button className="youtube-result-card" type="button" disabled={busy || loading}
+                  onClick={() => onPick(`https://www.youtube.com/watch?v=${video.videoId}`, video.title)}>
+                  <img src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`} alt="" loading="lazy"
+                    referrerPolicy="no-referrer" width={112} height={63} />
+                  <span><strong>{video.title}</strong>{video.channelTitle && <small>{video.channelTitle}</small>}</span>
+                </button>
+              ) : <label className="youtube-result-card">
                 <input type="checkbox" checked={selected.has(video.videoId)}
                   disabled={busy || loading || (!selected.has(video.videoId) && selected.size >= limit)}
                   onChange={() => toggle(video)} />
@@ -113,7 +121,7 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
                 <img src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`} alt="" loading="lazy"
                   referrerPolicy="no-referrer" width={112} height={63} />
                 <span><strong>{video.title}</strong>{video.channelTitle && <small>{video.channelTitle}</small>}</span>
-              </label>
+              </label>}
             </li>
           ))}
         </ul>

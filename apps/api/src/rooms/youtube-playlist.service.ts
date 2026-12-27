@@ -1,3 +1,4 @@
+import { decodeYouTubeSnippetText } from './youtube-snippet-text.js';
 import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
 import { Injectable } from '@nestjs/common';
 import { YouTubeQuotaService } from './youtube-quota.service.js';
@@ -46,7 +47,7 @@ export class YouTubePlaylistService {
         const { title, resourceId } = item.snippet;
         if (resourceId.kind !== 'youtube#video' || !isYouTubeVideoId(resourceId.videoId) || seen.has(resourceId.videoId) || typeof title !== 'string' ||
           title === 'Private video' || title === 'Deleted video') continue;
-        const cleaned = Array.from(title.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('');
+        const cleaned = Array.from(decodeYouTubeSnippetText(title).replace(/[\u0000-\u001f\u007f]/gu, ' ').trim()).slice(0, 120).join('');
         if (cleaned && new TextEncoder().encode(cleaned).byteLength <= 480) {
           seen.add(resourceId.videoId);
           items.push({ videoId: resourceId.videoId, title: cleaned });

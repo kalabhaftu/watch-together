@@ -98,7 +98,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
         onImport={onImport} onPick={queueMode ? undefined : onPlay} />
     </div>}
     {view === 'search' && <div className="youtube-player-import queue-import-tools">
-      <YouTubeSearchImport roomId={roomId} busy={busy} revision={revision} availableSlots={availableSlots} onImport={onImport} />
+      <YouTubeSearchImport roomId={roomId} busy={busy} revision={revision} availableSlots={availableSlots} onImport={onImport} onPick={queueMode ? undefined : onPlay} />
     </div>}
     {view === 'links' && <div className="youtube-player-import queue-import-tools">
       <QueueUrlImport busy={busy} revision={revision} availableSlots={availableSlots} onImport={onImport} />

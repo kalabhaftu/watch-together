@@ -89,7 +89,6 @@ function RoomWorkspaceLayout({
   onOpenTools,
 }: RoomWorkspaceProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const theaterOverflowRef = useRef<string | null>(null);
   const sideRef = useRef<HTMLElement>(null);
   const resizeRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
   const [stageView, setStageView] = useState<'player' | 'activity' | 'guide' | 'call' | 'browser'>('player');
@@ -99,7 +98,9 @@ function RoomWorkspaceLayout({
   const availableActivity = useRoomActivityAvailability(roomId, stageView === 'activity');
   const [sideTool, setSideTool] = useState('chat');
   const [sideWidth, setSideWidth] = useState<number | null>(null);
-  const [cinemaMode, setCinemaMode] = useState(false);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  const [theaterMode, setTheaterMode] = useState(false);
+  const cinemaMode = nativeFullscreen || theaterMode;
   const [chatHidden, setChatHidden] = useState(false);
   const [playbackAvailable, setPlaybackAvailable] = useState(false);
   useEffect(() => {
@@ -156,25 +157,35 @@ function RoomWorkspaceLayout({
     const webkitDocument = document as Document & { webkitFullscreenElement?: Element | null };
     const sync = () => {
       const fullscreenElement = document.fullscreenElement ?? webkitDocument.webkitFullscreenElement ?? null;
-      const active = fullscreenElement === workspace || workspace.classList.contains('is-theater');
-      setCinemaMode(active);
-      if (!active) setChatHidden(false);
-      if (!active && theaterOverflowRef.current !== null) {
-        document.body.style.overflow = theaterOverflowRef.current;
-        theaterOverflowRef.current = null;
-      }
+      const active = fullscreenElement === workspace;
+      setNativeFullscreen(active);
+      if (active) setTheaterMode(false);
+      else setChatHidden(false);
     };
-    const observer = new MutationObserver(sync);
-    observer.observe(workspace, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('fullscreenchange', sync);
     document.addEventListener('webkitfullscreenchange', sync);
     sync();
     return () => {
-      observer.disconnect();
       document.removeEventListener('fullscreenchange', sync);
       document.removeEventListener('webkitfullscreenchange', sync);
     };
   }, []);
+
+  useEffect(() => {
+    if (!theaterMode) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setTheaterMode(false);
+      setChatHidden(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [theaterMode]);
 
   const toggleWorkspaceFullscreen = useCallback(async () => {
     const workspace = workspaceRef.current;
@@ -191,8 +202,9 @@ function RoomWorkspaceLayout({
       await exit?.();
       return;
     }
-    if (workspace.classList.contains('is-theater')) {
-      workspace.classList.remove('is-theater');
+    if (theaterMode) {
+      setTheaterMode(false);
+      setChatHidden(false);
       return;
     }
     setChatHidden(true);
@@ -204,12 +216,13 @@ function RoomWorkspaceLayout({
         if (webkitWorkspace.webkitRequestFullscreen) await webkitWorkspace.webkitRequestFullscreen();
         else throw new Error('Fullscreen is unavailable.');
       }
+      if ((document.fullscreenElement ?? webkitDocument.webkitFullscreenElement) !== workspace) {
+        setTheaterMode(true);
+      }
     } catch {
-      theaterOverflowRef.current = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      workspace.classList.add('is-theater');
+      setTheaterMode(true);
     }
-  }, []);
+  }, [theaterMode]);
 
   useEffect(() => {
     function handleGlobalKeyDown(event: KeyboardEvent) {
@@ -281,7 +294,7 @@ function RoomWorkspaceLayout({
     sideWidth !== null ? ({ '--room-side-width': `${sideWidth}px` } as CSSProperties) : undefined;
 
   return (
-    <div className={`room-workspace${cinemaMode && chatHidden ? ' is-chat-hidden' : ''}`} ref={workspaceRef} style={workspaceStyle}>
+    <div className={`room-workspace${theaterMode ? ' is-theater' : ''}${cinemaMode && chatHidden ? ' is-chat-hidden' : ''}`} ref={workspaceRef} style={workspaceStyle}>
       <div className="room-screen">
         <div className="room-toolbar">
           <RoomCommunicationPanel />
