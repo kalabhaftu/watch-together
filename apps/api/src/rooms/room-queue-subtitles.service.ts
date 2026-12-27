@@ -42,7 +42,7 @@ export class RoomQueueSubtitlesService {
   }
 
   async create(roomId: string, itemId: string, userId: string, input: SharedSubtitleInput) {
-    this.limiter.consume('room-queue-subtitle-create', userId, 30, 3_600_000);
+    await this.limiter.consumeShared('room-queue-subtitle-create', userId, 30, 3_600_000);
     const sizeBytes = Buffer.byteLength(input.content, 'utf8');
     if (sizeBytes > MAX_SHARED_SUBTITLE_BYTES || sizeBytes < 1) throw new ConflictException('Subtitle is too large.');
     return this.database.db.transaction(async (tx) => {
@@ -67,7 +67,7 @@ export class RoomQueueSubtitlesService {
   }
 
   async remove(roomId: string, itemId: string, trackId: string, userId: string) {
-    this.limiter.consume('room-queue-subtitle-delete', userId, 60, 3_600_000);
+    await this.limiter.consumeShared('room-queue-subtitle-delete', userId, 60, 3_600_000);
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
       assertPlaybackOwner(room, userId);
