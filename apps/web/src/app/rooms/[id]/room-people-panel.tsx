@@ -34,6 +34,9 @@ export function RoomPeoplePanel({
     ? members.filter(member => liveRoomMemberIds.has(member.userId.toLowerCase()))
     : [];
   const liveCount = presentMembers.length;
+  const orderedMembers = presenceState === 'ready'
+    ? [...presentMembers, ...members.filter(member => !liveRoomMemberIds.has(member.userId.toLowerCase()))]
+    : members;
   return (
     <section className="room-members room-people" aria-labelledby="room-people-title">
       <div className="room-section-heading">
@@ -51,16 +54,13 @@ export function RoomPeoplePanel({
           {presenceState === 'ready' ? liveCount : '–'}
         </span>
       </div>
-      {presenceState === 'ready' && presentMembers.length === 0 ? (
-        <p role="status">No one is currently visible in the room.</p>
-      ) : null}
       {presenceState !== 'ready' ? (
         <p role="status">{presenceState === 'unavailable' ? 'Live presence is unavailable. Try again shortly.' : 'Checking who is here…'}</p>
       ) : null}
       <RoomMemberList
         roomId={roomId}
         ownerId={ownerId}
-        members={presentMembers}
+        members={orderedMembers}
         liveRoomMemberIds={liveRoomMemberIds}
         canRemoveMembers={canRemoveMembers}
         canBanMembers={false}
