@@ -7,6 +7,7 @@ import { MAX_ROOM_QUEUE_IMPORT_ITEMS, type RoomQueueImportRequest } from '../../
 import { readYouTubeSearchQuery, type YouTubeSearchResponse } from '../../../../../../packages/contracts/youtube-search';
 import { RoomRequestError } from '../../room-request';
 import { searchRoomYouTube } from '../room-youtube-search-client';
+import { searchCuratedYouTube } from './youtube-curated-search';
 
 type SearchVideo = Extract<YouTubeSearchResponse, { status: 'available' }>['items'][number];
 
@@ -37,13 +38,13 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
     setStatus('');
     try {
       const response = await searchRoomYouTube(roomId, input);
-      setResults(response);
       if (response.status === 'unavailable') {
-        setStatus(response.reason === 'not-configured' ? 'YouTube search is not configured on this server.'
-          : 'YouTube search is temporarily unavailable.');
-      }
+        setResults(searchCuratedYouTube(input));
+        setStatus('Showing curated matches. Global YouTube search is unavailable.');
+      } else setResults(response);
     } catch (error) {
-      setStatus(error instanceof RoomRequestError ? error.message : 'Could not search YouTube.');
+      setResults(searchCuratedYouTube(input));
+      setStatus(error instanceof RoomRequestError ? `${error.message} Showing curated matches.` : 'Showing curated matches. Global YouTube search is unavailable.');
     } finally {
       pending.current = false;
       setLoading(false);

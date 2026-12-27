@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { readYouTubeSearchQuery, type YouTubeSearchResponse } from '../../../../../../packages/contracts/youtube-search';
 import { searchRoomYouTube } from '../room-youtube-search-client';
+import { searchCuratedYouTube } from './youtube-curated-search';
 
 export function CatalogYouTubeSearch({ roomId, onPick, onLink, onClose }: {
   roomId: string; onPick(url: string, title: string): void; onLink(): void; onClose(): void;
@@ -17,10 +18,13 @@ export function CatalogYouTubeSearch({ roomId, onPick, onLink, onClose }: {
     setBusy(true); setError(''); setResults(null);
     try {
       const response = await searchRoomYouTube(roomId, input);
-      setResults(response);
-      if (response.status === 'unavailable') setError('YouTube search is unavailable. You can still paste a link.');
+      if (response.status === 'unavailable') {
+        setResults(searchCuratedYouTube(input));
+        setError('Showing curated matches. Global YouTube search is unavailable.');
+      } else setResults(response);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Search failed. Try again.');
+      setResults(searchCuratedYouTube(input));
+      setError(cause instanceof Error ? `${cause.message} Showing curated matches.` : 'Showing curated matches. Global YouTube search is unavailable.');
     } finally { setBusy(false); }
   }
   return <section className="catalog-youtube-search" aria-label="Search YouTube">

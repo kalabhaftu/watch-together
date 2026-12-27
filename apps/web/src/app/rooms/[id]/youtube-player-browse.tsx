@@ -11,6 +11,7 @@ import { YouTubePlaylistImport } from './youtube-playlist-import';
 import { YouTubeSearchImport } from './youtube-search-import';
 import { QueueUrlImport } from './queue-url-import';
 import { youtubeDiscovery } from '../../../../../../packages/media-catalog/youtube-discovery';
+import { searchCuratedYouTube } from './youtube-curated-search';
 
 type Video = Extract<YouTubeSearchResponse, { status: 'available' }>['items'][number];
 
@@ -75,8 +76,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
     const input = readYouTubeSearchQuery(query);
     if (!input) { setError('Enter at least two characters to search.'); return; }
     const sequence = ++request.current;
-    const local = youtubeDiscovery.filter(video =>
-      `${video.title} ${video.channelTitle} ${video.topic}`.toLowerCase().includes(input.toLowerCase()));
+    const local = searchCuratedYouTube(input).items;
     setView('results'); setLoading(true); setError(''); setItems([...local]); setHeading('Search results');
     try {
       const result = await searchRoomYouTube(roomId, input);

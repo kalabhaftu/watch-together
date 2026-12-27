@@ -598,3 +598,5 @@ The feature paragraphs below include milestone-time notes; their tool and verifi
 **Web local-file matching:** The picker shows the room video title and offers a return to the player after a match. The production build passed. The preview confirmed the matching status and return action. The displayed room title defaults to the filename and can be customized by the owner.
 
 **Web channel category selector:** IPTV browsing now uses the shared themed selector. The Web production build and TypeScript check passed.
+
+**Web YouTube search:** Activity, queue and link search now share a curated fallback when global search is unavailable. The production build passed. The local preview returned live search results in both the player and queue. The fallback path was not exercised in the browser.
