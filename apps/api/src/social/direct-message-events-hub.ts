@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { DirectMessageConversationAccessService } from './direct-message-conversation-access.service.js';
+import { RedisDirectMessageEvents, type DirectMessageRelay } from './direct-message-redis-events.js';
 import type {
   DirectMessageMessageChangeEvent,
   DirectMessageMessagesChangedEvent,
@@ -30,11 +32,21 @@ const MAX_SUBSCRIBERS_PER_USER = 10;
 
 /** Process-local wake-ups only; this hub stores no message content or history. */
 @Injectable()
-export class DirectMessageEventsHub {
+export class DirectMessageEventsHub implements OnModuleInit, OnModuleDestroy {
   private readonly subscribersByConversation = new Map<string, Set<Subscriber>>();
   private readonly subscribersByUser = new Map<string, number>();
   private readonly accountSubscribersByUser = new Map<string, Set<AccountSubscriber>>();
   private totalSubscribers = 0;
+  private readonly relay: RedisDirectMessageEvents | undefined;
+  private readonly remoteWork = new Map<string, { tail: Promise<void>; count: number }>();
+
+  constructor(private readonly access: DirectMessageConversationAccessService) {
+    const url = process.env.REDIS_URL?.trim();
+    this.relay = url ? new RedisDirectMessageEvents(url, (event) => this.receiveRemote(event)) : undefined;
+  }
+
+  onModuleInit() { this.relay?.start(); }
+  onModuleDestroy() { this.relay?.close(); }
 
   subscribe(
     conversationId: string,
@@ -103,40 +115,65 @@ export class DirectMessageEventsHub {
   }
 
   publish(conversationId: string, recipientId: string, event: DirectMessageRealtimeEvent): void {
-    this.publishConversation(conversationId, recipientId, event);
-    if (event.type === 'messages-changed') this.publishAccount(recipientId, event);
+    this.emit({ route: event.type === 'messages-changed' ? 'both' : 'conversation', conversationId, recipientId, event });
   }
 
   publishConversation(conversationId: string, recipientId: string, event: DirectMessageRealtimeEvent): void {
-    const subscribers = this.subscribersByConversation.get(conversationId);
-    if (subscribers) {
-      for (const subscriber of subscribers) {
-        if (subscriber.userId === recipientId) subscriber.listener(event);
-      }
-    }
+    this.emit({ route: 'conversation', conversationId, recipientId, event });
   }
 
   publishAccountMessageChanged(recipientId: string, conversationId: string): void {
-    this.publishAccount(recipientId, {
-      type: 'messages-changed',
-      payload: { conversationId },
-    });
+    this.emit({ route: 'account', conversationId, recipientId,
+      event: { type: 'messages-changed', payload: { conversationId } } });
   }
 
   publishReadPositionChanged(conversationId: string, recipientId: string): void {
-    const event: DirectMessageAccountEvent = {
-      type: 'read-position-changed',
-      payload: { conversationId },
-    };
-    this.publishConversation(conversationId, recipientId, event);
-    this.publishAccount(recipientId, event);
+    this.emit({ route: 'both', conversationId, recipientId,
+      event: { type: 'read-position-changed', payload: { conversationId } } });
   }
 
-  private publishAccount(
-    recipientId: string,
-    event: DirectMessageAccountEvent,
-  ): void {
-    const accountSubscribers = this.accountSubscribersByUser.get(recipientId);
-    for (const subscriber of accountSubscribers ?? []) subscriber.listener(event);
+  private emit(relay: DirectMessageRelay) {
+    this.deliver(relay);
+    this.relay?.publish(relay);
+  }
+
+  private receiveRemote(relay: DirectMessageRelay) {
+    const { route, conversationId, recipientId } = relay;
+    const hasConversation = route !== 'account' && [...(this.subscribersByConversation.get(conversationId) ?? [])]
+      .some((subscriber) => subscriber.userId === recipientId);
+    const hasAccount = route !== 'conversation' && this.accountSubscribersByUser.has(recipientId);
+    if (!hasConversation && !hasAccount) return;
+    const key = `${recipientId}:${conversationId}`;
+    const work = this.remoteWork.get(key) ?? { tail: Promise.resolve(), count: 0 };
+    if (work.count >= 32) return; // Authorized polling recovers dropped wake-ups.
+    work.count++;
+    this.remoteWork.set(key, work);
+    work.tail = work.tail.then(async () => {
+      let current = relay;
+      if (relay.event.type === 'typing') {
+        const { peerId, sender } = await this.access.authorizeTyping(conversationId, relay.event.payload.userId);
+        if (peerId !== recipientId || !sender.showPresenceToFriends) return;
+        current = { ...relay, event: { type: 'typing', payload: {
+          userId: sender.userId, username: sender.username, displayName: sender.displayName,
+          isTyping: relay.event.payload.isTyping,
+        } } };
+      } else {
+        await this.access.authorize(conversationId, recipientId);
+      }
+      this.deliver(current);
+    }).catch(() => { /* Access changed or storage is unavailable. */ }).finally(() => {
+      work.count--;
+      if (!work.count) this.remoteWork.delete(key);
+    });
+  }
+
+  private deliver({ route, conversationId, recipientId, event }: DirectMessageRelay) {
+    if (route !== 'account') {
+      const subscribers = this.subscribersByConversation.get(conversationId);
+      for (const subscriber of subscribers ?? []) if (subscriber.userId === recipientId) subscriber.listener(event);
+    }
+    if (route !== 'conversation' && (event.type === 'messages-changed' || event.type === 'read-position-changed')) {
+      for (const subscriber of this.accountSubscribersByUser.get(recipientId) ?? []) subscriber.listener(event);
+    }
   }
 }

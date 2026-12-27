@@ -7,6 +7,7 @@ import {
   Param,
   Req,
   Res,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
@@ -20,6 +21,21 @@ type PlaybackReply = {
   send(payload: unknown): unknown;
   hijack(): void;
 };
+
+// EventSource stops reconnecting after a non-200 response. A temporary relay
+// outage uses an empty, retryable SSE response after membership is checked.
+function retryRoomStream(response: PlaybackReply) {
+  if (response.raw.destroyed || response.raw.writableEnded) return;
+  response.hijack();
+  response.raw.writeHead(HttpStatus.OK, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    'X-Accel-Buffering': 'no',
+    'X-Content-Type-Options': 'nosniff',
+    Vary: 'Cookie',
+  });
+  response.raw.end('retry: 5000\n\n');
+}
 
 @Controller('rooms')
 export class PlaybackEventsController {
@@ -50,6 +66,7 @@ export class PlaybackEventsController {
     let hijacked = false;
     let disconnected = false;
     let revoked = false;
+    let unavailable = false;
     let release = () => {};
     const cleanup = () => {
       if (closed) return;
@@ -75,27 +92,36 @@ export class PlaybackEventsController {
       writeEvent(event.event, event.data, event.sequence);
     };
 
-    const subscription = this.eventHub.subscribe(
-      validRoomId,
-      user.id,
-      (event) => {
-        if (event.event === 'typing' && event.excludedUserIds.has(user.id)) return;
-        if (bootstrapping) {
-          const key = event.event === 'typing'
-            ? `typing:${event.data.userId}`
-            : event.event;
-          const previous = pending.get(key);
-          if (!previous || event.revision > previous.revision) pending.set(key, event);
-          return;
-        }
-        writeStreamEvent(event);
-      },
-      () => {
-        revoked = true;
-        if (hijacked) writeEvent('access-revoked', { message: 'Room access has ended.' });
-        cleanup();
-      },
-    );
+    let subscription: (() => void) | null;
+    try {
+      subscription = this.eventHub.subscribe(
+        validRoomId,
+        user.id,
+        (event) => {
+          if (event.event === 'typing' && event.excludedUserIds.has(user.id)) return;
+          if (bootstrapping) {
+            const key = event.event === 'typing'
+              ? `typing:${event.data.userId}`
+              : event.event;
+            const previous = pending.get(key);
+            if (!previous || event.revision > previous.revision) pending.set(key, event);
+            return;
+          }
+          writeStreamEvent(event);
+        },
+        (reason) => {
+          revoked = reason === 'revoked';
+          unavailable = reason === 'unavailable';
+          if (revoked && hijacked) writeEvent('access-revoked', { message: 'Room access has ended.' });
+          cleanup();
+        },
+      );
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) throw error;
+      await this.playback.revalidateMembership(validRoomId, user.id);
+      retryRoomStream(response);
+      return;
+    }
     if (!subscription) throw new HttpException('Too many room event streams.', HttpStatus.TOO_MANY_REQUESTS);
     release = subscription;
     // Attach disconnect handling before any database wait so bootstrap cannot leak a stream.
@@ -117,6 +143,8 @@ export class PlaybackEventsController {
     if (closed || response.raw.destroyed || response.raw.writableEnded) {
       if (revoked && !disconnected && !response.raw.destroyed && !response.raw.writableEnded) {
         response.code(HttpStatus.NOT_FOUND).send({ message: 'Room not found.' });
+      } else if (unavailable && !disconnected && !response.raw.destroyed && !response.raw.writableEnded) {
+        retryRoomStream(response);
       }
       cleanup();
       return;
@@ -174,8 +202,10 @@ export class PlaybackEventsController {
       void this.auth.currentUser(sessionToken).then(async (currentUser) => {
         if (currentUser.id !== user.id) throw new Error('session changed');
         await this.playback.revalidateMembership(validRoomId, user.id);
-      }).catch(() => {
-        writeEvent('access-revoked', { message: 'Room access has ended.' });
+      }).catch((error: unknown) => {
+        if (error instanceof HttpException && [401, 403, 404].includes(error.getStatus())) {
+          writeEvent('access-revoked', { message: 'Room access has ended.' });
+        }
         cleanup();
       }).finally(() => { membershipCheckInFlight = false; });
     }, 30_000);
