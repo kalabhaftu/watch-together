@@ -38,10 +38,10 @@ export class AccountRegistrationService {
 
   async register(input: RegistrationInput, clientAddress: string): Promise<{ message: string; verificationUrl?: string }> {
     const startedAt = Date.now();
-    this.rateLimiter.consume('register-ip', clientAddress, 100, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('register-ip', clientAddress, 100, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(input.email);
-    this.rateLimiter.consume('register-email', emailRateLimitKey(email), 5, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('register-email', emailRateLimitKey(email), 5, 60 * 60 * 1_000);
     const username = normalizeUsername(input.username);
     const displayName = normalizeDisplayName(input.displayName);
     validatePassword(input.password);
@@ -105,12 +105,12 @@ export class AccountRegistrationService {
 
   async resendVerification(emailValue: string, clientAddress: string): Promise<{ message: string; verificationUrl?: string }> {
     const startedAt = Date.now();
-    this.rateLimiter.consume('resend-ip', clientAddress, 100, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('resend-ip', clientAddress, 100, 60 * 60 * 1_000);
     const delivery = this.emailDelivery.getDelivery();
     const email = normalizeEmail(emailValue);
     const emailKey = emailRateLimitKey(email);
-    this.rateLimiter.consume('resend-cooldown', emailKey, 1, 60 * 1_000);
-    this.rateLimiter.consume('resend-email', emailKey, 5, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('resend-cooldown', emailKey, 1, 60 * 1_000);
+    await this.rateLimiter.consumeShared('resend-email', emailKey, 5, 60 * 60 * 1_000);
     const [existing] = await this.database.db
       .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
       .from(users)
@@ -128,7 +128,7 @@ export class AccountRegistrationService {
   }
 
   async verifyEmail(token: string, clientAddress: string): Promise<AuthResult> {
-    this.rateLimiter.consume('verify-ip', clientAddress, 24, 15 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('verify-ip', clientAddress, 24, 15 * 60 * 1_000);
     let tokenHash: string;
     try {
       tokenHash = hashOpaqueToken(token);
