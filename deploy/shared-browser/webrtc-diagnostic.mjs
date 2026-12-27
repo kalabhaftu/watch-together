@@ -9,6 +9,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 const web = new URL(process.env.WEB_ORIGIN);
 const api = new URL(process.env.API_ORIGIN);
 const executable = process.env.BROWSER_EXECUTABLE;
+const webUi = process.env.WATCH_WEB_UI === '1';
 if (web.protocol !== 'https:' || api.protocol !== 'https:' || web.hostname !== api.hostname ||
     web.pathname !== '/' || api.pathname !== '/' || web.username || api.username ||
     web.search || api.search || web.hash || api.hash || !executable) {
@@ -23,6 +24,13 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const cookies = new Map();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let guestId, roomId, sessionId, browser, profile, socket;
+const browserFailures = [];
+const requestPaths = new Map();
+
+function safePath(url) {
+  try { return new URL(url).pathname.replace(/[0-9a-f-]{36}/gi, ':id').slice(0, 140); }
+  catch { return 'unknown'; }
+}
 
 function identifier(value) {
   if (typeof value !== 'string' || !uuid.test(value)) throw new Error('Invalid staging identifier.');
@@ -75,6 +83,15 @@ async function connectCdp() {
   });
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
+    if (webUi && message.method === 'Network.requestWillBeSent') {
+      requestPaths.set(message.params.requestId, safePath(message.params.request.url));
+    } else if (webUi && message.method === 'Network.responseReceived' && message.params.response.status >= 400) {
+      browserFailures.push({ path: safePath(message.params.response.url), status: message.params.response.status });
+    } else if (webUi && message.method === 'Network.loadingFailed' && !message.params.canceled) {
+      browserFailures.push({ path: requestPaths.get(message.params.requestId), error: message.params.errorText });
+    } else if (webUi && message.method === 'Runtime.exceptionThrown') {
+      browserFailures.push({ exception: message.params.exceptionDetails.exception?.className || 'JavaScript error' });
+    }
     if (message.method === 'Fetch.requestPaused') {
       void serveDiagnosticModule(send, message.params);
       return;
@@ -168,8 +185,15 @@ async function cleanup() {
 
 async function cleanupRemote() {
   if (sessionId && roomId) {
-    try { await request('/rooms/' + roomId + '/shared-browser/session/' + sessionId, 'DELETE'); }
-    catch { console.error('Session cleanup failed for', sessionId); process.exitCode = 1; return; }
+    let stopped = false;
+    for (let attempt = 0; attempt < 3 && !stopped; attempt++) {
+      try { await request('/rooms/' + roomId + '/shared-browser/session/' + sessionId, 'DELETE'); stopped = true; }
+      catch {
+        try { stopped = (await request('/rooms/' + roomId + '/shared-browser/session')).session === null; } catch {}
+        if (!stopped) await sleep(1000);
+      }
+    }
+    if (!stopped) { console.error('Session cleanup failed for', sessionId); process.exitCode = 1; return; }
   }
   if (roomId && guestId) {
     try {
@@ -202,38 +226,94 @@ try {
   const session = (await request('/rooms/' + roomId + '/shared-browser/session', 'PUT', { requestId: randomUUID() })).session;
   if (session.roomId !== roomId) throw new Error('The browser session belongs to another room.');
   sessionId = identifier(session.id);
-  const joinResponse = await request('/rooms/' + roomId + '/shared-browser/session/' + sessionId + '/join-credential', 'POST');
-  if (!/^\/shared-browser\/[A-Za-z0-9_/-]+$/.test(joinResponse.gatewayPath)) throw new Error('Invalid gateway path.');
+  const joinResponse = webUi ? null : await request('/rooms/' + roomId + '/shared-browser/session/' + sessionId + '/join-credential', 'POST');
+  if (joinResponse && !/^\/shared-browser\/[A-Za-z0-9_/-]+$/.test(joinResponse.gatewayPath)) throw new Error('Invalid gateway path.');
   profile = await mkdtemp(join(tmpdir(), 'watch-browser-smoke-'));
+  const proxy = process.env.BROWSER_PROXY;
+  if (proxy && !/^http:\/\/127\.0\.0\.1:\d+$/.test(proxy)) throw new Error('Browser proxy must be a loopback HTTP endpoint.');
   browser = spawn(executable, [
-    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--headless=new', '--disable-gpu', '--disable-extensions', '--window-size=1440,900',
+    '--no-first-run', '--no-default-browser-check',
+    ...(proxy ? ['--proxy-server=' + proxy] : []),
     '--disable-background-networking', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank',
   ], { stdio: 'ignore' });
   browser.on('error', () => { process.exitCode = 1; });
   const cdp = await connectCdp();
   await cdp('Page.enable');
   await cdp('Network.enable');
-  await cdp('Fetch.enable', { patterns: [{ urlPattern: web.origin + '/__watch_*' }] });
+  if (webUi) {
+    await cdp('Runtime.enable');
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.__peers = [];
+      const Native = window.RTCPeerConnection;
+      if (Native) window.RTCPeerConnection = class extends Native {
+        constructor(...args) {
+          super(...args);
+          window.__peers.push(this);
+          this.__iceErrors = [];
+          this.addEventListener('icecandidateerror', e => this.__iceErrors.push(e.errorCode));
+        }
+      };
+    ` });
+  } else {
+    await cdp('Fetch.enable', { patterns: [{ urlPattern: web.origin + '/__watch_*' }] });
+  }
   for (const [name, cookie] of cookies) {
     const result = await cdp('Network.setCookie', {
       name, value: cookie.value, url: web.origin + '/', path: cookie.path, secure: true, httpOnly: true,
     });
     if (!result.success) throw new Error('Browser could not set the staging session cookie.');
   }
-  const navigation = await cdp('Page.navigate', { url: web.origin + '/__watch_diagnostic' });
+  const navigation = await cdp('Page.navigate', {
+    url: web.origin + (webUi ? '/rooms/' + roomId : '/__watch_diagnostic'),
+  });
   if (navigation.errorText) throw new Error('Browser navigation failed: ' + navigation.errorText);
   const evaluate = async (expression) => {
     const result = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     if (result.exceptionDetails) throw new Error('Browser diagnostic evaluation failed.');
     return result.result.value;
   };
-  let ready = false;
-  for (let i = 0; i < 30; i++) {
-    if (await evaluate('typeof window.__start === "function"')) { ready = true; break; }
-    await sleep(500);
+  if (webUi) {
+    const click = async (selector, text) => {
+      let point;
+      for (let i = 0; i < 100; i++) {
+        point = await evaluate(`(() => {
+          const button = [...document.querySelectorAll(${JSON.stringify(selector)})]
+            .find(el => !el.disabled && (${JSON.stringify(text)} === null || el.textContent.trim() === ${JSON.stringify(text)}));
+          if (!button) return null;
+          button.scrollIntoView({block: 'center', behavior: 'instant'});
+          const rect = button.getBoundingClientRect();
+          const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+          const top = document.elementFromPoint(x, y);
+          return rect.width && rect.height && (top === button || button.contains(top)) ? {x, y} : null;
+        })()`);
+        if (point) break;
+        await sleep(1000);
+      }
+      if (!point) {
+        const state = await evaluate(`({path: location.pathname.replace(/[0-9a-f-]{36}/gi, ':id'),
+          title: document.title, headings: [...document.querySelectorAll('h1,h2')].slice(0, 6).map(el => el.textContent.trim().slice(0, 80)),
+          alerts: [...document.querySelectorAll('[role="alert"]')].slice(0, 4).map(el => el.textContent.trim().slice(0, 160)),
+          main: document.querySelector('main')?.textContent.trim().replace(/[0-9a-f-]{36}/gi, ':id').slice(0, 600),
+          buttons: [...document.querySelectorAll('main button')].slice(0, 20).map(el => (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 70))})`);
+        console.error('Web UI state:', JSON.stringify(state));
+        console.error('Browser failures:', JSON.stringify(browserFailures.slice(-12)));
+        throw new Error('Web UI control was unavailable: ' + (text || selector));
+      }
+      await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...point });
+      await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...point });
+    };
+    await click('button[aria-label="Virtual browser"]', null);
+    await click('section[aria-label="Virtual browser"] button', 'Join browser');
+  } else {
+    let ready = false;
+    for (let i = 0; i < 30; i++) {
+      if (await evaluate('typeof window.__start === "function"')) { ready = true; break; }
+      await sleep(500);
+    }
+    if (!ready) throw new Error('Browser diagnostic module did not load.');
+    await evaluate('window.__start(' + JSON.stringify(joinResponse) + ')');
   }
-  if (!ready) throw new Error('Browser diagnostic module did not load.');
-  await evaluate('window.__start(' + JSON.stringify(joinResponse) + ')');
   let report;
   for (let i = 0; i < 45; i++) {
     report = await evaluate(`(async () => {
@@ -250,14 +330,18 @@ try {
           localType: local?.candidateType, remoteType: remote?.candidateType, protocol: local?.protocol,
           relayProtocol: local?.relayProtocol, bytes: video?.bytesReceived || 0, frames: video?.framesDecoded || 0 };
       }));
-      const video = document.querySelector('video');
-      return { peers, video: video && { ready: video.readyState, width: video.videoWidth, paused: video.paused } };
+      const panel = document.querySelector('section[aria-label="Virtual browser"]');
+      const video = ${webUi ? "panel?.querySelector('video')" : "document.querySelector('video')"};
+      return { peers, video: video && { ready: video.readyState, width: video.videoWidth, paused: video.paused },
+        uiPlaying: panel ? panel.textContent.includes('Shared browser video is playing.') : null,
+        uiAlerts: panel ? [...panel.querySelectorAll('[role="alert"]')].map(el => el.textContent.trim().slice(0, 200)) : [] };
     })()`);
-    if (report?.video?.width > 0 && report.peers.some((peer) => peer.frames > 0)) break;
+    if (report?.video?.width > 0 && report.peers.some((peer) => peer.frames > 0) && (!webUi || report.uiPlaying)) break;
+    if (webUi && report?.uiAlerts?.length) break;
     await sleep(1000);
   }
   console.log(JSON.stringify(report));
-  if (!report?.video?.width || !report.peers.some((peer) => peer.frames > 0)) process.exitCode = 1;
+  if (!report?.video?.width || !report.peers.some((peer) => peer.frames > 0) || (webUi && !report.uiPlaying)) process.exitCode = 1;
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
