@@ -6,7 +6,7 @@ Device-local low-memory mode now defers discovery artwork until requested and di
 
 **Subtitle search**
 
-Authenticated OpenSubtitles search and explicit single-part downloads are available in API source and through the Web proxy. Downloads require a dedicated signing key and use bounded, account-bound tickets. API typecheck/build and Web typecheck passed. Live provider access, downloads and client import remain unverified or unimplemented. See [ADR 0164](decisions/0164-subtitle-search.md).
+Authenticated OpenSubtitles search, explicit single-part downloads, and authorized imports into private media and room queues are in API and Web transport source. A dedicated signing key enables bounded, account-bound tickets. API typecheck/build and Web typecheck passed. The Web interface is not connected to the new client yet. Live provider and database behavior remain unverified. See [ADR 0164](decisions/0164-subtitle-search.md).
 
 **Android mobile room chat layout**
 
