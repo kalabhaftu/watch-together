@@ -36,6 +36,8 @@ type SharedBrowserReply = { header(name: string, value: string | number): Shared
 const COOKIE_NAME = 'watch_shared_browser';
 const START_REQUESTS_PER_USER_PER_MINUTE = 6;
 const STATUS_REQUESTS_PER_USER_PER_MINUTE = 120;
+const JOIN_REQUESTS_PER_USER_PER_MINUTE = 60;
+const CONTROL_REQUESTS_PER_USER_PER_MINUTE = 60;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function parseSessionId(value: string): string {
@@ -90,6 +92,7 @@ export class SharedBrowserController {
     const user = await this.currentUser(request);
     const roomId = parseRoomId(rawRoomId);
     const sessionId = parseSessionId(rawSessionId);
+    await this.rateLimiter.consumeShared('shared-browser-join', user.id, JOIN_REQUESTS_PER_USER_PER_MINUTE, 60_000);
     const credential = await this.sharedBrowser.issueJoinCredential(roomId, sessionId, user.id);
     const maxAge = Math.max(1, Math.floor((Date.parse(credential.expiresAt) - Date.now()) / 1_000));
     const secure = !isDevelopmentLocalHttp(request);
@@ -120,6 +123,7 @@ export class SharedBrowserController {
     const user = await this.currentUser(request);
     const input = readSharedBrowserControllerRequest(body);
     if (!input) throw new BadRequestException('A valid controller assignment and expectedRevision are required.');
+    await this.rateLimiter.consumeShared('shared-browser-control', user.id, CONTROL_REQUESTS_PER_USER_PER_MINUTE, 60_000);
     return this.sharedBrowser.setController(
       parseRoomId(rawRoomId),
       parseSessionId(rawSessionId),
