@@ -1,5 +1,9 @@
 # Progress
 
+**Android room browsing and local filenames**
+
+The room player uses a compact browse header while chat remains in the room layout. The catalog identifies active activities. Local video requests include a validated filename when available, and matching-file playback displays the shared name. The filename requires the corresponding API changes. Offline debug assembly and the unit-test task completed, with no unit-test sources. Lint for this revision is still running. Physical verification remains pending.
+
 **Android Web parity follow-up**
 
 Android source now uses the Web activity artwork and responsive catalog, includes drawing erasure and queued strokes, and keeps room chat alongside the player on wide screens and below it on narrow screens. The status bar can be revealed by swiping. The room also includes an empty-player entry point, unread chat indicators, shared notification sounds, present-member filtering and invitation-code copying.

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Android room browsing and local files:** Compact player browsing, active-activity discovery and optional validated local filenames are implemented in source. Matching-file prompts display the shared name. The updated API is required for filename support. Debug assembly passed; current lint and physical verification remain pending.
+
 **Android parity follow-up**
 
 Native source includes responsive room layout, Web activity artwork, drawing erasure and queued strokes, game lobbies, present-member filtering, invitation codes, chat links and notification sound preferences. Room and discovery lists use short-lived account-scoped caches. Private media playback includes resume and history, local subtitle selection and quality controls. Watchlist cards use catalog artwork when available.
