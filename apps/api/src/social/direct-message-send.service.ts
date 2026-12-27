@@ -37,7 +37,7 @@ export class DirectMessageSendService {
     if (input.content !== '' || (input.attachmentIds?.length ?? 0) === 0) {
       validateDirectMessageContent(input.content);
     }
-    this.rateLimiter.consume(
+    await this.rateLimiter.consumeShared(
       'direct-message-post',
       userId,
       DIRECT_MESSAGE_POSTS_PER_USER_PER_MINUTE,

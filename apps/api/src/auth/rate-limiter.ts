@@ -22,7 +22,7 @@ export class AuthRateLimiter implements OnModuleDestroy {
     try {
       allowed = await this.shared.consume(identity, limit, windowMs, MAX_TRACKED_BUCKETS);
     } catch {
-      throw new ServiceUnavailableException('Authentication is temporarily unavailable.');
+      throw new ServiceUnavailableException('The service is temporarily unavailable.');
     }
     if (!allowed) throw new HttpException('Try again later.', HttpStatus.TOO_MANY_REQUESTS);
   }
@@ -36,7 +36,7 @@ export class AuthRateLimiter implements OnModuleDestroy {
     try {
       await this.shared.reset(identity);
     } catch {
-      throw new ServiceUnavailableException('Authentication is temporarily unavailable.');
+      throw new ServiceUnavailableException('The service is temporarily unavailable.');
     }
   }
 

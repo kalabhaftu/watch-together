@@ -40,7 +40,7 @@ export class RoomMessagesService {
     includePlaybackTime = false,
   ): Promise<RoomMessageView> {
     if (!(content === '' && attachmentIds.length > 0)) validateRoomMessageContent(content);
-    this.rateLimiter.consume('room-message-post', userId, ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('room-message-post', userId, ROOM_MESSAGE_POSTS_PER_USER_PER_MINUTE, 60_000);
 
     const [precheckedMembership] = await this.database.db
       .select({ userId: roomMembers.userId })

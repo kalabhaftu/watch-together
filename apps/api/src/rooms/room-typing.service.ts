@@ -30,7 +30,7 @@ export class RoomTypingService {
       .limit(1);
     if (!sender) throw new NotFoundException('Room not found.');
 
-    this.rateLimiter.consume('room-chat-typing', userId, TYPING_UPDATES_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('room-chat-typing', userId, TYPING_UPDATES_PER_USER_PER_MINUTE, 60_000);
     if (!sender.showPresenceToFriends) return;
 
     const blocks = await this.database.db

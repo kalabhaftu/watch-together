@@ -24,7 +24,7 @@ export class RoomMessageMutationsService {
 
   async editMessage(roomId: string, userId: string, messageId: string, content: string): Promise<RoomMessageView> {
     validateRoomMessageContent(content);
-    this.rateLimiter.consume('room-message-edit', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('room-message-edit', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
 
     const result = await this.database.db.transaction(async (tx) => {
       const current = await this.lockAuthoredMessage(tx, roomId, userId, messageId);
@@ -67,7 +67,7 @@ export class RoomMessageMutationsService {
   }
 
   async deleteMessage(roomId: string, userId: string, messageId: string): Promise<void> {
-    this.rateLimiter.consume('room-message-delete', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('room-message-delete', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
 
     await this.database.db.transaction(async (tx) => {
       const current = await this.lockMessage(tx, roomId, userId, messageId, 'delete');

@@ -61,7 +61,7 @@ export class DirectMessageReactionsService {
   async set(
     conversationId: string, messageId: string, userId: string, emoji: DirectMessageReactionEmoji, active: boolean,
   ): Promise<DirectMessageReactionMutationResponse> {
-    this.rateLimiter.consume('direct-message-reaction', userId, 60, 60_000);
+    await this.rateLimiter.consumeShared('direct-message-reaction', userId, 60, 60_000);
     const result = await this.database.db.transaction(async (tx) => {
       const access = await this.access.authorizeInTransaction(tx, conversationId, userId, true);
       // Direct-message deletion uses the same message lock before removing reactions.

@@ -82,7 +82,7 @@ export class RoomReactionsService {
     emoji: RoomReactionEmoji,
     active: boolean,
   ): Promise<{ messageId: string; emoji: string; active: boolean }> {
-    this.rateLimiter.consume('room-message-reaction', userId, REACTION_WRITES_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('room-message-reaction', userId, REACTION_WRITES_PER_USER_PER_MINUTE, 60_000);
 
     const changed = await this.database.db.transaction(async (tx) => {
       await this.requireRoomMember(tx, roomId, userId);

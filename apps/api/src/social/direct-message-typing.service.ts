@@ -16,7 +16,7 @@ export class DirectMessageTypingService {
 
   async setTyping(conversationId: string, userId: string, isTyping: boolean): Promise<void> {
     const { peerId, sender } = await this.access.authorizeTyping(conversationId, userId);
-    this.rateLimiter.consume('direct-message-typing', userId, TYPING_UPDATES_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('direct-message-typing', userId, TYPING_UPDATES_PER_USER_PER_MINUTE, 60_000);
     if (!sender.showPresenceToFriends) return;
 
     const event: DirectMessageTypingEvent = {

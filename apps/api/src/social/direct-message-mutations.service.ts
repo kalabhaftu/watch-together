@@ -41,7 +41,7 @@ export class DirectMessageMutationsService {
     content: string,
   ): Promise<{ message: DirectMessage }> {
     validateDirectMessageContent(content);
-    this.rateLimiter.consume('direct-message-mutation', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('direct-message-mutation', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
 
     const outcome = await this.database.db.transaction(async (tx) => {
       const access = await this.access.authorizeInTransaction(tx, conversationId, userId, true);
@@ -77,7 +77,7 @@ export class DirectMessageMutationsService {
   }
 
   async deleteMessage(conversationId: string, messageId: string, userId: string): Promise<void> {
-    this.rateLimiter.consume('direct-message-mutation', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
+    await this.rateLimiter.consumeShared('direct-message-mutation', userId, MESSAGE_MUTATIONS_PER_USER_PER_MINUTE, 60_000);
 
     const recipients = await this.database.db.transaction(async (tx) => {
       const access = await this.access.authorizeInTransaction(tx, conversationId, userId, true);
