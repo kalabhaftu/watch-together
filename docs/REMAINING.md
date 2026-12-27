@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web settings and subtitle navigation**
+
+Room settings links and cover preview are in source, as are subtitle search links in the library and queue managers. Verify browser navigation, permissions, cover display and provider imports. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).
+
 **HLS audio only**
 
 Verify the manual Web option on first-party VOD after migration 0091. Existing single-track assets need reprocessing. Desktop and Android adapters, native HLS, external/live sources and automatic fallback remain open. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
@@ -22,11 +26,11 @@ API read positions, unread counts and author receipt queries are in source. Web 
 
 **Room covers**
 
-API, standalone Web settings and Android room tools are in source. Web workspace display and navigation, migration application and live access checks remain open. Android includes authorized guest cover viewing. See [ADR 0171](decisions/0171-room-cover-images.md).
+API, Web room settings and Android room tools are in source. Migration application and live access checks remain open. Android includes authorized guest cover viewing. See [ADR 0171](decisions/0171-room-cover-images.md) and [ADR 0188](decisions/0188-web-room-settings-navigation.md).
 
 **Room moderators**
 
-API permissions and a standalone Web moderation screen are implemented under [ADR 0170](decisions/0170-room-moderator-permissions.md). Web workspace navigation and live verification remain open. Android moderator controls are in source. Migration 0087 is required.
+API permissions and a Web moderation screen linked from room settings are implemented under [ADR 0170](decisions/0170-room-moderator-permissions.md) and [ADR 0188](decisions/0188-web-room-settings-navigation.md). Live verification remains open. Android moderator controls are in source. Migration 0087 is required.
 
 **Deferred product ideas**
 
@@ -34,7 +38,7 @@ The [Stitch inventory](STITCH_WEB_GAPS.md) is a record of optional ideas for rev
 
 **Web subtitle search integration**
 
-Standalone Web search and import pages and Android destination imports are in source. Workspace links, live provider access and database import verification remain open. Multi-part imports remain unsupported. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
+Web search and import pages are linked from the library and queue managers. Android destination imports are in source. Live provider access and database import verification remain open. Multi-part imports remain unsupported. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md) and [ADR 0188](decisions/0188-web-room-settings-navigation.md).
 
 **Friends-only room integration**
 

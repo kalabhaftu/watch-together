@@ -1,5 +1,9 @@
 # Progress
 
+**Web settings and subtitle navigation**
+
+Room settings now links to cover, join and moderation pages and shows the current cover. Library and room-queue subtitle managers link to subtitle search. Live navigation and provider imports remain unverified. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).
+
 **Web room read counts**
 
 The existing chat heading displays authorized read-through counts for recent authored messages. Live multi-account verification remains open. See [ADR 0187](decisions/0187-web-room-read-count-display.md).

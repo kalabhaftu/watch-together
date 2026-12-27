@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
+import Link from 'next/link';
 import { MAX_SHARED_SUBTITLE_BYTES, type MediaAsset, type SharedSubtitleTrack } from './media-library-contract';
 import { addMediaAssetSubtitle, deleteMediaAssetSubtitle, loadMediaAssetSubtitles } from './media-library-client';
 import { MediaLibraryError } from './media-library-client';
@@ -127,6 +128,9 @@ export function MediaAssetSubtitleManager({ asset, onLibraryChanged }: Props) {
 
       {expanded ? (
         <div className={styles.subtitleManagerContent}>
+          <Link className={styles.textButton} href={`/media-library/${encodeURIComponent(asset.id)}/subtitle-search`} prefetch={false}>
+            Search for subtitles
+          </Link>
           <p className={styles.subtitleHint}>
             Sharing a video with a room also shares its subtitles. Save up to 8 tracks, one per language, up to 512 KiB
             each after conversion.

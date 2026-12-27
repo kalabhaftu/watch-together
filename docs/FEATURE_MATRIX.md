@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web settings navigation:** Existing settings link to room cover, join and moderation pages. Subtitle managers link to the authorized search pages. Browser behavior remains unverified. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).
+
 **Web room read counts:** Recent authored messages show the authorized read-through count in the existing heading. Live verification remains open. See [ADR 0187](decisions/0187-web-room-read-count-display.md).
 
 **Room source examples:** Web can select a WebM or HLS example before playing or queueing it. External host playback remains unverified. See [ADR 0186](decisions/0186-room-example-sources.md).

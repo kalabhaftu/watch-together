@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import Link from 'next/link';
 import { MAX_SHARED_SUBTITLE_BYTES, MAX_SHARED_SUBTITLES_PER_ASSET } from '../../../../../../packages/contracts/media-library';
 import {
   convertSubtitleToWebVtt,
@@ -146,6 +147,9 @@ function QueueSubtitleManagerForItem({ roomId, itemId, onChanged }: QueueSubtitl
       </button>
       {expanded ? (
         <div id={regionId}>
+          <Link className="button-secondary" href={`/rooms/${encodeURIComponent(roomId)}/queue/${encodeURIComponent(itemId)}/subtitle-search`} prefetch={false}>
+            Search for subtitles
+          </Link>
           <p className="fine-print">Save up to 8 tracks, one per language. SRT and VTT files must convert to plain-text WebVTT under 512 KiB.</p>
           {busy ? <p role="status">Updating subtitles…</p> : null}
           {loaded && !tracks.length ? <p>No subtitles saved for this item.</p> : null}

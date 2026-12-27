@@ -1,5 +1,9 @@
 # Next steps
 
+**Web settings and subtitle navigation**
+
+Verify room settings links and cover display for owners, moderators and members. Verify subtitle search, imports and return navigation for library and queue destinations. See [ADR 0188](decisions/0188-web-room-settings-navigation.md).
+
 **First-party HLS audio only**
 
 Review migration 0091 and verify single-track and multi-track playback, seeking, pause/resume, track selection and room synchronization in a browser. Reprocess existing single-track assets where needed. See [ADR 0185](decisions/0185-first-party-hls-audio-only.md).
@@ -26,11 +30,11 @@ Apply migration 0089 in the verification environment. Verify read ordering, unre
 
 **Room covers**
 
-Integrate the Web cover settings link and image into the current room workspace design. Apply migration 0088 in the verification environment and check owner changes, member access, nonmember denial and quota accounting. See [ADR 0171](decisions/0171-room-cover-images.md).
+Verify the Web cover settings link and preview in room settings. Apply migration 0088 in the verification environment and check owner changes, member access, nonmember denial and quota accounting. See [ADR 0171](decisions/0171-room-cover-images.md) and [ADR 0188](decisions/0188-web-room-settings-navigation.md).
 
 **Room moderator verification**
 
-Link the Web moderation screen from the current room workspace. Apply migration 0087 in the verification environment and check owner assignment, moderator restrictions, removal, bans, message deletion and ownership handoff. Android source now includes moderator controls.
+Verify the Web moderation link in room settings. Apply migration 0087 in the verification environment and check owner assignment, moderator restrictions, removal, bans, message deletion and ownership handoff. Android source now includes moderator controls.
 
 **Scope**
 
@@ -38,11 +42,11 @@ Keep Stitch-only ideas deferred for the owner's later decision. Continue master-
 
 **Web subtitle import navigation**
 
-Link the subtitle search pages from the current media-library and room queue interfaces. Verify provider configuration, explicit imports, quota failures and destination authorization in staging. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md).
+Verify subtitle search links in the media library and room queue interfaces, provider configuration, explicit imports, quota failures and destination authorization in staging. See [ADR 0169](decisions/0169-web-subtitle-import-screens.md) and [ADR 0188](decisions/0188-web-room-settings-navigation.md).
 
 **Friends-only room settings**
 
-Link `/rooms/{id}/join-settings` from the current room workspace settings. Apply migration 0086 in the verification environment and verify both invitation paths, guest revocation and ownership transfer.
+Verify the join-settings link from room settings. Apply migration 0086 in the verification environment and verify both invitation paths, guest revocation and ownership transfer.
 
 **Stage the current API before browser diagnostics**
 

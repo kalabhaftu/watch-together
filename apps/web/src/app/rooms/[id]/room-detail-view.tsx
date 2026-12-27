@@ -19,6 +19,7 @@ import { RoomWorkspace } from './room-workspace';
 import { WatchlistPanel } from './watchlist-panel';
 import { RoomTargetedInvitationPanel } from '../room-targeted-invitation-panel';
 import { RoomMetadataPanel } from './room-metadata-panel';
+import { RoomSettingsLinks } from './room-settings-links';
 import { RoomMemberList } from './room-member-list';
 import { RoomAccessPanel } from './room-access-panel';
 import { RoomOwnershipTransferPanel } from './room-ownership-transfer-panel';
@@ -320,6 +321,8 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                     room={details.room}
                     onUpdated={roomUpdates.updateLock}
                   />
+                  <RoomSettingsLinks roomId={details.room.id} isOwner={isOwner}
+                    isModerator={details.room.isModerator} coverRevision={details.room.coverRevision} />
                   {isOwner ? (
                     <Link className="button-secondary" href={`/rooms/${encodeURIComponent(details.room.id)}/reports`}>Review message reports</Link>
                   ) : null}
