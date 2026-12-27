@@ -22,7 +22,7 @@ export class AccountSettingsService {
 
   async updateProfile(sessionToken: string | null, input: UpdateProfileInput) {
     const currentUser = await this.auth.currentUser(sessionToken);
-    this.rateLimiter.consume('profile-update', currentUser.id, 20, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('profile-update', currentUser.id, 20, 60 * 60 * 1_000);
 
     const changes = {
       ...(input.username === undefined ? {} : { username: normalizeUsername(input.username) }),
@@ -80,7 +80,7 @@ export class AccountSettingsService {
     input: UpdateSettingsInput,
   ): Promise<UserSettings> {
     const currentUser = await this.auth.currentUser(sessionToken);
-    this.rateLimiter.consume('settings-update', currentUser.id, 20, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('settings-update', currentUser.id, 20, 60 * 60 * 1_000);
     const profile = await this.database.db.transaction(async (tx) => {
       const [account] = await tx
         .select({ id: users.id, deletedAt: users.deletedAt })
