@@ -1,7 +1,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 
@@ -10,6 +10,10 @@ const web = new URL(process.env.WEB_ORIGIN);
 const api = new URL(process.env.API_ORIGIN);
 const executable = process.env.BROWSER_EXECUTABLE;
 const webUi = process.env.WATCH_WEB_UI === '1';
+const navigateUi = process.env.WATCH_BROWSER_NAVIGATION === '1';
+const captureFrame = process.env.WATCH_BROWSER_CAPTURE_FRAME === '1';
+if (captureFrame && !navigateUi) throw new Error('Frame capture requires browser navigation mode.');
+if (navigateUi && !webUi) throw new Error('Browser navigation requires Web UI mode.');
 if (web.protocol !== 'https:' || api.protocol !== 'https:' || web.hostname !== api.hostname ||
     web.pathname !== '/' || api.pathname !== '/' || web.username || api.username ||
     web.search || api.search || web.hash || api.hash || !executable) {
@@ -367,6 +371,35 @@ try {
   if (!report?.video?.width || !report.peers.some((peer) => peer.frames > 0) || (webUi && !report.uiPlaying)) {
     process.exitCode = 1;
   } else if (webUi) {
+    if (navigateUi) {
+      await clickUi('#shared-browser-address', null);
+      await cdp('Input.insertText', { text: 'https://example.org/' });
+      await clickUi('section[aria-label="Virtual browser"] button', 'Go');
+      let sent = false;
+      for (let i = 0; i < 20; i++) {
+        sent = await evaluate(`document.querySelector('section[aria-label="Virtual browser"]')?.textContent.includes('Navigation input sent.')`);
+        if (sent) break;
+        await sleep(500);
+      }
+      if (!sent) throw new Error('Web UI navigation input was not confirmed.');
+      console.log('Web UI navigation input confirmed.');
+    }
+    if (captureFrame) {
+      await sleep(15000);
+      const frame = await evaluate(`(() => {
+        const video = document.querySelector('section[aria-label="Virtual browser"] video');
+        if (!video?.videoWidth) return null;
+        const canvas = document.createElement('canvas');
+        canvas.width = 960;
+        canvas.height = Math.round(960 * video.videoHeight / video.videoWidth);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png').split(',')[1];
+      })()`);
+      if (!frame) throw new Error('The browser frame could not be captured.');
+      const framePath = join(tmpdir(), 'watch-browser-frame-' + randomUUID() + '.png');
+      await writeFile(framePath, Buffer.from(frame, 'base64'), { flag: 'wx' });
+      console.log('Navigation frame:', framePath);
+    }
     await clickUi('section[aria-label="Virtual browser"] button', 'Stop browser');
     let stopped = false;
     for (let i = 0; i < 30; i++) {
