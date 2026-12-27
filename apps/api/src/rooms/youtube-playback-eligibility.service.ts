@@ -1,3 +1,4 @@
+import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { isYouTubeVideoId, type YouTubeEmbedEligibility } from '../../../../packages/contracts/youtube-playback.js';
 
@@ -55,11 +56,12 @@ export class YouTubePlaybackEligibilityService {
         redirect: 'error',
         signal: controller.signal,
       });
-      if (!response.ok) return PROVIDER_UNAVAILABLE;
+      if (!response.ok) {
+        await discardYouTubeResponse(response);
+        return PROVIDER_UNAVAILABLE;
+      }
 
-      const declaredLength = response.headers.get('content-length');
-      if (declaredLength && Number(declaredLength) > MAX_JSON_BYTES) return PROVIDER_UNAVAILABLE;
-      const payload = await readBoundedJson(response);
+      const payload = await readYouTubeResponse(response, MAX_JSON_BYTES);
       if (!payload || !Array.isArray(payload.items)) return PROVIDER_UNAVAILABLE;
       const video = payload.items.find((item) => isJsonObject(item) && item.id === videoId);
       if (!isJsonObject(video) || !isJsonObject(video.status)) {
@@ -113,39 +115,5 @@ export class YouTubePlaybackEligibilityService {
   private apiKey(): string | null {
     const key = process.env.YOUTUBE_DATA_API_KEY?.trim();
     return key && key.length <= 256 && !/[\r\n]/.test(key) ? key : null;
-  }
-}
-
-async function readBoundedJson(response: Response): Promise<JsonObject | null> {
-  if (!response.body) return null;
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > MAX_JSON_BYTES) {
-        await reader.cancel().catch(() => undefined);
-        return null;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const bytes = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    return isJsonObject(parsed) ? parsed : null;
-  } catch {
-    return null;
   }
 }

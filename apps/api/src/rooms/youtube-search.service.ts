@@ -1,3 +1,4 @@
+import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { isExternalQueueSourceTitle } from '../../../../packages/contracts/external-queue-source.js';
 import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
@@ -68,10 +69,10 @@ export class YouTubeSearchService {
         redirect: 'error', signal: controller.signal,
       });
       if (!response.ok || Number(response.headers.get('content-length') ?? 0) > MAX_RESPONSE_BYTES) {
-        await response.body?.cancel().catch(() => undefined);
+        await discardYouTubeResponse(response);
         return PROVIDER_UNAVAILABLE;
       }
-      const payload = await readBoundedJson(response);
+      const payload = await readYouTubeResponse(response, MAX_RESPONSE_BYTES);
       if (!payload || !Array.isArray(payload.items) || payload.items.length > MAX_YOUTUBE_SEARCH_RESULTS) {
         return PROVIDER_UNAVAILABLE;
       }
@@ -120,33 +121,4 @@ export class YouTubeSearchService {
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function readBoundedJson(response: Response): Promise<Record<string, unknown> | null> {
-  if (!response.body) return null;
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > MAX_RESPONSE_BYTES) {
-        await reader.cancel().catch(() => undefined);
-        return null;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-  return isObject(value) ? value : null;
 }

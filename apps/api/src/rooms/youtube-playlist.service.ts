@@ -1,3 +1,4 @@
+import { discardYouTubeResponse, readYouTubeResponse } from './youtube-response.js';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { isYouTubePlaylistId, isYouTubePlaylistPageToken, YOUTUBE_PLAYLIST_PAGE_SIZE, type YouTubePlaylistPage } from '../../../../packages/contracts/youtube-playlist.js';
 import { isYouTubeVideoId } from '../../../../packages/contracts/youtube-playback.js';
@@ -33,9 +34,15 @@ export class YouTubePlaylistService {
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
       const response = await fetch(url, { headers: { accept: 'application/json' }, cache: 'no-store', redirect: 'error', signal: controller.signal });
-      if (response.status === 404) return { status: 'unavailable', reason: 'not-found' };
-      if (!response.ok || Number(response.headers.get('content-length') ?? 0) > MAX_BYTES) return UNAVAILABLE;
-      const payload = await readBoundedJson(response);
+      if (response.status === 404) {
+        await discardYouTubeResponse(response);
+        return { status: 'unavailable', reason: 'not-found' };
+      }
+      if (!response.ok) {
+        await discardYouTubeResponse(response);
+        return UNAVAILABLE;
+      }
+      const payload = await readYouTubeResponse(response, MAX_BYTES);
       if (!payload || !Array.isArray(payload.items) || payload.items.length > YOUTUBE_PLAYLIST_PAGE_SIZE ||
         !(payload.nextPageToken === undefined || isYouTubePlaylistPageToken(payload.nextPageToken))) return UNAVAILABLE;
       const items: Array<{ videoId: string; title: string }> = [];
@@ -80,25 +87,4 @@ export class YouTubePlaylistService {
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function readBoundedJson(response: Response): Promise<Record<string, unknown> | null> {
-  if (!response.body) return null;
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.byteLength;
-      if (length > MAX_BYTES) { await reader.cancel().catch(() => undefined); return null; }
-      chunks.push(value);
-    }
-  } finally { reader.releaseLock(); }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-  return isObject(value) ? value : null;
 }
