@@ -2,7 +2,7 @@
 
 **Playback request replay verification**
 
-Apply migration 0090 in the verification environment and check lost responses, conflicting IDs, revoked access, concurrent commands and receipt expiry. Native clients still use revision checks without request IDs. See [ADR 0175](decisions/0175-playback-request-replay.md).
+Apply migration 0090 in the verification environment and check lost responses, conflicting IDs, revoked access, concurrent commands and receipt expiry. Android uses identified playback requests with a single retry. Desktop support remains open. See [ADR 0175](decisions/0175-playback-request-replay.md).
 
 **Room chat read receipts**
 
