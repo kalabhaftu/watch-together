@@ -740,3 +740,5 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Room list sizing:** Favorite controls and room icons now use matching 48-pixel boxes and 20-pixel icons. The production build passed and the room list preview confirmed both control dimensions.
 
 **Two-guest presence verification:** Separate local guest sessions joined a temporary room. Both saw the owner, the owner saw the guest after its heartbeat, and the guest's leave heartbeat cleared live presence. The joining guest was cleared. The owner could not be cleared while owning the temporary room and remains subject to guest expiry.
+
+**Web playback speed selector:** The room speed control now uses the shared viewport-aware themed selector. TypeScript and the production build passed, and the web server was restarted on port 3400. Interactive speed selection remains unverified.

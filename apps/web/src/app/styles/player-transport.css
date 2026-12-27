@@ -135,10 +135,6 @@
 }
 
 .playback-speed-menu { position:relative; flex:0 0 auto; }
-.playback-speed-menu > button { display:flex; align-items:center; gap:4px; width:auto; padding-inline:8px; }
-.playback-speed-options { position:absolute; bottom:calc(100% + 6px); right:0; z-index:30; display:grid; min-width:88px; padding:4px; border:1px solid var(--watch-color-border); border-radius:8px; background:var(--watch-color-surface); box-shadow:0 6px 20px #0006; }
-.playback-speed-options button { width:100%; text-align:left; padding:6px 10px; }
-.playback-speed-options button[aria-pressed=true] { background:var(--watch-color-elevated); color:var(--watch-color-text-primary); }
 .playback-ducking-setting { display:flex; align-items:center; gap:10px; }
 .playback-ducking-setting input { flex:0 0 auto; margin:0; }
 .room-list-item .room-list-mark { flex-shrink:0; }
@@ -151,27 +147,23 @@
 .playback-ducking-setting small { grid-column:2; }
 .player-volume { gap:4px; }
 .player-volume button { flex:0 0 40px; }
-.playback-speed-menu > button { gap:2px; }
 
 ::selection { background:#fff; color:#111; }
 input[type=checkbox], input[type=range] { accent-color:#fff; }
 
 
 
-.player-surface:has(.playback-speed-menu [aria-expanded=true]),
 .player-surface:has(.player-settings-panel) { overflow:visible; z-index:10; }
-.player-transport .playback-speed-menu > button { min-width:0; padding-inline:6px; }
-.player-transport .playback-speed-options {
-  left:0;
-  right:auto;
-  max-height:min(260px, 50dvh);
-  overflow-y:auto;
-  overscroll-behavior:contain;
+.player-transport .playback-speed-menu .theme-select-trigger {
+  min-height:40px;
+  width:auto;
+  padding:0 6px;
+  border:0;
+  background:none;
+  text-align:center;
 }
-.player-transport .playback-speed-options button {
-  height:34px;
-  min-width:72px;
-  justify-items:start;
+@media(hover:hover) {
+  .player-transport .playback-speed-menu .theme-select-trigger:enabled:hover { background:#ffffff22; }
 }
 .player-transport .player-volume { gap:2px; }
 .player-transport .player-volume button { flex-basis:36px; }

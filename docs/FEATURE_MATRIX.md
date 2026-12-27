@@ -443,3 +443,5 @@ Web YouTube search and popular results now filter for explicit embeddable, non-k
 The room list favorite control and room icon use matching 48-pixel boxes. The production preview confirmed their dimensions.
 
 Two local guest sessions confirmed mutual room presence and removal from live presence after leaving. The temporary owner account remains subject to automatic expiry.
+
+**Web playback speed selector:** Shared themed selector integrated with available playback rates. TypeScript and production build passed. Interactive speed selection remains unverified.
