@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared-browser follow-up**
+
+Investigate the intermittent destination-unavailable response without weakening egress rules. Verify audible output, filtering, ordinary client networking and permission-change recovery. Verify native subtitle mutations against the updated API before releasing desktop changes. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Desktop sharing and browser navigation**
 
 Verify native room sharing and playback with a second account. Investigate intermittent destination-unavailable responses without weakening egress policy. Verify audio, filtering and live second-account control. Verify shared upload and history limits across API replicas and Redis outages. See [ADR 0150](decisions/0150-desktop-room-library-sharing.md) and [ADR 0152](decisions/0152-browser-navigation-diagnostic.md).

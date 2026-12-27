@@ -1,5 +1,9 @@
 # Issues
 
+**Shared-browser navigation**
+
+A staging controller sent navigation successfully, but the inspected frame showed a destination-unavailable page. A prior attempt loaded the destination. Investigate the intermittent failure while preserving the egress policy. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Push retry duplication:** Per-device receipts now prevent repeat delivery on ordinary retries in source. A crash after provider acceptance and before receipt persistence can still duplicate a push. Migration 0081 and runtime verification remain pending.
 
 Android status in older issue rows records the state at the time. See the [native Android feature status](FEATURE_MATRIX.md#native-android-status) for current source and verification limits.

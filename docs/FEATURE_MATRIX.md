@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser second-account verification**
+
+Staging Web video decoded over a relay through an SSH tunnel. Viewer restrictions, assignment after manual reconnect and revocation passed. Navigation acknowledgement did not establish destination loading. Audio, filtering and automatic reconnect remain unverified. Native subtitle mutations now accept authenticated requests under the shared origin policy. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Android screen-share preview**
 
 The native client has a local projection preview and explicit publication confirmation in source. Offline assembly, unit checks and lint passed. Device consent, preview and remote delivery remain unverified.

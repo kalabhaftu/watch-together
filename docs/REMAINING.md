@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared-browser follow-up**
+
+Second-account video, viewer restrictions, assignment with manual reconnect and revocation passed through a staging SSH tunnel. Destination loading, audio, filtering, ordinary networking and automatic permission recovery remain open. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Desktop sharing and shared limits**
 
 Native room sharing and playback remain unverified. Shared attachment upload, profile photo save and watch-history limits need Redis runtime verification. Browser navigation succeeded on a second staging attempt after an earlier unavailable page. Audio, filtering and live second-account control remain open. See [ADR 0150](decisions/0150-desktop-room-library-sharing.md) and [ADR 0151](decisions/0151-shared-upload-and-history-limits.md).

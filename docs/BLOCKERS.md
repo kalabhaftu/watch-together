@@ -1,5 +1,9 @@
 # Blockers
 
+**Shared-browser destination and media checks**
+
+The staging two-account run delivered decoded video and accepted controller input. The inspected frame showed a destination-unavailable page. The cause is unknown, and audio, filtering and ordinary client networking remain unverified. See [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Native sharing and browser verification**
 
 Native room sharing and the new shared write limits have passed source checks only. Browser navigation showed the requested page on the second attempt, while the first showed an unavailable page. Audio, filtering and live second-account control remain unverified. See [ADR 0152](decisions/0152-browser-navigation-diagnostic.md).

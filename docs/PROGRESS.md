@@ -1,5 +1,11 @@
 # Progress
 
+**Browser control verification and native subtitle access**
+
+Staging received decoded WebRTC video on a second account through an SSH tunnel. Viewer restrictions, assignment, manual reconnect and revocation passed. Navigation input was acknowledged, but the captured page reported the destination unavailable. Audio, filtering, automatic reconnect and ordinary client networking remain unverified. The supervisor had no remaining workers after cleanup.
+
+Subtitle mutations now use the shared browser-origin policy, allowing authenticated native requests without a forged Origin. API typecheck and build passed. New API metrics and shared invite limits passed source checks, as did desktop social feedback. These source changes have not been deployed. See [ADR 0153](decisions/0153-api-http-metrics.md), [ADR 0154](decisions/0154-shared-invite-limits.md), [ADR 0155](decisions/0155-desktop-social-toasts.md) and [ADR 0156](decisions/0156-browser-second-account-video.md).
+
 **Android screen-share preview**
 
 After Android projection consent, Watch renders the captured screen or app locally. Publication requires a separate confirmation and is disabled until a video frame arrives. Cancel, timeout, projection stop and call cleanup release the capture. Offline assembly, 11 unit checks and lint passed with 0 errors, 50 warnings and 9 hints. Projection consent, rendering, audio and remote delivery remain unverified on a device.
