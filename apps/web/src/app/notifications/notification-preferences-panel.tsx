@@ -1,8 +1,8 @@
 'use client';
 
-import type { NotificationPreferences } from './notifications-contract';
+import type { UnifiedNotificationPreferences } from '../../../../../packages/contracts/notification-unified-preferences';
 
-type PreferenceKey = keyof NotificationPreferences;
+type PreferenceKey = keyof UnifiedNotificationPreferences;
 
 export function NotificationPreferencesPanel({
   preferences,
@@ -12,7 +12,7 @@ export function NotificationPreferencesPanel({
   onChange,
   onRetry,
 }: {
-  preferences: NotificationPreferences | null;
+  preferences: UnifiedNotificationPreferences | null;
   state: 'loading' | 'ready' | 'signed-out' | 'unavailable';
   error: string;
   saving: PreferenceKey | null;
@@ -87,6 +87,16 @@ export function NotificationPreferencesPanel({
               onChange={(event) => onChange('roomInvitations', event.currentTarget.checked)}
               disabled={saving !== null}
             />
+          </label>
+          <label>
+            <span><strong>Video processing</strong><small>When a library video is ready</small></span>
+            <input type="checkbox" checked={preferences.mediaProcessing} disabled={saving !== null}
+              onChange={(event) => onChange('mediaProcessing', event.currentTarget.checked)} />
+          </label>
+          <label>
+            <span><strong>Account security</strong><small>When your password or email changes</small></span>
+            <input type="checkbox" checked={preferences.accountSecurity} disabled={saving !== null}
+              onChange={(event) => onChange('accountSecurity', event.currentTarget.checked)} />
           </label>
           {saving ? (
             <p className="notification-preference-saving" role="status">

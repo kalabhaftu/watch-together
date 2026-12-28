@@ -14,4 +14,12 @@ export class AdminOverviewController {
     const user = await this.auth.currentUser(sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()));
     return this.overview.get(user.id);
   }
+
+  @Get('overview/v2')
+  @Header('Cache-Control', 'private, no-store')
+  async getV2(@Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()));
+    return this.overview.getV2(user.id);
+  }
 }

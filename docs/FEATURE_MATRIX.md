@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Unified notification preferences and admin activity**
+
+The Web preferences panel uses the unified authenticated API. The Web admin overview includes active-room counts. Call retry scheduling and upload-expiry cleanup have additional recovery safeguards. See [ADR 0269](decisions/0269-unified-notification-preferences.md) and [ADR 0270](decisions/0270-admin-active-room-count.md).
+
 **Android room and client parity batch**
 
 Native room stages retain composition across view changes, with stable keyboard sizing and an adjustable expanded conversation pane. Account, notifications, discovery, invitations, watchlist queue actions and direct-message controls were expanded. Direct messages prefer authenticated Socket.IO with SSE fallback. Offline assembly, unit checks, lint and installation passed. Live interactions remain unverified.

@@ -1,6 +1,7 @@
 import { attachUpstreamRequestId } from '../proxy-response-correlation';
 import { readCallAwareNotificationPage, readCallAwareNotificationResponse } from '@/lib/direct-calls/notification-contract';
 import { readNotificationEventPreference } from '../../../../../../packages/contracts/notification-event-preference';
+import { readUnifiedNotificationPreferences, readUnifiedNotificationPreferencesPatch } from '../../../../../../packages/contracts/notification-unified-preferences';
 import { hasUnexpectedBody } from '../proxy-empty-body';
 import { NextRequest } from 'next/server';
 import {
@@ -26,7 +27,8 @@ type NotificationRoute =
   | { kind: 'read-all'; path: string }
   | { kind: 'preferences-read'; path: string }
   | { kind: 'preferences-patch'; path: string }
-  | { kind: 'event-preference'; path: string };
+  | { kind: 'event-preference'; path: string }
+  | { kind: 'unified-preferences'; path: string };
 
 function pageNumber(value: string | null): number | null {
   if (value === null || !/^[1-9]\d{0,2}$/.test(value)) return null;
@@ -63,6 +65,10 @@ function routeFor(method: string, segments: string[], request: NextRequest): Not
     if (params.size > 0) return null;
     if (method === 'GET') return { kind: 'preferences-read', path: '/notifications/preferences' };
     if (method === 'PATCH') return { kind: 'preferences-patch', path: '/notifications/preferences' };
+  }
+  if (segments.length === 1 && segments[0] === 'unified-preferences' && params.size === 0 &&
+      (method === 'GET' || method === 'PATCH')) {
+    return { kind: 'unified-preferences', path: '/notifications/unified-preferences' };
   }
   if (segments.length === 1 && segments[0] === 'read-all' && method === 'POST' &&
       hasOnlyUniqueParams(params, ['includeScreenings', 'includeCalls', 'includeMedia', 'includeSecurity']) &&
@@ -114,7 +120,7 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
   if (!endpoint) return errorResponse();
 
   let body: string | undefined;
-  if (route.kind === 'preferences-patch' || (route.kind === 'event-preference' && request.method === 'PATCH')) {
+  if (route.kind === 'preferences-patch' || ((route.kind === 'event-preference' || route.kind === 'unified-preferences') && request.method === 'PATCH')) {
     let value: unknown;
     try {
       value = await readLimitedJson(request, 2_048);
@@ -123,7 +129,8 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
         ? errorResponse(413)
         : proxyJson({ message: 'Send valid notification preferences as JSON.' }, 400);
     }
-    const patch = route.kind === 'event-preference' ? readNotificationEventPreference(value) : readNotificationPreferencesPatch(value);
+    const patch = route.kind === 'event-preference' ? readNotificationEventPreference(value)
+      : route.kind === 'unified-preferences' ? readUnifiedNotificationPreferencesPatch(value) : readNotificationPreferencesPatch(value);
     if (!patch) return proxyJson({ message: 'Choose at least one valid notification preference.' }, 400);
     body = JSON.stringify(patch);
   } else if (request.method !== 'GET') {
@@ -170,8 +177,9 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
         ? readCallAwareNotificationResponse(payload)
         : route.kind === 'read-all'
           ? readNotificationsReadAllResponse(payload)
-          : route.kind === 'event-preference' ? readNotificationEventPreference(payload) : readNotificationPreferences(payload);
-    return valid ? proxyJson(valid, upstream.status) : errorResponse(502);
+          : route.kind === 'event-preference' ? readNotificationEventPreference(payload)
+            : route.kind === 'unified-preferences' ? readUnifiedNotificationPreferences(payload) : readNotificationPreferences(payload);
+    return valid ? proxyJson(route.kind === 'unified-preferences' ? { preferences: valid } : valid, upstream.status) : errorResponse(502);
   })();
   return attachUpstreamRequestId(upstream, response);
 }

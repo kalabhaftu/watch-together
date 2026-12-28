@@ -6,13 +6,13 @@ import {
   NotificationRequestError,
   updateNotificationPreferences,
 } from './notifications-client';
-import type { NotificationPreferences, NotificationPreferencesPatch } from './notifications-contract';
+import type { UnifiedNotificationPreferences } from '../../../../../packages/contracts/notification-unified-preferences';
 
 type PreferencesState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
-type PreferenceKey = keyof NotificationPreferences;
+type PreferenceKey = keyof UnifiedNotificationPreferences;
 
 export function useNotificationPreferences() {
-  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
+  const [preferences, setPreferences] = useState<UnifiedNotificationPreferences | null>(null);
   const [preferencesState, setPreferencesState] = useState<PreferencesState>('loading');
   const [preferencesError, setPreferencesError] = useState('');
   const [preferenceAction, setPreferenceAction] = useState<PreferenceKey | null>(null);
@@ -50,7 +50,7 @@ export function useNotificationPreferences() {
   const updatePreference = useCallback(async (key: PreferenceKey, value: boolean) => {
     if (!preferences || preferenceAction) return;
     const previous = preferences;
-    const patch: NotificationPreferencesPatch = { [key]: value };
+    const patch: Partial<UnifiedNotificationPreferences> = { [key]: value };
     setPreferenceAction(key);
     setPreferences({ ...previous, [key]: value });
     setPreferencesError('');

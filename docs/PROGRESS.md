@@ -1,5 +1,9 @@
 # Progress
 
+**Unified notification preferences and admin activity**
+
+Web now presents social, media and security notification preferences together using the authenticated unified API. The web-only admin overview includes a 90-second active-room count. Web call retries use jitter and pause while offline. Private upload expiry rechecks the session under lock before deleting files. API and Web typechecks passed. See [ADR 0269](decisions/0269-unified-notification-preferences.md) and [ADR 0270](decisions/0270-admin-active-room-count.md).
+
 **Android room and client parity batch**
 
 Room stages retain player and shared-browser composition across view changes. Keyboard sizing stays stable, and expanded windows have an adjustable conversation pane. Account and notification sections, discovery artwork and details, room invitation management, watchlist-to-queue actions, and direct-message actions/search were updated. Direct messages prefer authenticated Socket.IO with SSE fallback. Offline debug assembly, unit checks and lint passed. The APK was installed on the Tecno. Live behavior remains unverified.

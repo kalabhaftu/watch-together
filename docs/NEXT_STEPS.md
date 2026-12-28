@@ -1,5 +1,9 @@
 # Next steps
 
+**Unified notification preferences and admin activity**
+
+When runtime verification is scheduled, check preference persistence, the active-room window, call recovery and upload completion during expiry cleanup.
+
 **Android room and client parity batch**
 
 Verify stage transitions, keyboard layout, expanded pane resizing, direct-message socket fallback and the updated account, discovery, invitation and watchlist flows on devices.

@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { readAdminOverview } from '../../../../../../packages/contracts/admin-overview';
+import { readAdminOverview, readAdminOverviewV2 } from '../../../../../../packages/contracts/admin-overview';
 import { hasUnexpectedBody } from '../proxy-empty-body';
 import { buildApiUrl, proxyJson, readSessionCookie, requestOriginMatches } from '../proxy-http';
 
@@ -37,13 +37,13 @@ async function readOverviewJson(response: Response): Promise<unknown> {
   }
 }
 
-export async function proxyAdminOverview(request: NextRequest) {
+export async function proxyAdminOverview(request: NextRequest, version: 1 | 2 = 1) {
   const origin = request.headers.get('origin');
   if (origin && !requestOriginMatches(request, origin)) return failure(403);
   if (request.nextUrl.searchParams.size || await hasUnexpectedBody(request)) return failure(400);
   const cookie = readSessionCookie(request);
   if (!cookie) return failure(401);
-  const endpoint = buildApiUrl('/admin/overview');
+  const endpoint = buildApiUrl(version === 2 ? '/admin/overview/v2' : '/admin/overview');
   if (!endpoint) return failure(503);
   const headers = new Headers({ accept: 'application/json', cookie });
   if (origin) headers.set('origin', origin);
@@ -57,6 +57,7 @@ export async function proxyAdminOverview(request: NextRequest) {
     await upstream.body?.cancel().catch(() => undefined);
     return failure(upstream.status === 401 || upstream.status === 403 ? upstream.status : 503);
   }
-  const overview = readAdminOverview(await readOverviewJson(upstream));
+  const payload = await readOverviewJson(upstream);
+  const overview = version === 2 ? readAdminOverviewV2(payload) : readAdminOverview(payload);
   return overview ? proxyJson(overview) : failure(503);
 }

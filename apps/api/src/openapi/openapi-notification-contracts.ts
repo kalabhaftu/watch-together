@@ -9,6 +9,7 @@ const timestamp = { type: 'string', format: 'date-time' };
 const count = { type: 'integer', minimum: 0 };
 const enabled = object({ enabled: boolean });
 const preferences = { friendRequests: boolean, directMessages: boolean, roomMentions: boolean, roomInvitations: boolean };
+const unifiedPreferences = { ...preferences, mediaProcessing: boolean, accountSecurity: boolean };
 const kinds: NotificationKind[] = [
   'friend_request', 'direct_message', 'room_mention', 'room_invitation', 'screening_reminder',
   'missed_call', 'media_processing_complete', 'account_password_changed', 'account_email_changed',
@@ -30,6 +31,11 @@ const subscription = object({
 });
 
 export const notificationContracts: Record<string, OperationContract> = {
+  'UnifiedNotificationPreferencesController.read': { response: object({ preferences: object(unifiedPreferences) }) },
+  'UnifiedNotificationPreferencesController.update': {
+    body: { ...object(unifiedPreferences, []), minProperties: 1 },
+    response: object({ preferences: object(unifiedPreferences) }),
+  },
   'NotificationsController.list': {
     query: [{ name: 'page', schema: { type: 'integer', minimum: 1, maximum: 100, default: 1 } }, ...optIns],
     response: object({ page: { type: 'integer', minimum: 1, maximum: 100 },

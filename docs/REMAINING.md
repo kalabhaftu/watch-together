@@ -1,5 +1,9 @@
 # Remaining work
 
+**Unified notification preferences and admin activity**
+
+Live notification delivery, active-room counts, call reconnection and concurrent upload expiry remain unverified.
+
 **Android room and client parity batch**
 
 Live socket handshakes, stage continuity and updated UI interactions remain unverified. Room chat moderation, pin actions, reaction recovery and multi-file attachments still need parity work.

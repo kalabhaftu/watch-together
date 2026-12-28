@@ -33,6 +33,7 @@ export function AdminOverviewPanel() {
     <section aria-label="Service metrics">
       <dl className="account-details">
         <div><dt>Rooms</dt><dd>{overview.roomCount.toLocaleString()}</dd></div>
+        <div><dt>Active rooms in the last 90 seconds</dt><dd>{overview.activeRoomCount.toLocaleString()}</dd></div>
         <div><dt>Running browser sessions</dt><dd>{overview.runningBrowserSessions.toLocaleString()}</dd></div>
         <div><dt>Tracked media-library storage</dt><dd>{formatBytes(overview.storedMediaBytes)} ({overview.storedMediaBytes.toLocaleString()} bytes)</dd></div>
       </dl>

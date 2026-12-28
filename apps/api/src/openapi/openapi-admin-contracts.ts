@@ -89,6 +89,10 @@ export const adminContracts: Record<string, OperationContract> = {
   'AdminOverviewController.get': {
     response: object({ roomCount: count, runningBrowserSessions: count, storedMediaBytes: count }),
   },
+  'AdminOverviewController.getV2': {
+    response: object({ roomCount: count, activeRoomCount: count, runningBrowserSessions: count, storedMediaBytes: count }),
+    description: 'Counts active rooms using presence seen in the last 90 seconds.',
+  },
   'AdminReportEscalationController.list': {
     query: [
       { name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } },

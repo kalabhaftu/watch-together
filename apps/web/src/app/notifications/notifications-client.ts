@@ -1,14 +1,13 @@
 import {
   readNotificationPage,
-  readNotificationPreferences,
-  readNotificationPreferencesPatch,
   readNotificationResponse,
   readNotificationsReadAllResponse,
   type NotificationPage,
-  type NotificationPreferences,
-  type NotificationPreferencesPatch,
   type NotificationItem,
 } from './notifications-contract';
+import {
+  readUnifiedNotificationPreferences, readUnifiedNotificationPreferencesPatch, type UnifiedNotificationPreferences,
+} from '../../../../../packages/contracts/notification-unified-preferences';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -85,18 +84,18 @@ export async function markAllNotificationsRead(): Promise<number> {
   return result.updatedCount;
 }
 
-export async function loadNotificationPreferences(): Promise<NotificationPreferences> {
-  const value = await request('/api/notifications/preferences', 'GET');
-  const result = readNotificationPreferences(value);
+export async function loadNotificationPreferences(): Promise<UnifiedNotificationPreferences> {
+  const value = await request('/api/notifications/unified-preferences', 'GET');
+  const result = readUnifiedNotificationPreferences(value);
   if (!result) throw new NotificationRequestError('The notification preferences service returned an unexpected response.', 502);
   return result;
 }
 
-export async function updateNotificationPreferences(patch: NotificationPreferencesPatch): Promise<NotificationPreferences> {
-  const validatedPatch = readNotificationPreferencesPatch(patch);
+export async function updateNotificationPreferences(patch: Partial<UnifiedNotificationPreferences>): Promise<UnifiedNotificationPreferences> {
+  const validatedPatch = readUnifiedNotificationPreferencesPatch(patch);
   if (!validatedPatch) throw new NotificationRequestError('Choose at least one notification preference to update.', 400);
-  const value = await request('/api/notifications/preferences', 'PATCH', validatedPatch);
-  const result = readNotificationPreferences(value);
+  const value = await request('/api/notifications/unified-preferences', 'PATCH', validatedPatch);
+  const result = readUnifiedNotificationPreferences(value);
   if (!result) throw new NotificationRequestError('The notification preferences service returned an unexpected response.', 502);
   return result;
 }

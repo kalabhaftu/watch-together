@@ -21,6 +21,7 @@ import { useRoomCameraControls } from './room-camera-controls';
 import { useRoomScreenShareControls } from './room-screen-share-controls';
 import { useRoomAudioPriority } from './use-room-audio-priority';
 import { useRoomMicrophoneLevel } from './use-room-microphone-level';
+import { scheduleRoomCallReconnect } from './room-call-reconnect';
 
 type RoomAudio = ReturnType<typeof useRoomAudio>;
 type ParticipantVolumes = ReturnType<typeof useRoomParticipantVolumes>;
@@ -195,12 +196,11 @@ export function RoomCallProvider({
     if (audio.state !== 'idle' && audio.state !== 'disconnected' && audio.state !== 'error') return;
     const attempt = ownerAutoJoinAttemptsRef.current;
     const retryDelayMs = attempt === 0 ? 0 : Math.min(3_000 * 2 ** (attempt - 1), 30_000);
-    const retry = window.setTimeout(() => {
+    return scheduleRoomCallReconnect(retryDelayMs, () => {
       if (restoredCallRef.current?.role !== 'owner') return;
       ownerAutoJoinAttemptsRef.current += 1;
       void joinRef.current({ withMicrophone: restoredCallRef.current.withMicrophone });
-    }, retryDelayMs);
-    return () => window.clearTimeout(retry);
+    });
   }, [audio.state, isOwner, restoredCall]);
 
   useEffect(() => {
@@ -310,13 +310,12 @@ export function RoomCallProvider({
     const retryDelayMs = autoJoinAttemptsRef.current === 0
       ? 0
       : Math.min(3_000 * 2 ** (autoJoinAttemptsRef.current - 1), 30_000);
-    const retry = window.setTimeout(() => {
+    return scheduleRoomCallReconnect(retryDelayMs, () => {
       if (!hostWasPresentRef.current || autoJoinSuppressedRef.current) return;
       autoJoinAttemptsRef.current += 1;
       // Listen-only unless this tab was already using its microphone before reload.
       void joinRef.current({ withMicrophone: restoredCallRef.current?.withMicrophone === true });
-    }, retryDelayMs);
-    return () => window.clearTimeout(retry);
+    });
   }, [audio.state, hostPresent, isOwner, roomId]);
 
   const leaveCall = () => {
