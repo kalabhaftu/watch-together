@@ -35,6 +35,9 @@ import com.watch.app.core.contracts.TargetedInvitationListResponse
 import com.watch.app.core.contracts.UpdateRoomChatPermissionsRequest
 import com.watch.app.core.contracts.UpdateRoomPlaybackPermissionsRequest
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.feature.library.WatchlistRevalidationCache
+import com.watch.app.feature.library.mutateWatchlist
+import com.watch.app.feature.library.readConditionalWatchlist
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -204,17 +207,21 @@ class RoomsRepository(private val http: WatchHttpClient) {
         http.postJson<EscalateBody, Unit>("/rooms/$roomId/message-reports/$reportId/escalate", EscalateBody(note))
     }
 
-    suspend fun listRoomWatchlist(roomId: String): RoomWatchlistResponse = http.get("/rooms/$roomId/watchlist")
+    internal suspend fun listRoomWatchlist(
+        roomId: String, cache: WatchlistRevalidationCache<RoomWatchlistResponse>? = null,
+    ): RoomWatchlistResponse = readConditionalWatchlist(http, "/rooms/$roomId/watchlist", cache) { response ->
+        response.items.size <= 100 && response.items.all { it.roomId.equals(roomId, ignoreCase = true) }
+    }
 
     suspend fun addRoomWatchlistItem(roomId: String, sourceUrl: String, title: String) {
-        http.postJson<AddWatchlistItemRequest, Unit>(
+        mutateWatchlist { http.postJson<AddWatchlistItemRequest, Unit>(
             "/rooms/$roomId/watchlist",
             AddWatchlistItemRequest(sourceUrl, title),
-        )
+        ) }
     }
 
     suspend fun removeRoomWatchlistItem(roomId: String, itemId: String) =
-        http.deleteNoContent("/rooms/$roomId/watchlist/$itemId")
+        mutateWatchlist { http.deleteNoContent("/rooms/$roomId/watchlist/$itemId") }
 
     suspend fun listScreenings(roomId: String): List<RoomScreening> =
         http.get<RoomScreeningsResponse>("/rooms/$roomId/screenings").screenings

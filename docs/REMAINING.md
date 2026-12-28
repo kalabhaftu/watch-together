@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android chat, playback and watchlist parity**
+
+The latest APK awaits installation after ADB disconnected. Live room moderation, attachment retry, PiP, source search, discovery privacy and conditional watchlist behavior remain unverified.
+
 **Readiness and upload coordination**
 
 Redis outage readiness, multi-replica upload recovery and room mention/presence privacy remain unverified at runtime. Upload assembly holds a database connection while coordinating replicas.

@@ -1,5 +1,9 @@
 # Next steps
 
+**Android chat, playback and watchlist parity**
+
+Reconnect ADB and install the latest APK. Verify multi-file uploads and retry, moderation and pins, PiP geometry, source search, discovery privacy and conditional watchlist recovery on the device against the updated API.
+
 **Readiness and upload coordination**
 
 When runtime verification is scheduled, check configured Redis outage behavior, concurrent upload recovery and room presence privacy.

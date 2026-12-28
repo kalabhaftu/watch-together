@@ -70,6 +70,7 @@ data class PlayerUiState(
     val remoteSpeakingActive: Boolean = false,
     val localVolume: Float = 1f,
     val muted: Boolean = false,
+    val nativeInfo: NativePlaybackInfo? = null,
     val error: String? = null,
     val playbackFailed: Boolean = false,
 )
@@ -105,6 +106,7 @@ class RoomPlaybackController(
         .setHandleAudioBecomingNoisy(true)
         .build()
     internal val audioOnly = PlaybackAudioOnly(exoPlayer) { recoverAudioOnly() }
+    private val diagnostics = NativePlaybackDiagnostics(exoPlayer)
 
     private val duckingPreference = PlaybackDuckingPreference(appContext, roomId)
     private val _state = MutableStateFlow(PlayerUiState(voiceDuckingEnabled = duckingPreference.enabled()))
@@ -231,6 +233,7 @@ class RoomPlaybackController(
             locallyUnloaded = if (changed) false else _state.value.locallyUnloaded,
             positionMs = if (changed) 0 else _state.value.positionMs,
             durationMs = if (changed) 0 else _state.value.durationMs,
+            nativeInfo = if (changed) null else _state.value.nativeInfo,
             isSeekable = if (changed) false else _state.value.isSeekable,
             subtitleCues = if (changed) emptyList() else _state.value.subtitleCues,
             subtitleFileName = if (changed) null else _state.value.subtitleFileName,
@@ -426,7 +429,7 @@ class RoomPlaybackController(
             expectedRevision = rev,
             command = "load",
             source = PlaybackSource(kind = "url", url = url),
-            title = title.ifBlank { url },
+            title = title.trim().takeIf { it.isNotEmpty() },
         )
         return requestPlaybackCommand(request)
     }
@@ -691,6 +694,7 @@ class RoomPlaybackController(
         _state.value = state.copy(
             positionMs = position,
             durationMs = duration,
+            nativeInfo = diagnostics.read(),
             isSeekable = exoPlayer.isCurrentMediaItemSeekable && !exoPlayer.isCurrentMediaItemLive,
         )
         syncExoToSnapshot(forceSeek = false)
@@ -780,6 +784,7 @@ class RoomPlaybackController(
         hostPublisher.stop()
         syncJob?.cancel()
         exoPlayer.removeListener(listener)
+        diagnostics.close()
         RoomMediaSessionBinding.detach(appContext, mediaBinding)
         exoPlayer.release()
     }

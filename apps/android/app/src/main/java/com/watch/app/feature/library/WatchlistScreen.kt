@@ -50,7 +50,7 @@ import com.watch.app.feature.shell.LocalWatchTabDataCache
 import com.watch.app.feature.shell.TabDataKey
 import kotlinx.coroutines.launch
 
-private val watchlistCacheKey = TabDataKey<List<PersonalWatchlistItem>>()
+private val personalWatchlistCacheKey = TabDataKey<WatchlistRevalidationCache<com.watch.app.core.contracts.PersonalWatchlistResponse>>()
 
 @Composable
 fun WatchlistScreen(
@@ -62,11 +62,16 @@ fun WatchlistScreen(
     val scope = rememberCoroutineScope()
     val artwork = remember(repository) { repository.watchlistArtworkLoader() }
 
-    val cache = LocalWatchTabDataCache.current
-    val cached = remember(cache) { cache.read(watchlistCacheKey) }
-    var hasSnapshot by remember { mutableStateOf(cached != null) }
-    var loading by remember { mutableStateOf(cached == null) }
-    var items by remember { mutableStateOf(cached.orEmpty()) }
+    val accountScope = LocalWatchTabDataCache.current
+    val cache = remember(accountScope, repository) {
+        accountScope.read(personalWatchlistCacheKey)
+            ?: WatchlistRevalidationCache<com.watch.app.core.contracts.PersonalWatchlistResponse>()
+                .also { accountScope.write(personalWatchlistCacheKey, it) }
+    }
+    val snapshot = remember(cache) { cache.snapshot() }
+    var hasSnapshot by remember(cache) { mutableStateOf(snapshot != null) }
+    var loading by remember(cache) { mutableStateOf(snapshot == null) }
+    var items by remember(cache) { mutableStateOf(snapshot?.items.orEmpty()) }
     var query by rememberSaveable { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
     var queueItem by remember { mutableStateOf<PersonalWatchlistItem?>(null) }
@@ -77,12 +82,11 @@ fun WatchlistScreen(
         scope.launch {
             loading = !hasSnapshot
             try {
-                items = repository.listWatchlist()
+                items = repository.listWatchlist(cache)
                 hasSnapshot = true
-                cache.write(watchlistCacheKey, items)
             } catch (e: ApiException) {
                 if (e.status == 401 || e.status == 403) {
-                    cache.remove(watchlistCacheKey)
+                    cache.clear()
                     items = emptyList()
                     hasSnapshot = false
                 }
@@ -94,7 +98,7 @@ fun WatchlistScreen(
         }
     }
 
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(cache) { refresh() }
 
     val filtered = remember(items, query) {
         val needle = query.trim().lowercase()
@@ -224,7 +228,8 @@ fun WatchlistScreen(
                                             try {
                                                 repository.removeFromWatchlist(item.id)
                                                 items = items.filterNot { it.id == item.id }
-                                                cache.write(watchlistCacheKey, items)
+                                                cache.clear()
+                                                refresh()
                                                 banner = "Removed from watchlist."
                                                 bannerError = false
                                             } catch (e: ApiException) {
@@ -257,7 +262,8 @@ fun WatchlistScreen(
                     try {
                         val added = repository.addToWatchlist(url, title)
                         items = listOf(added) + items
-                        cache.write(watchlistCacheKey, items)
+                        cache.clear()
+                        refresh()
                         showAddDialog = false
                         banner = "Saved ${added.title} to your watchlist."
                         bannerError = false

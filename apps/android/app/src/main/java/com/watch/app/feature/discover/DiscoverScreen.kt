@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.DiscoveryDetail
-import com.watch.app.core.contracts.DiscoveryGenre
 import com.watch.app.core.contracts.DiscoveryItem
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchEmptyState
@@ -82,7 +79,7 @@ fun DiscoverScreen(
     var loading by remember { mutableStateOf(initialPage == null) }
     var error by remember { mutableStateOf<String?>(null) }
     var items by remember { mutableStateOf(initialPage?.results.orEmpty()) }
-    var genres by remember { mutableStateOf(repository.refreshCache.readGenres(viewerId, genreMediaType).orEmpty()) }
+    var selectedGenreName by rememberSaveable { mutableStateOf("") }
 
     var selectedItem by remember { mutableStateOf<DiscoveryItem?>(null) }
     var detail by remember { mutableStateOf<DiscoveryDetail?>(null) }
@@ -159,16 +156,6 @@ fun DiscoverScreen(
         }
     }
 
-    LaunchedEffect(viewerId, genreMediaType) {
-        genres = repository.refreshCache.readGenres(viewerId, genreMediaType).orEmpty()
-        runCatching { repository.genres(genreMediaType) }.onSuccess {
-            if (it.available) {
-                genres = it.genres
-                repository.refreshCache.writeGenres(viewerId, genreMediaType, it.genres)
-            }
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -220,30 +207,19 @@ fun DiscoverScreen(
                 label = { Text("Trending today") },
                 colors = chipColors,
             )
-            FilterChip(
-                selected = genreMediaType == "movie" && mode == "genre",
-                onClick = { genreMediaType = "movie"; selectedGenreId = null; mode = "genre"; page = 1 },
-                label = { Text("Movie genres") },
-                colors = chipColors,
-            )
-            FilterChip(
-                selected = genreMediaType == "tv" && mode == "genre",
-                onClick = { genreMediaType = "tv"; selectedGenreId = null; mode = "genre"; page = 1 },
-                label = { Text("TV genres") },
-                colors = chipColors,
-            )
         }
 
-        if (mode == "genre" && genres.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(genres, key = { it.id }) { genre ->
-                    FilterChip(
-                        selected = selectedGenreId == genre.id,
-                        onClick = { selectedGenreId = genre.id; page = 1 },
-                        label = { Text(genre.name) },
-                    )
-                }
-            }
+        DiscoveryGenreBrowser(repository, viewerId) { type, genre ->
+            genreMediaType = type
+            selectedGenreId = genre.id
+            selectedGenreName = genre.name
+            mode = "genre"
+            page = 1
+        }
+
+        if (mode == "genre" && selectedGenreName.isNotBlank()) {
+            Text("$selectedGenreName ${if (genreMediaType == "movie") "movies" else "TV shows"}",
+                style = MaterialTheme.typography.titleMedium)
         }
 
         if (error != null) {

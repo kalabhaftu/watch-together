@@ -392,20 +392,20 @@ class MediaLibraryRepository(private val http: WatchHttpClient) {
             ?: throw IllegalStateException("Upload finalization is still running on the server.")
     }
 
-    suspend fun listWatchlist(): List<PersonalWatchlistItem> =
-        http.get<PersonalWatchlistResponse>("/watchlist").items
+    internal suspend fun listWatchlist(cache: WatchlistRevalidationCache<PersonalWatchlistResponse>? = null): List<PersonalWatchlistItem> =
+        readConditionalWatchlist(http, "/watchlist", cache) { it.items.size <= 250 }.items
 
     suspend fun addToWatchlist(sourceUrl: String, title: String?): PersonalWatchlistItem =
-        http.postJson<AddPersonalWatchlistBody, PersonalWatchlistItemResponse>(
+        mutateWatchlist { http.postJson<AddPersonalWatchlistBody, PersonalWatchlistItemResponse>(
             "/watchlist",
             AddPersonalWatchlistBody(
                 sourceUrl = sourceUrl.trim(),
                 title = title?.trim()?.takeIf { it.isNotEmpty() },
             ),
-        ).item
+        ).item }
 
     suspend fun removeFromWatchlist(itemId: String) {
-        http.deleteNoContent("/watchlist/$itemId")
+        mutateWatchlist { http.deleteNoContent("/watchlist/$itemId") }
     }
 
     suspend fun listWatchHistory(): List<WatchHistoryItem> =

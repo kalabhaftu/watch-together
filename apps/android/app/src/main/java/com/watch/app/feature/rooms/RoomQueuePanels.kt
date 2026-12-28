@@ -109,15 +109,13 @@ fun RoomQueueSection(
     playbackRevision: Int,
     repository: RoomQueueRepository,
     suggestionsRepository: QueueSuggestionsRepository,
-    onPlayNowUrl: (url: String, title: String) -> Unit,
+    onPlayNowUrl: suspend (url: String, title: String) -> Unit,
     onQueueSelected: suspend (PlaybackResponse) -> Unit,
     onPickLocalFile: () -> Unit,
     onChooseNewLocalFile: () -> Unit,
     onQueueUpdated: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var urlDraft by remember { mutableStateOf("") }
-    var titleDraft by remember { mutableStateOf("") }
     var importTab by remember(roomId) { mutableStateOf(QueueImportTab.LINKS) }
     var suggestions by remember(roomId) { mutableStateOf<List<RoomQueueSuggestion>>(emptyList()) }
     var suggestUrl by remember { mutableStateOf("") }
@@ -162,53 +160,14 @@ fun RoomQueueSection(
         }
 
         if (isOwner) {
-            WatchSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Load or queue media", style = MaterialTheme.typography.titleMedium)
-                    WatchTextField(
-                        value = urlDraft,
-                        onValueChange = { urlDraft = it },
-                        label = "Video or YouTube URL",
-                        placeholder = "https://...",
-                    )
-                    WatchTextField(
-                        value = titleDraft,
-                        onValueChange = { titleDraft = it },
-                        label = "Title (optional)",
-                    )
-                    RoomExampleSourcePicker { source ->
-                        urlDraft = source.url
-                        titleDraft = source.title
-                    }
-                    QueueSourceActions(
-                        canSubmitUrl = urlDraft.isNotBlank(),
-                        onPlay = {
-                            onPlayNowUrl(urlDraft.trim(), titleDraft.trim())
-                            urlDraft = ""
-                            titleDraft = ""
-                        },
-                        onQueue = {
-                            val sourceUrl = urlDraft.trim()
-                            val sourceTitle = titleDraft.trim().takeIf { it.isNotEmpty() }
-                            scope.launch {
-                                try {
-                                    repository.addQueueItem(roomId, sourceUrl, sourceTitle)
-                                    urlDraft = ""
-                                    titleDraft = ""
-                                    onQueueUpdated()
-                                    feedback = "Added to queue."
-                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    feedback = e.message ?: "Failed to queue."
-                                }
-                            }
-                        },
-                        onMatchFile = onPickLocalFile,
-                        onChooseFile = onChooseNewLocalFile,
-                    )
-                }
-            }
+            RoomSourceEntry(
+                roomId = roomId,
+                repository = repository,
+                onPlay = onPlayNowUrl,
+                onQueued = onQueueUpdated,
+                onMatchFile = onPickLocalFile,
+                onChooseFile = onChooseNewLocalFile,
+            )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

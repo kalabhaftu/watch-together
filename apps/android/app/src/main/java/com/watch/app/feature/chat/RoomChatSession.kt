@@ -4,7 +4,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import com.watch.app.core.contracts.MessageAttachment
 import com.watch.app.core.contracts.RoomMessage
 
 /** Keeps room chat history, position and drafts while switching tabs. */
@@ -15,7 +14,7 @@ internal class RoomChatSession(
 ) {
     val draft = mutableStateOf("")
     val replyTarget = mutableStateOf<RoomMessage?>(null)
-    val pendingAttachments = mutableStateOf<List<MessageAttachment>>(emptyList())
+    val attachments = RoomAttachmentDrafts()
     val includePlaybackTime = mutableStateOf(false)
 }
 

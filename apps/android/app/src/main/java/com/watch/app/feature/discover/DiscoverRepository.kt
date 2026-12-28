@@ -9,6 +9,7 @@ import com.watch.app.core.contracts.RoomListResponse
 import com.watch.app.core.contracts.RoomSummary
 import com.watch.app.core.contracts.RoomWatchlistItem
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.feature.library.mutateWatchlist
 import kotlinx.serialization.Serializable
 import java.net.URLEncoder
 
@@ -38,18 +39,18 @@ class DiscoverRepository(private val http: WatchHttpClient) {
         http.get("/discovery/$mediaType/$id")
 
     suspend fun saveToPersonalWatchlist(title: String, catalogUrl: String) {
-        http.postJson<AddWatchlistItemRequest, SavedPersonalWatchlistItemResponse>(
+        mutateWatchlist { http.postJson<AddWatchlistItemRequest, SavedPersonalWatchlistItemResponse>(
             "/watchlist",
             AddWatchlistItemRequest(sourceUrl = catalogUrl, title = title),
-        )
+        ) }
     }
 
     suspend fun listMyRooms(): List<RoomSummary> = http.get<RoomListResponse>("/rooms").rooms
 
     suspend fun saveToRoomWatchlist(roomId: String, title: String, catalogUrl: String) {
-        http.postJson<AddWatchlistItemRequest, SavedRoomWatchlistItemResponse>(
+        mutateWatchlist { http.postJson<AddWatchlistItemRequest, SavedRoomWatchlistItemResponse>(
             "/rooms/$roomId/watchlist",
             AddWatchlistItemRequest(sourceUrl = catalogUrl, title = title),
-        )
+        ) }
     }
 }

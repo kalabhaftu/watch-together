@@ -67,6 +67,14 @@ class AccountRepository(
     suspend fun getSettings(): AccountSettings =
         http.get<AccountSettingsResponse>("/auth/settings").settings
 
+    internal suspend fun getDiscoveryPrivacy(): DiscoveryPrivacy =
+        http.get<DiscoveryPrivacyResponse>("/auth/discovery-privacy").discoveryPrivacy
+
+    internal suspend fun updateDiscoveryPrivacy(findable: Boolean): DiscoveryPrivacy =
+        http.patchJson<DiscoveryPrivacy, DiscoveryPrivacyResponse>(
+            "/auth/discovery-privacy", DiscoveryPrivacy(findable),
+        ).discoveryPrivacy
+
     suspend fun updateProfile(username: String?, displayName: String?): PublicUser {
         val body = ApiProfilePatchRequest(
             username = username?.trim()?.lowercase()?.takeIf { it.isNotEmpty() },

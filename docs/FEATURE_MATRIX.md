@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android chat, playback and watchlist parity**
+
+Native room moderation, pin toggles, older-message reactions, deferred multi-file room and DM attachments, unified media entry, local volume, playback diagnostics, video-sized PiP, genre browsing, discovery privacy and export v10 are in source. Authorized watchlists use conditional reads and account-scoped in-memory snapshots. Offline assembly, unit checks and lint passed. The final APK rebuilt after warning cleanup. Live behavior remains unverified.
+
 **Readiness and privacy**
 
 API readiness includes configured Redis rate limiting. Upload completion coordinates replicas, room mention acknowledgment follows explicit reads, and hidden presence is redacted. See [ADR 0274](decisions/0274-readiness-and-upload-coordination.md).

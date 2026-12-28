@@ -657,13 +657,9 @@ fun RoomDetailScreen(
                             repository = roomQueueRepository,
                             suggestionsRepository = queueSuggestionsRepository,
                             onPlayNowUrl = { url, title ->
-                                scope.launch {
-                                    runCatching {
-                                        val response = playbackController.sendLoadUrlCommand(url, title)
-                                        stageMode = RoomStageMode.PLAYER
-                                        playbackController.playChosenMedia(response)
-                                    }.onFailure { playbackController.reportFileSelectionError(it.message ?: "Could not play this source.") }
-                                }
+                                val response = playbackController.sendLoadUrlCommand(url, title)
+                                playbackController.playChosenMedia(response)
+                                stageMode = RoomStageMode.PLAYER
                             },
                             onQueueSelected = { response ->
                                 stageMode = RoomStageMode.PLAYER

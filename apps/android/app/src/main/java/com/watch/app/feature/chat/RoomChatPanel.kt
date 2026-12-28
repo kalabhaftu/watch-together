@@ -1,13 +1,11 @@
 package com.watch.app.feature.chat
 
-import com.watch.app.core.files.readSelectedAttachment
 import com.watch.app.core.design.WatchColors
 
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -90,7 +88,6 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private val QUICK_REACTION_EMOJIS = listOf("👍", "❤️", "😂", "🎉", "😮", "👀")
-private const val MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
 
 @Composable
 internal fun RoomChatPanel(
@@ -133,6 +130,8 @@ internal fun RoomChatPanel(
     RoomChatViewportEffects(viewport, currentUserId, messages, listState)
     var reactions by remember(roomId) { mutableStateOf<Map<String, List<ReactionCount>>>(emptyMap()) }
     var pins by remember(roomId) { mutableStateOf<List<RoomMessagePin>>(emptyList()) }
+    val messageActions = remember(roomId) { RoomChatMessageActionState() }
+    var reactionRevision by remember(roomId) { androidx.compose.runtime.mutableIntStateOf(0) }
     var draft by session.draft
     val draftEditor = rememberMessageDraftEditor(draft)
     var typingSent by remember(roomId) { mutableStateOf(false) }
@@ -146,9 +145,10 @@ internal fun RoomChatPanel(
     }
     var replyTarget by session.replyTarget
     var editingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
+    var deletingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
     var editDraft by remember { mutableStateOf("") }
     var reportTarget by remember { mutableStateOf<RoomMessage?>(null) }
-    var pendingAttachments by session.pendingAttachments
+    val attachments = session.attachments
 
     var showPins by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
@@ -156,6 +156,7 @@ internal fun RoomChatPanel(
     var pendingDownload by remember(roomId) { mutableStateOf<MessageAttachment?>(null) }
     var attachmentOrigin by remember { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var actionNotice by remember(roomId) { mutableStateOf<String?>(null) }
     var sending by remember(roomId) { mutableStateOf(false) }
     var includePlaybackTime by session.includePlaybackTime
     LaunchedEffect(playbackAvailable) {
@@ -170,6 +171,17 @@ internal fun RoomChatPanel(
         roomId, messages, historyExhausted, refreshSignal, repository::loadPlaybackActivity,
     )
     val timeline = mergeRoomChatTimeline(messages, activity.events, historyExhausted)
+
+    LaunchedEffect(roomId, messages.map { it.id }, refreshSignal, mutationRefreshSignal, reactionRevision) {
+        val ids = messages.filter { it.deletedAt == null }.map { it.id }
+        try {
+            reactions = loadRoomChatReactions(roomId, ids, repository)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            messageActions.showError(e.message ?: "Reactions could not be refreshed.")
+        }
+    }
 
     val saveAttachment = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val attachment = pendingDownload
@@ -193,17 +205,28 @@ internal fun RoomChatPanel(
             try {
                 history.refresh()
                 if (reconcile) history.reconcile()
-                val ids = history.messages.filter { it.deletedAt == null }.takeLast(50).map { it.id }
-                if (ids.isNotEmpty()) {
-                    runCatching { repository.listReactions(roomId, ids) }.onSuccess { reactions = it }
+                try {
+                    pins = repository.listPins(roomId)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    messageActions.showError(e.message ?: "Pinned messages could not be refreshed.")
                 }
-                runCatching { repository.listPins(roomId) }.onSuccess { pins = it }
                 attachmentOrigin = runCatching { repository.attachmentUrl("") }.getOrNull()?.trimEnd('/')
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 feedback = e.message ?: "Chat could not be refreshed."
             }
+        }
+    }
+
+    fun changePin(messageId: String, pinned: Boolean) {
+        scope.launch {
+            messageActions.run(messageId, "The pin could not be changed.", {
+                if (pinned) repository.pinMessage(roomId, messageId)
+                else repository.unpinMessage(roomId, messageId)
+            }) { loadLatest() }
         }
     }
 
@@ -232,48 +255,37 @@ internal fun RoomChatPanel(
         }
     }
 
-    val attachLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri == null || pendingAttachments.size >= 5) return@rememberLauncherForActivityResult
-        scope.launch {
-            try {
-                val (fileName, bytes) = readSelectedAttachment(context, uri, MAX_ATTACHMENT_BYTES)
-                if (bytes == null) {
-                    feedback = "Could not read the attachment or it exceeds 4 MiB."
-                    return@launch
-                }
-                val uploaded = repository.uploadAttachment(roomId, fileName, bytes)
-                pendingAttachments = pendingAttachments + uploaded
-            } catch (e: Exception) {
-                feedback = e.message ?: "Attachment upload failed."
-            }
-        }
+    val attachLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) scope.launch { attachments.add(context, uris)?.let { feedback = it } }
     }
 
     fun sendCurrent() {
-        if (sending) return
+        if (sending || attachments.busy) return
         val text = draft.trim()
-        if (text.isEmpty() && pendingAttachments.isEmpty()) return
+        if (text.isEmpty() && attachments.items.isEmpty()) return
         val clientId = UUID.randomUUID().toString()
         val replyId = replyTarget?.id
-        val attachIds = pendingAttachments.map { it.id }
         val captureTime = includePlaybackTime && playbackAvailable
-        val entry = OutboxMessageEntry(
-            clientMessageId = clientId,
-            expectedAccountId = currentUserId.lowercase(),
-            scopeType = "room",
-            scopeId = roomId,
-            content = text,
-            replyToMessageId = replyId,
-            attachmentIds = attachIds,
-            includePlaybackTime = captureTime,
-        )
+        sending = true
         scope.launch {
-            sending = true
+            var enqueued = false
             try {
+                val attachIds = attachments.uploadAll(context, roomId, repository).map { it.id }
+                val entry = OutboxMessageEntry(
+                    clientMessageId = clientId,
+                    expectedAccountId = currentUserId.lowercase(),
+                    scopeType = "room",
+                    scopeId = roomId,
+                    content = text,
+                    replyToMessageId = replyId,
+                    attachmentIds = attachIds,
+                    includePlaybackTime = captureTime,
+                )
                 outboxStore.enqueue(entry)
+                enqueued = true
                 if (draft.trim() == text) draft = ""
                 if (replyTarget?.id == replyId) replyTarget = null
-                pendingAttachments = pendingAttachments.filterNot { it.id in attachIds }
+                attachments.removeSubmitted(attachIds)
                 includePlaybackTime = false
                 repository.sendMessage(roomId, text, clientId, currentUserId.lowercase(), replyId, attachIds, captureTime)
                 viewport.followLatest()
@@ -281,8 +293,10 @@ internal fun RoomChatPanel(
                 runCatching { repository.sendTyping(roomId, false) }
                 loadLatest()
             } catch (e: ApiException) {
-                outboxStore.markFailed(clientId, e.message, isRetryableOutboxSendFailure(e.status))
+                if (enqueued) outboxStore.markFailed(clientId, e.message, isRetryableOutboxSendFailure(e.status))
                 feedback = e.message
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
             } catch (e: Exception) {
                 feedback = e.message ?: "Could not save the pending message."
             } finally {
@@ -336,6 +350,18 @@ internal fun RoomChatPanel(
         if (feedback != null) {
             WatchBanner(message = feedback!!, isError = true)
         }
+        messageActions.error?.let { error ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WatchBanner(message = error, isError = true, modifier = Modifier.weight(1f))
+                TextButton(onClick = messageActions::clearError) { Text("Dismiss") }
+            }
+        }
+        actionNotice?.let { notice ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WatchBanner(message = notice, modifier = Modifier.weight(1f))
+                TextButton(onClick = { actionNotice = null }) { Text("Dismiss") }
+            }
+        }
         if (showPins) {
             WatchSurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -351,11 +377,10 @@ internal fun RoomChatPanel(
                                 modifier = Modifier.weight(1f),
                             )
                             if (isOwner) {
-                                TextButton(onClick = {
-                                    scope.launch {
-                                        runCatching { repository.unpinMessage(roomId, pin.message.id) }.onSuccess { loadLatest() }
-                                    }
-                                }) { Text("Unpin", color = WatchColors.textSecondary) }
+                                TextButton(
+                                    enabled = pin.message.id.lowercase() !in messageActions.pendingIds,
+                                    onClick = { changePin(pin.message.id, false) },
+                                ) { Text("Unpin", color = WatchColors.textSecondary) }
                             }
                         }
                     }
@@ -414,37 +439,36 @@ internal fun RoomChatPanel(
                 val msg = (item as RoomChatTimelineItem.Message).message
                 val isOwn = msg.sender.userId.equals(currentUserId, ignoreCase = true)
                 val msgReactions = reactions[msg.id.lowercase()].orEmpty()
+                val isPinned = pins.any { it.message.id.equals(msg.id, ignoreCase = true) }
                 RoomChatMessageRow(
                     message = msg,
                     playbackTimeMs = playbackTimes[msg.id.lowercase()],
                     isOwn = isOwn,
                     isOwner = isOwner,
+                    canDelete = canDeleteRoomMessage(isOwn, isOwner, currentUserId, msg.sender.userId, mentionMembers),
+                    canSend = chatEnabled,
+                    isPinned = isPinned,
+                    actionPending = msg.id.lowercase() in messageActions.pendingIds,
                     reactions = msgReactions,
                     readCount = readCounts[msg.id.lowercase()],
                     avatarUrl = photoBaseUrl?.let { "$it/${msg.sender.userId}" },
                     attachmentOrigin = attachmentOrigin,
                     onReact = { emoji, active ->
                         scope.launch {
-                            runCatching { repository.setReaction(roomId, msg.id, emoji, active) }
-                                .onSuccess { loadLatest() }
+                            messageActions.run(msg.id, "The reaction could not be changed.", {
+                                repository.setReaction(roomId, msg.id, emoji, active)
+                            }) { reactionRevision++ }
                         }
                     },
                     onReply = { replyTarget = msg },
-                    onPin = {
-                        scope.launch {
-                            runCatching { repository.pinMessage(roomId, msg.id) }.onSuccess { loadLatest() }
-                        }
-                    },
+                    onPin = { changePin(msg.id, !isPinned) },
                     onEdit = {
+                        messageActions.clearError()
                         editingTarget = msg
                         editDraft = msg.content
                     },
-                    onDelete = {
-                        scope.launch {
-                            runCatching { repository.deleteMessage(roomId, msg.id) }.onSuccess { loadLatest() }
-                        }
-                    },
-                    onReport = { reportTarget = msg },
+                    onDelete = { messageActions.clearError(); deletingTarget = msg },
+                    onReport = { messageActions.clearError(); reportTarget = msg },
                     onCopy = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("Message", msg.content))
@@ -521,23 +545,26 @@ internal fun RoomChatPanel(
             }
         }
 
-        if (pendingAttachments.isNotEmpty()) {
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                pendingAttachments.forEach { att ->
-                    FilterChip(
-                        selected = true,
-                        onClick = {
-                            pendingAttachments = pendingAttachments.filterNot { it.id == att.id }
-                            scope.launch { runCatching { repository.deletePendingAttachment(att.id) } }
-                        },
-                        label = { Text("${att.fileName} ✕", maxLines = 1) },
-                    )
+        RoomAttachmentDraftRow(
+            drafts = attachments.items,
+            enabled = !sending && !attachments.busy,
+            onRemove = { id ->
+                attachments.remove(id)?.let { uploaded ->
+                    scope.launch { runCatching { repository.deletePendingAttachment(uploaded.id) } }
                 }
-            }
-        }
+            },
+            onRetry = { id ->
+                scope.launch {
+                    try {
+                        attachments.upload(context, roomId, repository, id)
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (e: Exception) {
+                        feedback = e.message ?: "Attachment upload failed."
+                    }
+                }
+            },
+        )
 
         if (showEmojiBar) {
             MessageEmojiPicker(
@@ -554,7 +581,10 @@ internal fun RoomChatPanel(
             }
             Box(Modifier.bringIntoViewRequester(composerPosition).padding(bottom = 8.dp)) {
                 MessageComposerFrame { interactionSource ->
-                    ComposerIconButton(WatchIcons.Paperclip, "Attach file", { attachLauncher.launch("*/*") })
+                    ComposerIconButton(
+                        WatchIcons.Paperclip, "Attach files", { attachLauncher.launch("*/*") },
+                        enabled = !sending && !attachments.busy && attachments.items.size < MAX_ROOM_ATTACHMENTS,
+                    )
                     MessageDraftField(
                         editor = draftEditor,
                         onChange = { draft = it },
@@ -572,7 +602,7 @@ internal fun RoomChatPanel(
                         icon = WatchIcons.Sent,
                         label = "Send message",
                         onClick = ::sendCurrent,
-                        enabled = !sending && (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()),
+                        enabled = !sending && !attachments.busy && (draft.trim().isNotEmpty() || attachments.items.isNotEmpty()),
                         send = true,
                     )
                 }
@@ -580,34 +610,66 @@ internal fun RoomChatPanel(
         }
     }
 
-    if (editingTarget != null) {
-        val target = editingTarget!!
+    if (deletingTarget != null) {
+        val target = deletingTarget!!
+        val pending = target.id.lowercase() in messageActions.pendingIds
         AlertDialog(
-            onDismissRequest = { editingTarget = null },
+            onDismissRequest = { if (!pending) deletingTarget = null },
             containerColor = WatchTokens.colorSurface,
-            title = { Text("Edit message") },
+            title = { Text("Delete message?") },
             text = {
-                WatchTextField(value = editDraft, onValueChange = { editDraft = it }, label = "Message", singleLine = false, maxLines = 4)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("This message will be deleted for everyone in the room.")
+                    messageActions.error?.let { Text(it, color = WatchTokens.colorError) }
+                }
             },
             confirmButton = {
-                WatchPrimaryButton(text = "Save", onClick = {
+                WatchPrimaryButton(text = "Delete", busy = pending, onClick = {
                     scope.launch {
-                        runCatching { repository.editMessage(roomId, target.id, editDraft.trim(), currentUserId.lowercase()) }
-                            .onSuccess { editingTarget = null; loadLatest() }
-                            .onFailure { feedback = it.message }
+                        messageActions.run(target.id, "The message could not be deleted.", {
+                            repository.deleteMessage(roomId, target.id)
+                        }) { deletingTarget = null; loadLatest(); reactionRevision++ }
                     }
                 })
             },
-            dismissButton = { TextButton(onClick = { editingTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(enabled = !pending, onClick = { deletingTarget = null; messageActions.clearError() }) { Text("Cancel") } },
+        )
+    }
+
+    if (editingTarget != null) {
+        val target = editingTarget!!
+        val pending = target.id.lowercase() in messageActions.pendingIds
+        AlertDialog(
+            onDismissRequest = { if (!pending) { editingTarget = null; messageActions.clearError() } },
+            containerColor = WatchTokens.colorSurface,
+            title = { Text("Edit message") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WatchTextField(value = editDraft, onValueChange = { editDraft = it }, label = "Message", singleLine = false, maxLines = 4)
+                    messageActions.error?.let { Text(it, color = WatchTokens.colorError) }
+                }
+            },
+            confirmButton = {
+                WatchPrimaryButton(text = "Save", busy = pending, enabled = editDraft.isNotBlank(), onClick = {
+                    scope.launch {
+                        messageActions.run(target.id, "The message could not be edited.", {
+                            repository.editMessage(roomId, target.id, editDraft.trim(), currentUserId.lowercase())
+                            Unit
+                        }) { editingTarget = null; loadLatest() }
+                    }
+                })
+            },
+            dismissButton = { TextButton(enabled = !pending, onClick = { editingTarget = null; messageActions.clearError() }) { Text("Cancel") } },
         )
     }
 
     if (reportTarget != null) {
         val target = reportTarget!!
+        val pending = target.id.lowercase() in messageActions.pendingIds
         var reason by remember { mutableStateOf("spam") }
         var details by remember { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { reportTarget = null },
+            onDismissRequest = { if (!pending) { reportTarget = null; messageActions.clearError() } },
             containerColor = WatchTokens.colorSurface,
             title = { Text("Report message") },
             text = {
@@ -618,18 +680,19 @@ internal fun RoomChatPanel(
                         }
                     }
                     WatchTextField(value = details, onValueChange = { details = it }, label = "Details (optional)")
+                    messageActions.error?.let { Text(it, color = WatchTokens.colorError) }
                 }
             },
             confirmButton = {
-                WatchPrimaryButton(text = "Submit report", onClick = {
+                WatchPrimaryButton(text = "Submit report", busy = pending, onClick = {
                     scope.launch {
-                        runCatching { repository.reportMessage(roomId, target.id, reason, details) }
-                            .onSuccess { reportTarget = null; feedback = "Report submitted." }
-                            .onFailure { feedback = it.message }
+                        messageActions.run(target.id, "The report could not be submitted.", {
+                            repository.reportMessage(roomId, target.id, reason, details)
+                        }) { reportTarget = null; actionNotice = "Report submitted." }
                     }
                 })
             },
-            dismissButton = { TextButton(onClick = { reportTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(enabled = !pending, onClick = { reportTarget = null; messageActions.clearError() }) { Text("Cancel") } },
         )
     }
 }
@@ -640,6 +703,10 @@ private fun RoomChatMessageRow(
     playbackTimeMs: Long?,
     isOwn: Boolean,
     isOwner: Boolean,
+    canDelete: Boolean,
+    canSend: Boolean,
+    isPinned: Boolean,
+    actionPending: Boolean,
     reactions: List<ReactionCount>,
     readCount: Int?,
     avatarUrl: String?,
@@ -692,26 +759,30 @@ private fun RoomChatMessageRow(
                                         QUICK_REACTION_EMOJIS.forEach { emoji ->
                                             val existing = reactions.firstOrNull { it.emoji == emoji }?.reactedByMe == true
                                             TextButton(
+                                                enabled = !actionPending,
                                                 onClick = { menuExpanded = false; onReact(emoji, !existing) },
                                                 modifier = Modifier.size(34.dp),
                                                 contentPadding = PaddingValues(0.dp),
                                             ) { Text(emoji) }
                                         }
                                     }
-                                    DropdownMenuItem(text = { Text("Reply") }, leadingIcon = { WatchIcon(WatchIcons.Reply, null) },
+                                    DropdownMenuItem(enabled = canSend && !actionPending, text = { Text("Reply") }, leadingIcon = { WatchIcon(WatchIcons.Reply, null) },
                                         onClick = { menuExpanded = false; onReply() })
                                     if (isOwner) {
-                                        DropdownMenuItem(text = { Text("Pin message") }, leadingIcon = { WatchIcon(WatchIcons.Pin, null) },
+                                        DropdownMenuItem(enabled = !actionPending, text = { Text(if (isPinned) "Unpin message" else "Pin message") }, leadingIcon = { WatchIcon(WatchIcons.Pin, null) },
                                             onClick = { menuExpanded = false; onPin() })
                                     }
-                                    if (isOwn) {
-                                        DropdownMenuItem(text = { Text("Edit message") }, leadingIcon = { WatchIcon(WatchIcons.PencilEdit01, null) },
+                                    if (isOwn && canSend) {
+                                        DropdownMenuItem(enabled = !actionPending, text = { Text("Edit message") }, leadingIcon = { WatchIcon(WatchIcons.PencilEdit01, null) },
                                             onClick = { menuExpanded = false; onEdit() })
-                                        DropdownMenuItem(text = { Text("Delete message", color = WatchTokens.colorError) },
+                                    }
+                                    if (canDelete) {
+                                        DropdownMenuItem(enabled = !actionPending, text = { Text("Delete message", color = WatchTokens.colorError) },
                                             leadingIcon = { WatchIcon(WatchIcons.Delete02, null, tint = WatchTokens.colorError) },
                                             onClick = { menuExpanded = false; onDelete() })
-                                    } else {
-                                        DropdownMenuItem(text = { Text("Report message") }, leadingIcon = { WatchIcon(WatchIcons.Flag01, null) },
+                                    }
+                                    if (!isOwn) {
+                                        DropdownMenuItem(enabled = !actionPending, text = { Text("Report message") }, leadingIcon = { WatchIcon(WatchIcons.Flag01, null) },
                                             onClick = { menuExpanded = false; onReport() })
                                     }
                                     if (message.content.isNotBlank()) {
@@ -782,6 +853,7 @@ private fun RoomChatMessageRow(
                                 reactions.forEach { r ->
                                     FilterChip(
                                         selected = r.reactedByMe,
+                                        enabled = !actionPending,
                                         onClick = { onReact(r.emoji, !r.reactedByMe) },
                                         label = { Text("${r.emoji} ${r.count}", fontSize = 12.sp) },
                                     )

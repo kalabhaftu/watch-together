@@ -249,6 +249,10 @@ fun AccountSettingsScreen(
             )
         }
 
+        if (section == AccountSection.PROFILE && !user.isGuest) item {
+            AccountDiscoveryPrivacyCard(user.id, repository)
+        }
+
         if (section == AccountSection.DATA) item { TourReplaySettings(user.id, onReplayHome, onReplayRoom) }
 
         if (section == AccountSection.PLAYBACK) item { DevicePerformanceSettingsCard() }
@@ -301,7 +305,7 @@ fun AccountSettingsScreen(
                 onExportJson = {
                     runAction {
                         pendingExportJson = repository.exportAccountJson()
-                        exportDocumentLauncher.launch("watch-account-export-v9.json")
+                        exportDocumentLauncher.launch("watch-account-export-v10.json")
                     }
                 },
                 onSignOut = onSignedOut,

@@ -1,6 +1,5 @@
 package com.watch.app.feature.social
 
-import com.watch.app.core.files.readSelectedAttachment
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -75,8 +74,9 @@ internal class DmThreadController(
 
     var draft by mutableStateOf(cached?.draft.orEmpty())
     var replyTarget by mutableStateOf<DirectMessage?>(null)
-    var pendingAttachments by mutableStateOf<List<MessageAttachment>>(emptyList())
-    var uploadingAttachment by mutableStateOf(false)
+    private val attachmentDrafts = DmAttachmentDrafts()
+    val pendingAttachments get() = attachmentDrafts.items
+    val attachmentBusy get() = attachmentDrafts.busy
     var sending by mutableStateOf(false)
 
     fun snapshot(): DmThreadSnapshot {
@@ -252,28 +252,33 @@ internal class DmThreadController(
         }
     }
 
-    fun sendDraft() {
-        if (sending) return
-        val entry = OutboxMessageEntry(
-            clientMessageId = UUID.randomUUID().toString().lowercase(),
-            expectedAccountId = currentUserId.lowercase(),
-            scopeType = "dm",
-            scopeId = conversationId.lowercase(),
-            content = draft.trim(),
-            replyToMessageId = replyTarget?.id,
-            attachmentIds = pendingAttachments.map { it.id },
-        )
+    fun sendDraft(context: Context) {
+        if (sending || attachmentBusy || isReadOnly || (draft.isBlank() && pendingAttachments.isEmpty())) return
+        val content = draft.trim()
+        val replyId = replyTarget?.id
+        sending = true
         scope.launch {
-            sending = true
             try {
+                val ids = attachmentDrafts.uploadAll(context, conversationId, repository)
+                val entry = OutboxMessageEntry(
+                    clientMessageId = UUID.randomUUID().toString().lowercase(),
+                    expectedAccountId = currentUserId.lowercase(),
+                    scopeType = "dm",
+                    scopeId = conversationId.lowercase(),
+                    content = content,
+                    replyToMessageId = replyId,
+                    attachmentIds = ids,
+                )
                 outboxStore.enqueue(entry)
                 if (draft.trim() == entry.content) draft = ""
-                pendingAttachments = pendingAttachments.filterNot { it.id in entry.attachmentIds }
+                attachmentDrafts.removeSubmitted(entry.attachmentIds)
                 if (replyTarget?.id == entry.replyToMessageId) replyTarget = null
                 runCatching { repository.setTyping(conversationId, false) }
                 sendEntry(entry)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                setStatus(e.message ?: "Could not save the pending message.", isError = true)
+                setStatus(e.message ?: "Could not prepare the message. Try again.", isError = true)
             } finally {
                 sending = false
             }
@@ -339,39 +344,38 @@ internal class DmThreadController(
         }
     }
 
-    fun uploadPickedUris(context: Context, uris: List<Uri>) {
-        if (uris.isEmpty()) return
+    fun addPickedUris(context: Context, uris: List<Uri>) {
+        if (uris.isEmpty() || sending || attachmentBusy || isReadOnly) return
         scope.launch {
-            uploadingAttachment = true
-            setStatus(null)
             try {
-                val remaining = MAX_DM_ATTACHMENTS - pendingAttachments.size
-                if (remaining <= 0) {
-                    setStatus("Up to $MAX_DM_ATTACHMENTS attachments per message.", isError = true)
-                    return@launch
-                }
-                if (uris.size > remaining) {
-                    setStatus("Only the first $remaining attachment(s) were added (max $MAX_DM_ATTACHMENTS).", isError = true)
-                }
-                for (uri in uris.take(remaining)) {
-                    val (fileName, bytes) = readSelectedAttachment(context, uri, MAX_DM_ATTACHMENT_BYTES)
-                    if (bytes == null) {
-                        setStatus("Could not read $fileName or it exceeds 4 MiB.", isError = true)
-                        continue
-                    }
-                    pendingAttachments = pendingAttachments + repository.uploadAttachment(conversationId, fileName, bytes)
-                }
-            } catch (e: ApiException) {
-                setStatus(e.message, isError = true)
-            } finally {
-                uploadingAttachment = false
+                val warning = attachmentDrafts.add(context, uris)
+                setStatus(warning, isError = warning != null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setStatus(e.message ?: "Could not select attachments.", isError = true)
             }
         }
     }
 
-    fun removePendingAttachment(att: MessageAttachment) {
-        pendingAttachments = pendingAttachments.filterNot { it.id == att.id }
-        scope.launch { runCatching { repository.deleteAttachment(att.id) } }
+    fun retryAttachment(context: Context, id: String) {
+        if (sending || attachmentBusy) return
+        scope.launch {
+            try {
+                attachmentDrafts.upload(context, conversationId, repository, id)
+                setStatus(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setStatus(e.message ?: "Attachment upload failed.", isError = true)
+            }
+        }
+    }
+
+    fun removePendingAttachment(id: String) {
+        if (sending || attachmentBusy) return
+        val uploaded = attachmentDrafts.remove(id) ?: return
+        scope.launch { runCatching { repository.deleteAttachment(uploaded.id) } }
     }
 
     fun saveAttachmentToUri(context: Context, att: MessageAttachment, targetUri: Uri) {

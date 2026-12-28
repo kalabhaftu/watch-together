@@ -2,17 +2,14 @@ package com.watch.app.feature.social
 
 import com.watch.app.core.design.WatchColors
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
@@ -27,14 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.watch.app.core.contracts.DirectMessage
-import com.watch.app.core.contracts.MessageAttachment
 import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
@@ -55,14 +49,14 @@ internal fun DmComposerBar(
     peerDisplayName: String,
     draft: String,
     replyTarget: DirectMessage?,
-    pendingAttachments: List<MessageAttachment>,
-    attachmentBaseUrl: String?,
-    uploadingAttachment: Boolean,
+    pendingAttachments: List<DmAttachmentDraft>,
+    attachmentBusy: Boolean,
     sending: Boolean,
     onDraftChange: (String) -> Unit,
     onCancelReply: () -> Unit,
     onPickAttachments: () -> Unit,
-    onRemoveAttachment: (MessageAttachment) -> Unit,
+    onRemoveAttachment: (String) -> Unit,
+    onRetryAttachment: (String) -> Unit,
     onSend: () -> Unit,
 ) {
     var showEmojiPicker by remember { mutableStateOf(false) }
@@ -109,53 +103,19 @@ internal fun DmComposerBar(
                 }
             }
 
-            if (pendingAttachments.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    pendingAttachments.forEach { att ->
-                        Surface(
-                            shape = RoundedCornerShape(WatchTokens.radiusMedium),
-                            color = WatchTokens.colorElevated,
-                            border = BorderStroke(1.dp, WatchTokens.colorBorder),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                if (att.isImage && attachmentBaseUrl != null) {
-                                    AsyncImage(
-                                        model = "$attachmentBaseUrl/${att.id}",
-                                        contentDescription = att.fileName,
-                                        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(4.dp)),
-                                        contentScale = ContentScale.Crop,
-                                    )
-                                }
-                                Text(
-                                    text = "${att.fileName} (${formatAttachmentSize(att.sizeBytes)})",
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                )
-                                IconButton(
-                                    onClick = { onRemoveAttachment(att) },
-                                    modifier = Modifier.size(22.dp),
-                                ) {
-                                    WatchIcon(WatchIcons.Cancel01, contentDescription = "Remove attachment", size = 14.dp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            DmAttachmentDraftRow(
+                drafts = pendingAttachments,
+                enabled = !sending && !attachmentBusy,
+                onRemove = onRemoveAttachment,
+                onRetry = onRetryAttachment,
+            )
 
             MessageComposerFrame { interactionSource ->
                 ComposerIconButton(
                     icon = WatchIcons.Paperclip,
                     label = "Attach files (max 5 × 4 MiB)",
                     onClick = onPickAttachments,
-                    enabled = !uploadingAttachment && pendingAttachments.size < MAX_DM_ATTACHMENTS,
+                    enabled = !attachmentBusy && !sending && pendingAttachments.size < MAX_DM_ATTACHMENTS,
                 )
                 MessageDraftField(
                     editor = draftEditor,
@@ -167,7 +127,7 @@ internal fun DmComposerBar(
                 )
                 ComposerEmojiButton { showEmojiPicker = true }
                 val canSend = (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()) &&
-                    !sending && !uploadingAttachment
+                    !sending && !attachmentBusy
                 ComposerIconButton(
                     icon = WatchIcons.Sent,
                     label = "Send message",

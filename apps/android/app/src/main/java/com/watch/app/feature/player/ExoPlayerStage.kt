@@ -70,6 +70,8 @@ fun ExoPlayerStage(
     val state by controller.state.collectAsState()
     var showSettings by remember { mutableStateOf(false) }
 
+    BindPipVideoGeometry(controller.exoPlayer, state.userLoadedCurrentSource && state.youTubeVideoId == null && state.embeddedUrl == null)
+
     val snap = state.snapshot
     var touchSeekBusy by remember(snap?.source) { mutableStateOf(false) }
 
@@ -309,7 +311,13 @@ fun ExoPlayerStage(
                 onPlayPause = { scope.launch { controller.sendPlayPause(!snap.isPlaying) } },
                 onSeek = { pos -> scope.launch { controller.sendSeek(pos) } },
                 onRateChange = { rate -> scope.launch { controller.sendRate(rate) } },
-                onToggleMute = { controller.setVolume(state.localVolume, !state.muted) },
+                onToggleMute = {
+                    if (state.muted || state.localVolume <= 0f) {
+                        controller.setVolume(state.localVolume.takeIf { it > 0f } ?: 1f, false)
+                    } else {
+                        controller.setVolume(state.localVolume, true)
+                    }
+                },
                 onVolumeChange = { v -> controller.setVolume(v, v <= 0f) },
                 onOpenSettings = { showSettings = true },
                 onToggleFullscreen = onToggleFullscreen,

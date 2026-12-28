@@ -24,7 +24,7 @@ internal fun Modifier.pipSourceBounds(enabled: Boolean): Modifier {
     }
 }
 
-private fun Context.findPipActivity(): Activity? {
+internal fun Context.findPipActivity(): Activity? {
     var current: Context = this
     while (current is ContextWrapper) {
         if (current is Activity) return current

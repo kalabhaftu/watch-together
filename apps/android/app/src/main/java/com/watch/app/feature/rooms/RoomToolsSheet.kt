@@ -27,6 +27,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +56,10 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.feature.library.WatchlistArtworkLoader
+import com.watch.app.feature.library.WatchlistRevalidationCache
+import com.watch.app.feature.shell.LocalWatchTabDataCache
+import com.watch.app.core.contracts.RoomWatchlistResponse
+import com.watch.app.core.network.ApiException
 import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.player.RoomBufferingPauseRepository
 import com.watch.app.core.network.WatchHttpClient
@@ -369,16 +374,29 @@ private fun RoomWatchlistToolPanel(
 ) {
     val scope = rememberCoroutineScope()
     val artwork = remember(httpClient) { WatchlistArtworkLoader(httpClient) }
-    var items by remember { mutableStateOf<List<RoomWatchlistItem>>(emptyList()) }
+    val accountScope = LocalWatchTabDataCache.current
+    val cache = remember(accountScope, roomId, repository) { WatchlistRevalidationCache<RoomWatchlistResponse>() }
+    DisposableEffect(cache) { onDispose { cache.clear() } }
+    var items by remember(cache) { mutableStateOf<List<RoomWatchlistItem>>(emptyList()) }
     var url by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
 
     fun load() {
         scope.launch {
-            items = runCatching { repository.listRoomWatchlist(roomId).items }.getOrDefault(emptyList())
+            try {
+                items = repository.listRoomWatchlist(roomId, cache).items
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is ApiException && e.status in setOf(401, 403, 404)) {
+                    cache.clear()
+                    items = emptyList()
+                }
+                onFeedback(e.message ?: "Could not load the room watchlist.", true)
+            }
         }
     }
-    LaunchedEffect(roomId) { load() }
+    LaunchedEffect(cache) { load() }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -392,6 +410,7 @@ private fun RoomWatchlistToolPanel(
                             scope.launch {
                                 try {
                                     repository.addRoomWatchlistItem(roomId, url.trim(), title.trim())
+                                    cache.clear()
                                     url = ""
                                     title = ""
                                     load()
@@ -420,6 +439,7 @@ private fun RoomWatchlistToolPanel(
                     scope.launch {
                         try {
                             repository.removeRoomWatchlistItem(roomId, item.id)
+                            cache.clear()
                             load()
                             onFeedback("Removed from watchlist.", false)
                         } catch (e: kotlinx.coroutines.CancellationException) {

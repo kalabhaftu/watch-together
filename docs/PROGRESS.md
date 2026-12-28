@@ -1,5 +1,11 @@
 # Progress
 
+**Android chat, playback and watchlist parity**
+
+Room chat now confirms moderation deletions, toggles pins, and refreshes reactions for older messages. Room and direct-message composers select multiple files and upload on send, with per-file retry and removal. Media entry combines links and YouTube search, and native playback adds local volume, diagnostics and video-sized PiP. Discovery adds a genre browser. Registered accounts expose discovery privacy and export v10. Watchlists revalidate with ETags and keep account-scoped in-memory snapshots across tabs.
+
+Offline debug assembly, unit checks and lint passed. The final assembly also passed after removing compiler warnings. ADB disconnected before the latest APK could be installed. Live interactions remain unverified.
+
 **Readiness, upload coordination and privacy**
 
 API readiness checks the configured Redis rate limiter alongside PostgreSQL. Upload finalization is coordinated across API replicas. Room-mention notifications are acknowledged through explicit message reads, and room presence respects hidden status. See [ADR 0274](decisions/0274-readiness-and-upload-coordination.md).

@@ -101,7 +101,7 @@ fun DmThreadView(
 
     val pickAttachments = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents(),
-    ) { uris: List<Uri> -> controller.uploadPickedUris(context, uris) }
+    ) { uris: List<Uri> -> controller.addPickedUris(context, uris) }
 
     val saveAttachmentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("*/*"),
@@ -333,14 +333,14 @@ fun DmThreadView(
                 draft = controller.draft,
                 replyTarget = controller.replyTarget,
                 pendingAttachments = controller.pendingAttachments,
-                attachmentBaseUrl = controller.attachmentBaseUrl,
-                uploadingAttachment = controller.uploadingAttachment,
+                attachmentBusy = controller.attachmentBusy,
                 sending = controller.sending,
                 onDraftChange = controller::updateDraft,
                 onCancelReply = { controller.replyTarget = null },
                 onPickAttachments = { pickAttachments.launch("*/*") },
                 onRemoveAttachment = controller::removePendingAttachment,
-                onSend = controller::sendDraft,
+                onRetryAttachment = { id -> controller.retryAttachment(context, id) },
+                onSend = { controller.sendDraft(context) },
             )
         }
     }

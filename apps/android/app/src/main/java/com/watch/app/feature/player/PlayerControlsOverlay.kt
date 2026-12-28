@@ -121,13 +121,7 @@ fun PlayerControlsBar(
                     } else {
                         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                     }
-                    IconButton(onClick = onToggleMute) {
-                        WatchIcon(
-                            icon = if (state.muted || state.localVolume <= 0.01f) WatchIcons.VolumeMute else WatchIcons.VolumeHigh,
-                            contentDescription = if (state.muted) "Unmute" else "Mute",
-                            size = 18.dp,
-                        )
-                    }
+                    PlayerVolumeControl(state, onToggleMute, onVolumeChange)
                     if (showRate) PlaybackRateSelector(state, canControl, onRateChange)
                     IconButton(onClick = onOpenSettings) {
                         WatchIcon(WatchIcons.Settings01, "Player settings", size = 18.dp)
@@ -167,6 +161,10 @@ fun PlayerSettingsSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text("Player settings", style = MaterialTheme.typography.headlineMedium)
+
+            if (state.userLoadedCurrentSource && state.youTubeVideoId == null && state.embeddedUrl == null) {
+                NativePlaybackInfoPanel(state.nativeInfo)
+            }
 
             if (state.youTubeVideoId != null) {
                 YouTubeControlsPreference(controller, youTubeControlsMode, onYouTubeControlsChanged)

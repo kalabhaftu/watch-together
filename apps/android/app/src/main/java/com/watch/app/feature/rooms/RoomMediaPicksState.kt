@@ -1,6 +1,7 @@
 package com.watch.app.feature.rooms
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -8,6 +9,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.core.contracts.RoomWatchlistResponse
+import com.watch.app.feature.library.WatchlistRevalidationCache
+import com.watch.app.feature.shell.LocalWatchTabDataCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -20,6 +24,10 @@ internal class RoomMediaPicksState(
     private val suggestionsRepository: QueueSuggestionsRepository,
     private val scope: CoroutineScope,
 ) {
+    private val watchlistCache = WatchlistRevalidationCache<RoomWatchlistResponse>()
+
+    fun dispose() { watchlistCache.clear() }
+
     var picks by mutableStateOf<RoomMediaPicks?>(null)
         private set
     var options by mutableStateOf<List<RoomMediaPick>>(emptyList())
@@ -53,15 +61,16 @@ internal class RoomMediaPicksState(
             options = emptyList()
             optionsLoaded = false
             if (result.canManage) {
-                val list = roomsRepository.listRoomWatchlist(roomId).items
+                val list = roomsRepository.listRoomWatchlist(roomId, watchlistCache).items
                 check(list.size <= 100 && list.all { it.roomId.equals(roomId, true) })
                 options = list.map { it.asMediaPick() }.distinctBy { it.id }
                 optionsLoaded = true
-            }
+            } else watchlistCache.clear()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (e is ApiException && e.status in setOf(401, 403, 404)) {
+                watchlistCache.clear()
                 picks = null
                 options = emptyList()
             }
@@ -148,7 +157,10 @@ internal fun rememberRoomMediaPicksState(
     suggestionsRepository: QueueSuggestionsRepository,
 ): RoomMediaPicksState {
     val scope = rememberCoroutineScope()
-    return remember(roomId, httpClient, roomsRepository, queueRepository, suggestionsRepository, scope) {
+    val accountScope = LocalWatchTabDataCache.current
+    val state = remember(accountScope, roomId, httpClient, roomsRepository, queueRepository, suggestionsRepository, scope) {
         RoomMediaPicksState(roomId, RoomMediaPicksRepository(httpClient), roomsRepository, queueRepository, suggestionsRepository, scope)
     }
+    DisposableEffect(state) { onDispose { state.dispose() } }
+    return state
 }
