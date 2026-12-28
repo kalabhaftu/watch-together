@@ -1,5 +1,11 @@
 # Progress
 
+**Private media deletion schedules and HLS stream copy**
+
+Web owners can opt into permanent deletion of a private video between one minute and 365 days ahead, or remove the schedule before deletion starts. The API claims due assets and retries interrupted cleanup. Migration 0100 is required. Desktop and Android accept the new response field. The processor can copy compatible H.264 video after a bounded keyframe check and validates output before promotion.
+
+API build and migration consistency, Web and desktop TypeScript, desktop offline Cargo, Android offline Kotlin compilation and media processor TypeScript passed. Live deletion, concurrent updates and FFmpeg playback remain unverified. See [ADR 0258](decisions/0258-private-media-deletion-schedule.md) and [ADR 0259](decisions/0259-hls-stream-copy-eligibility.md).
+
 **Android recent participants**
 
 The native Friends screen now loads the privacy-filtered recent participant list on demand and supports friend requests with relationship states. The response is validated against the web contract. Offline debug assembly passed and the APK was installed on the Tecno; live account behavior remains unverified.

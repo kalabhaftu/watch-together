@@ -11,6 +11,7 @@ import styles from './media-library.module.css';
 import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
 import { MediaAssetThumbnail } from './media-asset-thumbnail';
 import { MediaProcessingStatus } from './media-processing-status';
+import { MediaAssetDeletionSchedule } from './media-asset-deletion-schedule';
 
 type UploadListProps = {
   uploads: MediaUploadSession[];
@@ -162,6 +163,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                         <summary>File details</summary>
                         <span className={styles.hash}>SHA-256 · {item.sha256}</span>
                       </details>
+                      <MediaAssetDeletionSchedule assetId={item.id} deleteAt={item.deleteAt} onChanged={onLibraryChanged} />
                       <MediaProcessingStatus assetId={item.id} onLibraryChanged={onLibraryChanged} />
                     </div>
                     <div className={styles.itemActions}>

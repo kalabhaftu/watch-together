@@ -4,6 +4,8 @@ import {
   readCreateMediaUploadInput,
   readCreateMediaUploadResponse,
   readMediaActionResponse,
+  readMediaDeletionScheduleInput,
+  readMediaDeletionScheduleResponse,
   readMediaLibraryResponse,
   readMediaUploadPartResponse,
   readMediaUploadSessionsResponse,
@@ -25,6 +27,7 @@ type Route =
   | { kind: 'upload-get'; path: string; method: 'GET'; uploadId: string }
   | { kind: 'upload-cancel'; path: string; method: 'DELETE'; uploadId: string }
   | { kind: 'upload-part'; path: string; method: 'PUT'; uploadId: string; partNumber: number }
+  | { kind: 'deletion-schedule'; path: string; method: 'PUT'; assetId: string }
   | { kind: 'upload-complete'; path: string; method: 'POST'; uploadId: string }
   | { kind: 'asset-download' | 'asset-playback'; path: string; method: 'GET'; assetId: string }
   | { kind: 'asset-thumbnail'; path: string; method: 'GET'; assetId: string }
@@ -43,6 +46,11 @@ function isRangedAssetRoute(route: Route): boolean {
 
 function matchRoute(method: string, segments: string[]): Route | null {
   if (segments.length === 0 && method === 'GET') return { kind: 'assets-list', path: '/media-library', method: 'GET' };
+  if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') &&
+    segments[1] === 'deletion-schedule' && method === 'PUT') {
+    const assetId = segments[0]!.toLowerCase();
+    return { kind: 'deletion-schedule', path: `/media-library/${assetId}/deletion-schedule`, method: 'PUT', assetId };
+  }
   if (segments.length === 1 && segments[0] === 'uploads') {
     if (method === 'GET') return { kind: 'uploads-list', path: '/media-library/uploads', method: 'GET' };
     if (method === 'POST') return { kind: 'upload-create', path: '/media-library/uploads', method: 'POST' };
@@ -187,7 +195,15 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   const headers = requestHeaders(request, route);
   let body: BodyInit | undefined;
 
-  if (route.kind === 'upload-create') {
+  if (route.kind === 'deletion-schedule') {
+    let value: unknown;
+    try { value = await readLimitedJson(request, 1024); }
+    catch { return errorResponse(400); }
+    const input = readMediaDeletionScheduleInput(value);
+    if (!input) return errorResponse(400);
+    body = JSON.stringify(input);
+    headers.set('content-type', 'application/json');
+  } else if (route.kind === 'upload-create') {
     let value: unknown;
     try { value = await readLimitedJson(request, 4 * 1024); }
     catch { return errorResponse(400); }
@@ -248,6 +264,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   let payload: unknown;
   try { payload = await upstream.json(); }
   catch { return errorResponse(502); }
+  if (route.kind === 'deletion-schedule') {
+    const result = readMediaDeletionScheduleResponse(payload);
+    return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);
+  }
 
   if (route.kind === 'assets-list') {
     const result = readMediaLibraryResponse(payload);

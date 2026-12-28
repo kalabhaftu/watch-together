@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Private media deletion schedules and HLS stream copy**
+
+Web supports opt-in per-video deletion schedules. The API owns authorization and retryable cleanup. Desktop and Android accept the schedule field. HLS processing can copy compatible video after bounded validation, with encoding fallback. Live behavior remains unverified. See [ADR 0258](decisions/0258-private-media-deletion-schedule.md) and [ADR 0259](decisions/0259-hls-stream-copy-eligibility.md).
+
 **Android recent participants**
 
 Friends includes a Recent tab with last-seen dates, profile avatars, relationship states and friend requests. The list is refreshed on entry and cleared when leaving. Debug assembly and device installation passed. Live privacy and request behavior remain unverified.

@@ -25,10 +25,15 @@ export const mediaAssets = pgTable(
     derivedBytes: bigint('derived_bytes', { mode: 'number' }).default(0).notNull(),
     sha256: varchar('sha256', { length: 64 }).notNull(),
     storageKey: varchar('storage_key', { length: 160 }).notNull(),
+    deleteAt: timestamp('delete_at', { withTimezone: true, mode: 'date' }),
+    deleteRetryAt: timestamp('delete_retry_at', { withTimezone: true, mode: 'date' }),
+    deleteClaimedAt: timestamp('delete_claimed_at', { withTimezone: true, mode: 'date' }),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({
     ownerCreated: index('media_assets_owner_created_idx').on(table.ownerId, table.createdAt, table.id),
+    scheduledDeletion: index('media_assets_scheduled_deletion_idx')
+      .on(table.deleteAt, table.id).where(sql`${table.deleteAt} IS NOT NULL OR ${table.deleteClaimedAt} IS NOT NULL`),
     ownerClientUploadUnique: uniqueIndex('media_assets_owner_client_upload_unique').on(
       table.ownerId,
       table.clientUploadId,

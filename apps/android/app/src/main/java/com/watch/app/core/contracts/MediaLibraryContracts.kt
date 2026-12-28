@@ -32,6 +32,7 @@ data class MediaAsset(
     val thumbnailAvailable: Boolean = false,
     val sha256: String,
     val createdAt: String,
+    val deleteAt: String? = null,
 )
 
 @Serializable

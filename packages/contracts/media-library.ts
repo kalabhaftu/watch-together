@@ -42,7 +42,10 @@ export type MediaAsset = {
   thumbnailAvailable: boolean;
   sha256: string;
   createdAt: string;
+  deleteAt: string | null;
 };
+
+export type MediaDeletionSchedule = { deleteAt: string | null };
 
 export type MediaUploadSessionResponse = { upload: MediaUploadSession };
 export type MediaUploadSessionsResponse = { uploads: MediaUploadSession[] };
@@ -66,6 +69,22 @@ function isUuid(value: unknown): value is string {
 
 function isSha256(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
+function isCanonicalTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length !== 24) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString() === value;
+}
+
+export function readMediaDeletionScheduleInput(value: unknown): MediaDeletionSchedule | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['deleteAt']) ||
+    (value.deleteAt !== null && !isCanonicalTimestamp(value.deleteAt))) return null;
+  return { deleteAt: value.deleteAt };
+}
+
+export function readMediaDeletionScheduleResponse(value: unknown): MediaDeletionSchedule | null {
+  return readMediaDeletionScheduleInput(value);
 }
 
 export function mediaUploadClientIdFromFingerprint(fingerprintSha256: string): string {
@@ -165,7 +184,7 @@ export function readMediaActionResponse(value: unknown, action: 'cancelled' | 'd
 
 function readAsset(value: unknown): MediaAsset | null {
   if (!isRecord(value) || !hasExactKeys(value, [
-    'id', 'fileName', 'fileSizeBytes', 'subtitleBytes', 'thumbnailAvailable', 'sha256', 'createdAt',
+    'id', 'fileName', 'fileSizeBytes', 'subtitleBytes', 'thumbnailAvailable', 'sha256', 'createdAt', 'deleteAt',
   ]) ||
     !isUuid(value.id) || !isSafeVideoFileName(value.fileName) || !Number.isSafeInteger(value.fileSizeBytes) ||
     (value.fileSizeBytes as number) < 1 || (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES ||
@@ -173,7 +192,8 @@ function readAsset(value: unknown): MediaAsset | null {
     (value.subtitleBytes as number) > MAX_MEDIA_ASSET_SUBTITLE_BYTES ||
     typeof value.thumbnailAvailable !== 'boolean' ||
     !isSha256(value.sha256) || typeof value.createdAt !== 'string' ||
-    value.createdAt.length > 40 || !Number.isFinite(Date.parse(value.createdAt))) return null;
+    value.createdAt.length > 40 || !Number.isFinite(Date.parse(value.createdAt)) ||
+    (value.deleteAt !== null && !isCanonicalTimestamp(value.deleteAt))) return null;
   return {
     id: value.id.toLowerCase(),
     fileName: value.fileName,
@@ -182,6 +202,7 @@ function readAsset(value: unknown): MediaAsset | null {
     thumbnailAvailable: value.thumbnailAvailable,
     sha256: value.sha256,
     createdAt: value.createdAt,
+    deleteAt: value.deleteAt,
   };
 }
 

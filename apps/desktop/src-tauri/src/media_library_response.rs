@@ -358,7 +358,7 @@ fn read_media_upload_session(value: &Value) -> Result<MediaUploadSession, ApiErr
 fn read_media_asset(value: &Value) -> Result<MediaAsset, ApiError> {
     let asset = value
         .as_object()
-        .filter(|asset| asset.len() == 6)
+        .filter(|asset| asset.len() == 8)
         .ok_or_else(ApiError::response)?;
     let id = read_uuid(asset.get("id"))?;
     let file_name = asset
@@ -389,6 +389,14 @@ fn read_media_asset(value: &Value) -> Result<MediaAsset, ApiError> {
         .ok_or_else(ApiError::response)?;
     if !is_utc_timestamp(created_at) {
         return Err(ApiError::response());
+    }
+    if asset.get("thumbnailAvailable").and_then(Value::as_bool).is_none() {
+        return Err(ApiError::response());
+    }
+    match asset.get("deleteAt") {
+        Some(Value::Null) => {}
+        Some(Value::String(value)) if is_utc_timestamp(value) => {}
+        _ => return Err(ApiError::response()),
     }
     Ok(MediaAsset {
         id,

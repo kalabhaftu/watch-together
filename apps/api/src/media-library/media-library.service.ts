@@ -1,16 +1,13 @@
 import { authorizedHlsFile } from './hls-file-policy.js';
 import { storedAudioTracks } from './hls-stored-tracks.js';
-import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { MAX_MEDIA_LIBRARY_ITEMS, type MediaAsset } from '../../../../packages/contracts/media-library.js';
 import { MAX_MEDIA_THUMBNAIL_BYTES, type MediaProcessingRendition, type MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
-import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs, userNotifications, users } from '../database/schema.js';
+import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
-
-const MEDIA_DELETES_PER_HOUR = 120;
 
 function toAsset(row: {
   id: string;
@@ -20,6 +17,7 @@ function toAsset(row: {
   thumbnailAvailable: boolean;
   sha256: string;
   createdAt: Date;
+  deleteAt: Date | null;
 }): MediaAsset {
   return {
     id: row.id,
@@ -29,6 +27,7 @@ function toAsset(row: {
     thumbnailAvailable: row.thumbnailAvailable,
     sha256: row.sha256,
     createdAt: row.createdAt.toISOString(),
+    deleteAt: row.deleteAt?.toISOString() ?? null,
   };
 }
 
@@ -36,7 +35,6 @@ function toAsset(row: {
 export class MediaLibraryService {
   constructor(
     private readonly database: DatabaseService,
-    private readonly rateLimiter: AuthRateLimiter,
     private readonly storage: LocalMediaStorageService,
     private readonly renditionStorage: LocalMediaRenditionStorageService,
   ) {}
@@ -51,6 +49,7 @@ export class MediaLibraryService {
         thumbnailAvailable: sql<boolean>`coalesce(${mediaAssetMetadata.thumbnailBytes} > 0, false)`,
         sha256: mediaAssets.sha256,
         createdAt: mediaAssets.createdAt,
+        deleteAt: mediaAssets.deleteAt,
       })
       .from(mediaAssets)
       .leftJoin(mediaAssetMetadata, eq(mediaAssetMetadata.assetId, mediaAssets.id))
@@ -71,6 +70,7 @@ export class MediaLibraryService {
         sha256: mediaAssets.sha256,
         storageKey: mediaAssets.storageKey,
         createdAt: mediaAssets.createdAt,
+        deleteAt: mediaAssets.deleteAt,
       })
       .from(mediaAssets)
       .leftJoin(mediaAssetMetadata, eq(mediaAssetMetadata.assetId, mediaAssets.id))
@@ -212,33 +212,4 @@ export class MediaLibraryService {
     return this.storage.openAsset(userId, assetId, range);
   }
 
-  async remove(userId: string, assetId: string): Promise<{ deleted: true }> {
-    await this.rateLimiter.consumeShared('media-library-delete', userId, MEDIA_DELETES_PER_HOUR, 60 * 60 * 1_000);
-    const [asset] = await this.database.db
-      .select({ id: mediaAssets.id, storageKey: mediaAssets.storageKey })
-      .from(mediaAssets)
-      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)))
-      .limit(1);
-    if (!asset) throw new NotFoundException('Media library item not found.');
-    if (asset.storageKey !== this.storage.storageKey(userId, assetId)) {
-      throw new InternalServerErrorException('Media library storage metadata is invalid.');
-    }
-
-    try {
-      await this.storage.deleteAsset(userId, assetId);
-    } catch {
-      throw new ConflictException('Media file could not be removed. Retry the deletion.');
-    }
-    await this.database.db.transaction(async (tx) => {
-      // Match the worker's owner lock so a concurrent completion cannot recreate the notification.
-      await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update').limit(1);
-      await tx.delete(userNotifications).where(and(
-        eq(userNotifications.userId, userId),
-        eq(userNotifications.kind, 'media_processing_complete'),
-        eq(userNotifications.resourceId, assetId),
-      ));
-      await tx.delete(mediaAssets).where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)));
-    });
-    return { deleted: true };
-  }
 }

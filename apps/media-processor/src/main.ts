@@ -346,6 +346,7 @@ async function processJob(
         try {
           renditions = await transcodeHls(
             ffmpegPath,
+            ffprobePath,
             input,
             outputDirectory,
             cancelPath,
@@ -360,6 +361,7 @@ async function processJob(
           await rm(outputDirectory, { recursive: true, force: true });
           renditions = await transcodeHls(
             ffmpegPath,
+            ffprobePath,
             input,
             outputDirectory,
             cancelPath,

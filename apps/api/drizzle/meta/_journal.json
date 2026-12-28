@@ -701,6 +701,13 @@
       "when": 1798457079402,
       "tag": "0099_low_bandwidth_hls_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798458035694,
+      "tag": "0100_media_deletion_schedule",
+      "breakpoints": true
     }
   ]
 }

@@ -238,6 +238,7 @@ export class MediaUploadCompletionWorkerService implements OnApplicationBootstra
             subtitleBytes: mediaAssets.subtitleBytes,
             sha256: mediaAssets.sha256,
             createdAt: mediaAssets.createdAt,
+            deleteAt: mediaAssets.deleteAt,
           })
           .from(mediaAssets)
           .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, upload.id)))
@@ -270,6 +271,7 @@ export class MediaUploadCompletionWorkerService implements OnApplicationBootstra
           subtitleBytes: mediaAssets.subtitleBytes,
           sha256: mediaAssets.sha256,
           createdAt: mediaAssets.createdAt,
+          deleteAt: mediaAssets.deleteAt,
         });
       if (!asset) throw new Error('MEDIA_ASSET_INSERT_FAILED');
       await tx.insert(mediaProcessingJobs).values({

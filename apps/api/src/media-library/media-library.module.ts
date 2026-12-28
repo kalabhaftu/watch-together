@@ -5,6 +5,9 @@ import { LocalMediaRenditionStorageService } from './media-rendition-storage.ser
 import { MediaContentController } from './media-content.controller.js';
 import { MediaLibraryController } from './media-library.controller.js';
 import { MediaLibraryService } from './media-library.service.js';
+import { MediaAssetDeletionService } from './media-asset-deletion.service.js';
+import { MediaDeletionScheduleController } from './media-deletion-schedule.controller.js';
+import { MediaDeletionScheduleService } from './media-deletion-schedule.service.js';
 import { MediaSubtitlesController } from './media-subtitles.controller.js';
 import { MediaSubtitlesService } from './media-subtitles.service.js';
 import { MediaSubtitleImportController } from './media-subtitle-import.controller.js';
@@ -22,11 +25,13 @@ import { MediaProcessingService } from '../media-processing/media-processing.ser
 
 @Module({
   imports: [AuthModule, MediaProcessingQueueModule, SubtitleSearchModule],
-  controllers: [MediaLibraryController, MediaContentController, MediaSubtitlesController, MediaSubtitleImportController, MediaProcessingController],
+  controllers: [MediaLibraryController, MediaDeletionScheduleController, MediaContentController, MediaSubtitlesController, MediaSubtitleImportController, MediaProcessingController],
   providers: [
     LocalMediaStorageService,
     LocalMediaRenditionStorageService,
     MediaLibraryService,
+    MediaAssetDeletionService,
+    MediaDeletionScheduleService,
     MediaSubtitlesService,
     MediaStorageReconcilerService,
     MediaUploadCompletionService,

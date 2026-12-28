@@ -23,6 +23,7 @@ export function mediaAssetView(row: {
   subtitleBytes: number;
   sha256: string;
   createdAt: Date;
+  deleteAt: Date | null;
 }): MediaAsset {
   return {
     id: row.id,
@@ -32,5 +33,6 @@ export function mediaAssetView(row: {
     thumbnailAvailable: false,
     sha256: row.sha256,
     createdAt: row.createdAt.toISOString(),
+    deleteAt: row.deleteAt?.toISOString() ?? null,
   };
 }

@@ -1,4 +1,4 @@
-import { readdir, lstat, readFile, mkdir } from 'node:fs/promises';
+import { readdir, lstat, readFile, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
@@ -17,6 +17,7 @@ import {
 } from '../../../packages/contracts/hls-audio-files.ts';
 import type { AttemptProgressWriter } from './attempt-progress-writer.ts';
 import type { SourceAudioTrack } from './source-audio-tracks.ts';
+import { probeRemuxCompatibility, stopRemuxProbe } from './remux-probe.ts';
 
 const PROFILE_TARGETS: Readonly<Record<MediaRenditionProfile, { width: number; height: number; videoBps: number; audioBps: number }>> = {
   '144p': { width: 256, height: 144, videoBps: 140_000, audioBps: 48_000 },
@@ -41,6 +42,7 @@ export class HlsTranscodeError extends Error {
 }
 
 export function stopHlsTranscode(): void {
+  stopRemuxProbe();
   activeChild?.kill('SIGTERM');
   const child = activeChild;
   setTimeout(() => child?.kill('SIGKILL'), PROCESS_STOP_GRACE_MS).unref?.();
@@ -48,6 +50,7 @@ export function stopHlsTranscode(): void {
 
 export async function transcodeHls(
   ffmpegPath: string,
+  ffprobePath: string,
   inputPath: string,
   outputDirectory: string,
   cancelPath: string,
@@ -78,27 +81,40 @@ export async function transcodeHls(
     const profileDirectory = join(outputDirectory, profile);
     await mkdir(profileDirectory, { recursive: true, mode: 0o700 });
     const target = PROFILE_TARGETS[profile];
-    const copyTopRung = canRemux(metadata, profile, audioTracks.length > 0);
-    await runFfmpeg({
-      ffmpegPath,
-      inputPath,
-      outputDirectory: profileDirectory,
-      cancelPath,
-      timeoutMs: remainingMs,
-      durationMs: metadata.durationMs,
-      profileIndex: operationIndex++,
-      profileCount: operationCount,
-      reportProgress,
-      onProgress: async () => {
-        const totalBytes = await directoryBytes(outputDirectory);
-        if (totalBytes > outputBudgetBytes) throw new HlsTranscodeError('storage_limit');
-      },
-      profile,
-      metadata,
-      target,
-      copyTopRung,
-      separateAudio: audioTracks.length > 0,
-    });
+    const videoOperationIndex = operationIndex++;
+    let copyTopRung = false;
+    const runVideo = async (destination: string, copy: boolean) => {
+      const timeLeft = deadline - Date.now();
+      if (timeLeft <= 0) throw new HlsTranscodeError('transcode_timeout');
+      await runFfmpeg({
+        ffmpegPath, inputPath, outputDirectory: destination, cancelPath, timeoutMs: timeLeft,
+        durationMs: metadata.durationMs, profileIndex: videoOperationIndex, profileCount: operationCount,
+        reportProgress, profile, metadata, target, copyTopRung: copy, separateAudio: audioTracks.length > 0,
+        onProgress: async () => {
+          if (await directoryBytes(outputDirectory) > outputBudgetBytes) throw new HlsTranscodeError('storage_limit');
+        },
+      });
+    };
+    if (canRemux(metadata, profile, audioTracks.length > 0) && await probeRemuxCompatibility({
+      ffprobePath, inputPath, durationMs: metadata.durationMs, timeoutMs: remainingMs,
+      isCanceled: () => fileExists(cancelPath),
+    })) {
+      const temporary = await mkdtemp(join(profileDirectory, '.copy-'));
+      try {
+        await runVideo(temporary, true);
+        if (await fileExists(cancelPath)) return [];
+        await validateProfile(temporary, profile, metadata, target, true, [], audioTracks.length > 0);
+        await validateCopiedSegments(temporary);
+        for (const entry of await readdir(temporary)) await rename(join(temporary, entry), join(profileDirectory, entry));
+        copyTopRung = true;
+      } catch (error) {
+        if (!(error instanceof HlsTranscodeError) || error.code !== 'invalid_media') throw error;
+      } finally {
+        await rm(temporary, { recursive: true, force: true });
+      }
+    }
+    if (await fileExists(cancelPath)) return [];
+    if (!copyTopRung) await runVideo(profileDirectory, false);
     if (profileIndex === 0) {
       for (const audioTrack of audioTracks) {
         if (await fileExists(cancelPath)) return [];
@@ -148,11 +164,17 @@ function selectProfiles(metadata: MediaProcessingMetadata, outputBudgetBytes: nu
 
 function canRemux(metadata: MediaProcessingMetadata, profile: MediaRenditionProfile, separateAudio: boolean): boolean {
   const target = PROFILE_TARGETS[profile];
-  return metadata.height <= target.height && metadata.width <= target.width &&
+  return metadata.height === target.height && metadata.width === target.width &&
     metadata.videoCodec.toLowerCase() === 'h264' &&
-    (metadata.videoBitrateBps === null || metadata.videoBitrateBps <= target.videoBps) &&
-    (separateAudio || !metadata.audioCodec || (metadata.audioCodec.toLowerCase() === 'aac' &&
-      (metadata.audioBitrateBps === null || metadata.audioBitrateBps <= target.audioBps)));
+    metadata.videoBitrateBps !== null && metadata.videoBitrateBps <= target.videoBps &&
+    (separateAudio || !metadata.audioCodec);
+}
+
+async function validateCopiedSegments(directory: string): Promise<void> {
+  const playlist = await readFile(join(directory, 'index.m3u8'), 'utf8');
+  const durations = [...playlist.matchAll(/^#EXTINF:([\d.]+),/gm)].map((match) => Number(match[1]));
+  if (!durations.length || durations.some((duration) => !Number.isFinite(duration) || duration <= 0 ||
+    duration > MEDIA_RENDITION_SEGMENT_SECONDS + 0.1)) throw new HlsTranscodeError('invalid_media');
 }
 
 async function runFfmpeg(options: {

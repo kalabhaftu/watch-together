@@ -10,6 +10,8 @@ export {
   readCreateMediaUploadInput,
   readCreateMediaUploadResponse,
   readMediaActionResponse,
+  readMediaDeletionScheduleInput,
+  readMediaDeletionScheduleResponse,
   readMediaAssetResponse,
   readMediaLibraryResponse,
   readMediaUploadPartResponse,

@@ -19,6 +19,7 @@ import { MediaLibraryService } from './media-library.service.js';
 import { MediaUploadCompletionService } from './media-upload-completion.service.js';
 import { MediaUploadPartsService } from './media-upload-parts.service.js';
 import { MediaUploadSessionsService } from './media-upload-sessions.service.js';
+import { MediaAssetDeletionService } from './media-asset-deletion.service.js';
 import type { Readable } from 'node:stream';
 
 type MediaRequest = SessionRequest & {
@@ -70,6 +71,7 @@ export class MediaLibraryController {
     private readonly uploadSessions: MediaUploadSessionsService,
     private readonly uploadParts: MediaUploadPartsService,
     private readonly uploadCompletion: MediaUploadCompletionService,
+    private readonly deletion: MediaAssetDeletionService,
   ) {}
 
   @Get()
@@ -178,7 +180,7 @@ export class MediaLibraryController {
     rejectQuery(query);
     rejectEmptyBody(request, body);
     const user = await this.currentUser(request);
-    return this.library.remove(user.id, readId(rawId, 'Media identifier'));
+    return this.deletion.remove(user.id, readId(rawId, 'Media identifier'));
   }
 
   private async currentUser(request: MediaRequest) {

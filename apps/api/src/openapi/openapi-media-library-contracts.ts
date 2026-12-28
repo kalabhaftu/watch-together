@@ -10,6 +10,7 @@ function object(properties: Record<string, ApiSchema>, required = Object.keys(pr
 
 const uuid: ApiSchema = { type: 'string', format: 'uuid' };
 const timestamp: ApiSchema = { type: 'string', format: 'date-time' };
+const deletionSchedule = object({ deleteAt: { ...timestamp, nullable: true } });
 const sha256: ApiSchema = { type: 'string', pattern: '^[0-9a-f]{64}$' };
 const fileName: ApiSchema = { type: 'string', minLength: 1, maxLength: 180 };
 const fileSize: ApiSchema = { type: 'integer', minimum: 1, maximum: MAX_MEDIA_ASSET_BYTES };
@@ -22,7 +23,7 @@ const part = object({
 const asset = object({
   id: uuid, fileName, fileSizeBytes: fileSize,
   subtitleBytes: { type: 'integer', minimum: 0, maximum: MAX_MEDIA_ASSET_SUBTITLE_BYTES },
-  thumbnailAvailable: { type: 'boolean' }, sha256, createdAt: timestamp,
+  thumbnailAvailable: { type: 'boolean' }, sha256, createdAt: timestamp, deleteAt: { ...timestamp, nullable: true },
 });
 const upload = object({
   id: uuid, clientUploadId: uuid, fileName, fileSizeBytes: fileSize,
@@ -77,6 +78,10 @@ export const mediaLibraryContracts: Record<string, OperationContract> = {
     response: object({ cancelled: { type: 'boolean', enum: [true] } }),
   },
   'MediaLibraryController.remove': { noBody: true, response: deleted },
+  'MediaDeletionScheduleController.update': {
+    body: deletionSchedule, response: deletionSchedule,
+    description: 'Schedules owner-authorized deletion 1 minute to 365 days ahead, or cancels it with null. A claimed deletion cannot be cancelled.',
+  },
   'MediaContentController.download': { ...mediaRange, responseMediaType: 'application/octet-stream' },
   'MediaContentController.playback': { ...mediaRange, responseMediaType: ['video/mp4', 'video/webm'] },
   'MediaContentController.thumbnail': { response: binary, responseMediaType: 'image/jpeg' },

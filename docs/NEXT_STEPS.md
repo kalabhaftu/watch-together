@@ -1,5 +1,9 @@
 # Next steps
 
+**Private media deletion schedules and HLS stream copy**
+
+Apply migration 0100 before deploying the API. Verify owner authorization, cancellation before claim, retry after interrupted deletion, and stream-copy fallback on representative media in an authorized environment. See [ADR 0258](decisions/0258-private-media-deletion-schedule.md) and [ADR 0259](decisions/0259-hls-stream-copy-eligibility.md).
+
 **Android recent participants**
 
 Verify the Recent tab with two accounts, including privacy changes, blocks and friend requests after migration 0098 is applied.

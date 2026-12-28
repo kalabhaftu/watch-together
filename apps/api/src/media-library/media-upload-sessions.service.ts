@@ -92,6 +92,7 @@ export class MediaUploadSessionsService {
           subtitleBytes: mediaAssets.subtitleBytes,
           sha256: mediaAssets.sha256,
           createdAt: mediaAssets.createdAt,
+          deleteAt: mediaAssets.deleteAt,
         })
         .from(mediaAssets)
         .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.clientUploadId, input.clientUploadId)))
@@ -209,6 +210,7 @@ export class MediaUploadSessionsService {
         subtitleBytes: mediaAssets.subtitleBytes,
         sha256: mediaAssets.sha256,
         createdAt: mediaAssets.createdAt,
+        deleteAt: mediaAssets.deleteAt,
       })
       .from(mediaAssets)
       .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, uploadId)))
