@@ -8,6 +8,8 @@ import { NekoAdminClient, createNekoMemberProfile, type NekoMemberProfile } from
 import type { NekoWebSocketProxyConnection } from './neko-websocket-proxy.js';
 import { nekoOriginForSession } from './route-paths.js';
 import { SharedBrowserSupervisorLeaseClient } from './supervisor-lease-client.js';
+import type { ConnectionOptions } from 'node:tls';
+import { remoteNekoTls, type RemoteNekoCredentials } from './remote-neko-transport.js';
 
 const UNAVAILABLE_MESSAGE = 'Shared browser session is unavailable.';
 const OPAQUE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u;
@@ -19,18 +21,21 @@ export type GatewayNekoIdentity = Readonly<{
   cookie: string;
   origin: URL;
   admin: NekoAdminClient;
+  remoteTls?: ConnectionOptions;
 }>;
 
 export type GatewaySessionRegistryOptions = {
   identitySecret: Buffer;
   leases: SharedBrowserSupervisorLeaseClient;
   maxConnections: number;
+  remote?: RemoteNekoCredentials;
 };
 
 type StoredIdentity = GatewayNekoIdentity & {
   readonly key: string;
   readonly adminToken: string;
   readonly nekoSessionId: string;
+  readonly remoteFingerprint?: string;
   revoking: boolean;
   lastUsedAt: number;
 };
@@ -102,6 +107,7 @@ export class GatewaySessionRegistry {
   private readonly secret: Buffer;
   private readonly leases: SharedBrowserSupervisorLeaseClient;
   private readonly maxConnections: number;
+  private readonly remote?: RemoteNekoCredentials;
   private readonly identities = new Map<string, StoredIdentity>();
   private readonly identityKeyByGrant = new Map<string, string>();
   private readonly connectionsByGrant = new Map<string, Set<NekoWebSocketProxyConnection>>();
@@ -119,6 +125,7 @@ export class GatewaySessionRegistry {
     this.secret = Buffer.from(options.identitySecret);
     this.leases = options.leases;
     this.maxConnections = options.maxConnections;
+    this.remote = options.remote;
   }
 
   async ensure(token: string, value: SharedBrowserGatewayGrant, touch = true): Promise<GatewayNekoIdentity> {
@@ -144,13 +151,16 @@ export class GatewaySessionRegistry {
           throw unavailable();
         }
 
-        const origin = nekoOriginForSession(grant.sessionId);
+        if (lease.remote && !this.remote) throw unavailable();
+        const origin = lease.remote ? new URL(lease.remote.origin) : nekoOriginForSession(grant.sessionId);
+        const remoteTls = lease.remote && this.remote ? remoteNekoTls(lease.remote, this.remote) : undefined;
         const existing = this.identities.get(key);
         if (existing && (
           existing.revoking ||
           existing.grantToken !== token ||
           existing.adminToken !== lease.nekoAdminToken ||
-          existing.origin.origin !== origin.origin
+          existing.origin.origin !== origin.origin ||
+          existing.remoteFingerprint !== lease.remote?.serverFingerprint
         )) {
           await this.destroyIdentity(existing);
         }
@@ -197,7 +207,7 @@ export class GatewaySessionRegistry {
           const username = this.deriveIdentity('username', grant, token);
           const password = this.deriveIdentity('password', grant, token);
           const profile = profileFor(grant);
-          const admin = new NekoAdminClient({ origin, adminToken: lease.nekoAdminToken });
+          const admin = new NekoAdminClient({ origin, adminToken: lease.nekoAdminToken, remoteTls });
           let sessionId: string | undefined;
           let cookie: string | undefined;
           try {
@@ -220,6 +230,8 @@ export class GatewaySessionRegistry {
             username,
             cookie: cookie!,
             origin,
+            remoteTls,
+            remoteFingerprint: lease.remote?.serverFingerprint,
             admin,
             adminToken: lease.nekoAdminToken,
             nekoSessionId: sessionId!,
@@ -348,6 +360,7 @@ export class GatewaySessionRegistry {
       username: identity.username,
       cookie: identity.cookie,
       origin: new URL(identity.origin.href),
+      remoteTls: identity.remoteTls,
       admin: identity.admin,
     });
   }

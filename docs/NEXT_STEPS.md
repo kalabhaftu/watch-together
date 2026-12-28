@@ -805,6 +805,6 @@ Keep implementation claims aligned with source and runtime evidence. Do not mark
 
 ## Free feature ports, 2026-12-28
 
-Connect the isolated mTLS worker control protocol only after the remote gateway, TURN and egress topology and per-VM bootstrap are defined.
+Prepare the private cloud worker image and review the documented network, TURN, egress and certificate requirements before any provider provisioning.
 
-Complete secure remote-worker transport and allocation before enabling cloud browser sessions. Verify peer sharing, HLS publishing, torrent playback and private object storage in an authorized runtime environment when development verification is requested.
+Verify cloud worker provisioning and the gateway media path in an authorized environment before enabling cloud browser sessions. Verify peer sharing, HLS publishing, torrent playback and private object storage in an authorized runtime environment when development verification is requested.

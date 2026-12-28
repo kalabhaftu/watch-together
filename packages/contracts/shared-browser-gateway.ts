@@ -1,4 +1,5 @@
 import { isSharedBrowserIsoTimestamp, isSharedBrowserUuid } from './shared-browser';
+import { readSharedBrowserRemoteEndpoint, type SharedBrowserRemoteEndpoint } from './shared-browser-remote';
 
 export type SharedBrowserGatewayPermission = 'viewer' | 'controller';
 
@@ -23,6 +24,7 @@ export type SharedBrowserGatewaySessionLease = {
   expiresAt: string;
   leaseExpiresAt: string;
   nekoAdminToken: string;
+  remote?: SharedBrowserRemoteEndpoint;
 };
 export type SharedBrowserGatewaySessionLeaseResponse = { lease: SharedBrowserGatewaySessionLease | null };
 
@@ -61,9 +63,12 @@ export function readSharedBrowserGatewaySessionLeaseResponse(
 ): SharedBrowserGatewaySessionLeaseResponse | null {
   if (!isRecord(value) || !hasExactKeys(value, ['lease'])) return null;
   if (value.lease === null) return { lease: null };
-  if (!isRecord(value.lease) || !hasExactKeys(value.lease, [
-    'sessionId', 'roomId', 'revision', 'expiresAt', 'leaseExpiresAt', 'nekoAdminToken',
-  ])) return null;
+  if (!isRecord(value.lease)) return null;
+  const leaseKeys = ['sessionId', 'roomId', 'revision', 'expiresAt', 'leaseExpiresAt', 'nekoAdminToken'];
+  const hasRemote = Object.hasOwn(value.lease, 'remote');
+  if (!hasExactKeys(value.lease, hasRemote ? [...leaseKeys, 'remote'] : leaseKeys)) return null;
+  const remote = hasRemote ? readSharedBrowserRemoteEndpoint(value.lease.remote) : null;
+  if (hasRemote && !remote) return null;
 
   const { sessionId, roomId, revision, expiresAt, leaseExpiresAt, nekoAdminToken } = value.lease;
   if (
@@ -93,6 +98,7 @@ export function readSharedBrowserGatewaySessionLeaseResponse(
       expiresAt,
       leaseExpiresAt,
       nekoAdminToken,
+      ...(remote ? { remote } : {}),
     },
   };
 }

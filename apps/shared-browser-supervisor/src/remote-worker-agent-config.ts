@@ -3,6 +3,7 @@ import { open } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import { isAbsolute } from 'node:path';
 import { readRemoteWorkerScope, remoteFingerprint, type RemoteWorkerScope } from './remote-worker-protocol.js';
+import { readPrivateProxyToken } from '../../../packages/shared-browser-transport/private-proxy-token.js';
 
 export type RemoteWorkerAgentConfiguration = {
   scope: RemoteWorkerScope;
@@ -12,6 +13,9 @@ export type RemoteWorkerAgentConfiguration = {
   certificate: Buffer;
   privateKey: Buffer;
   supervisorFingerprint: string;
+  gatewayFingerprint?: string;
+  nekoOrigin?: URL;
+  nekoProxyToken?: string;
   stateFile: string;
 };
 
@@ -50,6 +54,8 @@ export async function loadRemoteWorkerAgentConfiguration(): Promise<RemoteWorker
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw invalid();
   const row = raw as Record<string, unknown>;
   const keys = ['scope', 'bindHost', 'port', 'caFile', 'certificateFile', 'privateKeyFile', 'supervisorFingerprint', 'stateFile'];
+  const remoteKeys = ['gatewayFingerprint', 'nekoOrigin', 'nekoProxyTokenFile'];
+  if (remoteKeys.some((key) => key in row)) keys.push(...remoteKeys);
   if (Object.keys(row).length !== keys.length || keys.some((key) => !(key in row))) throw invalid();
   const scope = readRemoteWorkerScope(row.scope);
   const fingerprint = remoteFingerprint(row.supervisorFingerprint);
@@ -60,6 +66,15 @@ export async function loadRemoteWorkerAgentConfiguration(): Promise<RemoteWorker
     readPrivateFile(row.caFile, 65_536), readPrivateFile(row.certificateFile, 65_536),
     readPrivateFile(row.privateKeyFile, 65_536),
   ]);
+  let gatewayFingerprint: string | undefined, nekoOrigin: URL | undefined, nekoProxyToken: string | undefined;
+  if ('gatewayFingerprint' in row) {
+    const gatewayPin = remoteFingerprint(row.gatewayFingerprint);
+    if (!gatewayPin || gatewayPin === fingerprint || typeof row.nekoOrigin !== 'string' ||
+        row.nekoOrigin !== 'http://127.0.0.1:3181') throw invalid();
+    gatewayFingerprint = gatewayPin;
+    nekoOrigin = new URL(row.nekoOrigin);
+    nekoProxyToken = readPrivateProxyToken(row.nekoProxyTokenFile);
+  }
   return { scope, bindHost: row.bindHost, port: Number(row.port), ca, certificate, privateKey,
-    supervisorFingerprint: fingerprint, stateFile: row.stateFile };
+    supervisorFingerprint: fingerprint, stateFile: row.stateFile, gatewayFingerprint, nekoOrigin, nekoProxyToken };
 }

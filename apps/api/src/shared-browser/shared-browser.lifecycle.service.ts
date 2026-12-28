@@ -115,7 +115,8 @@ export class SharedBrowserLifecycleService {
       ...(reservation.row.screenPreset ? { screen: reservation.row.screenPreset } : {}),
     };
     try {
-      await this.supervisor.start(supervisorConfiguration, input);
+      const ready = await this.supervisor.start(supervisorConfiguration, input);
+      if (!ready) return { session: toPublicSession(reservation.row) };
     } catch (error) {
       await this.stopFailedStart(roomId, reservation.row.id, supervisorConfiguration, input.sessionId);
       if (error instanceof SharedBrowserCapacityException) throw error;

@@ -196,6 +196,7 @@ async function handleUpgrade(
       sharedBrowserWebSocketPath(route.roomId, route.sessionId),
       identity.origin,
       identity.cookie,
+      identity.remoteTls,
     );
     if (!connection) return;
     try {

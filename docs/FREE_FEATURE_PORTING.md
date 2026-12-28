@@ -10,9 +10,11 @@ Owners can explicitly publish a selected local file through the bounded HLS rela
 
 ## Cloud browser adapters
 
-DigitalOcean, Hetzner and Scaleway adapters are optional and disabled by default. The supervisor can maintain and reconcile durable cloud reservations, but browser sessions still use local Docker workers. A separate, opt-in Linux remote-worker executable and pinned mTLS client now provide a single-session control protocol. They are unconnected to the supervisor and gateway. Secure gateway-to-worker media routing, TURN and egress topology, per-VM bootstrap and allocation integration remain unfinished. See [the configuration example](../deploy/shared-browser/cloud-fleet.env.example). Cloud VMs incur provider charges when provisioned. No resources are created by enabling the current cleanup integration alone. Keep provider tokens in a private file and review provider inventory when a create or delete is ambiguous.
+DigitalOcean, Hetzner and Scaleway remote workers are optional and disabled by default. The supervisor can route new sessions to cloud allocations when explicitly configured. It enrolls a single-session worker over HTTPS and authenticates control and gateway traffic with separate pinned mTLS identities. Local Docker workers remain the default. Cloud VMs incur provider charges when provisioned. Keep provider tokens private and review provider inventory when a create or delete is ambiguous.
 
-The remote executable reads its private bootstrap from `SHARED_BROWSER_REMOTE_BOOTSTRAP_FILE`. The file fixes the session, room, expiry, screen preset, private bind address, certificate paths, supervisor certificate fingerprint and durable revocation-state path. The bootstrap and credential files must be private regular files on Linux. Do not expose the worker or Docker socket publicly. The executable is not a complete remote deployment.
+Cloud operation requires a prebuilt Linux worker image, private network routing, trusted egress and TURN services, and the per-VM Neko sidecar. Follow the [image requirements](../deploy/shared-browser/CLOUD_BOOTSTRAP_IMAGE.md), [gateway transport setup](../apps/shared-browser-gateway/REMOTE_WORKER_TRANSPORT.md) and [configuration example](../deploy/shared-browser/cloud-fleet.env.example). Provider provisioning, isolation, and media connectivity have not been verified live.
+
+The remote executable reads its private bootstrap from `SHARED_BROWSER_REMOTE_BOOTSTRAP_FILE`. The file fixes the session, room, expiry, screen preset, private bind address, certificate paths, supervisor certificate fingerprint and durable revocation-state path. The bootstrap and credential files must be private regular files on Linux. Do not expose the worker or Docker socket publicly.
 
 ## Verification
 

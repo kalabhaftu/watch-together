@@ -32,7 +32,18 @@ export class SharedBrowserCloudFleet {
     return result;
   }
   /** Reserve one VM per trusted allocation ID. Never retry an ambiguous create. */
-  acquire(allocationId: string, leaseMs: number): Promise<CloudFleetVm> {
+  lookup(allocationId: string): Promise<CloudAllocation | null> {
+    return this.serialize(async () => {
+      cloudAllocationName(this.config.fleetId, allocationId);
+      return this.state.allocations().find((row) => row.allocationId === allocationId) ?? null;
+    });
+  }
+
+  privateAddress(vm: CloudFleetVm): Promise<string | null> {
+    return this.provider.privateAddress(vm);
+  }
+
+  acquire(allocationId: string, leaseMs: number, userData?: string): Promise<CloudFleetVm> {
     return this.serialize(async () => {
       const name = cloudAllocationName(this.config.fleetId, allocationId);
       if (!Number.isSafeInteger(leaseMs) || leaseMs < MIN_LEASE_MS || leaseMs > MAX_LEASE_MS) {
@@ -57,7 +68,7 @@ export class SharedBrowserCloudFleet {
       await this.state.save([...allocations, reservation]);
       // A timeout may still create a VM. Keep the durable reservation and recover
       // by its unique name on the next reconciliation.
-      const vm = await this.provider.create(name);
+      const vm = await this.provider.create(name, userData);
       await this.state.save([...allocations, { ...reservation, vmId: vm.id, status: 'active' }]);
       await this.provider.ensureStarted?.(vm);
       return vm;
@@ -70,6 +81,9 @@ export class SharedBrowserCloudFleet {
       if (!allocations.some((row) => row.allocationId === allocationId)) return;
       await this.state.save(allocations.map((row) => row.allocationId === allocationId ? { ...row, status: 'deleting' } : row));
       await this.reconcileLocked();
+      if (this.state.allocations().some((row) => row.allocationId === allocationId)) {
+        throw new Error('Cloud fleet deletion is pending.');
+      }
     });
   }
   /** Retry cleanup and recover accepted creates after a crash or timeout. */

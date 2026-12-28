@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
+import { loadRemoteNekoCredentials } from './remote-neko-credentials.js';
+import type { RemoteNekoCredentials } from './remote-neko-transport.js';
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/u;
 const MIN_TIMEOUT_MS = 100;
@@ -13,6 +15,7 @@ export type SharedBrowserGatewayConfiguration = {
   api: { url: URL; token: string; ca: Buffer; timeoutMs: number };
   supervisor: { url: URL; ca: Buffer; cert: Buffer; key: Buffer; timeoutMs: number };
   identitySecret: Buffer;
+  remote?: RemoteNekoCredentials;
 };
 
 function required(name: string): string {
@@ -163,5 +166,6 @@ export function loadGatewayConfiguration(): SharedBrowserGatewayConfiguration {
       timeoutMs: timeout('SHARED_BROWSER_GATEWAY_SUPERVISOR_TIMEOUT_MS'),
     },
     identitySecret: readIdentitySecret(),
+    remote: loadRemoteNekoCredentials(),
   };
 }

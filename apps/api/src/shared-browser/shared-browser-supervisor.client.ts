@@ -58,10 +58,10 @@ export class SharedBrowserSupervisorClient {
   async start(
     configuration: SharedBrowserSupervisorConfiguration,
     input: SharedBrowserSupervisorStartRequest,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const request = readSharedBrowserSupervisorStartRequest(input);
     if (!request) throw unavailable();
-    await this.call(configuration, 'POST', '/v1/sessions', request, 'ready');
+    return await this.call(configuration, 'POST', '/v1/sessions', request, 'ready') === true;
   }
 
   async setController(
@@ -95,8 +95,15 @@ export class SharedBrowserSupervisorClient {
   }
 
   async isRunning(configuration: SharedBrowserSupervisorConfiguration, sessionId: string): Promise<boolean> {
+    const status = await this.status(configuration, sessionId);
+    if (status === 'starting') throw unavailable();
+    return status === 'running';
+  }
+
+  async status(configuration: SharedBrowserSupervisorConfiguration, sessionId: string): Promise<'starting' | 'running' | 'stopped'> {
     if (!isSharedBrowserUuid(sessionId)) throw unavailable();
-    return this.call(configuration, 'GET', `/v1/sessions/${encodeURIComponent(sessionId)}/status`, undefined, 'running');
+    const result = await this.call(configuration, 'GET', `/v1/sessions/${encodeURIComponent(sessionId)}/status`, undefined, 'running');
+    return result === 'starting' ? 'starting' : result ? 'running' : 'stopped';
   }
 
   private call(
@@ -105,7 +112,7 @@ export class SharedBrowserSupervisorClient {
     pathname: string,
     payload: Record<string, unknown> | undefined,
     acknowledgement: 'ready' | 'updated' | 'stopped' | 'running',
-  ): Promise<boolean> {
+  ): Promise<boolean | 'starting'> {
     const url = new URL(pathname, configuration.url);
     const body = payload === undefined ? undefined : Buffer.from(JSON.stringify(payload));
 
@@ -164,11 +171,19 @@ export class SharedBrowserSupervisorClient {
             }
             if (acknowledgement === 'running') {
               // Reject duplicate keys before parsing, as with the other acknowledgements.
-              if (!/^\s*\{\s*"running"\s*:\s*(?:true|false)\s*\}\s*$/u.test(responseText)) throw unavailable();
+              if (!/^\s*\{\s*"running"\s*:\s*(?:true|false)(?:\s*,\s*"starting"\s*:\s*true)?\s*\}\s*$/u.test(responseText)) throw unavailable();
               const status = readSharedBrowserSupervisorStatusResponse(JSON.parse(responseText) as unknown);
               if (!status) throw unavailable();
               settled = true;
-              resolve(status.running);
+              resolve(status.starting ? 'starting' : status.running);
+              return;
+            }
+            if (acknowledgement === 'ready' && method === 'POST' && pathname === '/v1/sessions') {
+              if (!/^\s*\{\s*"ready"\s*:\s*(?:true|false)\s*\}\s*$/u.test(responseText)) throw unavailable();
+              const result = readSharedBrowserSupervisorStartResponse(JSON.parse(responseText) as unknown);
+              if (!result) throw unavailable();
+              settled = true;
+              resolve(result.ready);
               return;
             }
             if (!isExactAcknowledgement(responseText, acknowledgement)) throw unavailable();

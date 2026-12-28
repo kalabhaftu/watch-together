@@ -1,0 +1,15 @@
+{
+  "origin": "https://bootstrap.internal:3141",
+  "bindHost": "10.0.0.10",
+  "port": 3141,
+  "workerPort": 3142,
+  "stateDirectory": "/var/lib/watch/cloud-bootstrap",
+  "listenerCertificateFile": "/etc/watch/cloud-bootstrap/listener.crt",
+  "listenerPrivateKeyFile": "/etc/watch/cloud-bootstrap/listener.key",
+  "serverCaFile": "/etc/watch/cloud-bootstrap/worker-ca.crt",
+  "serverCaKeyFile": "/etc/watch/cloud-bootstrap/worker-ca.key",
+  "clientCaFile": "/etc/watch/cloud-bootstrap/client-ca.crt",
+  "supervisorCertificateFile": "/etc/watch/cloud-bootstrap/supervisor.crt",
+  "supervisorPrivateKeyFile": "/etc/watch/cloud-bootstrap/supervisor.key",
+  "gatewayCertificateFile": "/etc/watch/cloud-bootstrap/gateway.crt"
+}

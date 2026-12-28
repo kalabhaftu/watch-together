@@ -179,8 +179,8 @@ async function handleRequest(
     if (role === 'api' && request.method === 'POST' && path === '/v1/sessions') {
       const input = readSharedBrowserSupervisorStartRequest(await readRequestBody(request, configuration.maxBodyBytes));
       if (!input) throw new InvalidRequest();
-      await sessions.start(input);
-      sendJson(response, 200, { ready: true });
+      const ready = await sessions.start(input);
+      sendJson(response, 200, { ready });
       return;
     }
 
@@ -189,7 +189,8 @@ async function handleRequest(
       const sessionId = statusMatch[1]!;
       if (!isSharedBrowserUuid(sessionId) || request.headers['content-length'] !== undefined ||
         request.headers['transfer-encoding'] !== undefined) throw new InvalidRequest();
-      sendJson(response, 200, { running: await sessions.isRunning(sessionId) });
+      const status = await sessions.status(sessionId);
+      sendJson(response, 200, status === 'starting' ? { running: false, starting: true } : { running: status === 'running' });
       return;
     }
 

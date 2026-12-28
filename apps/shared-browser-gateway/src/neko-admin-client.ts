@@ -1,3 +1,6 @@
+import type { ConnectionOptions } from 'node:tls';
+import { requestRemoteNeko } from './remote-neko-transport.js';
+
 const DEFAULT_TIMEOUT_MS = 5_000;
 const MIN_TIMEOUT_MS = 100;
 const MAX_TIMEOUT_MS = 30_000;
@@ -62,6 +65,7 @@ export type NekoAdminClientOptions = {
   adminToken: string;
   timeoutMs?: number;
   cookieName?: string;
+  remoteTls?: ConnectionOptions;
 };
 
 type AuthMode = 'admin' | 'member' | 'none';
@@ -383,6 +387,7 @@ export class NekoAdminClient {
   private readonly adminToken: string;
   private readonly timeoutMs: number;
   private readonly cookieName: string;
+  private readonly remoteTls?: ConnectionOptions;
 
   constructor(options: NekoAdminClientOptions) {
     const validated = validateOptions(options);
@@ -390,6 +395,7 @@ export class NekoAdminClient {
     this.adminToken = validated.adminToken;
     this.timeoutMs = validated.timeoutMs;
     this.cookieName = validated.cookieName;
+    this.remoteTls = options.remoteTls;
   }
 
   async ensureMember(input: {
@@ -515,7 +521,8 @@ export class NekoAdminClient {
 
     let response: Response;
     try {
-      response = await fetch(endpoint, {
+      response = this.remoteTls ? await requestRemoteNeko(endpoint, method, headers, body,
+        AbortSignal.timeout(this.timeoutMs), this.remoteTls) : await fetch(endpoint, {
         method,
         headers,
         body,

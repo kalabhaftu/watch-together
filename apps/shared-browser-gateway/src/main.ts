@@ -42,6 +42,7 @@ async function startGateway(): Promise<void> {
     identitySecret: configuration.identitySecret,
     leases,
     maxConnections: configuration.maxConnections,
+    remote: configuration.remote,
   });
   const gatewayInstanceId = randomUUID();
   const activity = new SharedBrowserActivityReporter(gatewayInstanceId, grants, sessions);

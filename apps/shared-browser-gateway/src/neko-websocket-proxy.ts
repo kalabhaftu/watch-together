@@ -4,6 +4,7 @@ import { request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 import type { ClientRequest } from 'node:http';
 import type { Duplex } from 'node:stream';
+import type { ConnectionOptions } from 'node:tls';
 
 const WEBSOCKET_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const WEBSOCKET_PATH = '/api/ws';
@@ -211,6 +212,7 @@ export function proxyNekoWebSocket(
   expectedRequestPath: string,
   fixedPrivateNekoOrigin: URL,
   nekoSessionCookie: string,
+  remoteTls?: ConnectionOptions,
 ): NekoWebSocketProxyConnection | null {
   const publicOrigin = parseOrigin(expectedPublicOrigin);
   const nekoOrigin = parsePrivateNekoOrigin(fixedPrivateNekoOrigin);
@@ -291,6 +293,7 @@ export function proxyNekoWebSocket(
   clientSocket.on('end', teardown);
 
   const upstreamOptions = {
+    ...remoteTls,
     method: 'GET',
     agent: false,
     headers: {

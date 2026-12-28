@@ -15,6 +15,7 @@ import type {
   SupervisorWorkerReference,
   SupervisorWorkerRuntime,
   SupervisorWorkerStart,
+  SupervisorWorkerKind,
 } from './model.js';
 import { logWorkerStartFailure, WorkerCapacityError } from './worker-start-error.js';
 import { logWorkerHealthFailure } from './worker-health-error.js';
@@ -66,7 +67,7 @@ function copyRecord(record: SupervisorSessionRecord): SupervisorSessionRecord {
   return { ...record };
 }
 
-function makeRecord(input: SharedBrowserSupervisorStartRequest, adminToken: string, screen: SharedBrowserScreenPreset): SupervisorSessionRecord {
+function makeRecord(input: SharedBrowserSupervisorStartRequest, adminToken: string, screen: SharedBrowserScreenPreset, workerKind: SupervisorWorkerKind): SupervisorSessionRecord {
   const now = nowIso();
   return {
     sessionId: input.sessionId,
@@ -78,6 +79,8 @@ function makeRecord(input: SharedBrowserSupervisorStartRequest, adminToken: stri
     status: 'starting',
     nekoAdminToken: adminToken,
     containerId: null,
+    remote: null,
+    workerKind,
     createdAt: now,
     updatedAt: now,
   };
@@ -106,22 +109,28 @@ function withStatus(
   return { ...record, ...values, status, updatedAt: nowIso() };
 }
 
+function workerReference(record: SupervisorSessionRecord): SupervisorWorkerReference | undefined {
+  return record.containerId ? { containerId: record.containerId, ...(record.remote ? { remote: record.remote } : {}) } : undefined;
+}
+
 export class SupervisorSessionService {
   private capacityTail: Promise<void> = Promise.resolve();
   private nextPruneAt = 0;
+  private readonly cloudStarts = new Map<string, Promise<void>>();
 
   constructor(
     private readonly store: SupervisorSessionStore,
     private readonly workers: SupervisorWorkerRuntime,
     private readonly maxSessions = 1,
     private readonly workerScreen: SharedBrowserScreenPreset = '1280x720@30',
+    private readonly newWorkerKind: SupervisorWorkerKind = 'local',
   ) {
     if (!Number.isSafeInteger(maxSessions) || maxSessions < 1 || maxSessions > 8 || !isSharedBrowserScreenPreset(workerScreen)) {
       throw unavailable();
     }
   }
 
-  async start(inputValue: SharedBrowserSupervisorStartRequest): Promise<void> {
+  async start(inputValue: SharedBrowserSupervisorStartRequest): Promise<boolean> {
     const input = readSharedBrowserSupervisorStartRequest(inputValue);
     if (!input) throw conflict();
     const screen = input.screen ?? this.workerScreen;
@@ -130,7 +139,7 @@ export class SupervisorSessionService {
     const now = Date.now();
     if (expiry <= now || expiry > now + MAX_SESSION_LIFETIME_MS) throw conflict();
 
-    await this.withCapacityLock(() => this.store.withSessionLock(input.sessionId, async () => {
+    return this.withCapacityLock(() => this.store.withSessionLock(input.sessionId, async () => {
       let record = await this.store.get(input.sessionId);
       if (record) {
         if (record.roomId !== input.roomId || record.expiresAt !== input.expiresAt) throw conflict();
@@ -146,14 +155,23 @@ export class SupervisorSessionService {
           session.status === 'starting' || session.status === 'running' || session.status === 'stopping'
         );
         if (active.length >= this.maxSessions) throw new SupervisorCapacityError();
-        record = makeRecord(input, randomBytes(32).toString('base64url'), screen);
+        record = makeRecord(input, randomBytes(32).toString('base64url'), screen, this.newWorkerKind);
         await this.store.put(record);
       }
 
+      if (record.workerKind === 'cloud') {
+        if (record.status === 'running') return true;
+        if (!this.cloudStarts.has(record.sessionId)) {
+          const pending = this.startCloud(record).finally(() => { this.cloudStarts.delete(record.sessionId); });
+          this.cloudStarts.set(record.sessionId, pending);
+          void pending.catch(() => undefined);
+        }
+        return false;
+      }
       let worker: SupervisorWorkerReference | undefined;
       try {
-        worker = await this.workers.ensureStarted(workerStartFor(record, this.workerScreen));
-        const running = withStatus(record, 'running', { containerId: worker.containerId });
+        worker = await this.workers.ensureStarted(workerStartFor(record, this.workerScreen), workerReference(record), record.workerKind);
+        const running = withStatus(record, 'running', { containerId: worker.containerId, remote: worker.remote ?? null });
         await this.store.put(running);
       } catch (error) {
         const cleaned = await this.cleanupWorker(record, worker);
@@ -162,7 +180,29 @@ export class SupervisorSessionService {
         logWorkerStartFailure(error);
         throw unavailable();
       }
+      return true;
     }));
+  }
+
+  private async startCloud(record: SupervisorSessionRecord): Promise<void> {
+    let worker: SupervisorWorkerReference | undefined;
+    try {
+      worker = await this.workers.ensureStarted(workerStartFor(record, this.workerScreen), workerReference(record), 'cloud');
+      await this.store.withSessionLock(record.sessionId, async () => {
+        const current = await this.store.get(record.sessionId);
+        if (current?.status === 'starting') {
+          await this.store.put(withStatus(current, 'running', { containerId: worker!.containerId, remote: worker!.remote ?? null }));
+        } else {
+          await this.workers.stop(record.sessionId, worker, 'cloud');
+        }
+      });
+    } catch (error) {
+      logWorkerStartFailure(error);
+      await this.store.withSessionLock(record.sessionId, async () => {
+        const current = await this.store.get(record.sessionId);
+        if (current?.status === 'starting') await this.cleanupWorker(current, worker);
+      });
+    }
   }
 
   async setController(sessionIdValue: string, inputValue: SharedBrowserSupervisorControllerRequest): Promise<void> {
@@ -195,15 +235,28 @@ export class SupervisorSessionService {
     await this.store.withSessionLock(sessionId, () => this.stopLocked(sessionId));
   }
 
+  /** Cancel in-flight provisioning before closing the fleet and enrollment stores. */
+  async shutdownPendingCloudStarts(): Promise<void> {
+    const pending = [...this.cloudStarts.entries()];
+    await Promise.allSettled(pending.map(([sessionId]) => this.stop(sessionId)));
+    await Promise.allSettled(pending.map(([, task]) => task));
+  }
+
   async isRunning(sessionIdValue: string): Promise<boolean> {
+    const status = await this.status(sessionIdValue);
+    if (status === 'starting') throw unavailable();
+    return status === 'running';
+  }
+
+  async status(sessionIdValue: string): Promise<'starting' | 'running' | 'stopped'> {
     const sessionId = sessionIdValue.toLowerCase();
     if (!isSharedBrowserUuid(sessionId)) throw conflict();
     return this.store.withSessionLock(sessionId, async () => {
       const record = await this.store.get(sessionId);
       // Starting can still succeed. Never report it as a confirmed terminal session.
-      if (record?.status === 'starting') throw unavailable();
+      if (record?.status === 'starting' && record.expiresAt && Date.parse(record.expiresAt) > Date.now()) return 'starting';
       return record?.status === 'running' && !!record.containerId && !!record.expiresAt &&
-        Date.parse(record.expiresAt) > Date.now();
+        Date.parse(record.expiresAt) > Date.now() ? 'running' : 'stopped';
     });
   }
 
@@ -214,6 +267,7 @@ export class SupervisorSessionService {
     expiresAt: string;
     leaseExpiresAt: string;
     nekoAdminToken: string;
+    remote?: import('../../../packages/contracts/shared-browser-remote.js').SharedBrowserRemoteEndpoint;
   } | null> {
     const sessionId = sessionIdValue.toLowerCase();
     if (!isSharedBrowserUuid(sessionId)) return null;
@@ -233,9 +287,9 @@ export class SupervisorSessionService {
       }
 
       try {
-        if (!await this.workers.isRunning({ containerId: record.containerId }, workerStartFor(record, this.workerScreen))) {
+        if (!await this.workers.isRunning(workerReference(record)!, workerStartFor(record, this.workerScreen))) {
           logWorkerHealthFailure(undefined);
-          await this.cleanupWorker(record, { containerId: record.containerId });
+          await this.cleanupWorker(record, workerReference(record));
           return null;
         }
       } catch (error) {
@@ -250,6 +304,7 @@ export class SupervisorSessionService {
         expiresAt: record.expiresAt,
         leaseExpiresAt: new Date(Math.min(expiresAt, now + MAX_LEASE_LIFETIME_MS)).toISOString(),
         nekoAdminToken: record.nekoAdminToken,
+        ...(record.remote ? { remote: record.remote } : {}),
       };
     });
   }
@@ -274,13 +329,14 @@ export class SupervisorSessionService {
           let current = await this.store.get(snapshot.sessionId);
           if (!current || current.status === 'stopped') return;
           if (current.status === 'failed') {
-            if (current.containerId) await this.cleanupWorker(current, { containerId: current.containerId });
+            if (current.containerId) await this.cleanupWorker(current, workerReference(current));
             return;
           }
           if (current.status === 'stopping') {
             await this.stopLocked(current.sessionId);
             return;
           }
+          if (current.status === 'starting' && this.cloudStarts.has(current.sessionId)) return;
           if (!current.expiresAt || Date.parse(current.expiresAt) <= Date.now()) {
             await this.stopLocked(current.sessionId);
             return;
@@ -292,7 +348,7 @@ export class SupervisorSessionService {
           let workerRunning = false;
           if (current.containerId) {
             try {
-              workerRunning = await this.workers.isRunning({ containerId: current.containerId }, workerStartFor(current, this.workerScreen));
+              workerRunning = await this.workers.isRunning(workerReference(current)!, workerStartFor(current, this.workerScreen));
               if (!workerRunning) logWorkerHealthFailure(undefined);
             } catch (error) {
               // Validation can throw on network drift or an unavailable Docker daemon.
@@ -303,7 +359,7 @@ export class SupervisorSessionService {
           }
           if (!workerRunning) {
             await this.store.put(withStatus(current, 'stopping', { nekoAdminToken: null }));
-            await this.cleanupWorker(current, current.containerId ? { containerId: current.containerId } : undefined);
+            await this.cleanupWorker(current, workerReference(current));
             return;
           }
           if (current.status === 'starting') {
@@ -331,6 +387,8 @@ export class SupervisorSessionService {
         status: 'stopping',
         nekoAdminToken: null,
         containerId: null,
+        remote: null,
+        workerKind: 'local',
         createdAt: now,
         updatedAt: now,
       };
@@ -342,22 +400,23 @@ export class SupervisorSessionService {
 
     const stopping = withStatus(current, 'stopping', { nekoAdminToken: null });
     await this.store.put(stopping);
-    await this.workers.stop(sessionId, current.containerId ? { containerId: current.containerId } : undefined);
-    await this.store.put(withStatus(stopping, 'stopped', { containerId: null }));
+    await this.workers.stop(sessionId, workerReference(current), current.workerKind);
+    await this.store.put(withStatus(stopping, 'stopped', { containerId: null, remote: null }));
   }
 
   private async cleanupWorker(
     record: SupervisorSessionRecord,
     reference?: SupervisorWorkerReference,
   ): Promise<boolean> {
-    const worker = reference ?? (record.containerId ? { containerId: record.containerId } : undefined);
+    const worker = reference ?? workerReference(record);
     const stopping = withStatus(record, 'stopping', {
       nekoAdminToken: null,
       ...(worker ? { containerId: worker.containerId } : {}),
+      remote: worker?.remote ?? record.remote,
     });
     try {
-      await this.workers.stop(record.sessionId, worker);
-      await this.store.put(withStatus(record, 'failed', { nekoAdminToken: null, containerId: null }));
+      await this.workers.stop(record.sessionId, worker, record.workerKind);
+      await this.store.put(withStatus(record, 'failed', { nekoAdminToken: null, containerId: null, remote: null }));
       return true;
     } catch {
       // Keep the slot reserved until Docker confirms removal on a later pass.

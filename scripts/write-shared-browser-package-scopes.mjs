@@ -15,3 +15,8 @@ if (!(await stat(contracts)).isDirectory()) {
 // NodeNext emits the applications as ESM and the workspace contracts as CommonJS.
 await writeFile(join(output, 'package.json'), '{"type":"module"}\n');
 await writeFile(join(contracts, 'package.json'), '{"type":"commonjs"}\n');
+// Shared transport is emitted as CommonJS under the workspace package scope.
+const transport = join(output, 'packages', 'shared-browser-transport');
+if (await stat(transport).then((entry) => entry.isDirectory(), () => false)) {
+  await writeFile(join(transport, 'package.json'), '{"type":"commonjs"}\n');
+}

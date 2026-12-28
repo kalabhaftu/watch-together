@@ -14,10 +14,10 @@ export type SharedBrowserSupervisorControllerRequest = {
   revision: number;
 };
 
-export type SharedBrowserSupervisorStartResponse = { ready: true };
+export type SharedBrowserSupervisorStartResponse = { ready: boolean };
 export type SharedBrowserSupervisorControllerResponse = { updated: true };
 export type SharedBrowserSupervisorStopResponse = { stopped: true };
-export type SharedBrowserSupervisorStatusResponse = { running: boolean };
+export type SharedBrowserSupervisorStatusResponse = { running: boolean; starting?: true };
 
 export const SHARED_BROWSER_CAPACITY_CODE = 'SHARED_BROWSER_CAPACITY';
 
@@ -71,8 +71,8 @@ export function readSharedBrowserSupervisorControllerRequest(
 export function readSharedBrowserSupervisorStartResponse(
   value: unknown,
 ): SharedBrowserSupervisorStartResponse | null {
-  return isRecord(value) && hasExactKeys(value, ['ready']) && value.ready === true
-    ? { ready: true }
+  return isRecord(value) && hasExactKeys(value, ['ready']) && typeof value.ready === 'boolean'
+    ? { ready: value.ready }
     : null;
 }
 
@@ -95,7 +95,8 @@ export function readSharedBrowserSupervisorStopResponse(
 export function readSharedBrowserSupervisorStatusResponse(
   value: unknown,
 ): SharedBrowserSupervisorStatusResponse | null {
-  return isRecord(value) && hasExactKeys(value, ['running']) && typeof value.running === 'boolean'
-    ? { running: value.running }
-    : null;
+  if (!isRecord(value) || typeof value.running !== 'boolean') return null;
+  if (hasExactKeys(value, ['running'])) return { running: value.running };
+  return hasExactKeys(value, ['running', 'starting']) && value.running === false && value.starting === true
+    ? { running: false, starting: true } : null;
 }

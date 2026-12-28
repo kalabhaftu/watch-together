@@ -5,6 +5,7 @@ import {
   isSharedBrowserIsoTimestamp, isSharedBrowserScreenPreset, isSharedBrowserUuid,
 } from '../../../packages/contracts/shared-browser.js';
 import type { SupervisorSessionRecord, SupervisorSessionStore, SupervisorSessionStatus } from './model.js';
+import { readSharedBrowserRemoteEndpoint } from '../../../packages/contracts/shared-browser-remote.js';
 import { acquireLinuxStateFileLock, assertLinuxStateLockIdentity } from './linux-state-file-lock.js';
 
 const STATE_VERSION = 1;
@@ -57,8 +58,15 @@ function isCanonicalAdminToken(value: unknown): value is string {
 
 function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
   if (!isRecord(value)) return null;
-  const hasScreen = hasExactKeys(value, [...RECORD_KEYS, 'screen']);
-  if (!hasScreen && !hasExactKeys(value, RECORD_KEYS)) return null;
+  const hasRemote = Object.hasOwn(value, 'remote');
+  const hasKind = Object.hasOwn(value, 'workerKind');
+  const keys = [...RECORD_KEYS, ...(hasRemote ? ['remote'] : []), ...(hasKind ? ['workerKind'] : [])];
+  const hasScreen = hasExactKeys(value, [...keys, 'screen']);
+  if (!hasScreen && !hasExactKeys(value, keys)) return null;
+  const remote = hasRemote && value.remote !== null ? readSharedBrowserRemoteEndpoint(value.remote) : null;
+  if (hasRemote && value.remote !== null && !remote) return null;
+  const workerKind = hasKind ? value.workerKind : 'local';
+  if (workerKind !== 'local' && workerKind !== 'cloud') return null;
   // Older state files did not record the configured screen. Resolve it during reconciliation.
   const screen = hasScreen ? value.screen : null;
   if (screen !== null && !isSharedBrowserScreenPreset(screen)) return null;
@@ -77,6 +85,8 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
   } = value;
 
   if (
+    (workerKind === 'local' && remote !== null) ||
+    (workerKind === 'cloud' && status === 'running' && remote === null) ||
     !isSharedBrowserUuid(sessionId) ||
     (roomId !== null && !isSharedBrowserUuid(roomId)) ||
     (expiresAt !== null && !isCanonicalTimestamp(expiresAt)) ||
@@ -93,6 +103,7 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
 
   const typedStatus = status as SupervisorSessionStatus;
   if (
+    (remote !== null && (containerId === null || typedStatus === 'stopped' || typedStatus === 'failed')) ||
     (typedStatus === 'starting' && (roomId === null || expiresAt === null || nekoAdminToken === null || revision < 1)) ||
     (typedStatus === 'running' && (
       roomId === null || expiresAt === null || nekoAdminToken === null || containerId === null || revision < 1
@@ -121,6 +132,8 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
     status: typedStatus,
     nekoAdminToken,
     containerId,
+    remote,
+    workerKind,
     createdAt,
     updatedAt,
   };

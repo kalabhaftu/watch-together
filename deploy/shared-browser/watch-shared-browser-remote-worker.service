@@ -1,0 +1,17 @@
+[Unit]
+Description=Watch shared browser remote worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=watch-sb
+EnvironmentFile=/etc/watch-shared-browser/worker.env
+Environment=SHARED_BROWSER_REMOTE_BOOTSTRAP_FILE=/etc/watch-shared-browser/remote/worker.json
+Environment=SHARED_BROWSER_GATEWAY_CONTAINER_NAME=watch-remote-neko-sidecar
+ExecStart=/usr/bin/node /opt/watch-shared-browser/supervisor-dist/apps/shared-browser-supervisor/src/remote-worker-agent.js
+Restart=no
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

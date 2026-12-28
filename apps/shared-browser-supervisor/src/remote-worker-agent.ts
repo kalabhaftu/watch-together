@@ -2,6 +2,9 @@ import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, type Server } from 'node:https';
 import type { TLSSocket } from 'node:tls';
+import type { Duplex } from 'node:stream';
+import { isNekoOperation } from '../../../packages/shared-browser-transport/neko-operations.js';
+import { proxyNekoHttp, proxyNekoUpgrade } from '../../../packages/shared-browser-transport/neko-http-proxy.js';
 import { loadRemoteWorkerAgentConfiguration, type RemoteWorkerAgentConfiguration } from './remote-worker-agent-config.js';
 import { RemoteWorkerRevocationState } from './remote-worker-agent-state.js';
 import { loadNekoDockerWorkerConfiguration, NekoDockerWorkerRuntime } from './docker-worker-runtime.js';
@@ -54,6 +57,7 @@ export function createRemoteWorkerAgent(configuration: RemoteWorkerAgentConfigur
   let cleanup: Promise<void> | undefined;
   let cleaned = false;
   let timer: NodeJS.Timeout | undefined;
+  const tunnels = new Set<Duplex>();
   const enqueue = <T>(operation: () => Promise<T>): Promise<T> => {
     const next = queue.then(operation);
     queue = next.catch(() => undefined);
@@ -61,6 +65,8 @@ export function createRemoteWorkerAgent(configuration: RemoteWorkerAgentConfigur
   };
   const revoke = (): Promise<void> => {
     revoked = true;
+    for (const socket of tunnels) socket.destroy();
+    tunnels.clear();
     if (cleaned) return Promise.resolve();
     if (cleanup) return cleanup;
     cleanup = enqueue(async () => {
@@ -88,7 +94,16 @@ export function createRemoteWorkerAgent(configuration: RemoteWorkerAgentConfigur
     requestCert: true, rejectUnauthorized: true, minVersion: 'TLSv1.3' }, (request, response) => {
     void (async () => {
       const socket = request.socket as TLSSocket;
-      if (!socket.authorized || !sameRemoteFingerprint(socket.getPeerCertificate().fingerprint256, configuration.supervisorFingerprint)) {
+      const peerPin = socket.getPeerCertificate().fingerprint256;
+      if (socket.authorized && configuration.gatewayFingerprint && configuration.nekoOrigin && configuration.nekoProxyToken &&
+          sameRemoteFingerprint(peerPin, configuration.gatewayFingerprint)) {
+        if (revoked || expired() || !reference || !session || !isNekoOperation(request.method, request.url)) { reply(response, 403); request.resume(); return; }
+        tunnels.add(socket);
+        socket.once('close', () => tunnels.delete(socket));
+        await proxyNekoHttp(request, response, configuration.nekoOrigin, configuration.nekoProxyToken);
+        return;
+      }
+      if (!socket.authorized || !sameRemoteFingerprint(peerPin, configuration.supervisorFingerprint)) {
         reply(response, 403); request.resume(); return;
       }
       if (request.method !== 'POST' || !['/v1/worker/start', '/v1/worker/status', '/v1/worker/stop'].includes(request.url ?? '')) {
@@ -138,6 +153,15 @@ export function createRemoteWorkerAgent(configuration: RemoteWorkerAgentConfigur
   server.requestTimeout = 45_000;
   server.keepAliveTimeout = 1_000;
   server.on('checkContinue', (_request, response) => reply(response, 417));
+  server.on('upgrade', (request, socket, head) => {
+    const tls = request.socket as TLSSocket;
+    if (!tls.authorized || !configuration.gatewayFingerprint || !configuration.nekoOrigin || !configuration.nekoProxyToken ||
+        !sameRemoteFingerprint(tls.getPeerCertificate().fingerprint256, configuration.gatewayFingerprint) ||
+        revoked || expired() || !reference || !session || !isNekoOperation(request.method, request.url, true)) { socket.destroy(); return; }
+    tunnels.add(socket);
+    socket.once('close', () => tunnels.delete(socket));
+    proxyNekoUpgrade(request, socket, head, configuration.nekoOrigin, tunnels, configuration.nekoProxyToken);
+  });
   return {
     server,
     async initialize() {

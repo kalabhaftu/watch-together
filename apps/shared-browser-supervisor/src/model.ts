@@ -1,6 +1,8 @@
 import type { SharedBrowserScreenPreset } from '../../../packages/contracts/shared-browser.js';
+import type { SharedBrowserRemoteEndpoint } from '../../../packages/contracts/shared-browser-remote.js';
 
 export type SupervisorSessionStatus = 'starting' | 'running' | 'stopping' | 'stopped' | 'failed';
+export type SupervisorWorkerKind = 'local' | 'cloud';
 
 export type SupervisorSessionRecord = {
   sessionId: string;
@@ -12,6 +14,8 @@ export type SupervisorSessionRecord = {
   status: SupervisorSessionStatus;
   nekoAdminToken: string | null;
   containerId: string | null;
+  remote: SharedBrowserRemoteEndpoint | null;
+  workerKind: SupervisorWorkerKind;
   createdAt: string;
   updatedAt: string;
 };
@@ -26,12 +30,13 @@ export type SupervisorWorkerStart = {
 
 export type SupervisorWorkerReference = {
   containerId: string;
+  remote?: SharedBrowserRemoteEndpoint;
 };
 
 export interface SupervisorWorkerRuntime {
-  ensureStarted(input: SupervisorWorkerStart): Promise<SupervisorWorkerReference>;
+  ensureStarted(input: SupervisorWorkerStart, previous?: SupervisorWorkerReference, kind?: SupervisorWorkerKind): Promise<SupervisorWorkerReference>;
   isRunning(input: SupervisorWorkerReference, session: SupervisorWorkerStart): Promise<boolean>;
-  stop(sessionId: string, input?: SupervisorWorkerReference): Promise<void>;
+  stop(sessionId: string, input?: SupervisorWorkerReference, kind?: SupervisorWorkerKind): Promise<void>;
 }
 
 export interface SupervisorSessionStore {

@@ -7,6 +7,9 @@ import { WorkerStartError } from './worker-start-error.js';
 import { SupervisorHealth } from './supervisor-health.js';
 import { loadCloudFleetConfiguration } from './cloud-fleet-config.js';
 import { SharedBrowserCloudFleet } from './cloud-fleet.js';
+import { loadCloudBootstrapConfiguration } from './cloud-bootstrap-config.js';
+import { CloudBootstrapEnrollment } from './cloud-bootstrap-enrollment.js';
+import { CloudWorkerRuntime, RoutedWorkerRuntime } from './cloud-worker-runtime.js';
 
 const RECONCILE_INTERVAL_MS = 5_000;
 const CLOUD_RECONCILE_INTERVAL_MS = 60_000;
@@ -15,6 +18,7 @@ async function start(): Promise<void> {
   const serverConfiguration = loadSupervisorServerConfiguration();
   const store = new JsonSupervisorSessionStore(serverConfiguration.stateFilePath);
   let cloudFleet: SharedBrowserCloudFleet | null = null;
+  let cloudEnrollment: CloudBootstrapEnrollment | null = null;
   try {
     await store.initialize();
 
@@ -24,10 +28,18 @@ async function start(): Promise<void> {
     }
     const workers = new NekoDockerWorkerRuntime(workerConfiguration);
     await workers.preflight();
-    const sessions = new SupervisorSessionService(store, workers, serverConfiguration.maxSessions, workerConfiguration.workerScreen);
-    await sessions.reconcile();
     const cloudConfig = await loadCloudFleetConfiguration();
-    if (cloudConfig) cloudFleet = await SharedBrowserCloudFleet.open(cloudConfig);
+    if (cloudConfig) {
+      if (serverConfiguration.maxSessions > cloudConfig.maxVms) throw new Error('Cloud worker capacity is below supervisor capacity.');
+      cloudEnrollment = await CloudBootstrapEnrollment.open(await loadCloudBootstrapConfiguration());
+      cloudFleet = await SharedBrowserCloudFleet.open(cloudConfig);
+    }
+    const cloudWorkers = cloudFleet && cloudEnrollment ? new CloudWorkerRuntime(cloudFleet, cloudEnrollment) : null;
+    const sessions = new SupervisorSessionService(
+      store, new RoutedWorkerRuntime(workers, cloudWorkers), serverConfiguration.maxSessions,
+      workerConfiguration.workerScreen, cloudWorkers ? 'cloud' : 'local',
+    );
+    await sessions.reconcile();
 
     const server = createSupervisorHttpsServer(serverConfiguration, sessions, new SupervisorHealth(() => workers.preflight()));
     let reconciliationTask = Promise.resolve();
@@ -73,7 +85,9 @@ async function start(): Promise<void> {
       if (cloudReconciliation) clearInterval(cloudReconciliation);
       server.close(() => {
         void Promise.allSettled([reconciliationTask, cloudTask]).then(async () => {
+          await sessions.shutdownPendingCloudStarts();
           await cloudFleet?.close();
+          await cloudEnrollment?.close();
           await store.close();
         }).finally(() => {
           process.exitCode = 0;
@@ -84,6 +98,7 @@ async function start(): Promise<void> {
     process.once('SIGTERM', shutdown);
   } catch (error) {
     await cloudFleet?.close().catch(() => undefined);
+    await cloudEnrollment?.close().catch(() => undefined);
     await store.close().catch(() => undefined);
     throw error;
   }

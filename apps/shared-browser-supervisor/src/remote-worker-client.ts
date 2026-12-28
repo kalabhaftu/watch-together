@@ -1,6 +1,7 @@
 import { request } from 'node:https';
 import { checkServerIdentity, type PeerCertificate } from 'node:tls';
-import type { SupervisorWorkerReference, SupervisorWorkerRuntime, SupervisorWorkerStart } from './model.js';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { SupervisorWorkerReference, SupervisorWorkerStart } from './model.js';
 import {
   readRemoteWorkerScope, readRemoteWorkerStart, REMOTE_CONTAINER_ID, REMOTE_WORKER_MAX_BODY,
   REMOTE_WORKER_TIMEOUT_MS, remoteFingerprint, sameRemoteFingerprint, type RemoteWorkerScope,
@@ -23,7 +24,7 @@ function record(value: unknown): value is Record<string, unknown> {
 
 // Construct only from operator-controlled bootstrap material, never a client
 // request or provider response. One instance can address exactly one session.
-export class RemoteWorkerClient implements SupervisorWorkerRuntime {
+export class RemoteWorkerClient {
   private readonly scope: RemoteWorkerScope;
   private readonly origin: URL;
   private readonly credentials: { ca: Buffer; cert: Buffer; key: Buffer };
@@ -46,10 +47,25 @@ export class RemoteWorkerClient implements SupervisorWorkerRuntime {
       key: Buffer.from(configuration.privateKey) };
   }
 
-  async ensureStarted(input: SupervisorWorkerStart): Promise<SupervisorWorkerReference> {
+  /** Enrollment can finish before the VM's agent has opened its listener. */
+  async waitUntilAvailable(signal: AbortSignal): Promise<void> {
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline) {
+      signal.throwIfAborted();
+      try {
+        const result = await this.post('/v1/worker/status', { sessionId: this.scope.sessionId }, signal);
+        if (record(result) && Object.keys(result).length === 2 && typeof result.running === 'boolean' &&
+            (result.running ? typeof result.containerId === 'string' && REMOTE_CONTAINER_ID.test(result.containerId) : result.containerId === null)) return;
+      } catch { signal.throwIfAborted(); }
+      await delay(1000, undefined, { signal });
+    }
+    throw unavailable();
+  }
+
+  async ensureStarted(input: SupervisorWorkerStart, signal?: AbortSignal): Promise<SupervisorWorkerReference> {
     const validated = readRemoteWorkerStart(input, this.scope);
     if (!validated) throw unavailable();
-    const result = await this.post('/v1/worker/start', validated);
+    const result = await this.post('/v1/worker/start', validated, signal);
     if (!record(result) || Object.keys(result).length !== 1 || typeof result.containerId !== 'string' ||
         !REMOTE_CONTAINER_ID.test(result.containerId)) throw unavailable();
     return { containerId: result.containerId };
@@ -71,13 +87,13 @@ export class RemoteWorkerClient implements SupervisorWorkerRuntime {
     if (!record(result) || Object.keys(result).length !== 1 || result.stopped !== true) throw unavailable();
   }
 
-  private post(path: string, value: object): Promise<unknown> {
+  private post(path: string, value: object, signal?: AbortSignal): Promise<unknown> {
     const body = Buffer.from(JSON.stringify(value));
     if (body.length > REMOTE_WORKER_MAX_BODY) return Promise.reject(unavailable());
     return new Promise((resolve, reject) => {
       const req = request(new URL(path, this.origin), {
         method: 'POST', agent: false, minVersion: 'TLSv1.3', rejectUnauthorized: true,
-        ...this.credentials, signal: AbortSignal.timeout(REMOTE_WORKER_TIMEOUT_MS),
+        ...this.credentials, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REMOTE_WORKER_TIMEOUT_MS)]) : AbortSignal.timeout(REMOTE_WORKER_TIMEOUT_MS),
         checkServerIdentity: (host: string, cert: PeerCertificate) => {
           const identityError = checkServerIdentity(host, cert);
           if (identityError) return identityError;

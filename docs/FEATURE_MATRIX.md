@@ -1141,7 +1141,7 @@ Two local guest sessions confirmed mutual room presence and removal from live pr
 | Direct peer file ranges | Implemented | Pending |
 | Local transcoding and HLS publishing | Implemented | Pending |
 | Torrent playback | Implemented | Pending |
-| Cloud browser fleet | Provider control plane only | Remote transport pending |
+| Cloud browser fleet | DigitalOcean, Hetzner and Scaleway allocation, enrollment and pinned gateway transport | Live provider and media verification pending |
 | Private remote renditions and downloads | Implemented | Pending |
 | Shared watchlist titles, room extension and invite management | Implemented | Pending |
 
