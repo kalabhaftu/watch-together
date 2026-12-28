@@ -1,5 +1,9 @@
 # Next steps
 
+**Low-bandwidth connection handling**
+
+Verify offline shell recovery in a browser when interactive verification is scheduled. Review other API routes for compression safety before enabling additional response compression.
+
 **Android adaptive room navigation**
 
 Inspect the installed room navigation at phone and expanded widths with different font scales.

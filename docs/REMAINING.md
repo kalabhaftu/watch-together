@@ -1,5 +1,9 @@
 # Remaining work
 
+**Low-bandwidth connection handling**
+
+Browser verification of offline recovery remains open. API compression currently covers public OpenAPI JSON only. Other routes need a sensitivity review before enabling compression.
+
 **Android adaptive room navigation**
 
 Visual inspection of the latest room navigation remains open.

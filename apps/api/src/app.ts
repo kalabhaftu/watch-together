@@ -14,6 +14,7 @@ import { RoomEventHub } from './rooms/room-event-hub.js';
 import { DirectMessageEventsHub } from './social/direct-message-events-hub.js';
 import { DirectMessageConversationAccessService } from './social/direct-message-conversation-access.service.js';
 import { attachRealtimeSocketServer } from './realtime/realtime-socket-server.js';
+import { registerPublicResponseCompression } from './http/public-response-compression.js';
 
 export async function createApp(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
@@ -22,6 +23,7 @@ export async function createApp(): Promise<NestFastifyApplication> {
     genReqId: () => randomUUID(),
     rewriteUrl: (request: IncomingMessage) => rewriteVersionedApiUrl(request.url ?? '/'),
   });
+  registerPublicResponseCompression(adapter);
   adapter.getInstance().addContentTypeParser(
     'application/octet-stream',
     (request, payload, done) => done(null, payload),

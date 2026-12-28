@@ -1,5 +1,9 @@
 # Progress
 
+**Source comparison and low-bandwidth changes**
+
+The local reference and Watch source were compared across rooms, media, shared browser, accounts, social features and discovery. See the [source comparison](REFERENCE_SOURCE_COMPARISON.md) for differences. Web connection probes now share one subscription and pause while hidden. The offline shell retries public connectivity and can restore navigation. API gzip negotiation currently covers public OpenAPI JSON only. API and Web typechecks passed. Live browser recovery remains unverified.
+
 **Android adaptive room navigation**
 
 Stage and side navigation measure labels at the current font scale and choose full labels, short labels or icons as space permits. Accessible names remain available. Offline debug assembly and Tecno installation passed. Visual inspection of the latest layout remains open.

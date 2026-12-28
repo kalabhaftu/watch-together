@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Low-bandwidth connection handling**
+
+Web connection estimates share a single probe and pause while hidden. The public offline shell supports bounded recovery retries without storing private pages or API responses. API gzip is limited to public OpenAPI JSON. Source typechecks passed; live recovery remains unverified.
+
+**Reference comparison**
+
+See the [source comparison](REFERENCE_SOURCE_COMPARISON.md) for implemented workflows and differences. It does not establish runtime parity.
+
 **Android adaptive room navigation**
 
 Room stage and side controls adapt to measured text width and font scale, with icons and accessible names retained in compact layouts. Offline debug assembly and device installation passed. Visual inspection remains open.

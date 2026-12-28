@@ -1,7 +1,8 @@
 const CACHE_PREFIX = 'watch-pwa-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const OFFLINE_DOCUMENT = '/offline.html';
-const INSTALL_ASSETS = [OFFLINE_DOCUMENT, '/pwa-icon.svg'];
+const OFFLINE_RECOVERY_SCRIPT = '/offline-recovery.js';
+const INSTALL_ASSETS = [OFFLINE_DOCUMENT, '/pwa-icon.svg', OFFLINE_RECOVERY_SCRIPT];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,10 +26,19 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  if (request.method !== 'GET') return;
 
   const requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.pathname === OFFLINE_RECOVERY_SCRIPT && !requestUrl.search && request.mode !== 'navigate') {
+    event.respondWith(
+      caches.open(CACHE_NAME)
+        .then(async (cache) => (await cache.match(OFFLINE_RECOVERY_SCRIPT)) || fetch(request))
+        .catch(() => fetch(request)),
+    );
+    return;
+  }
+  if (request.mode !== 'navigate') return;
 
   event.respondWith(
     fetch(request).catch(async () => (await caches.match(OFFLINE_DOCUMENT)) || Response.error()),
