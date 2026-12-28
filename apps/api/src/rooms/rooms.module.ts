@@ -90,6 +90,7 @@ import { RoomDeletionController } from './room-deletion.controller.js';
 import { RoomDeletionService } from './room-deletion.service.js';
 import { RoomLifecycleController } from './room-lifecycle.controller.js';
 import { RoomLifecycleService } from './room-lifecycle.service.js';
+import { RoomChatRetentionService } from './room-chat-retention.service.js';
 import { RoomExpiryService } from './room-expiry.service.js';
 import { RoomViewerPlayheadsController } from './room-viewer-playheads.controller.js';
 import { RoomViewerPlayheadsService } from './room-viewer-playheads.service.js';
@@ -211,6 +212,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomDeletionService,
     RoomLifecycleService,
     RoomExpiryService,
+    RoomChatRetentionService,
     RoomViewerPlayheadsService,
     RoomTitleColorService,
     WatchlistService,

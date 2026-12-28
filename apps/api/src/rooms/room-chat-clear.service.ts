@@ -1,9 +1,9 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { and, asc, eq, exists, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, exists, isNull } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { messageAttachments, profiles, roomMessagePins, roomMessageReactions, roomMessages } from '../database/schema.js';
-import { roomMessagePlaybackTimes } from '../database/room-message-playback-times.schema.js';
+import { profiles, roomMessages } from '../database/schema.js';
+import { softDeleteRoomMessages } from './room-message-soft-deletion.js';
 import { lockRoomChatAccess } from './room-chat-permissions-access.js';
 import { RoomEventHub } from './room-event-hub.js';
 
@@ -26,17 +26,8 @@ export class RoomChatClearService {
           matchingAuthor))
         .orderBy(asc(roomMessages.sequence)).limit(BATCH_SIZE + 1);
       const ids = rows.slice(0, BATCH_SIZE).map((row) => row.id);
-      if (ids.length) {
-        await tx.update(roomMessages).set({ content: '', deletedAt: new Date(), attachmentCount: 0 })
-          .where(and(eq(roomMessages.roomId, roomId), inArray(roomMessages.id, ids), isNull(roomMessages.deletedAt)));
-        await tx.update(messageAttachments).set({ status: 'cleanup_pending' }).where(and(
-          eq(messageAttachments.roomId, roomId), inArray(messageAttachments.roomMessageId, ids),
-          eq(messageAttachments.status, 'attached')));
-        await tx.delete(roomMessagePins).where(and(eq(roomMessagePins.roomId, roomId), inArray(roomMessagePins.messageId, ids)));
-        await tx.delete(roomMessageReactions).where(inArray(roomMessageReactions.messageId, ids));
-        await tx.delete(roomMessagePlaybackTimes).where(inArray(roomMessagePlaybackTimes.messageId, ids));
-      }
-      return { deletedCount: ids.length, hasMore: rows.length > BATCH_SIZE };
+      const deletedCount = await softDeleteRoomMessages(tx, roomId, ids, new Date());
+      return { deletedCount, hasMore: rows.length > BATCH_SIZE };
     });
     if (result.deletedCount) {
       this.events.publishMessageMutation(roomId);

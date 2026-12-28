@@ -666,6 +666,13 @@
       "when": 1798419456458,
       "tag": "0094_notification_fcm",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798419555572,
+      "tag": "0095_room_chat_retention_index",
+      "breakpoints": true
     }
   ]
 }

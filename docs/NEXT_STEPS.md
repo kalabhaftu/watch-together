@@ -1,5 +1,9 @@
 # Next steps
 
+**Room chat retention**
+
+Apply migration 0095 before enabling the optional retention setting. Verify reported-message preservation and attachment cleanup in an isolated environment. See [ADR 0206](decisions/0206-room-chat-retention.md).
+
 **Android push delivery**
 
 After migration 0094 and Firebase configuration, connect the Android client to the device registration endpoints and verify delivery and sign-out cleanup. See [ADR 0207](decisions/0207-android-push-backend.md).

@@ -2,8 +2,8 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { and, eq, isNull } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
-import { messageAttachments, profiles, roomMembers, roomMessagePins, roomMessages, rooms, roomMessageReactions } from '../database/schema.js';
-import { roomMessagePlaybackTimes } from '../database/room-message-playback-times.schema.js';
+import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
+import { softDeleteRoomMessages } from './room-message-soft-deletion.js';
 import { RoomEventHub } from './room-event-hub.js';
 import { notifyRoomMentions, roomMentionRecipients } from './room-mentions.js';
 import type { RoomMessageView } from './room-message-types.js';
@@ -74,29 +74,8 @@ export class RoomMessageMutationsService {
       const current = await this.lockMessage(tx, roomId, userId, messageId, 'delete');
       if (current.deletedAt) throw new ConflictException('This message has already been deleted.');
 
-      const deletedAt = new Date();
-      const [deleted] = await tx
-        .update(roomMessages)
-        .set({ content: '', deletedAt, attachmentCount: 0 })
-        .where(and(eq(roomMessages.id, messageId), eq(roomMessages.roomId, roomId), isNull(roomMessages.deletedAt)))
-        .returning({ id: roomMessages.id });
-      if (!deleted) throw new ConflictException('This message is no longer available for deletion.');
-
-      await tx
-        .update(messageAttachments)
-        .set({ status: 'cleanup_pending' })
-        .where(and(
-          eq(messageAttachments.roomId, roomId),
-          eq(messageAttachments.roomMessageId, messageId),
-          eq(messageAttachments.status, 'attached'),
-        ));
-
-      await tx.delete(roomMessagePins).where(and(
-        eq(roomMessagePins.roomId, roomId),
-        eq(roomMessagePins.messageId, messageId),
-      ));
-      await tx.delete(roomMessageReactions).where(eq(roomMessageReactions.messageId, messageId));
-      await tx.delete(roomMessagePlaybackTimes).where(eq(roomMessagePlaybackTimes.messageId, messageId));
+      const deletedCount = await softDeleteRoomMessages(tx, roomId, [messageId], new Date());
+      if (!deletedCount) throw new ConflictException('This message is no longer available for deletion.');
     });
 
     this.publishMutation(roomId);

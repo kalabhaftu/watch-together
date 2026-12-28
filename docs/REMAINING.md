@@ -1,5 +1,9 @@
 # Remaining work
 
+**Room chat retention**
+
+Verify expiry, report races, attachment cleanup and live invalidation with migration 0095 in an isolated environment. Direct-message retention remains outside this setting. See [ADR 0206](decisions/0206-room-chat-retention.md).
+
 **Android push delivery**
 
 Wire native token registration and account-scoped receipt handling when the Android client is ready. Configure Firebase and verify live delivery and account switching. See [ADR 0207](decisions/0207-android-push-backend.md).

@@ -157,6 +157,8 @@ export const roomMessages = pgTable(
       table.userId,
       table.clientMessageId,
     ),
+    retention: index('room_messages_retention_idx').on(table.createdAt, table.id)
+      .where(sql`${table.deletedAt} IS NULL`),
     contentSearch: index('room_messages_content_search_idx')
       .using('gin', sql`to_tsvector('simple', ${table.content})`)
       .where(sql`${table.deletedAt} IS NULL`),

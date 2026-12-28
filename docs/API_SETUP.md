@@ -8,6 +8,12 @@ Authenticated clients can check `GET /notifications/fcm/status` and register or 
 
 The payload is a generic data message. The Android client must check its current account and fetch its unread feed before presenting an alert. Backend delivery requires a configured Firebase project and a registered Android client. See [Firebase HTTP v1 authorization](https://firebase.google.com/docs/cloud-messaging/send/v1-api).
 
+## Room chat retention
+
+`ROOM_CHAT_RETENTION_DAYS` is disabled when empty. Set an integer from 1 to 3650 to expire room-chat content based on its original creation time. Restart the API after changing the setting and apply migration 0095 first.
+
+The API soft-deletes up to 100 messages per minute, preserving sequence tombstones and scheduling attached files for cleanup. Messages with any report are retained for moderation. This setting also removes pins and reactions for expired messages. Direct messages and other user content are unaffected. The index migration can briefly block writes while PostgreSQL builds the index.
+
 ## Operational outbox retention
 
 Set `AUTH_EMAIL_OUTBOX_RETENTION_DAYS` and `PUSH_OUTBOX_RETENTION_DAYS` to integers from 1 to 365. Both default to 30 days. Invalid values stop API initialization. Restart the API after changing them.

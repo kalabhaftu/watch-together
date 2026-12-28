@@ -1,0 +1,1 @@
+CREATE INDEX "room_messages_retention_idx" ON "room_messages" USING btree ("created_at","id") WHERE "room_messages"."deleted_at" IS NULL;

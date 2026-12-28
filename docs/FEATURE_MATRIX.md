@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Room chat retention:** Optional configured expiry preserves reported messages and message sequence tombstones. It defaults to disabled. Typecheck and migration consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).
+
 **Android push backend:** Optional FCM delivery, authenticated device registration and encrypted token storage are in API source. Build and migration checks passed. Native registration and live delivery remain unverified. See [ADR 0207](decisions/0207-android-push-backend.md).
 
 **Operational retention:** Terminal email and push outbox cleanup is configurable from 1 to 365 days, defaulting to 30. Pending jobs and user content are excluded. API build and typecheck passed. Runtime cleanup remains unverified. See [ADR 0205](decisions/0205-operational-outbox-retention.md).

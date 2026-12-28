@@ -1,5 +1,9 @@
 # Progress
 
+**Room chat retention settings**
+
+Optional API retention soft-deletes old unreported room messages, cleans up attachments and invalidates room views. It defaults to disabled. Typecheck and Drizzle consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).
+
 **Android push backend**
 
 The API supports optional FCM HTTP v1 delivery with encrypted device tokens and a transactional outbox. Account deletion removes registrations. API build, typecheck and Drizzle consistency passed. Android registration and live delivery remain unverified. See [ADR 0207](decisions/0207-android-push-backend.md).
