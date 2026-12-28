@@ -1,5 +1,9 @@
 # Progress
 
+**Staging source release**
+
+The VPS now runs API, Web and supervisor from committed source `8afd8174` at `/opt/watch-release-staging.Upd5j0h8`. Migrations `0094`–`0097` are applied after a validated backup; API and Web health, versioned API readiness and OpenAPI, authenticated Socket.IO WebSocket connection and `/shared-browser/` session start, signaling and cleanup passed. The release predates later commits, and browser UI, audible shared-browser output, effective filtering, isolation and revocation remain unverified. See [ADR 0257](decisions/0257-staging-source-release.md).
+
 **Low-bandwidth HLS profiles**
 
 New and reprocessed first-party media can include 144p and 360p renditions. Web, desktop and Android accept both profiles. Extreme HLS quality targets 144p when available, with the lowest existing level as fallback. External DASH retains its previous 240p floor. Migration 0099 is required. API build and migration consistency, Web and desktop TypeScript, media processor and worker TypeScript, offline Cargo check and Android Kotlin compilation passed. Live transcodes and playback remain unverified. See [ADR 0256](decisions/0256-low-bandwidth-hls-profiles.md).

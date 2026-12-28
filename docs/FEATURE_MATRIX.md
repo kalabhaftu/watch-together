@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Staging source release**
+
+Staging runs API, Web and shared-browser supervisor from `8afd8174` with migrations `0094`–`0097` applied. Versioned API, OpenAPI, authenticated Socket.IO WebSocket connection and shared-browser session start/signaling/cleanup passed. Later commits are not deployed; browser UI, audible output, effective filtering, isolation and revocation remain unverified. See [ADR 0257](decisions/0257-staging-source-release.md).
+
 **Low-bandwidth HLS profiles**
 
 The processor supports 144p and 360p for newly processed media. Web, desktop and Android recognize the profiles and expose quality selection. Existing assets retain their current renditions. Live playback remains unverified. See [ADR 0256](decisions/0256-low-bandwidth-hls-profiles.md).

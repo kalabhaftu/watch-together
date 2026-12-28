@@ -1,5 +1,13 @@
 # VPS staging handoff
 
+**Source release 8afd8174, 2026-12-28**
+
+The API, Web and shared-browser supervisor now run `/opt/watch-release-staging.Upd5j0h8/release`, built from committed source `8afd8174`. Each service has a `zzzzzzzzzzzzzzzzzzzz-source-8afd8174.conf` override; prior overrides remain for rollback. Migrations `0094`–`0097` were applied after a validated private custom-format backup at `/opt/watch-release-staging.Upd5j0h8/pre-update.dump` (mode 0600). The migration journal has 98 entries. The previous supervisor released its PID lock on shutdown; the new supervisor created the `watch-supervisor-flock-v1` state lock marker.
+
+Nginx now routes `/socket.io/` before the Web location (backup at `/opt/watch-release-staging.Upd5j0h8/nginx-watch.conf.bak`). Web `/api/ping` returned 204; API health, readiness and versioned readiness returned 200; public endpoints returned 200; `/v1/openapi.json` returned 200 with 211 paths. Socket.IO rejected an unauthenticated WebSocket and accepted an authenticated guest WebSocket. Polling returns HTTP 400 by design because the server is WebSocket-only. The shared-browser smoke started a session, completed public signaling WebSocket 101 and ended the session with its disposable room and guest removed. No active session or session worker container remained; gateway, egress and TURN containers were healthy.
+
+The release predates commits landed during the build, starting with `0123268b` and including migrations `0098` and `0099`. Those changes are not deployed. Browser UI flows for newer Web changes, audible shared-browser output, effective extension filtering, worker isolation and controller revocation remain unverified on this release. See [ADR 0257](decisions/0257-staging-source-release.md).
+
 **Read-only VPS check, 2026-12-28**
 
 SSH confirmed that API, Web, Nginx and the shared-browser supervisor are active. Loopback API readiness returned 200 and Web ping returned 204. Versioned API readiness returned 404, so the active API still predates the versioned boundary.

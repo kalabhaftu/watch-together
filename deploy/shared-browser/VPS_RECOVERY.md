@@ -4,6 +4,12 @@
 
 The new supervisor requires /usr/bin/flock from util-linux and a local filesystem supporting flock. Before switching from the legacy supervisor, stop the old service and confirm no supervisor uses its state directory. Remove only the confirmed legacy PID or incomplete lock file after that confirmation. The new persistent marker must never be removed while a supervisor is running. A clean restart or crash releases the kernel lock automatically. See ADR 0236.
 
+## Source release 8afd8174 (2026-12-28)
+
+The API, Web and shared-browser supervisor were switched to `/opt/watch-release-staging.Upd5j0h8/release` from committed source `8afd8174`. The prior supervisor released its legacy PID lock on graceful stop, and the new release created the `watch-supervisor-flock-v1` marker lock before passing readiness. Crash recovery was not exercised. A rollback to the pre-marker supervisor requires stopping the new supervisor, confirming no process uses the state directory, and moving the marker aside before starting the old release.
+
+Migrations `0094`–`0097` were applied after a validated backup at `/opt/watch-release-staging.Upd5j0h8/pre-update.dump` (mode 0600), advancing the journal to 98 entries. Nginx gained the Socket.IO WebSocket location with its prior config backed up at `/opt/watch-release-staging.Upd5j0h8/nginx-watch.conf.bak`. Service overrides are named `zzzzzzzzzzzzzzzzzzzz-source-8afd8174.conf`; prior overrides remain present for rollback. Public health, versioned API readiness, OpenAPI, authenticated Socket.IO WebSocket connection and the shared-browser smoke (session start, signaling 101, stop and cleanup) passed. Newer commits after `8afd8174` and migrations `0098`–`0099` are not deployed. Audible output, effective filtering, isolation and browser UI verification remain open. See [ADR 0257](../../docs/decisions/0257-staging-source-release.md).
+
 
 **WebRTC diagnostics release, 2026-12-27**
 
