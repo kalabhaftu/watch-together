@@ -36,11 +36,11 @@ export const identityContracts: Record<string, OperationContract> = {
   'AccountSessionsController.list': { response: object({
     sessions: { type: 'array', items: session, minItems: 1, maxItems: 100 }, hasMore: boolean,
   }) },
-  'AccountSessionsController.mutate': { body: { oneOf: [
+  'AccountSessionsController.mutate': { description: 'Revokes another session or all other sessions. Returns 204 with no body.', body: { oneOf: [
     object({ sessionId: uuid }), object({ revokeOtherSessions: { type: 'boolean', enum: [true] } }),
   ] } },
   'AccountController.settings': { response: accountSettingsResponse },
-  'AuthController.logout': { noBody: true },
+  'AuthController.logout': { noBody: true, description: 'Ends the current account session and clears its cookie. Returns 204 with no body.' },
   'ProfilePhotosController.save': { body: binary, bodyMediaType: 'application/octet-stream',
     response: object({ saved: { type: 'boolean', enum: [true] } }) },
   'ProfilePhotosController.remove': { noBody: true, response: object({ removed: { type: 'boolean', enum: [true] } }) },
@@ -53,6 +53,9 @@ export const identityContracts: Record<string, OperationContract> = {
   'AuthController.requestPasswordReset': { response: emailResponse('resetUrl') },
   'AuthController.resetPassword': { response: messageResponse },
   'AuthController.verifyEmail': { response: userResponse },
+  'AccountEmailChangeController.request': { response: messageResponse },
+  'AccountEmailChangeController.confirm': { response: messageResponse,
+    description: 'Confirms the email change and revokes existing account sessions.' },
   'AuthController.login': { response: userResponse },
   'GuestAccountController.start': { response: userResponse },
   'GuestAccountController.upgrade': {

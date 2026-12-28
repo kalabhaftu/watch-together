@@ -23,7 +23,7 @@ const detail = object({
   ...summaryProperties, description: { type: 'string' }, locked: boolean,
   members: { type: 'array', items: member },
 });
-const roomResponse = object({ room: summary });
+export const roomResponse = object({ room: summary });
 const nullableTimestamp = { ...timestamp, nullable: true };
 const chatPermissions = object({ chatEnabled: boolean, canSend: boolean, canManage: boolean });
 const playbackPermissions = object({ memberPlaybackEnabled: boolean, canControl: boolean, canManage: boolean });

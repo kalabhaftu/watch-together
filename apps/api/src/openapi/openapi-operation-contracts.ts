@@ -19,6 +19,7 @@ import { providerSearchContracts } from './openapi-provider-search-contracts.js'
 import { roomRealtimeContracts } from './openapi-room-realtime-contracts.js';
 import { roomQueueContracts } from './openapi-room-queue-contracts.js';
 import { guestAccessContracts } from './openapi-guest-access-contracts.js';
+import { targetedInvitationContracts } from './openapi-targeted-invitation-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -42,6 +43,7 @@ const fcmToken = object({ token: { type: 'string', minLength: 32, maxLength: 409
 
 export type OperationContract = {
   body?: ApiSchema;
+  bodyRequired?: boolean;
   bodyMediaType?: string;
   noBody?: boolean;
   response?: ApiSchema;
@@ -58,6 +60,7 @@ export type OperationContract = {
 // from Nest metadata and are explicitly marked as having incomplete schemas.
 export const operationContracts: Record<string, OperationContract> = {
   ...guestAccessContracts,
+  ...targetedInvitationContracts,
   ...roomRealtimeContracts,
   ...roomQueueContracts,
   ...providerSearchContracts,
@@ -95,9 +98,8 @@ export const operationContracts: Record<string, OperationContract> = {
       dataSaverMode: { type: 'string', enum: [...dataSaverModes] }, youtubeControlsMode: { type: 'string', enum: [...youtubeControlsModes] },
     }, []), minProperties: 1 },
   },
-  'AccountEmailChangeController.request': { body: object({ email, currentPassword: password }) },
-  'AccountEmailChangeController.confirm': { body: tokenBody },
-  'RoomTargetedInvitationsController.create': { body: object({ roomId: uuid, recipientId: uuid }) },
+  'AccountEmailChangeController.request': { ...identityContracts['AccountEmailChangeController.request'], body: object({ email, currentPassword: password }) },
+  'AccountEmailChangeController.confirm': { ...identityContracts['AccountEmailChangeController.confirm'], body: tokenBody },
   'FcmDeviceController.status': { response: enabled },
   'FcmDeviceController.save': { body: fcmToken, response: object({ saved: { type: 'boolean', enum: [true] } }) },
   'FcmDeviceController.remove': { body: fcmToken, response: object({ removed: { type: 'boolean', enum: [true] } }) },

@@ -115,7 +115,7 @@ export class OpenApiDocumentService {
               ...(parameters.length ? { parameters } : {}),
               ...(!contract?.noBody && (contract?.body || hasBody) ? {
                 requestBody: {
-                  required: !!contract?.body,
+                  required: !!contract?.body && contract.bodyRequired !== false,
                   content: { [contract?.bodyMediaType ?? 'application/json']: { schema: contract?.body ?? {} } },
                 },
               } : {}),
