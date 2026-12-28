@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadDesktopMediaAsset } from './desktop-media-library-client';
+import { cancelDesktopMediaDownload } from './desktop-media-download-cancellation-client';
 import type { MediaAsset } from './desktop-media-library-contracts';
 import type { DesktopMediaDownloadProgress } from './desktop-media-download-contracts';
 
 type AccountScopedProgress = DesktopMediaDownloadProgress & { accountId: string };
 type AccountScopedMessage = { accountId: string; message: string };
+type ActiveDownload = { accountId: string; assetId: string; downloadId: string; ready: boolean };
 
 function readableError(value: unknown): string {
   if (typeof value === 'object' && value !== null) {
@@ -25,7 +27,8 @@ export function useDesktopMediaDownload(accountId: string) {
   const [noticeState, setNoticeState] = useState<AccountScopedMessage | null>(null);
   const requestVersionRef = useRef(0);
   const accountIdRef = useRef(accountId);
-  const activeDownloadRef = useRef<{ accountId: string; assetId: string } | null>(null);
+  const activeDownloadRef = useRef<ActiveDownload | null>(null);
+  const [cancelState, setCancelState] = useState<{ accountId: string; ready: boolean; cancelling: boolean } | null>(null);
   const mountedRef = useRef(false);
   accountIdRef.current = accountId;
 
@@ -34,13 +37,18 @@ export function useDesktopMediaDownload(accountId: string) {
     return () => {
       mountedRef.current = false;
       requestVersionRef.current += 1;
+      const active = activeDownloadRef.current;
+      if (active) void cancelDesktopMediaDownload(active.downloadId, active.assetId, active.accountId).catch(() => {});
       activeDownloadRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     requestVersionRef.current += 1;
+    const active = activeDownloadRef.current;
+    if (active) void cancelDesktopMediaDownload(active.downloadId, active.assetId, active.accountId).catch(() => {});
     activeDownloadRef.current = null;
+    setCancelState(null);
     setProgressState(null);
     setErrorState(null);
     setNoticeState(null);
@@ -50,8 +58,9 @@ export function useDesktopMediaDownload(accountId: string) {
     if (activeDownloadRef.current?.accountId === accountId) return;
     const requestedAccountId = accountId;
     const requestVersion = ++requestVersionRef.current;
-    const activeDownload = { accountId: requestedAccountId, assetId: item.id };
+    const activeDownload = { accountId: requestedAccountId, assetId: item.id, downloadId: crypto.randomUUID(), ready: false };
     activeDownloadRef.current = activeDownload;
+    setCancelState({ accountId: requestedAccountId, ready: false, cancelling: false });
     const isCurrent = () => mountedRef.current &&
       accountIdRef.current === requestedAccountId &&
       requestVersionRef.current === requestVersion;
@@ -66,8 +75,12 @@ export function useDesktopMediaDownload(accountId: string) {
     });
 
     try {
-      const result = await downloadDesktopMediaAsset(item.id, requestedAccountId, (progress) => {
+      const result = await downloadDesktopMediaAsset(item.id, requestedAccountId, activeDownload.downloadId, (progress) => {
         if (!isCurrent() || progress.totalBytes !== item.fileSizeBytes) return;
+        if (!activeDownload.ready) {
+          activeDownload.ready = true;
+          setCancelState({ accountId: requestedAccountId, ready: true, cancelling: false });
+        }
         setProgressState((current) => current !== null && current.accountId === requestedAccountId &&
           current.assetId === item.id && progress.downloadedBytes < current.downloadedBytes
           ? current
@@ -83,17 +96,39 @@ export function useDesktopMediaDownload(accountId: string) {
       }
       setNoticeState({ accountId: requestedAccountId, message: `${result.fileName} was saved to Downloads.` });
     } catch (cause) {
-      if (isCurrent()) setErrorState({ accountId: requestedAccountId, message: readableError(cause) });
+      if (isCurrent()) {
+        if (typeof cause === 'object' && cause !== null && (cause as Record<string, unknown>).code === 'media_download_cancelled') {
+          setNoticeState({ accountId: requestedAccountId, message: 'Download cancelled.' });
+        } else setErrorState({ accountId: requestedAccountId, message: readableError(cause) });
+      }
     } finally {
       if (isCurrent()) {
         activeDownloadRef.current = null;
+        setCancelState(null);
         setProgressState(null);
+      }
+    }
+  }, [accountId]);
+
+  const cancel = useCallback(async () => {
+    const active = activeDownloadRef.current;
+    if (!active || !active.ready || active.accountId !== accountId) return;
+    setCancelState({ accountId, ready: true, cancelling: true });
+    try {
+      await cancelDesktopMediaDownload(active.downloadId, active.assetId, active.accountId);
+    } catch (cause) {
+      if (activeDownloadRef.current === active && accountIdRef.current === accountId) {
+        setErrorState({ accountId, message: readableError(cause) });
+        setCancelState({ accountId, ready: true, cancelling: false });
       }
     }
   }, [accountId]);
 
   return {
     download,
+    cancel,
+    canCancel: cancelState?.accountId === accountId && cancelState.ready,
+    cancelling: cancelState?.accountId === accountId && cancelState.cancelling,
     progress: progressState?.accountId === accountId ? progressState : null,
     error: errorState?.accountId === accountId ? errorState.message : '',
     notice: noticeState?.accountId === accountId ? noticeState.message : '',

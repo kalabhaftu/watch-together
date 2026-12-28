@@ -122,6 +122,14 @@ impl ApiError {
         }
     }
 
+    pub(crate) fn media_download_cancelled() -> Self {
+        Self {
+            code: "media_download_cancelled",
+            message: "The video download was cancelled.",
+            status: None,
+        }
+    }
+
     pub(crate) fn rooms_require_transfer() -> Self {
         Self {
             code: "ROOMS_REQUIRE_TRANSFER",

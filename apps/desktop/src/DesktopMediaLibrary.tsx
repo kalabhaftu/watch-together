@@ -83,6 +83,9 @@ export function DesktopMediaLibrary({ accountId, accountQualityMode }: { account
           busyActionId={library.busyActionId}
           onDelete={library.remove}
           onDownload={(item) => void download.download(item)}
+          onCancelDownload={() => void download.cancel()}
+          canCancelDownload={download.canCancel}
+          cancellingDownload={download.cancelling}
           onPlay={(asset) => setPlaying({ accountId, asset })}
           onLibraryChanged={() => { setSubtitleRevision((value) => value + 1); void library.refresh(); }}
           downloadProgress={download.progress}

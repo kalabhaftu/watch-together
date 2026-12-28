@@ -11,6 +11,9 @@ type DesktopMediaAssetListProps = {
   busyActionId: string | null;
   onDelete: (item: MediaAsset) => void;
   onDownload: (item: MediaAsset) => void;
+  onCancelDownload: () => void;
+  canCancelDownload: boolean;
+  cancellingDownload: boolean;
   onPlay: (item: MediaAsset) => void;
   onLibraryChanged: () => void;
   downloadProgress: { assetId: string; downloadedBytes: number; totalBytes: number } | null;
@@ -22,6 +25,9 @@ export function DesktopMediaAssetList({
   busyActionId,
   onDelete,
   onDownload,
+  onCancelDownload,
+  canCancelDownload,
+  cancellingDownload,
   onPlay,
   onLibraryChanged,
   downloadProgress,
@@ -93,6 +99,11 @@ export function DesktopMediaAssetList({
                   ? `Downloading ${Math.floor(downloadProgress.downloadedBytes / downloadProgress.totalBytes * 100)}%`
                   : 'Download to Downloads'}
               </button>
+              {downloadProgress?.assetId === item.id && canCancelDownload && (
+                <button className="text-button" type="button" disabled={cancellingDownload} onClick={onCancelDownload}>
+                  {cancellingDownload ? 'Cancelling…' : 'Cancel download'}
+                </button>
+              )}
               <button
                 className="text-button desktop-media-library-delete"
                 type="button"

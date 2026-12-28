@@ -52,6 +52,7 @@ export async function deleteDesktopMediaAsset(assetId: string, accountId: string
 export async function downloadDesktopMediaAsset(
   assetId: string,
   expectedAccountId: string,
+  downloadId: string,
   onProgress: (progress: DesktopMediaDownloadProgress) => void,
 ): Promise<DesktopMediaDownloadResult> {
   const channel = new Channel<unknown>();
@@ -61,6 +62,7 @@ export async function downloadDesktopMediaAsset(
   };
   const result: unknown = await invoke('desktop_download_media_asset', {
     assetId,
+    downloadId,
     expectedAccountId,
     onProgress: channel,
   });

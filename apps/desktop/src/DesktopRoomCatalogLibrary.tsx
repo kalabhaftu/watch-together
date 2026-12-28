@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { downloadDesktopMediaAsset, loadDesktopMediaLibrary } from './desktop-media-library-client';
+import { loadDesktopMediaLibrary } from './desktop-media-library-client';
 import type { MediaAsset } from './desktop-media-library-contracts';
+import { useDesktopMediaDownload } from './useDesktopMediaDownload';
 
 type Props = {
   accountId: string; busy: boolean; onShare(assetId: string): Promise<boolean>; onChooseFile(): void;
@@ -13,9 +14,8 @@ export function DesktopRoomCatalogLibrary(props: Props) {
 function RoomCatalogLibraryForAccount({ accountId, busy, onShare, onChooseFile }: Props) {
   const [items, setItems] = useState<MediaAsset[] | null>(null);
   const [error, setError] = useState('');
-  const [progress, setProgress] = useState<number | null>(null);
-  const [downloading, setDownloading] = useState<string | null>(null);
-  const [downloaded, setDownloaded] = useState(false);
+  const download = useDesktopMediaDownload(accountId);
+  const downloading = download.progress?.assetId ?? null;
   const [sharing, setSharing] = useState<string | null>(null);
   const [shareMessage, setShareMessage] = useState('');
   useEffect(() => {
@@ -41,22 +41,11 @@ function RoomCatalogLibraryForAccount({ accountId, busy, onShare, onChooseFile }
     } finally { setSharing(null); }
   }
 
-  async function download(item: MediaAsset) {
-    if (downloading) return;
-    setDownloading(item.id);
-    setError('');
-    setProgress(0);
-    try {
-      await downloadDesktopMediaAsset(item.id, accountId, (event) =>
-        setProgress(Math.floor(event.downloadedBytes / event.totalBytes * 100)));
-      setDownloaded(true);
-    } catch { setError('The video could not be downloaded. Try again.'); }
-    finally { setDownloading(null); setProgress(null); }
-  }
   return <section className="desktop-catalog-library">
     <h3>My media library</h3>
     <p>Share a playable video with this room, or download a copy to this device. MOV, M4V and MKV require a ready adaptive version.</p>
     {error && <p role="alert">{error}</p>}
+    {download.error && <p role="alert">{download.error}</p>}
     {shareMessage && <p role="status">{shareMessage}</p>}
     {!items && !error && <p role="status">Loading your library…</p>}
     {items?.length === 0 && <p role="status">Your library is empty.</p>}
@@ -66,10 +55,13 @@ function RoomCatalogLibraryForAccount({ accountId, busy, onShare, onChooseFile }
         disabled={busy || sharing !== null || downloading !== null} onClick={() => void share(item)}>
         {sharing === item.id ? 'Adding…' : 'Add to room queue'}
       </button>
-      <button className="secondary-button" type="button" disabled={downloading !== null || sharing !== null} onClick={() => void download(item)}>
-        {downloading === item.id ? `Downloading ${progress ?? 0}%` : 'Download'}
+      <button className="secondary-button" type="button" disabled={downloading !== null || sharing !== null} onClick={() => void download.download(item)}>
+        {downloading === item.id && download.progress ? `Downloading ${Math.floor(download.progress.downloadedBytes / download.progress.totalBytes * 100)}%` : 'Download'}
       </button>
+      {downloading === item.id && download.canCancel && <button className="text-button" type="button" disabled={download.cancelling} onClick={() => void download.cancel()}>
+        {download.cancelling ? 'Cancelling…' : 'Cancel download'}
+      </button>}
     </li>)}</ul>}
-    {downloaded && <p role="status">Download complete. <button className="text-button" type="button" onClick={onChooseFile}>Choose downloaded file</button></p>}
+    {download.notice && <p role="status">{download.notice}{download.notice.endsWith('was saved to Downloads.') && <>{' '}<button className="text-button" type="button" onClick={onChooseFile}>Choose downloaded file</button></>}</p>}
   </section>;
 }

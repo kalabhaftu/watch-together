@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 
 use crate::media_library_response::read_media_asset_by_id;
+use crate::media_download_cancellation::DownloadGuard;
 use crate::{
     current_config, request_json, request_media_download, validate_room_id, ApiError,
     DesktopApiState,
@@ -89,6 +90,7 @@ impl Drop for PartialDownload {
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_download_media_asset(
     app: AppHandle,
+    download_id: String,
     asset_id: String,
     expected_account_id: String,
     on_progress: Channel<MediaDownloadProgress>,
@@ -100,6 +102,7 @@ pub(super) async fn desktop_download_media_asset(
         .map_err(|_| ApiError::validation("Account identifier is invalid."))?;
     let asset_id = asset_id.to_ascii_lowercase();
     let expected_account_id = expected_account_id.to_ascii_lowercase();
+    let mut download = DownloadGuard::register(&download_id, &expected_account_id, &asset_id)?;
     let config = current_config(&state)?;
     ensure_current_account(&state, &config, &expected_account_id).await?;
 
@@ -130,11 +133,13 @@ pub(super) async fn desktop_download_media_asset(
     let mut hasher = Sha256::new();
     let mut downloaded_bytes = 0_u64;
     let mut last_progress_at = Instant::now();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|_| ApiError::media_download_failed())?
-    {
+    loop {
+        let chunk = tokio::select! {
+            biased;
+            _ = download.cancellation().changed() => return Err(ApiError::media_download_cancelled()),
+            result = response.chunk() => result.map_err(|_| ApiError::media_download_failed())?,
+        };
+        let Some(chunk) = chunk else { break };
         let next_downloaded_bytes = downloaded_bytes
             .checked_add(chunk.len() as u64)
             .filter(|size| *size <= asset.file_size_bytes)
@@ -160,6 +165,7 @@ pub(super) async fn desktop_download_media_asset(
     ensure_current_account(&state, &config, &expected_account_id).await?;
 
     let suggested_file_name = safe_download_file_name(&asset.file_name);
+    download.begin_publish()?;
     let file_name = publish_download(&partial.path, &download_dir, &suggested_file_name)?;
     Ok(MediaDownloadResult {
         asset_id: asset.id,
