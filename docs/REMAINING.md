@@ -1,5 +1,9 @@
 # Remaining work
 
+**Operational retention**
+
+Verify bounded cleanup and pending-job preservation against a database. Retention of user content remains governed by separate deletion workflows. See [ADR 0205](decisions/0205-operational-outbox-retention.md).
+
 **Android room mention suggestions**
 
 Caret-aware suggestions are in source. Device keyboard interaction remains unverified.

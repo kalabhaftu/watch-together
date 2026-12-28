@@ -1,5 +1,9 @@
 # Next steps
 
+**Operational retention**
+
+Verify outbox cleanup with configured retention periods and terminal and pending rows in an isolated database. See [ADR 0205](decisions/0205-operational-outbox-retention.md).
+
 **Android room mention suggestions**
 
 Verify mention selection, caret placement and keyboard behavior on the unlocked device.

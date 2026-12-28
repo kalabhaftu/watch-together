@@ -4,7 +4,8 @@ import {
   OnApplicationShutdown,
   OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, eq, gt, gte, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
+import { OUTBOX_RETENTION_BATCH_SIZE, outboxRetentionCutoff, outboxRetentionDays } from '../retention/outbox-retention.js';
 import { DatabaseService } from '../database/database.service.js';
 import { authChallenges, authEmailOutbox, users } from '../database/schema.js';
 import { hashOpaqueToken } from './crypto.js';
@@ -17,7 +18,6 @@ const OUTBOX_CLAIM_LEASE_MS = 60_000;
 const OUTBOX_MAX_ATTEMPTS = 8;
 const OUTBOX_RETRY_BASE_MS = 30_000;
 const OUTBOX_RETRY_MAX_MS = 5 * 60_000;
-const OUTBOX_TERMINAL_RETENTION_MS = 30 * 24 * 60 * 60 * 1_000;
 const OUTBOX_MAX_POLL_BACKOFF_MS = 60_000;
 const EMAIL_CHANGE_RETENTION_INTERVAL_MS = 60 * 60_000;
 
@@ -29,6 +29,7 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
   private warnedDeliveryConfig = false;
   private pollDelayMs = OUTBOX_POLL_INTERVAL_MS;
   private lastCleanupAt = 0;
+  private readonly retentionDays = outboxRetentionDays(process.env.AUTH_EMAIL_OUTBOX_RETENTION_DAYS, 'AUTH_EMAIL_OUTBOX_RETENTION_DAYS');
   private lastEmailChangeCleanupAt = 0;
 
   constructor(
@@ -55,6 +56,11 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
   private async poll(): Promise<void> {
     if (this.stopped) return;
     await this.clearEmailChangeDestinations();
+    try {
+      await this.pruneOldTerminalJobs();
+    } catch (error) {
+      this.logger.warn(`Account email outbox cleanup failed${this.safeErrorCode(error)}.`);
+    }
     try {
       const normalPolling = await this.deliverOne();
       if (normalPolling) this.pollDelayMs = OUTBOX_POLL_INTERVAL_MS;
@@ -98,7 +104,6 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
     }
     this.warnedDeliveryConfig = false;
 
-    await this.pruneOldTerminalJobs();
     const job = await this.claimNext();
     if (!job) return true;
     await this.send(job, delivery);
@@ -108,16 +113,17 @@ export class EmailOutboxService implements OnModuleInit, OnApplicationShutdown {
   private async pruneOldTerminalJobs(): Promise<void> {
     const now = Date.now();
     if (now - this.lastCleanupAt < 24 * 60 * 60 * 1_000) return;
-    const olderThan = new Date(now - OUTBOX_TERMINAL_RETENTION_MS);
-    await this.database.db
-      .delete(authEmailOutbox)
-      .where(
-        and(
-          lt(authEmailOutbox.createdAt, olderThan),
-          or(isNotNull(authEmailOutbox.deliveredAt), isNotNull(authEmailOutbox.failedAt)),
-        ),
-      );
-    this.lastCleanupAt = now;
+    const olderThan = outboxRetentionCutoff(now, this.retentionDays);
+    const terminal = or(isNotNull(authEmailOutbox.deliveredAt), isNotNull(authEmailOutbox.failedAt));
+    const rows = await this.database.db.select({ id: authEmailOutbox.id }).from(authEmailOutbox)
+      .where(and(lt(authEmailOutbox.createdAt, olderThan), terminal)).limit(OUTBOX_RETENTION_BATCH_SIZE);
+    if (rows.length) {
+      await this.database.db.delete(authEmailOutbox).where(and(
+        inArray(authEmailOutbox.id, rows.map((row) => row.id)), lt(authEmailOutbox.createdAt, olderThan), terminal,
+      ));
+    }
+    // Drain large backlogs in bounded batches on subsequent polls.
+    this.lastCleanupAt = rows.length === OUTBOX_RETENTION_BATCH_SIZE ? 0 : now;
   }
 
   private async claimNext() {

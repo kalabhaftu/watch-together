@@ -1,5 +1,9 @@
 # Progress
 
+**Operational retention settings**
+
+The API accepts separate retention periods for terminal email and push outbox records. Cleanup uses bounded batches and continues when delivery is unconfigured. API typecheck and build passed. Runtime cleanup remains unverified. See [ADR 0205](decisions/0205-operational-outbox-retention.md).
+
 **Android room mention suggestions**
 
 The room composer now suggests matching room members at the caret and inserts the selected username without discarding the rest of the draft. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Keyboard interaction remains unverified.

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Operational retention:** Terminal email and push outbox cleanup is configurable from 1 to 365 days, defaulting to 30. Pending jobs and user content are excluded. API build and typecheck passed. Runtime cleanup remains unverified. See [ADR 0205](decisions/0205-operational-outbox-retention.md).
+
 **Notification staging release:** API and Web builds exist on the VPS and migrations 0092 and 0093 are applied. The previous services remain active. New notification delivery is unverified. See [ADR 0204](decisions/0204-notification-staging-release.md).
 
 **Account security notifications:** API and Web source support password-reset and confirmed-email-change alerts, an account preference, generic push and export v9. Older export versions omit security alerts. API and Web builds, typechecks and Drizzle consistency passed. Runtime delivery remains unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).

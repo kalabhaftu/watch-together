@@ -1,5 +1,13 @@
 # API setup
 
+## Operational outbox retention
+
+Set `AUTH_EMAIL_OUTBOX_RETENTION_DAYS` and `PUSH_OUTBOX_RETENTION_DAYS` to integers from 1 to 365. Both default to 30 days. Invalid values stop API initialization. Restart the API after changing them.
+
+Cleanup removes only delivered or failed outbox rows older than the configured period, measured from creation. Pending jobs remain available for delivery. Cleanup runs in batches of 500 and retries on later polls. These settings do not delete messages, media, accounts or in-app notifications.
+
+The optional API-only `ADMIN_USER_IDS` setting accepts comma-separated account UUIDs for the read-only `/admin` overview. Missing or malformed values deny access. Each account must be verified, non-guest and active. Restart the API after changing the list. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
+
 The optional API-only `ADMIN_USER_IDS` setting accepts comma-separated account UUIDs for the read-only `/admin` overview. Missing or malformed values deny access. Each account must be verified, non-guest and active. Restart the API after changing the list. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
 
 The API is an early NestJS/Fastify application. It exposes process liveness at `GET /health/live`, database readiness at `GET /health/ready`, account/profile/password-recovery/friend/block/presence/direct-message routes, personal and room watchlist routes, private watch history and media-library uploads, private room/invitation/chat and member-only room activity routes, synchronized playback commands, ordered queues, authenticated room SSE, role-scoped host-playback stream tokens, private room/DM message attachments, and shared-browser session routes (staging-enabled for a small test group; keep off for production/general access). On 2026-12-20, migrations 0000-0051 were applied only to isolated watch_verify_20261213; migration 0052 was later applied to the local preview database, which is now migrated through 0055 (56 journal entries) as of 2026-12-21. Drizzle consistency passed after generation. The PostgreSQL and Redis Compose containers now report healthy; API queue behavior remains unverified. On 2026-12-26, the staging VPS database was backed up and migrated through 0068; staging API/Web/supervisor/worker checks are recorded in the [VPS handoff](VPS_STAGING_HANDOFF.md). Broader database behavior beyond the listed staging checks and Redis queue behavior remain unverified. The BullMQ media coordinator uses Redis in source; shared rate limiting is not runtime-verified.

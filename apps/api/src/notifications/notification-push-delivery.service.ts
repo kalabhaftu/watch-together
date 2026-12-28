@@ -4,7 +4,8 @@ import {
   OnApplicationShutdown,
   OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, eq, gte, isNotNull, isNull, lte, lt, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, lt, or } from 'drizzle-orm';
+import { OUTBOX_RETENTION_BATCH_SIZE, outboxRetentionCutoff, outboxRetentionDays } from '../retention/outbox-retention.js';
 import { DatabaseService } from '../database/database.service.js';
 import { notificationPushOutbox, notificationPushSubscriptions, users } from '../database/schema.js';
 import { NotificationPushConfigService } from './notification-push-config.js';
@@ -17,7 +18,6 @@ const CLAIM_LEASE_MS = 2 * 60_000;
 const MAX_ATTEMPTS = 8;
 const RETRY_BASE_MS = 30_000;
 const RETRY_MAX_MS = 5 * 60_000;
-const TERMINAL_RETENTION_MS = 30 * 24 * 60 * 60_000;
 const CLEANUP_INTERVAL_MS = 24 * 60 * 60_000;
 
 @Injectable()
@@ -28,6 +28,7 @@ export class NotificationPushDeliveryService implements OnModuleInit, OnApplicat
   private warnedNoVapid = false;
   private pollDelayMs = POLL_INTERVAL_MS;
   private lastCleanupAt = 0;
+  private readonly retentionDays = outboxRetentionDays(process.env.PUSH_OUTBOX_RETENTION_DAYS, 'PUSH_OUTBOX_RETENTION_DAYS');
 
   constructor(
     private readonly database: DatabaseService,
@@ -55,6 +56,10 @@ export class NotificationPushDeliveryService implements OnModuleInit, OnApplicat
     if (this.stopped) return;
     try {
       await this.pruneOldTerminalJobs();
+    } catch (error) {
+      this.logger.warn(`Web Push outbox cleanup failed${this.safeErrorCode(error)}.`);
+    }
+    try {
       if (!this.config.getVapidDetails()) {
         if (!this.warnedNoVapid) {
           this.logger.warn('Web Push delivery is idle until VAPID keys are configured.');
@@ -96,20 +101,20 @@ export class NotificationPushDeliveryService implements OnModuleInit, OnApplicat
   private async pruneOldTerminalJobs(): Promise<void> {
     const now = Date.now();
     if (now - this.lastCleanupAt < CLEANUP_INTERVAL_MS) return;
-    const olderThan = new Date(now - TERMINAL_RETENTION_MS);
-    await this.database.db
-      .delete(notificationPushOutbox)
-      .where(and(
-        lt(notificationPushOutbox.createdAt, olderThan),
-        or(
-          isNotNull(notificationPushOutbox.sentAt),
-          isNotNull(notificationPushOutbox.failedAt),
-        ),
+    const olderThan = outboxRetentionCutoff(now, this.retentionDays);
+    const terminal = or(isNotNull(notificationPushOutbox.sentAt), isNotNull(notificationPushOutbox.failedAt));
+    const rows = await this.database.db.select({ id: notificationPushOutbox.id }).from(notificationPushOutbox)
+      .where(and(lt(notificationPushOutbox.createdAt, olderThan), terminal)).limit(OUTBOX_RETENTION_BATCH_SIZE);
+    if (rows.length) {
+      await this.database.db.delete(notificationPushOutbox).where(and(
+        inArray(notificationPushOutbox.id, rows.map((row) => row.id)),
+        lt(notificationPushOutbox.createdAt, olderThan), terminal,
       ));
+    }
     await this.database.db
       .delete(notificationPushSubscriptions)
       .where(lte(notificationPushSubscriptions.expirationTime, new Date(now)));
-    this.lastCleanupAt = now;
+    this.lastCleanupAt = rows.length === OUTBOX_RETENTION_BATCH_SIZE ? 0 : now;
   }
 
   private async claimNext() {
