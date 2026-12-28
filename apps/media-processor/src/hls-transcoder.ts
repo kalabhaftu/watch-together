@@ -18,20 +18,13 @@ import {
 import type { AttemptProgressWriter } from './attempt-progress-writer.ts';
 import type { SourceAudioTrack } from './source-audio-tracks.ts';
 import { probeRemuxCompatibility, stopRemuxProbe } from './remux-probe.ts';
+import { readHlsQualityTargets } from './hls-quality-profiles.ts';
 
-const PROFILE_TARGETS: Readonly<Record<MediaRenditionProfile, { width: number; height: number; videoBps: number; audioBps: number }>> = {
-  '144p': { width: 256, height: 144, videoBps: 140_000, audioBps: 48_000 },
-  '240p': { width: 426, height: 240, videoBps: 300_000, audioBps: 64_000 },
-  '360p': { width: 640, height: 360, videoBps: 500_000, audioBps: 80_000 },
-  '480p': { width: 854, height: 480, videoBps: 700_000, audioBps: 96_000 },
-  '720p': { width: 1_280, height: 720, videoBps: 1_800_000, audioBps: 128_000 },
-  '1080p': { width: 1_920, height: 1_080, videoBps: 3_500_000, audioBps: 160_000 },
-};
+const { targets: PROFILE_TARGETS, separateAudioBps: SEPARATE_AUDIO_BITRATE } = readHlsQualityTargets(process.env);
 const MAX_PLAYLIST_BYTES = 1024 * 1024;
 const OUTPUT_CHECK_INTERVAL_MS = 500;
 const PROCESS_STOP_GRACE_MS = 2_000;
 const MAX_TOTAL_OUTPUT_BYTES = MAX_MEDIA_RENDITION_OUTPUT_BYTES;
-const SEPARATE_AUDIO_BITRATE = 128_000;
 const SEGMENT_NAME_PATTERN = /^segment_\d{5}\.m4s$/;
 let activeChild: ChildProcessByStdio<null, Readable, Readable> | undefined;
 
