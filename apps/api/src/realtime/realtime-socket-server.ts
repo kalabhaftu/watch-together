@@ -136,14 +136,18 @@ class RealtimeSocketConnection {
 
 export function attachRealtimeSocketServer(httpServer: HttpServer, services: Services): () => void {
   const io = new Server<ClientEvents, ServerEvents, Record<string, never>, SocketIdentity>(httpServer, {
-    path: '/socket.io', transports: ['websocket'], serveClient: false, maxHttpBufferSize: 1_024,
+    path: '/socket.io', transports: ['websocket'], serveClient: false,
+    maxHttpBufferSize: 1_024, connectTimeout: 10_000,
     allowRequest: (request, done) => {
-      // Browser WebSockets send Origin. Refuse requests without it as well as disallowed origins.
+      // Limit the Engine.IO transport before upgrade, including clients that never send a namespace CONNECT.
       try {
-        if (!request.headers.origin) return done('Origin required.', false);
+        if (!request.headers.origin) return done('Connection unavailable.', false);
         assertAllowedBrowserOrigin(request);
-        done(null, true);
-      } catch { done('Origin not allowed.', false); }
+        const token = sessionFromCookieHeader(request.headers.cookie, services.auth.getSessionCookieName());
+        if (!token || io.engine.clientsCount >= MAX_CONNECTIONS) return done('Connection unavailable.', false);
+        void services.limiter.consumeShared('realtime-socket-handshake', request.socket.remoteAddress ?? 'unknown', 600, 60_000)
+          .then(() => done(null, io.engine.clientsCount < MAX_CONNECTIONS), () => done('Connection unavailable.', false));
+      } catch { done('Connection unavailable.', false); }
     },
   });
   const counts = new Map<string, number>();
@@ -151,7 +155,6 @@ export function attachRealtimeSocketServer(httpServer: HttpServer, services: Ser
   io.use((socket, next) => {
     void (async () => {
       if (total >= MAX_CONNECTIONS) throw new Error('Connection limit.');
-      await services.limiter.consumeShared('room-socket-handshake', socket.request.socket.remoteAddress ?? 'unknown', 600, 60_000);
       const token = sessionFromCookieHeader(socket.request.headers.cookie, services.auth.getSessionCookieName());
       const user = await services.auth.currentUser(token);
       if (!token || total >= MAX_CONNECTIONS || (counts.get(user.id) ?? 0) >= MAX_CONNECTIONS_PER_USER) {
