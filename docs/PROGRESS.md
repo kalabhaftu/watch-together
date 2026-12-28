@@ -1,5 +1,9 @@
 # Progress
 
+**Android recent participants**
+
+The native Friends screen now loads the privacy-filtered recent participant list on demand and supports friend requests with relationship states. The response is validated against the web contract. Offline debug assembly passed and the APK was installed on the Tecno; live account behavior remains unverified.
+
 **Staging source release**
 
 The VPS now runs API, Web and supervisor from committed source `8afd8174` at `/opt/watch-release-staging.Upd5j0h8`. Migrations `0094`–`0097` are applied after a validated backup; API and Web health, versioned API readiness and OpenAPI, authenticated Socket.IO WebSocket connection and `/shared-browser/` session start, signaling and cleanup passed. The release predates later commits, and browser UI, audible shared-browser output, effective filtering, isolation and revocation remain unverified. See [ADR 0257](decisions/0257-staging-source-release.md).

@@ -58,6 +58,7 @@ private val friendsCacheKey = TabDataKey<FriendsSnapshot>()
 private enum class FriendsTab {
     FRIENDS,
     REQUESTS,
+    RECENT,
     BLOCKED,
 }
 
@@ -74,6 +75,8 @@ fun FriendsScreen(
     var photoBaseUrl by remember { mutableStateOf(cached?.photoBaseUrl) }
     var loading by remember { mutableStateOf(cached == null) }
     var activeTab by rememberSaveable { mutableStateOf(FriendsTab.FRIENDS) }
+    var recentRevision by remember { mutableStateOf(0) }
+    val recent = rememberRecentParticipants(repository, activeTab == FriendsTab.RECENT, recentRevision)
 
     var searchQuery by remember { mutableStateOf("") }
     var friendFilter by rememberSaveable { mutableStateOf("") }
@@ -94,6 +97,7 @@ fun FriendsScreen(
     }
 
     fun refresh() {
+        recentRevision++
         scope.launch {
             loading = book == null
             try {
@@ -228,6 +232,12 @@ fun FriendsScreen(
                     selected = activeTab == FriendsTab.REQUESTS,
                     onClick = { activeTab = FriendsTab.REQUESTS },
                     label = { Text("Requests ($requestCount)") },
+                    colors = chipColors,
+                )
+                FilterChip(
+                    selected = activeTab == FriendsTab.RECENT,
+                    onClick = { activeTab = FriendsTab.RECENT },
+                    label = { Text("Recent") },
                     colors = chipColors,
                 )
                 FilterChip(
@@ -368,6 +378,33 @@ fun FriendsScreen(
                                 )
                             }
                         }
+                    }
+                }
+
+                FriendsTab.RECENT -> {
+                    item { RecentParticipantsHeading { recentRevision++ } }
+                    if (recent is RecentParticipantsState.Ready) {
+                        items(recent.participants, key = { "recent:${it.id}" }) { participant ->
+                            val currentBook = book
+                            if (currentBook != null) {
+                                RecentParticipantCard(
+                                    participant = participant,
+                                    book = currentBook,
+                                    photoBaseUrl = photoBaseUrl,
+                                    busy = participant.id in busyIds,
+                                    onAdd = {
+                                        withBusy(participant.id) {
+                                            repository.sendFriendRequest(participant.username)
+                                            setStatus("Friend request sent to @${participant.username}.")
+                                            refresh()
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    if (recent !is RecentParticipantsState.Ready || recent.participants.isEmpty()) {
+                        item { RecentParticipantsMessage(recent) }
                     }
                 }
 

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android recent participants**
+
+Friends includes a Recent tab with last-seen dates, profile avatars, relationship states and friend requests. The list is refreshed on entry and cleared when leaving. Debug assembly and device installation passed. Live privacy and request behavior remain unverified.
+
 **Staging source release**
 
 Staging runs API, Web and shared-browser supervisor from `8afd8174` with migrations `0094`–`0097` applied. Versioned API, OpenAPI, authenticated Socket.IO WebSocket connection and shared-browser session start/signaling/cleanup passed. Later commits are not deployed; browser UI, audible output, effective filtering, isolation and revocation remain unverified. See [ADR 0257](decisions/0257-staging-source-release.md).

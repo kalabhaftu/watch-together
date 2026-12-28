@@ -6,6 +6,7 @@ import com.watch.app.core.contracts.FriendBookResponse
 import com.watch.app.core.contracts.FriendRequest
 import com.watch.app.core.contracts.FriendSearchResponse
 import com.watch.app.core.contracts.PublicFriendProfile
+import com.watch.app.core.contracts.RecentParticipantsResponse
 import com.watch.app.core.contracts.SendFriendRequestBody
 import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.WatchHttpClient
@@ -51,6 +52,11 @@ private val USERNAME_PATTERN = Regex("^[a-z0-9_]{3,24}$")
 
 class FriendsRepository(private val http: WatchHttpClient) {
     suspend fun getFriendBook(): FriendBookResponse = http.get("/friends")
+
+    suspend fun recentParticipants(): RecentParticipantsResponse =
+        http.get<RecentParticipantsResponse>("/social/recent-participants").also {
+            if (!it.isValid()) throw ApiException(502, "invalid_response", "Recent participants are unavailable.")
+        }
 
     suspend fun searchByUsername(rawQuery: String): FriendSearchResponse {
         val normalized = normalizeUsernameQuery(rawQuery)

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android recent participants**
+
+Live privacy filtering and friend-request behavior remain unverified on Android. Migration 0098 is required on the API.
+
 **Low-bandwidth HLS profiles**
 
 Migration 0099 and live transcode and playback verification remain outstanding. Existing assets need reprocessing to gain the new profiles. See [ADR 0256](decisions/0256-low-bandwidth-hls-profiles.md).
