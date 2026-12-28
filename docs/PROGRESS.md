@@ -1678,3 +1678,9 @@ The higher limit does not establish live throughput. Coordinate client releases 
 The API can share HLS sessions and segments through an explicitly configured Redis endpoint. Local storage remains the default. Atomic store operations bound sessions, files and bytes, and publication is prepared under the room lock. A configured Redis outage returns an unavailable response.
 
 The API TypeScript check passed. Live Redis and large-audience media behavior remain unverified. See [shared relay storage](decisions/0289-shared-hls-relay-storage.md) for configuration and failure limits.
+
+### Desktop free browser options
+
+Desktop now offers the same server-approved browser profiles, duration and display presets as Web. Native commands validate the options and start requests. Both clients retain the request ID and selection after an uncertain response. Desktop chat names use the theme accent for everyone.
+
+Desktop TypeScript and offline Rust checks passed, as did the focused Web typecheck. Desktop runtime behavior remains unverified.

@@ -14,9 +14,9 @@ DigitalOcean, Hetzner and Scaleway remote workers are optional and disabled by d
 
 Cloud operation requires a prebuilt Linux worker image, private network routing, trusted egress and TURN services, and the per-VM Neko sidecar. Follow the [image requirements](../deploy/shared-browser/CLOUD_BOOTSTRAP_IMAGE.md), [gateway transport setup](../apps/shared-browser-gateway/REMOTE_WORKER_TRANSPORT.md) and [configuration example](../deploy/shared-browser/cloud-fleet.env.example). Provider provisioning, isolation, and media connectivity have not been verified live.
 
-Cloud regions and VM sizes are selected from operator-approved profiles. Owners can choose an available profile in the Web start panel. Local mode uses the server default. The same panel offers session lengths and display presets within the server limits, including 1080p when configured. Automatic relay capacity scaling remains open. See [cloud profiles](decisions/0287-free-cloud-browser-profiles.md) for configuration and rollback limits.
+Cloud regions and VM sizes are selected from operator-approved profiles. Owners can choose an available profile in the Web and desktop start panels. Local mode uses the server default. The panels also offer session lengths and display presets within the server limits, including 1080p when configured. Automatic infrastructure scaling remains open. See [cloud profiles](decisions/0287-free-cloud-browser-profiles.md) for configuration and rollback limits.
 
-The reference uses a subscriber-only green chat name. Web chat author names now use the current theme accent for everyone. No subscriber status or badge is issued. Relay scale and provider connectivity remain unverified.
+The reference uses a subscriber-only green chat name. Web and desktop chat author names now use the current theme accent for everyone. No subscriber status or badge is issued. Relay scale and provider connectivity remain unverified.
 
 ## Large rooms
 

@@ -383,8 +383,8 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
           <h4>Start a shared browser</h4>
           <p>Browse together in a separate window shared with this room.</p>
           {isOwner ? <>
-            <SharedBrowserScreenPicker value={availableScreen} onChange={setScreenChoice} presets={screenPresets} disabled={checking || busy !== null} />
-            <SharedBrowserStartOptions value={startOptions} disabled={checking || busy !== null} />
+            <SharedBrowserScreenPicker value={availableScreen} onChange={setScreenChoice} presets={screenPresets} disabled={checking || busy !== null || startRequest.locked} />
+            <SharedBrowserStartOptions value={startOptions} disabled={checking || busy !== null || startRequest.locked} />
             <button className="button-primary" type="button" disabled={checking || busy !== null} onClick={() => void start()}>
               {busy === 'start' ? 'Starting…' : 'Start virtual browser'}
             </button>

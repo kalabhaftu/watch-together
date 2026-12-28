@@ -1152,8 +1152,8 @@ Two local guest sessions confirmed mutual room presence and removal from live pr
 | Local transcoding and HLS publishing | Implemented | Pending |
 | Torrent playback | Implemented | Pending |
 | Cloud browser fleet | DigitalOcean, Hetzner and Scaleway allocation, enrollment, pinned gateway transport and operator-approved profile selection | Live provider and media verification pending |
-| Shared-browser duration | API and Web start panel support configured limits | Runtime verification pending |
-| Shared-browser display presets | API and Web start panel expose supervisor-approved presets through 1080p | Runtime verification pending |
+| Shared-browser duration | API, Web and desktop start panels support configured limits | Runtime verification pending |
+| Shared-browser display presets | API, Web and desktop expose supervisor-approved presets through 1080p | Runtime verification pending |
 | Large rooms | Owner-configurable capacity up to 150 across API and clients | Live load and media throughput unverified |
 | Shared HLS relay storage | Optional Redis store across API instances | Live Redis and media verification pending |
 | Private remote renditions and downloads | Implemented | Pending |

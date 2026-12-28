@@ -1,6 +1,6 @@
 # Free shared-browser profiles
 
-Room owners can select an operator-approved cloud profile when starting a browser. The Web panel also offers session lengths within the API's configured maximum and display presets within the supervisor's configured maximum. These selections use no subscription or paid tier. Local workers retain their default behavior.
+Room owners can select an operator-approved cloud profile when starting a browser. The Web and desktop panels also offer session lengths within the API's configured maximum and display presets within the supervisor's configured maximum. These selections use no subscription or paid tier. Local workers retain their default behavior.
 
 Cloud mode remains opt-in and can incur infrastructure charges. The existing `SHARED_BROWSER_CLOUD_*` settings define the `default` profile. Optionally set `SHARED_BROWSER_CLOUD_PROFILES_FILE` to an absolute path to a regular file owned by the supervisor user, with mode 0600 and no symlink. The file contains a JSON array of up to seven additional profiles. Each profile supplies `id`, `label`, `region`, `size`, `image` and `networkId`. The label is public. Use a short lowercase ID beginning with a letter. Values must match the configured provider and private network requirements.
 

@@ -4,6 +4,7 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
+use crate::shared_browser_options::{valid_duration, valid_profile_id, valid_screen};
 use crate::shared_browser_response::validate_browser_session_response;
 use crate::validation::validate_room_id;
 use crate::{current_config, request_json, request_json_with_limits, ApiError, DesktopApiState};
@@ -29,6 +30,8 @@ pub(super) async fn desktop_start_shared_browser(
     room_id: String,
     request_id: String,
     screen: Option<String>,
+    duration_seconds: Option<u64>,
+    cloud_profile_id: Option<String>,
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     validate_room_id(&room_id)?;
@@ -36,9 +39,11 @@ pub(super) async fn desktop_start_shared_browser(
     let bytes = request_id.as_bytes();
     if bytes[14] != b'4'
         || !matches!(bytes[19].to_ascii_lowercase(), b'8' | b'9' | b'a' | b'b')
-        || screen
+        || screen.as_deref().is_some_and(|value| !valid_screen(value))
+        || duration_seconds.is_some_and(|value| !valid_duration(value))
+        || cloud_profile_id
             .as_deref()
-            .is_some_and(|value| !matches!(value, "960x540@15" | "1280x720@30" | "1920x1080@30"))
+            .is_some_and(|value| !valid_profile_id(value))
     {
         return Err(ApiError::validation(
             "Choose a valid shared browser request and display quality.",
@@ -47,6 +52,12 @@ pub(super) async fn desktop_start_shared_browser(
     let mut body = json!({ "requestId": request_id });
     if let Some(screen) = screen {
         body["screen"] = Value::String(screen);
+    }
+    if let Some(duration) = duration_seconds {
+        body["durationSeconds"] = json!(duration);
+    }
+    if let Some(profile) = cloud_profile_id {
+        body["cloudProfileId"] = Value::String(profile);
     }
     let result = request_json_with_limits(
         &current_config(&state)?,

@@ -1,7 +1,14 @@
 import { invoke } from '@tauri-apps/api/core';
 import {
-  readSharedBrowserSessionResponse, type SharedBrowserSession, type SharedBrowserScreenPreset,
+  readSharedBrowserSessionResponse, readSharedBrowserStartRequest, type SharedBrowserSession,
 } from '../../../packages/contracts/shared-browser';
+import type { SharedBrowserScreenPreset } from '../../../packages/contracts/shared-browser';
+
+export type DesktopSharedBrowserStartSelection = {
+  screen?: SharedBrowserScreenPreset;
+  durationSeconds?: number;
+  cloudProfileId?: string;
+};
 
 function readSession(value: unknown, roomId: string, sessionId?: string): SharedBrowserSession | null {
   const response = readSharedBrowserSessionResponse(value);
@@ -16,9 +23,11 @@ export async function loadDesktopSharedBrowser(roomId: string) {
   return readSession(await invoke('desktop_get_shared_browser', { roomId }), roomId);
 }
 
-export async function startDesktopSharedBrowser(roomId: string, requestId: string, screen?: SharedBrowserScreenPreset) {
+export async function startDesktopSharedBrowser(roomId: string, requestId: string, selection: DesktopSharedBrowserStartSelection) {
+  const request = readSharedBrowserStartRequest({ requestId, ...selection });
+  if (!request) throw new Error('Choose valid shared browser options.');
   const session = readSession(await invoke('desktop_start_shared_browser', {
-    roomId, requestId, ...(screen ? { screen } : {}),
+    roomId, ...request,
   }), roomId);
   if (!session) throw new Error('The shared browser did not start.');
   return session;

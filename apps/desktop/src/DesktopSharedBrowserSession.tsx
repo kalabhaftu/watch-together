@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SharedBrowserSession } from '../../../packages/contracts/shared-browser';
 import {
-  loadDesktopSharedBrowser, setDesktopSharedBrowserController, startDesktopSharedBrowser, stopDesktopSharedBrowser,
+  loadDesktopSharedBrowser, setDesktopSharedBrowserController, stopDesktopSharedBrowser,
 } from './desktop-shared-browser-client';
 import type { RoomMember } from './desktop-contracts';
 import { DesktopSharedBrowserViewer } from './DesktopSharedBrowserViewer';
+import { DesktopSharedBrowserStartOptions } from './DesktopSharedBrowserStartOptions';
+import { useDesktopSharedBrowserStartOptions } from './useDesktopSharedBrowserStartOptions';
+import { useDesktopSharedBrowserStartRequest } from './useDesktopSharedBrowserStartRequest';
 
 function errorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
@@ -18,12 +21,12 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, accountI
   const [open, setOpen] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [session, setSession] = useState<SharedBrowserSession | null>(null);
-  const [screen, setScreen] = useState<'default' | '960x540@15'>('default');
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
-  const startRequest = useRef<{ id: string; screen: 'default' | '960x540@15' } | null>(null);
   const inFlight = useRef(false);
+  const startOptions = useDesktopSharedBrowserStartOptions(roomId, open && isOwner);
+  const { start: startBrowser, clear: clearStart, locked: startLocked } = useDesktopSharedBrowserStartRequest(roomId);
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
@@ -33,13 +36,13 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, accountI
       setSession(next);
       setLoaded(true);
       setError('');
-      if (next && (next.status === 'starting' || next.status === 'running')) startRequest.current = null;
+      if (next && (next.status === 'starting' || next.status === 'running')) clearStart();
     } catch (cause) {
       setError(errorMessage(cause));
       setLoaded(false);
       setViewerOpen(false);
     } finally { inFlight.current = false; }
-  }, [roomId]);
+  }, [roomId, clearStart]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,10 +59,7 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, accountI
     setBusy(true);
     setError('');
     try {
-      startRequest.current ??= { id: crypto.randomUUID(), screen };
-      const attempt = startRequest.current;
-      setSession(await startDesktopSharedBrowser(roomId, attempt.id, attempt.screen === 'default' ? undefined : attempt.screen));
-      startRequest.current = null;
+      setSession(await startBrowser(startOptions.value));
       setLoaded(true);
     } catch (cause) {
       setError(`${errorMessage(cause)} Refresh before retrying the start.`);
@@ -113,15 +113,7 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, accountI
       {error && <p role="alert">{error}</p>}
       <button className="secondary-button" type="button" disabled={busy} onClick={() => void refresh()}>Refresh status</button>
       {isOwner && loaded && !active && <>
-        <label className="field-label">Display quality
-          <select value={screen} disabled={busy || Boolean(startRequest.current)} onChange={(event) => {
-            const value = event.currentTarget.value;
-            if (value === 'default' || value === '960x540@15') setScreen(value);
-          }}>
-            <option value="default">Server default</option>
-            <option value="960x540@15">Low bandwidth · 540p, 15 fps</option>
-          </select>
-        </label>
+        <DesktopSharedBrowserStartOptions value={startOptions} disabled={busy || startLocked} />
         <button className="secondary-button" type="button" disabled={busy} onClick={() => void start()}>Start session</button>
       </>}
       {isOwner && active && <button className="secondary-button" type="button" disabled={busy || session?.status === 'stopping'}

@@ -37,7 +37,7 @@
 .chat-avatar { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border: 1px solid #353535; border-radius: 9px; background: #151515; color: #d5d5d5; font-size: 12px; font-weight: 600; }
 .chat-message-content { min-width: 0; flex: 1; }
 .chat-message-meta { display: flex; min-width: 0; align-items: baseline; gap: 7px; }
-.chat-message-meta strong { overflow: hidden; max-width: 44%; font-size: var(--watch-font-caption); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.chat-message-meta strong { overflow: hidden; max-width: 44%; color: var(--watch-color-accent); font-size: var(--watch-font-caption); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .chat-message-meta > span, .chat-message-meta time { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); white-space: nowrap; }
 .chat-message-meta time { margin-left: auto; }
 .chat-message-content p { margin: 4px 0 0; color: var(--watch-color-text-secondary); font-size: var(--watch-font-small); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }

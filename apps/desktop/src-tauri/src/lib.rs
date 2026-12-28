@@ -80,6 +80,7 @@ mod room_title_color;
 mod rooms;
 mod screening_response;
 mod shared_browser;
+mod shared_browser_options;
 mod shared_browser_bridge;
 mod shared_browser_response;
 mod social;
@@ -227,6 +228,9 @@ pub fn run() {
             native_notifications::desktop_native_notification_available,
             native_notifications::desktop_show_native_notification,
             shared_browser::desktop_get_shared_browser,
+            shared_browser_options::desktop_shared_browser_options,
+            shared_browser_options::desktop_shared_browser_cloud_profiles,
+            shared_browser_options::desktop_shared_browser_screen_presets,
             shared_browser::desktop_start_shared_browser,
             shared_browser::desktop_set_shared_browser_controller,
             shared_browser::desktop_stop_shared_browser,
