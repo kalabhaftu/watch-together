@@ -41,7 +41,7 @@ export function RoomQueueDialog({ target, onClose }: { target: QueueTarget; onCl
       .then((value) => {
         if (!active) return;
         const list = readRoomList(value);
-        if (!list) throw new Error('Could not read rooms');
+        if (!list) throw new Error('Could not load your rooms.');
         const owned = list.filter((room) => room.role.toLowerCase() === 'owner');
         setRooms(owned);
         if (owned.length === 1) setRoomId(owned[0].id);
@@ -95,7 +95,7 @@ export function RoomQueueDialog({ target, onClose }: { target: QueueTarget; onCl
           className="room-queue-close"
           type="button"
           disabled={busy}
-          aria-label="Close"
+          aria-label="Close dialog"
           onClick={() => dialogRef.current?.close()}
         >
           <HugeiconsIcon icon={Cancel01Icon} size={20} aria-hidden />
@@ -131,7 +131,7 @@ export function RoomQueueDialog({ target, onClose }: { target: QueueTarget; onCl
             <p role="status">Loading rooms…</p>
           ) : !rooms.length ? (
             <div className="room-queue-feedback">
-              <p>Choose a room you own. You don’t have one yet.</p>
+              <p>You don’t own a room yet. Create a room to add this to its queue.</p>
               <Link className="button-primary" href="/rooms?create=1">
                 Create room
               </Link>

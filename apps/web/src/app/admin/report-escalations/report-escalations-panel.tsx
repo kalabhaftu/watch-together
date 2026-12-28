@@ -7,7 +7,7 @@ import { useReportEscalations } from './use-report-escalations';
 export function ReportEscalationsPanel() {
   const state = useReportEscalations();
   if (state.restricted === 'signed-out') {
-    return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Freport-escalations">Sign in</Link></p>;
+    return <p><Link href="/login?next=%2Fadmin%2Freport-escalations">Sign in to continue</Link></p>;
   }
   if (state.restricted === 'denied') return <p role="status">Platform report review is restricted.</p>;
   return (

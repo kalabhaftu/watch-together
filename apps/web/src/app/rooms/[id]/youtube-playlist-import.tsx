@@ -172,7 +172,7 @@ export function YouTubePlaylistImport({
         <>
           <button className="button-secondary" type="button" disabled={busy || loading || selected.size > limit}
             onClick={() => void submit()}>
-            Add {selected.size} selected to queue
+            Add {selected.size} {selected.size === 1 ? 'video' : 'videos'} to queue
           </button>
           <button className="button-secondary" type="button" disabled={busy || loading}
             onClick={() => { setSelected(new Map()); setStatus(''); }}>

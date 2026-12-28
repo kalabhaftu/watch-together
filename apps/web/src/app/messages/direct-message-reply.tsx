@@ -5,13 +5,19 @@ import { ReplyIcon } from '@hugeicons/core-free-icons';
 import type { DirectMessage, DirectMessageReplyPreview } from '../../../../../packages/contracts/direct-messages';
 import styles from './direct-message-reply.module.css';
 
+const attachmentCountPluralRules = new Intl.PluralRules();
+
+function attachmentSummary(count: number): string {
+  return `📎 ${count} ${attachmentCountPluralRules.select(count) === 'one' ? 'attachment' : 'attachments'}`;
+}
+
 export function DirectMessageReplyContext({ preview }: { preview: DirectMessageReplyPreview | null }) {
   if (!preview) return null;
   return (
     <div className={styles.context} role="note" aria-label={`Reply to ${preview.senderDisplayName}`}>
       <span>Reply to {preview.senderDisplayName}</span>
       <p>{preview.excerpt ?? 'Message deleted'}{preview.excerpt === '' && preview.attachmentCount > 0
-        ? `📎 ${preview.attachmentCount} ${preview.attachmentCount === 1 ? 'attachment' : 'attachments'}`
+        ? attachmentSummary(preview.attachmentCount)
         : null}</p>
     </div>
   );

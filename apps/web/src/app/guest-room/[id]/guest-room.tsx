@@ -83,7 +83,7 @@ export function GuestRoom({ roomId }: { roomId: string }) {
       <section className={styles.accountBar} aria-label="Account features" data-tour-guest-account>
         <div>
           <h2>Chat, calls and screen sharing</h2>
-          <p>Continue with a guest account or sign in to use them. Your invite-link viewing stays open if you cancel.</p>
+          <p>Continue with a guest account or sign in to use them. Viewing through your invitation link stays open if you cancel.</p>
         </div>
         <button className="button-secondary" type="button" onClick={() => setPromptOpen(true)}>
           <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden /> Use room features

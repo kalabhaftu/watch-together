@@ -62,7 +62,7 @@ export default async function LandingPage() {
                 <GuestEntry primary />
               )}
               <Link className="button-secondary" href="/join">
-                <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden /> Join with an invite
+                <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden /> Join with an invitation
               </Link>
             </div>
             {!hasSession && (

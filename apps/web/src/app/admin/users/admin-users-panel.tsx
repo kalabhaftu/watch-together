@@ -10,7 +10,7 @@ import { useAdminUsers } from './use-admin-users';
 export function AdminUsersPanel() {
   const viewer = useViewer();
   if (viewer === undefined) return <p role="status">Checking your session…</p>;
-  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fusers">Sign in</Link></p>;
+  if (viewer === null) return <p><Link href="/login?next=%2Fadmin%2Fusers">Sign in to continue</Link></p>;
   return <UsersForViewer key={viewer.id} viewerId={viewer.id} />;
 }
 
@@ -46,7 +46,7 @@ function UsersForViewer({ viewerId }: { viewerId: string }) {
         </button>
       ) : null}
       {state.status === 'loading' ? <p role="status">Searching users…</p> : null}
-      {state.status === 'signed-out' ? <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fusers">Sign in</Link></p> : null}
+      {state.status === 'signed-out' ? <p><Link href="/login?next=%2Fadmin%2Fusers">Sign in to continue</Link></p> : null}
       {state.status === 'denied' ? <p role="status">User administration is restricted.</p> : null}
       {state.status === 'unavailable' ? <p role="alert">Users could not be loaded. Refresh to try again.</p> : null}
       {state.message ? <p role={state.needsRefresh && state.message.startsWith('Revocation') ? 'alert' : 'status'}>{state.message}</p> : null}

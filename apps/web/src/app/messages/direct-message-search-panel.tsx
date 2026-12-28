@@ -8,6 +8,14 @@ import type { useDirectMessageSearch } from './use-direct-message-search';
 
 type SearchState = ReturnType<typeof useDirectMessageSearch>;
 
+const resultCountPluralRules = new Intl.PluralRules();
+
+function searchResultSummary(count: number, query: string): string {
+  return resultCountPluralRules.select(count) === 'one'
+    ? `Showing 1 result for “${query}”.`
+    : `Showing ${count} results for “${query}”.`;
+}
+
 function SearchResult({ message, peerId }: { message: DirectMessage; peerId: string }) {
   return (
     <li className={styles.result}>
@@ -40,7 +48,7 @@ export function DirectMessageSearchPanel({ search, peerId }: { search: SearchSta
           value={search.draft}
           onChange={(event) => search.setDraft(event.currentTarget.value)}
           maxLength={MAX_DIRECT_MESSAGE_SEARCH_QUERY_LENGTH}
-          placeholder="Find a word or phrase…"
+          placeholder="movie night"
           autoComplete="off"
           disabled={search.disabled || search.searching}
         />
@@ -82,7 +90,7 @@ export function DirectMessageSearchPanel({ search, peerId }: { search: SearchSta
           <p className={styles.status} role="status" aria-live="polite">
             {search.loadingOlder
               ? 'Loading older results…'
-              : `Showing ${search.messages.length} result${search.messages.length === 1 ? '' : 's'} for “${search.query}”.`}
+              : searchResultSummary(search.messages.length, search.query)}
           </p>
           <ol
             className={styles.results}

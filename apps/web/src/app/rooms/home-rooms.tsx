@@ -8,6 +8,12 @@ import { readRoomList, type RoomSummary } from '../room-contracts';
 import { roomRequest } from '../room-request';
 import { useViewer } from '../viewer';
 
+const memberCountPluralRules = new Intl.PluralRules();
+
+function formatMemberCount(count: number): string {
+  return `${count} ${memberCountPluralRules.select(count) === 'one' ? 'member' : 'members'}`;
+}
+
 export function HomeRooms() {
   const viewer = useViewer();
   return viewer ? <RoomPreview key={viewer.id} /> : null;
@@ -46,7 +52,7 @@ function RoomPreview() {
               <HugeiconsIcon icon={MeetingRoomIcon} size={22} aria-hidden />
               <strong>{room.name}</strong>
               <span>
-                {room.memberCount} {room.memberCount === 1 ? 'member' : 'members'}
+                {formatMemberCount(room.memberCount)}
               </span>
             </Link>
           </li>

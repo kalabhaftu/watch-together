@@ -163,12 +163,12 @@ export function JoinInviteFlow() {
       }}
     >
       <div className="form-field">
-        <label htmlFor="invite-link">Invitation code</label>
+        <label htmlFor="invite-link">Invitation code or link</label>
         <input
           ref={linkField}
           id="invite-link"
           type="text"
-          placeholder="Enter code or paste an invitation link"
+          placeholder="7fK2mQ9xP4tR"
           inputMode="text"
           autoComplete="off"
           autoCapitalize="none"

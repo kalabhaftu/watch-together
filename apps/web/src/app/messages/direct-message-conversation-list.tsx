@@ -7,6 +7,12 @@ import type { DirectMessageSummary } from '../../../../../packages/contracts/dir
 import { directMessagePreview, formatDirectMessageTime } from './direct-message-format';
 import { ProfileAvatar } from '../profile-photos/profile-avatar';
 
+const unreadCountPluralRules = new Intl.PluralRules();
+
+function unreadMessageCount(count: number): string {
+  return `${count} unread ${unreadCountPluralRules.select(count) === 'one' ? 'message' : 'messages'}`;
+}
+
 export function DirectMessageConversationList({
   conversations,
   selectedId,
@@ -78,7 +84,7 @@ export function DirectMessageConversationList({
                       {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
                     </span>
                     <span className="visually-hidden">
-                      {conversation.unreadCount} unread {conversation.unreadCount === 1 ? 'message' : 'messages'}
+                      {unreadMessageCount(conversation.unreadCount)}
                     </span>
                   </>
                 ) : null}

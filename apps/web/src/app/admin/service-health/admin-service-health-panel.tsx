@@ -7,7 +7,7 @@ import { useAdminServiceHealth } from './use-admin-service-health';
 export function AdminServiceHealthPanel() {
   const viewer = useViewer();
   if (viewer === undefined) return <p role="status">Checking your session…</p>;
-  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fservice-health">Sign in</Link></p>;
+  if (viewer === null) return <p><Link href="/login?next=%2Fadmin%2Fservice-health">Sign in to continue</Link></p>;
   return <ServiceHealthForViewer key={viewer.id} />;
 }
 
@@ -21,7 +21,7 @@ function ServiceHealthForViewer() {
       </button>
       {state.kind === 'loading' ? <p role="status">Checking service health…</p> : null}
       {state.kind === 'signed-out' ? (
-        <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fservice-health">Sign in</Link></p>
+        <p><Link href="/login?next=%2Fadmin%2Fservice-health">Sign in to continue</Link></p>
       ) : null}
       {state.kind === 'denied' ? <p role="status">Service health is restricted.</p> : null}
       {state.kind === 'unavailable' ? <p role="alert">Service health could not be loaded. Try refreshing.</p> : null}

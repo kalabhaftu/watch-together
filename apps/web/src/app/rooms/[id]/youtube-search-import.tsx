@@ -131,7 +131,7 @@ export function YouTubeSearchImport({ roomId, revision, availableSlots, busy, on
       {selected.size > limit ? <p role="status">The queue no longer has space for all selected videos.</p> : null}
       {selected.size > 0 ? <>
         <button className="button-secondary" type="button" disabled={busy || loading || selected.size > limit}
-          onClick={() => void submit()}>Add {selected.size} selected to queue</button>
+          onClick={() => void submit()}>Add {selected.size} {selected.size === 1 ? 'video' : 'videos'} to queue</button>
         <button className="button-secondary" type="button" disabled={busy || loading}
           onClick={() => { setSelected(new Map()); setStatus(''); }}>Clear selection</button>
       </> : null}

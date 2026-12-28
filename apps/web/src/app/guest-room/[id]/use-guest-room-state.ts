@@ -82,7 +82,7 @@ export function useGuestRoomState(roomId: string) {
           generation.current += 1;
           setReconnecting(false);
           setFailure(error instanceof RoomRequestError && error.status === 401
-            ? 'Your guest access expired. Ask the host for a new invite.'
+            ? 'Your guest access expired. Ask the host for a new invitation.'
             : 'This guest room is no longer available. Ask the host for access.');
           return;
         }

@@ -27,7 +27,12 @@ async function actionRequest(action: 'saved' | 'removed', image?: Blob): Promise
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new ProfilePhotoRequestError('The profile photo could not be saved. Try again shortly.', 0);
+    throw new ProfilePhotoRequestError(
+      action === 'removed'
+        ? 'The profile photo could not be removed. Try again shortly.'
+        : 'The profile photo could not be saved. Try again shortly.',
+      0,
+    );
   }
 
   let payload: unknown = null;
@@ -38,10 +43,13 @@ async function actionRequest(action: 'saved' | 'removed', image?: Blob): Promise
   }
 
   if (!response.ok) {
+    const fallbackMessage = action === 'removed'
+      ? 'The profile photo could not be removed. Try again.'
+      : 'The profile photo could not be saved. Try again.';
     const message = typeof payload === 'object' && payload !== null && 'message' in payload &&
       typeof payload.message === 'string'
       ? payload.message
-      : 'The profile photo request could not be completed.';
+      : fallbackMessage;
     throw new ProfilePhotoRequestError(message, response.status);
   }
 

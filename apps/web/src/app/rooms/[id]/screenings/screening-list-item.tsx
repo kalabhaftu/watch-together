@@ -57,7 +57,7 @@ export function ScreeningListItem({ screening, owner, busy, onRespond, onCancel 
           <div className={styles.confirm}>
             <p>Cancel this screening?</p>
             <button className="button-secondary" type="button" disabled={busy} onClick={() => void cancel()}>
-              Confirm cancellation
+              Cancel screening
             </button>
             <button className="button-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)}>
               Keep screening

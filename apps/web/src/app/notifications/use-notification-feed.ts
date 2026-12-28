@@ -11,6 +11,8 @@ import type { CallAwareNotificationItem as NotificationItem, CallAwareNotificati
 
 type FeedState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 
+const notificationCountPluralRules = new Intl.PluralRules();
+
 export function useNotificationFeed(pausePolling = false) {
   const [pageNumber, setPageNumber] = useState(1);
   const [feed, setFeed] = useState<NotificationPage | null>(null);
@@ -125,7 +127,9 @@ export function useNotificationFeed(pausePolling = false) {
         unreadCount: 0,
         items: current.items.map((item) => item.readAt === null ? { ...item, unreadCount: 0, readAt } : item),
       } : current);
-      setNotice(updatedCount === 1 ? 'Marked 1 notification as read.' : `Marked ${updatedCount} notifications as read.`);
+      setNotice(notificationCountPluralRules.select(updatedCount) === 'one'
+        ? 'Marked 1 notification as read.'
+        : `Marked ${updatedCount} notifications as read.`);
     } catch (cause) {
       if (!mountedRef.current) return;
       if (cause instanceof NotificationRequestError && cause.status === 401) setFeedState('signed-out');

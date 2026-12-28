@@ -42,7 +42,7 @@ export function SubtitleImportSearch({ destination }: { destination: SubtitleDes
       if (controller.signal.aborted) return;
       setSubmitted(input);
       setResults(response);
-      if (!response.items.length) setMessage('No matching subtitles were found.');
+      if (!response.items.length) setMessage('No subtitles found. Try another title or release.');
     } catch (error) {
       if (controller.signal.aborted) return;
       setFailed(true);

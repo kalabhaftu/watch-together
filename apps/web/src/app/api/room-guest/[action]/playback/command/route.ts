@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!result.ok) {
       const messages: Record<number, string> = {
         401: 'Guest access expired or was revoked.', 403: 'The host has disabled guest playback controls.',
-        409: 'Playback changed. Please try again.', 400: 'Invalid playback command.',
+        409: 'Playback changed. Try again.', 400: 'Invalid playback command.',
       };
       return proxyJson({ message: messages[result.status] ?? 'The room service is unavailable.' }, result.status);
     }

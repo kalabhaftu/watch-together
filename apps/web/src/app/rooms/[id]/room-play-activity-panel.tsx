@@ -85,15 +85,15 @@ export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, vis
     setBusy(true); setError('');
     try {
       const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!r.ok) throw new Error(r.status === 409 ? 'Activity changed. Please try again.' : 'Action was not accepted.');
+      if (!r.ok) throw new Error(r.status === 409 ? 'The activity changed. Try again.' : 'Could not update the activity. Try again.');
       const data = readRoomPlayActivityResponse(await r.json());
-      if (!data) throw new Error('Invalid activity response.');
+      if (!data) throw new Error('The activity returned an invalid response. Try again.');
       accept(data);
       if (data.session) onSessionOpened(data.session.id);
       window.dispatchEvent(new CustomEvent('watch:room-activity-changed', { detail: roomId }));
       setText('');
       return true;
-    } catch (e) { setError(e instanceof Error ? e.message : 'Activity request failed.'); return false; }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not reach the activity. Check your connection and try again.'); return false; }
     finally { setBusy(false); }
   }
   const command = (c: RoomActivityCommand) => {

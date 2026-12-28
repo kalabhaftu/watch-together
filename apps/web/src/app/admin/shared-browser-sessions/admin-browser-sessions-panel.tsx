@@ -8,7 +8,7 @@ import { useAdminBrowserSessions } from './use-admin-browser-sessions';
 export function AdminBrowserSessionsPanel() {
   const viewer = useViewer();
   if (viewer === undefined) return <p role="status">Checking your session…</p>;
-  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fshared-browser-sessions">Sign in</Link></p>;
+  if (viewer === null) return <p><Link href="/login?next=%2Fadmin%2Fshared-browser-sessions">Sign in to continue</Link></p>;
   return <SessionsForViewer key={viewer.id} />;
 }
 
@@ -23,7 +23,7 @@ function SessionsForViewer() {
       </button>
       {state.status === 'loading' ? <p role="status">Loading sessions…</p> : null}
       {state.status === 'signed-out' ? (
-        <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fshared-browser-sessions">Sign in</Link></p>
+        <p><Link href="/login?next=%2Fadmin%2Fshared-browser-sessions">Sign in to continue</Link></p>
       ) : null}
       {state.status === 'denied' ? <p role="status">Shared-browser administration is restricted.</p> : null}
       {state.status === 'unavailable' ? <p role="alert">Shared-browser sessions could not be loaded. Try refreshing.</p> : null}

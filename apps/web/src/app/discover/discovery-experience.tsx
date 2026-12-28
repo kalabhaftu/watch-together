@@ -161,7 +161,7 @@ export function DiscoveryExperience() {
             value={draft}
             onChange={(event) => setDraft(Array.from(event.currentTarget.value).slice(0, 120).join(''))}
             maxLength={240}
-            placeholder="Search movies and TV…"
+            placeholder="The Matrix"
             autoComplete="off"
           />
           <label className="visually-hidden" htmlFor="discovery-media-type">

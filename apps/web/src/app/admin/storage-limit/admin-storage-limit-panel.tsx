@@ -12,7 +12,7 @@ function bytes(value: number | null, empty: string) {
 export function AdminStorageLimitPanel() {
   const viewer = useViewer();
   if (viewer === undefined) return <p role="status">Checking your session…</p>;
-  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fstorage-limit">Sign in</Link></p>;
+  if (viewer === null) return <p><Link href="/login?next=%2Fadmin%2Fstorage-limit">Sign in to continue</Link></p>;
   return <StorageLimitForViewer key={viewer.id} />;
 }
 
@@ -25,7 +25,7 @@ function StorageLimitForViewer() {
         Reload limit
       </button>
       {state.kind === 'loading' ? <p role="status">Loading storage limit…</p> : null}
-      {state.kind === 'signed-out' ? <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fstorage-limit">Sign in</Link></p> : null}
+      {state.kind === 'signed-out' ? <p><Link href="/login?next=%2Fadmin%2Fstorage-limit">Sign in to continue</Link></p> : null}
       {state.kind === 'denied' ? <p role="status">Storage limit management is restricted.</p> : null}
       {state.kind === 'unavailable' ? <p role="alert">The storage limit could not be loaded. Reload to try again.</p> : null}
       {state.kind === 'ready' ? (

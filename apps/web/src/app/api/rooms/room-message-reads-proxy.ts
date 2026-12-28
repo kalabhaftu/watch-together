@@ -7,7 +7,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 function failure(status: number) {
   const message = status === 401 ? 'Sign in to use room chat.' : status === 404 ? 'The room or message is unavailable.'
-    : status === 409 ? 'The signed-in account changed.' : status === 429 ? 'Try again later.' : 'The read receipt request failed.';
+    : status === 409 ? 'The signed-in account changed.' : status === 429 ? 'Too many requests. Try again shortly.' : 'The read receipt request failed.';
   return proxyJson({ message }, status >= 400 && status < 500 ? status : 503);
 }
 

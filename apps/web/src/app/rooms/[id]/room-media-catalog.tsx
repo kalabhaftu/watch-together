@@ -125,7 +125,7 @@ export function RoomMediaCatalog({ owner, onOpenDirectory, onSource, onClose, on
         }}>
           <label htmlFor="catalog-web-query">Search the web</label>
           <input id="catalog-web-query" className={styles.search} value={webQuery} maxLength={200}
-            onChange={event => setWebQuery(event.target.value)} placeholder="Enter a search" required />
+            onChange={event => setWebQuery(event.target.value)} placeholder="Best pizza dough recipe" required />
           <button type="submit">Open search guide</button>
         </form>
         {visibleWebsites.length > 0 && <div className={styles.grid}>

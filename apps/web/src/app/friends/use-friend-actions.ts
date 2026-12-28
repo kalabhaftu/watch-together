@@ -34,7 +34,7 @@ export function useFriendActions({ loadFriends, markSignedOut }: {
       return true;
     } catch (cause) {
       if (cause instanceof FriendsRequestError && cause.status === 401) markSignedOut();
-      setMessage(cause instanceof FriendsRequestError ? cause.message : 'Could not complete that action. Try again.');
+      setMessage(cause instanceof FriendsRequestError ? cause.message : 'Could not update your friends. Try again.');
       return false;
     } finally {
       actionInFlight.current = false;

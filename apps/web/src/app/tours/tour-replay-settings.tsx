@@ -15,10 +15,10 @@ export function TourReplaySettings({ accountId }: { accountId: string }) {
     <section className={styles.settings} aria-labelledby="account-tour-title">
       <h2 id="account-tour-title">Guides</h2>
       <div>
-        <button className="button-secondary" type="button" onClick={() => replay('home')}>Home tour</button>
-        <button className="button-secondary" type="button" onClick={() => replay('room')}>Room tour</button>
+        <button className="button-secondary" type="button" onClick={() => replay('home')}>Replay home tour</button>
+        <button className="button-secondary" type="button" onClick={() => replay('room')}>Replay room tour</button>
       </div>
-      <p>Room tour opens your last room, or starts when you open a room.</p>
+      <p>The room tour opens your last room, or starts when you open a room.</p>
     </section>
   );
 }

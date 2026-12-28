@@ -27,7 +27,7 @@ export function RoomJoinSettings({ roomId }: { roomId: string }) {
     }).catch((error: unknown) => {
       if (!active) return;
       setFailed(true);
-      setMessage(error instanceof Error ? error.message : 'Could not load room join settings.');
+      setMessage(error instanceof Error ? error.message : 'Could not load room join settings. Try again.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [roomId, attempt]);
@@ -44,7 +44,7 @@ export function RoomJoinSettings({ roomId }: { roomId: string }) {
       setMessage('Room join settings saved.');
     } catch (error) {
       setFailed(true);
-      setMessage(error instanceof Error ? error.message : 'Could not save room join settings.');
+      setMessage(error instanceof Error ? error.message : 'Could not save room join settings. Try again.');
     } finally { setSaving(false); }
   }
 

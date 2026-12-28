@@ -6,7 +6,7 @@ export function roomAudioErrorMessage(error: unknown): string {
     if (error.status === 403) return 'Only current room members can join the call.';
     if (error.status === 404 || error.status === 503) return 'Calls are unavailable right now. Try again later.';
     if (error.status === 429) return 'Too many voice requests. Wait a moment, then try again.';
-    if (error.status === 502) return 'The voice service returned invalid connection information.';
+    if (error.status === 502) return 'The voice service returned invalid connection information. Try again.';
     if (error.status === 0) return 'The voice service could not be reached. Check your connection and try again.';
     return 'Could not start the call. Try again.';
   }

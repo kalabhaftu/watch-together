@@ -22,7 +22,7 @@ export function RoomCoverSettings({ roomId }: { roomId: string }) {
     let active = true;
     setSettings(null); setFailed(false); setMessage('');
     void getRoomCover(roomId).then((value) => { if (active) setSettings(value); }).catch((error: unknown) => {
-      if (active) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Could not load the room cover.'); }
+      if (active) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Could not load the room cover. Try again.'); }
     });
     return () => { active = false; };
   }, [roomId, attempt]);
@@ -36,7 +36,7 @@ export function RoomCoverSettings({ roomId }: { roomId: string }) {
       if (fileInput.current) fileInput.current.value = '';
       setMessage(remove ? 'Room cover removed.' : 'Room cover saved.');
     } catch (error) {
-      setFailed(true); setMessage(error instanceof Error ? error.message : 'The room cover could not be changed.');
+      setFailed(true); setMessage(error instanceof Error ? error.message : 'The room cover could not be changed. Try again.');
       setConfirmRemove(false);
     } finally { running.current = false; setBusy(false); }
   }
@@ -58,7 +58,7 @@ export function RoomCoverSettings({ roomId }: { roomId: string }) {
       </form>
       {settings.hasCover ? confirmRemove ? <div className={styles.actions}>
         <span>Remove this cover?</span>
-        <button type="button" className="button-secondary" disabled={busy} onClick={() => void change(true)}>Confirm removal</button>
+        <button type="button" className="button-secondary" disabled={busy} onClick={() => void change(true)}>Remove cover</button>
         <button type="button" className="button-secondary" disabled={busy} onClick={() => setConfirmRemove(false)}>Cancel</button>
       </div> : <button type="button" className="button-secondary" disabled={busy} onClick={() => setConfirmRemove(true)}>Remove cover</button> : null}
     </> : null}

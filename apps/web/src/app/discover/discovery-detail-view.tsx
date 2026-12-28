@@ -6,6 +6,16 @@ import { DiscoverySaveActions } from './discovery-save-actions';
 import { DiscoveryCreateRoom } from './discovery-create-room';
 import { DiscoveryCastPortrait } from './discovery-cast-portrait';
 
+const countPluralRules = new Intl.PluralRules();
+
+function seasonLabel(count: number): string {
+  return `${count} ${countPluralRules.select(count) === 'one' ? 'season' : 'seasons'}`;
+}
+
+function voteLabel(count: number): string {
+  return `${count.toLocaleString()} ${countPluralRules.select(count) === 'one' ? 'vote' : 'votes'}`;
+}
+
 function dateLabel(value: string | null): string {
   if (!value) return 'Unknown';
   const date = new Date(`${value}T00:00:00.000Z`);
@@ -65,14 +75,14 @@ export function DiscoveryDetailView({ media, lowMemoryMode }: { media: Discovery
               {media.mediaType === 'movie' ? 'Movie' : 'TV series'}
               {media.releaseDate ? ` · ${dateLabel(media.releaseDate)}` : ''}
               {media.rating !== null
-                ? ` · ★ ${media.rating.toFixed(1)} (${media.voteCount.toLocaleString()} votes)`
+                ? ` · ★ ${media.rating.toFixed(1)} (${voteLabel(media.voteCount)})`
                 : ''}
             </p>
             <p className="discovery-detail-stats">
               {runtime ? <span>{runtime}</span> : null}
               {media.seasons !== null ? (
                 <span>
-                  {media.seasons} {media.seasons === 1 ? 'season' : 'seasons'}
+                  {seasonLabel(media.seasons)}
                 </span>
               ) : null}
               {episodeRuntime ? <span>{episodeRuntime} per episode</span> : null}

@@ -26,7 +26,7 @@ export function RoomModerationMessages({ roomId, access }: { roomId: string; acc
       if (!page) throw new Error('The chat service returned an unexpected response.');
       setMessages((current) => older ? [...(current ?? []), ...page.messages] : page.messages);
       setCursor(page.nextCursor);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load room messages.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load room messages. Try again.'); }
     finally { running.current = false; setBusy(false); }
   }
 
@@ -39,7 +39,7 @@ export function RoomModerationMessages({ roomId, access }: { roomId: string; acc
       await roomRequest(`${base}/${encodeURIComponent(id)}`, 'DELETE');
       setMessages((current) => current?.filter((message) => message.id !== id) ?? null);
       setConfirmId(null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not delete the message.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not delete the message. Try again.'); }
     finally { running.current = false; setBusy(false); }
   }
 
@@ -61,7 +61,7 @@ export function RoomModerationMessages({ roomId, access }: { roomId: string; acc
                 {canDelete(message) ? confirmId === message.id ? (
                   <div className={styles.actions}>
                     <span>Delete this message?</span>
-                    <button className="button-primary" type="button" disabled={busy} onClick={() => void remove(message.id)}>Confirm</button>
+                    <button className="button-primary" type="button" disabled={busy} onClick={() => void remove(message.id)}>Delete message</button>
                     <button className="button-secondary" type="button" disabled={busy} onClick={() => setConfirmId(null)}>Cancel</button>
                   </div>
                 ) : <button className="button-secondary" type="button" disabled={busy} onClick={() => setConfirmId(message.id)}>Delete message</button> : null}

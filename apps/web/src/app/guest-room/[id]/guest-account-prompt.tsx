@@ -133,7 +133,7 @@ export function GuestAccountPrompt({ roomId, onClose }: { roomId: string; onClos
                 Sign in
               </button>
               <button className={styles.dismiss} type="button" disabled={busy} onClick={onClose}>
-                Keep watching as invite guest
+                Keep watching as an invitation guest
               </button>
             </div>
           </>
@@ -183,7 +183,7 @@ export function GuestAccountPrompt({ roomId, onClose }: { roomId: string; onClos
                 Back to account options
               </button>
               <button className={styles.dismiss} type="button" disabled={busy} onClick={onClose}>
-                Keep watching as invite guest
+                Keep watching as an invitation guest
               </button>
             </div>
           </>

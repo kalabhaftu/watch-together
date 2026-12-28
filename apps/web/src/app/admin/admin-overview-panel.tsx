@@ -16,7 +16,7 @@ export function AdminOverviewPanel() {
   const state = useAdminOverview();
   if (state.viewerLoading) return <p role="status">Checking your session…</p>;
   if (state.signedOut || state.result?.kind === 'signed-out') {
-    return <p>Sign in to continue. <Link href="/login?next=%2Fadmin">Sign in</Link></p>;
+    return <p><Link href="/login?next=%2Fadmin">Sign in to continue</Link></p>;
   }
   if (!state.result) return <p role="status">Loading overview…</p>;
   if (state.result.kind === 'denied') return <p role="status">This overview is restricted.</p>;

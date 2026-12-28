@@ -10,7 +10,7 @@ import { useAdminRooms } from './use-admin-rooms';
 export function AdminRoomsPanel() {
   const viewer = useViewer();
   if (viewer === undefined) return <p role="status">Checking your session…</p>;
-  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Frooms">Sign in</Link></p>;
+  if (viewer === null) return <p><Link href="/login?next=%2Fadmin%2Frooms">Sign in to continue</Link></p>;
   return <RoomsForViewer key={viewer.id} />;
 }
 
@@ -47,7 +47,7 @@ function RoomsForViewer() {
         </button>
       ) : null}
       {state.status === 'loading' ? <p role="status">Searching rooms…</p> : null}
-      {state.status === 'signed-out' ? <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Frooms">Sign in</Link></p> : null}
+      {state.status === 'signed-out' ? <p><Link href="/login?next=%2Fadmin%2Frooms">Sign in to continue</Link></p> : null}
       {state.status === 'denied' ? <p role="status">Room administration is restricted.</p> : null}
       {state.status === 'unavailable' ? <p role="alert">Rooms could not be loaded. Refresh to try again.</p> : null}
       {state.message ? <p role={state.message.startsWith('The change') ? 'alert' : 'status'}>{state.message}</p> : null}

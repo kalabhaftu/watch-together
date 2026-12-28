@@ -160,7 +160,7 @@ function QueueSubtitleManagerForItem({ roomId, itemId, onChanged }: QueueSubtitl
                   <span>{track.label} · {track.language} · {Math.ceil(track.sizeBytes / 1024)} KiB</span>{' '}
                   {confirmId === track.id ? (
                     <>
-                      <button type="button" className="button-secondary" disabled={busy} onClick={() => void remove(track)}>Confirm removal</button>{' '}
+                      <button type="button" className="button-secondary" disabled={busy} onClick={() => void remove(track)}>Remove subtitle</button>{' '}
                       <button type="button" className="button-secondary" disabled={busy} onClick={() => setConfirmId(null)}>Cancel</button>
                     </>
                   ) : (

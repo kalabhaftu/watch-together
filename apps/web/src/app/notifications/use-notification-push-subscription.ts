@@ -86,23 +86,23 @@ export function useNotificationPushSubscription() {
       }
       if (!subscriptionUsesKey(existing, nextConfiguration.applicationServerKey)) {
         setState(permission === 'denied' ? 'denied' : 'not-enabled');
-        setMessage('The browser subscription uses an older server key. Turn notifications on again to refresh it.');
+        setMessage('The browser subscription uses an older server key. Enable browser notifications again to refresh it.');
         return;
       }
 
       const registered = await isNotificationPushSubscriptionRegistered(existing.endpoint);
       if (permission === 'denied') {
         setState('denied');
-        setMessage('Browser permission is blocked. You can still remove this browser subscription below.');
+        setMessage('Browser permission is blocked. You can still turn off browser notifications below.');
       } else if (permission !== 'granted') {
         setState('not-enabled');
-        setMessage('Select Enable to grant this browser permission and connect it to this account.');
+        setMessage('Enable browser notifications to grant this browser permission and connect it to this account.');
       } else if (registered) {
         setState('enabled');
         setMessage('This browser is connected to your account for generic notification alerts.');
       } else {
         setState('not-enabled');
-        setMessage('This browser has a subscription. Select Enable to connect it to this account.');
+        setMessage('This browser has a subscription. Enable browser notifications to connect it to this account.');
       }
     } catch (error) {
       setState('error');

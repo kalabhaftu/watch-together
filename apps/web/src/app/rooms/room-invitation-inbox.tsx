@@ -84,7 +84,7 @@ export function RoomInvitationInbox() {
         setPasswordPromptId(null);
         setPasswordFeedback('');
         setError(
-          cause instanceof RoomInvitationRequestError ? cause.message : 'Could not accept this room invitation.',
+          cause instanceof RoomInvitationRequestError ? cause.message : 'Could not accept this room invitation. Try again.',
         );
       }
     } finally {
@@ -101,7 +101,7 @@ export function RoomInvitationInbox() {
       setInvitations((current) => current.filter((invitation) => invitation.id !== id));
       setNotice('Invitation declined.');
     } catch (cause) {
-      setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not decline this room invitation.');
+      setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not decline this room invitation. Try again.');
     } finally {
       setAction(null);
     }

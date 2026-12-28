@@ -24,7 +24,7 @@ export function RoomMessageReportReviewItem({ roomId, report, busy, onDecide }: 
         <div role="group" aria-label="Confirm report decision">
           <p>{decision === 'resolved' ? 'Resolve' : 'Dismiss'} this report?</p>
           <button className="button-primary" type="button" disabled={busy || escalating}
-            onClick={() => void onDecide(report.id, decision).then((done) => { if (done) setDecision(null); })}>Confirm</button>
+            onClick={() => void onDecide(report.id, decision).then((done) => { if (done) setDecision(null); })}>{decision === 'resolved' ? 'Resolve report' : 'Dismiss report'}</button>
           <button className="button-secondary" type="button" disabled={busy || escalating} onClick={() => setDecision(null)}>Cancel</button>
         </div>
       ) : (

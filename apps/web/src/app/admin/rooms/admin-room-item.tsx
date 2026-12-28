@@ -39,7 +39,7 @@ export function AdminRoomItem({ room, disabled, updating, onChange }: {
               minLength={8} maxLength={240} disabled={disabled} required />
           </label>
           <button className="button-secondary" type="submit" disabled={disabled || !input}>
-            {updating ? 'Updating…' : 'Confirm change'}
+            {updating ? 'Updating…' : room.suspended ? 'Restore joins' : 'Suspend new joins'}
           </button>{' '}
           <button className="button-secondary" type="button" disabled={disabled} onClick={() => {
             setConfirming(false); setReason('');

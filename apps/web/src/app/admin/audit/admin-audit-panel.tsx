@@ -17,7 +17,7 @@ const labels: Record<AdminAuditAction, string> = {
 export function AdminAuditPanel() {
   const viewer = useViewer();
   if (viewer === undefined) return <p role="status">Checking your session…</p>;
-  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Faudit">Sign in</Link></p>;
+  if (viewer === null) return <p><Link href="/login?next=%2Fadmin%2Faudit">Sign in to continue</Link></p>;
   return <AuditForViewer key={viewer.id} />;
 }
 

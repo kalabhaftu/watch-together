@@ -126,7 +126,7 @@ export function CommandPalette({ variant = 'default' }: { variant?: 'default' | 
             </ul>
             {palette.commands.length === 0 ? (
               <p className="watch-command-empty" role="status">
-                No pages match “{palette.query}”.
+                No pages match “{palette.query}”. Try another search.
               </p>
             ) : null}
           </div>

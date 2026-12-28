@@ -15,7 +15,7 @@ export function RoomLifecyclePanel({ roomId }: { roomId: string }) {
       const result = readRoomLifecycle(value);
       if (!result) throw new Error('Invalid lifecycle response');
       if (active) setLifecycle(result);
-    }).catch(() => { if (active) setError('Room lifetime could not be loaded.'); });
+    }).catch(() => { if (active) setError('Room lifetime could not be loaded. Reload the page to try again.'); });
     return () => { active = false; };
   }, [path]);
 

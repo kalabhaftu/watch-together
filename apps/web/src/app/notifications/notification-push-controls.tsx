@@ -50,7 +50,7 @@ export function NotificationPushControls() {
 
       {push.hasSubscription && push.state !== 'busy' && push.state !== 'checking' ? (
         <button className="button-secondary" type="button" onClick={() => void push.disable()}>
-          {push.state === 'enabled' ? 'Turn off browser notifications' : 'Unsubscribe this browser'}
+          Turn off browser notifications
         </button>
       ) : null}
       {push.state === 'busy' ? (

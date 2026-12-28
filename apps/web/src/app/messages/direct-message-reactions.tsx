@@ -8,6 +8,12 @@ import {
 } from '../../../../../packages/contracts/direct-message-reactions';
 import styles from './direct-message-reactions.module.css';
 
+const reactionCountPluralRules = new Intl.PluralRules();
+
+function reactionLabel(emoji: string, count: number): string {
+  return `${emoji}, ${count} ${reactionCountPluralRules.select(count) === 'one' ? 'reaction' : 'reactions'}`;
+}
+
 export function DirectMessageReactions({ group, pending, disabled, onToggle }: {
   group: DirectMessageReactionGroup;
   pending: boolean;
@@ -30,7 +36,7 @@ export function DirectMessageReactions({ group, pending, disabled, onToggle }: {
     <div className={styles.reactions} role="group" aria-label="Message reactions">
       {group.reactions.map((reaction) => (
         <button key={reaction.emoji} type="button" className={styles.reaction} aria-pressed={reaction.reactedByMe}
-          aria-label={`${reaction.emoji}, ${reaction.count} ${reaction.count === 1 ? 'reaction' : 'reactions'}`}
+          aria-label={reactionLabel(reaction.emoji, reaction.count)}
           disabled={disabled || pending} onClick={() => choose(reaction.emoji)}>
           <span aria-hidden="true">{reaction.emoji} {reaction.count}</span>
         </button>

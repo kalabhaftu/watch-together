@@ -38,7 +38,7 @@ export function AdminFeatureFlagItem({ flag, disabled, updating, onChange }: {
               minLength={8} maxLength={240} disabled={disabled} required />
           </label>
           <button className="button-secondary" type="submit" disabled={disabled || !input}>
-            {updating ? 'Updating…' : 'Confirm change'}
+            {updating ? 'Updating…' : `${flag.enabled ? 'Disable' : 'Enable'} ${label.toLowerCase()}`}
           </button>{' '}
           <button className="button-secondary" type="button" disabled={disabled} onClick={() => {
             setConfirming(false); setReason('');

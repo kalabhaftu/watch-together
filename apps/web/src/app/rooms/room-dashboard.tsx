@@ -28,6 +28,12 @@ function sortFavoriteRooms(rooms: RoomSummary[]): RoomSummary[] {
   });
 }
 
+const memberCountPluralRules = new Intl.PluralRules();
+
+function formatMemberCount(count: number, max: number): string {
+  return `${count} / ${max} ${memberCountPluralRules.select(count) === 'one' ? 'member' : 'members'}`;
+}
+
 export function RoomDashboard({ create }: { create: boolean }) {
   const viewer = useViewer();
   const viewerReady = viewer !== undefined;
@@ -136,7 +142,7 @@ export function RoomDashboard({ create }: { create: boolean }) {
           </button>
         </div>
         {rooms.length === 0 ? (
-          <p className="room-empty">No rooms yet. Create a room or join with an invite.</p>
+          <p className="room-empty">No rooms yet. Create a room or join with an invitation.</p>
         ) : (
           <ul className="room-list">
             {rooms.map((room) => (
@@ -148,7 +154,7 @@ export function RoomDashboard({ create }: { create: boolean }) {
                   <span className="room-list-copy">
                     <strong>{room.name}</strong>
                     <span>
-                      {room.memberCount} / {room.maxMembers} {room.memberCount === 1 ? 'member' : 'members'} ·{' '}
+                      {formatMemberCount(room.memberCount, room.maxMembers)} ·{' '}
                       {room.role} · created {formatCreatedAt(room.createdAt)}
                     </span>
                   </span>

@@ -53,7 +53,7 @@ export function ProfilePhotoSettings({ userId, displayName, onSessionExpired }: 
       />
       <div className={styles.actions}>
         <button className="button-secondary" type="button" onClick={() => inputRef.current?.click()} disabled={photo.busy || photo.preparing}>
-          {photo.preparing ? 'Preparing preview…' : photo.selection ? 'Choose another' : 'Choose photo'}
+          {photo.preparing ? 'Preparing preview…' : photo.selection ? 'Choose another photo' : 'Choose photo'}
         </button>
         {photo.selection ? (
           <>

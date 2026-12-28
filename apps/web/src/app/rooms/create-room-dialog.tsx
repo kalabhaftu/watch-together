@@ -76,7 +76,7 @@ export function CreateRoomDialog({ initialOpen }: { initialOpen: boolean }) {
       >
         <header>
           <h2 id="create-room-title">Create a room</h2>
-          <button type="button" disabled={loading} aria-label="Close" onClick={() => dialog.current?.close()}>
+          <button type="button" disabled={loading} aria-label="Close dialog" onClick={() => dialog.current?.close()}>
             <HugeiconsIcon icon={Cancel01Icon} size={22} aria-hidden />
           </button>
         </header>

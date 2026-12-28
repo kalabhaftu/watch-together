@@ -47,7 +47,7 @@ export function ThemeDateTimeInput({ id, value, onChange, disabled, required }: 
         <input id={id} type="text" value={date} placeholder="YYYY-MM-DD" inputMode="text"
           pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" disabled={disabled} required={required}
           onChange={event => update(event.currentTarget.value, time)}
-          onBlur={event => event.currentTarget.setCustomValidity(date && !parseDate(date) ? 'Enter a valid date.' : '')}
+          onBlur={event => event.currentTarget.setCustomValidity(date && !parseDate(date) ? 'Enter a date as YYYY-MM-DD.' : '')}
           onInput={event => event.currentTarget.setCustomValidity('')} />
         <button id={id + '-calendar-toggle'} type="button" disabled={disabled} aria-label="Choose date"
           aria-expanded={calendarOpen && !disabled} onClick={toggleCalendar}>

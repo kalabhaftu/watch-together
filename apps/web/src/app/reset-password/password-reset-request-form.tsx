@@ -48,7 +48,7 @@ export function PasswordResetRequestForm() {
       setSubmission('sent');
     } catch (error) {
       setSubmission('idle');
-      setMessage(error instanceof AuthRequestError ? error.message : 'Could not send the request. Try again.');
+      setMessage(error instanceof AuthRequestError ? error.message : 'Could not send the reset link. Try again.');
     }
   }
 

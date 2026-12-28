@@ -20,7 +20,7 @@ export function ReportEscalationItem({ item, disabled, onDecide }: {
         <div role="group" aria-label="Confirm escalation decision">
           <p>{decision === 'resolved' ? 'Resolve' : 'Dismiss'} this escalation?</p>
           <button className="button-primary" type="button" disabled={disabled}
-            onClick={() => void onDecide(item.reportId, decision).then((done) => { if (done) setDecision(null); })}>Confirm</button>
+            onClick={() => void onDecide(item.reportId, decision).then((done) => { if (done) setDecision(null); })}>{decision === 'resolved' ? 'Resolve escalation' : 'Dismiss escalation'}</button>
           <button className="button-secondary" type="button" disabled={disabled} onClick={() => setDecision(null)}>Cancel</button>
         </div>
       ) : (

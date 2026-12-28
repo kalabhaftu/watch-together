@@ -25,7 +25,7 @@ export function RoomModerationSettings({ roomId }: { roomId: string }) {
     setMessage('');
     setFailed(false);
     void getRoomModerators(roomId).then((value) => { if (active) setData(value); }).catch((error: unknown) => {
-      if (active) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Could not load room moderation.'); }
+      if (active) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Could not load room moderation. Try again.'); }
     });
     return () => { active = false; };
   }, [roomId, attempt]);
@@ -43,7 +43,7 @@ export function RoomModerationSettings({ roomId }: { roomId: string }) {
       setMessage('Room moderation updated.');
     } catch (error) {
       setFailed(true);
-      setMessage(error instanceof Error ? error.message : 'Could not update room moderation.');
+      setMessage(error instanceof Error ? error.message : 'Could not update room moderation. Try again.');
       setConfirmation(null);
       setData(null);
     } finally { running.current = false; setBusy(false); }
@@ -79,11 +79,11 @@ export function RoomModerationSettings({ roomId }: { roomId: string }) {
               </div>
               {confirmation?.userId === member.userId ? (
                 <div className={styles.actions}>
-                  <span>Confirm {confirmation.kind} for @{member.username}?</span>
+                  <span>{confirmation.kind === 'ban' ? `Ban @${member.username}?` : `Remove @${member.username} from the room?`}</span>
                   <button className="button-primary" type="button" disabled={busy} onClick={() => {
                     const action = confirmation.kind === 'ban' ? banRoomMember : removeRoomMember;
                     void mutate(() => action(roomId, member.userId));
-                  }}>Confirm</button>
+                  }}>{confirmation.kind === 'ban' ? 'Ban member' : 'Remove member'}</button>
                   <button className="button-secondary" type="button" disabled={busy} onClick={() => setConfirmation(null)}>Cancel</button>
                 </div>
               ) : null}

@@ -49,7 +49,7 @@ export function ScreeningRoomPicker() {
   if (!rooms.length) {
     return (
       <div>
-        <p>No rooms yet.</p>
+        <p>No rooms yet. Create a room to schedule a screening.</p>
         <Link className="button-primary" href="/create?schedule=1">Create room and schedule</Link>
         <Link className="button-secondary" href="/rooms">Browse rooms</Link>
       </div>

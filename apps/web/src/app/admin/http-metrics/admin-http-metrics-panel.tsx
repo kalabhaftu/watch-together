@@ -14,7 +14,7 @@ function latency(value: number | null): string {
 export function AdminHttpMetricsPanel() {
   const viewer = useViewer();
   if (viewer === undefined) return <p role="status">Checking your session…</p>;
-  if (viewer === null) return <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fhttp-metrics">Sign in</Link></p>;
+  if (viewer === null) return <p><Link href="/login?next=%2Fadmin%2Fhttp-metrics">Sign in to continue</Link></p>;
   return <MetricsForViewer key={viewer.id} />;
 }
 
@@ -39,7 +39,7 @@ function MetricsForScope({ scope }: { scope: HttpMetricsScope }) {
   return <>
     <button className="button-secondary" type="button" disabled={state.kind === 'loading'} onClick={refresh}>Refresh metrics</button>
     {state.kind === 'loading' && <p role="status">Loading HTTP metrics…</p>}
-    {state.kind === 'signed-out' && <p>Sign in to continue. <Link href="/login?next=%2Fadmin%2Fhttp-metrics">Sign in</Link></p>}
+    {state.kind === 'signed-out' && <p><Link href="/login?next=%2Fadmin%2Fhttp-metrics">Sign in to continue</Link></p>}
     {state.kind === 'denied' && <p role="status">HTTP metrics are restricted.</p>}
     {state.kind === 'unavailable' && <p role="alert">{scope === 'cluster'
       ? 'Cluster metrics are unavailable. Redis must be configured and reachable.' : 'HTTP metrics are temporarily unavailable.'}</p>}

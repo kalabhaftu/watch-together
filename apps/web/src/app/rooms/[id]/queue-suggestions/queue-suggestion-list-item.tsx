@@ -38,7 +38,7 @@ export function QueueSuggestionListItem({ suggestion, owner, canRemove, authorNa
           <div className={styles.confirm}>
             <p>Remove this suggestion?</p>
             <button className="button-secondary" type="button" disabled={busy} onClick={() => void remove()}>
-              Confirm removal
+              Remove suggestion
             </button>
             <button className="button-secondary" type="button" disabled={busy} onClick={() => setConfirming(false)}>
               Keep suggestion

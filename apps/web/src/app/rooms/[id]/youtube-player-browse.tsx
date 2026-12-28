@@ -89,7 +89,7 @@ export function YouTubePlayerBrowse({ roomId, busy, message, onClose, onPlay, qu
         ? 'Showing curated matches. Global YouTube search requires a configured Data API key.'
         : 'Global YouTube search is unavailable. Curated matches are shown.');
     } catch (cause) {
-      if (sequence === request.current) setError(cause instanceof Error ? cause.message : 'Search failed.');
+      if (sequence === request.current) setError(cause instanceof Error ? cause.message : 'Could not search YouTube. Try again.');
     } finally {
       if (sequence === request.current) setLoading(false);
     }

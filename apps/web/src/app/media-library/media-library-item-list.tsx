@@ -73,7 +73,7 @@ export function MediaUploadList({
                     : active
                       ? 'Uploading…'
                       : storageError
-                        ? 'Choose same file to retry'
+                        ? 'Choose the same file to retry'
                         : invalidContainer
                           ? 'Cannot resume'
                           : 'Choose file to resume'}

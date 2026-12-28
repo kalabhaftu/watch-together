@@ -22,7 +22,7 @@ export function GuestRoomTour() {
 }
 
 export function GuestRoomTourReplay() {
-  return <button className="button-secondary" type="button" onClick={() => window.dispatchEvent(new Event('watch:replay-guest-room-tour'))}>Room guide</button>;
+  return <button className="button-secondary" type="button" onClick={() => window.dispatchEvent(new Event('watch:replay-guest-room-tour'))}>Replay room guide</button>;
 }
 
 function TourSession({ accountId, kind, roomId }: { accountId: string; kind: TourSurface; roomId?: string }) {

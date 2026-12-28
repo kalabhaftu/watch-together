@@ -67,7 +67,7 @@ export function RoomTargetedInvitationPanel({ roomId, members }: {
       setRecipientId('');
       setNotice(`Invitation sent to ${recipient.displayName} for ${invitation.roomName}.`);
     } catch (cause) {
-      setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not send this room invitation.');
+      setError(cause instanceof RoomInvitationRequestError ? cause.message : 'Could not send this room invitation. Try again.');
     } finally {
       setSending(false);
     }

@@ -56,7 +56,7 @@ export function RoomSlugPanel({ roomId }: { roomId: string }) {
               <input id="room-slug-draft" value={state.draft} maxLength={48} disabled={state.busy}
                 autoComplete="off" onChange={(event) => { state.setDraft(event.target.value); setConfirmClear(false); }} />
               <span className="fine-print">Use 3–48 letters, digits, and single hyphens.</span>
-              {state.draft && !normalized ? <span className="fine-print" role="status">Enter a valid link name.</span> : null}
+              {state.draft && !normalized ? <span className="fine-print" role="status">Use 3–48 letters or digits, with single hyphens between them.</span> : null}
             </div>
             <div className="room-metadata-actions">
               <button className="button-primary" type="submit"
@@ -70,7 +70,7 @@ export function RoomSlugPanel({ roomId }: { roomId: string }) {
               <p>Clear the custom link? Existing links will stop working.</p>
               <button className="button-secondary" type="button" disabled={state.busy} onClick={() => {
                 setConfirmClear(false); setCopyMessage(''); void state.save(null);
-              }}>Confirm clear</button>{' '}
+              }}>Clear link</button>{' '}
               <button className="button-secondary" type="button" disabled={state.busy} onClick={() => setConfirmClear(false)}>Cancel</button>
             </div>
           ) : null}

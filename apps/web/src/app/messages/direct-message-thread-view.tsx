@@ -117,7 +117,7 @@ export function DirectMessageThreadView({
         )}
         <div className="dm-peer">
           <h2>{conversation.peer.isDeleted ? 'Deleted account' : conversation.peer.displayName}</h2>
-          <p>{conversation.peer.isDeleted ? 'Read only' : '@' + conversation.peer.username}</p>
+          <p>{conversation.peer.isDeleted ? 'Read-only conversation' : '@' + conversation.peer.username}</p>
         </div>
         {!conversation.peer.isDeleted && <DirectCallStartControls conversationId={conversation.id} disabled={!canCompose || blocking || queueing} />}
         <button

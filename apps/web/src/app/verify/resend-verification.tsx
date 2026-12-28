@@ -16,7 +16,7 @@ export function ResendVerification() {
       setResendMessage('If this account needs verification, check your email for a new link.');
     } catch (error) {
       setFailed(true);
-      setResendMessage(error instanceof AuthRequestError ? error.message : 'Could not send the request. Try again.');
+      setResendMessage(error instanceof AuthRequestError ? error.message : 'Could not send the verification link. Try again.');
     } finally {
       setResending(false);
     }

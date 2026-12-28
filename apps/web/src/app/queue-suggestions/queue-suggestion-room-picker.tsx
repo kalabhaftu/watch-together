@@ -44,7 +44,7 @@ export function QueueSuggestionRoomPicker() {
   if (!rooms) return <p role="status">Loading rooms…</p>;
   if (!rooms.length) return (
     <div className="auth-result">
-      <p>No rooms yet.</p>
+      <p>No rooms yet. Join a room to suggest what plays next.</p>
       <Link className="button-secondary" href="/rooms">Browse rooms</Link>
     </div>
   );
