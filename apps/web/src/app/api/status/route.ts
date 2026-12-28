@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { buildApiUrl } from '../proxy-http';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,9 +13,10 @@ function response(snapshot: HealthSnapshot) {
   return NextResponse.json(snapshot, { headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function checkHealth(base: URL, path: '/health/live' | '/health/ready') {
+async function checkHealth(path: '/health/live' | '/health/ready') {
   try {
-    const endpoint = new URL(path, base);
+    const endpoint = buildApiUrl(path);
+    if (!endpoint) return false;
     const result = await fetch(endpoint, {
       cache: 'no-store',
       signal: AbortSignal.timeout(5_000),
@@ -31,20 +33,13 @@ async function checkHealth(base: URL, path: '/health/live' | '/health/ready') {
 
 export async function GET() {
   const checkedAt = new Date().toISOString();
-  const configuredBase = process.env.API_URL || 'http://127.0.0.1:3001';
-
   try {
-    const base = new URL(configuredBase);
-    if (base.protocol !== 'http:' && base.protocol !== 'https:') {
-      return response({ api: 'offline', database: 'unknown', checkedAt });
-    }
-
-    const apiIsOnline = await checkHealth(base, '/health/live');
+    const apiIsOnline = await checkHealth('/health/live');
     if (!apiIsOnline) {
       return response({ api: 'offline', database: 'unknown', checkedAt });
     }
 
-    const databaseIsReady = await checkHealth(base, '/health/ready');
+    const databaseIsReady = await checkHealth('/health/ready');
     return response({
       api: 'online',
       database: databaseIsReady ? 'ready' : 'unavailable',

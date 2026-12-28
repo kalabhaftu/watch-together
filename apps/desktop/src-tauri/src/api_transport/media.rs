@@ -59,10 +59,7 @@ pub(crate) async fn request_room_playback_info(
 ) -> Result<(&'static str, u64), ApiError> {
     crate::validate_room_id(room_id)?;
     crate::validate_room_id(asset_id)?;
-    let url = config
-        .base_url
-        .join(&format!("room-media/{room_id}/{asset_id}/playback"))
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(&format!("room-media/{room_id}/{asset_id}/playback"))?;
     let response = config
         .client
         .get(url)
@@ -115,10 +112,7 @@ async fn request_video_range(
     if !matches!(content_type, "video/mp4" | "video/webm") {
         return Err(ApiError::response());
     }
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .get(url)
@@ -160,10 +154,7 @@ pub(crate) async fn request_media_upload_part(
     bytes: Vec<u8>,
     sha256: &str,
 ) -> Result<Value, ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .request(Method::PUT, url)
@@ -185,10 +176,7 @@ pub(crate) async fn request_media_download(
     config: &ApiConfig,
     path: &str,
 ) -> Result<reqwest::Response, ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .get(url)
@@ -213,10 +201,7 @@ pub(crate) async fn request_bounded_bytes(
     expected_response_content_type: &str,
     max_response_bytes: usize,
 ) -> Result<Vec<u8>, ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let mut request = config
         .client
         .request(method, url)

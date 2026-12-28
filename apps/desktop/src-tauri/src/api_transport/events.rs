@@ -8,10 +8,7 @@ pub(crate) async fn open_event_stream(
     config: &ApiConfig,
     path: &str,
 ) -> Result<reqwest::Response, ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .get(url)

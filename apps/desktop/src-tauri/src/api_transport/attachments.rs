@@ -25,10 +25,7 @@ pub(crate) async fn request_message_attachment_upload(
     encoded_file_name: &str,
     bytes: Vec<u8>,
 ) -> Result<Value, ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let content_length = bytes.len().to_string();
     let response = config
         .client
@@ -61,10 +58,7 @@ pub(crate) async fn request_message_attachment_delete(
     config: &ApiConfig,
     path: &str,
 ) -> Result<(), ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .request(Method::DELETE, url)
@@ -87,10 +81,7 @@ pub(crate) async fn request_message_attachment_download(
     path: &str,
     max_response_bytes: usize,
 ) -> Result<MessageAttachmentDownloadResponse, ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .get(url)

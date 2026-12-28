@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requestOriginMatches } from '../../proxy-http';
+import { buildApiUrl, requestOriginMatches } from '../../proxy-http';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -83,21 +83,8 @@ export async function POST(request: NextRequest) {
     return json({ message: 'Choose a valid room.' }, 400);
   }
 
-  let endpoint: URL;
-  try {
-    const base = new URL(process.env.API_URL || 'http://127.0.0.1:3001');
-    if (
-      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username ||
-      base.password ||
-      base.search ||
-      base.hash
-    )
-      throw new Error('invalid API URL');
-    endpoint = new URL('/presence/heartbeat', base);
-  } catch {
-    return json({ message: 'The presence service is temporarily unavailable.' }, 503);
-  }
+  const endpoint = buildApiUrl('/presence/heartbeat');
+  if (!endpoint) return json({ message: 'The presence service is temporarily unavailable.' }, 503);
 
   const headers = new Headers({ accept: 'application/json', 'content-type': 'application/json' });
   if (origin) headers.set('origin', origin);

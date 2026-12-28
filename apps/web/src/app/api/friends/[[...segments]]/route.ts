@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requestOriginMatches } from '../../proxy-http';
+import { buildApiUrl, requestOriginMatches } from '../../proxy-http';
 import {
   matchFriendsProxyRoute,
   readFriendSearchQuery,
@@ -85,23 +85,9 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const origin = request.headers.get('origin');
   if (origin && !requestOriginMatches(request, origin)) return errorResponse(403);
 
-  const baseValue = process.env.API_URL || 'http://127.0.0.1:3001';
-  let endpoint: URL;
-  try {
-    const base = new URL(baseValue);
-    if (
-      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username ||
-      base.password ||
-      base.search ||
-      base.hash
-    )
-      throw new Error('invalid API URL');
-    endpoint = new URL(route.path, base);
-    if (route.query) endpoint.searchParams.set('q', route.query);
-  } catch {
-    return errorResponse(503);
-  }
+  const endpoint = buildApiUrl(route.path);
+  if (!endpoint) return errorResponse(503);
+  if (route.query) endpoint.searchParams.set('q', route.query);
 
   const headers = new Headers({ accept: 'application/json' });
   if (origin) headers.set('origin', origin);

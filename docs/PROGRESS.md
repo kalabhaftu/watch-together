@@ -1,5 +1,9 @@
 # Progress
 
+**Versioned Web and desktop clients**
+
+Web proxies and desktop transport now use `/v1`. API and Web builds and typechecks passed, along with the Web asset budgets and offline desktop Cargo check. Android remains on legacy routes. See [ADR 0216](decisions/0216-versioned-client-transports.md).
+
 **Versioned API boundary**
 
 Public API routes are available under `/v1` alongside existing routes. Internal routes remain unversioned. Build and typecheck passed. Client migration and proxy forwarding remain unverified. See [ADR 0215](decisions/0215-versioned-api-boundary.md).

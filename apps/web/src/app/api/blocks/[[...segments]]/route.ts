@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requestOriginMatches } from '../../proxy-http';
+import { buildApiUrl, requestOriginMatches } from '../../proxy-http';
 import { hasNonEmptyBodyStream } from '../../proxy-empty-body';
 
 export const dynamic = 'force-dynamic';
@@ -166,23 +166,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
       return errorResponse(403);
   }
 
-  const configuredApi = process.env.API_URL || 'http://127.0.0.1:3001';
-  let endpoint: URL;
-  try {
-    const base = new URL(configuredApi);
-    if (
-      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username ||
-      base.password ||
-      base.search ||
-      base.hash
-    )
-      throw new Error('invalid API URL');
-    endpoint = new URL(route.path, base);
-  } catch {
-    return errorResponse(503);
-  }
-
+  const endpoint = buildApiUrl(route.path);
+  if (!endpoint) return errorResponse(503);
   const headers = new Headers({ accept: 'application/json' });
   if (origin) headers.set('origin', origin);
   const cookie = readSessionCookie(request);

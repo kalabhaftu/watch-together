@@ -2,7 +2,7 @@
 
 ## API versions
 
-Public application endpoints are available under `/v1`. Existing unversioned routes remain available for compatibility. Internal service routes are not exposed under the version prefix. Configure reverse proxies to forward the prefix to the API. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
+Public application endpoints are available under `/v1`. Existing unversioned routes remain available for compatibility. Internal service routes are not exposed under the version prefix. Web and desktop source use the versioned prefix. Android still uses the legacy routes. Release the API before versioned clients and configure reverse proxies to forward the prefix. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
 
 ## OpenAPI
 

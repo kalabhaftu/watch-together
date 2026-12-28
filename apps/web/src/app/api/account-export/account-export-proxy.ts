@@ -5,7 +5,7 @@ import { readAccountExportV9 } from '../../../../../../packages/contracts/accoun
 import { readAccountExportV8 } from '../../../../../../packages/contracts/account-export-media-notifications';
 import { readAccountExportV7 } from '../../../../../../packages/contracts/account-export-direct-calls';
 import { readAuthSessionCookies } from '@/lib/auth/proxy-request';
-import { requestOriginMatches } from '../proxy-http';
+import { buildApiUrl, requestOriginMatches } from '../proxy-http';
 
 const PRIVATE_HEADERS = {
   'Cache-Control': 'private, no-store',
@@ -24,17 +24,8 @@ export async function proxyAccountExport(request: NextRequest, version: 6 | 7 | 
     if (!requestOriginMatches(request, origin)) return errorResponse('This request is not allowed.', 403);
   }
 
-  const configuredApi = process.env.API_URL || 'http://127.0.0.1:3001';
-  let endpoint: URL;
-  try {
-    const base = new URL(configuredApi);
-    if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
-      throw new Error('Invalid API URL');
-    }
-    endpoint = new URL('/auth/export/v' + version, base);
-  } catch {
-    return errorResponse('The account service is temporarily unavailable.', 503);
-  }
+  const endpoint = buildApiUrl('/auth/export/v' + version);
+  if (!endpoint) return errorResponse('The account service is temporarily unavailable.', 503);
 
   const headers = new Headers({ accept: 'application/json' });
   const cookie = readAuthSessionCookies(request);

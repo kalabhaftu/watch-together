@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { AuthProxyRequestError, readAuthProxyRequestBody, readAuthSessionCookies } from '@/lib/auth/proxy-request';
 import { authProxyJson, normalizeAuthUpstreamResponse } from '@/lib/auth/proxy-response';
-import { isSameOriginWrite, requestOriginMatches } from '../../proxy-http';
+import { buildApiUrl, isSameOriginWrite, requestOriginMatches } from '../../proxy-http';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -49,25 +49,10 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
     return authProxyJson({ message: 'This request is not allowed.' }, 403);
   }
 
-  const configuredApi = process.env.API_URL || 'http://127.0.0.1:3001';
-  let endpoint: URL;
-  try {
-    const base = new URL(configuredApi);
-    if (
-      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username ||
-      base.password ||
-      base.search ||
-      base.hash
-    ) {
-      throw new Error('Invalid API URL');
-    }
-    const upstreamAction = action === 'request-email-change' ? 'email-change/request'
-      : action === 'confirm-email-change' ? 'email-change/confirm' : action;
-    endpoint = new URL(`/auth/${upstreamAction}`, base);
-  } catch {
-    return authProxyJson({ message: 'The account service is temporarily unavailable.' }, 503);
-  }
+  const upstreamAction = action === 'request-email-change' ? 'email-change/request'
+    : action === 'confirm-email-change' ? 'email-change/confirm' : action;
+  const endpoint = buildApiUrl('/auth/' + upstreamAction);
+  if (!endpoint) return authProxyJson({ message: 'The account service is temporarily unavailable.' }, 503);
 
   const headers = new Headers({ accept: 'application/json' });
   const origin = request.headers.get('origin');

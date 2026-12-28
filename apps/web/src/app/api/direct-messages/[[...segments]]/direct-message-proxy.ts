@@ -1,6 +1,6 @@
 import { hasNonEmptyBodyStream } from '../../proxy-empty-body';
 import type { NextRequest } from 'next/server';
-import { requestOriginMatches } from '../../proxy-http';
+import { buildApiUrl, requestOriginMatches } from '../../proxy-http';
 import {
   BodyTooLargeError,
   parseCreateBody,
@@ -173,24 +173,10 @@ function invalidRouteResponse(request: NextRequest, segments: string[]) {
 }
 
 function buildEndpoint(route: DirectMessageRoute): URL | null {
-  const configuredApi = process.env.API_URL || 'http://127.0.0.1:3001';
-  try {
-    const base = new URL(configuredApi);
-    if (
-      (base.protocol !== 'http:' && base.protocol !== 'https:') ||
-      base.username ||
-      base.password ||
-      base.search ||
-      base.hash
-    ) {
-      throw new Error('invalid API URL');
-    }
-    const endpoint = new URL(route.path, base);
-    if (route.kind === 'message-list' || route.kind === 'message-search' || route.kind === 'message-change-list' || route.kind === 'reaction-list') {
-      route.query.forEach((value, key) => endpoint.searchParams.set(key, value));
-    }
-    return endpoint;
-  } catch {
-    return null;
+  const endpoint = buildApiUrl(route.path);
+  if (!endpoint) return null;
+  if (route.kind === 'message-list' || route.kind === 'message-search' || route.kind === 'message-change-list' || route.kind === 'reaction-list') {
+    route.query.forEach((value, key) => endpoint.searchParams.set(key, value));
   }
+  return endpoint;
 }

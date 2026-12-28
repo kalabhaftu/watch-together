@@ -1,4 +1,5 @@
-export const API_VERSION_PREFIX = '/v1';
+import { API_VERSION_PREFIX } from '../../../packages/contracts/api-version.js';
+export { API_VERSION_PREFIX };
 
 /** Keep existing clients working while exposing a stable versioned HTTP boundary. */
 export function rewriteVersionedApiUrl(rawUrl: string): string {

@@ -1,8 +1,8 @@
 # Remaining work
 
-**Versioned client transports**
+**Android API version**
 
-Migrate existing clients and verify proxy forwarding for `/v1`. Legacy routes remain available. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
+Web and desktop target `/v1`. Android still uses the supported legacy routes. Migrate its API and media transports after the active Android work is integrated. Release the API first and verify proxy forwarding. See [ADR 0216](decisions/0216-versioned-client-transports.md).
 
 **Android camera capture quality**
 

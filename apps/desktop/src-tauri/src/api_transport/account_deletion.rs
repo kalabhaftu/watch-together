@@ -7,10 +7,7 @@ pub(crate) async fn request_account_deletion(
     config: &ApiConfig,
     body: Value,
 ) -> Result<(), ApiError> {
-    let url = config
-        .base_url
-        .join("auth/account")
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url("auth/account")?;
     let response = config
         .client
         .request(Method::DELETE, url)

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { API_VERSION_PREFIX } from '../../../../../packages/contracts/api-version';
 
 const SESSION_COOKIE_NAMES = new Set(['watch_session', '__Host-watch_session']);
 
@@ -74,7 +75,11 @@ export function buildApiUrl(path: string): URL | null {
       base.hash
     )
       return null;
-    return new URL(path, base);
+    if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return null;
+    const endpoint = new URL(path, base);
+    if (endpoint.origin !== base.origin || endpoint.pathname === '/internal' || endpoint.pathname.startsWith('/internal/')) return null;
+    endpoint.pathname = API_VERSION_PREFIX + endpoint.pathname;
+    return endpoint;
   } catch {
     return null;
   }

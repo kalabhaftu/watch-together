@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Versioned clients:** Web and desktop source use `/v1`; Android uses legacy routes. Builds and offline Rust checking passed. Live migration remains unverified. See [ADR 0216](decisions/0216-versioned-client-transports.md).
+
 **API versioning:** Public routes support `/v1` and legacy paths. The OpenAPI document advertises both. Client migration remains open. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
 
 **Message API documentation:** Room and direct-message schemas are included in the generated OpenAPI document. Build and typecheck passed. See [ADR 0214](decisions/0214-message-api-schemas.md).

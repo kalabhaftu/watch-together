@@ -2,6 +2,7 @@ mod account_deletion;
 mod attachments;
 mod events;
 mod media;
+mod versioned_url;
 
 pub(crate) use account_deletion::request_account_deletion;
 pub(crate) use attachments::{
@@ -262,10 +263,7 @@ pub(crate) async fn request_json_with_limits(
     max_response_bytes: usize,
     request_timeout: Duration,
 ) -> Result<Value, ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let mut request = config
         .client
         .request(method, url)
@@ -290,10 +288,7 @@ pub(crate) async fn request_empty(
     method: Method,
     path: &str,
 ) -> Result<(), ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .request(method, url)
@@ -313,10 +308,7 @@ pub(crate) async fn request_no_content(
     method: Method,
     path: &str,
 ) -> Result<(), ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .request(method, url)
@@ -339,10 +331,7 @@ pub(crate) async fn request_no_content_json(
     path: &str,
     body: Value,
 ) -> Result<(), ApiError> {
-    let url = config
-        .base_url
-        .join(path)
-        .map_err(|_| ApiError::internal())?;
+    let url = config.api_url(path)?;
     let response = config
         .client
         .request(method, url)
