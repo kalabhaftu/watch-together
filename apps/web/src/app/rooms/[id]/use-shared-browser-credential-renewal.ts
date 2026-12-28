@@ -1,6 +1,6 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { SharedBrowserJoinResponse, SharedBrowserSession } from '../../../../../../packages/contracts/shared-browser';
-import { joinSharedBrowserSession } from './shared-browser-client';
+import { joinSharedBrowserSession, SharedBrowserRequestError } from './shared-browser-client';
 
 type Options = {
   roomId: string;
@@ -36,24 +36,56 @@ export function useSharedBrowserCredentialRenewal({
 
     const expiresAt = Date.parse(credential.expiresAt);
     const sessionExpiresAt = Date.parse(sessionExpiry ?? '');
-    // A grant capped by the session expiry cannot be extended.
-    if (!roleChanged && (!Number.isFinite(expiresAt) || expiresAt >= sessionExpiresAt)) return;
     const remaining = expiresAt - Date.now();
-    const delay = roleChanged ? 0 : Math.max(0, remaining - Math.min(30_000, Math.max(1_000, remaining * 0.1)));
     let disposed = false;
-    const timer = window.setTimeout(() => {
-      void joinSharedBrowserSession(roomId, sessionId).then((next) => {
-        if (!disposed) setCredential(next);
-      }).catch(() => {
-        if (!disposed) {
-          setCredential(null);
-          setError('The shared browser connection could not be renewed. Join again to reconnect.');
+    let retryTimer: number | undefined;
+    let retryDelay = 1_000;
+    const disconnect = () => {
+      if (disposed) return;
+      disposed = true;
+      setCredential(null);
+      setError('The shared browser connection could not be renewed. Join again to reconnect.');
+    };
+    if (!Number.isFinite(remaining) || remaining <= 0) {
+      disconnect();
+      return;
+    }
+
+    // Keep the existing connection during transient renewal failures, but never
+    // retain it past expiry or across a failed control-role change.
+    const expiryTimer = window.setTimeout(disconnect, Math.min(remaining, 2_147_483_647));
+    const renew = async () => {
+      if (disposed) return;
+      if (Date.now() >= expiresAt) {
+        disconnect();
+        return;
+      }
+      try {
+        const next = await joinSharedBrowserSession(roomId, sessionId);
+        if (!disposed && Date.now() < expiresAt) setCredential(next);
+        else if (!disposed) disconnect();
+      } catch (error) {
+        if (disposed) return;
+        const transient = error instanceof SharedBrowserRequestError &&
+          (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500);
+        const timeLeft = expiresAt - Date.now();
+        if (roleChanged || !transient || timeLeft <= retryDelay) {
+          disconnect();
+          return;
         }
-      });
-    }, delay);
+        retryTimer = window.setTimeout(() => void renew(), retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 5_000);
+      }
+    };
+    // A grant capped by the session expiry cannot be extended.
+    if (roleChanged || (Number.isFinite(sessionExpiresAt) && expiresAt < sessionExpiresAt)) {
+      const delay = roleChanged ? 0 : Math.max(0, remaining - Math.min(30_000, Math.max(1_000, remaining * 0.1)));
+      retryTimer = window.setTimeout(() => void renew(), delay);
+    }
     return () => {
       disposed = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(expiryTimer);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, [roomId, sessionId, sessionExpiry, role, credential, setCredential, setError]);
 }

@@ -38,7 +38,7 @@ const snapshot = {
     updatedAt: { type: 'string', format: 'date-time' },
   },
 };
-const playbackResponse = object({ playback: snapshot, serverTime: { type: 'string', format: 'date-time' } });
+export const playbackResponse = object({ playback: snapshot, serverTime: { type: 'string', format: 'date-time' } });
 const externalSource = object({ sourceUrl: url, title: { type: 'string', maxLength: 120 } }, ['sourceUrl']);
 
 export const playbackContracts: Record<string, OperationContract> = {

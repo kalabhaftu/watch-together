@@ -18,7 +18,7 @@ type UseDesktopYouTubePlaybackOptions = {
   isOwner: boolean;
   controlsMode: YouTubeControlsMode;
   onOwnerCommand(command: YouTubePlaybackCommand): void;
-  onOwnerEnded(): void;
+  onOwnerEnded(durationSeconds: number): void;
 };
 
 export function useDesktopYouTubePlayback({
@@ -41,6 +41,7 @@ export function useDesktopYouTubePlayback({
       ? checkDesktopYouTubePlaybackEligibility(roomId, videoId)
       : Promise.resolve({ status: 'unavailable', reason: 'not-configured' }),
     isOwner,
+    notifyWhenUnqueuedEnded: isOwner,
     nativeControls: controlsMode !== 'watch',
     onOwnerCommand,
     onOwnerEnded,

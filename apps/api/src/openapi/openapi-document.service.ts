@@ -107,6 +107,7 @@ export class OpenApiDocumentService {
               tags: [controller.name.replace(/Controller$/, '')],
               security: securityFor(operation),
               ...(contract?.description ? { description: contract.description } : {}),
+              ...(contract?.sseEvents ? { 'x-sse-events': contract.sseEvents } : {}),
               ...(parameters.length ? { parameters } : {}),
               ...(!contract?.noBody && (contract?.body || hasBody) ? {
                 requestBody: {

@@ -26,6 +26,7 @@ mod notifications;
 mod password_recovery;
 mod personal_watchlist;
 mod playback;
+mod playback_completion;
 mod playback_request;
 mod playback_response;
 mod playback_stream;
@@ -228,6 +229,7 @@ pub fn run() {
             media_uploads::desktop_upload_media_file,
             playback::desktop_get_playback,
             playback::desktop_control_playback,
+            playback_completion::desktop_complete_playback,
             youtube_playback::desktop_check_youtube_playback_eligibility,
             youtube_playlist::desktop_browse_youtube_playlist,
             youtube_search::desktop_search_youtube,

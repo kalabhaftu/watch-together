@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useDesktopRoomPlaybackPermissions } from './useDesktopRoomPlaybackPermissions';
+import { useDesktopPlaybackCompletion } from './useDesktopPlaybackCompletion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
 import { shareDesktopLibraryMedia } from './desktop-room-media-share-client';
@@ -305,6 +306,11 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     }
   }
 
+  const completePlayback = useDesktopPlaybackCompletion({
+    roomId, isOwner, getPlaybackSnapshot, acceptPlayback, loadPlayback, loadQueue,
+    pause: () => sendCommand('pause'), setError: setActionError,
+  });
+
   return {
     playback,
     queue,
@@ -321,6 +327,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     getExpectedPositionSeconds,
     refresh,
     sendCommand,
+    completePlayback,
     loadSource,
     removeQueueItem,
     moveQueueItem,

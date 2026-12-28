@@ -65,7 +65,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
       else if (command.command === 'seek') void room.sendCommand('seek', { positionMs: command.positionMs });
       else void room.sendCommand(command.command);
     },
-    onOwnerEnded: () => { if (room.isOwner) void room.playNext(); },
+    onOwnerEnded: (duration) => { void room.completePlayback(room.playback?.revision, duration); },
   });
   const setYouTubeVolumeMultiplier = youtubePlayback.setPlaybackVolumeMultiplier;
   useEffect(() => {
@@ -224,8 +224,8 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
         onTimeUpdate={media.onTimeUpdate}
         onLoadedMetadata={media.onLoadedMetadata}
         onVideoError={() => { if (!roomMedia.fallbackToOriginal()) media.onVideoError(); }}
-        onEnded={() => {
-          if (room.playback && !room.playback.loop && room.isOwner && room.playback.currentQueueItemId) void actions.playNext();
+        onEnded={(duration) => {
+          void room.completePlayback(room.playback?.revision, duration);
         }}
         onVolumeChange={media.setVolume}
         onSeekDraftChange={room.setSeekDraft}

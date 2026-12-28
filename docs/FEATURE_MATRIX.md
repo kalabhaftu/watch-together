@@ -1,8 +1,16 @@
 # Feature matrix
 
+**Desktop playback completion and SSE schemas**
+
+Desktop native and YouTube players use the owner-authorized completion operation. OpenAPI includes per-event schemas for room and direct-message streams. Desktop TypeScript and offline Cargo check and API build passed. Runtime delivery remains unverified. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).
+
 **Android playback completion**
 
 The room owner reports native video and YouTube completion through the revision-checked API. Queue advancement and final-item pause use identified requests. Offline assembly, unit checks and lint passed. Live multi-client behavior remains unverified. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
+**Shared-browser credential renewal**
+
+Web retries transient renewal failures while the current grant remains valid. Expiry and failed role changes disconnect the viewer. Web typecheck, build and asset budgets passed; live behavior remains unverified. See [ADR 0239](decisions/0239-shared-browser-credential-renewal.md).
 
 **Web playback completion**
 

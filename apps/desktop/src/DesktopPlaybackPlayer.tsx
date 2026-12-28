@@ -35,7 +35,7 @@ type DesktopPlaybackPlayerProps = {
   onTimeUpdate(event: SyntheticEvent<HTMLVideoElement>): void;
   onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>): void;
   onVideoError(): void;
-  onEnded(): void;
+  onEnded(durationSeconds: number): void;
   onVolumeChange(value: number): void;
   onSeekDraftChange(value: number): void;
   onCommitSeek(): void;

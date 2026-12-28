@@ -1,12 +1,20 @@
 # Remaining work
 
+**Desktop completion and SSE schemas**
+
+Native playback and served OpenAPI delivery remain unverified. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).
+
 **Android playback completion**
 
 Live queue advancement, final-item pause and uncertain-response recovery remain unverified. ADB was disconnected during installation.
 
+**Shared-browser credential renewal**
+
+Live renewal, expiry and role-change behavior remain unverified. See [ADR 0239](decisions/0239-shared-browser-credential-renewal.md).
+
 **Web playback completion**
 
-Live multi-client verification remains for queue advancement, final-item pause, unavailable items and device consent. Desktop and Android require separate integration. See [ADR 0238](decisions/0238-web-playback-completion.md).
+Live multi-client verification remains for queue advancement, final-item pause, unavailable items and device consent. Android requires separate integration. See [ADR 0238](decisions/0238-web-playback-completion.md).
 
 **Android guest playback recovery**
 

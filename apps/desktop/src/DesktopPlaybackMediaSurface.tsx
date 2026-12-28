@@ -28,7 +28,7 @@ type DesktopPlaybackMediaSurfaceProps = {
   onTimeUpdate(event: SyntheticEvent<HTMLVideoElement>): void;
   onLoadedMetadata(event: SyntheticEvent<HTMLVideoElement>): void;
   onVideoError(): void;
-  onEnded(): void;
+  onEnded(durationSeconds: number): void;
   onVolumeChange(value: number): void;
   onSeekDraftChange(value: number): void;
   onCommitSeek(): void;
@@ -94,7 +94,7 @@ export function DesktopPlaybackMediaSurface({
       onTimeUpdate={onTimeUpdate}
       onLoadedMetadata={onLoadedMetadata}
       onError={onVideoError}
-      onEnded={onEnded}
+      onEnded={(event) => onEnded(event.currentTarget.duration)}
     >
       {sharedTrack ? (
         <track key={sharedTrack.url} kind="subtitles" src={sharedTrack.url} srcLang={sharedTrack.language}

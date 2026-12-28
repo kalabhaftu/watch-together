@@ -1,8 +1,16 @@
 # Progress
 
+**Desktop playback completion and SSE schemas**
+
+Desktop uses the owner-authorized completion operation for native and YouTube playback. OpenAPI describes room and direct-message event payloads through x-sse-events. Desktop TypeScript and offline Cargo check, API typecheck and build passed. Native playback and served OpenAPI remain unverified. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).
+
 **Android playback completion**
 
 Native video and YouTube completion now use the owner-authorized, revision-checked API. The client refreshes before pausing after an uncertain result. Offline assembly, unit checks and lint passed. ADB is disconnected, so installation and live queue advancement remain unverified. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
+**Shared-browser credential renewal**
+
+Web retries transient renewal failures before grant expiry and disconnects on expiry, permanent errors or failed role changes. Web typecheck, production build and asset budgets passed. Live reconnection remains unverified. See [ADR 0239](decisions/0239-shared-browser-credential-renewal.md).
 
 **Web playback completion**
 

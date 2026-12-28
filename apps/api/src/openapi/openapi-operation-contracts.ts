@@ -7,6 +7,7 @@ import { sharedBrowserContracts } from './openapi-shared-browser-contracts.js';
 import { mediaLibraryContracts } from './openapi-media-library-contracts.js';
 import { screeningContracts } from './openapi-screening-contracts.js';
 import { notificationContracts } from './openapi-notification-contracts.js';
+import { eventContracts } from './openapi-event-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -37,6 +38,7 @@ export type OperationContract = {
   supportsByteRanges?: boolean;
   query?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
   headers?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
+  sseEvents?: Record<string, ApiSchema>;
   description?: string;
 };
 
@@ -51,18 +53,7 @@ export const operationContracts: Record<string, OperationContract> = {
   ...mediaLibraryContracts,
   ...screeningContracts,
   ...notificationContracts,
-  'PlaybackEventsController.events': {
-    responseMediaType: 'text/event-stream', response: { type: 'string' },
-    description: 'Room playback, queue, chat and presence updates as server-sent events. Access is rechecked during the stream.',
-  },
-  'DirectMessageEventsController.eventsStream': {
-    responseMediaType: 'text/event-stream', response: { type: 'string' },
-    description: 'Conversation updates as server-sent events. Fetch the authorized conversation to refresh changed content.',
-  },
-  'DirectMessageAccountEventsController.eventsStream': {
-    responseMediaType: 'text/event-stream', response: { type: 'string' },
-    description: 'Account-scoped direct-message update notifications as server-sent events.',
-  },
+  ...eventContracts,
   'HealthController.live': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'HealthController.ready': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'AuthController.register': { body: object({ email, password, username: string(24), displayName: string(200) }) },

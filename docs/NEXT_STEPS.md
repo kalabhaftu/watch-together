@@ -1,8 +1,16 @@
 # Next steps
 
+**Desktop completion and SSE schemas**
+
+Verify desktop queue transitions and final pause in a live room. Inspect served OpenAPI and confirm event payloads during reconnect. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).
+
 **Android playback completion**
 
 Verify queue advancement, final-item pause and lost responses with multiple members. Install the latest APK when ADB reconnects.
+
+**Shared-browser credential renewal**
+
+Verify transient failures, expiry, role changes and reconnect with a live room session. See [ADR 0239](decisions/0239-shared-browser-credential-renewal.md).
 
 **Web playback completion**
 
