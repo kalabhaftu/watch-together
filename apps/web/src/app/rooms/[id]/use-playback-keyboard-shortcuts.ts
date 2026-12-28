@@ -12,37 +12,50 @@ function isVideoTarget(target: EventTarget | null): boolean {
 }
 
 function isControlledKey(key: string): boolean {
-  return ['k', ' ', 'f', 'arrowleft', 'arrowright'].includes(key.toLowerCase());
+  return ['k', ' ', 'f', 'm', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(key.toLowerCase());
 }
 
 export function usePlaybackKeyboardShortcuts({
-  isOwner,
+  canControlPlayback,
   busy,
   hasPlayback,
   canToggleFullscreen,
   currentTime,
   duration,
+  volume,
   onTogglePlayback,
   onSeek,
   onToggleFullscreen,
 }: {
-  isOwner: boolean;
+  canControlPlayback: boolean;
   busy: boolean;
   hasPlayback: boolean;
   canToggleFullscreen: boolean;
   currentTime: number;
   duration: number;
+  volume: { level: number; change(level: number): void; toggleMute(): void } | null;
   onTogglePlayback(): void;
   onSeek(time: number): void;
   onToggleFullscreen(): void | Promise<void>;
 }) {
   return useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || isInteractiveTarget(event.target)) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isInteractiveTarget(event.target)) return;
+    const key = event.key.toLowerCase();
+    if (volume && (key === 'arrowup' || key === 'arrowdown')) {
+      event.preventDefault();
+      const step = key === 'arrowup' ? 0.1 : -0.1;
+      volume.change(Math.max(0, Math.min(1, Math.round((volume.level + step) * 100) / 100)));
+      return;
+    }
     if (event.repeat) {
       if (isVideoTarget(event.target) && isControlledKey(event.key)) event.preventDefault();
       return;
     }
-    const key = event.key.toLowerCase();
+    if (key === 'm' && volume) {
+      event.preventDefault();
+      volume.toggleMute();
+      return;
+    }
 
     if (key === 'f' && canToggleFullscreen) {
       event.preventDefault();
@@ -51,7 +64,7 @@ export function usePlaybackKeyboardShortcuts({
     }
     if (key === 'k' || event.key === ' ') {
       if (!hasPlayback) return;
-      if (!isOwner || busy) {
+      if (!canControlPlayback || busy) {
         if (isVideoTarget(event.target)) event.preventDefault();
         return;
       }
@@ -60,7 +73,7 @@ export function usePlaybackKeyboardShortcuts({
       return;
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    if (!isOwner || busy || !hasPlayback) {
+    if (!canControlPlayback || busy || !hasPlayback) {
       if (isVideoTarget(event.target)) event.preventDefault();
       return;
     }
@@ -68,5 +81,5 @@ export function usePlaybackKeyboardShortcuts({
     const step = event.key === 'ArrowLeft' ? -5 : 5;
     const nextTime = Math.max(0, currentTime + step);
     onSeek(duration > 0 ? Math.min(duration, nextTime) : nextTime);
-  }, [busy, canToggleFullscreen, currentTime, duration, hasPlayback, isOwner, onSeek, onToggleFullscreen, onTogglePlayback]);
+  }, [busy, canControlPlayback, canToggleFullscreen, currentTime, duration, hasPlayback, onSeek, onToggleFullscreen, onTogglePlayback, volume]);
 }

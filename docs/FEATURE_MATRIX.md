@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web player volume shortcuts**
+
+With the player focused, M toggles local mute and the up and down arrows adjust volume for native video and YouTube playback. Web typecheck, production build and asset budgets passed. Keyboard interaction remains unverified. See [ADR 0229](decisions/0229-player-volume-shortcuts.md).
+
 **Web host-stream volume**
 
 The player volume control now targets the separate host audio element. Browser autoplay still requires an explicit enable action when blocked. Web typecheck, build and asset budgets passed. Live audio behavior remains unverified. See [ADR 0228](decisions/0228-host-stream-volume.md).

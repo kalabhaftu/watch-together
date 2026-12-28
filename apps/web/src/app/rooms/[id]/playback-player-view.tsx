@@ -253,8 +253,14 @@ export function PlaybackPlayerView({
   const currentPlaybackClock = formatPlaybackClock(currentPlaybackTime);
   const durationClock = hasKnownDuration ? formatPlaybackClock(duration) : null;
   const playbackActive = Boolean(playback?.source);
+  const shortcutVolume = youtubePlayerReady && !usingHostPlayback
+    ? { level: youtubePlayback.volume, change: youtubePlayback.changeVolume, toggleMute: youtubePlayback.toggleVolumeMute }
+    : localVideoVolumeEnabled
+      ? { level: localVolume.level, change: localVolume.changeVolume, toggleMute: localVolume.toggleMute }
+      : null;
   const shortcutDescriptions = [
     ...(!isYouTubePlayback && !isEmbedFrame && canControlPlayback && playbackActive ? ['Space/K toggles playback; ←/→ seek 5 seconds.'] : []),
+    ...(shortcutVolume ? ['M toggles mute; ↑/↓ adjust local volume.'] : []),
     ...(canToggleFullscreen ? ['F toggles fullscreen.'] : []),
   ];
   const hlsMediaSource = Boolean(
@@ -290,12 +296,13 @@ export function PlaybackPlayerView({
   });
 
   const handlePlayerKeyDown = usePlaybackKeyboardShortcuts({
-    isOwner: canControlPlayback && !isEmbedFrame,
+    canControlPlayback: canControlPlayback && !isEmbedFrame,
     busy,
     hasPlayback: playbackActive && !isEmbedFrame,
     canToggleFullscreen,
     currentTime,
     duration,
+    volume: shortcutVolume,
     onTogglePlayback,
     onSeek: onSeekCommit,
     onToggleFullscreen: toggleFullscreen,

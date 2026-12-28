@@ -1,5 +1,9 @@
 # Progress
 
+**Web player volume shortcuts**
+
+With the player focused, M toggles local mute and the up and down arrows adjust volume for native video and YouTube playback. Web typecheck, production build and asset budgets passed. Keyboard interaction remains unverified. See [ADR 0229](decisions/0229-player-volume-shortcuts.md).
+
 **Android streaming service guide**
 
 The room catalog now follows Web's two-step guide. After opening a service, it shows the bundled silent Web illustration with Android consent instructions and a link to call controls. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on Tecno. Video rendering and external-app handoff remain unverified.
