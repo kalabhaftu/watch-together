@@ -99,6 +99,15 @@ export class SharedBrowserConfigService {
     return configuredPositiveSeconds('SHARED_BROWSER_SESSION_TTL_SECONDS', MAX_SESSION_TTL_SECONDS);
   }
 
+  maximumSessionLifetimeMs(): number {
+    const defaultMs = this.sessionLifetimeMs();
+    const maximumMs = process.env.SHARED_BROWSER_MAX_SESSION_TTL_SECONDS?.trim()
+      ? configuredPositiveSeconds('SHARED_BROWSER_MAX_SESSION_TTL_SECONDS', MAX_SESSION_TTL_SECONDS)
+      : defaultMs;
+    if (maximumMs < defaultMs) throw unavailable();
+    return maximumMs;
+  }
+
   grantLifetimeMs(): number {
     this.assertEnabled();
     return configuredPositiveSeconds('SHARED_BROWSER_GRANT_TTL_SECONDS', MAX_GRANT_TTL_SECONDS);

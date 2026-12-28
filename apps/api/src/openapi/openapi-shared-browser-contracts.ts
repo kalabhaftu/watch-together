@@ -1,4 +1,7 @@
-import { SHARED_BROWSER_SCREEN_PRESETS, SHARED_BROWSER_STATUSES } from '../../../../packages/contracts/shared-browser.js';
+import {
+  MAX_SHARED_BROWSER_DURATION_SECONDS, MIN_SHARED_BROWSER_DURATION_SECONDS,
+  SHARED_BROWSER_SCREEN_PRESETS, SHARED_BROWSER_STATUSES,
+} from '../../../../packages/contracts/shared-browser.js';
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
 
 function object(properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema {
@@ -24,13 +27,22 @@ export const sharedBrowserContracts: Record<string, OperationContract> = {
     body: object({
       requestId: uuid,
       screen: { type: 'string', enum: [...SHARED_BROWSER_SCREEN_PRESETS] },
+      durationSeconds: { type: 'integer', minimum: MIN_SHARED_BROWSER_DURATION_SECONDS, maximum: MAX_SHARED_BROWSER_DURATION_SECONDS },
     }, ['requestId']),
     response: sessionReply,
-    description: 'Starts a room browser as the room owner. Reusing a request ID with the same preset is idempotent.',
+    description: 'Starts a room browser as the room owner. Duration defaults to the configured session TTL and cannot exceed the configured maximum. Reusing a request ID requires the same preset and duration.',
   },
   'SharedBrowserController.get': {
     response: object({ session: { ...session, nullable: true } }),
     description: 'Returns the active browser session for a room member, or null when none is active.',
+  },
+  'SharedBrowserController.options': {
+    response: object({
+      defaultDurationSeconds: { type: 'integer', minimum: 1, maximum: MAX_SHARED_BROWSER_DURATION_SECONDS },
+      maximumDurationSeconds: { type: 'integer', minimum: 1, maximum: MAX_SHARED_BROWSER_DURATION_SECONDS },
+      minimumDurationSeconds: { type: 'integer', minimum: MIN_SHARED_BROWSER_DURATION_SECONDS, maximum: MIN_SHARED_BROWSER_DURATION_SECONDS, nullable: true },
+    }),
+    description: 'Returns the configured duration limits to an authenticated room member. A null minimum means only the default is available.',
   },
   'SharedBrowserController.joinCredential': {
     response: object({ gatewayPath: { type: 'string', maxLength: 2048 }, expiresAt: timestamp }),

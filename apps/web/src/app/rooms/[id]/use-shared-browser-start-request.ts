@@ -5,18 +5,26 @@ import type { SharedBrowserScreenPreset } from '../../../../../../packages/contr
 import { createClientUuid } from '../../create-client-uuid';
 import { SharedBrowserRequestError, startSharedBrowserSession } from './shared-browser-client';
 
+type StartAttempt = {
+  roomId: string;
+  screen: SharedBrowserScreenPreset | undefined;
+  durationSeconds: number | undefined;
+  id: string;
+};
+
 /** Keep an uncertain start identifiable when the owner retries after a lost response. */
 export function useSharedBrowserStartRequest(roomId: string) {
-  const pending = useRef<{ roomId: string; screen: SharedBrowserScreenPreset | undefined; id: string } | null>(null);
+  const pending = useRef<StartAttempt | null>(null);
 
   const clear = useCallback(() => { pending.current = null; }, []);
-  const start = useCallback(async (screen: SharedBrowserScreenPreset | undefined) => {
-    if (!pending.current || pending.current.roomId !== roomId || pending.current.screen !== screen) {
-      pending.current = { roomId, screen, id: createClientUuid() };
+  const start = useCallback(async (screen: SharedBrowserScreenPreset | undefined, durationSeconds?: number) => {
+    if (!pending.current || pending.current.roomId !== roomId || pending.current.screen !== screen ||
+      pending.current.durationSeconds !== durationSeconds) {
+      pending.current = { roomId, screen, durationSeconds, id: createClientUuid() };
     }
     const attempt = pending.current;
     try {
-      const session = await startSharedBrowserSession(roomId, screen, attempt.id);
+      const session = await startSharedBrowserSession(roomId, screen, attempt.id, durationSeconds);
       if (pending.current === attempt) pending.current = null;
       return session;
     } catch (error) {

@@ -190,8 +190,10 @@ export class SupervisorSessionService {
       worker = await this.workers.ensureStarted(workerStartFor(record, this.workerScreen), workerReference(record), 'cloud');
       await this.store.withSessionLock(record.sessionId, async () => {
         const current = await this.store.get(record.sessionId);
-        if (current?.status === 'starting') {
+        if (current?.status === 'starting' && current.expiresAt && Date.parse(current.expiresAt) > Date.now()) {
           await this.store.put(withStatus(current, 'running', { containerId: worker!.containerId, remote: worker!.remote ?? null }));
+        } else if (current?.status === 'starting') {
+          await this.stopLocked(record.sessionId);
         } else {
           await this.workers.stop(record.sessionId, worker, 'cloud');
         }

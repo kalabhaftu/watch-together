@@ -32,6 +32,7 @@ export const sharedBrowserSessions = pgTable(
     controllerUserId: uuid('controller_user_id').references(() => users.id, { onDelete: 'set null' }),
     requestId: uuid('request_id').notNull(),
     screenPreset: varchar('screen_preset', { length: 16 }).$type<SharedBrowserScreenPreset>(),
+    requestedDurationSeconds: integer('requested_duration_seconds'),
     supervisorSessionId: varchar('supervisor_session_id', { length: 128 }),
     status: sharedBrowserSessionStatus('status').default('starting').notNull(),
     revision: integer('revision').default(1).notNull(),
@@ -55,6 +56,10 @@ export const sharedBrowserSessions = pgTable(
     screenPresetAllowed: check(
       'shared_browser_sessions_screen_preset_check',
       sql`${table.screenPreset} IS NULL OR ${table.screenPreset} IN ('960x540@15', '1280x720@30', '1920x1080@30')`,
+    ),
+    requestedDurationAllowed: check(
+      'shared_browser_sessions_requested_duration_check',
+      sql`${table.requestedDurationSeconds} IS NULL OR ${table.requestedDurationSeconds} BETWEEN 60 AND 86400`,
     ),
     expiryAfterCreation: check(
       'shared_browser_sessions_expiry_after_creation_check',

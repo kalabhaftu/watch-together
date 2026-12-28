@@ -1,0 +1,2 @@
+ALTER TABLE "shared_browser_sessions" ADD COLUMN "requested_duration_seconds" integer;--> statement-breakpoint
+ALTER TABLE "shared_browser_sessions" ADD CONSTRAINT "shared_browser_sessions_requested_duration_check" CHECK ("shared_browser_sessions"."requested_duration_seconds" IS NULL OR "shared_browser_sessions"."requested_duration_seconds" BETWEEN 60 AND 86400);

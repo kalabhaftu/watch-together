@@ -1,9 +1,11 @@
 import {
   readSharedBrowserControllerRequest,
   readSharedBrowserJoinResponse,
+  readSharedBrowserOptionsResponse,
   readSharedBrowserSessionResponse,
   readSharedBrowserStartRequest,
   type SharedBrowserControllerRequest,
+  type SharedBrowserOptionsResponse,
   type SharedBrowserJoinResponse,
   type SharedBrowserScreenPreset,
   type SharedBrowserSession,
@@ -100,15 +102,25 @@ export async function loadSharedBrowserSession(roomId: string): Promise<SharedBr
   }
 }
 
+export async function loadSharedBrowserOptions(roomId: string): Promise<SharedBrowserOptionsResponse> {
+  assertRoomId(roomId);
+  const result = await requestJson(`/api/rooms/${encodeURIComponent(roomId)}/shared-browser/options`, 'GET');
+  const options = readSharedBrowserOptionsResponse(result.payload);
+  if (!options) throw new SharedBrowserRequestError('The shared browser returned invalid options.', 502);
+  return options;
+}
+
 export async function startSharedBrowserSession(
   roomId: string,
   screen: SharedBrowserScreenPreset | undefined,
   requestId: string,
+  durationSeconds?: number,
 ): Promise<SharedBrowserSession> {
   assertRoomId(roomId);
   const request: SharedBrowserStartRequest | null = readSharedBrowserStartRequest({
     requestId,
     ...(screen ? { screen } : {}),
+    ...(durationSeconds !== undefined ? { durationSeconds } : {}),
   });
   if (!request) throw new SharedBrowserRequestError('Could not create a valid shared browser request.', 400);
   const result = await requestJson(sessionPath(roomId), 'PUT', request);

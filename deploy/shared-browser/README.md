@@ -112,6 +112,12 @@ The supervisor requires separate API and gateway client certificate fingerprints
 
 `SHARED_BROWSER_WORKER_SCREEN` sets the default and maximum worker display. The Web owner can request the 540p, 15 fps low-bandwidth preset or use the server default. The supervisor rejects requests above the configured maximum. API clients may request any supported preset within that maximum.
 
+The start request also accepts an optional `durationSeconds` from 60 through 86400. The API enforces `SHARED_BROWSER_MAX_SESSION_TTL_SECONDS`, which defaults to `SHARED_BROWSER_SESSION_TTL_SECONDS` when unset and must be at least that default. Omitting the duration preserves the default session lifetime. The Web transport supports the field, but the current panel does not yet offer a duration selector. Apply migration 0105 before deploying the API.
+
+Room members can read the configured duration range from `GET /rooms/{roomId}/shared-browser/options`. The response includes the default and maximum duration in seconds. The minimum is null when the configured maximum is below 60 seconds and explicit selection is unavailable.
+
+The lifetime starts when the API reserves the session, so cloud provisioning consumes part of the selected duration. Short durations may expire before a cloud worker becomes ready.
+
 Apply migration 0080 before starting the updated API. Release the supervisor, API and Web together because older supervisors reject the optional screen field. Drain active sessions and preserve a compatible supervisor state backup before rollback. New supervisor state records include the screen field and older binaries cannot read them. The new preset still needs a staging smoke check.
 
 ## Raw-IP HTTPS

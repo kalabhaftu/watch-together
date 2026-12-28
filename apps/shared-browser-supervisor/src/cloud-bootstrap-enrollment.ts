@@ -51,7 +51,7 @@ export class CloudBootstrapEnrollment {
   }
   async prepare(input: RemoteWorkerScope): Promise<{ userData: string }> {
     const scope = readRemoteWorkerScope(input), now = Date.now();
-    if (!scope || Date.parse(scope.expiresAt) <= now + 60_000 || Date.parse(scope.expiresAt) > now + 86_400_000) throw new Error('Invalid worker scope.');
+    if (!scope || Date.parse(scope.expiresAt) <= now || Date.parse(scope.expiresAt) > now + 86_400_000) throw new Error('Invalid worker scope.');
     const token = randomBytes(32).toString('base64url');
     await this.state.update(async (rows) => {
       if (rows.some((row) => row.scope.sessionId === scope.sessionId)) throw new Error('Worker enrollment already exists.');

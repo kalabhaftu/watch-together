@@ -736,6 +736,13 @@
       "when": 1798487235954,
       "tag": "0104_media_rendition_object_attempt",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1798494075812,
+      "tag": "0105_shared_browser_requested_duration",
+      "breakpoints": true
     }
   ]
 }

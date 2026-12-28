@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   readSharedBrowserControllerRequest,
   readSharedBrowserJoinResponse,
+  readSharedBrowserOptionsResponse,
   readSharedBrowserSessionResponse,
   readSharedBrowserStartRequest,
 } from '../../../../../../packages/contracts/shared-browser';
@@ -179,6 +180,18 @@ async function readInput(request: NextRequest): Promise<unknown | NextResponse> 
 export async function getSharedBrowserSession(request: NextRequest, roomId: string): Promise<NextResponse> {
   if (!validId(roomId)) return safeError(404);
   return forwardSessionResponse(request, roomSessionPath(roomId), 'GET', roomId, undefined, undefined, true);
+}
+
+export async function getSharedBrowserOptions(request: NextRequest, roomId: string): Promise<NextResponse> {
+  if (!validId(roomId)) return safeError(404);
+  const upstream = await callApi(request, `/rooms/${roomId.toLowerCase()}/shared-browser/options`, 'GET');
+  if (!upstream) return safeError(503);
+  if (!upstream.ok) {
+    await upstream.body?.cancel().catch(() => undefined);
+    return safeError(upstream.status, upstream.headers.get('retry-after'));
+  }
+  const options = readSharedBrowserOptionsResponse(await readJsonLimited(upstream));
+  return options ? proxyJson(options, upstream.status) : safeError(502);
 }
 
 export async function startSharedBrowserSession(request: NextRequest, roomId: string): Promise<NextResponse> {

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -7,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import { MIN_SHARED_BROWSER_DURATION_SECONDS, type SharedBrowserOptionsResponse } from '../../../../packages/contracts/shared-browser.js';
 import type {
   SharedBrowserScreenPreset,
   SharedBrowserSession,
@@ -100,12 +102,25 @@ export class SharedBrowserLifecycleService {
     this.configuration.assertEnabled();
   }
 
-  async start(roomId: string, userId: string, requestId: string, screen?: SharedBrowserScreenPreset): Promise<SessionReply> {
+  async options(roomId: string, userId: string): Promise<SharedBrowserOptionsResponse> {
     this.configuration.assertEnabled();
-    const expiresAt = futureDate(this.configuration.sessionLifetimeMs());
+    await requireMembership(this.database.db, roomId, userId);
+    const defaultDurationSeconds = this.configuration.sessionLifetimeMs() / 1_000;
+    const maximumDurationSeconds = this.configuration.maximumSessionLifetimeMs() / 1_000;
+    return {
+      defaultDurationSeconds,
+      maximumDurationSeconds,
+      minimumDurationSeconds: maximumDurationSeconds < MIN_SHARED_BROWSER_DURATION_SECONDS ? null : MIN_SHARED_BROWSER_DURATION_SECONDS,
+    };
+  }
+
+  async start(roomId: string, userId: string, requestId: string, screen?: SharedBrowserScreenPreset, durationSeconds?: number): Promise<SessionReply> {
+    this.configuration.assertEnabled();
+    const defaultLifetimeMs = this.configuration.sessionLifetimeMs();
+    const maximumLifetimeMs = this.configuration.maximumSessionLifetimeMs();
     const supervisorConfiguration = this.configuration.supervisor();
     await this.stopExpiredSession(roomId, userId, supervisorConfiguration);
-    const reservation = await this.reserveStart(roomId, userId, requestId, expiresAt, screen);
+    const reservation = await this.reserveStart(roomId, userId, requestId, defaultLifetimeMs, maximumLifetimeMs, screen, durationSeconds);
     if (!reservation.created) return { session: toPublicSession(reservation.row) };
 
     const input = {
@@ -227,7 +242,8 @@ export class SharedBrowserLifecycleService {
   }
 
   private async reserveStart(
-    roomId: string, userId: string, requestId: string, expiresAt: Date, screen?: SharedBrowserScreenPreset,
+    roomId: string, userId: string, requestId: string, defaultLifetimeMs: number, maximumLifetimeMs: number,
+    screen?: SharedBrowserScreenPreset, durationSeconds?: number,
   ): Promise<StartReservation> {
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoom(tx, roomId);
@@ -244,7 +260,15 @@ export class SharedBrowserLifecycleService {
         if (sameRequest.screenPreset !== (screen ?? null)) {
           throw new ConflictException('This request ID was already used with a different screen preset.');
         }
+        if (sameRequest.requestedDurationSeconds !== (durationSeconds ?? null)) {
+          throw new ConflictException('This request ID was already used with a different duration.');
+        }
         return { row: sameRequest, created: false };
+      }
+
+      const lifetimeMs = durationSeconds === undefined ? defaultLifetimeMs : durationSeconds * 1_000;
+      if (lifetimeMs > maximumLifetimeMs) {
+        throw new BadRequestException('The requested duration exceeds the configured shared browser limit.');
       }
 
       const [active] = await tx
@@ -270,10 +294,11 @@ export class SharedBrowserLifecycleService {
           controllerUserId: userId,
           requestId,
           screenPreset: screen ?? null,
+          requestedDurationSeconds: durationSeconds ?? null,
           supervisorSessionId: id,
           status: 'starting',
           revision: 1,
-          expiresAt,
+          expiresAt: futureDate(lifetimeMs),
         })
         .returning();
       if (!created) throw unavailable();

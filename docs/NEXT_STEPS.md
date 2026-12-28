@@ -808,3 +808,5 @@ Keep implementation claims aligned with source and runtime evidence. Do not mark
 Prepare the private cloud worker image and review the documented network, TURN, egress and certificate requirements before any provider provisioning.
 
 Verify cloud worker provisioning and the gateway media path in an authorized environment before enabling cloud browser sessions. Verify peer sharing, HLS publishing, torrent playback and private object storage in an authorized runtime environment when development verification is requested.
+
+Connect a duration selector to the shared-browser start hook in the current Web design. Respect the server-configured maximum and retain the default when no duration is selected. Apply migration 0105 before deploying the API.

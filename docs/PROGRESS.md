@@ -1642,3 +1642,7 @@ Web/API source now includes authorized peer file ranges, local WebCodecs fallbac
 The supervisor now connects cloud allocation to session startup, pinned HTTPS enrollment, a single-session remote worker and a separately authenticated gateway path. Local workers remain the default. A loopback Neko sidecar connects the remote worker to the isolated session network. Cloud operation requires operator-provided images, private routing, credentials and trusted egress/TURN services. No cloud resources were created or deployed during development. Provisioning and media connectivity remain unverified live. Cloud infrastructure can incur charges while product features remain free.
 
 The API TypeScript check and supervisor and gateway production compilations passed. Cloud startup and gateway routing require a coordinated API, supervisor and gateway release. Drain active sessions and preserve a compatible state backup before rollback.
+
+### Shared-browser duration
+
+The owner start contract accepts an optional duration from 60 seconds to 24 hours, bounded by the configured server maximum. The default lifetime remains unchanged. Migration 0105 records the requested duration for idempotent retries. A room-member options endpoint exposes the configured range through the Web transport. The visual selector remains open. API TypeScript and Drizzle consistency checks passed. The focused Web transport typecheck passed. The full Web check remains blocked by missing local installations of the pinned media packages.

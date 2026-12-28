@@ -803,3 +803,5 @@ Room owners can list active reusable-invitation metadata and revoke links from w
 Cloud allocation, HTTPS enrollment and pinned gateway transport are in source. Live provider provisioning, network isolation and media verification remain open.
 
 Cloud workers require an operator-built image, private routing and trusted TURN/egress services. Live provider and media verification remain open. HLS relay is process-local. P2P requires Redis, secure service-worker control and usable ICE connectivity. Torrent and WebCodecs behavior remain browser-dependent and unverified. Paid gates and billing remain excluded.
+
+Shared-browser duration selection is supported by the API and Web transport. The Web panel still needs a selector aligned with the current design. Apply migration 0105 before deploying the API.

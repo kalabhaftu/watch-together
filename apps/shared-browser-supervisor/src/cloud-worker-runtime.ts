@@ -46,8 +46,11 @@ export class CloudWorkerRuntime implements SupervisorWorkerRuntime {
       ({ userData } = await this.enrollment.prepare(scope));
     }
     signal.throwIfAborted();
-    const leaseMs = Math.min(86_400_000, Date.parse(scope.expiresAt) - Date.now());
-    if (!Number.isSafeInteger(leaseMs) || leaseMs < 60_000) throw new Error('Cloud worker lease is too short.');
+    const remainingMs = Date.parse(scope.expiresAt) - Date.now();
+    if (!Number.isSafeInteger(remainingMs) || remainingMs <= 0) throw new Error('Cloud worker lease has expired.');
+    // Fleet reservations have a one-minute minimum. The session and certificate
+    // still expire at the original deadline, and stop releases the VM sooner.
+    const leaseMs = Math.min(86_400_000, Math.max(60_000, remainingMs));
     const vm = await this.fleet.acquire(input.sessionId, leaseMs, userData);
     signal.throwIfAborted();
     const addressDeadline = Date.now() + 120_000;

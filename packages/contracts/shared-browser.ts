@@ -21,7 +21,14 @@ export type SharedBrowserSession = {
 export type SharedBrowserSessionResponse = { session: SharedBrowserSession | null };
 export const SHARED_BROWSER_SCREEN_PRESETS = ['960x540@15', '1280x720@30', '1920x1080@30'] as const;
 export type SharedBrowserScreenPreset = typeof SHARED_BROWSER_SCREEN_PRESETS[number];
-export type SharedBrowserStartRequest = { requestId: string; screen?: SharedBrowserScreenPreset };
+export const MIN_SHARED_BROWSER_DURATION_SECONDS = 60;
+export const MAX_SHARED_BROWSER_DURATION_SECONDS = 86_400;
+export type SharedBrowserStartRequest = { requestId: string; screen?: SharedBrowserScreenPreset; durationSeconds?: number };
+export type SharedBrowserOptionsResponse = {
+  defaultDurationSeconds: number;
+  maximumDurationSeconds: number;
+  minimumDurationSeconds: number | null;
+};
 export type SharedBrowserControllerRequest = {
   targetUserId: string | null;
   expectedRevision: number;
@@ -56,6 +63,22 @@ export function isSharedBrowserScreenWithinLimit(screen: SharedBrowserScreenPres
   const index = SHARED_BROWSER_SCREEN_PRESETS.indexOf(screen);
   const maxIndex = SHARED_BROWSER_SCREEN_PRESETS.indexOf(maximum);
   return index >= 0 && maxIndex >= 0 && index <= maxIndex;
+}
+
+export function isSharedBrowserDurationSeconds(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) &&
+    value >= MIN_SHARED_BROWSER_DURATION_SECONDS && value <= MAX_SHARED_BROWSER_DURATION_SECONDS;
+}
+
+export function readSharedBrowserOptionsResponse(value: unknown): SharedBrowserOptionsResponse | null {
+  if (!isRecord(value) || !hasExactKeys(value, ['defaultDurationSeconds', 'maximumDurationSeconds', 'minimumDurationSeconds'])) return null;
+  const { defaultDurationSeconds, maximumDurationSeconds, minimumDurationSeconds } = value;
+  if (typeof defaultDurationSeconds !== 'number' || !Number.isSafeInteger(defaultDurationSeconds) || defaultDurationSeconds < 1 ||
+      typeof maximumDurationSeconds !== 'number' || !Number.isSafeInteger(maximumDurationSeconds) ||
+      maximumDurationSeconds < defaultDurationSeconds || maximumDurationSeconds > MAX_SHARED_BROWSER_DURATION_SECONDS ||
+      minimumDurationSeconds !== (maximumDurationSeconds < MIN_SHARED_BROWSER_DURATION_SECONDS ? null : MIN_SHARED_BROWSER_DURATION_SECONDS)) return null;
+  return { defaultDurationSeconds, maximumDurationSeconds,
+    minimumDurationSeconds: maximumDurationSeconds < MIN_SHARED_BROWSER_DURATION_SECONDS ? null : MIN_SHARED_BROWSER_DURATION_SECONDS };
 }
 
 function isIsoTimestamp(value: unknown): value is string {
@@ -121,9 +144,17 @@ export function readSharedBrowserSessionResponse(value: unknown): SharedBrowserS
 
 export function readSharedBrowserStartRequest(value: unknown): SharedBrowserStartRequest | null {
   if (!isRecord(value) || !isUuid(value.requestId)) return null;
-  if (hasExactKeys(value, ['requestId'])) return { requestId: value.requestId.toLowerCase() };
-  if (!hasExactKeys(value, ['requestId', 'screen']) || !isSharedBrowserScreenPreset(value.screen)) return null;
-  return { requestId: value.requestId.toLowerCase(), screen: value.screen };
+  const keys = ['requestId'];
+  if (Object.hasOwn(value, 'screen')) keys.push('screen');
+  if (Object.hasOwn(value, 'durationSeconds')) keys.push('durationSeconds');
+  if (!hasExactKeys(value, keys) ||
+      (keys.includes('screen') && !isSharedBrowserScreenPreset(value.screen)) ||
+      (keys.includes('durationSeconds') && !isSharedBrowserDurationSeconds(value.durationSeconds))) return null;
+  return {
+    requestId: value.requestId.toLowerCase(),
+    ...(isSharedBrowserScreenPreset(value.screen) ? { screen: value.screen } : {}),
+    ...(isSharedBrowserDurationSeconds(value.durationSeconds) ? { durationSeconds: value.durationSeconds } : {}),
+  };
 }
 
 export function readSharedBrowserControllerRequest(value: unknown): SharedBrowserControllerRequest | null {
