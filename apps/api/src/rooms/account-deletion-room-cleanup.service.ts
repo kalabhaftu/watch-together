@@ -33,24 +33,22 @@ export type OwnedRoomDeletionPlan = {
 export class RoomAccountDeletionService {
   /** Locks owned, member and invitation-related rooms before the caller locks the account. */
   async lockMemberRooms(userId: string, tx: AccountDeletionTransaction): Promise<string[]> {
-    const [memberRows, ownedRows, targetedInvitationRows, reusableInviteRows] = await Promise.all([
-      tx
+    const memberRows = await tx
         .select({ roomId: roomMembers.roomId })
         .from(roomMembers)
-        .where(eq(roomMembers.userId, userId)),
-      tx.select({ roomId: rooms.id }).from(rooms).where(eq(rooms.ownerId, userId)),
-      tx
+        .where(eq(roomMembers.userId, userId));
+    const ownedRows = await tx.select({ roomId: rooms.id }).from(rooms).where(eq(rooms.ownerId, userId));
+    const targetedInvitationRows = await tx
         .select({ roomId: roomTargetedInvitations.roomId })
         .from(roomTargetedInvitations)
         .where(or(
           eq(roomTargetedInvitations.inviterId, userId),
           eq(roomTargetedInvitations.inviteeId, userId),
-        )),
-      tx
+        ));
+    const reusableInviteRows = await tx
         .select({ roomId: roomInvites.roomId })
         .from(roomInvites)
-        .where(eq(roomInvites.createdBy, userId)),
-    ]);
+        .where(eq(roomInvites.createdBy, userId));
 
     const roomsToLock = [...new Set([
       ...memberRows.map((row) => row.roomId),

@@ -4,6 +4,10 @@
 
 Verify the pinned worker with both managed extensions installed, confirm no startup help tab remains, and check fullscreen fit and public-site navigation on an authorized environment. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).
 
+**PostgreSQL transaction query ordering**
+
+Verify the affected flows after an authorized release. Check for overlapping-query warnings with suitable diagnostics if they recur.
+
 **Android microphone level**
 
 Verify attenuation, mute, push to talk, reconnect and optional screen audio with a second participant.

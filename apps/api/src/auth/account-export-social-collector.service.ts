@@ -16,12 +16,10 @@ export class AccountExportSocialCollectorService {
   ) {}
 
   async collect(userId: string, query: AccountExportQueryExecutor): Promise<AccountExportResponse['social']> {
-    const [friendRequests, friendships, blocks, directMessages] = await Promise.all([
-      this.friendRequests.collect(userId, query),
-      this.friendships.collect(userId, query),
-      this.blocks.collect(userId, query),
-      this.directMessages.collect(userId, query),
-    ]);
+    const friendRequests = await this.friendRequests.collect(userId, query);
+    const friendships = await this.friendships.collect(userId, query);
+    const blocks = await this.blocks.collect(userId, query);
+    const directMessages = await this.directMessages.collect(userId, query);
 
     return { friendRequests, friendships, blocks, directMessages };
   }

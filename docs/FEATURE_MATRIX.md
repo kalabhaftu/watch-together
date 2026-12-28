@@ -4,6 +4,10 @@
 
 Web provides a fitted shared-browser display and a per-device search choice. Managed extension startup behavior requires live worker verification. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).
 
+**PostgreSQL transaction query ordering**
+
+API transaction-bound export, room capacity, screening and account-deletion queries run sequentially on their shared connection. Live behavior remains unverified. See [ADR 0262](decisions/0262-postgres-transaction-query-ordering.md).
+
 **Android microphone level**
 
 Native call settings expose microphone attenuation from 0–100%. The input callback preserves the separate device-audio mix. Offline debug assembly and installation passed. Audible output and screen-share mixing require a live call.

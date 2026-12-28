@@ -10,19 +10,17 @@ export async function serializeScreenings(
 ): Promise<Screening[]> {
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
-  const [counts, own] = await Promise.all([
-    tx.select({
+  const counts = await tx.select({
       id: roomScreeningRsvps.screeningId,
       going: sql<number>`count(*) filter (where ${roomScreeningRsvps.response} = 'going')::int`,
       maybe: sql<number>`count(*) filter (where ${roomScreeningRsvps.response} = 'maybe')::int`,
       declined: sql<number>`count(*) filter (where ${roomScreeningRsvps.response} = 'declined')::int`,
     }).from(roomScreeningRsvps).where(inArray(roomScreeningRsvps.screeningId, ids))
-      .groupBy(roomScreeningRsvps.screeningId),
-    tx.select({ id: roomScreeningRsvps.screeningId, response: roomScreeningRsvps.response })
+      .groupBy(roomScreeningRsvps.screeningId);
+  const own = await tx.select({ id: roomScreeningRsvps.screeningId, response: roomScreeningRsvps.response })
       .from(roomScreeningRsvps).where(and(
         inArray(roomScreeningRsvps.screeningId, ids), eq(roomScreeningRsvps.userId, userId),
-      )),
-  ]);
+      ));
   const countMap = new Map(counts.map(({ id, ...count }) => [id, count]));
   const responseMap = new Map(own.map((row) => [row.id, row.response]));
   return rows.map((row) => ({

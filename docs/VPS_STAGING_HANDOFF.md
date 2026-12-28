@@ -1,5 +1,9 @@
 # VPS staging handoff
 
+**Read-only service inspection**
+
+SSH with the existing host key and saved password succeeded. API, Web and shared-browser supervisor reported active/running. Recent logs included an overlapping pg query deprecation warning and the media-processing idle warning. No server configuration or release was changed. The specific source of the pg warning was not established. Media processing requires its enable flag and database/Redis configuration.
+
 **Source release 8afd8174, 2026-12-28**
 
 The API, Web and shared-browser supervisor now run `/opt/watch-release-staging.Upd5j0h8/release`, built from committed source `8afd8174`. Each service has a `zzzzzzzzzzzzzzzzzzzz-source-8afd8174.conf` override; prior overrides remain for rollback. Migrations `0094`–`0097` were applied after a validated private custom-format backup at `/opt/watch-release-staging.Upd5j0h8/pre-update.dump` (mode 0600). The migration journal has 98 entries. The previous supervisor released its PID lock on shutdown; the new supervisor created the `watch-supervisor-flock-v1` state lock marker.

@@ -4,6 +4,10 @@
 
 Web shared-browser controls now sit below the display, with contained video and a fully released chat track in theater mode. The Watch address field offers Google and DuckDuckGo. Worker startup is configured to dismiss the SponsorBlock install help tab. Live worker verification remains pending. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).
 
+**PostgreSQL transaction query ordering**
+
+Account export, room seat counting, screening serialization and account-deletion room discovery now await queries on their transaction connection sequentially. The API build passed. Staging logs contained a pg overlapping-query deprecation warning. Its originating call was not established. See [ADR 0262](decisions/0262-postgres-transaction-query-ordering.md).
+
 **Android microphone level**
 
 Call settings now include a 0–100% microphone level control. The LiveKit input callback attenuates microphone PCM before optional device-audio mixing. An isolated offline debug build passed and the APK was installed on the Tecno. Live call audio remains unverified.

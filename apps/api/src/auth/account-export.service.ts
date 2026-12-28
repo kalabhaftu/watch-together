@@ -57,19 +57,18 @@ export class AccountExportService {
   async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response | AccountExportV6Response | AccountExportV7Response | AccountExportV8Response | AccountExportV9Response> {
     const response = await this.database.db.transaction(async (query) => {
       const userId = await this.requireCurrentUserId(sessionToken, query);
-      const [account, exportedSessions, social, rooms, personal, allNotifications, screenings, directMessageReactions, messageReports, reportEscalations, directCalls] = await Promise.all([
-        this.identity.collect(userId, query),
-        this.sessionsCollector.collect(userId, query),
-        this.socialCollector.collect(userId, query),
-        this.roomsCollector.collect(userId, query),
-        this.personalCollector.collect(userId, query),
-        this.notificationsCollector.collect(userId, query, version >= 3, version >= 7, version >= 8, version >= 9),
-        version >= 3 ? this.screeningsCollector.collect(userId, query) : Promise.resolve([]),
-        version >= 4 ? this.directReactions.collect(userId, query) : Promise.resolve([]),
-        version >= 5 ? this.roomReports.collect(userId, query) : Promise.resolve([]),
-        version >= 6 ? this.reportEscalations.collect(userId, query) : Promise.resolve([]),
-        version >= 7 ? this.directCalls.collect(userId, query) : Promise.resolve([]),
-      ]);
+      // A transaction uses one pg connection. Collect sequentially on that connection.
+      const account = await this.identity.collect(userId, query);
+      const exportedSessions = await this.sessionsCollector.collect(userId, query);
+      const social = await this.socialCollector.collect(userId, query);
+      const rooms = await this.roomsCollector.collect(userId, query);
+      const personal = await this.personalCollector.collect(userId, query);
+      const allNotifications = await this.notificationsCollector.collect(userId, query, version >= 3, version >= 7, version >= 8, version >= 9);
+      const screenings = version >= 3 ? await this.screeningsCollector.collect(userId, query) : [];
+      const directMessageReactions = version >= 4 ? await this.directReactions.collect(userId, query) : [];
+      const messageReports = version >= 5 ? await this.roomReports.collect(userId, query) : [];
+      const reportEscalations = version >= 6 ? await this.reportEscalations.collect(userId, query) : [];
+      const directCalls = version >= 7 ? await this.directCalls.collect(userId, query) : [];
 
       const base = {
         exportedAt: new Date().toISOString(),

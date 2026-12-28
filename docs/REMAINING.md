@@ -4,6 +4,10 @@
 
 Live verification of managed extension installation, startup tab dismissal, remote display fit and site access remains outstanding. The pinned Neko image was unavailable locally. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).
 
+**PostgreSQL transaction query ordering**
+
+The source fixes remain to be deployed and verified. The source of the observed staging warning is unconfirmed.
+
 **Android microphone level**
 
 Live microphone attenuation and device-audio mixing remain unverified.

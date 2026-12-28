@@ -18,13 +18,11 @@ export class AccountExportRoomsCollectorService {
   ) {}
 
   async collect(userId: string, query: AccountExportQueryExecutor): Promise<AccountExportResponse['rooms']> {
-    const [memberships, authoredMessages, reactions, activity, targetedInvitations] = await Promise.all([
-      this.memberships.collect(userId, query),
-      this.messages.collect(userId, query),
-      this.reactions.collect(userId, query),
-      this.activity.collect(userId, query),
-      this.targetedInvitations.collect(userId, query),
-    ]);
+    const memberships = await this.memberships.collect(userId, query);
+    const authoredMessages = await this.messages.collect(userId, query);
+    const reactions = await this.reactions.collect(userId, query);
+    const activity = await this.activity.collect(userId, query);
+    const targetedInvitations = await this.targetedInvitations.collect(userId, query);
 
     return { memberships, authoredMessages, reactions, activity, targetedInvitations };
   }
