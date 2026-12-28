@@ -25,3 +25,9 @@ A local Next build on Windows produced these initial measurements in bytes. The 
 | /notifications | 215615 | 29966 | 240000 | 34000 |
 
 This measures referenced static assets, including any preloads in the generated HTML. It excludes HTML, inline scripts, images, later dynamic imports and network overhead. It is a build regression signal and does not measure real browser transfer size or interaction latency. Revisit budgets with representative device measurements.
+
+## Local browser diagnostics
+
+The connection page offers an opt-in measurement of the current document. It reports navigation timing, first contentful paint, the latest observed largest contentful paint and the largest observed layout-shift session window when supported. Navigation timings refer to the initial document load even after in-app navigation. Rendering observations are provisional and buffered entries may be incomplete. No metrics are uploaded or persisted. Open the connection page directly when measuring its initial load.
+
+The Web typecheck, production build and static asset budgets passed. Browser observations and representative device benchmarks remain unverified.

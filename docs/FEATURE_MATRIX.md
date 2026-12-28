@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Local browser performance diagnostics**
+
+The connection page can observe document navigation and rendering timings locally on request. Web typecheck, production build and asset budgets passed. Browser behavior and representative device measurements remain unverified. See [performance](PERFORMANCE.md).
+
 **Event stream API documentation**
 
 OpenAPI identifies the room and direct-message responses as server-sent event streams. API build and typecheck passed. Live event delivery remains unverified. See [ADR 0219](decisions/0219-event-stream-api-schemas.md).

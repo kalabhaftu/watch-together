@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ConnectionNetworkEstimate } from './connection-network-estimate';
 import { useConnectionStatus } from './use-connection-status';
+import { DocumentPerformanceDiagnostics } from '../performance/document-performance-diagnostics';
 import { DevicePerformanceSettings } from '../performance/device-performance-settings';
 
 export function ConnectionDiagnostics() {
@@ -19,6 +20,7 @@ export function ConnectionDiagnostics() {
       </section>
       <ConnectionNetworkEstimate key={check} />
       <DevicePerformanceSettings />
+      <DocumentPerformanceDiagnostics />
       <button className="button-secondary" type="button" onClick={() => setCheck((value) => value + 1)} disabled={status === 'checking'}>
         Refresh connection check
       </button>

@@ -1,5 +1,9 @@
 # Progress
 
+**Local browser performance diagnostics**
+
+The connection page can observe document navigation and rendering timings locally on request. Web typecheck, production build and asset budgets passed. Browser behavior and representative device measurements remain unverified. See [performance](PERFORMANCE.md).
+
 **Android device status bar**
 
 The app window now inherits Android's device-default theme. The system status bar remains visible with no app-defined color or icon styling. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on the Tecno; the locked device prevented visual confirmation.
