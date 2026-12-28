@@ -225,6 +225,7 @@ fun RoomDetailScreen(
 
     val isOwner = details?.room?.role.equals("owner", ignoreCase = true)
     val canControlPlayback = isOwner || playbackPerms.canControl || playbackPerms.memberPlaybackEnabled
+    LaunchedEffect(playbackController, isOwner) { playbackController.setPlaybackOwner(isOwner) }
 
     var chooseNewLocalFile by remember(roomId) { mutableStateOf(false) }
     var pendingLocalFile by remember(roomId) { mutableStateOf<LocalFileFingerprinter.FingerprintedFile?>(null) }

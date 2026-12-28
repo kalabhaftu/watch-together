@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android playback completion**
+
+Live queue advancement, final-item pause and uncertain-response recovery remain unverified. ADB was disconnected during installation.
+
 **Web playback completion**
 
 Live multi-client verification remains for queue advancement, final-item pause, unavailable items and device consent. Desktop and Android require separate integration. See [ADR 0238](decisions/0238-web-playback-completion.md).

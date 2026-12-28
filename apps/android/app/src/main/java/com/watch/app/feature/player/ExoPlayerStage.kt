@@ -122,6 +122,7 @@ fun ExoPlayerStage(
                         onSeek = { pos -> scope.launch { controller.sendSeek(pos) } },
                         onProgress = { position, duration -> controller.updateYouTubeProgress(snap.source.url?.let { RoomPlaybackController.extractYouTubeVideoId(it) }.orEmpty(), position, duration) },
                         onAvailableRates = controller::updateYouTubeRates,
+                        onEnded = { duration -> if (isOwner) controller.onPlaybackEnded(snap.revision, duration) },
                     )
                 }
                 !isOwner && !state.userLoadedCurrentSource && snap.source.kind == "local-file" && snap.streamSessionId != null -> {

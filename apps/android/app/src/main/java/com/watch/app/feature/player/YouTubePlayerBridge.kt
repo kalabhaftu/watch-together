@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.key
@@ -60,6 +61,7 @@ fun YouTubePlayerStage(
     onSeek: (Long) -> Unit,
     onProgress: (Long, Long) -> Unit,
     onAvailableRates: (String, List<Double>) -> Unit = { _, _ -> },
+    onEnded: (Long) -> Unit = {},
 ) {
     if (!Regex("^[A-Za-z0-9_-]{11}$").matches(videoId)) {
         Text("Invalid YouTube video ID.")
@@ -79,6 +81,8 @@ fun YouTubePlayerStage(
     val latestSeek by rememberUpdatedState(onSeek)
     val latestProgress by rememberUpdatedState(onProgress)
     val latestRates by rememberUpdatedState(onAvailableRates)
+    val latestEnded by rememberUpdatedState(onEnded)
+    var lastDuration by remember(videoId) { mutableLongStateOf(0L) }
 
     when {
         eligibility == null -> {
@@ -153,6 +157,9 @@ fun YouTubePlayerStage(
                 YouTubeJsBridge(
                     onReadyCallback = { playerReady = true },
                     onStateChangeCallback = { stateCode, currentSec, fromSync ->
+                        if (stateCode == 0) {
+                            latestEnded(lastDuration.takeIf { it > 0 } ?: (currentSec * 1000).toLong())
+                        }
                         if (!canControlPlayback || fromSync) return@YouTubeJsBridge
                         when (stateCode) {
                             1 -> if (!latestSnapshot.isPlaying) { latestPlay(); return@YouTubeJsBridge }
@@ -163,7 +170,7 @@ fun YouTubePlayerStage(
                             latestSeek((currentSec * 1000.0).toLong())
                         }
                     },
-                    onProgressCallback = { position, duration -> latestProgress(position, duration) },
+                    onProgressCallback = { position, duration -> lastDuration = duration; latestProgress(position, duration) },
                     onRatesCallback = { rates -> latestRates(videoId, rates) },
                 )
             }

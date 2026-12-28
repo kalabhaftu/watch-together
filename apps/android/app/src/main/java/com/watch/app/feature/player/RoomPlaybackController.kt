@@ -124,6 +124,15 @@ class RoomPlaybackController(
     private var loadedSourceKey: String? = null
     private var roomHlsFallbackAttempted = false
     private val clockEstimate = PlaybackClockEstimate()
+    private val completion = RoomPlaybackCompletionCoordinator(
+        scope = scope,
+        completion = RoomPlaybackCompletion(http, roomId),
+        snapshot = { _state.value.snapshot },
+        accept = ::applySnapshotResponse,
+        refresh = { requestPlayback { http.get<PlaybackResponse>("/rooms/$roomId/playback") } },
+        pause = { sendPlayPause(false) },
+        feedback = { message -> _state.value = _state.value.copy(error = message) },
+    )
     private var accountQualityMode = "auto"
     private var networkQualityCap: Int? = null
     private val networkQuality = PlaybackNetworkQualityMonitor(appContext) { cap ->
@@ -140,6 +149,10 @@ class RoomPlaybackController(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) audioOnly.onReady()
+            if (playbackState == Player.STATE_ENDED && _state.value.userLoadedCurrentSource &&
+                _state.value.youTubeVideoId == null && _state.value.embeddedUrl == null) {
+                _state.value.snapshot?.let { completion.ended(it.revision, exoPlayer.duration) }
+            }
         }
 
         override fun onTracksChanged(tracks: Tracks) {
@@ -471,6 +484,10 @@ class RoomPlaybackController(
         )
     }
 
+    fun setPlaybackOwner(owner: Boolean) { completion.owner = owner }
+
+    fun onPlaybackEnded(revision: Int, durationMs: Long) { completion.ended(revision, durationMs) }
+
     suspend fun sendPlayPause(play: Boolean) {
         val rev = _state.value.snapshot?.revision ?: return
         val res = requestPlaybackCommand(
@@ -658,7 +675,11 @@ class RoomPlaybackController(
         var target = PlaybackSyncClock.expectedPositionMs(snap, _state.value.serverOffsetMs)
         val dur = exoPlayer.duration
         if (snap.loop && dur > 0) target %= dur
-        if (dur > 0) target = target.coerceAtMost((dur - 50L).coerceAtLeast(0L))
+        if (dur > 0) {
+            if (exoPlayer.playbackState == Player.STATE_ENDED && snap.isPlaying && !forceSeek &&
+                target >= (dur - 1_250L).coerceAtLeast(0L)) return
+            target = target.coerceAtMost(if (snap.isPlaying) (dur - 50L).coerceAtLeast(0L) else dur)
+        }
 
         val drift = target - exoPlayer.currentPosition
         when {

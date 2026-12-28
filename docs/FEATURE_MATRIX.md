@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android playback completion**
+
+The room owner reports native video and YouTube completion through the revision-checked API. Queue advancement and final-item pause use identified requests. Offline assembly, unit checks and lint passed. Live multi-client behavior remains unverified. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
 **Web playback completion**
 
 Web native and YouTube playback advance the next valid queue item or pause at the end through the owner-authorized API. Device consent remains per source. API and Web builds, Web typecheck, desktop TypeScript and Web asset budgets passed. Live multi-client behavior remains unverified. Other clients need separate integration. See [ADR 0238](decisions/0238-web-playback-completion.md).

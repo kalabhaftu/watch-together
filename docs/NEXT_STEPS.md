@@ -1,5 +1,9 @@
 # Next steps
 
+**Android playback completion**
+
+Verify queue advancement, final-item pause and lost responses with multiple members. Install the latest APK when ADB reconnects.
+
 **Web playback completion**
 
 Verify native and YouTube queue advancement, final-item pause, stale revisions, unavailable items and per-device consent with multiple room members. See [ADR 0238](decisions/0238-web-playback-completion.md).

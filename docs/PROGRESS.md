@@ -1,5 +1,9 @@
 # Progress
 
+**Android playback completion**
+
+Native video and YouTube completion now use the owner-authorized, revision-checked API. The client refreshes before pausing after an uncertain result. Offline assembly, unit checks and lint passed. ADB is disconnected, so installation and live queue advancement remain unverified. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
 **Web playback completion**
 
 Web native and YouTube players report completion to an owner-authorized API operation. It advances a valid next queue item or pauses at the end, with revision checks and identified retries. API and Web production builds, Web typecheck, desktop TypeScript and Web asset budgets passed. Live multi-client playback and device consent remain unverified. See [ADR 0238](decisions/0238-web-playback-completion.md).
