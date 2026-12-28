@@ -46,6 +46,7 @@ import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.contracts.readLocalFileName
+import com.watch.app.core.contracts.readMagnetSource
 import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
@@ -131,6 +132,9 @@ fun ExoPlayerStage(
                 }
                 !isOwner && !state.userLoadedCurrentSource && snap.source.kind == "local-file" && snap.streamSessionId != null -> {
                     HostPlaybackStreamStage(controller.hostStream, snap)
+                }
+                !state.userLoadedCurrentSource && snap.source.url?.let(::readMagnetSource) != null -> {
+                    TorrentPlaybackControls(controller)
                 }
                 !state.userLoadedCurrentSource -> {
                     Column(
@@ -281,6 +285,16 @@ fun ExoPlayerStage(
                     WatchSecondaryButton(text = "Catch up", onClick = { controller.catchUpOnThisDevice() })
                 }
             }
+        }
+
+        if (!isPipMode && !isOwner && snap?.source?.kind == "local-file" &&
+            !state.userLoadedCurrentSource && !state.locallyUnloaded) {
+            PeerPlaybackControls(controller, hosting = false)
+        }
+
+        val relayState by controller.hlsPublisher.state.collectAsState()
+        if (!isPipMode && isOwner && relayState.publishing) {
+            HlsRelayControls(controller)
         }
 
         if (!isPipMode && state.userLoadedCurrentSource && snap?.source?.kind == "url" && state.youTubeVideoId == null) {

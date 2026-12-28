@@ -34,9 +34,10 @@ internal fun suggestionValidationError(sourceUrl: String, title: String?): Strin
     val local = host in setOf("localhost", "127.0.0.1", "::1")
     val catalog = host != null && listOf("themoviedb.org", "tmdb.org").any { host == it || host.endsWith(".$it") }
     val path = uri.path.orEmpty().lowercase()
-    if (host.isNullOrBlank() || uri.rawUserInfo != null || catalog || path.startsWith("/api/room-media/") ||
-        !(uri.scheme.equals("https", true) || (BuildConfig.DEBUG && local && uri.scheme.equals("http", true)))) {
-        return "Enter a valid HTTPS video link."
+    val magnet = com.watch.app.core.contracts.readMagnetSource(source)
+    if (magnet == null && (host.isNullOrBlank() || uri.rawUserInfo != null || catalog || path.startsWith("/api/room-media/") ||
+        !(uri.scheme.equals("https", true) || (BuildConfig.DEBUG && local && uri.scheme.equals("http", true))))) {
+        return "Enter a valid HTTPS video link or magnet link."
     }
     val name = title?.trim().orEmpty()
     if (name.codePointCount(0, name.length) > 120 || name.toByteArray().size > 480 || name.any { it.code < 32 || it.code == 127 }) {

@@ -16,6 +16,15 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import com.watch.app.feature.player.peer.PeerFileMetadata
+import com.watch.app.feature.player.peer.PeerFileReader
+import com.watch.app.feature.player.peer.PeerMediaDataSource
+import com.watch.app.feature.player.peer.RoomPeerPlayback
+import com.watch.app.feature.player.torrent.RoomTorrentPlayback
+import com.watch.app.feature.player.torrent.TorrentMediaDataSource
+import com.watch.app.feature.player.torrent.TorrentRangeReader
+import com.watch.app.feature.player.relay.RoomHlsRelayPublisher
 import com.watch.app.core.contracts.LocalFileFingerprint
 import com.watch.app.core.contracts.AccountSettingsPatch
 import com.watch.app.core.contracts.AccountSettingsResponse
@@ -24,6 +33,7 @@ import com.watch.app.core.contracts.PlaybackResponse
 import com.watch.app.core.contracts.PlaybackSnapshot
 import com.watch.app.core.contracts.PlaybackSource
 import com.watch.app.core.contracts.readLocalFileName
+import com.watch.app.core.contracts.readMagnetSource
 import com.watch.app.core.contracts.YouTubeEligibilityResponse
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +101,12 @@ class RoomPlaybackController(
     internal val queueSubtitles = QueueSubtitleManagerRepository(http, roomId) { http.serverConfig.browserOrigin() }
     internal val hostStream = RoomPlaybackStreamSubscriber(appContext, roomId, http, scope)
     internal val hostPublisher = LocalFileStreamPublisher(appContext, roomId, http)
+    internal val peerPlayback = RoomPeerPlayback(appContext, roomId, http, scope, ::attachPeerFile, ::peerPlaybackFailed)
+    internal val torrentPlayback = RoomTorrentPlayback(appContext, scope, ::attachTorrentFile, ::torrentPlaybackFailed)
+    internal val hlsPublisher = RoomHlsRelayPublisher(appContext, roomId, http, scope, ::publishHlsSource)
+    private var peerOwnerId: String? = null
+    private var peerMediaActive = false
+    private var torrentMediaActive = false
     private val history = PlaybackHistoryRecorder(http, scope, accountIdProvider)
     private val localFiles = LinkedHashMap<String, Pair<Uri, String>>()
     private val httpFactory = OkHttpDataSource.Factory(http.mediaOkHttp)
@@ -219,6 +235,8 @@ class RoomPlaybackController(
         if (current != null && (snap == null || current.revision > snap.revision)) return
         hostStream.updateSnapshot(snap)
         hostPublisher.update(snap, offset)
+        peerPlayback.updateSnapshot(snap)
+        hlsPublisher.update(snap)
         val prevKey = loadedSourceKey
         val nextKey = snap?.let { sourceKey(it.source) }
         val changed = prevKey != nextKey
@@ -253,6 +271,9 @@ class RoomPlaybackController(
         )
 
         if (changed) {
+            peerMediaActive = false
+            torrentMediaActive = false
+            torrentPlayback.stop()
             eligibilityJob?.cancel()
             pendingSeekOnReady = false
             loadedSourceKey = nextKey
@@ -332,6 +353,7 @@ class RoomPlaybackController(
 
     fun loadCurrentSourceOnDevice() {
         val snap = _state.value.snapshot ?: return
+        if (snap.source.url?.let(::readMagnetSource) != null) return
         scope.launch {
             val resolved = resolveMediaUrl(snap.source)
             if (_state.value.snapshot?.source != snap.source) return@launch
@@ -370,6 +392,11 @@ class RoomPlaybackController(
         resetAudioOnly()
         hostPublisher.stop()
         hostStream.disconnect()
+        peerPlayback.stop()
+        peerMediaActive = false
+        torrentPlayback.stop()
+        torrentMediaActive = false
+        hlsPublisher.stop()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         RoomMediaSessionBinding.stop(appContext, mediaBinding)
@@ -398,6 +425,10 @@ class RoomPlaybackController(
             return
         }
         rememberLocalFile(uri, name, digestHex)
+        if (peerMediaActive) {
+            peerPlayback.stop()
+            peerMediaActive = false
+        }
         hostStream.setPlaybackActive(false)
         _state.value = _state.value.copy(
             locallyUnloaded = false,
@@ -443,7 +474,7 @@ class RoomPlaybackController(
         val request = PlaybackCommandRequest(
             expectedRevision = rev,
             command = "load",
-            source = PlaybackSource(kind = "url", url = url),
+            source = PlaybackSource(kind = "url", url = com.watch.app.core.contracts.readMagnetSource(url) ?: url),
             title = title.trim().takeIf { it.isNotEmpty() },
         )
         return requestPlaybackCommand(request)
@@ -499,7 +530,108 @@ class RoomPlaybackController(
         if (!current.userLoadedCurrentSource || snapshot.source.kind != "local-file" ||
             snapshot.source.fingerprint?.digestHex != digest) return
         hostStream.disconnect()
+        peerPlayback.stop()
+        hlsPublisher.stop()
         hostPublisher.start(uri, digest, snapshot, current.serverOffsetMs, shareAudio, exoPlayer.trackSelectionParameters)
+    }
+
+    fun setPeerOwnerId(id: String?) { peerOwnerId = id }
+
+    fun joinPeerPlayback() {
+        val owner = peerOwnerId ?: return
+        hostStream.disconnect()
+        peerPlayback.join(owner)
+    }
+
+    fun startPeerHosting() {
+        val current = _state.value
+        val uri = current.matchedLocalFileUri ?: return
+        val name = current.matchedLocalFileName ?: return
+        if (!current.userLoadedCurrentSource || current.matchedLocalFileDigest != current.snapshot?.source?.fingerprint?.digestHex) return
+        hostPublisher.stop()
+        hlsPublisher.stop()
+        peerPlayback.host(uri, name)
+    }
+
+    fun startHlsSharing() {
+        val current = _state.value
+        val uri = current.matchedLocalFileUri ?: return
+        val snapshot = current.snapshot ?: return
+        if (!current.userLoadedCurrentSource || current.matchedLocalFileDigest != snapshot.source.fingerprint?.digestHex) return
+        hostPublisher.stop()
+        peerPlayback.stop()
+        hlsPublisher.start(uri, snapshot, exoPlayer.currentPosition)
+    }
+
+    private fun publishHlsSource(path: String) {
+        scope.launch {
+            try {
+                val response = sendLoadUrlCommand(path, _state.value.snapshot?.title.orEmpty())
+                applySnapshotResponse(response)
+                if (response.playback?.isPlaying == false) sendPlayPause(true)
+                loadCurrentSourceOnDevice()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                hlsPublisher.failed(e.message ?: "The HLS source could not be shared.")
+            }
+        }
+    }
+
+    private fun attachPeerFile(reader: PeerFileReader, metadata: PeerFileMetadata) {
+        if (_state.value.snapshot?.source?.kind != "local-file") return
+        peerMediaActive = true
+        hostStream.disconnect()
+        resetAudioOnly()
+        val item = MediaItem.Builder().setUri("watch-p2p://file").setMimeType(metadata.mime).build()
+        val source = ProgressiveMediaSource.Factory(PeerMediaDataSource.Factory(reader)).createMediaSource(item)
+        _state.value = _state.value.copy(userLoadedCurrentSource = true, locallyUnloaded = false,
+            matchedLocalFileUri = null, matchedLocalFileName = null, matchedLocalFileDigest = null,
+            resolvedUrl = null, error = null, playbackFailed = false)
+        RoomMediaSessionBinding.start(appContext, mediaBinding)
+        exoPlayer.setMediaSource(source)
+        exoPlayer.prepare()
+        syncExoToSnapshot(forceSeek = true)
+    }
+
+    private fun peerPlaybackFailed(message: String) {
+        if (peerMediaActive) {
+            peerMediaActive = false
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            RoomMediaSessionBinding.stop(appContext, mediaBinding)
+            _state.value = _state.value.copy(userLoadedCurrentSource = false, isPlayingLocal = false, isSeekable = false, error = message)
+        }
+    }
+
+    fun startTorrentPlayback() {
+        val raw = _state.value.snapshot?.source?.url ?: return
+        torrentPlayback.start(raw)
+    }
+
+    private fun attachTorrentFile(reader: TorrentRangeReader, mime: String) {
+        if (_state.value.snapshot?.source?.url?.let(::readMagnetSource) == null) return
+        torrentMediaActive = true
+        resetAudioOnly()
+        val item = MediaItem.Builder().setUri("watch-torrent://file").setMimeType(mime).build()
+        val source = ProgressiveMediaSource.Factory(TorrentMediaDataSource.Factory(reader)).createMediaSource(item)
+        _state.value = _state.value.copy(userLoadedCurrentSource = true, locallyUnloaded = false,
+            resolvedUrl = null, error = null, playbackFailed = false)
+        RoomMediaSessionBinding.start(appContext, mediaBinding)
+        exoPlayer.setMediaSource(source)
+        exoPlayer.prepare()
+        syncExoToSnapshot(forceSeek = true)
+    }
+
+    private fun torrentPlaybackFailed(message: String) {
+        if (torrentMediaActive) {
+            torrentMediaActive = false
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            RoomMediaSessionBinding.stop(appContext, mediaBinding)
+            _state.value = _state.value.copy(userLoadedCurrentSource = false, isPlayingLocal = false,
+                isSeekable = false, error = message)
+        }
     }
 
     suspend fun saveYouTubeControlsMode(mode: String) {
@@ -796,6 +928,7 @@ class RoomPlaybackController(
             return source.fingerprint?.digestHex?.let(localFiles::get)?.first?.toString()
         }
         val raw = source.url ?: return null
+        if (raw.startsWith("/api/room-hls/")) return resolveRoomHlsRelay(raw, roomId, http)
         val path = runCatching { Uri.parse(raw).encodedPath }.getOrNull().orEmpty()
         return when {
             path.startsWith("/api/room-media/") -> http.url(path.removePrefix("/api"))
@@ -819,6 +952,9 @@ class RoomPlaybackController(
         scope.cancel()
         hostStream.disconnect()
         hostPublisher.stop()
+        peerPlayback.stop()
+        torrentPlayback.stop()
+        hlsPublisher.stop()
         syncJob?.cancel()
         exoPlayer.removeListener(listener)
         diagnostics.close()

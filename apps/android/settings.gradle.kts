@@ -23,6 +23,12 @@ dependencyResolutionManagement {
         }
         mavenCentral()
         maven {
+            url = uri("https://dl.frostwire.com/maven")
+            content {
+                includeModule("com.frostwire", "jlibtorrent-android")
+            }
+        }
+        maven {
             url = uri("https://jitpack.io")
             content {
                 includeGroupByRegex("com\\.github\\..*")

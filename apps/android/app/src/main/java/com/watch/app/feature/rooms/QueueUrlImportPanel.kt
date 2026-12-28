@@ -19,17 +19,7 @@ import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.net.URI
-import java.nio.charset.StandardCharsets
-
-private fun validQueueUrl(value: String): Boolean = runCatching {
-    val uri = URI(value)
-    val host = uri.host?.lowercase()?.trimEnd('.') ?: return@runCatching false
-    value.toByteArray(StandardCharsets.UTF_8).size <= 2_048 && value.none { it.code < 32 || it.code == 127 } &&
-        uri.scheme.equals("https", ignoreCase = true) && uri.rawUserInfo == null &&
-        listOf("themoviedb.org", "tmdb.org").none { host == it || host.endsWith(".$it") } &&
-        !uri.path.orEmpty().lowercase().startsWith("/api/room-media/")
-}.getOrDefault(false)
+private fun validQueueUrl(value: String): Boolean = suggestionValidationError(value, null) == null
 
 /** Preview all links before sending a single revision-checked import. */
 @Composable

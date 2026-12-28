@@ -1,6 +1,8 @@
 package com.watch.app.feature.player
 
 import com.watch.app.core.contracts.SharedBrowserSession
+import com.watch.app.core.contracts.SharedBrowserOptions
+import com.watch.app.core.contracts.SharedBrowserCloudProfiles
 import com.watch.app.core.contracts.SharedBrowserSessionResponse
 import com.watch.app.core.contracts.SharedBrowserStartRequest
 import com.watch.app.core.contracts.SharedBrowserScreenPreset
@@ -32,9 +34,19 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
     suspend fun session(): SharedBrowserSession? =
         request("GET", path).session?.also(::validateSession)
 
-    suspend fun start(screen: SharedBrowserScreenPreset?, requestId: String): SharedBrowserSession =
+    suspend fun options(): SharedBrowserOptions =
+        http.get<SharedBrowserOptions>("/rooms/$roomId/shared-browser/options").also {
+            require(it.isValid()) { "The server returned invalid browser options." }
+        }
+
+    suspend fun cloudProfiles(): SharedBrowserCloudProfiles =
+        http.get<SharedBrowserCloudProfiles>("/rooms/$roomId/shared-browser/cloud-profiles").also {
+            require(it.isValid()) { "The server returned invalid browser locations." }
+        }
+
+    suspend fun start(screen: SharedBrowserScreenPreset?, requestId: String, durationSeconds: Int?, cloudProfileId: String?): SharedBrowserSession =
         requireNotNull(request("PUT", path, jsonBody(
-            http.json.encodeToString(SharedBrowserStartRequest(requestId, screen)),
+            http.json.encodeToString(SharedBrowserStartRequest(requestId, screen, durationSeconds, cloudProfileId)),
         )).session).also(::validateSession)
 
     suspend fun assign(session: SharedBrowserSession, userId: String?): SharedBrowserSession {

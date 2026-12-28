@@ -23,7 +23,31 @@ data class SharedBrowserSessionResponse(
 data class SharedBrowserStartRequest(
     val requestId: String,
     val screen: SharedBrowserScreenPreset? = null,
+    val durationSeconds: Int? = null,
+    val cloudProfileId: String? = null,
 )
+
+@Serializable
+data class SharedBrowserCloudProfile(val id: String, val label: String) {
+    fun isValid() = Regex("[a-z][a-z0-9-]{0,31}").matches(id) && label.length in 1..64 &&
+        label.trim() == label && label.none { it.code < 32 || it.code == 127 }
+}
+
+@Serializable
+data class SharedBrowserCloudProfiles(val profiles: List<SharedBrowserCloudProfile>) {
+    fun isValid() = profiles.size <= 8 && profiles.all { it.isValid() } && profiles.map { it.id }.distinct().size == profiles.size
+}
+
+@Serializable
+data class SharedBrowserOptions(
+    val defaultDurationSeconds: Int,
+    val maximumDurationSeconds: Int,
+    val minimumDurationSeconds: Int? = null,
+) {
+    fun isValid(): Boolean = defaultDurationSeconds >= 1 &&
+        maximumDurationSeconds in defaultDurationSeconds..86_400 &&
+        minimumDurationSeconds == if (maximumDurationSeconds < 60) null else 60
+}
 
 @Serializable
 enum class SharedBrowserScreenPreset {

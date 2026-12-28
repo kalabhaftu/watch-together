@@ -64,7 +64,7 @@ internal fun RoomEmptyPlayer(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RoomVideoLinkField(url, { url = it; selectedTitle = null; error = null },
                     modifier = Modifier.weight(1f), enabled = !busy)
-                val isLink = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(url.trim())
+                val isLink = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://|^magnet:", RegexOption.IGNORE_CASE).containsMatchIn(url.trim())
                 WatchPrimaryButton(if (isLink) "Play" else "Search", leadingIcon = if (isLink) WatchIcons.Play else WatchIcons.Search01, enabled = !busy && url.isNotBlank(), busy = busy, onClick = {
                     val link = url.trim()
                     if (!isLink) {
@@ -75,14 +75,15 @@ internal fun RoomEmptyPlayer(
                         } else error = "Enter a video link or a search of 2-100 characters."
                         return@WatchPrimaryButton
                     }
-                    val valid = runCatching { URI(link).let { it.scheme.equals("https", true) && !it.host.isNullOrBlank() } }.getOrDefault(false)
+                    val valid = com.watch.app.core.contracts.readMagnetSource(link) != null ||
+                        runCatching { URI(link).let { it.scheme.equals("https", true) && !it.host.isNullOrBlank() } }.getOrDefault(false)
                     if (!valid) {
-                        error = "Check the HTTPS video link and try again."
+                        error = "Check the HTTPS video link or magnet link and try again."
                     } else {
                         busy = true
                         scope.launch {
                             try {
-                                onLoadUrl(link, selectedTitle ?: link)
+                                onLoadUrl(link, selectedTitle ?: if (com.watch.app.core.contracts.readMagnetSource(link) != null) "Torrent video" else link)
                                 url = ""
                                 selectedTitle = null
                                 error = null

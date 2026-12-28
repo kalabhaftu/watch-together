@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.watch.app.core.contracts.SharedBrowserSession
 import com.watch.app.core.contracts.SharedBrowserScreenPreset
+import com.watch.app.core.contracts.SharedBrowserOptions
+import com.watch.app.core.contracts.SharedBrowserCloudProfile
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchEmptyState
@@ -73,6 +75,37 @@ fun SharedBrowserStage(
     var attemptedJoin by remember(roomId) { mutableStateOf<String?>(null) }
     var foregroundGeneration by remember(roomId) { mutableIntStateOf(0) }
     var displayPreset by rememberSaveable(roomId) { mutableStateOf<SharedBrowserScreenPreset?>(null) }
+    var durationMinutes by rememberSaveable(roomId) { mutableStateOf("") }
+    var browserOptions by remember(gateway) { mutableStateOf<SharedBrowserOptions?>(null) }
+    var cloudProfiles by remember(gateway) { mutableStateOf(emptyList<SharedBrowserCloudProfile>()) }
+    var cloudProfileId by rememberSaveable(roomId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(gateway, isOwner) {
+        if (isOwner) {
+            try {
+                cloudProfiles = gateway.cloudProfiles().profiles
+                if (cloudProfiles.none { it.id == cloudProfileId }) cloudProfileId = null
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                cloudProfiles = emptyList()
+                cloudProfileId = null
+            }
+        }
+    }
+
+    LaunchedEffect(gateway, isOwner) {
+        if (isOwner) {
+            try {
+                browserOptions = gateway.options()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                // Older or disabled servers may not offer custom durations.
+                browserOptions = null
+            }
+        }
+    }
 
     fun disconnect() {
         connection = null
@@ -222,14 +255,20 @@ fun SharedBrowserStage(
             )
             active == null || active.status == "ended" || active.status == "failed" -> {
                 if (isOwner) SharedBrowserDisplayPicker(displayPreset, !busy && !loading) { displayPreset = it }
+                if (isOwner) browserOptions?.let { options ->
+                    SharedBrowserDurationPicker(options, durationMinutes, !busy && !loading) { durationMinutes = it }
+                }
+                if (isOwner) SharedBrowserCloudPicker(cloudProfiles, cloudProfileId, !busy && !loading) { cloudProfileId = it }
                 WatchEmptyState(
                     title = "No active virtual browser",
                     description = if (isOwner) "Start an isolated shared browser session for the room." else "Waiting for the room owner to start a shared browser.",
                     icon = WatchIcons.Browser,
                     actionLabel = if (isOwner) "Start virtual browser" else "Refresh",
                     onAction = {
-                        if (isOwner) action {
-                            val started = startRequest.start(gateway, displayPreset)
+                        if (isOwner && durationMinutes.isNotEmpty() && browserDurationSeconds(durationMinutes, browserOptions) == null) {
+                            feedback = "Choose a duration within the server limit or leave it blank."
+                        } else if (isOwner) action {
+                            val started = startRequest.start(gateway, displayPreset, browserDurationSeconds(durationMinutes, browserOptions), cloudProfileId)
                             if (started.status in setOf("failed", "ended")) {
                                 session = null
                                 feedback = "The previous browser start did not complete. You can try starting it again."

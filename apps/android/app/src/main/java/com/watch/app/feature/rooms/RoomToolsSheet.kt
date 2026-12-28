@@ -250,6 +250,7 @@ private fun InvitesToolPanel(
     var revokingId by remember(roomId) { mutableStateOf<String?>(null) }
     var inviteError by remember(roomId) { mutableStateOf<String?>(null) }
     var loadingInvites by remember(roomId) { mutableStateOf(false) }
+    var targetedRefresh by remember(roomId) { mutableIntStateOf(0) }
 
     fun load() {
         scope.launch {
@@ -311,7 +312,10 @@ private fun InvitesToolPanel(
                                 onClick = {
                                     scope.launch {
                                         runCatching { repository.createTargetedInvitation(roomId, friend.id) }
-                                            .onSuccess { onFeedback("Sent invite to @${friend.username}.", false) }
+                                            .onSuccess {
+                                                targetedRefresh++
+                                                onFeedback("Sent invite to @${friend.username}.", false)
+                                            }
                                             .onFailure { onFeedback(it.message ?: "Failed to send invite.", true) }
                                     }
                                 },
@@ -319,6 +323,9 @@ private fun InvitesToolPanel(
                         }
                     }
                 }
+            }
+            item {
+                ManagedRoomInvitationsPanel(roomId, httpClient, targetedRefresh, onFeedback)
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -456,9 +463,10 @@ private fun RoomWatchlistToolPanel(
             )
         }
     }
-    editingItem?.let { item ->
+    val itemToEdit = editingItem
+    if (itemToEdit != null) {
         RoomWatchlistTitleEditor(
-            title = item.title,
+            title = itemToEdit.title,
             busy = titleBusy,
             onDismiss = { editingItem = null },
             onSave = { title ->
@@ -466,8 +474,8 @@ private fun RoomWatchlistToolPanel(
                     titleBusy = true
                     scope.launch {
                         try {
-                            val updated = titleRepository.update(roomId, item.id, title)
-                            items = items.map { if (it.id == item.id) updated else it }
+                            val updated = titleRepository.update(roomId, itemToEdit.id, title)
+                            items = items.map { if (it.id == itemToEdit.id) updated else it }
                             cache.clear()
                             editingItem = null
                             load()

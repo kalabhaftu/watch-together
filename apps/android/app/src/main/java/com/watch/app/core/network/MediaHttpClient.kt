@@ -21,7 +21,7 @@ internal fun createMediaHttpClient(
         val request = chain.request()
         val target = request.url
         val builder = request.newBuilder().removeHeader("Cookie")
-        if (target.encodedPath.startsWith("/room-media/") ||
+        if (isProtectedRoomHlsPath(target.encodedPath) || target.encodedPath.startsWith("/room-media/") ||
             target.encodedPath.startsWith("${ApiVersionRoutes.API_VERSION_PREFIX}/room-media/")) {
             val origin = runCatching { runBlocking { config.currentOrigin() }.toHttpUrlOrNull() }.getOrNull()
             if (origin != null && target.scheme == origin.scheme && target.host == origin.host && target.port == origin.port) {

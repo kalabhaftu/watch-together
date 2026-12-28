@@ -46,6 +46,8 @@ internal fun LocalFileStreamControls(controller: RoomPlaybackController, onChoos
             })
             WatchSecondaryButton(text = "Choose another local video", onClick = onChooseAnother)
         }
+        PeerPlaybackControls(controller, hosting = true)
+        HlsRelayControls(controller)
     }
     if (showAudioConsent) {
         FileStreamAudioConsent(
