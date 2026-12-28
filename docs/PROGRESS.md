@@ -1,5 +1,9 @@
 # Progress
 
+**Android room touch seeking**
+
+Native room video now accepts authorized double-taps and horizontal swipes to seek. Gestures are bounded to the video duration and leave vertical scrolling available. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on Tecno. Touch interaction and live synchronization remain unverified. See [ADR 0225](decisions/0225-web-touch-seek.md).
+
 **Web player volume shortcuts**
 
 With the player focused, M toggles local mute and the up and down arrows adjust volume for native video and YouTube playback. Web typecheck, production build and asset budgets passed. Keyboard interaction remains unverified. See [ADR 0229](decisions/0229-player-volume-shortcuts.md).

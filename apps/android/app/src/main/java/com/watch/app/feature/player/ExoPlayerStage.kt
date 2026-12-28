@@ -70,6 +70,7 @@ fun ExoPlayerStage(
     var showSettings by remember { mutableStateOf(false) }
 
     val snap = state.snapshot
+    var touchSeekBusy by remember(snap?.source) { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
@@ -199,6 +200,28 @@ fun ExoPlayerStage(
                 }
             }
 
+            if (!isPipMode && snap != null && state.userLoadedCurrentSource && state.youTubeVideoId == null &&
+                state.embeddedUrl == null && state.isSeekable && canControlPlayback && state.videoQuality != "audio-only") {
+                RoomVideoTouchSeek(
+                    sourceKey = snap.source,
+                    enabled = !touchSeekBusy,
+                    position = { controller.exoPlayer.currentPosition },
+                    duration = { controller.exoPlayer.duration },
+                    onSeek = { position ->
+                        if (!touchSeekBusy) {
+                            touchSeekBusy = true
+                            scope.launch {
+                                try {
+                                    controller.sendSeek(position)
+                                } finally {
+                                    touchSeekBusy = false
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+
             if (!isPipMode && snap != null && state.embeddedUrl == null) {
                 if (state.userLoadedCurrentSource) {
                     Row(
@@ -288,6 +311,13 @@ fun ExoPlayerStage(
                 onOpenSettings = { showSettings = true },
                 onToggleFullscreen = onToggleFullscreen,
             )
+            if (canControlPlayback && state.isSeekable && state.youTubeVideoId == null && state.videoQuality != "audio-only") {
+                Text(
+                    "Double-tap either side to seek 5 seconds, or swipe horizontally to seek.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WatchColors.textSecondary,
+                )
+            }
         }
     }
 

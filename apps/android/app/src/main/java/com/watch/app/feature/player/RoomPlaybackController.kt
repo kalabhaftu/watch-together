@@ -481,10 +481,16 @@ class RoomPlaybackController(
 
     suspend fun sendSeek(positionMs: Long) {
         val rev = _state.value.snapshot?.revision ?: return
-        val res = requestPlaybackCommand(
-            PlaybackCommandRequest(expectedRevision = rev, command = "seek", positionMs = positionMs.coerceAtLeast(0L)),
-        )
-        applySnapshotResponse(res)
+        try {
+            val res = requestPlaybackCommand(
+                PlaybackCommandRequest(expectedRevision = rev, command = "seek", positionMs = positionMs.coerceAtLeast(0L)),
+            )
+            applySnapshotResponse(res)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            _state.value = _state.value.copy(error = e.message ?: "Could not seek in the room.")
+        }
     }
 
     suspend fun sendRate(rate: Double) {

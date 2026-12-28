@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android touch seeking**
+
+Verify double-taps, horizontal swipes, vertical scrolling and permission changes during a live room on an unlocked device.
+
 **Android streaming guide**
 
 Verify the example video, provider handoff and return to call controls on an unlocked device.
