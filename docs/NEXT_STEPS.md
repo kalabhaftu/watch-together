@@ -1,5 +1,9 @@
 # Next steps
 
+**API call, social and administration schemas**
+
+Inspect these operations in the served OpenAPI document during the next authorized staging verification. Continue documenting other partial operations. See [ADR 0253](decisions/0253-call-social-admin-openapi.md).
+
 **Android cached-session and chat focus**
 
 Verify automatic session recovery after a sustained outage and account changes. Live incoming-camera voice priority still needs a multi-participant call.

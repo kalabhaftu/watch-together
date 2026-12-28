@@ -1,5 +1,9 @@
 # Remaining work
 
+**API call, social and administration schemas**
+
+Schemas are in source for direct calls, friends, blocks, presence, media processing and admin operations. Served delivery and other partial operation schemas remain open. See [ADR 0253](decisions/0253-call-social-admin-openapi.md).
+
 **Android cached-session and chat focus**
 
 Live outage recovery and incoming-camera subscription behavior remain unverified. The native status bar and chat composer were inspected on the Tecno.

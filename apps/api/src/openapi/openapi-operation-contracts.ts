@@ -11,6 +11,10 @@ import { eventContracts } from './openapi-event-contracts.js';
 import { discoveryContracts } from './openapi-discovery-contracts.js';
 import { watchHistoryContracts } from './openapi-watch-history-contracts.js';
 import { watchlistContracts } from './openapi-watchlist-contracts.js';
+import { directCallContracts } from './openapi-direct-call-contracts.js';
+import { socialContracts } from './openapi-social-contracts.js';
+import { mediaProcessingContracts } from './openapi-media-processing-contracts.js';
+import { adminContracts } from './openapi-admin-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -48,6 +52,10 @@ export type OperationContract = {
 // Keys are controller and method names. Routes without a schema are still listed
 // from Nest metadata and are explicitly marked as having incomplete schemas.
 export const operationContracts: Record<string, OperationContract> = {
+  ...directCallContracts,
+  ...socialContracts,
+  ...mediaProcessingContracts,
+  ...adminContracts,
   ...playbackContracts,
   ...messageContracts,
   ...identityContracts,

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**API call, social and administration schemas**
+
+Generated schemas cover direct calls, friends, blocks, presence, media processing and admin operations. Served delivery remains unverified. See [ADR 0253](decisions/0253-call-social-admin-openapi.md).
+
 **Android cached-session and chat focus**
 
 Cached sessions retain the app layout during transient verification failures and retry with backoff. Room chat brings the composer into view on focus. Offline checks passed and the updated APK was installed on the Tecno.

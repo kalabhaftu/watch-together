@@ -116,7 +116,8 @@ export class OpenApiDocumentService {
                 },
               } : {}),
               responses,
-              ...((!contract?.noBody && !contract?.body && hasBody) || !contract?.response ? { 'x-schema-coverage': 'partial' } : {}),
+              ...((!contract?.noBody && !contract?.body && hasBody) || (!contract?.response && success !== '204')
+                ? { 'x-schema-coverage': 'partial' } : {}),
             };
           }
         }

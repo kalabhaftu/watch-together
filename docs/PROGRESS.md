@@ -1,5 +1,9 @@
 # Progress
 
+**API call, social and administration schemas**
+
+Generated OpenAPI now describes direct calls, friends, blocks, presence, media processing and administration operations. API build passed. Served schema delivery remains unverified. See [ADR 0253](decisions/0253-call-social-admin-openapi.md).
+
 **Android cached-session and chat focus**
 
 Temporary session failures retry in the background. Manual refresh is available in Connection status without a banner shifting every screen. Room chat scrolls the full composer above the keyboard. The latest APK was installed on the Tecno; the system status bar, home without the banner, and keyboard composer were visually inspected. Offline assembly, unit checks and lint passed.
