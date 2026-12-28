@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android deletion schedules and browser search**
+
+Live scheduling, cancellation and shared-browser search remain unverified. Scheduled deletion requires the updated API and migration.
+
 **Media processing host preflight**
 
 Staging processing remains idle. Host configuration, container health and actual transcode playback need verification. See [ADR 0263](decisions/0263-media-processing-host-preflight.md).

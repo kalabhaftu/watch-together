@@ -92,6 +92,7 @@ fun MediaLibraryScreen(
     var subtitlesAsset by remember { mutableStateOf<MediaAsset?>(null) }
     var shareAsset by remember { mutableStateOf<MediaAsset?>(null) }
     var confirmDeleteAsset by remember { mutableStateOf<MediaAsset?>(null) }
+    var scheduleAsset by remember { mutableStateOf<MediaAsset?>(null) }
 
     fun refresh() {
         scope.launch {
@@ -366,6 +367,7 @@ fun MediaLibraryScreen(
                                 }
                             },
                             onDelete = { confirmDeleteAsset = asset },
+                            onSchedule = { scheduleAsset = asset },
                         )
                     }
                 }
@@ -394,6 +396,19 @@ fun MediaLibraryScreen(
                 onSharedToRoom?.invoke(room.id)
             },
             onDismiss = { shareAsset = null },
+        )
+    }
+    scheduleAsset?.let { asset ->
+        MediaDeletionScheduleDialog(
+            asset = asset,
+            schedules = repository.deletionSchedules,
+            onDismiss = { scheduleAsset = null },
+            onSaved = { scheduled ->
+                scheduleAsset = null
+                banner = if (scheduled) "Deletion scheduled." else "Scheduled deletion removed."
+                bannerError = false
+                refresh()
+            },
         )
     }
     confirmDeleteAsset?.let { asset ->

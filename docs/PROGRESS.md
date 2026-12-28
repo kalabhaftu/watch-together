@@ -1,5 +1,9 @@
 # Progress
 
+**Android deletion schedules and browser search**
+
+Private library videos can schedule or remove permanent deletion using local date and time pickers. The shared browser accepts addresses and searches with a saved DuckDuckGo or Google preference. Offline debug assembly passed and the APK was installed on the Tecno. Live API and browser behavior remain unverified.
+
 **Media processing host preflight**
 
 A read-only Linux preflight checks the Compose host configuration, private directory ownership and permissions, path separation and available space. It does not start services or verify connectivity. See [ADR 0263](decisions/0263-media-processing-host-preflight.md).

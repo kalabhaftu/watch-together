@@ -1,5 +1,9 @@
 # Next steps
 
+**Android deletion schedules and browser search**
+
+Verify scheduling and cancellation against the updated API and verify both search providers in a live shared-browser session.
+
 **Media processing host preflight**
 
 Run the read-only preflight on the Compose host, then follow the authorized activation and upload verification procedure in [the media processing runbook](../deploy/media-processing/README.md).

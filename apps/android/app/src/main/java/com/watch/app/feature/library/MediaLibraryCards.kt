@@ -88,6 +88,7 @@ internal fun MediaAssetCard(
     onProcessing: () -> Unit,
     onSubtitles: () -> Unit,
     onDownload: () -> Unit,
+    onSchedule: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val webPlayable = asset.fileName.endsWith(".mp4", true) || asset.fileName.endsWith(".webm", true)
@@ -177,8 +178,10 @@ internal fun MediaAssetCard(
                     onClick = onDownload,
                     modifier = Modifier.weight(1f),
                 )
+                WatchSecondaryButton(text = "Schedule", onClick = onSchedule, modifier = Modifier.weight(1f))
                 WatchDangerButton(text = "Delete", onClick = onDelete, modifier = Modifier.weight(1f))
             }
+            asset.deleteAt?.let { ScheduledDeletionLabel(it) }
         }
     }
 }

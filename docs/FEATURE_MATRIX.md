@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android deletion schedules and browser search**
+
+Native private-library controls support scheduled deletion and cancellation. Shared-browser navigation supports address entry and a locally saved search provider. Offline debug assembly and installation passed; live behavior remains unverified.
+
 **Media processing host preflight**
 
 The Linux preflight checks configuration and filesystem metadata. Container health and end-to-end processing remain unverified on staging. See [ADR 0263](decisions/0263-media-processing-host-preflight.md).
