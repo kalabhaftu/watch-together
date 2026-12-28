@@ -5,6 +5,7 @@ import {
   readPersonalWatchlistRemoveResponse,
   type PersonalWatchlistItem,
 } from './personal-watchlist-contract';
+import { revalidateWatchlist, type WatchlistRevalidationCache } from './watchlist-conditional';
 
 export type { PersonalWatchlistItem } from './personal-watchlist-contract';
 
@@ -55,13 +56,9 @@ async function request(path: string, method: 'GET' | 'POST' | 'DELETE', body?: u
   return payload;
 }
 
-export async function loadPersonalWatchlist(): Promise<PersonalWatchlistItem[]> {
-  const value = await request('', 'GET');
-  const result = readPersonalWatchlistList(value);
-  if (!result) {
-    throw new PersonalWatchlistError('The watchlist service returned an unexpected response.', 502);
-  }
-  return result.items;
+export async function loadPersonalWatchlist(cache?: WatchlistRevalidationCache<PersonalWatchlistItem>): Promise<PersonalWatchlistItem[]> {
+  return revalidateWatchlist('/api/watchlist', cache, (value) => readPersonalWatchlistList(value)?.items ?? null,
+    (message, status) => new PersonalWatchlistError(message, status));
 }
 
 export async function addPersonalWatchlistItem(sourceUrl: string, title?: string): Promise<PersonalWatchlistItem> {

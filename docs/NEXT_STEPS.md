@@ -1,5 +1,9 @@
 # Next steps
 
+**Configurable HLS targets and conditional watchlists**
+
+When runtime verification is scheduled, check a custom bitrate profile and authorized watchlist 200/304 responses across changes and account switches.
+
 **Discovery privacy and realtime recovery**
 
 Apply migration 0101 before releasing the API. Verify opt-out and recent-participant behavior, export v10, and Socket.IO recovery from SSE during a later authorized runtime check.

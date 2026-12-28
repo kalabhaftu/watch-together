@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { hasUnexpectedBody } from '../../proxy-empty-body';
+import { forwardWatchlistCondition, watchlistConditionalHeaders, watchlistNotModified } from '../../watchlist-conditional-proxy';
 import {
   isPersonalWatchlistId,
   readPersonalWatchlistCreateInput,
@@ -92,6 +93,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
 
   const headers = new Headers({ accept: 'application/json' });
+  if (route.kind === 'list') forwardWatchlistCondition(request, headers);
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
   const origin = request.headers.get('origin');
@@ -111,6 +113,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   } catch {
     return errorResponse(503);
   }
+  if (route.kind === 'list') {
+    const unchanged = watchlistNotModified(request, upstream);
+    if (unchanged) return unchanged;
+  }
   if (!upstream.ok) return errorResponse(upstream.status, upstream.headers.get('retry-after'));
 
   let payload: unknown;
@@ -121,7 +127,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
   if (route.kind === 'list') {
     const result = readPersonalWatchlistList(payload);
-    return result ? proxyJson(result, upstream.status) : errorResponse(502);
+    return result ? proxyJson(result, upstream.status, watchlistConditionalHeaders(upstream)) : errorResponse(502);
   }
   if (route.kind === 'create') {
     const result = readPersonalWatchlistCreateResponse(payload);

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Configurable HLS targets and conditional watchlists**
+
+Live FFmpeg output with custom targets and watchlist revalidation across account changes remain unverified. See [ADR 0267](decisions/0267-configurable-hls-targets.md) and [ADR 0268](decisions/0268-conditional-watchlists.md).
+
 **Discovery privacy and realtime recovery**
 
 Migration 0101 has not been applied to staging. Live privacy enforcement, recent-participant requests, export v10 and realtime handover remain unverified. Socket.IO and SSE do not share event IDs, so exactly-once delivery during handover is not guaranteed.

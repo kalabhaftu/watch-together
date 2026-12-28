@@ -4,16 +4,19 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { parseMediaSourceInput } from '../media/media-source.js';
+import { sendPrivateConditionalJson, type ConditionalJsonReply } from '../http/private-conditional-json.js';
 import { PersonalWatchlistService } from './personal-watchlist.service.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,12 +40,18 @@ export class PersonalWatchlistController {
   ) {}
 
   @Get()
-  async list(@Query() query: unknown, @Req() request: SessionRequest) {
+  async list(
+    @Query() query: unknown,
+    @Req() request: SessionRequest,
+    @Headers('if-none-match') validator: string | string[] | undefined,
+    @Res() reply: ConditionalJsonReply,
+  ) {
     rejectQuery(query);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.watchlist.list(user.id);
+    const result = await this.watchlist.list(user.id);
+    return sendPrivateConditionalJson(reply, validator, result);
   }
 
   @Post()

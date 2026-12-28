@@ -1,5 +1,9 @@
 # Progress
 
+**Configurable HLS targets and conditional watchlists**
+
+The media processor accepts bounded per-profile bitrate targets through both Compose configurations. Personal and room watchlists support authorized conditional reads with a per-view in-memory Web cache. API, Web and processor typechecks and Compose configuration checks passed. Live encoding and conditional requests remain unverified. See [ADR 0267](decisions/0267-configurable-hls-targets.md) and [ADR 0268](decisions/0268-conditional-watchlists.md).
+
 **Discovery privacy, realtime recovery and media cleanup**
 
 Registered accounts can hide from exact username search. Visible recent participants can still send requests. Web and desktop expose the setting and account export v10 includes it. Migration 0101 is required. See [ADR 0266](decisions/0266-username-discovery-privacy.md).

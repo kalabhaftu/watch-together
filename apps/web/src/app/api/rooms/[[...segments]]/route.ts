@@ -13,6 +13,7 @@ import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
 import { playbackCompletionError } from '../playback-completion-error';
 import { queueConditionalResponse } from '../queue-conditional-response';
+import { forwardWatchlistCondition, watchlistConditionalHeaders, watchlistNotModified } from '../../watchlist-conditional-proxy';
 import {
   parseRoomProxyQueryAfterOrigin,
   parseRoomProxyQueryBeforeOrigin,
@@ -115,6 +116,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   for (const [name, value] of parsedQuery.value.upstreamParameters) endpoint.searchParams.set(name, value);
 
   const headers = new Headers({ accept: 'application/json' });
+  if (route.kind === 'watchlist-list') forwardWatchlistCondition(request, headers);
   if (origin) headers.set('origin', origin);
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
@@ -214,6 +216,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
 
   const response = await (async () => {
+    if (route.kind === 'watchlist-list') {
+      const unchanged = watchlistNotModified(request, upstream);
+      if (unchanged) return unchanged;
+    }
     if (
       (route.kind === 'leave' && upstream.status === 204) ||
       (route.kind === 'chat-typing' && upstream.status === 204) ||
@@ -281,6 +287,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
     );
     if (!normalizedPayload) return genericError(502);
     if (route.kind === 'queue') return queueConditionalResponse(request, normalizedPayload, upstream.status);
+    if (route.kind === 'watchlist-list') return json(normalizedPayload, upstream.status, watchlistConditionalHeaders(upstream));
     return json(normalizedPayload, upstream.status);
   })();
   return attachUpstreamRequestId(upstream, response);

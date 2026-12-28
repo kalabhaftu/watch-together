@@ -4,16 +4,19 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { parseMediaSourceInput } from '../media/media-source.js';
+import { sendPrivateConditionalJson, type ConditionalJsonReply } from '../http/private-conditional-json.js';
 import { WatchlistService } from './watchlist.service.js';
 
 function roomId(value: string, label: string): string {
@@ -37,12 +40,19 @@ export class WatchlistController {
   ) {}
 
   @Get(':id/watchlist')
-  async list(@Param('id') id: string, @Query() query: unknown, @Req() request: SessionRequest) {
+  async list(
+    @Param('id') id: string,
+    @Query() query: unknown,
+    @Req() request: SessionRequest,
+    @Headers('if-none-match') validator: string | string[] | undefined,
+    @Res() reply: ConditionalJsonReply,
+  ) {
     rejectQuery(query);
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.watchlist.list(roomId(id, 'Room identifier'), user.id);
+    const result = await this.watchlist.list(roomId(id, 'Room identifier'), user.id);
+    return sendPrivateConditionalJson(reply, validator, result);
   }
 
   @Post(':id/watchlist')

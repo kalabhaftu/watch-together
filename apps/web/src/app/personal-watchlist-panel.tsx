@@ -15,6 +15,7 @@ import { RoomQueueDialog, type QueueTarget } from './rooms/room-queue-dialog';
 import { isPlainMediaTitle, normalizeMediaUrl } from './media-source';
 import { readTmdbCatalogLink } from '../../../../packages/contracts/discovery';
 import { WatchlistItemArtwork } from './watchlist-item-artwork';
+import { WatchlistRevalidationCache } from './watchlist-conditional';
 import {
   addPersonalWatchlistItem,
   loadPersonalWatchlist,
@@ -46,6 +47,7 @@ function readableError(error: unknown, fallback: string): string {
 }
 
 export function PersonalWatchlistPanel() {
+  const [watchlistCache] = useState(() => new WatchlistRevalidationCache<PersonalWatchlistItem>());
   const [queueTarget, setQueueTarget] = useState<QueueTarget | null>(null);
   const [editing, setEditing] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -77,7 +79,7 @@ export function PersonalWatchlistPanel() {
     const requestVersion = ++requestVersionRef.current;
     setError('');
     try {
-      const nextItems = await loadPersonalWatchlist();
+      const nextItems = await loadPersonalWatchlist(watchlistCache);
       if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
       setItems(nextItems);
       setState('ready');
@@ -93,11 +95,22 @@ export function PersonalWatchlistPanel() {
     } finally {
       if (mountedRef.current && requestVersion === requestVersionRef.current) setRefreshing(false);
     }
-  }, []);
+  }, [watchlistCache]);
 
   useEffect(() => {
     void refresh(true);
-  }, [refresh]);
+    const onViewerChange = () => {
+      watchlistCache.clear();
+      requestVersionRef.current++;
+      setItems([]);
+      void refresh(true);
+    };
+    window.addEventListener('watch:viewer-change', onViewerChange);
+    return () => {
+      window.removeEventListener('watch:viewer-change', onViewerChange);
+      watchlistCache.clear();
+    };
+  }, [refresh, watchlistCache]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -121,6 +134,7 @@ export function PersonalWatchlistPanel() {
     }
 
     setAction('add');
+    watchlistCache.clear();
     requestVersionRef.current += 1;
     setError('');
     setNotice('');
@@ -149,6 +163,7 @@ export function PersonalWatchlistPanel() {
   async function remove(item: PersonalWatchlistItem) {
     if (action) return;
     setAction(`remove:${item.id}`);
+    watchlistCache.clear();
     requestVersionRef.current += 1;
     setError('');
     setNotice('');

@@ -2,6 +2,7 @@ import { type QueueItem } from '../../playback-contracts';
 import { addLinkToRoomQueue } from '../room-queue-client';
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { isPlainMediaTitle, normalizeMediaUrl } from '../../media-source';
+import { revalidateWatchlist, type WatchlistRevalidationCache } from '../../watchlist-conditional';
 
 export type RoomWatchlistItem = {
   id: string;
@@ -70,11 +71,9 @@ function watchlistPath(roomId: string): string {
   return `/api/rooms/${encodeURIComponent(roomId)}/watchlist`;
 }
 
-export async function loadRoomWatchlist(roomId: string): Promise<RoomWatchlistItem[]> {
-  const result = await roomRequest(watchlistPath(roomId), 'GET');
-  const items = readRoomWatchlist(result, roomId);
-  if (!items) throw new RoomRequestError('The room watchlist returned an unexpected response.', 502);
-  return items;
+export async function loadRoomWatchlist(roomId: string, cache?: WatchlistRevalidationCache<RoomWatchlistItem>): Promise<RoomWatchlistItem[]> {
+  return revalidateWatchlist(watchlistPath(roomId), cache, (value) => readRoomWatchlist(value, roomId),
+    (message, status) => new RoomRequestError(message, status));
 }
 
 export async function addRoomWatchlistItem(
