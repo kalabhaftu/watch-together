@@ -1,5 +1,13 @@
 # Next steps
 
+**Shared-browser media recovery**
+
+Verify transient WebRTC errors, frozen streams and recovery after tab visibility changes in a live room. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
+
+**Android shared-browser credential renewal**
+
+Verify transient renewal failures, grant expiry and controller changes on a live room session.
+
 **Web installation guidance**
 
 Verify install, dismissal and standalone launch over HTTPS in supported browsers. See [ADR 0241](decisions/0241-web-install-guidance.md).

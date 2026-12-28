@@ -1,5 +1,13 @@
 # Progress
 
+**Shared-browser media recovery**
+
+Web clears transient transport failures after playback resumes and detects visible-page streams that stop progressing. Web typecheck, build and asset budgets passed. Live WebRTC recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
+
+**Android shared-browser credential renewal**
+
+Android retries transient renewal failures while the current grant remains valid. Expiry, permanent errors and failed role changes disconnect the viewer. Offline assembly, unit checks and lint passed. Live renewal remains unverified. See [ADR 0239](decisions/0239-shared-browser-credential-renewal.md).
+
 **Web installation guidance**
 
 Help offers a user-initiated install prompt where supported and manual guidance otherwise. Web typecheck, build and asset budgets passed. Browser installation remains unverified. See [ADR 0241](decisions/0241-web-install-guidance.md).

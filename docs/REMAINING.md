@@ -1,5 +1,13 @@
 # Remaining work
 
+**Shared-browser media recovery**
+
+Live WebRTC recovery and background behavior remain unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
+
+**Android shared-browser credential renewal**
+
+Live renewal, expiry and role changes remain unverified.
+
 **Web installation guidance**
 
 Browser installation and standalone launch remain unverified. See [ADR 0241](decisions/0241-web-install-guidance.md).

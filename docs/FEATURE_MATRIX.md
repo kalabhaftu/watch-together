@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Shared-browser media recovery**
+
+The Web viewer detects stalled playback and recovers when connected media progresses. Web typecheck, build and asset budgets passed. Live recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
+
+**Android shared-browser credential renewal**
+
+Foreground renewal retries transient errors before expiry and disconnects on a failed role change or permanent error. Offline assembly, unit checks and lint passed. Live behavior remains unverified. See [ADR 0239](decisions/0239-shared-browser-credential-renewal.md).
+
 **Web installation guidance**
 
 Help exposes the browser install prompt when available and explains manual installation. Web typecheck, build and asset budgets passed. Browser installation remains unverified. See [ADR 0241](decisions/0241-web-install-guidance.md).

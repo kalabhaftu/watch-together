@@ -129,10 +129,10 @@ export async function mountSharedBrowserNeko(
   // Neko also reports its socket as connected when the media transport is
   // unavailable. Do not enable control without an established WebRTC peer.
   let transportStatus: 'disconnected' | 'connecting' | 'connected' | 'unavailable' = 'disconnected';
+  let transportFailed = false;
   const stopTransportStatus = client.transport.on('state', (state) => {
     transportStatus = state.status;
   });
-  let transportFailed = false;
   const stopTransportError = client.transport.on('error', () => {
     // Never expose SDK errors, SDP, candidate addresses, or credentials to the UI.
     transportFailed = true;
@@ -339,6 +339,8 @@ export async function mountSharedBrowserNeko(
       let timer: number | undefined;
       let connectionTimer: number | undefined;
       let connectionTimedOut = false;
+      let lastMediaTime = video?.currentTime ?? 0;
+      let lastProgressAt = performance.now();
       const clearTimer = () => {
         if (timer !== undefined) window.clearTimeout(timer);
         timer = undefined;
@@ -384,9 +386,50 @@ export async function mountSharedBrowserNeko(
           listener(timedOut ? 'stalled' : 'waiting');
         }
       };
-      const onPlaying = () => { playing = true; notify(); };
+      const onPlaying = () => {
+        playing = true;
+        lastProgressAt = performance.now();
+        lastMediaTime = video?.currentTime ?? lastMediaTime;
+        if (transportStatus === 'connected') transportFailed = false;
+        notify();
+      };
       const onWaiting = () => { playing = false; notify(); };
+      const onTimeUpdate = () => {
+        const currentTime = video?.currentTime ?? lastMediaTime;
+        if (currentTime > lastMediaTime) {
+          lastProgressAt = performance.now();
+          if (transportStatus === 'connected' && video && !video.paused &&
+            video.readyState >= 2 && video.videoWidth > 0 && (transportFailed || !playing)) {
+            transportFailed = false;
+            playing = true;
+            notify();
+          }
+        }
+        lastMediaTime = currentTime;
+      };
+      // Some live streams freeze without emitting a waiting or stalled event.
+      const watchdog = window.setInterval(() => {
+        const now = performance.now();
+        if (!video || document.hidden || transportStatus !== 'connected' || video.paused) {
+          lastProgressAt = now;
+          lastMediaTime = video?.currentTime ?? 0;
+          return;
+        }
+        if (video.currentTime > lastMediaTime) {
+          onTimeUpdate();
+        } else if (playing && now - lastProgressAt >= VIDEO_READINESS_TIMEOUT_MS) {
+          playing = false;
+          timedOut = true;
+          notify();
+        }
+      }, 3_000);
+      const onVisibility = () => {
+        lastProgressAt = performance.now();
+        lastMediaTime = video?.currentTime ?? lastMediaTime;
+      };
+      document.addEventListener('visibilitychange', onVisibility);
       video?.addEventListener('playing', onPlaying);
+      video?.addEventListener('timeupdate', onTimeUpdate);
       video?.addEventListener('waiting', onWaiting);
       video?.addEventListener('stalled', onWaiting);
       video?.addEventListener('pause', onWaiting);
@@ -401,11 +444,14 @@ export async function mountSharedBrowserNeko(
       const stopError = client.transport.on('error', notify);
       notify();
       return () => {
+        window.clearInterval(watchdog);
+        document.removeEventListener('visibilitychange', onVisibility);
         clearTimer();
         clearConnectionTimer();
         stopState();
         stopError();
         video?.removeEventListener('playing', onPlaying);
+        video?.removeEventListener('timeupdate', onTimeUpdate);
         video?.removeEventListener('waiting', onWaiting);
         video?.removeEventListener('stalled', onWaiting);
         video?.removeEventListener('pause', onWaiting);
