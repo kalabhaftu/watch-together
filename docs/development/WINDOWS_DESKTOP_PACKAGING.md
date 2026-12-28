@@ -1,6 +1,6 @@
 # Windows desktop packaging
 
-The **Package Windows desktop installers** GitHub Actions workflow builds the independent Tauri app on a Windows runner. It runs only when manually dispatched and uploads unsigned NSIS and MSI installers as workflow artifacts. It does not publish a release, deploy the app, or require signing credentials.
+The **Package Windows desktop installers** GitHub Actions workflow builds the independent Tauri app on a Windows runner. It runs only when manually dispatched and uploads NSIS and MSI installers as workflow artifacts. Installers are unsigned by default. The optional signing input uses the configuration in [Windows signing](WINDOWS_SIGNING.md). The workflow does not publish or deploy.
 
 ## Run the workflow
 
@@ -12,6 +12,6 @@ Artifacts are configured for 14-day retention, subject to repository policy. Acc
 
 ## Installation and limits
 
-Extract the ZIP and run the installer on a compatible Windows machine. WebView2 is required. Windows may display an unknown-publisher or SmartScreen warning because these installers are unsigned. Verify the workflow source and artifact provenance before running an installer. A trusted signing certificate and a separately authorized release process are needed for public distribution.
+Extract the ZIP and run the installer on a compatible Windows machine. WebView2 is required. Windows may display an unknown-publisher or SmartScreen warning for unsigned installers or publishers without established reputation. Verify the workflow source and artifact provenance before running an installer. A trusted signing certificate and a separately authorized release process are needed for public distribution.
 
 The existing desktop build workflow continues to compile with `--no-bundle` on changes. This manual workflow does not verify installation, upgrades, uninstall behavior, WebView media playback, or live API access. Check those separately on Windows before distributing a build.
