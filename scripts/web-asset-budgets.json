@@ -1,0 +1,24 @@
+{
+  "routes": {
+    "/home": {
+      "html": "home.html",
+      "jsGzipBytes": 240000,
+      "cssGzipBytes": 34000
+    },
+    "/login": {
+      "html": "login.html",
+      "jsGzipBytes": 215000,
+      "cssGzipBytes": 35000
+    },
+    "/media-library": {
+      "html": "media-library.html",
+      "jsGzipBytes": 255000,
+      "cssGzipBytes": 37000
+    },
+    "/notifications": {
+      "html": "notifications.html",
+      "jsGzipBytes": 240000,
+      "cssGzipBytes": 34000
+    }
+  }
+}

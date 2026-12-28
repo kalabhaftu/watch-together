@@ -41,3 +41,4 @@ jobs:
       - run: pnpm --filter @watch/api build
       - run: pnpm --filter @watch/web typecheck
       - run: pnpm --filter @watch/web build
+      - run: node scripts/web-asset-budget.mjs --check

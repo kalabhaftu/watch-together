@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Web asset budgets:** CI checks gzipped static assets against route budgets. Local artifact checks passed. Browser performance remains unmeasured. See [performance](PERFORMANCE.md).
+
 **Database recovery:** Backup and isolated restore commands are available with digest and destination guards. Syntax checks passed; a restore exercise remains open. See [recovery instructions](DATABASE_RECOVERY.md).
 
 **Rate limits:** API mutation and administrative limits use the shared Redis limiter when configured. Build and typecheck passed; Redis failure and multi-instance behavior remain unverified. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web performance**
+
+Measure interaction latency, real transfer size and playback on representative devices. Static asset budgets cover build output only. See [performance](PERFORMANCE.md).
+
 **Database recovery**
 
 Verify backup and restore against an isolated PostgreSQL database and separately verify private media recovery. See [recovery instructions](DATABASE_RECOVERY.md).

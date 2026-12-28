@@ -1,5 +1,9 @@
 # Progress
 
+**Web asset budgets**
+
+A post-build check measures gzipped static JavaScript and CSS for four Web routes. Local artifact measurement and budget checks passed. The baseline revision was not recorded. See [performance](PERFORMANCE.md).
+
 **Database recovery tools**
 
 Guarded PostgreSQL backup and isolated restore scripts are in source. Syntax checks passed. A real restore remains unverified. See [recovery instructions](DATABASE_RECOVERY.md).

@@ -1,5 +1,9 @@
 # Next steps
 
+**Web performance**
+
+Record representative device and network measurements alongside the new asset budgets. See [performance](PERFORMANCE.md).
+
 **Database recovery**
 
 Perform an isolated restore exercise and document recovery time. Private media requires a separate recovery plan. See [recovery instructions](DATABASE_RECOVERY.md).
