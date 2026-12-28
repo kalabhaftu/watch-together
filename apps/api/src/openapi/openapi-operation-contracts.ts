@@ -1,5 +1,6 @@
 import { dataSaverModes, youtubeControlsModes } from '../../../../packages/contracts/account-settings.js';
 import { playbackContracts } from './openapi-playback-contracts.js';
+import { messageContracts } from './openapi-message-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -27,7 +28,7 @@ const fcmToken = object({ token: { type: 'string', minLength: 32, maxLength: 409
 export type OperationContract = {
   body?: ApiSchema;
   response?: ApiSchema;
-  query?: { name: string; schema: ApiSchema; description?: string }[];
+  query?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
   description?: string;
 };
 
@@ -39,6 +40,7 @@ const notificationQuery = ['includeScreenings', 'includeCalls', 'includeMedia', 
 // from Nest metadata and are explicitly marked as having incomplete schemas.
 export const operationContracts: Record<string, OperationContract> = {
   ...playbackContracts,
+  ...messageContracts,
   'HealthController.live': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'HealthController.ready': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'AuthController.register': { body: object({ email, password, username: string(24), displayName: string(200) }) },

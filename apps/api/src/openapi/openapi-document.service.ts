@@ -82,7 +82,7 @@ export class OpenApiDocumentService {
             for (const match of path.matchAll(/\{([^}]+)\}/g)) {
               parameters.push({ name: match[1], in: 'path', required: true, schema: { type: 'string' } });
             }
-            for (const query of contract?.query ?? []) parameters.push({ ...query, in: 'query', required: false });
+            for (const query of contract?.query ?? []) parameters.push({ ...query, in: 'query', required: query.required ?? false });
             const responses: Record<string, unknown> = {
               [success]: {
                 description: success === '204' ? 'No content' : 'Successful response',

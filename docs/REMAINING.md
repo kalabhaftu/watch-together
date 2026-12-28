@@ -1,5 +1,9 @@
 # Remaining work
 
+**API schema coverage**
+
+Continue documenting remaining operations, including streams and query parameters.
+
 **Web performance**
 
 Measure interaction latency, real transfer size and playback on representative devices. Static asset budgets cover build output only. See [performance](PERFORMANCE.md).

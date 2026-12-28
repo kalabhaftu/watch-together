@@ -1,5 +1,9 @@
 # Progress
 
+**Message API schemas**
+
+OpenAPI now describes room and direct-message requests, history and search responses, and query parameters. API typecheck and build passed. Other routes still have partial schema coverage. See [ADR 0214](decisions/0214-message-api-schemas.md).
+
 **Web asset budgets**
 
 A post-build check measures gzipped static JavaScript and CSS for four Web routes. Local artifact measurement and budget checks passed. The baseline revision was not recorded. See [performance](PERFORMANCE.md).

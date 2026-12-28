@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Message API documentation:** Room and direct-message schemas are included in the generated OpenAPI document. Build and typecheck passed. See [ADR 0214](decisions/0214-message-api-schemas.md).
+
 **Web asset budgets:** CI checks gzipped static assets against route budgets. Local artifact checks passed. Browser performance remains unmeasured. See [performance](PERFORMANCE.md).
 
 **Database recovery:** Backup and isolated restore commands are available with digest and destination guards. Syntax checks passed; a restore exercise remains open. See [recovery instructions](DATABASE_RECOVERY.md).

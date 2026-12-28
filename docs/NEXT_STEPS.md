@@ -1,5 +1,9 @@
 # Next steps
 
+**API schema coverage**
+
+Extend remaining operation schemas alongside feature work. Message routes now have request and response descriptions.
+
 **Web performance**
 
 Record representative device and network measurements alongside the new asset budgets. See [performance](PERFORMANCE.md).
