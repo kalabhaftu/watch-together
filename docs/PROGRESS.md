@@ -1,5 +1,9 @@
 # Progress
 
+**Web playback synchronization recovery**
+
+Paused native video seeks to the authoritative position and stale play promises cannot replace current playback feedback. Web typecheck and production build passed. Browser behavior remains unverified See [ADR 0232](decisions/0232-web-playback-recovery.md).
+
 **Media worker cancellation recovery**
 
 The worker bounds its wait for an isolated processor acknowledgement and reconciles abandoned acknowledged attempts. Worker typecheck and build passed. Live recovery remains unverified See [ADR 0231](decisions/0231-media-worker-cancellation.md).
