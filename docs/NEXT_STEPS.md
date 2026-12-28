@@ -1,5 +1,9 @@
 # Next steps
 
+**Web audio-only default**
+
+Verify supported HLS playback, position preservation, per-player overrides and fallback. See [ADR 0244](decisions/0244-web-audio-only-default.md).
+
 **Web outbox identity recovery**
 
 Verify queued messages resume after an account-service outage without a browser connectivity change. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).

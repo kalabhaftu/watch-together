@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web audio-only default**
+
+Watch HLS sources with separate audio playlists can use a browser-wide audio-only default. Other sources retain normal playback. Web typecheck, build and asset budgets passed; live behavior remains unverified. See [ADR 0244](decisions/0244-web-audio-only-default.md).
+
 **Web outbox identity recovery**
 
 Room and direct-message outboxes retry transient identity failures while online and visible. Web typecheck, build and asset budgets passed. Live recovery remains unverified. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).

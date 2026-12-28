@@ -1,5 +1,9 @@
 # Progress
 
+**Web audio-only default**
+
+A browser-local preference enables audio-only playback for supported Watch HLS playlists, with per-player overrides. Web typecheck, build and asset budgets passed. Live playback and bandwidth savings remain unverified. See [ADR 0244](decisions/0244-web-audio-only-default.md).
+
 **Web outbox identity recovery**
 
 Room chat and direct messages retry transient account verification failures with bounded backoff. Web typecheck, build and asset budgets passed. Live recovery remains unverified. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).

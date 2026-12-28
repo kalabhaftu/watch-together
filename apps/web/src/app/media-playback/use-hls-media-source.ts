@@ -18,6 +18,7 @@ import {
 import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
 import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
 import { firstPartyAudioSources, HlsAudioSourceSwitcher } from './hls-audio-source-switcher';
+import { useWebAudioOnlyPreference } from './web-audio-only-preference';
 
 export type HlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
 export type WebHlsQualitySelection = HlsQualitySelection | 'audio-only';
@@ -53,6 +54,7 @@ export function useHlsMediaSource({
   tryOriginalFallback(): boolean;
 } {
   const networkEstimate = useBrowserNetworkEstimate(Boolean(enabled && sourceUrl && isHlsMediaSourceUrl(sourceUrl)));
+  const preferAudioOnly = useWebAudioOnlyPreference();
   const networkQualityCap = useMemo(() => readAdaptiveNetworkQualityCap(networkEstimate), [networkEstimate]);
   const onPlaybackErrorRef = useRef(onPlaybackError);
   onPlaybackErrorRef.current = onPlaybackError;
@@ -110,6 +112,17 @@ export function useHlsMediaSource({
     if (player) applyQualityMode(player, qualityLevelsRef.current, effectiveMode, networkQualityCapRef.current);
   }, [tryOriginalFallback]);
 
+  const appliedAudioPreference = useRef(false);
+  useEffect(() => {
+    if (preferAudioOnly && audioOnlyAvailable && qualityModeRef.current === 'account') {
+      setQualityMode('audio-only');
+      appliedAudioPreference.current = true;
+    } else if (!preferAudioOnly && appliedAudioPreference.current) {
+      if (qualityModeRef.current === 'audio-only') setQualityMode('account');
+      appliedAudioPreference.current = false;
+    }
+  }, [preferAudioOnly, audioOnlyAvailable, setQualityMode]);
+
   const setAudioTrack = useCallback((trackId: number) => {
     const player = hlsPlayerRef.current;
     if (!player || (trackId !== -1 && !audioTrackIdsRef.current.has(trackId))) return;
@@ -143,6 +156,7 @@ export function useHlsMediaSource({
   useEffect(() => {
     const video = videoRef.current;
     qualityModeRef.current = 'account';
+    appliedAudioPreference.current = false;
     qualityLevelsRef.current = [];
     audioTrackIdsRef.current = new Set();
     audioSourcesRef.current = new Map();
