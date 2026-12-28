@@ -250,3 +250,8 @@
 .video-diagnostics { display:grid; grid-template-columns:1fr auto; gap:6px 12px; margin:10px 12px; font-size:var(--watch-font-small); }
 .video-diagnostics dt { color:var(--watch-color-text-secondary); }
 .video-diagnostics dd { margin:0; text-align:right; color:var(--watch-color-text-primary); }
+
+.video-frame video[data-touch-seek="true"] { touch-action:pan-y pinch-zoom; }
+.video-touch-seek-feedback { position:absolute; z-index:4; bottom:12px; left:50%; transform:translateX(-50%); padding:8px 12px; border-radius:var(--watch-radius-medium); background:rgba(8,8,8,.82); color:#fff; font-size:var(--watch-font-small); pointer-events:none; }
+.touch-seek-help { display:none; margin:0; color:var(--watch-color-text-secondary); font-size:var(--watch-font-small); }
+@media (any-pointer:coarse) { .touch-seek-help { display:block; } }

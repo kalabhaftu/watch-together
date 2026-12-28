@@ -2,6 +2,7 @@
 
 import { VideoBufferingIndicator } from '../../media-playback/video-buffering-indicator';
 import { VideoDiagnosticsPanel } from '../../media-playback/video-diagnostics-panel';
+import { useVideoTouchSeek } from './use-video-touch-seek';
 import { PlaybackSpeedMenu } from './playback-speed-menu';
 import { PlayerVolume } from './player-volume';
 import {
@@ -185,6 +186,9 @@ export function PlaybackPlayerView({
   const youtubePlayerReady =
     isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
   const localVideoVolumeEnabled = localSourceLoaded && !isYouTubePlayback && !isEmbedFrame && !usingHostPlayback;
+  const touchSeekAvailable = localVideoVolumeEnabled && canControlPlayback && Boolean(playback);
+  const touchSeekEnabled = touchSeekAvailable && !busy;
+  const touchSeek = useVideoTouchSeek(touchSeekAvailable, playback ? playbackSourceKey(playback.source) : null, onSeekCommit);
   const ducking = usePlaybackDucking(roomId, Boolean(playback?.isPlaying) &&
     (localVideoVolumeEnabled || (youtubePlayerReady && !usingHostPlayback)));
   const localVolume = useDuckedVideoVolume({
@@ -373,6 +377,8 @@ export function PlaybackPlayerView({
               playsInline
               preload="metadata"
               loop={playback.loop}
+              data-touch-seek={touchSeekEnabled || undefined}
+              {...(touchSeekEnabled ? touchSeek.handlers : {})}
               data-subtitle-size={subtitles.fontSize}
               data-subtitle-appearance={subtitles.appearance}
               onLoadedMetadata={onLoadedMetadata}
@@ -435,6 +441,9 @@ export function PlaybackPlayerView({
               ) : null}
             </div>
           )}
+          {touchSeek.feedback && touchSeekAvailable ? (
+            <span className="video-touch-seek-feedback" role="status">{touchSeek.feedback}</span>
+          ) : null}
           {!locallyUnloaded && (localMessage || fullscreen.cinemaError || (isYouTubePlayback && youtubePlayback.rateWarning)) && (
             <div className="player-feedback" role="status">
               {fullscreen.cinemaError && <span>{fullscreen.cinemaError}</span>}
@@ -621,6 +630,7 @@ export function PlaybackPlayerView({
             {viewerControls}
             <span className={connection === 'connected' ? 'visually-hidden' : `sync-state sync-${connection}`}
               role="status">{connectionLabel}</span>
+            {touchSeekAvailable ? <p className="touch-seek-help">On touch screens, double-tap either side to seek 5 seconds or swipe horizontally to seek.</p> : null}
             {settingsOpen && localVideoVolumeEnabled && mediaUrl && playback ? (
               <VideoDiagnosticsPanel videoRef={videoRef} sourceKey={playbackSourceKey(playback.source)} />
             ) : null}

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web touch seeking**
+
+Local room video supports authorized touch double-taps and horizontal swipes to seek. Web typecheck, production build and asset budgets passed. Touch interaction remains unverified on devices. See [ADR 0225](decisions/0225-web-touch-seek.md).
+
 **Web video diagnostics**
 
 Local HTML video playback shows a delayed buffering indicator and offers decoded dimensions, duration, buffered time, playback speed and frame counts in player settings. Web typecheck, production build and asset budgets passed. Browser behavior remains unverified. See [ADR 0224](decisions/0224-web-video-diagnostics.md).
