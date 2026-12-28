@@ -1,5 +1,9 @@
 # Remaining work
 
+**Room toolbar and catalog artwork**
+
+Manual review remains useful for the live room toolbar and catalog loading on a slow connection. Source checks and representative visual review passed. See [ADR 0264](decisions/0264-room-toolbar-and-catalog-artwork.md).
+
 **Shared browser viewport and startup**
 
 Live verification of managed extension installation, startup tab dismissal, remote display fit and site access remains outstanding. The pinned Neko image was unavailable locally. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).

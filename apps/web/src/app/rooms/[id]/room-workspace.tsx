@@ -309,73 +309,69 @@ function RoomWorkspaceLayout({
     <div className={`room-workspace${theaterMode ? ' is-theater' : ''}${cinemaMode && chatHidden ? ' is-chat-hidden' : ''}`} ref={workspaceRef} style={workspaceStyle}>
       <div className="room-screen">
         <div className="room-toolbar">
-          <RoomCommunicationPanel />
-          <div className="room-stage-switch" role="group" aria-label="Stage view">
-            <button
-              type="button"
-              aria-label="Player" title="Player" aria-pressed={stageView === 'player'}
-              onClick={() => selectStage('player')}
-            >
-              <HugeiconsIcon icon={PlayIcon} size={16} aria-hidden />
-              Player
-            </button>
-              <button type="button" aria-label="Activities" aria-pressed={stageView === 'activity'}
+          <div className="room-toolbar-main">
+            <RoomCommunicationPanel />
+            <div className="room-stage-switch" role="group" aria-label="Stage view">
+              <button type="button" aria-label="Player" title="Player" aria-pressed={stageView === 'player'}
+                onClick={() => selectStage('player')}>
+                <HugeiconsIcon icon={PlayIcon} size={16} aria-hidden />
+                <span className="stage-control-label">Player</span>
+              </button>
+              <button type="button" aria-label="Activities" title="Activities" aria-pressed={stageView === 'activity'}
                 onClick={() => {
                   setActivitySelection(stageView === 'activity' ? null : availableActivity ? 'current' : null);
                   selectStage('activity');
                 }}>
                 <HugeiconsIcon icon={GameController01Icon} size={16} aria-hidden />
-                Activities{availableActivity && <span aria-label="Activity open"> · Live</span>}
+                <span className="stage-control-label">Activities{availableActivity && <span> · Live</span>}</span>
+                {availableActivity && <span className="stage-compact-indicator" aria-hidden />}
               </button>
-            {streamingService && (
-              <button type="button" aria-label="Sharing guide" aria-pressed={stageView === 'guide'} onClick={() => selectStage('guide')}>
+              {streamingService && (
+                <button type="button" aria-label="Sharing guide" title="Sharing guide"
+                  aria-pressed={stageView === 'guide'} onClick={() => selectStage('guide')}>
+                  <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
+                  <span className="stage-control-label">Sharing guide</span>
+                </button>
+              )}
+              <button type="button" aria-label={`Call media (${callMediaCount})`} title="Call media"
+                aria-pressed={stageView === 'call'} onClick={() => selectStage('call')}>
                 <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
-                Sharing guide
+                <span className="stage-control-label">Call media{callMediaCount > 0 ? ` · ${callMediaCount}` : ''}</span>
+                {callMediaCount > 0 && <span className="stage-compact-count" aria-hidden>{callMediaCount}</span>}
               </button>
-            )}
-            <button
+              <button type="button" aria-label="Virtual browser" title="Virtual browser"
+                aria-pressed={stageView === 'browser'} onClick={() => selectStage('browser')}>
+                <HugeiconsIcon icon={BrowserIcon} size={16} aria-hidden />
+                <span className="stage-control-label">Virtual browser</span>
+              </button>
+            </div>
+          </div>
+          <div className="room-toolbar-actions">
+
+            {cinemaMode && <button
+              className="room-fullscreen-toggle"
               type="button"
-              aria-label={`Call media (${callMediaCount})`} title="Call media" aria-pressed={stageView === 'call'}
-              onClick={() => selectStage('call')}
+              aria-label={chatHidden ? 'Show chat and room tools' : 'Hide chat and room tools'}
+              title={chatHidden ? 'Show chat' : 'Hide chat'}
+              aria-controls="room-conversation"
+              aria-pressed={!chatHidden}
+              onClick={() => setChatHidden(hidden => !hidden)}
             >
-              <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
-              Call media{callMediaCount > 0 ? ` · ${callMediaCount}` : ''}
-            </button>
+              <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
+            </button>}
             <button
+              className={`room-fullscreen-toggle${cinemaMode ? ' has-label' : ''}`}
               type="button"
-              aria-pressed={stageView === 'browser'}
-              aria-label="Virtual browser"
-              onClick={() => selectStage('browser')}
+              aria-label={cinemaMode ? 'Exit fullscreen' : 'Enter fullscreen'}
+              title={cinemaMode ? 'Exit fullscreen' : 'Enter fullscreen'}
+              aria-pressed={cinemaMode}
+              onClick={() => void toggleWorkspaceFullscreen()}
             >
-              <HugeiconsIcon icon={BrowserIcon} size={16} aria-hidden />
-              <span className="stage-browser-label">Virtual browser</span>
-              <span className="stage-browser-short" aria-hidden>Browser</span>
+              <HugeiconsIcon icon={cinemaMode ? Minimize01Icon : Maximize01Icon} size={18} aria-hidden />
+              {cinemaMode && <span>Exit fullscreen</span>}
             </button>
           </div>
-          {stageView === 'activity' && <div ref={setActivityControlsTarget} />}
-
-          {cinemaMode && <button
-            className="room-fullscreen-toggle"
-            type="button"
-            aria-label={chatHidden ? 'Show chat and room tools' : 'Hide chat and room tools'}
-            title={chatHidden ? 'Show chat' : 'Hide chat'}
-            aria-controls="room-conversation"
-            aria-pressed={!chatHidden}
-            onClick={() => setChatHidden(hidden => !hidden)}
-          >
-            <HugeiconsIcon icon={Message01Icon} size={18} aria-hidden />
-          </button>}
-          <button
-            className={`room-fullscreen-toggle${cinemaMode ? ' has-label' : ''}`}
-            type="button"
-            aria-label={cinemaMode ? 'Exit fullscreen' : 'Enter fullscreen'}
-            title={cinemaMode ? 'Exit fullscreen' : 'Enter fullscreen'}
-            aria-pressed={cinemaMode}
-            onClick={() => void toggleWorkspaceFullscreen()}
-          >
-            <HugeiconsIcon icon={cinemaMode ? Minimize01Icon : Maximize01Icon} size={18} aria-hidden />
-            {cinemaMode && <span>Exit fullscreen</span>}
-          </button>
+          {stageView === 'activity' && <div className="room-toolbar-activity" ref={setActivityControlsTarget} />}
         </div>
         <div className="room-stage">
           <div className="room-stage-view" hidden={stageView !== 'player'}>

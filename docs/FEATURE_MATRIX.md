@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Room toolbar and catalog artwork**
+
+Web room toolbar reserves fullscreen space. Web and desktop catalog artwork uses 480px and 1200px WebP variants with lazy loading. See [ADR 0264](decisions/0264-room-toolbar-and-catalog-artwork.md).
+
 **Shared browser viewport and startup**
 
 Web provides a fitted shared-browser display and a per-device search choice. Managed extension startup behavior requires live worker verification. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).

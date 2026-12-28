@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GameController01Icon, Globe02Icon, Search01Icon, Video01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import type { RoomActivityKind } from '../../../packages/contracts/room-activities';
-import { catalogArtwork } from '../../../packages/room-catalog-ui/catalog-art';
+import { catalogArtworkSources } from '../../../packages/room-catalog-ui/catalog-art';
 import { DesktopRoomCatalogLibrary } from './DesktopRoomCatalogLibrary';
 import { DESKTOP_CATALOG_WEBSITES, DESKTOP_STREAMING_SERVICES, openDesktopCatalogLink } from './desktop-room-media-catalog-links';
 import './styles/room-media-catalog.css';
@@ -31,9 +31,9 @@ const activities: { kind: RoomActivityKind; name: string; category: 'Games' | 'A
 type Category = 'Discover' | 'Streaming' | 'Games' | 'Activities' | 'Web search';
 
 function CatalogArtwork({ name, kind }: { name: string; kind?: RoomActivityKind }) {
-  const src = catalogArtwork(name, kind);
+  const sources = catalogArtworkSources(name, kind);
   return <span className="desktop-catalog-art" aria-hidden="true">
-    {src ? <img src={src} alt="" /> : <HugeiconsIcon icon={kind ? GameController01Icon : Globe02Icon} size={28} />}
+    {sources ? <img src={sources.src} srcSet={sources.srcSet} sizes="240px" alt="" width={1200} height={900} loading="lazy" decoding="async" /> : <HugeiconsIcon icon={kind ? GameController01Icon : Globe02Icon} size={28} />}
   </span>;
 }
 
