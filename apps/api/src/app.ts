@@ -11,7 +11,9 @@ import { AuthService } from './auth/auth.service.js';
 import { AuthRateLimiter } from './auth/rate-limiter.js';
 import { PlaybackService } from './rooms/playback.service.js';
 import { RoomEventHub } from './rooms/room-event-hub.js';
-import { attachRoomSocketServer } from './realtime/room-socket-server.js';
+import { DirectMessageEventsHub } from './social/direct-message-events-hub.js';
+import { DirectMessageConversationAccessService } from './social/direct-message-conversation-access.service.js';
+import { attachRealtimeSocketServer } from './realtime/realtime-socket-server.js';
 
 export async function createApp(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
@@ -29,11 +31,12 @@ export async function createApp(): Promise<NestFastifyApplication> {
     adapter,
   );
   const metrics = app.get(HttpMetricsService);
-  const closeRoomSockets = attachRoomSocketServer(adapter.getInstance().server, {
+  const closeRealtimeSockets = attachRealtimeSocketServer(adapter.getInstance().server, {
     auth: app.get(AuthService), limiter: app.get(AuthRateLimiter),
     playback: app.get(PlaybackService), hub: app.get(RoomEventHub),
+    directHub: app.get(DirectMessageEventsHub), directAccess: app.get(DirectMessageConversationAccessService),
   });
-  adapter.getInstance().addHook('preClose', async () => { closeRoomSockets(); });
+  adapter.getInstance().addHook('preClose', async () => { closeRealtimeSockets(); });
   adapter.getInstance().addHook('onRequest', (request, reply, done) => {
     reply.header('X-Request-Id', request.id);
     metrics.begin(request);

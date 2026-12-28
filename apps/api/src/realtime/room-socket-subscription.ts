@@ -1,12 +1,7 @@
-import { HttpException } from '@nestjs/common';
+import { socketFailure } from './socket-failure.js';
 import type { RoomRealtimeCloseReason as RoomSocketCloseReason, RoomRealtimeEvent as RoomSocketEvent } from '../../../../packages/contracts/room-realtime.js';
 import { PlaybackService } from '../rooms/playback.service.js';
 import { RoomEventHub, type RoomStreamEvent } from '../rooms/room-event-hub.js';
-
-export function roomSocketFailure(error: unknown): RoomSocketCloseReason {
-  return error instanceof HttpException && [401, 403, 404].includes(error.getStatus())
-    ? 'revoked' : 'unavailable';
-}
 
 /** Owns one hub listener, including the initial state read and its buffered events. */
 export class RoomSocketSubscription {
@@ -55,7 +50,7 @@ export class RoomSocketSubscription {
       }
       return !this.closed;
     } catch (error) {
-      this.close(roomSocketFailure(error));
+      this.close(socketFailure(error));
       return false;
     }
   }
@@ -65,7 +60,7 @@ export class RoomSocketSubscription {
     try {
       await this.playback.revalidateMembership(this.roomId, this.userId);
     } catch (error) {
-      this.close(roomSocketFailure(error));
+      this.close(socketFailure(error));
     }
   }
 

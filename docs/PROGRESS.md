@@ -1,5 +1,9 @@
 # Progress
 
+**Socket.IO direct messages**
+
+Web inbox, conversation and call wake-ups now prefer authenticated Socket.IO with SSE fallback. API and Web typechecks and builds passed, along with Web asset budgets. Live delivery and revocation remain unverified. See [ADR 0223](decisions/0223-direct-message-socket-io.md).
+
 **Android local performance diagnostics**
 
 Connection diagnostics now offer opt-in window frame measurements and the existing low-memory setting. Measurements stay on the device and stop when the screen leaves the foreground. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on the Tecno. Frame reporting and screen interaction remain unverified.

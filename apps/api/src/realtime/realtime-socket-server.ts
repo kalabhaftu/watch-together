@@ -1,5 +1,6 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
+import type { DirectRealtimeClientEvents, DirectRealtimeServerEvents } from '../../../../packages/contracts/direct-realtime.js';
 import type { RoomRealtimeClientEvents, RoomRealtimeServerEvents } from '../../../../packages/contracts/room-realtime.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
@@ -7,13 +8,20 @@ import { assertAllowedBrowserOrigin, sessionFromCookieHeader } from '../auth/ses
 import { PlaybackService } from '../rooms/playback.service.js';
 import { RoomEventHub } from '../rooms/room-event-hub.js';
 import { normalizeRoomId } from '../rooms/playback-validation.js';
-import {
-  RoomSocketSubscription, roomSocketFailure,
-} from './room-socket-subscription.js';
+import { DirectMessageConversationAccessService } from '../social/direct-message-conversation-access.service.js';
+import { DirectMessageEventsHub } from '../social/direct-message-events-hub.js';
+import { DirectSocketSubscriptions } from './direct-socket-subscriptions.js';
+import { RoomSocketSubscription } from './room-socket-subscription.js';
+import { socketFailure } from './socket-failure.js';
 
 type SocketIdentity = { userId: string; token: string };
-type RoomSocket = Socket<RoomRealtimeClientEvents, RoomRealtimeServerEvents, Record<string, never>, SocketIdentity>;
-type Services = { auth: AuthService; limiter: AuthRateLimiter; playback: PlaybackService; hub: RoomEventHub };
+type ClientEvents = RoomRealtimeClientEvents & DirectRealtimeClientEvents;
+type ServerEvents = RoomRealtimeServerEvents & DirectRealtimeServerEvents;
+type RealtimeSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketIdentity>;
+type Services = {
+  auth: AuthService; limiter: AuthRateLimiter; playback: PlaybackService; hub: RoomEventHub;
+  directHub: DirectMessageEventsHub; directAccess: DirectMessageConversationAccessService;
+};
 
 const MAX_CONNECTIONS = 500;
 const MAX_CONNECTIONS_PER_USER = 5;
@@ -28,15 +36,29 @@ function roomIdFrom(input: unknown): string | null {
 }
 
 /** Per-connection state, with no session credentials sent to the client. */
-class RoomSocketConnection {
+class RealtimeSocketConnection {
   private readonly rooms = new Map<string, RoomSocketSubscription>();
+  private readonly direct: DirectSocketSubscriptions;
   private readonly heartbeat: NodeJS.Timeout;
   private readonly revalidation: NodeJS.Timeout;
   private checking = false;
   private windowStart = Date.now();
   private operations = 0;
 
-  constructor(private readonly socket: RoomSocket, private readonly services: Services) {
+  constructor(private readonly socket: RealtimeSocket, private readonly services: Services) {
+    this.direct = new DirectSocketSubscriptions(
+      socket.data.userId, services.directHub, services.directAccess, () => this.verifySession(),
+      (event) => { if (socket.connected) socket.emit('direct:event', event); },
+      (event) => { if (socket.connected) socket.emit('direct:closed', event); },
+    );
+    socket.on('direct:subscribe', (input, ack) => {
+      if (typeof ack !== 'function') return;
+      if (!this.allowOperation()) { ack({ ok: false }); return; }
+      void this.direct.subscribe(input).then((ok) => ack({ ok: ok && socket.connected }));
+    });
+    socket.on('direct:unsubscribe', (input) => {
+      if (this.allowOperation()) this.direct.unsubscribe(input);
+    });
     socket.on('room:subscribe', (input, ack) => {
       if (typeof ack !== 'function') return;
       const roomId = roomIdFrom(input);
@@ -92,9 +114,11 @@ class RoomSocketConnection {
     try {
       await this.verifySession();
       await Promise.all([...this.rooms.values()].map((room) => room.revalidate()));
+      await this.direct.revalidate();
     } catch (error) {
-      const reason = roomSocketFailure(error);
+      const reason = socketFailure(error);
       for (const room of [...this.rooms.values()]) room.close(reason);
+      this.direct.close(reason);
       this.socket.disconnect(true);
     } finally {
       this.checking = false;
@@ -106,11 +130,12 @@ class RoomSocketConnection {
     clearInterval(this.revalidation);
     for (const room of this.rooms.values()) room.close();
     this.rooms.clear();
+    this.direct.close();
   }
 }
 
-export function attachRoomSocketServer(httpServer: HttpServer, services: Services): () => void {
-  const io = new Server<RoomRealtimeClientEvents, RoomRealtimeServerEvents, Record<string, never>, SocketIdentity>(httpServer, {
+export function attachRealtimeSocketServer(httpServer: HttpServer, services: Services): () => void {
+  const io = new Server<ClientEvents, ServerEvents, Record<string, never>, SocketIdentity>(httpServer, {
     path: '/socket.io', transports: ['websocket'], serveClient: false, maxHttpBufferSize: 1_024,
     allowRequest: (request, done) => {
       // Browser WebSockets send Origin. Refuse requests without it as well as disallowed origins.
@@ -149,7 +174,7 @@ export function attachRoomSocketServer(httpServer: HttpServer, services: Service
       if (remaining) counts.set(userId, remaining);
       else counts.delete(userId);
     });
-    new RoomSocketConnection(socket, services);
+    new RealtimeSocketConnection(socket, services);
   });
   // Close upgraded connections before Fastify waits for its HTTP server to close.
   return () => { io.disconnectSockets(true); io.engine.close(); };

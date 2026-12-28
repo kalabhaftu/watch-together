@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { readDirectMessageMessagesChangedEvent } from '../../../../../packages/contracts/direct-messages';
+import { DirectMessageEventStream } from '../realtime/direct-message-event-stream';
 import { createClosedEventSourceRecovery } from '../realtime/closed-event-source-recovery';
 
 const MAX_EVENT_LENGTH = 512;
@@ -24,7 +25,7 @@ export function useDirectMessageConversationListEvents({
 }) {
   useEffect(() => {
     if (!enabled) return;
-    let source: EventSource | null = null;
+    let source: DirectMessageEventStream | null = null;
     let disposed = false;
     const recovery = createClosedEventSourceRecovery();
 
@@ -34,8 +35,8 @@ export function useDirectMessageConversationListEvents({
       source = null;
     };
     const connect = () => {
-      if (disposed || document.visibilityState !== 'visible' || source || typeof EventSource === 'undefined') return;
-      source = new EventSource('/api/direct-messages/events');
+      if (disposed || document.visibilityState !== 'visible' || source || (typeof EventSource === 'undefined' && typeof WebSocket === 'undefined')) return;
+      source = new DirectMessageEventStream();
       const current = source;
       recovery.watch(current, () => {
         if (disposed || source !== current) return;

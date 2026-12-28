@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Socket.IO direct messages**
+
+Web inbox, conversation and call wake-ups now prefer authenticated Socket.IO with SSE fallback. API and Web typechecks and builds passed, along with Web asset budgets. Live delivery and revocation remain unverified. See [ADR 0223](decisions/0223-direct-message-socket-io.md).
+
 **Socket.IO room updates**
 
 The API and Web source now support authenticated Socket.IO room updates with authorized SSE fallback. API and Web typechecks, production builds and Web asset budgets passed. Live upgrades and revocation remain unverified. See [ADR 0222](decisions/0222-room-socket-io.md).
