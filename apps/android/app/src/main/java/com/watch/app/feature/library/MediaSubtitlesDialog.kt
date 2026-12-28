@@ -43,6 +43,7 @@ import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
 import com.watch.app.feature.player.SubtitleSearchDialog
+import com.watch.app.feature.player.readBoundedSubtitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -95,9 +96,8 @@ fun MediaSubtitlesDialog(
                     val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                         if (c.moveToFirst()) c.getString(0) else null
                     } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "subtitles.vtt"
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { readBoundedSubtitle(it, 5 * 1024 * 1024) }
                         ?: throw IllegalStateException("Unable to read subtitle file.")
-                    if (bytes.size > 5 * 1024 * 1024) throw IllegalArgumentException("Subtitle file is too large.")
                     name to bytes.toString(Charsets.UTF_8)
                 }
                 convertedVtt = MediaUploadHelper.convertSubtitleToWebVtt(fileName, rawText)

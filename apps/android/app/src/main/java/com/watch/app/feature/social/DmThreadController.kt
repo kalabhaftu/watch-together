@@ -1,5 +1,6 @@
 package com.watch.app.feature.social
 
+import com.watch.app.core.files.readSelectedAttachment
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -317,7 +318,7 @@ internal class DmThreadController(
                     setStatus("Only the first $remaining attachment(s) were added (max $MAX_DM_ATTACHMENTS).", isError = true)
                 }
                 for (uri in uris.take(remaining)) {
-                    val (fileName, bytes) = readUriAttachmentBytes(context, uri)
+                    val (fileName, bytes) = readSelectedAttachment(context, uri, MAX_DM_ATTACHMENT_BYTES)
                     if (bytes == null) {
                         setStatus("Could not read $fileName or it exceeds 4 MiB.", isError = true)
                         continue

@@ -2,9 +2,6 @@ package com.watch.app.feature.social
 
 import com.watch.app.core.design.WatchColors
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,9 +49,6 @@ import com.watch.app.feature.chat.MessageComposerFrame
 import com.watch.app.feature.chat.ComposerIconButton
 import com.watch.app.feature.chat.ComposerEmojiButton
 import com.watch.app.feature.chat.rememberMessageDraftEditor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 
 @Composable
 internal fun DmComposerBar(
@@ -220,36 +214,3 @@ internal fun OutboxPendingCard(
         }
     }
 }
-
-internal suspend fun readUriAttachmentBytes(context: Context, uri: Uri): Pair<String, ByteArray?> =
-    withContext(Dispatchers.IO) {
-        val resolver = context.contentResolver
-        var fileName = "attachment"
-        var declaredSize: Long? = null
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
-            if (c.moveToFirst()) {
-                val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                val sizeIdx = c.getColumnIndex(OpenableColumns.SIZE)
-                if (nameIdx >= 0) fileName = c.getString(nameIdx)?.takeIf { it.isNotBlank() } ?: fileName
-                if (sizeIdx >= 0 && !c.isNull(sizeIdx)) declaredSize = c.getLong(sizeIdx)
-            }
-        }
-        val sizeLimit = declaredSize
-        if (sizeLimit != null && sizeLimit > MAX_DM_ATTACHMENT_BYTES) {
-            return@withContext fileName to null
-        }
-        val bytes = resolver.openInputStream(uri)?.use { input ->
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(16_384)
-            var total = 0
-            while (true) {
-                val read = input.read(buf)
-                if (read < 0) break
-                total += read
-                if (total > MAX_DM_ATTACHMENT_BYTES) return@withContext fileName to null
-                out.write(buf, 0, read)
-            }
-            out.toByteArray()
-        }
-        fileName to (bytes?.takeIf { it.isNotEmpty() })
-    }

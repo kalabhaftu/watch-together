@@ -1,5 +1,6 @@
 package com.watch.app.feature.chat
 
+import com.watch.app.core.files.readSelectedAttachment
 import com.watch.app.core.design.WatchColors
 
 import android.content.ClipData
@@ -7,7 +8,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -226,14 +226,9 @@ internal fun RoomChatPanel(
         if (uri == null || pendingAttachments.size >= 5) return@rememberLauncherForActivityResult
         scope.launch {
             try {
-                var fileName = "attachment"
-                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                    if (c.moveToFirst()) fileName = c.getString(0) ?: "attachment"
-                }
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: error("Could not read file.")
-                if (bytes.isEmpty() || bytes.size > MAX_ATTACHMENT_BYTES) {
-                    feedback = "Attachments must be between 1 byte and 4 MiB."
+                val (fileName, bytes) = readSelectedAttachment(context, uri, MAX_ATTACHMENT_BYTES)
+                if (bytes == null) {
+                    feedback = "Could not read the attachment or it exceeds 4 MiB."
                     return@launch
                 }
                 val uploaded = repository.uploadAttachment(roomId, fileName, bytes)
