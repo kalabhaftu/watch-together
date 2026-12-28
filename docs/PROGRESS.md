@@ -1672,3 +1672,9 @@ The API and supervisor TypeScript checks, supervisor production build, Drizzle c
 Room owners can configure up to 150 members, with the default remaining 50. API and client validators cover room membership, presence, moderation, viewer playheads and read counts. The existing LiveKit screen share and process-local HLS relay can serve the larger room. Migration 0107 updates the database constraint.
 
 The higher limit does not establish live throughput. Coordinate client releases and apply the migration before using larger rooms. See [large rooms](decisions/0288-free-large-rooms.md) for limits.
+
+### Shared HLS relay storage
+
+The API can share HLS sessions and segments through an explicitly configured Redis endpoint. Local storage remains the default. Atomic store operations bound sessions, files and bytes, and publication is prepared under the room lock. A configured Redis outage returns an unavailable response.
+
+The API TypeScript check passed. Live Redis and large-audience media behavior remain unverified. See [shared relay storage](decisions/0289-shared-hls-relay-storage.md) for configuration and failure limits.

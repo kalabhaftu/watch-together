@@ -812,7 +812,7 @@ Room owners can list active reusable-invitation metadata and revoke links from w
 
 Cloud allocation, HTTPS enrollment and pinned gateway transport are in source. Live provider provisioning, network isolation and media verification remain open.
 
-Cloud workers require an operator-built image, private routing and trusted TURN/egress services. Live provider and media verification remain open. HLS relay is process-local. P2P requires Redis, secure service-worker control and usable ICE connectivity. Torrent and WebCodecs behavior remain browser-dependent and unverified. Paid gates and billing remain excluded.
+Cloud workers require an operator-built image, private routing and trusted TURN/egress services. Live provider and media verification remain open. HLS relay defaults to process-local storage and can share Redis. P2P requires Redis, secure service-worker control and usable ICE connectivity. Torrent and WebCodecs behavior remain browser-dependent and unverified. Paid gates and billing remain excluded.
 
 Shared-browser duration, display presets and approved cloud profile selection are implemented in the API and Web start panel. Apply migrations 0105 and 0106 before deployment. Live cloud and media behavior remains unverified.
 

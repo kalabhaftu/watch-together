@@ -820,3 +820,5 @@ Prepare the private cloud worker image and review the documented network, TURN, 
 Verify cloud worker provisioning and the gateway media path in an authorized environment before enabling cloud browser sessions. Verify peer sharing, HLS publishing, torrent playback and private object storage in an authorized runtime environment when development verification is requested.
 
 Shared-browser duration, display preset and approved cloud profile selectors are now in the Web start panel. Apply migrations 0105 and 0106 before deploying the API. Coordinate the supervisor release and drain active sessions before rollback. Apply migration 0107 before setting room capacity above 50 and coordinate client releases.
+
+For multiple API instances, configure the same private `HLS_RELAY_REDIS_URL` on each. See [shared HLS relay storage](decisions/0289-shared-hls-relay-storage.md) for limits and failure behavior.

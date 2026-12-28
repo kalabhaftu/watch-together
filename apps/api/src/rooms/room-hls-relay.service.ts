@@ -1,123 +1,96 @@
 import {
   BadRequestException, ConflictException, Injectable, NotFoundException,
-  PayloadTooLargeException, ServiceUnavailableException, type OnModuleDestroy, type OnModuleInit,
+  PayloadTooLargeException, ServiceUnavailableException, type OnModuleDestroy,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import {
   isSafeRoomHlsPlaylist, ROOM_HLS_MAX_FILE_BYTES, ROOM_HLS_MAX_PLAYLIST_BYTES,
   roomHlsFileType, roomHlsMasterPath,
 } from '../../../../packages/contracts/room-hls-relay.js';
 import { DatabaseService } from '../database/database.service.js';
-import { roomPlayback } from '../database/schema.js';
+import { roomPlayback, rooms } from '../database/schema.js';
+import { LocalRoomHlsRelayStore } from './local-room-hls-relay.store.js';
+import { RedisRoomHlsRelayStore } from './redis-room-hls-relay.store.js';
 import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access.js';
+import {
+  ROOM_HLS_MAX_UPLOADS, type RoomHlsRelayStore, type RoomHlsStoreResult,
+} from './room-hls-relay-store.js';
 
-const IDLE_MS = 45_000;
-const MAX_SESSIONS = 4;
-const MAX_SESSION_BYTES = 16 * 1024 * 1024;
-const MAX_UPLOADS = 4;
-type Session = { roomId: string; ownerId: string; touched: number; bytes: number; published: boolean; files: Map<string, Buffer> };
+function requireStored(result: RoomHlsStoreResult): RoomHlsStoreResult {
+  switch (result.status) {
+    case 'ok': return result;
+    case 'missing': throw new NotFoundException('HLS relay session or file not found.');
+    case 'changed': throw new ConflictException('Room playback changed.');
+    case 'not-ready': throw new ConflictException('HLS relay is not ready.');
+    case 'capacity': throw new ServiceUnavailableException('HLS relay capacity is full.');
+    case 'too-large': throw new PayloadTooLargeException('HLS relay capacity exceeded.');
+    case 'file-limit': throw new PayloadTooLargeException('HLS relay file limit exceeded.');
+  }
+}
 
-/** Bounded ephemeral relay for a single API process. Sessions expire without publisher heartbeats. */
 @Injectable()
-export class RoomHlsRelayService implements OnModuleInit, OnModuleDestroy {
-  private readonly sessions = new Map<string, Session>();
+export class RoomHlsRelayService implements OnModuleDestroy {
+  private readonly store: RoomHlsRelayStore;
   private uploads = 0;
-  private timer?: ReturnType<typeof setInterval>;
-  constructor(private readonly database: DatabaseService) {}
 
-  onModuleInit() {
-    this.timer = setInterval(() => this.expire(), 15_000);
-    this.timer.unref();
+  constructor(private readonly database: DatabaseService) {
+    const redisUrl = process.env.HLS_RELAY_REDIS_URL?.trim();
+    this.store = redisUrl ? new RedisRoomHlsRelayStore(redisUrl) : new LocalRoomHlsRelayStore();
   }
 
-  onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
-    this.sessions.clear();
-  }
+  async onModuleDestroy() { await this.store.close(); }
 
-  private expire() {
-    const now = Date.now();
-    for (const [id, session] of this.sessions) if (now - session.touched >= IDLE_MS) this.sessions.delete(id);
-  }
-
-  private async access(roomId: string, userId: string, write: boolean) {
+  // Lock the room through authorization, source lookup, and the store operation.
+  private async withAccess<T>(roomId: string, userId: string, write: boolean,
+    work: (access: { ownerId: string; sourceUrl: string | null }) => Promise<T>): Promise<T> {
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoomForPlayback(tx, roomId, userId, 'share');
       if (write) assertPlaybackOwner(room, userId);
       const [playback] = await tx.select({ url: roomPlayback.sourceUrl }).from(roomPlayback)
         .where(eq(roomPlayback.roomId, roomId)).limit(1);
-      return { ownerId: room.ownerId, sourceUrl: playback?.url ?? null };
+      return work({ ownerId: room.ownerId, sourceUrl: playback?.url ?? null });
     });
   }
 
-  private session(roomId: string, id: string, ownerId: string): Session {
-    this.expire();
-    const session = this.sessions.get(id);
-    if (!session || session.roomId !== roomId || session.ownerId !== ownerId) {
-      throw new NotFoundException('HLS relay session not found.');
-    }
-    return session;
+  async create(roomId: string, userId: string) {
+    const sessionId = randomUUID();
+    await this.withAccess(roomId, userId, true, async ({ ownerId }) => {
+      requireStored(await this.store.execute({ action: 'create', roomId, id: sessionId, ownerId }));
+    });
+    return { sessionId };
   }
 
-  async create(roomId: string, userId: string) {
-    const { ownerId } = await this.access(roomId, userId, true);
-    this.expire();
-    for (const [id, session] of this.sessions) {
-      if (session.roomId === roomId) this.sessions.delete(id);
-    }
-    if (this.sessions.size >= MAX_SESSIONS) throw new ServiceUnavailableException('HLS relay capacity is full.');
-    const sessionId = randomUUID();
-    this.sessions.set(sessionId, { roomId, ownerId, touched: Date.now(), bytes: 0, published: false, files: new Map() });
-    return { sessionId };
+  private writable(roomId: string, id: string, userId: string, name?: string, bytes?: Buffer) {
+    return this.withAccess(roomId, userId, true, async ({ ownerId, sourceUrl }) => {
+      requireStored(await this.store.execute({ action: bytes ? 'put' : 'inspect', roomId, id, ownerId,
+        current: sourceUrl === roomHlsMasterPath(roomId, id), name, bytes }));
+    });
   }
 
   async upload(roomId: string, id: string, name: string, userId: string, body: unknown) {
     const type = roomHlsFileType(name);
     if (!type || !(body instanceof Readable)) throw new BadRequestException('Invalid HLS upload.');
-    const { ownerId, sourceUrl } = await this.access(roomId, userId, true);
-    const session = this.session(roomId, id, ownerId);
-    if (session.published && sourceUrl !== roomHlsMasterPath(roomId, id)) {
-      this.sessions.delete(id);
-      throw new ConflictException('Room playback changed.');
-    }
-    if (this.uploads >= MAX_UPLOADS) throw new ServiceUnavailableException('HLS relay is busy.');
+    await this.writable(roomId, id, userId);
+    if (this.uploads >= ROOM_HLS_MAX_UPLOADS) throw new ServiceUnavailableException('HLS relay is busy.');
     this.uploads++;
     try {
+      // Stream outside the room lock, then reauthorize and check the session again.
       const limit = type === 'application/vnd.apple.mpegurl' ? ROOM_HLS_MAX_PLAYLIST_BYTES : ROOM_HLS_MAX_FILE_BYTES;
-      const chunks: Buffer[] = [];
+      const buffer = Buffer.allocUnsafe(limit);
       let size = 0;
       for await (const chunk of body) {
         const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+        if (size + bytes.length > limit) throw new PayloadTooLargeException('HLS file is too large.');
+        bytes.copy(buffer, size);
         size += bytes.length;
-        if (size > limit) throw new PayloadTooLargeException('HLS file is too large.');
-        chunks.push(bytes);
       }
-      const bytes = Buffer.concat(chunks, size);
+      const bytes = Buffer.from(buffer.subarray(0, size));
       if (!size || (type === 'application/vnd.apple.mpegurl' && !isSafeRoomHlsPlaylist(bytes))) {
         throw new BadRequestException('Invalid HLS file.');
       }
-      const current = await this.access(roomId, userId, true);
-      if (this.session(roomId, id, current.ownerId) !== session ||
-        (session.published && current.sourceUrl !== roomHlsMasterPath(roomId, id))) {
-        throw new ConflictException('HLS relay changed.');
-      }
-      const segment = /^segment-(\d+)-(\d+)\.m4s$/.exec(name);
-      if (segment) {
-        for (const [key, value] of session.files) {
-          const old = /^segment-(\d+)-(\d+)\.m4s$/.exec(key);
-          if (old && old[1] === segment[1] && Number(old[2]) < Number(segment[2]) - 8) {
-            session.files.delete(key);
-            session.bytes -= value.length;
-          }
-        }
-      }
-      const nextSize = session.bytes - (session.files.get(name)?.length ?? 0) + size;
-      if (nextSize > MAX_SESSION_BYTES) throw new PayloadTooLargeException('HLS relay capacity exceeded.');
-      session.files.set(name, bytes);
-      session.bytes = nextSize;
-      session.touched = Date.now();
+      await this.writable(roomId, id, userId, name, bytes);
       return { stored: true };
     } finally { this.uploads--; }
   }
@@ -125,32 +98,36 @@ export class RoomHlsRelayService implements OnModuleInit, OnModuleDestroy {
   async read(roomId: string, id: string, name: string, userId: string) {
     const type = roomHlsFileType(name);
     if (!type) throw new NotFoundException('HLS file not found.');
-    const { ownerId, sourceUrl } = await this.access(roomId, userId, false);
-    if (userId !== ownerId && sourceUrl !== roomHlsMasterPath(roomId, id)) throw new NotFoundException('HLS relay not found.');
-    const bytes = this.session(roomId, id, ownerId).files.get(name);
-    if (!bytes) throw new NotFoundException('HLS file not found.');
-    return { bytes, type };
+    return this.withAccess(roomId, userId, false, async ({ ownerId, sourceUrl }) => {
+      if (userId !== ownerId && sourceUrl !== roomHlsMasterPath(roomId, id)) throw new NotFoundException('HLS relay not found.');
+      const { bytes } = requireStored(await this.store.execute({ action: 'read', roomId, id, ownerId, name }));
+      if (!bytes) throw new NotFoundException('HLS file not found.');
+      return { bytes, type };
+    });
   }
 
   async remove(roomId: string, id: string, userId: string) {
-    const { ownerId } = await this.access(roomId, userId, true);
-    this.session(roomId, id, ownerId);
-    this.sessions.delete(id);
+    await this.withAccess(roomId, userId, true, async ({ ownerId }) => {
+      requireStored(await this.store.execute({ action: 'remove', roomId, id, ownerId }));
+    });
     return { stopped: true };
   }
 
-  /** Called while the playback transaction already holds the room lock. */
-  assertPublishable(roomId: string, id: string, userId: string) {
-    const session = this.session(roomId, id, userId);
-    if (!session.files.has('master.m3u8')) throw new ConflictException('HLS relay is not ready.');
+  /** The caller holds the room's exclusive playback lock until its transaction commits. */
+  async preparePublish(roomId: string, id: string, userId: string): Promise<void> {
+    requireStored(await this.store.execute({ action: 'prepare', roomId, id, ownerId: userId }));
   }
 
-  markPublished(roomId: string, id: string) {
-    const session = this.sessions.get(id);
-    if (session?.roomId === roomId) session.published = true;
-  }
-
-  discard(roomId: string, id: string) {
-    if (this.sessions.get(id)?.roomId === roomId) this.sessions.delete(id);
+  /** Recheck the committed source while holding the room lock before removing an old session. */
+  async discardIfUnused(roomId: string, id: string): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const [room] = await tx.select({ id: rooms.id, ownerId: rooms.ownerId }).from(rooms)
+        .where(eq(rooms.id, roomId)).for('share').limit(1);
+      if (!room) return;
+      const [playback] = await tx.select({ url: roomPlayback.sourceUrl }).from(roomPlayback)
+        .where(eq(roomPlayback.roomId, roomId)).limit(1);
+      if (playback?.url === roomHlsMasterPath(roomId, id)) return;
+      await this.store.execute({ action: 'discard', roomId, id, ownerId: room.ownerId });
+    });
   }
 }

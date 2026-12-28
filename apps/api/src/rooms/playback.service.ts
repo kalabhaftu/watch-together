@@ -149,7 +149,6 @@ export class PlaybackService {
           const relay = readRoomHlsMasterPath(command.source.url);
           if (relay) {
             assertPlaybackOwner(room, actor.userId);
-            this.hlsRelay.assertPublishable(roomId, relay.sessionId, actor.userId);
           }
         }
       } else {
@@ -174,6 +173,10 @@ export class PlaybackService {
 
       if (command.command !== 'load' && !current) {
         throw new ConflictException({ code: 'PLAYBACK_NOT_INITIALIZED', message: 'Load a source before controlling playback.' });
+      }
+      if (command.command === 'load' && command.source.kind === 'url' && actor.kind === 'member') {
+        const relay = readRoomHlsMasterPath(command.source.url);
+        if (relay) await this.hlsRelay.preparePublish(roomId, relay.sessionId, actor.userId);
       }
       // Keep the clock and revision stable when a current-revision command already holds.
       if (current && isPlaybackCommandSatisfied(current, command)) {
@@ -270,14 +273,12 @@ export class PlaybackService {
     });
 
     const serverTime = new Date();
-    if (result.changed && command.command === 'load' && result.playback.source.kind === 'url') {
-      const nextRelay = readRoomHlsMasterPath(result.playback.source.url);
-      if (nextRelay) this.hlsRelay.markPublished(roomId, nextRelay.sessionId);
-    }
     const previousRelay = relayCleanup.previous;
     if (result.changed && previousRelay &&
       (result.playback.source.kind !== 'url' || result.playback.source.url !== roomHlsMasterPath(previousRelay.roomId, previousRelay.sessionId))) {
-      this.hlsRelay.discard(roomId, previousRelay.sessionId);
+      // The committed source already denies viewers access to the old session.
+      // If cleanup is unavailable, its bounded TTL still expires the data.
+      await this.hlsRelay.discardIfUnused(roomId, previousRelay.sessionId).catch(() => undefined);
     }
     if (result.changed) this.events.publishSnapshot(roomId, result.playback, serverTime);
     return { playback: result.playback, serverTime };
