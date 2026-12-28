@@ -15,6 +15,7 @@ import { useRoomPlaybackPermissions } from './use-room-playback-permissions';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { loadRoomQueueSnapshot } from './room-queue-snapshot-client';
 import { createPlaybackClockEstimate, recordPlaybackClockEvent, recordPlaybackClockRequest } from './playback-clock-estimate';
+import { playbackNowMs } from './playback-sync-clock';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -63,7 +64,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     if (timing) {
       clockRef.current = recordPlaybackClockRequest(clockRef.current, result.serverTime, timing.sentAt, timing.receivedAt);
     } else {
-      clockRef.current = recordPlaybackClockEvent(clockRef.current, Date.parse(result.serverTime), Date.now());
+      clockRef.current = recordPlaybackClockEvent(clockRef.current, Date.parse(result.serverTime), playbackNowMs());
     }
     const next = result.playback;
     const current = playbackRef.current;
@@ -104,7 +105,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     window.dispatchEvent(new CustomEvent('watch:room-members-changed', { detail: roomId }));
   }, [roomId]);
   const onHeartbeat = useCallback((serverTime: number | null) => {
-    if (serverTime !== null) clockRef.current = recordPlaybackClockEvent(clockRef.current, serverTime, Date.now());
+    if (serverTime !== null) clockRef.current = recordPlaybackClockEvent(clockRef.current, serverTime, playbackNowMs());
   }, []);
   const onAccessRevoked = useCallback(() => {
     streamDisabledRef.current = true;
@@ -136,9 +137,9 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   }, [selectedItemId]);
 
   const loadPlayback = useCallback(async () => {
-    const sentAt = Date.now();
+    const sentAt = playbackNowMs();
     const result = await roomRequest(`/api/rooms/${encodeURIComponent(roomId)}/playback`, 'GET');
-    const receivedAt = Date.now();
+    const receivedAt = playbackNowMs();
     const parsed = readPlaybackResponse(result, roomId);
     if (!parsed) throw new RoomRequestError('The playback service returned an unexpected response.', 502);
     acceptPlayback(parsed, { sentAt, receivedAt });

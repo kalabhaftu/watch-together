@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playbackSourceKey, type PlaybackSnapshot } from '../../playback-contracts';
-import { expectedPlaybackPositionSeconds } from './playback-sync-clock';
+import { expectedPlaybackPositionSeconds, playbackNowMs } from './playback-sync-clock';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useVideoPlayIntent } from './use-video-play-intent';
 import { seekablePlaybackTarget } from './playback-seekable-target';
@@ -110,7 +110,7 @@ export function useDevicePlayback({
       return false;
     }
 
-    let target = expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), Date.now());
+    let target = expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), playbackNowMs());
     if (snapshot.loop && snapshot.isPlaying && Number.isFinite(video.duration) && video.duration > 0) target %= video.duration;
     if (Number.isFinite(video.duration) && video.duration > 0) {
       // Keep playing media away from the ended boundary, but preserve a paused position at the end.

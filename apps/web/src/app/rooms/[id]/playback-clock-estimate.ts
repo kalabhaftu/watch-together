@@ -21,9 +21,15 @@ export function recordPlaybackClockRequest(
   const serverMs = Date.parse(serverTime);
   const roundTripMs = receivedAt - sentAt;
   if (!Number.isFinite(serverMs) || !Number.isFinite(roundTripMs) || roundTripMs < 0 || roundTripMs > MAX_ROUND_TRIP_MS) return clock;
+  const offsetMs = serverMs - (sentAt + roundTripMs / 2);
+  const recent = clock.samples.filter((sample) => receivedAt >= sample.measuredAt && receivedAt - sample.measuredAt <= SAMPLE_MAX_AGE_MS);
+  const best = bestSample(recent);
+  // A clock step or a suspended monotonic clock can invalidate otherwise fresh samples.
+  // Allow for both requests' latency before treating the difference as a clock step.
+  const stepped = best && Math.abs(offsetMs - best.offsetMs) > Math.max(2_000, (roundTripMs + best.roundTripMs) / 2 + 250);
   const samples = [
-    ...clock.samples.filter((sample) => receivedAt >= sample.measuredAt && receivedAt - sample.measuredAt <= SAMPLE_MAX_AGE_MS),
-    { offsetMs: serverMs - (sentAt + roundTripMs / 2), roundTripMs, measuredAt: receivedAt },
+    ...(stepped ? [] : recent),
+    { offsetMs, roundTripMs, measuredAt: receivedAt },
   ].slice(-MAX_SAMPLES);
   return { offsetMs: bestSample(samples)?.offsetMs ?? clock.offsetMs, samples };
 }

@@ -5,7 +5,7 @@ import { ThemeSelect } from '../../ui/theme-select';
 import { useEffect, useState } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import type { YouTubePlaybackCommand } from '../../rooms/[id]/use-youtube-playback';
-import { expectedPlaybackPositionSeconds } from '../../rooms/[id]/playback-sync-clock';
+import { expectedPlaybackPositionSeconds, playbackNowMs } from '../../rooms/[id]/playback-sync-clock';
 import styles from './guest-room.module.css';
 
 export type GuestControlIntent = YouTubePlaybackCommand;
@@ -18,10 +18,10 @@ export function GuestPlaybackControls({ snapshot, offset, duration, enabled, bus
   busy: boolean;
   onCommand(command: GuestControlIntent): void;
 }) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => playbackNowMs());
   const [dragPosition, setDragPosition] = useState<number | null>(null);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    const timer = window.setInterval(() => setNow(playbackNowMs()), 500);
     return () => window.clearInterval(timer);
   }, []);
   if (!enabled) return null;

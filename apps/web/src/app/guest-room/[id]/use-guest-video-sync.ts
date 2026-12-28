@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import { seekablePlaybackTarget } from '../../rooms/[id]/playback-seekable-target';
-import { expectedPlaybackPositionSeconds } from '../../rooms/[id]/playback-sync-clock';
+import { expectedPlaybackPositionSeconds, playbackNowMs } from '../../rooms/[id]/playback-sync-clock';
 import { useVideoPlayIntent } from '../../rooms/[id]/use-video-play-intent';
 
 export function useGuestVideoSync(
@@ -18,7 +18,7 @@ export function useGuestVideoSync(
     const video = videoRef.current;
     if (!video || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
     const { snapshot: current, offset: clockOffset } = latest.current;
-    let target = expectedPlaybackPositionSeconds(current, clockOffset, Date.now());
+    let target = expectedPlaybackPositionSeconds(current, clockOffset, playbackNowMs());
     if (Number.isFinite(video.duration) && video.duration > 0) {
       if (current.loop && current.isPlaying) target %= video.duration;
       target = Math.min(target, current.isPlaying ? Math.max(0, video.duration - 0.05) : video.duration);

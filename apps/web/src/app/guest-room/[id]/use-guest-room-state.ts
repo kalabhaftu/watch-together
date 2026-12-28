@@ -6,6 +6,7 @@ import { readPlaybackResponse } from '../../../../../../packages/contracts/room-
 import { roomRequest, RoomRequestError } from '../../room-request';
 import { requestPlaybackCommand } from '../../room-playback-request';
 import { createPlaybackClockEstimate, recordPlaybackClockRequest } from '../../rooms/[id]/playback-clock-estimate';
+import { playbackNowMs } from '../../rooms/[id]/playback-sync-clock';
 import type { GuestControlIntent } from './guest-playback-controls';
 
 type GuestRoomState = NonNullable<ReturnType<typeof readGuestRoom>>;
@@ -59,12 +60,12 @@ export function useGuestRoomState(roomId: string) {
       if (!active || inFlight || ended) return;
       window.clearTimeout(timer);
       inFlight = true;
-      const sentAt = Date.now();
+      const sentAt = playbackNowMs();
       try {
         const result = readGuestRoom(await roomRequest('/api/room-guest/' + roomId, 'GET'), roomId);
         if (!result) throw new Error('Unexpected guest room response.');
         if (!active || generation.current !== currentGeneration) return;
-        clock.current = recordPlaybackClockRequest(clock.current, result.serverTime, sentAt, Date.now());
+        clock.current = recordPlaybackClockRequest(clock.current, result.serverTime, sentAt, playbackNowMs());
         setState((previous) => previous?.playback && result.playback &&
           previous.playback.revision > result.playback.revision
           ? { ...result, playback: previous.playback } : result);
@@ -86,9 +87,9 @@ export function useGuestRoomState(roomId: string) {
           return;
         }
         failures += 1;
-        disconnectedAt ??= Date.now();
+        disconnectedAt ??= playbackNowMs();
         // Stop showing cached room media when access cannot be revalidated for a prolonged period.
-        if (Date.now() - disconnectedAt >= MAX_DISCONNECTED_MS) setState(null);
+        if (playbackNowMs() - disconnectedAt >= MAX_DISCONNECTED_MS) setState(null);
         setReconnecting(true);
       } finally {
         inFlight = false;
@@ -115,14 +116,14 @@ export function useGuestRoomState(roomId: string) {
     sending.current = true;
     setControlBusy(true);
     setControlError('');
-    const sentAt = Date.now();
+    const sentAt = playbackNowMs();
     void requestPlaybackCommand('/api/room-guest/' + roomId + '/playback/command', {
       ...command, expectedRevision: current.playback.revision,
     }).then((data) => {
       const response = readPlaybackResponse(data, roomId);
       if (!response?.playback) throw new Error('Unexpected playback response.');
       if (generation.current !== currentGeneration) return;
-      clock.current = recordPlaybackClockRequest(clock.current, response.serverTime, sentAt, Date.now());
+      clock.current = recordPlaybackClockRequest(clock.current, response.serverTime, sentAt, playbackNowMs());
       setState((previous) => previous && response.playback &&
         response.playback.revision >= (previous.playback?.revision ?? 0)
         ? { ...previous, ...response } : previous);

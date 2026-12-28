@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createYouTubePlaybackHook } from '../../../../../../packages/youtube-player/use-synchronized-playback';
-import { expectedPlaybackPositionSeconds } from './playback-sync-clock';
+import { expectedPlaybackPositionSeconds, playbackNowMs } from './playback-sync-clock';
 import { roomRequest } from '../../room-request';
 import type { PlaybackSnapshot } from '../../playback-contracts';
 import type { YouTubePlaybackCommand } from '../../../../../../packages/youtube-player/use-synchronized-playback';
@@ -42,7 +42,7 @@ export function useYouTubePlayback({
     getPlaybackSnapshot,
     getExpectedPositionSeconds: () => {
       const snapshot = getPlaybackSnapshot();
-      return snapshot ? expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), Date.now()) : null;
+      return snapshot ? expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), playbackNowMs()) : null;
     },
     checkEligibility: checkEligibility ?? (() => roomRequest(
       `/api/rooms/${encodeURIComponent(roomId)}/playback/youtube/${encodeURIComponent(videoId ?? '')}/eligibility`,
