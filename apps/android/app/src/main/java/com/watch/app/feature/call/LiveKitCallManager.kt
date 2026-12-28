@@ -80,6 +80,7 @@ data class CallUiState(
     val screenPreviewReady: Boolean = false,
     val screenShareAudioEnabled: Boolean = false,
     val cameraPosition: CameraPosition = CameraPosition.FRONT,
+    val cameraDeviceId: String? = null,
     val cameraQuality: CameraQualityMode = CameraQualityMode.AUTOMATIC,
     val cameraCaptureProfile: CameraCaptureProfile = CameraCaptureProfile.MEDIUM,
     val cameraQualityUsesAccount: Boolean = true,
@@ -208,6 +209,7 @@ class LiveKitCallManager(
 
                 room.connect(session.serverUrl, session.token, ConnectOptions())
                 cameraNetworkMonitor.start()
+                room.localParticipant.videoTrackCaptureDefaults = cameraOptions()
                 val enableMic = !joinMuted && !_state.value.pushToTalkEnabled
                 runCatching { setLocalMicrophone(room, enableMic) }
 
@@ -346,10 +348,13 @@ class LiveKitCallManager(
         } else {
             CameraPosition.FRONT
         }
-        _state.value = _state.value.copy(cameraPosition = nextPos)
-        val localTrack = liveKitRoom?.localParticipant
-            ?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
-        localTrack?.switchCamera(position = nextPos)
+        setCameraDevice(null, nextPos)
+    }
+
+    fun setCameraDevice(deviceId: String?, position: CameraPosition) {
+        _state.value = _state.value.copy(cameraDeviceId = deviceId, cameraPosition = position)
+        updateCameraDefaults()
+        if (_state.value.cameraEnabled) applyCameraOptionsIfActive()
         rebuildParticipantSnapshot()
     }
 
@@ -394,25 +399,32 @@ class LiveKitCallManager(
             if (mode == CameraQualityMode.AUTOMATIC && _state.value.cameraEnabled) delay(4_000)
             if (_state.value.cameraQuality != mode) return@launch
             _state.value = _state.value.copy(cameraCaptureProfile = profile)
+            updateCameraDefaults()
             if (_state.value.cameraEnabled) applyCameraOptionsIfActive()
         }
+    }
+
+    private fun cameraOptions(): LocalVideoTrackOptions {
+        val state = _state.value
+        val profile = state.cameraCaptureProfile
+        return LocalVideoTrackOptions(
+            deviceId = state.cameraDeviceId,
+            position = state.cameraPosition,
+            captureParams = VideoCaptureParameter(width = profile.width, height = profile.height, maxFps = profile.fps),
+        )
+    }
+
+    private fun updateCameraDefaults() {
+        liveKitRoom?.localParticipant?.videoTrackCaptureDefaults = cameraOptions()
     }
 
     private fun applyCameraOptionsIfActive() {
         val localTrack = liveKitRoom?.localParticipant
             ?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack ?: return
-        val profile = _state.value.cameraCaptureProfile
+        val options = cameraOptions()
+        if (localTrack.options == options) return
         runCatching {
-            localTrack.restartTrack(
-                LocalVideoTrackOptions(
-                    position = _state.value.cameraPosition,
-                    captureParams = VideoCaptureParameter(
-                        width = profile.width,
-                        height = profile.height,
-                        maxFps = profile.fps,
-                    ),
-                ),
-            )
+            localTrack.restartTrack(options)
         }.onFailure { error ->
             _state.value = _state.value.copy(notice = error.message ?: "Camera quality could not be applied.")
         }

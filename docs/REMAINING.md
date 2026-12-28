@@ -6,7 +6,7 @@ Web and desktop target `/v1`. Android still uses the supported legacy routes. Mi
 
 **Android camera capture quality**
 
-Capture targets and account defaults are in source. Verify actual camera dimensions, switching and network changes during a call.
+Capture targets and account defaults are in source. Verify actual camera dimensions, device selection, switching and network changes during a call.
 
 **API schema coverage**
 

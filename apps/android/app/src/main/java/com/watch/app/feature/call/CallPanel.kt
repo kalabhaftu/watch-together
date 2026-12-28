@@ -363,6 +363,7 @@ fun CallPanel(
                         style = MaterialTheme.typography.bodySmall,
                         color = WatchColors.textSecondary,
                     )
+                    CallCameraDevicePicker(state, callManager::setCameraDevice)
 
                     Text("Screen-share quality", style = MaterialTheme.typography.titleSmall)
                     Row(

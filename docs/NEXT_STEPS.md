@@ -6,7 +6,7 @@ Web and desktop target `/v1`. Android still uses the supported legacy routes. Mi
 
 **Android camera capture quality**
 
-Verify account defaults, automatic profile changes and manual overrides with a live call on an unlocked device.
+Verify account defaults, camera selection, automatic profile changes and manual overrides with a live call on an unlocked device.
 
 **API schema coverage**
 

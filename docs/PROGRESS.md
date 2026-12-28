@@ -10,7 +10,7 @@ Public API routes are available under `/v1` alongside existing routes. Internal 
 
 **Android camera capture quality**
 
-Room calls now follow the account media setting for camera capture, with automatic network estimates and per-room overrides. Offline assembly, unit checks and lint passed with no errors. The APK installed on the Tecno. Live camera behavior remains unverified.
+Room calls now follow the account media setting for camera capture, with automatic network estimates and per-room overrides. A device picker selects available front, back and external cameras. Offline assembly, unit checks and lint passed with no errors. The APK installed on the Tecno. Live camera behavior remains unverified.
 
 **Message API schemas**
 
